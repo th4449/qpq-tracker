@@ -1,0 +1,269 @@
+// scripts/ingest/fec-all-candidates.js
+// Expands FEC coverage beyond the three crypto PACs to ALL members of Congress.
+// For each member entity with a bioguide ID, it looks up their FEC candidate ID,
+// then pulls their top contributions (Schedule A) above a configurable threshold.
+//
+// Usage:
+//   node scripts/ingest/fec-all-candidates.js                  # all members, default $10,000 threshold
+//   node scripts/ingest/fec-all-candidates.js --min 5000       # lower threshold
+//   node scripts/ingest/fec-all-candidates.js --state TX       # only Texas members
+//   node scripts/ingest/fec-all-candidates.js --resume 50      # resume from offset 50
+//   node scripts/ingest/fec-all-candidates.js --limit 50       # process only 50 members per run
+//
+// FEC rate limit: 1,000 requests per hour. This script processes ~50 members
+// per run by default and saves progress to a cursor file.
+
+const fs = require("fs");
+const path = require("path");
+const {
+  supabase, sleep, requireEnv,
+  upsertEntity, findEntityIdByKey, upsertSource, upsertRelationship,
+} = require("./_lib");
+
+const FEC_BASE = "https://api.open.fec.gov/v1";
+const FEC_KEY = requireEnv("OPENFEC_API_KEY");
+
+// Parse CLI arguments
+const args = process.argv.slice(2);
+function argVal(flag, defaultVal) {
+  const idx = args.indexOf(flag);
+  return idx >= 0 && args[idx + 1] ? args[idx + 1] : defaultVal;
+}
+const MIN_AMOUNT = Number(argVal("--min", "1000"));
+const STATE_FILTER = argVal("--state", null);
+const RESUME_OFFSET = Number(argVal("--resume", "0"));
+const MEMBER_LIMIT = Number(argVal("--limit", "50"));
+const CYCLE = Number(argVal("--cycle", "2024"));
+const CURSOR_FILE = path.join(__dirname, ".fec-all-progress.json");
+
+async function fec(apiPath, params = {}) {
+  const url = new URL(`${FEC_BASE}${apiPath}`);
+  url.searchParams.set("api_key", FEC_KEY);
+  for (const [k, v] of Object.entries(params)) {
+    if (Array.isArray(v)) v.forEach((x) => url.searchParams.append(k, x));
+    else if (v != null) url.searchParams.set(k, String(v));
+  }
+  const r = await fetch(url);
+  if (!r.ok) {
+    if (r.status === 429) {
+      console.warn("  rate limited, waiting 60 seconds ...");
+      await sleep(60000);
+      return fec(apiPath, params); // retry once
+    }
+    const body = await r.text().catch(() => "");
+    throw new Error(`FEC ${r.status} for ${apiPath}: ${body.slice(0, 200)}`);
+  }
+  await sleep(800); // Conservative pacing for 1,000/hr limit
+  return r.json();
+}
+
+// Look up a member's FEC candidate ID by name
+async function findCandidateId(name, state) {
+  const params = { q: name, sort: "-receipts" };
+  if (state) params.state = state;
+  const data = await fec("/candidates/search/", params);
+  const results = data.results || [];
+  // Try to match on name similarity
+  const nameParts = name.toUpperCase().split(/[\s,]+/).filter(Boolean);
+  const match = results.find((c) => {
+    const cParts = (c.name || "").toUpperCase().split(/[\s,]+/).filter(Boolean);
+    // At least 2 name parts must match
+    const overlap = nameParts.filter(p => cParts.includes(p));
+    return overlap.length >= 2;
+  });
+  return match?.candidate_id ?? (results[0]?.candidate_id ?? null);
+}
+
+// Get the principal campaign committee for a candidate
+async function findPrincipalCommittee(candidateId) {
+  const data = await fec(`/candidate/${candidateId}/committees/`, {
+    designation: "P", // principal campaign committee
+  });
+  const results = data.results || [];
+  return results[0]?.committee_id ?? null;
+}
+
+// Pull top contributions to a committee
+async function topContributions(committeeId, minAmount, maxPages = 3) {
+  const all = [];
+  let last_index, last_amount;
+  for (let page = 0; page < maxPages; page++) {
+    const params = {
+      committee_id: committeeId,
+      sort: "-contribution_receipt_amount",
+      per_page: 100,
+      min_amount: minAmount,
+      two_year_transaction_period: CYCLE,
+    };
+    if (last_index) {
+      params.last_index = last_index;
+      params.last_contribution_receipt_amount = last_amount;
+    }
+    const data = await fec("/schedules/schedule_a/", params);
+    const results = data.results || [];
+    all.push(...results);
+    if (results.length < 100) break;
+    const lastRow = results[results.length - 1];
+    last_index = lastRow.transaction_id;
+    last_amount = lastRow.contribution_receipt_amount;
+  }
+  return all;
+}
+
+function classifyContributor(c) {
+  if (c.entity_type === "IND") return "person";
+  if (c.entity_type === "PAC" || c.entity_type === "PTY" || c.entity_type === "CCM") return "pac";
+  return "organization";
+}
+
+function contributorKey(c) {
+  if (c.contributor_id) return `fec_committee:${c.contributor_id}`;
+  const parts = [
+    c.contributor_name || [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" "),
+    c.contributor_employer || "",
+    c.contributor_zip || "",
+  ].map((s) => (s || "").toUpperCase().replace(/\s+/g, "_"));
+  return `fec_contributor:${parts.join("|")}`;
+}
+
+// Load/save progress cursor
+function loadCursor() {
+  try {
+    return JSON.parse(fs.readFileSync(CURSOR_FILE, "utf-8"));
+  } catch { return { processed: {} }; }
+}
+function saveCursor(cursor) {
+  fs.writeFileSync(CURSOR_FILE, JSON.stringify(cursor, null, 2));
+}
+
+(async () => {
+  console.log(`FEC all-candidates ingest starting ...`);
+  console.log(`  cycle=${CYCLE}, min_amount=${MIN_AMOUNT}, limit=${MEMBER_LIMIT}`);
+
+  // Fetch all member entities with bioguide IDs
+  let q = supabase.from("entities").select("id, name, external_ids, metadata")
+    .eq("type", "person")
+    .not("external_ids->>bioguide", "is", null);
+  if (STATE_FILTER) {
+    q = q.eq("metadata->>state", STATE_FILTER);
+  }
+  const { data: members, error: fetchErr } = await q
+    .order("name")
+    .range(RESUME_OFFSET, RESUME_OFFSET + MEMBER_LIMIT - 1);
+  if (fetchErr) throw fetchErr;
+
+  console.log(`  ${members.length} members to process (offset ${RESUME_OFFSET})\n`);
+
+  const cursor = loadCursor();
+  let totalDonations = 0;
+  let membersProcessed = 0;
+
+  for (const member of members) {
+    const bioguide = member.external_ids?.bioguide;
+    if (!bioguide) continue;
+    if (cursor.processed[bioguide]) {
+      console.log(`  ${member.name} — already processed, skipping`);
+      continue;
+    }
+
+    console.log(`  ${member.name} (${bioguide}) ...`);
+
+    try {
+      // Find FEC candidate ID
+      const state = member.metadata?.state || null;
+      const candidateId = await findCandidateId(member.name, state);
+      if (!candidateId) {
+        console.log("    no FEC candidate match found");
+        cursor.processed[bioguide] = { status: "no_match" };
+        saveCursor(cursor);
+        continue;
+      }
+
+      // Update entity with FEC candidate ID
+      const extIds = { ...member.external_ids, fec_candidate_id: candidateId };
+      await supabase.from("entities").update({ external_ids: extIds }).eq("id", member.id);
+
+      // Find principal campaign committee
+      const committeeId = await findPrincipalCommittee(candidateId);
+      if (!committeeId) {
+        console.log(`    candidate ${candidateId} has no principal committee`);
+        cursor.processed[bioguide] = { status: "no_committee", candidateId };
+        saveCursor(cursor);
+        continue;
+      }
+
+      // Pull top contributions
+      const contribs = await topContributions(committeeId, MIN_AMOUNT);
+      console.log(`    ${contribs.length} contributions over $${MIN_AMOUNT.toLocaleString()}`);
+
+      for (const c of contribs) {
+        const donorName = c.contributor_name ||
+          [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" ");
+        if (!donorName) continue;
+
+        const donorId = await upsertEntity({
+          name: donorName,
+          type: classifyContributor(c),
+          description: c.contributor_employer
+            ? `Employer at time of contribution: ${c.contributor_employer}`
+            : null,
+          internal_key: contributorKey(c),
+          metadata: {
+            city: c.contributor_city,
+            state: c.contributor_state,
+            zip: c.contributor_zip,
+            employer: c.contributor_employer,
+            occupation: c.contributor_occupation,
+          },
+        });
+
+        const sourceUrl = c.pdf_url
+          || `https://www.fec.gov/data/receipts/?committee_id=${committeeId}&two_year_transaction_period=${CYCLE}`;
+
+        // Insert donation row
+        const { data: existingDonation } = await supabase
+          .from("donations").select("id")
+          .eq("donor_id", donorId)
+          .eq("recipient_id", member.id)
+          .eq("date", c.contribution_receipt_date?.slice(0, 10) ?? null)
+          .eq("amount", c.contribution_receipt_amount)
+          .maybeSingle();
+
+        if (!existingDonation) {
+          const { error: insErr } = await supabase.from("donations").insert({
+            donor_id: donorId,
+            recipient_id: member.id,
+            amount: c.contribution_receipt_amount,
+            date: c.contribution_receipt_date?.slice(0, 10),
+            cycle: CYCLE,
+            type: c.entity_type === "IND" ? "individual" : "pac",
+            source_url: sourceUrl,
+            metadata: { fec_transaction_id: c.transaction_id, fec_committee_id: committeeId },
+          }).select("id");
+          if (insErr) {
+            console.warn(`    donation insert failed: ${insErr.message}`);
+            continue;
+          }
+          totalDonations++;
+        }
+      }
+
+      cursor.processed[bioguide] = {
+        status: "done",
+        candidateId,
+        committeeId,
+        contributions: contribs.length,
+      };
+      saveCursor(cursor);
+      membersProcessed++;
+    } catch (e) {
+      console.warn(`    error: ${e.message}`);
+      cursor.processed[bioguide] = { status: "error", error: e.message };
+      saveCursor(cursor);
+    }
+  }
+
+  console.log(`\nFEC all-candidates ingest complete.`);
+  console.log(`  ${membersProcessed} members processed, ${totalDonations} new donations inserted`);
+  console.log(`  Next run: node scripts/ingest/fec-all-candidates.js --resume ${RESUME_OFFSET + MEMBER_LIMIT}`);
+})().catch((err) => { console.error(err); process.exit(1); });

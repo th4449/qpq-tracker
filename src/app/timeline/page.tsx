@@ -1,0 +1,256 @@
+// src/app/timeline/page.tsx
+// Chronological timeline of key events -- donations, votes, FARA
+// registrations, and bill actions. Supports filtering by event type
+// and sector via URL search params. Data is fetched server-side.
+
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { TimelineFilters } from "@/components/timeline/TimelineFilters";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Timeline",
+  description: "Chronological view of donations, votes, and political events.",
+};
+
+type TimelineEvent = {
+  id: string;
+  date: string;
+  type: "donation" | "vote" | "relationship" | "outcome";
+  title: string;
+  subtitle?: string;
+  entityId?: string;
+  amount?: number;
+};
+
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+const EVENT_COLORS: Record<string, string> = {
+  donation: "bg-green-500",
+  vote: "bg-purple-500",
+  relationship: "bg-blue-500",
+  outcome: "bg-orange-500",
+};
+
+const EVENT_LABELS: Record<string, string> = {
+  donation: "Donation",
+  vote: "Vote",
+  relationship: "Relationship",
+  outcome: "Policy Outcome",
+};
+
+export default async function TimelinePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string; sector?: string }>;
+}) {
+  const { type: typeFilter, sector: sectorFilter } = await searchParams;
+  const supabase = await createClient();
+
+  const events: TimelineEvent[] = [];
+
+  // Fetch recent donations (with donor and recipient names)
+  if (!typeFilter || typeFilter === "donation") {
+    const { data: donations } = await supabase
+      .from("donations")
+      .select("id, amount, date, donor_id, recipient_id")
+      .not("date", "is", null)
+      .order("date", { ascending: false })
+      .limit(100);
+
+    if (donations && donations.length > 0) {
+      // Collect all entity IDs for name lookup
+      const entityIds = new Set<string>();
+      for (const d of donations) {
+        entityIds.add(d.donor_id);
+        entityIds.add(d.recipient_id);
+      }
+      const nameMap = new Map<string, string>();
+      const idArr = Array.from(entityIds);
+      for (let i = 0; i < idArr.length; i += 50) {
+        const chunk = idArr.slice(i, i + 50);
+        const { data: names } = await supabase
+          .from("entities")
+          .select("id, name")
+          .in("id", chunk);
+        for (const n of names ?? []) nameMap.set(n.id, n.name);
+      }
+
+      for (const d of donations) {
+        events.push({
+          id: `donation-${d.id}`,
+          date: d.date,
+          type: "donation",
+          title: `${nameMap.get(d.donor_id) || "Unknown"} \u2192 ${nameMap.get(d.recipient_id) || "Unknown"}`,
+          subtitle: formatCurrency(Number(d.amount)),
+          entityId: d.donor_id,
+          amount: Number(d.amount),
+        });
+      }
+    }
+  }
+
+  // Fetch recent votes
+  if (!typeFilter || typeFilter === "vote") {
+    const { data: votes } = await supabase
+      .from("votes")
+      .select("id, member_entity_id, outcome_id, vote_position, vote_date, chamber")
+      .not("vote_date", "is", null)
+      .order("vote_date", { ascending: false })
+      .limit(200);
+
+    if (votes && votes.length > 0) {
+      const memberIds = new Set<string>();
+      const outcomeIds = new Set<string>();
+      for (const v of votes) {
+        memberIds.add(v.member_entity_id);
+        outcomeIds.add(v.outcome_id);
+      }
+
+      const memberMap = new Map<string, string>();
+      const mArr = Array.from(memberIds);
+      for (let i = 0; i < mArr.length; i += 50) {
+        const { data } = await supabase
+          .from("entities")
+          .select("id, name")
+          .in("id", mArr.slice(i, i + 50));
+        for (const e of data ?? []) memberMap.set(e.id, e.name);
+      }
+
+      const outcomeMap = new Map<string, string>();
+      const oArr = Array.from(outcomeIds);
+      if (oArr.length > 0) {
+        const { data } = await supabase
+          .from("policy_outcomes")
+          .select("id, title")
+          .in("id", oArr);
+        for (const o of data ?? []) outcomeMap.set(o.id, o.title);
+      }
+
+      // Group votes by bill+date to avoid hundreds of individual entries
+      const voteGroups = new Map<string, { date: string; bill: string; outcomeId: string; yea: number; nay: number; total: number }>();
+      for (const v of votes) {
+        const key = `${v.outcome_id}-${v.vote_date}`;
+        const group = voteGroups.get(key) || {
+          date: v.vote_date,
+          bill: outcomeMap.get(v.outcome_id) || v.outcome_id,
+          outcomeId: v.outcome_id,
+          yea: 0,
+          nay: 0,
+          total: 0,
+        };
+        if (v.vote_position === "yea") group.yea++;
+        else if (v.vote_position === "nay") group.nay++;
+        group.total++;
+        voteGroups.set(key, group);
+      }
+
+      for (const [key, g] of Array.from(voteGroups.entries())) {
+        events.push({
+          id: `vote-${key}`,
+          date: g.date,
+          type: "vote",
+          title: g.bill,
+          subtitle: `${g.yea} yea, ${g.nay} nay (${g.total} total)`,
+        });
+      }
+    }
+  }
+
+  // Fetch recent policy outcomes
+  if (!typeFilter || typeFilter === "outcome") {
+    let outcomeQuery = supabase
+      .from("policy_outcomes")
+      .select("id, title, type, status, date, sectors")
+      .not("date", "is", null)
+      .order("date", { ascending: false })
+      .limit(50);
+
+    if (sectorFilter) {
+      outcomeQuery = outcomeQuery.contains("sectors", [sectorFilter]);
+    }
+
+    const { data: outcomes } = await outcomeQuery;
+    for (const o of outcomes ?? []) {
+      events.push({
+        id: `outcome-${o.id}`,
+        date: o.date,
+        type: "outcome",
+        title: o.title,
+        subtitle: `${o.type || ""} \u00B7 ${o.status || ""}`.trim(),
+      });
+    }
+  }
+
+  // Sort all events by date descending
+  events.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+
+  // Limit to 200 events total
+  const displayEvents = events.slice(0, 200);
+
+  return (
+    <div className="max-w-3xl mx-auto">
+      <h1 className="text-2xl font-semibold mb-2">Timeline</h1>
+      <p className="text-slate-600 mb-6">
+        Chronological view of donations, votes, and policy outcomes.
+        Filter by event type to trace the sequence of money and decisions.
+      </p>
+
+      <TimelineFilters currentType={typeFilter} currentSector={sectorFilter} />
+
+      {displayEvents.length > 0 ? (
+        <div className="relative mt-6">
+          {/* Vertical line */}
+          <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-slate-200" />
+
+          <div className="space-y-4">
+            {displayEvents.map((evt) => (
+              <div key={evt.id} className="relative pl-10">
+                {/* Dot */}
+                <div className={`absolute left-2.5 top-2 w-3 h-3 rounded-full ${EVENT_COLORS[evt.type]} ring-2 ring-white`} />
+
+                <div className="bg-white border border-slate-200 rounded-lg px-4 py-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs text-slate-400 font-mono">
+                      {new Date(evt.date).toLocaleDateString("en-US", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full text-white ${EVENT_COLORS[evt.type]}`}>
+                      {EVENT_LABELS[evt.type]}
+                    </span>
+                  </div>
+                  <p className="text-sm font-medium text-slate-900">
+                    {evt.entityId ? (
+                      <Link href={`/entity/${evt.entityId}`} className="hover:text-blue-600">
+                        {evt.title}
+                      </Link>
+                    ) : (
+                      evt.title
+                    )}
+                  </p>
+                  {evt.subtitle && (
+                    <p className="text-sm text-slate-500">{evt.subtitle}</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="text-center py-12 text-slate-500 border border-dashed border-slate-300 rounded-lg mt-6">
+          <p>No events found{typeFilter ? ` for type "${typeFilter}"` : ""}.</p>
+          <p className="text-xs mt-2">Run the ingestion pipelines to populate data.</p>
+        </div>
+      )}
+    </div>
+  );
+}

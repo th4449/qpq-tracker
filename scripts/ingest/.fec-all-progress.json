@@ -1,0 +1,722 @@
+{
+  "processed": {
+    "A000370": {
+      "status": "no_match"
+    },
+    "A000055": {
+      "status": "no_match"
+    },
+    "A000371": {
+      "status": "no_match"
+    },
+    "A000379": {
+      "status": "no_match"
+    },
+    "A000372": {
+      "status": "no_match"
+    },
+    "A000382": {
+      "status": "no_match"
+    },
+    "A000380": {
+      "status": "no_match"
+    },
+    "A000369": {
+      "status": "no_match"
+    },
+    "A000381": {
+      "status": "no_match"
+    },
+    "A000383": {
+      "status": "no_match"
+    },
+    "A000375": {
+      "status": "no_match"
+    },
+    "A000148": {
+      "status": "no_match"
+    },
+    "B001291": {
+      "status": "no_match"
+    },
+    "B001298": {
+      "status": "no_match"
+    },
+    "B001307": {
+      "status": "no_match"
+    },
+    "B001306": {
+      "status": "no_match"
+    },
+    "B001230": {
+      "status": "no_match"
+    },
+    "B001318": {
+      "status": "no_match"
+    },
+    "B001299": {
+      "status": "no_match"
+    },
+    "B001282": {
+      "status": "no_match"
+    },
+    "B001300": {
+      "status": "no_match"
+    },
+    "B001261": {
+      "status": "no_match"
+    },
+    "B001321": {
+      "status": "no_match"
+    },
+    "B001322": {
+      "status": "no_match"
+    },
+    "B001314": {
+      "status": "no_match"
+    },
+    "B001281": {
+      "status": "no_match"
+    },
+    "B001323": {
+      "status": "no_match"
+    },
+    "B001324": {
+      "status": "no_match"
+    },
+    "B001267": {
+      "status": "no_match"
+    },
+    "B000668": {
+      "status": "no_match"
+    },
+    "B001287": {
+      "status": "no_match"
+    },
+    "B001301": {
+      "status": "no_match"
+    },
+    "B001292": {
+      "status": "no_match"
+    },
+    "B000740": {
+      "status": "no_match"
+    },
+    "B001302": {
+      "status": "no_match"
+    },
+    "B001325": {
+      "status": "no_match"
+    },
+    "B001257": {
+      "status": "no_match"
+    },
+    "B000490": {
+      "status": "no_match"
+    },
+    "B001243": {
+      "status": "no_match"
+    },
+    "B001277": {
+      "status": "no_match"
+    },
+    "B001303": {
+      "status": "no_match"
+    },
+    "B000825": {
+      "status": "no_match"
+    },
+    "B001278": {
+      "status": "no_match"
+    },
+    "B001288": {
+      "status": "no_match"
+    },
+    "B001236": {
+      "status": "no_match"
+    },
+    "B001295": {
+      "status": "no_match"
+    },
+    "B001296": {
+      "status": "no_match"
+    },
+    "B001317": {
+      "status": "no_match"
+    },
+    "B001327": {
+      "status": "no_match"
+    },
+    "B001319": {
+      "status": "no_match"
+    },
+    "B001313": {
+      "status": "no_match"
+    },
+    "B001285": {
+      "status": "no_match"
+    },
+    "B001260": {
+      "status": "no_match"
+    },
+    "B001305": {
+      "status": "no_match"
+    },
+    "B001315": {
+      "status": "no_match"
+    },
+    "B001309": {
+      "status": "no_match"
+    },
+    "B001316": {
+      "status": "no_match"
+    },
+    "B001326": {
+      "status": "no_match"
+    },
+    "C000059": {
+      "status": "no_match"
+    },
+    "C001039": {
+      "status": "no_match"
+    },
+    "C000127": {
+      "status": "no_match"
+    },
+    "C001047": {
+      "status": "no_match"
+    },
+    "C001112": {
+      "status": "no_match"
+    },
+    "C001126": {
+      "status": "no_match"
+    },
+    "C001072": {
+      "status": "no_match"
+    },
+    "C001103": {
+      "status": "no_match"
+    },
+    "C001051": {
+      "status": "no_match"
+    },
+    "C001125": {
+      "status": "no_match"
+    },
+    "C001131": {
+      "status": "no_match"
+    },
+    "C001055": {
+      "status": "no_match"
+    },
+    "C001075": {
+      "status": "no_match"
+    },
+    "C001117": {
+      "status": "no_match"
+    },
+    "C001066": {
+      "status": "no_match"
+    },
+    "C001091": {
+      "status": "no_match"
+    },
+    "C001127": {
+      "status": "no_match"
+    },
+    "C001080": {
+      "status": "no_match"
+    },
+    "C001133": {
+      "status": "no_match"
+    },
+    "C001123": {
+      "status": "no_match"
+    },
+    "C001101": {
+      "status": "no_match"
+    },
+    "C001067": {
+      "status": "no_match"
+    },
+    "C001061": {
+      "status": "no_match"
+    },
+    "C001118": {
+      "status": "no_match"
+    },
+    "C001115": {
+      "status": "no_match"
+    },
+    "C000537": {
+      "status": "no_match"
+    },
+    "C001116": {
+      "status": "no_match"
+    },
+    "C001068": {
+      "status": "no_match"
+    },
+    "C001053": {
+      "status": "no_match"
+    },
+    "C001129": {
+      "status": "no_match"
+    },
+    "C001035": {
+      "status": "no_match"
+    },
+    "C001108": {
+      "status": "no_match"
+    },
+    "C001136": {
+      "status": "no_match"
+    },
+    "C001078": {
+      "status": "no_match"
+    },
+    "C001088": {
+      "status": "no_match"
+    },
+    "C001056": {
+      "status": "no_match"
+    },
+    "C001110": {
+      "status": "no_match"
+    },
+    "C001113": {
+      "status": "no_match"
+    },
+    "C001059": {
+      "status": "no_match"
+    },
+    "C001095": {
+      "status": "no_match"
+    },
+    "C001069": {
+      "status": "no_match"
+    },
+    "C001119": {
+      "status": "no_match"
+    },
+    "S427": {
+      "status": "done",
+      "candidateId": "H0CA27085",
+      "committeeId": "C00343871",
+      "contributions": 45
+    },
+    "S413": {
+      "status": "done",
+      "candidateId": "S2CA00955",
+      "committeeId": "C00765164",
+      "contributions": 5
+    },
+    "A000376": {
+      "status": "done",
+      "candidateId": "S4TX00722",
+      "committeeId": "C00839597",
+      "contributions": 77
+    },
+    "S311": {
+      "status": "done",
+      "candidateId": "S6MN00267",
+      "committeeId": "C00431353",
+      "contributions": 47
+    },
+    "S426": {
+      "status": "done",
+      "candidateId": "H8NJ03206",
+      "committeeId": "C00648220",
+      "contributions": 19
+    },
+    "S428": {
+      "status": "done",
+      "candidateId": "S4MD00327",
+      "committeeId": "C00840017",
+      "contributions": 58
+    },
+    "S363": {
+      "status": "done",
+      "candidateId": "S2ME00109",
+      "committeeId": "C00516047",
+      "contributions": 2
+    },
+    "A000377": {
+      "status": "done",
+      "candidateId": "H8ND00096",
+      "committeeId": "C00670547",
+      "contributions": 2
+    },
+    "S439": {
+      "status": "done",
+      "candidateId": "S6FL00640",
+      "committeeId": "C00895763",
+      "contributions": 0
+    },
+    "S409": {
+      "status": "done",
+      "candidateId": "S0NM00058",
+      "committeeId": "C00443689",
+      "contributions": 1
+    },
+    "S434": {
+      "status": "done",
+      "candidateId": "S4OH00192",
+      "committeeId": "C00775585",
+      "contributions": 0
+    },
+    "S313": {
+      "status": "done",
+      "candidateId": "S4VT00033",
+      "committeeId": "C00411330",
+      "contributions": 46
+    },
+    "S373": {
+      "status": "no_match"
+    },
+    "S407": {
+      "status": "done",
+      "candidateId": "S0TN00169",
+      "committeeId": "C00718627",
+      "contributions": 50
+    },
+    "B001311": {
+      "status": "no_match"
+    },
+    "B000574": {
+      "status": "no_committee",
+      "candidateId": "H6OR03064"
+    },
+    "B001223": {
+      "status": "done",
+      "candidateId": "H0NY16143",
+      "committeeId": "C00709196",
+      "contributions": 18
+    },
+    "S353": {
+      "status": "done",
+      "candidateId": "S4HI00136",
+      "committeeId": "C00540732",
+      "contributions": 5
+    },
+    "B001275": {
+      "status": "no_committee",
+      "candidateId": "H0IN08114"
+    },
+    "B001248": {
+      "status": "done",
+      "candidateId": "H2TX26093",
+      "committeeId": "C00372532",
+      "contributions": 2
+    },
+    "B001224": {
+      "status": "done",
+      "candidateId": "H8MO01143",
+      "committeeId": "C00922153",
+      "contributions": 0
+    },
+    "C001134": {
+      "status": "done",
+      "candidateId": "H2CO08020",
+      "committeeId": "C00787788",
+      "contributions": 20
+    },
+    "C001097": {
+      "status": "done",
+      "candidateId": "H2CA28113",
+      "committeeId": "C00498873",
+      "contributions": 1
+    },
+    "C001054": {
+      "status": "done",
+      "candidateId": "H0AL01055",
+      "committeeId": "C00697789",
+      "contributions": 41
+    },
+    "C001090": {
+      "status": "done",
+      "candidateId": "H2PA17079",
+      "committeeId": "C00509968",
+      "contributions": 17
+    },
+    "S385": {
+      "status": "done",
+      "candidateId": "S6NV00200",
+      "committeeId": "C00575548",
+      "contributions": 8
+    },
+    "S270": {
+      "status": "done",
+      "candidateId": "S8NY00082",
+      "committeeId": "C00346312",
+      "contributions": 4
+    },
+    "C001135": {
+      "status": "done",
+      "candidateId": "H2OR05209",
+      "committeeId": "C00784520",
+      "contributions": 50
+    },
+    "S390": {
+      "status": "done",
+      "candidateId": "S6MD03441",
+      "committeeId": "C00573758",
+      "contributions": 2
+    },
+    "S337": {
+      "status": "done",
+      "candidateId": "S0DE00092",
+      "committeeId": "C00475392",
+      "contributions": 2
+    },
+    "S364": {
+      "status": "done",
+      "candidateId": "S2CT00132",
+      "committeeId": "C00492645",
+      "contributions": 28
+    },
+    "S153": {
+      "status": "no_match"
+    },
+    "S395": {
+      "status": "done",
+      "candidateId": "S8MS00261",
+      "committeeId": "C00675348",
+      "contributions": 3
+    },
+    "S370": {
+      "status": "done",
+      "candidateId": "S4NJ00185",
+      "committeeId": "C00540500",
+      "contributions": 34
+    },
+    "C001096": {
+      "status": "no_match"
+    },
+    "C001132": {
+      "status": "no_match"
+    },
+    "C001137": {
+      "status": "no_match"
+    },
+    "C000880": {
+      "status": "no_match"
+    },
+    "C001087": {
+      "status": "no_match"
+    },
+    "C001120": {
+      "status": "no_match"
+    },
+    "C001130": {
+      "status": "no_match"
+    },
+    "C001121": {
+      "status": "no_match"
+    },
+    "C001098": {
+      "status": "no_match"
+    },
+    "C001063": {
+      "status": "no_match"
+    },
+    "C001114": {
+      "status": "no_match"
+    },
+    "S410": {
+      "status": "done",
+      "candidateId": "S0WY00137",
+      "committeeId": "C00443580",
+      "contributions": 5
+    },
+    "D000632": {
+      "status": "no_match"
+    },
+    "D000618": {
+      "status": "no_match"
+    },
+    "S383": {
+      "status": "done",
+      "candidateId": "S4AK00214",
+      "committeeId": "C00570994",
+      "contributions": 8
+    },
+    "S433": {
+      "status": "no_match"
+    },
+    "D000629": {
+      "status": "no_match"
+    },
+    "D000626": {
+      "status": "no_match"
+    },
+    "D000096": {
+      "status": "no_match"
+    },
+    "D000230": {
+      "status": "no_match"
+    },
+    "D000594": {
+      "status": "no_match"
+    },
+    "D000631": {
+      "status": "no_match"
+    },
+    "S357": {
+      "status": "done",
+      "candidateId": "S2NE00094",
+      "committeeId": "C00498907",
+      "contributions": 74
+    },
+    "D000197": {
+      "status": "no_match"
+    },
+    "D000216": {
+      "status": "no_match"
+    },
+    "D000617": {
+      "status": "no_match"
+    },
+    "D000530": {
+      "status": "no_match"
+    },
+    "D000623": {
+      "status": "no_match"
+    },
+    "D000616": {
+      "status": "no_match"
+    },
+    "D000635": {
+      "status": "no_match"
+    },
+    "D000600": {
+      "status": "no_match"
+    },
+    "D000624": {
+      "status": "no_match"
+    },
+    "D000399": {
+      "status": "no_match"
+    },
+    "D000032": {
+      "status": "no_match"
+    },
+    "D000634": {
+      "status": "no_match"
+    },
+    "D000633": {
+      "status": "done",
+      "candidateId": "H2CA13131",
+      "committeeId": "C00808279",
+      "contributions": 42
+    },
+    "D000622": {
+      "status": "no_match"
+    },
+    "D000615": {
+      "status": "no_committee",
+      "candidateId": "H0SC03077"
+    },
+    "D000628": {
+      "status": "no_match"
+    },
+    "D000563": {
+      "status": "no_match"
+    },
+    "S369": {
+      "status": "done",
+      "candidateId": "S4MA00028",
+      "committeeId": "C00175059",
+      "contributions": 0
+    },
+    "E000246": {
+      "status": "no_match"
+    },
+    "E000301": {
+      "status": "no_match"
+    },
+    "S436": {
+      "status": "done",
+      "candidateId": "S4MI00470",
+      "committeeId": "C00834218",
+      "contributions": 50
+    },
+    "S366": {
+      "status": "done",
+      "candidateId": "S2MA00170",
+      "committeeId": "C00500843",
+      "contributions": 8
+    },
+    "E000071": {
+      "status": "no_match"
+    },
+    "E000294": {
+      "status": "no_match"
+    },
+    "S420": {
+      "status": "done",
+      "candidateId": "S2MO00544",
+      "committeeId": "C00775015",
+      "contributions": 21
+    },
+    "E000295": {
+      "status": "no_match"
+    },
+    "E000299": {
+      "status": "no_match"
+    },
+    "E000215": {
+      "status": "done",
+      "candidateId": "H8CA12098",
+      "committeeId": "C00258475",
+      "contributions": 0
+    },
+    "E000297": {
+      "status": "no_match"
+    },
+    "E000298": {
+      "status": "no_match"
+    },
+    "E000296": {
+      "status": "no_match"
+    },
+    "E000300": {
+      "status": "no_match"
+    },
+    "E000235": {
+      "status": "no_match"
+    },
+    "F000246": {
+      "status": "no_match"
+    },
+    "F000482": {
+      "status": "no_match"
+    },
+    "F000446": {
+      "status": "no_match"
+    },
+    "F000465": {
+      "status": "no_committee",
+      "candidateId": "H6GA03113"
+    },
+    "F000479": {
+      "status": "no_match"
+    },
+    "F000110": {
+      "status": "no_match"
+    },
+    "F000481": {
+      "status": "no_match"
+    },
+    "F000484": {
+      "status": "no_match"
+    },
+    "F000475": {
+      "status": "no_match"
+    },
+    "F000470": {
+      "status": "no_match"
+    }
+  }
+}

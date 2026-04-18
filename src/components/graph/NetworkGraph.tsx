@@ -1,0 +1,1385 @@
+"use client";
+
+// src/components/graph/NetworkGraph.tsx
+// D3 force-directed network graph on canvas.
+//
+// Features:
+// - Search bar with real-time node highlighting and zoom-to-match
+// - Hover tooltips showing name, type, and connection count
+// - Click-to-select with floating details panel
+// - Fade unrelated nodes/edges on selection (neighborhood highlight)
+// - Node size scaled by connection count (log-scaled degree)
+// - Progressive disclosure: start with outcomes + top-N entities, expand on double-click
+// - Viewport culling: only draw nodes/edges visible in the current view
+// - Simulation auto-stops after stabilization, restarts on interaction
+// - Donation edges weighted by dollar amount (log-scaled thickness)
+// - Different edge colors per relationship type
+// - Outcome nodes drawn with a green/red/gray halo based on status
+// - Details panel shows totals given, received, and a wants/gets scorecard
+// - Radial layout option grouping nodes by type
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import * as d3 from "d3";
+
+/* ───────── Types ───────── */
+
+type NodeKind =
+  | "person"
+  | "organization"
+  | "pac"
+  | "government_body"
+  | "legislative_body"
+  | "industry"
+  | "outcome";
+
+type Node = {
+  id: string;
+  label: string;
+  kind: NodeKind;
+  subtype?: string;
+  description?: string | null;
+  metadata?: Record<string, unknown>;
+  external_ids?: Record<string, unknown>;
+  official_url?: string | null;
+  status?: string | null;
+  sectors?: string[];
+};
+
+type Edge = {
+  source: string;
+  target: string;
+  type: string;
+  description?: string | null;
+  date?: string | null;
+  source_url?: string | null;
+  amount?: number;
+  count?: number;
+};
+
+type GraphPayload = {
+  nodes: Node[];
+  edges: Edge[];
+  sectors?: string[];
+  activeSector?: string;
+  meta: {
+    nodeCount: number;
+    edgeCount: number;
+    donationEdgeCount?: number;
+    relationshipEdgeCount?: number;
+  };
+};
+
+type SimNode = Node & d3.SimulationNodeDatum & {
+  degree: number;
+  computedRadius: number;
+  visible: boolean;
+  expanded: boolean;
+  searchMatch: boolean;
+};
+type SimLink = d3.SimulationLinkDatum<SimNode> & Edge;
+
+/* ───────── Constants ───────── */
+
+const COLOR_BY_KIND: Record<NodeKind, string> = {
+  person: "#3b82f6",
+  organization: "#22c55e",
+  pac: "#f97316",
+  government_body: "#ef4444",
+  legislative_body: "#a855f7",
+  industry: "#06b6d4",
+  outcome: "#0f172a",
+};
+
+const BASE_RADIUS: Record<NodeKind, number> = {
+  person: 6,
+  organization: 7,
+  pac: 8,
+  government_body: 8,
+  legislative_body: 8,
+  industry: 9,
+  outcome: 10,
+};
+
+const KIND_LABEL: Record<NodeKind, string> = {
+  person: "Person",
+  organization: "Organization",
+  pac: "PAC",
+  government_body: "Government body",
+  legislative_body: "Legislative body",
+  industry: "Industry",
+  outcome: "Bill or outcome",
+};
+
+// Edge color by relationship type
+const EDGE_COLOR: Record<string, string> = {
+  donation: "rgba(34, 197, 94, 0.55)",
+  donated_to: "rgba(34, 197, 94, 0.55)",
+  gave_money_to: "rgba(34, 197, 94, 0.55)",
+  advocated_for: "rgba(59, 130, 246, 0.55)",
+  voted_on: "rgba(168, 85, 247, 0.55)",
+  lobbied_for: "rgba(245, 158, 11, 0.55)",
+  opposed: "rgba(239, 68, 68, 0.55)",
+  opposed_candidate_due_to_position_on: "rgba(239, 68, 68, 0.55)",
+  supported_candidate_due_to_position_on: "rgba(59, 130, 246, 0.55)",
+  part_of_coalition_with: "rgba(6, 182, 212, 0.55)",
+  instrument_of: "rgba(6, 182, 212, 0.55)",
+  priority_bill_for: "rgba(168, 85, 247, 0.55)",
+  employed_by: "rgba(100, 116, 139, 0.55)",
+  appointed: "rgba(100, 116, 139, 0.55)",
+  enabled: "rgba(100, 116, 139, 0.55)",
+  worked_for: "rgba(245, 158, 11, 0.55)",
+  invested_in: "rgba(34, 197, 94, 0.55)",
+  benefited: "rgba(34, 197, 94, 0.55)",
+};
+
+const EDGE_COLOR_HIGHLIGHTED = "rgba(15, 23, 42, 0.9)";
+const EDGE_COLOR_DEFAULT = "rgba(100, 116, 139, 0.45)";
+const EDGE_COLOR_FADED = "rgba(200, 210, 220, 0.15)";
+const NODE_COLOR_FADED = "rgba(200, 210, 220, 0.35)";
+
+// Radial distances from center by node type (used in radial layout mode)
+const RADIAL_DISTANCE: Record<NodeKind, number> = {
+  outcome: 0,
+  government_body: 150,
+  legislative_body: 150,
+  pac: 300,
+  person: 450,
+  organization: 550,
+  industry: 600,
+};
+
+// Friendly labels for sector slugs
+const SECTOR_LABELS: Record<string, string> = {
+  all: "All sectors",
+  crypto: "Crypto industry",
+  financial: "Financial industry",
+  gun_rights: "Gun rights",
+  energy: "Energy",
+  pharma: "Pharmaceutical",
+  tech: "Technology",
+  defense: "Defense",
+  fara: "Foreign agents (FARA)",
+};
+
+/* ───────── Helpers ───────── */
+
+function sectorLabel(s: string): string {
+  return SECTOR_LABELS[s] || s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
+}
+
+function haloColorForStatus(status: string | null | undefined): string | null {
+  if (!status) return null;
+  if (/passed|enacted/i.test(status)) return "#22c55e";
+  if (/failed|rejected|vetoed/i.test(status)) return "#ef4444";
+  if (/pending|introduced/i.test(status)) return "#94a3b8";
+  return null;
+}
+
+function donationThickness(amount: number | undefined): number {
+  if (!amount || amount <= 0) return 1.5;
+  return 1.5 + Math.max(0, Math.log10(amount) - 4);
+}
+
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+// Compute node radius based on kind + degree (connection count)
+function computeNodeRadius(kind: NodeKind, degree: number): number {
+  const base = BASE_RADIUS[kind] ?? 6;
+  // Log-scale the degree: 1 connection = base, 10 = base+3, 100 = base+6, 500 = base+8
+  const bonus = degree > 0 ? Math.log10(degree + 1) * 3 : 0;
+  return base + bonus;
+}
+
+function relationshipPhrase(type: string, isOutgoing: boolean): string {
+  const map: Record<string, [string, string]> = {
+    donation:      ["Gave to",        "Funded by"],
+    donated_to:    ["Gave to",        "Funded by"],
+    gave_money_to: ["Gave money to",  "Funded by"],
+    advocated_for: ["Advocated for",  "Sponsored by"],
+    voted_on:      ["Voted on",       "Voted on by"],
+    lobbied_for:   ["Lobbied for",    "Lobbied by"],
+    opposed:       ["Opposed",        "Opposed by"],
+    employed_by:   ["Hired",          "Hired by"],
+    appointed:     ["Appointed",      "Appointed by"],
+    enabled:       ["Enabled",        "Enabled by"],
+    benefited:     ["Benefited from", "Benefited"],
+    part_of_coalition_with:                ["In coalition with",     "In coalition with"],
+    instrument_of:                         ["Instrument of",        "Operates via"],
+    opposed_candidate_due_to_position_on:  ["Opposed (policy)",     "Targeted by (opposition)"],
+    supported_candidate_due_to_position_on:["Supported (policy)",   "Backed by (support)"],
+    priority_bill_for:                     ["Priority bill for",    "Prioritized by"],
+    worked_for:                            ["Worked for",           "Former employer of"],
+    invested_in:                           ["Invested in",          "Investor"],
+  };
+  const [out, inc] = map[type] || [type.replace(/_/g, " "), type.replace(/_/g, " ")];
+  return isOutgoing ? out : inc;
+}
+
+function isYesVote(description: string | null | undefined): boolean | null {
+  if (!description) return null;
+  if (/\bvote\s+(yea|yes|aye)\b/i.test(description)) return true;
+  if (/\bvote\s+(nay|no)\b/i.test(description)) return false;
+  return null;
+}
+
+/* ───────── Main Component ───────── */
+
+export function NetworkGraph({ initialSector = "all" }: { initialSector?: string } = {}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const [data, setData] = useState<GraphPayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [sector, setSector] = useState(initialSector);
+  const [availableSectors, setAvailableSectors] = useState<string[]>(["all"]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Node[]>([]);
+  const [showFullGraph, setShowFullGraph] = useState(false);
+  const [layoutMode, setLayoutMode] = useState<"force" | "radial">("force");
+
+  const selectedIdRef = useRef<string | null>(null);
+  const searchQueryRef = useRef("");
+  const searchMatchIdsRef = useRef<Set<string>>(new Set());
+  const redrawRef = useRef<(() => void) | null>(null);
+  const simRef = useRef<d3.Simulation<SimNode, SimLink> | null>(null);
+  const nodesRef = useRef<SimNode[]>([]);
+  const linksRef = useRef<SimLink[]>([]);
+  const transformRef = useRef(d3.zoomIdentity);
+  const zoomBehaviorRef = useRef<d3.ZoomBehavior<HTMLCanvasElement, unknown> | null>(null);
+
+  // Fetch data when sector changes
+  useEffect(() => {
+    let cancelled = false;
+    setData(null);
+    setError(null);
+    setSelectedId(null);
+    setSearchQuery("");
+    const url = sector === "all" ? "/api/v1/graph" : `/api/v1/graph?sector=${encodeURIComponent(sector)}`;
+    fetch(url, { cache: "no-store" })
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return (await r.json()) as GraphPayload;
+      })
+      .then((payload) => {
+        if (!cancelled) {
+          setData(payload);
+          if (payload.sectors && payload.sectors.length > 0) {
+            setAvailableSectors(payload.sectors);
+          }
+        }
+      })
+      .catch((e) => { if (!cancelled) setError(e.message); });
+    return () => { cancelled = true; };
+  }, [sector]);
+
+  // Adjacency map
+  const adjacency = useMemo(() => {
+    const m = new Map<string, Edge[]>();
+    if (!data) return m;
+    for (const e of data.edges) {
+      if (!m.has(e.source)) m.set(e.source, []);
+      if (!m.has(e.target)) m.set(e.target, []);
+      m.get(e.source)!.push(e);
+      m.get(e.target)!.push(e);
+    }
+    return m;
+  }, [data]);
+
+  // Node lookup
+  const nodeById = useMemo(() => {
+    const m = new Map<string, Node>();
+    if (!data) return m;
+    for (const n of data.nodes) m.set(n.id, n);
+    return m;
+  }, [data]);
+
+  // Degree map (connection count per node)
+  const degreeMap = useMemo(() => {
+    const m = new Map<string, number>();
+    if (!data) return m;
+    for (const e of data.edges) {
+      m.set(e.source, (m.get(e.source) || 0) + 1);
+      m.set(e.target, (m.get(e.target) || 0) + 1);
+    }
+    return m;
+  }, [data]);
+
+  // Neighbor set for selected node (used for edge-fading logic)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const neighborIds = useMemo(() => {
+    const s = new Set<string>();
+    if (!selectedId) return s;
+    s.add(selectedId);
+    for (const e of adjacency.get(selectedId) ?? []) {
+      s.add(e.source);
+      s.add(e.target);
+    }
+    return s;
+  }, [selectedId, adjacency]);
+
+  // Search handler
+  const handleSearch = useCallback((query: string) => {
+    setSearchQuery(query);
+    searchQueryRef.current = query;
+    if (!data || !query.trim()) {
+      setSearchResults([]);
+      searchMatchIdsRef.current = new Set();
+      redrawRef.current?.();
+      return;
+    }
+    const q = query.toLowerCase();
+    const matches = data.nodes.filter((n) =>
+      n.label.toLowerCase().includes(q) ||
+      (n.description?.toLowerCase().includes(q))
+    ).slice(0, 20);
+    setSearchResults(matches);
+    searchMatchIdsRef.current = new Set(matches.map((n) => n.id));
+    redrawRef.current?.();
+  }, [data]);
+
+  // Zoom-to-node helper
+  const zoomToNode = useCallback((nodeId: string) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !zoomBehaviorRef.current) return;
+    const node = nodesRef.current.find((n) => n.id === nodeId);
+    if (!node || node.x == null || node.y == null) return;
+    const container = containerRef.current;
+    if (!container) return;
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    const targetK = 2;
+    const targetX = width / 2 - node.x * targetK;
+    const targetY = height / 2 - node.y * targetK;
+    const newTransform = d3.zoomIdentity.translate(targetX, targetY).scale(targetK);
+    d3.select(canvas)
+      .transition()
+      .duration(750)
+      .call(zoomBehaviorRef.current.transform, newTransform);
+    setSelectedId(nodeId);
+    setSearchQuery("");
+    setSearchResults([]);
+    searchMatchIdsRef.current = new Set();
+  }, []);
+
+  // Progressive disclosure: determine which nodes start visible
+  const initialVisibleIds = useMemo(() => {
+    if (!data) return new Set<string>();
+    if (showFullGraph || data.nodes.length <= 200) {
+      return new Set(data.nodes.map((n) => n.id));
+    }
+    const ids = new Set<string>();
+    // Always show outcomes
+    for (const n of data.nodes) {
+      if (n.kind === "outcome") ids.add(n.id);
+    }
+    // Show top-N by degree
+    const sorted = [...data.nodes]
+      .map((n) => ({ id: n.id, deg: degreeMap.get(n.id) || 0 }))
+      .sort((a, b) => b.deg - a.deg);
+    const topN = Math.min(40, sorted.length);
+    for (let i = 0; i < topN; i++) ids.add(sorted[i].id);
+    // Show PACs and government bodies (usually fewer, high signal)
+    for (const n of data.nodes) {
+      if (n.kind === "pac" || n.kind === "government_body" || n.kind === "legislative_body") {
+        ids.add(n.id);
+      }
+    }
+    return ids;
+  }, [data, showFullGraph, degreeMap]);
+
+  // Main D3 setup
+  useEffect(() => {
+    if (!data) return;
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    const ctx = canvas.getContext("2d")!;
+    ctx.scale(dpr, dpr);
+
+    // Build SimNodes with degree-based radii and visibility
+    const nodes: SimNode[] = data.nodes.map((n) => {
+      const degree = degreeMap.get(n.id) || 0;
+      return {
+        ...n,
+        degree,
+        computedRadius: computeNodeRadius(n.kind, degree),
+        visible: initialVisibleIds.has(n.id),
+        expanded: false,
+        searchMatch: false,
+      };
+    });
+    const nodeMap = new Map<string, SimNode>();
+    for (const n of nodes) nodeMap.set(n.id, n);
+
+    // Only create links between visible nodes
+    const links: SimLink[] = data.edges
+      .filter((e) => {
+        const s = nodeMap.get(e.source);
+        const t = nodeMap.get(e.target);
+        return s?.visible && t?.visible;
+      })
+      .map((e) => ({ ...e }));
+
+    nodesRef.current = nodes;
+    linksRef.current = links;
+
+    let transform = transformRef.current;
+    let hoveredNode: SimNode | null = null;
+    let simulationStopped = false;
+    let tickCount = 0;
+
+    const visibleNodes = () => nodes.filter((n) => n.visible);
+
+    // Build simulation with only visible nodes
+    const sim = d3
+      .forceSimulation<SimNode>(visibleNodes())
+      .force(
+        "link",
+        d3.forceLink<SimNode, SimLink>(links).id((d) => d.id).distance(100).strength(0.4)
+      )
+      .force("charge", d3.forceManyBody<SimNode>().strength((d) => -150 - d.degree * 5))
+      .force("center", d3.forceCenter(width / 2, height / 2))
+      .force("collide", d3.forceCollide<SimNode>((d) => d.computedRadius + 12))
+      .alphaDecay(0.02)
+      .on("tick", () => {
+        tickCount++;
+        // Auto-stop after stabilization
+        if (tickCount > 300 && !simulationStopped) {
+          sim.stop();
+          simulationStopped = true;
+        }
+        render();
+      });
+
+    // Apply radial force if in radial mode
+    if (layoutMode === "radial") {
+      sim.force("radial", d3.forceRadial<SimNode>(
+        (d) => RADIAL_DISTANCE[d.kind] ?? 400,
+        width / 2,
+        height / 2
+      ).strength(0.8));
+      (sim.force("charge") as d3.ForceManyBody<SimNode> | undefined)?.strength(-80);
+    }
+
+    simRef.current = sim;
+
+    function render() {
+      const sel = selectedIdRef.current;
+      const searchIds = searchMatchIdsRef.current;
+      const hasSearch = searchIds.size > 0;
+      ctx.save();
+      ctx.clearRect(0, 0, width, height);
+      ctx.translate(transform.x, transform.y);
+      ctx.scale(transform.k, transform.k);
+
+      // Viewport bounds for culling (in world coordinates)
+      const vpLeft = -transform.x / transform.k - 50;
+      const vpTop = -transform.y / transform.k - 50;
+      const vpRight = (width - transform.x) / transform.k + 50;
+      const vpBottom = (height - transform.y) / transform.k + 50;
+
+      function inViewport(x: number, y: number): boolean {
+        return x >= vpLeft && x <= vpRight && y >= vpTop && y <= vpBottom;
+      }
+
+      // Precompute neighbor set for fading
+      const selNeighbors = new Set<string>();
+      if (sel) {
+        selNeighbors.add(sel);
+        for (const link of links) {
+          const sId = typeof link.source === "object" ? (link.source as SimNode).id : link.source;
+          const tId = typeof link.target === "object" ? (link.target as SimNode).id : link.target;
+          if (sId === sel) selNeighbors.add(tId);
+          if (tId === sel) selNeighbors.add(sId);
+        }
+      }
+
+      // Draw edges
+      for (const link of links) {
+        const s = link.source as SimNode;
+        const t = link.target as SimNode;
+        if (s.x == null || t.x == null || s.y == null || t.y == null) continue;
+        if (!s.visible || !t.visible) continue;
+
+        // Viewport culling for edges
+        const edgeInView = inViewport(s.x, s.y) || inViewport(t.x, t.y);
+        if (!edgeInView) continue;
+
+        const isHighlighted = sel && (s.id === sel || t.id === sel);
+        const isFaded = sel && !isHighlighted;
+        const isSearchFaded = hasSearch && !searchIds.has(s.id) && !searchIds.has(t.id);
+
+        if (isFaded || isSearchFaded) {
+          ctx.strokeStyle = EDGE_COLOR_FADED;
+          ctx.lineWidth = 0.5 / transform.k;
+        } else {
+          const baseColor = EDGE_COLOR[link.type] ?? EDGE_COLOR_DEFAULT;
+          ctx.strokeStyle = isHighlighted ? EDGE_COLOR_HIGHLIGHTED : baseColor;
+          const thickness = link.type === "donation" ? donationThickness(link.amount) : 1.5;
+          ctx.lineWidth = (isHighlighted ? thickness + 1 : thickness) / transform.k;
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(t.x, t.y);
+        ctx.stroke();
+
+        // Arrowhead (skip if faded for performance)
+        if (!isFaded && !isSearchFaded) {
+          const dx = t.x - s.x;
+          const dy = t.y - s.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 1) continue;
+          const angle = Math.atan2(dy, dx);
+          const targetR = t.computedRadius ?? 8;
+          const tipX = t.x - Math.cos(angle) * (targetR + 2);
+          const tipY = t.y - Math.sin(angle) * (targetR + 2);
+          const arrowLen = 8 / transform.k;
+          const arrowHalf = 3.5 / transform.k;
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(
+            tipX - arrowLen * Math.cos(angle) + arrowHalf * Math.sin(angle),
+            tipY - arrowLen * Math.sin(angle) - arrowHalf * Math.cos(angle)
+          );
+          ctx.lineTo(
+            tipX - arrowLen * Math.cos(angle) - arrowHalf * Math.sin(angle),
+            tipY - arrowLen * Math.sin(angle) + arrowHalf * Math.cos(angle)
+          );
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Draw nodes
+      for (const n of nodes) {
+        if (!n.visible || n.x == null || n.y == null) continue;
+        if (!inViewport(n.x, n.y)) continue;
+
+        const r = n.computedRadius;
+        const isSelected = n.id === sel;
+        const isNeighbor = sel ? selNeighbors.has(n.id) : true;
+        const isSearchHit = hasSearch ? searchIds.has(n.id) : false;
+        const isFaded = (sel && !isNeighbor) || (hasSearch && !isSearchHit);
+
+        // Halo for outcome status
+        if (n.kind === "outcome" && !isFaded) {
+          const halo = haloColorForStatus(n.status);
+          if (halo) {
+            ctx.beginPath();
+            ctx.fillStyle = halo;
+            ctx.globalAlpha = 0.3;
+            ctx.arc(n.x, n.y, r + 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
+
+        // Search match glow
+        if (isSearchHit && !isFaded) {
+          ctx.beginPath();
+          ctx.fillStyle = "#fbbf24";
+          ctx.globalAlpha = 0.4;
+          ctx.arc(n.x, n.y, r + 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Node circle
+        ctx.beginPath();
+        if (isFaded) {
+          ctx.fillStyle = NODE_COLOR_FADED;
+        } else {
+          ctx.fillStyle = COLOR_BY_KIND[n.kind] ?? "#94a3b8";
+        }
+        const drawR = isSelected ? r + 3 : (isSearchHit ? r + 2 : r);
+        ctx.arc(n.x, n.y, drawR, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isSelected) {
+          ctx.lineWidth = 2 / transform.k;
+          ctx.strokeStyle = "#0f172a";
+          ctx.stroke();
+        }
+
+        // Hidden neighbor badge (progressive disclosure)
+        if (!showFullGraph && n.degree > 0 && !n.expanded) {
+          const hiddenCount = (adjacency.get(n.id) ?? []).filter((e) => {
+            const otherId = e.source === n.id ? e.target : e.source;
+            return !nodeMap.get(otherId)?.visible;
+          }).length;
+          if (hiddenCount > 0) {
+            const badgeR = Math.max(6, 4 + Math.log10(hiddenCount + 1) * 3) / transform.k;
+            const badgeX = n.x + r + 2;
+            const badgeY = n.y - r - 2;
+            ctx.beginPath();
+            ctx.fillStyle = "#ef4444";
+            ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = `${Math.max(8, 10 / transform.k)}px Arial`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(hiddenCount > 99 ? "99+" : String(hiddenCount), badgeX, badgeY);
+          }
+        }
+      }
+
+      // Labels — show for visible nodes when graph is manageable or zoomed in
+      const showLabels = visibleNodes().length <= 200 || transform.k > 1.5;
+      if (showLabels) {
+        ctx.font = `${Math.max(9, 11 / transform.k)}px Arial, Helvetica, sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        for (const n of nodes) {
+          if (!n.visible || n.x == null || n.y == null) continue;
+          if (!inViewport(n.x, n.y)) continue;
+
+          const isFaded = (sel && !selNeighbors.has(n.id)) || (hasSearch && !searchIds.has(n.id));
+          if (isFaded && !(n.id === hoveredNode?.id)) continue;
+
+          const r = n.computedRadius;
+          const labelX = n.x + r + 4;
+          const labelY = n.y;
+          const w = ctx.measureText(n.label).width;
+          const padX = 3 / transform.k;
+          const padY = 1.5 / transform.k;
+          ctx.fillStyle = "rgba(255,255,255,0.88)";
+          ctx.fillRect(
+            labelX - padX,
+            labelY - 7 / transform.k - padY,
+            w + padX * 2,
+            14 / transform.k + padY * 2
+          );
+          ctx.fillStyle = "#0f172a";
+          ctx.fillText(n.label, labelX, labelY);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    redrawRef.current = render;
+
+    // Hit testing
+    function nodeAtClient(event: MouseEvent): SimNode | null {
+      const rect = canvas!.getBoundingClientRect();
+      const mx = event.clientX - rect.left;
+      const my = event.clientY - rect.top;
+      const wx = (mx - transform.x) / transform.k;
+      const wy = (my - transform.y) / transform.k;
+      let best: SimNode | null = null;
+      let bestDist = Infinity;
+      for (const n of nodes) {
+        if (!n.visible || n.x == null || n.y == null) continue;
+        const dx = n.x - wx;
+        const dy = n.y - wy;
+        const d = Math.hypot(dx, dy);
+        const r = n.computedRadius + 6;
+        if (d < r && d < bestDist) { best = n; bestDist = d; }
+      }
+      return best;
+    }
+
+    function onClick(event: MouseEvent) {
+      const node = nodeAtClient(event);
+      setSelectedId(node ? node.id : null);
+    }
+
+    // Double-click to expand/collapse neighbors (progressive disclosure)
+    function onDblClick(event: MouseEvent) {
+      if (showFullGraph) return;
+      const node = nodeAtClient(event);
+      if (!node) return;
+      event.preventDefault();
+
+      if (node.expanded) {
+        // Collapse: hide neighbors that are not otherwise anchored
+        node.expanded = false;
+        const myNeighborEdges = adjacency.get(node.id) ?? [];
+        for (const e of myNeighborEdges) {
+          const otherId = e.source === node.id ? e.target : e.source;
+          const other = nodeMap.get(otherId);
+          if (other && !initialVisibleIds.has(otherId) && !other.expanded) {
+            other.visible = false;
+          }
+        }
+      } else {
+        // Expand: show immediate neighbors
+        node.expanded = true;
+        const myNeighborEdges = adjacency.get(node.id) ?? [];
+        for (const e of myNeighborEdges) {
+          const otherId = e.source === node.id ? e.target : e.source;
+          const other = nodeMap.get(otherId);
+          if (other) {
+            other.visible = true;
+            // Position near the expanded node
+            if (other.x == null && node.x != null) {
+              other.x = node.x + (Math.random() - 0.5) * 80;
+              other.y = (node.y ?? 0) + (Math.random() - 0.5) * 80;
+            }
+          }
+        }
+      }
+
+      // Rebuild links for visible nodes and restart simulation
+      const newLinks: SimLink[] = (data?.edges ?? [])
+        .filter((e) => nodeMap.get(e.source)?.visible && nodeMap.get(e.target)?.visible)
+        .map((e) => ({ ...e }));
+      linksRef.current = newLinks;
+
+      sim.nodes(visibleNodes());
+      (sim.force("link") as d3.ForceLink<SimNode, SimLink>)
+        .links(newLinks)
+        .id((d) => d.id);
+      sim.alpha(0.3).restart();
+      simulationStopped = false;
+      tickCount = 0;
+    }
+
+    function onMouseMove(event: MouseEvent) {
+      const node = nodeAtClient(event);
+      canvas!.style.cursor = node ? "pointer" : "grab";
+      hoveredNode = node;
+
+      // Update tooltip
+      const tooltip = tooltipRef.current;
+      if (tooltip) {
+        if (node && node.x != null && node.y != null) {
+          const degree = node.degree;
+          const kindStr = KIND_LABEL[node.kind] || node.kind;
+          tooltip.innerHTML = `<div class="font-medium">${node.label}</div><div class="text-slate-500">${kindStr} &middot; ${degree} connection${degree !== 1 ? "s" : ""}</div>`;
+          // Position tooltip near cursor
+          const rect = container!.getBoundingClientRect();
+          const tooltipX = event.clientX - rect.left + 12;
+          const tooltipY = event.clientY - rect.top - 10;
+          tooltip.style.left = `${tooltipX}px`;
+          tooltip.style.top = `${tooltipY}px`;
+          tooltip.style.display = "block";
+        } else {
+          tooltip.style.display = "none";
+        }
+      }
+
+      // Redraw to show hovered node label
+      render();
+    }
+
+    function onMouseLeave() {
+      hoveredNode = null;
+      const tooltip = tooltipRef.current;
+      if (tooltip) tooltip.style.display = "none";
+      render();
+    }
+
+    const zoomBehavior = d3.zoom<HTMLCanvasElement, unknown>()
+      .scaleExtent([0.05, 10])
+      .on("zoom", (event) => {
+        transform = event.transform;
+        transformRef.current = transform;
+        render();
+      });
+    zoomBehaviorRef.current = zoomBehavior;
+
+    d3.select(canvas).call(zoomBehavior);
+    canvas.addEventListener("click", onClick);
+    canvas.addEventListener("dblclick", onDblClick);
+    canvas.addEventListener("mousemove", onMouseMove);
+    canvas.addEventListener("mouseleave", onMouseLeave);
+
+    return () => {
+      sim.stop();
+      simRef.current = null;
+      canvas.removeEventListener("click", onClick);
+      canvas.removeEventListener("dblclick", onDblClick);
+      canvas.removeEventListener("mousemove", onMouseMove);
+      canvas.removeEventListener("mouseleave", onMouseLeave);
+      d3.select(canvas).on(".zoom", null);
+      redrawRef.current = null;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, showFullGraph, layoutMode, initialVisibleIds]);
+
+  // Sync selection to ref + redraw
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+    redrawRef.current?.();
+  }, [selectedId]);
+
+  // Selected node data
+  const selectedNode = data?.nodes.find((n) => n.id === selectedId) ?? null;
+  const connections = useMemo(
+    () => (selectedId ? adjacency.get(selectedId) ?? [] : []),
+    [selectedId, adjacency]
+  );
+
+  // Scorecard
+  const scorecard = useMemo(() => {
+    if (!selectedNode) return null;
+    if (selectedNode.kind === "outcome") return null;
+    const wins: { bill: Node; how: string }[] = [];
+    const losses: { bill: Node; how: string }[] = [];
+    const pending: { bill: Node; how: string }[] = [];
+    for (const e of connections) {
+      const otherId = e.source === selectedNode.id ? e.target : e.source;
+      const other = nodeById.get(otherId);
+      if (!other || other.kind !== "outcome") continue;
+      const status = other.status ?? "";
+      const supportive = e.type === "advocated_for" || e.type === "lobbied_for";
+      const opposing = e.type === "opposed";
+      if (!supportive && !opposing) continue;
+      const how = `${supportive ? "Supported" : "Opposed"} via ${e.type.replace(/_/g, " ")}`;
+      if (/passed|enacted/i.test(status)) {
+        (supportive ? wins : losses).push({ bill: other, how });
+      } else if (/failed|rejected|vetoed/i.test(status)) {
+        (supportive ? losses : wins).push({ bill: other, how });
+      } else {
+        pending.push({ bill: other, how });
+      }
+    }
+    return { wins, losses, pending };
+  }, [selectedNode, connections, nodeById]);
+
+  // Money summary
+  const moneySummary = useMemo(() => {
+    if (!selectedNode) return null;
+    let givenTotal = 0, givenCount = 0;
+    let receivedTotal = 0, receivedCount = 0;
+    const givenDetail: { other: Node; amount: number; count: number }[] = [];
+    const receivedDetail: { other: Node; amount: number; count: number }[] = [];
+    for (const e of connections) {
+      if (e.type !== "donation" || !e.amount) continue;
+      if (e.source === selectedNode.id) {
+        givenTotal += e.amount;
+        givenCount += e.count ?? 1;
+        const other = nodeById.get(e.target);
+        if (other) givenDetail.push({ other, amount: e.amount, count: e.count ?? 1 });
+      } else if (e.target === selectedNode.id) {
+        receivedTotal += e.amount;
+        receivedCount += e.count ?? 1;
+        const other = nodeById.get(e.source);
+        if (other) receivedDetail.push({ other, amount: e.amount, count: e.count ?? 1 });
+      }
+    }
+    givenDetail.sort((a, b) => b.amount - a.amount);
+    receivedDetail.sort((a, b) => b.amount - a.amount);
+    return { givenTotal, givenCount, receivedTotal, receivedCount, givenDetail, receivedDetail };
+  }, [selectedNode, connections, nodeById]);
+
+  const visibleCount = data ? data.nodes.filter((n) => initialVisibleIds.has(n.id)).length : 0;
+  const totalCount = data?.nodes.length ?? 0;
+
+  return (
+    <div className="w-full">
+      {/* Search bar */}
+      <div className="relative mb-3">
+        <div className="flex items-center gap-3">
+          <div className="relative flex-1 max-w-md">
+            <input
+              type="text"
+              placeholder="Search entities, people, organizations ..."
+              value={searchQuery}
+              onChange={(e) => handleSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && searchResults.length > 0) {
+                  zoomToNode(searchResults[0].id);
+                }
+                if (e.key === "Escape") {
+                  handleSearch("");
+                }
+              }}
+              className="w-full text-sm border border-slate-300 rounded-md pl-9 pr-3 py-1.5 bg-white text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+            <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+
+          {/* Sector filter */}
+          <select
+            id="sector-filter"
+            value={sector}
+            onChange={(e) => setSector(e.target.value)}
+            className="text-sm border border-slate-300 rounded-md px-3 py-1.5 bg-white text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          >
+            {availableSectors.map((s) => (
+              <option key={s} value={s}>{sectorLabel(s)}</option>
+            ))}
+          </select>
+          {sector !== "all" && (
+            <button onClick={() => setSector("all")} className="text-xs text-blue-600 hover:underline">
+              Clear filter
+            </button>
+          )}
+
+          {/* Layout toggle */}
+          <button
+            onClick={() => setLayoutMode(layoutMode === "force" ? "radial" : "force")}
+            className="text-xs px-2 py-1.5 border border-slate-300 rounded-md bg-white text-slate-700 hover:bg-slate-50"
+            title={layoutMode === "force" ? "Switch to radial layout (grouped by type)" : "Switch to force-directed layout"}
+          >
+            {layoutMode === "force" ? "Radial layout" : "Force layout"}
+          </button>
+
+          {/* Show all / progressive toggle */}
+          {totalCount > 200 && (
+            <button
+              onClick={() => setShowFullGraph(!showFullGraph)}
+              className="text-xs px-2 py-1.5 border border-slate-300 rounded-md bg-white text-slate-700 hover:bg-slate-50"
+            >
+              {showFullGraph ? `Focused view` : `Show all ${totalCount}`}
+            </button>
+          )}
+        </div>
+
+        {/* Search results dropdown */}
+        {searchResults.length > 0 && searchQuery.trim() && (
+          <div className="absolute top-full left-0 mt-1 w-full max-w-md bg-white border border-slate-200 rounded-md shadow-lg z-50 max-h-64 overflow-y-auto">
+            {searchResults.map((n) => (
+              <button
+                key={n.id}
+                onClick={() => zoomToNode(n.id)}
+                className="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 flex items-center gap-2"
+              >
+                <span
+                  className="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: COLOR_BY_KIND[n.kind] }}
+                />
+                <span className="text-slate-900">{n.label}</span>
+                <span className="text-xs text-slate-500 ml-auto">{KIND_LABEL[n.kind]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Legend row */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm mb-2">
+        {Object.entries(KIND_LABEL).map(([k, label]) => (
+          <span key={k} className="inline-flex items-center gap-1.5 text-slate-700">
+            <span
+              className="inline-block w-2.5 h-2.5 rounded-full"
+              style={{ backgroundColor: COLOR_BY_KIND[k as NodeKind] }}
+            />
+            {label}
+          </span>
+        ))}
+        {data && (
+          <span className="text-slate-500 ml-auto">
+            {showFullGraph ? totalCount : visibleCount} of {totalCount} nodes
+            {!showFullGraph && totalCount > 200 && " (double-click to expand)"}
+          </span>
+        )}
+      </div>
+
+      {/* Edge legend */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 mb-2">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block w-3 h-0.5" style={{ backgroundColor: "rgb(34,197,94)" }} />
+          Gave money to
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block w-3 h-0.5" style={{ backgroundColor: "rgb(59,130,246)" }} />
+          Advocated / supported
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block w-3 h-0.5" style={{ backgroundColor: "rgb(168,85,247)" }} />
+          Voted on / priority bill
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block w-3 h-0.5" style={{ backgroundColor: "rgb(245,158,11)" }} />
+          Lobbied for
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block w-3 h-0.5" style={{ backgroundColor: "rgb(239,68,68)" }} />
+          Opposed
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block w-3 h-0.5" style={{ backgroundColor: "rgb(6,182,212)" }} />
+          Coalition / instrument
+        </span>
+        <span className="inline-flex items-center gap-1.5 ml-2">
+          <span className="inline-block w-3 h-3 rounded-full" style={{ backgroundColor: "rgba(34,197,94,0.3)" }} />
+          Bill passed
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block w-3 h-3 rounded-full" style={{ backgroundColor: "rgba(239,68,68,0.3)" }} />
+          Bill failed
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block w-2.5 h-2.5 rounded-full border-2 border-red-400 bg-white text-[7px] text-red-500 flex items-center justify-center font-bold" />
+          Hidden connections
+        </span>
+      </div>
+
+      {/* Canvas container */}
+      <div
+        ref={containerRef}
+        className="relative w-full border border-slate-200 rounded-md bg-slate-50 overflow-hidden"
+        style={{ height: "640px" }}
+      >
+        {error && (
+          <div className="absolute inset-0 flex items-center justify-center text-red-600">
+            Could not load graph &mdash; {error}
+          </div>
+        )}
+        {!error && !data && (
+          <div className="absolute inset-0 flex items-center justify-center text-slate-500">
+            Loading network graph ...
+          </div>
+        )}
+        <canvas ref={canvasRef} className="block cursor-grab active:cursor-grabbing" />
+
+        {/* Hover tooltip */}
+        <div
+          ref={tooltipRef}
+          className="absolute pointer-events-none bg-white border border-slate-200 rounded-md shadow-md px-3 py-1.5 text-xs z-40"
+          style={{ display: "none" }}
+        />
+
+        {/* Details panel */}
+        {selectedNode && (
+          <div className="absolute top-3 right-3 w-[360px] max-h-[620px] bg-white border border-slate-200 rounded-md shadow-md p-4 overflow-y-auto z-30">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div>
+                <p className="text-xs uppercase tracking-wide text-slate-500">
+                  {KIND_LABEL[selectedNode.kind]}
+                  {selectedNode.status ? `, ${selectedNode.status}` : ""}
+                  {` \u00b7 ${degreeMap.get(selectedNode.id) || 0} connections`}
+                </p>
+                <h2 className="text-base font-semibold text-slate-900 leading-tight">
+                  {selectedNode.label}
+                </h2>
+              </div>
+              <button
+                className="text-slate-400 hover:text-slate-700 text-sm leading-none"
+                onClick={() => setSelectedId(null)}
+                aria-label="Close details"
+              >
+                ✕
+              </button>
+            </div>
+
+            {selectedNode.description && (
+              <p className="text-sm text-slate-700 mb-3">{selectedNode.description}</p>
+            )}
+
+            {selectedNode.official_url && (
+              <p className="text-sm mb-3">
+                <a className="text-blue-600 underline" href={selectedNode.official_url} target="_blank" rel="noreferrer">
+                  Official page
+                </a>
+              </p>
+            )}
+
+            {/* Money summary */}
+            {moneySummary && (moneySummary.givenTotal > 0 || moneySummary.receivedTotal > 0) && (
+              <div className="mb-4 p-2 bg-slate-50 rounded">
+                <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">Money</h3>
+                {moneySummary.givenTotal > 0 && (
+                  <div className="text-sm">
+                    <div className="font-medium text-slate-800">
+                      Given {formatCurrency(moneySummary.givenTotal)} across {moneySummary.givenCount} contributions
+                    </div>
+                    <ul className="mt-1 ml-3 text-xs text-slate-700 list-disc">
+                      {moneySummary.givenDetail.slice(0, 5).map((d, i) => (
+                        <li key={i}>
+                          <button className="text-blue-600 hover:underline"
+                            onClick={() => setSelectedId(d.other.id)}>
+                            {d.other.label}
+                          </button>
+                          {" "}{formatCurrency(d.amount)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {moneySummary.receivedTotal > 0 && (
+                  <div className="text-sm mt-2">
+                    <div className="font-medium text-slate-800">
+                      Received {formatCurrency(moneySummary.receivedTotal)} across {moneySummary.receivedCount} contributions
+                    </div>
+                    <ul className="mt-1 ml-3 text-xs text-slate-700 list-disc">
+                      {moneySummary.receivedDetail.slice(0, 5).map((d, i) => (
+                        <li key={i}>
+                          <button className="text-blue-600 hover:underline"
+                            onClick={() => setSelectedId(d.other.id)}>
+                            {d.other.label}
+                          </button>
+                          {" "}{formatCurrency(d.amount)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Wants/gets scorecard */}
+            {scorecard && (scorecard.wins.length + scorecard.losses.length + scorecard.pending.length > 0) && (
+              <div className="mb-4 p-2 bg-slate-50 rounded">
+                <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">
+                  Did they get what they wanted
+                </h3>
+                <div className="text-sm grid grid-cols-3 gap-2 text-center mb-2">
+                  <div>
+                    <div className="text-lg font-semibold text-green-700">{scorecard.wins.length}</div>
+                    <div className="text-xs text-slate-500">Won</div>
+                  </div>
+                  <div>
+                    <div className="text-lg font-semibold text-red-700">{scorecard.losses.length}</div>
+                    <div className="text-xs text-slate-500">Lost</div>
+                  </div>
+                  <div>
+                    <div className="text-lg font-semibold text-slate-600">{scorecard.pending.length}</div>
+                    <div className="text-xs text-slate-500">Pending</div>
+                  </div>
+                </div>
+                {scorecard.wins.length > 0 && (
+                  <WinLossList title="Wins" items={scorecard.wins} color="text-green-700" onSelect={setSelectedId} />
+                )}
+                {scorecard.losses.length > 0 && (
+                  <WinLossList title="Losses" items={scorecard.losses} color="text-red-700" onSelect={setSelectedId} />
+                )}
+                {scorecard.pending.length > 0 && (
+                  <WinLossList title="Pending" items={scorecard.pending} color="text-slate-600" onSelect={setSelectedId} />
+                )}
+              </div>
+            )}
+
+            {/* Attributes */}
+            {selectedNode.metadata && Object.keys(selectedNode.metadata).length > 0 && (
+              <div className="mb-3">
+                <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">Attributes</h3>
+                <dl className="text-sm grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  {Object.entries(selectedNode.metadata).map(([k, v]) => (
+                    <div key={k} className="contents">
+                      <dt className="text-slate-500">{k}</dt>
+                      <dd className="text-slate-800">{String(v ?? "")}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+
+            {/* PAC ROI section */}
+            {selectedNode.kind === "pac" && (
+              <PacRoiSection
+                pac={selectedNode}
+                connections={connections}
+                nodeById={nodeById}
+                allEdges={data?.edges ?? []}
+                onSelect={setSelectedId}
+              />
+            )}
+
+            {/* All connections */}
+            <div>
+              <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">
+                All connections ({connections.length})
+              </h3>
+              {connections.length === 0 ? (
+                <p className="text-sm text-slate-500">
+                  No connections yet. Run the ingestion scripts to fill these in.
+                </p>
+              ) : (
+                <ul className="text-sm space-y-1.5 max-h-48 overflow-y-auto">
+                  {connections.slice(0, 50).map((e, i) => {
+                    const isOutgoing = e.source === selectedNode.id;
+                    const otherId = isOutgoing ? e.target : e.source;
+                    const other = nodeById.get(otherId);
+                    const phrase = relationshipPhrase(e.type, isOutgoing);
+                    const amountText = e.type === "donation" && e.amount
+                      ? ` ${formatCurrency(e.amount)}` : "";
+                    return (
+                      <li key={i} className="leading-tight">
+                        <span className="text-slate-500 text-xs">{phrase}{amountText} </span>
+                        <button className="text-blue-600 hover:underline text-left"
+                          onClick={() => setSelectedId(otherId)}>
+                          {other?.label ?? otherId}
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {connections.length > 50 && (
+                    <li className="text-xs text-slate-400">
+                      ... and {connections.length - 50} more
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <p className="text-xs text-slate-500 mt-2">
+        Search to find and zoom to any entity. Hover for quick info. Click to select and see details.
+        Double-click to expand hidden connections. Drag to pan, scroll to zoom.
+        Node size reflects connection count. Line thickness on green donation edges scales with dollar amount.
+      </p>
+    </div>
+  );
+}
+
+/* ───────── Sub-components ───────── */
+
+function PacRoiSection({
+  pac, connections, nodeById, allEdges, onSelect,
+}: {
+  pac: Node;
+  connections: Edge[];
+  nodeById: Map<string, Node>;
+  allEdges: Edge[];
+  onSelect: (id: string) => void;
+}) {
+  const candidateAdj = useMemo(() => {
+    const m = new Map<string, Edge[]>();
+    for (const e of allEdges) {
+      if (!m.has(e.source)) m.set(e.source, []);
+      if (!m.has(e.target)) m.set(e.target, []);
+      m.get(e.source)!.push(e);
+      m.get(e.target)!.push(e);
+    }
+    return m;
+  }, [allEdges]);
+
+  type Candidate = {
+    person: Node;
+    stance: "supported" | "opposed";
+    spendAmount: number | null;
+    spendNote: string | null;
+    votes: { bill: Node; aligned: boolean | null; description: string | null }[];
+    alignedCount: number;
+    misalignedCount: number;
+    unknownCount: number;
+  };
+
+  const candidates: Candidate[] = useMemo(() => {
+    const out: Candidate[] = [];
+    for (const e of connections) {
+      if (e.source !== pac.id) continue;
+      if (e.type !== "advocated_for" && e.type !== "opposed") continue;
+      const person = nodeById.get(e.target);
+      if (!person || person.kind !== "person") continue;
+      const m = e.description?.match(/totaling\s+\$([\d,]+(?:\.\d+)?)/i);
+      const spendAmount = m ? Number(m[1].replace(/,/g, "")) : null;
+      const stance: "supported" | "opposed" = e.type === "opposed" ? "opposed" : "supported";
+      const personEdges = candidateAdj.get(person.id) ?? [];
+      const votes: Candidate["votes"] = [];
+      let aligned = 0, misaligned = 0, unknown = 0;
+      for (const pe of personEdges) {
+        if (pe.type !== "voted_on" || pe.source !== person.id) continue;
+        const bill = nodeById.get(pe.target);
+        if (!bill || bill.kind !== "outcome") continue;
+        const yes = isYesVote(pe.description);
+        let isAligned: boolean | null = null;
+        if (yes !== null) {
+          isAligned = stance === "supported" ? yes === true : yes === false;
+        }
+        votes.push({ bill, aligned: isAligned, description: pe.description ?? null });
+        if (isAligned === true) aligned++;
+        else if (isAligned === false) misaligned++;
+        else unknown++;
+      }
+      out.push({ person, stance, spendAmount, spendNote: e.description ?? null, votes, alignedCount: aligned, misalignedCount: misaligned, unknownCount: unknown });
+    }
+    return out.sort((a, b) => (b.spendAmount ?? 0) - (a.spendAmount ?? 0));
+  }, [connections, nodeById, candidateAdj, pac.id]);
+
+  if (candidates.length === 0) {
+    return (
+      <div className="mb-4 p-2 bg-slate-50 rounded">
+        <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">Return on investment</h3>
+        <p className="text-sm text-slate-500">
+          No backed candidates loaded yet. Once the FEC and Congress.gov ingestion scripts run,
+          this section lists every candidate this PAC supported or opposed.
+        </p>
+      </div>
+    );
+  }
+
+  const totalSpend = candidates.reduce((s, c) => s + (c.spendAmount ?? 0), 0);
+  const totalAligned = candidates.reduce((s, c) => s + c.alignedCount, 0);
+  const totalMisaligned = candidates.reduce((s, c) => s + c.misalignedCount, 0);
+
+  return (
+    <div className="mb-4 p-2 bg-slate-50 rounded">
+      <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">
+        Return on investment ({candidates.length} candidates)
+      </h3>
+      <div className="text-sm grid grid-cols-3 gap-2 text-center mb-2">
+        <div>
+          <div className="text-base font-semibold text-slate-800">{totalSpend > 0 ? formatCurrency(totalSpend) : "\u2014"}</div>
+          <div className="text-xs text-slate-500">Spent on candidates</div>
+        </div>
+        <div>
+          <div className="text-base font-semibold text-green-700">{totalAligned}</div>
+          <div className="text-xs text-slate-500">Aligned votes</div>
+        </div>
+        <div>
+          <div className="text-base font-semibold text-red-700">{totalMisaligned}</div>
+          <div className="text-xs text-slate-500">Misaligned votes</div>
+        </div>
+      </div>
+      <ul className="text-xs space-y-1.5">
+        {candidates.slice(0, 8).map((c, i) => (
+          <li key={i} className="leading-tight">
+            <button className="text-blue-600 hover:underline" onClick={() => onSelect(c.person.id)}>
+              {c.person.label}
+            </button>
+            <span className="text-slate-500">
+              {" "}{c.stance === "supported" ? "supported" : "opposed"}
+              {c.spendAmount ? ` ${formatCurrency(c.spendAmount)}` : ""}
+              {c.votes.length > 0
+                ? ` ${c.alignedCount}/${c.votes.length} aligned votes`
+                : " no tracked votes yet"}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function WinLossList({
+  title, items, color, onSelect,
+}: {
+  title: string;
+  items: { bill: Node; how: string }[];
+  color: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div className="mb-2">
+      <div className={`text-xs font-semibold ${color}`}>{title}</div>
+      <ul className="text-xs ml-3 list-disc">
+        {items.map((it, i) => (
+          <li key={i}>
+            <button className="text-blue-600 hover:underline text-left"
+              onClick={() => onSelect(it.bill.id)}>
+              {it.bill.label}
+            </button>
+            <span className="text-slate-500"> &mdash; {it.how}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

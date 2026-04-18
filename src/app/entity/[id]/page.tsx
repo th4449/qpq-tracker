@@ -1,0 +1,455 @@
+// src/app/entity/[id]/page.tsx
+// Entity profile page showing all information about a single entity.
+// Fetches the entity, its donations (given and received), relationships,
+// votes, and connected policy outcomes from Supabase.
+
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+// Color mapping for entity type badges
+const TYPE_COLORS: Record<string, string> = {
+  person: "bg-blue-100 text-blue-800",
+  organization: "bg-green-100 text-green-800",
+  pac: "bg-orange-100 text-orange-800",
+  government_body: "bg-red-100 text-red-800",
+  legislative_body: "bg-purple-100 text-purple-800",
+};
+
+// Human-readable labels for entity types
+const TYPE_LABELS: Record<string, string> = {
+  person: "Person",
+  organization: "Organization",
+  pac: "PAC",
+  government_body: "Government Body",
+  legislative_body: "Legislative Body",
+};
+
+// Human-readable labels for relationship types
+const REL_LABELS: Record<string, string> = {
+  donated_to: "Donated to",
+  lobbied_for: "Lobbied for",
+  voted_on: "Voted on",
+  employed_by: "Employed by",
+  appointed: "Appointed",
+  advocated_for: "Advocated for",
+  opposed: "Opposed",
+  enabled: "Enabled",
+};
+
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function formatDate(date: string | null): string {
+  if (!date) return "Unknown";
+  return new Date(date).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("entities")
+    .select("name, type")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!data) return { title: "Entity Not Found" };
+  return {
+    title: `${data.name} - ${TYPE_LABELS[data.type] || data.type}`,
+    description: `Profile of ${data.name} showing all connections, donations, and policy outcomes.`,
+  };
+}
+
+export default async function EntityProfilePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const supabase = await createClient();
+
+  // Fetch the entity
+  const { data: entity } = await supabase
+    .from("entities")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!entity) notFound();
+
+  // Fetch donations given by this entity
+  const { data: donationsGiven } = await supabase
+    .from("donations")
+    .select("id, amount, date, cycle, type, recipient_id")
+    .eq("donor_id", id)
+    .order("amount", { ascending: false })
+    .limit(50);
+
+  // Fetch donations received by this entity
+  const { data: donationsReceived } = await supabase
+    .from("donations")
+    .select("id, amount, date, cycle, type, donor_id")
+    .eq("recipient_id", id)
+    .order("amount", { ascending: false })
+    .limit(50);
+
+  // Look up names for donation counterparts
+  const counterpartIds = new Set<string>();
+  for (const d of donationsGiven ?? []) if (d.recipient_id) counterpartIds.add(d.recipient_id);
+  for (const d of donationsReceived ?? []) if (d.donor_id) counterpartIds.add(d.donor_id);
+
+  const nameMap = new Map<string, string>();
+  if (counterpartIds.size > 0) {
+    // Chunk the IDs to avoid URL length limits
+    const idArr = Array.from(counterpartIds);
+    for (let i = 0; i < idArr.length; i += 50) {
+      const chunk = idArr.slice(i, i + 50);
+      const { data: names } = await supabase
+        .from("entities")
+        .select("id, name")
+        .in("id", chunk);
+      for (const n of names ?? []) nameMap.set(n.id, n.name);
+    }
+  }
+
+  // Fetch relationships where this entity is the source
+  const { data: relsAsSource } = await supabase
+    .from("relationships")
+    .select("id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url")
+    .eq("source_entity_id", id)
+    .limit(100);
+
+  // Fetch relationships where this entity is the target
+  const { data: relsAsTarget } = await supabase
+    .from("relationships")
+    .select("id, source_entity_id, relationship_type, description, date, source_url")
+    .eq("target_entity_id", id)
+    .limit(100);
+
+  // Look up names for relationship counterparts
+  const relEntityIds = new Set<string>();
+  for (const r of relsAsSource ?? []) if (r.target_entity_id) relEntityIds.add(r.target_entity_id);
+  for (const r of relsAsTarget ?? []) if (r.source_entity_id) relEntityIds.add(r.source_entity_id);
+
+  const relNameMap = new Map<string, string>();
+  if (relEntityIds.size > 0) {
+    const idArr = Array.from(relEntityIds);
+    for (let i = 0; i < idArr.length; i += 50) {
+      const chunk = idArr.slice(i, i + 50);
+      const { data: names } = await supabase
+        .from("entities")
+        .select("id, name")
+        .in("id", chunk);
+      for (const n of names ?? []) relNameMap.set(n.id, n.name);
+    }
+  }
+
+  // Look up policy outcome names for relationships targeting outcomes
+  const outcomeIds = new Set<string>();
+  for (const r of relsAsSource ?? []) if (r.target_outcome_id) outcomeIds.add(r.target_outcome_id);
+
+  const outcomeMap = new Map<string, string>();
+  if (outcomeIds.size > 0) {
+    const idArr = Array.from(outcomeIds);
+    const { data: outcomes } = await supabase
+      .from("policy_outcomes")
+      .select("id, title")
+      .in("id", idArr);
+    for (const o of outcomes ?? []) outcomeMap.set(o.id, o.title);
+  }
+
+  // Fetch votes by this entity
+  const { data: votes } = await supabase
+    .from("votes")
+    .select("id, outcome_id, chamber, vote_position, vote_date, roll_number")
+    .eq("member_entity_id", id)
+    .order("vote_date", { ascending: false })
+    .limit(50);
+
+  // Look up outcome names for votes
+  const voteOutcomeIds = new Set<string>();
+  for (const v of votes ?? []) if (v.outcome_id) voteOutcomeIds.add(v.outcome_id);
+
+  const voteOutcomeMap = new Map<string, string>();
+  if (voteOutcomeIds.size > 0) {
+    const { data: outcomes } = await supabase
+      .from("policy_outcomes")
+      .select("id, title")
+      .in("id", Array.from(voteOutcomeIds));
+    for (const o of outcomes ?? []) voteOutcomeMap.set(o.id, o.title);
+  }
+
+  // Compute stats
+  const totalGiven = (donationsGiven ?? []).reduce((sum, d) => sum + Number(d.amount), 0);
+  const totalReceived = (donationsReceived ?? []).reduce((sum, d) => sum + Number(d.amount), 0);
+  const totalRelationships = (relsAsSource?.length ?? 0) + (relsAsTarget?.length ?? 0);
+
+  // Metadata fields
+  const meta = entity.metadata as Record<string, unknown> ?? {};
+  const sectors = (entity.sectors as string[]) ?? [];
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      <Link
+        href="/"
+        className="text-sm text-slate-500 hover:text-slate-700 mb-4 inline-block"
+      >
+        &larr; Back to Influence Map
+      </Link>
+
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-2xl font-semibold">{entity.name}</h1>
+          <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${TYPE_COLORS[entity.type] || "bg-slate-100 text-slate-800"}`}>
+            {TYPE_LABELS[entity.type] || entity.type}
+          </span>
+        </div>
+        {entity.description && (
+          <p className="text-slate-600 mb-3">{entity.description}</p>
+        )}
+        {sectors.length > 0 && (
+          <div className="flex gap-2 mb-3">
+            {sectors.map((s: string) => (
+              <span key={s} className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
+                {s}
+              </span>
+            ))}
+          </div>
+        )}
+        {/* Metadata details */}
+        {(meta.party || meta.state || meta.country) && (
+          <p className="text-sm text-slate-500">
+            {[meta.party, meta.state, meta.country].filter(Boolean).join(" \u00B7 ")}
+          </p>
+        )}
+      </div>
+
+      {/* Stats cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+        <div className="bg-white border border-slate-200 rounded-lg p-4">
+          <p className="text-xs text-slate-500 mb-1">Given</p>
+          <p className="text-lg font-semibold text-green-700">{formatCurrency(totalGiven)}</p>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-lg p-4">
+          <p className="text-xs text-slate-500 mb-1">Received</p>
+          <p className="text-lg font-semibold text-blue-700">{formatCurrency(totalReceived)}</p>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-lg p-4">
+          <p className="text-xs text-slate-500 mb-1">Connections</p>
+          <p className="text-lg font-semibold text-slate-800">{totalRelationships}</p>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-lg p-4">
+          <p className="text-xs text-slate-500 mb-1">Votes</p>
+          <p className="text-lg font-semibold text-purple-700">{votes?.length ?? 0}</p>
+        </div>
+      </div>
+
+      <div className="space-y-10">
+        {/* Donations Given */}
+        {(donationsGiven?.length ?? 0) > 0 && (
+          <section>
+            <h2 className="text-lg font-medium mb-3">Donations Given</h2>
+            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-left text-slate-600">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Recipient</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Amount</th>
+                    <th className="px-4 py-2.5 font-medium">Date</th>
+                    <th className="px-4 py-2.5 font-medium">Cycle</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(donationsGiven ?? []).map((d) => (
+                    <tr key={d.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-2.5">
+                        <Link href={`/entity/${d.recipient_id}`} className="text-blue-600 hover:underline">
+                          {nameMap.get(d.recipient_id) || d.recipient_id}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(Number(d.amount))}</td>
+                      <td className="px-4 py-2.5 text-slate-500">{formatDate(d.date)}</td>
+                      <td className="px-4 py-2.5 text-slate-500">{d.cycle ?? ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Donations Received */}
+        {(donationsReceived?.length ?? 0) > 0 && (
+          <section>
+            <h2 className="text-lg font-medium mb-3">Donations Received</h2>
+            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-left text-slate-600">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Donor</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Amount</th>
+                    <th className="px-4 py-2.5 font-medium">Date</th>
+                    <th className="px-4 py-2.5 font-medium">Cycle</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(donationsReceived ?? []).map((d) => (
+                    <tr key={d.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-2.5">
+                        <Link href={`/entity/${d.donor_id}`} className="text-blue-600 hover:underline">
+                          {nameMap.get(d.donor_id) || d.donor_id}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(Number(d.amount))}</td>
+                      <td className="px-4 py-2.5 text-slate-500">{formatDate(d.date)}</td>
+                      <td className="px-4 py-2.5 text-slate-500">{d.cycle ?? ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Votes */}
+        {(votes?.length ?? 0) > 0 && (
+          <section>
+            <h2 className="text-lg font-medium mb-3">Voting Record</h2>
+            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-left text-slate-600">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Bill</th>
+                    <th className="px-4 py-2.5 font-medium">Position</th>
+                    <th className="px-4 py-2.5 font-medium">Chamber</th>
+                    <th className="px-4 py-2.5 font-medium">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(votes ?? []).map((v) => {
+                    const posColor =
+                      v.vote_position === "yea" ? "text-green-700 bg-green-50" :
+                      v.vote_position === "nay" ? "text-red-700 bg-red-50" :
+                      "text-slate-600 bg-slate-50";
+                    return (
+                      <tr key={v.id} className="hover:bg-slate-50">
+                        <td className="px-4 py-2.5">
+                          {voteOutcomeMap.get(v.outcome_id) || v.outcome_id}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <span className={`text-xs px-2 py-0.5 rounded font-medium ${posColor}`}>
+                            {v.vote_position}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-500 capitalize">{v.chamber}</td>
+                        <td className="px-4 py-2.5 text-slate-500">{formatDate(v.vote_date)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Relationships */}
+        {((relsAsSource?.length ?? 0) + (relsAsTarget?.length ?? 0)) > 0 && (
+          <section>
+            <h2 className="text-lg font-medium mb-3">Relationships</h2>
+            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-left text-slate-600">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Type</th>
+                    <th className="px-4 py-2.5 font-medium">Connected To</th>
+                    <th className="px-4 py-2.5 font-medium">Details</th>
+                    <th className="px-4 py-2.5 font-medium">Source</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(relsAsSource ?? []).map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-2.5 text-slate-700">
+                        {REL_LABELS[r.relationship_type] || r.relationship_type}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {r.target_entity_id ? (
+                          <Link href={`/entity/${r.target_entity_id}`} className="text-blue-600 hover:underline">
+                            {relNameMap.get(r.target_entity_id) || r.target_entity_id}
+                          </Link>
+                        ) : r.target_outcome_id ? (
+                          <span className="text-purple-700">
+                            {outcomeMap.get(r.target_outcome_id) || r.target_outcome_id}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-500 text-xs max-w-[200px] truncate">
+                        {r.description || ""}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {r.source_url && (
+                          <a href={r.source_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">
+                            Source
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {(relsAsTarget ?? []).map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-2.5 text-slate-700">
+                        {REL_LABELS[r.relationship_type] || r.relationship_type} (target)
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <Link href={`/entity/${r.source_entity_id}`} className="text-blue-600 hover:underline">
+                          {relNameMap.get(r.source_entity_id) || r.source_entity_id}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-500 text-xs max-w-[200px] truncate">
+                        {r.description || ""}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {r.source_url && (
+                          <a href={r.source_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">
+                            Source
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Empty state */}
+        {(donationsGiven?.length ?? 0) === 0 &&
+         (donationsReceived?.length ?? 0) === 0 &&
+         (votes?.length ?? 0) === 0 &&
+         totalRelationships === 0 && (
+          <div className="text-center py-12 text-slate-500 border border-dashed border-slate-300 rounded-lg">
+            <p>No financial connections, votes, or relationships recorded for this entity yet.</p>
+            <p className="text-xs mt-2">Run the ingestion pipelines to populate data.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,116 @@
+# .github/workflows/refresh-data.yml
+# Weekly data refresh using GitHub Actions (free tier).
+# Calls each pipeline endpoint individually so each fits within
+# the Vercel Hobby plan's 60-second function timeout.
+#
+# Schedule: Every Monday at 6:00 AM UTC.
+# Can also be triggered manually from the Actions tab.
+#
+# Required secrets (set in GitHub repo Settings > Secrets):
+#   CRON_SECRET     - Bearer token matching your Vercel env var
+#   DEPLOY_URL      - Your Vercel deployment URL (e.g. https://qpq-tracker.vercel.app)
+
+name: Weekly Data Refresh
+
+on:
+  schedule:
+    # Every Monday at 6:00 AM UTC
+    - cron: "0 6 * * 1"
+  # Allow manual trigger from the GitHub Actions tab
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: FEC Crypto PACs
+        run: |
+          echo "Running FEC Crypto PACs pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-crypto-pacs")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC Crypto PACs returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FEC All Candidates (batch 1)
+        run: |
+          echo "Running FEC All Candidates pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-all-candidates")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC All Candidates returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FEC All Candidates (batch 2)
+        run: |
+          echo "Running FEC All Candidates pipeline (second batch)..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-all-candidates")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FEC All Candidates (batch 3)
+        run: |
+          echo "Running FEC All Candidates pipeline (third batch)..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-all-candidates")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: Congress Votes
+        run: |
+          echo "Running Congress Votes pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/congress-votes")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: Congress Votes returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FARA Filings
+        run: |
+          echo "Running FARA Filings pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fara-filings")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FARA Filings returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Summary
+        run: echo "All pipelines complete."
