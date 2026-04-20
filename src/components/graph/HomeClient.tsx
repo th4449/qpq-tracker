@@ -25,6 +25,7 @@ const KIND_COLOR: Record<string, string> = {
   government_body: "#ef4444",
   legislative_body: "#a855f7",
   outcome: "#0f172a",
+  think_tank: "#14b8a6",
 };
 
 function statusColor(status: string | null): string {

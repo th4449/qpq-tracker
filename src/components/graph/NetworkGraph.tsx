@@ -30,7 +30,8 @@ type NodeKind =
   | "government_body"
   | "legislative_body"
   | "industry"
-  | "outcome";
+  | "outcome"
+  | "think_tank";
 
 type Node = {
   id: string;
@@ -88,6 +89,7 @@ const COLOR_BY_KIND: Record<NodeKind, string> = {
   legislative_body: "#a855f7",
   industry: "#06b6d4",
   outcome: "#0f172a",
+  think_tank: "#14b8a6",
 };
 
 const BASE_RADIUS: Record<NodeKind, number> = {
@@ -98,6 +100,7 @@ const BASE_RADIUS: Record<NodeKind, number> = {
   legislative_body: 8,
   industry: 9,
   outcome: 10,
+  think_tank: 8,
 };
 
 const KIND_LABEL: Record<NodeKind, string> = {
@@ -108,6 +111,7 @@ const KIND_LABEL: Record<NodeKind, string> = {
   legislative_body: "Legislative body",
   industry: "Industry",
   outcome: "Bill or outcome",
+  think_tank: "Think Tank",
 };
 
 // Edge color by relationship type
@@ -130,6 +134,8 @@ const EDGE_COLOR: Record<string, string> = {
   worked_for: "rgba(245, 158, 11, 0.55)",
   invested_in: "rgba(34, 197, 94, 0.55)",
   benefited: "rgba(34, 197, 94, 0.55)",
+  funded_research_at: "rgba(20, 184, 166, 0.55)",
+  published_research_for: "rgba(20, 184, 166, 0.55)",
 };
 
 const EDGE_COLOR_HIGHLIGHTED = "rgba(15, 23, 42, 0.9)";
@@ -146,6 +152,7 @@ const RADIAL_DISTANCE: Record<NodeKind, number> = {
   person: 450,
   organization: 550,
   industry: 600,
+  think_tank: 400,
 };
 
 // Friendly labels for sector slugs

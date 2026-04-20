@@ -27,6 +27,7 @@ const TYPE_COLORS: Record<string, string> = {
   pac: "bg-orange-100 text-orange-800",
   government_body: "bg-red-100 text-red-800",
   legislative_body: "bg-purple-100 text-purple-800",
+  think_tank: "bg-teal-100 text-teal-800",
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -35,6 +36,7 @@ const TYPE_LABELS: Record<string, string> = {
   pac: "PAC",
   government_body: "Government Body",
   legislative_body: "Legislative Body",
+  think_tank: "Think Tank",
 };
 
 export default async function LeaderboardPage() {
