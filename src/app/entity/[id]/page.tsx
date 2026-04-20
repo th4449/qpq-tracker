@@ -38,6 +38,17 @@ const REL_LABELS: Record<string, string> = {
   advocated_for: "Advocated for",
   opposed: "Opposed",
   enabled: "Enabled",
+  benefited: "Benefited",
+  gave_money_to: "Gave money to",
+  part_of_coalition_with: "Coalition with",
+  instrument_of: "Instrument of",
+  opposed_candidate_due_to_position_on: "Opposed candidate over",
+  supported_candidate_due_to_position_on: "Supported candidate over",
+  priority_bill_for: "Priority bill for",
+  worked_for: "Worked for",
+  invested_in: "Invested in",
+  funded_research_at: "Funded research at",
+  published_research_for: "Published research for",
 };
 
 function formatCurrency(value: number): string {
