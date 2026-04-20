@@ -350,7 +350,9 @@ export default async function EntityProfilePage({
                     return (
                       <tr key={v.id} className="hover:bg-slate-50">
                         <td className="px-4 py-2.5">
-                          {voteOutcomeMap.get(v.outcome_id) || v.outcome_id}
+                          <Link href={`/bill/${v.outcome_id}`} className="text-blue-600 hover:underline">
+                            {voteOutcomeMap.get(v.outcome_id) || v.outcome_id}
+                          </Link>
                         </td>
                         <td className="px-4 py-2.5">
                           <span className={`text-xs px-2 py-0.5 rounded font-medium ${posColor}`}>
@@ -394,9 +396,9 @@ export default async function EntityProfilePage({
                             {relNameMap.get(r.target_entity_id) || r.target_entity_id}
                           </Link>
                         ) : r.target_outcome_id ? (
-                          <span className="text-purple-700">
+                          <Link href={`/bill/${r.target_outcome_id}`} className="text-purple-700 hover:underline">
                             {outcomeMap.get(r.target_outcome_id) || r.target_outcome_id}
-                          </span>
+                          </Link>
                         ) : null}
                       </td>
                       <td className="px-4 py-2.5 text-slate-500 text-xs max-w-[200px] truncate">

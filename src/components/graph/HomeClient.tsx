@@ -6,6 +6,7 @@
 // clicking "Open full map" shows the NetworkGraph underneath.
 
 import { useState } from "react";
+import Link from "next/link";
 import { NetworkGraph } from "./NetworkGraph";
 
 type EntryPoints = {
@@ -69,7 +70,9 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
                   className="inline-block w-2 h-2 rounded-full flex-shrink-0"
                   style={{ backgroundColor: KIND_COLOR[e.type] ?? "#94a3b8" }}
                 />
-                <span className="text-slate-800 truncate">{e.name}</span>
+                <Link href={`/entity/${e.id}`} className="text-blue-600 hover:underline truncate">
+                  {e.name}
+                </Link>
                 <span className="text-xs text-slate-400 ml-auto flex-shrink-0">
                   {e.degree} links
                 </span>
@@ -95,7 +98,9 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
                 <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium flex-shrink-0 ${statusColor(b.status)}`}>
                   {b.status || "unknown"}
                 </span>
-                <span className="text-slate-800 truncate">{b.title}</span>
+                <Link href={`/bill/${b.id}`} className="text-blue-600 hover:underline truncate">
+                  {b.title}
+                </Link>
                 <span className="text-xs text-slate-400 ml-auto flex-shrink-0">
                   {b.voteCount} votes
                 </span>
