@@ -41,27 +41,27 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
 
   return (
     <div>
-      {/* Stats banner */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-blue-50 rounded-lg p-4 text-center">
-          <div className="text-2xl font-semibold text-blue-700">{entryPoints.totalEntities}</div>
-          <div className="text-sm text-blue-600">Tracked entities</div>
+      {/* Stats banner — restrained institutional style */}
+      <div className="grid grid-cols-3 gap-px bg-slate-200 rounded-md overflow-hidden mb-8">
+        <div className="bg-white p-4 text-center">
+          <div className="text-2xl font-semibold tracking-tight text-slate-900">{entryPoints.totalEntities.toLocaleString()}</div>
+          <div className="text-xs text-slate-500 mt-0.5 uppercase tracking-wide">Tracked entities</div>
         </div>
-        <div className="bg-purple-50 rounded-lg p-4 text-center">
-          <div className="text-2xl font-semibold text-purple-700">{entryPoints.totalOutcomes}</div>
-          <div className="text-sm text-purple-600">Policy outcomes</div>
+        <div className="bg-white p-4 text-center">
+          <div className="text-2xl font-semibold tracking-tight text-slate-900">{entryPoints.totalOutcomes.toLocaleString()}</div>
+          <div className="text-xs text-slate-500 mt-0.5 uppercase tracking-wide">Policy outcomes</div>
         </div>
-        <div className="bg-orange-50 rounded-lg p-4 text-center">
-          <div className="text-2xl font-semibold text-orange-700">{entryPoints.totalFara}</div>
-          <div className="text-sm text-orange-600">FARA registrations</div>
+        <div className="bg-white p-4 text-center">
+          <div className="text-2xl font-semibold tracking-tight text-slate-900">{entryPoints.totalFara.toLocaleString()}</div>
+          <div className="text-xs text-slate-500 mt-0.5 uppercase tracking-wide">FARA registrations</div>
         </div>
       </div>
 
       {/* Entry point cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         {/* Most connected entities */}
-        <div className="border border-slate-200 rounded-lg p-4">
-          <h2 className="text-sm font-semibold text-slate-800 mb-3 uppercase tracking-wide">
+        <div className="border border-slate-200 rounded p-5">
+          <h2 className="text-[11px] font-semibold text-slate-500 mb-3 uppercase tracking-[0.08em]">
             Most Connected Entities
           </h2>
           <ul className="space-y-2">
@@ -89,8 +89,8 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
         </div>
 
         {/* Bills with most votes */}
-        <div className="border border-slate-200 rounded-lg p-4">
-          <h2 className="text-sm font-semibold text-slate-800 mb-3 uppercase tracking-wide">
+        <div className="border border-slate-200 rounded p-5">
+          <h2 className="text-[11px] font-semibold text-slate-500 mb-3 uppercase tracking-[0.08em]">
             Bills with Most Tracked Votes
           </h2>
           <ul className="space-y-2">
@@ -117,8 +117,8 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
         </div>
 
         {/* FARA by country */}
-        <div className="border border-slate-200 rounded-lg p-4">
-          <h2 className="text-sm font-semibold text-slate-800 mb-3 uppercase tracking-wide">
+        <div className="border border-slate-200 rounded p-5">
+          <h2 className="text-[11px] font-semibold text-slate-500 mb-3 uppercase tracking-[0.08em]">
             Foreign Agents by Country
           </h2>
           <ul className="space-y-2">
@@ -142,13 +142,13 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
 
       {/* Graph toggle */}
       {!showGraph ? (
-        <div className="text-center py-8 border border-dashed border-slate-300 rounded-lg bg-slate-50">
-          <p className="text-slate-600 mb-3">
-            Ready to explore the full influence network?
+        <div className="text-center py-10 border border-slate-200 rounded bg-slate-50/50">
+          <p className="text-sm text-slate-500 mb-4">
+            Explore the full influence network graph
           </p>
           <button
             onClick={() => setShowGraph(true)}
-            className="px-4 py-2 bg-slate-900 text-white text-sm rounded-md hover:bg-slate-800 transition-colors"
+            className="px-5 py-2 bg-[#1a1f2e] text-white text-[13px] font-medium rounded hover:bg-[#252b3d] transition-colors tracking-wide"
           >
             Open Influence Map
           </button>

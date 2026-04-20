@@ -16,6 +16,7 @@ const NAV_LINKS = [
   { href: "/", label: "Influence Map" },
   { href: "/votes", label: "Votes" },
   { href: "/money-flow", label: "Money Flow" },
+  { href: "/regulatory", label: "Regulatory Capture" },
   { href: "/fara", label: "Foreign Influence" },
   { href: "/timeline", label: "Timeline" },
   { href: "/leaderboard", label: "Leaderboard" },

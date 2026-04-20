@@ -220,7 +220,7 @@ export default async function EntityProfilePage({
     <div className="max-w-4xl mx-auto">
       <Link
         href="/"
-        className="text-sm text-slate-500 hover:text-slate-700 mb-4 inline-block"
+        className="text-[12px] text-slate-400 hover:text-slate-600 mb-6 inline-block transition-colors"
       >
         &larr; Back to Influence Map
       </Link>
@@ -228,8 +228,8 @@ export default async function EntityProfilePage({
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <h1 className="text-2xl font-semibold">{entity.name}</h1>
-          <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${TYPE_COLORS[entity.type] || "bg-slate-100 text-slate-800"}`}>
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900">{entity.name}</h1>
+          <span className={`text-[10px] px-2 py-0.5 rounded font-medium uppercase tracking-wide ${TYPE_COLORS[entity.type] || "bg-slate-100 text-slate-800"}`}>
             {TYPE_LABELS[entity.type] || entity.type}
           </span>
         </div>
@@ -274,6 +274,60 @@ export default async function EntityProfilePage({
       </div>
 
       <div className="space-y-10">
+        {/* Regulatory Capture section — only for government_body entities */}
+        {entity.type === "government_body" && (
+          <section className="border-l-2 border-red-200 pl-5 py-2">
+            <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+              Regulatory Capture Assessment
+            </h2>
+            <p className="text-[13px] text-slate-600 mb-4 leading-relaxed max-w-2xl">
+              Regulatory capture occurs when a regulatory agency advances the
+              interests of the industry it is meant to oversee. The indicators
+              below track evidence of capture for this agency. According to the
+              academic literature (Stigler 1971, Carpenter &amp; Moss 2013),
+              captured agencies exhibit declining enforcement, revolving door
+              personnel pipelines, and rule-making that favors incumbents over
+              public interest.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+              <div className="border border-slate-200 rounded p-3">
+                <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.08em] mb-1">Industry connections</div>
+                <div className="text-lg font-semibold text-slate-900">
+                  {(relsAsTarget ?? []).filter((r) =>
+                    ["lobbied_for", "gave_money_to", "invested_in", "funded_research_at"].includes(r.relationship_type)
+                  ).length}
+                </div>
+              </div>
+              <div className="border border-slate-200 rounded p-3">
+                <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.08em] mb-1">Enforcement actions</div>
+                <div className="text-lg font-semibold text-slate-900">
+                  {(relsAsSource ?? []).filter((r) =>
+                    ["opposed", "enabled", "benefited"].includes(r.relationship_type)
+                  ).length}
+                </div>
+              </div>
+              <div className="border border-slate-200 rounded p-3">
+                <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.08em] mb-1">Revolving door</div>
+                <div className="text-lg font-semibold text-slate-900">
+                  {(relsAsSource ?? []).filter((r) =>
+                    ["worked_for", "employed_by", "appointed"].includes(r.relationship_type)
+                  ).length + (relsAsTarget ?? []).filter((r) =>
+                    ["worked_for", "employed_by", "appointed"].includes(r.relationship_type)
+                  ).length}
+                </div>
+              </div>
+            </div>
+
+            <Link
+              href="/regulatory"
+              className="text-[12px] text-blue-700 hover:underline"
+            >
+              View all tracked agencies &rarr;
+            </Link>
+          </section>
+        )}
+
         {/* Donations Given */}
         {(donationsGiven?.length ?? 0) > 0 && (
           <section>

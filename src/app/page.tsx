@@ -115,11 +115,10 @@ export default async function HomePage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold mb-2">Influence Map</h1>
-      <p className="text-slate-600 mb-6">
-        Track money, votes, and foreign influence across U.S. politics.
-        Search for any entity, explore curated starting points below, or
-        open the full network graph.
+      <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 mb-1">Influence Map</h1>
+      <p className="text-[15px] text-slate-500 mb-8 max-w-2xl leading-relaxed">
+        Tracking money, votes, regulatory capture, and foreign influence across
+        U.S. politics. An open-source investigative database by the Dekleptocracy Alliance.
       </p>
       <HomeClient entryPoints={entryPoints} />
     </div>
