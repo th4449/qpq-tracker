@@ -6,8 +6,11 @@
 // Pipelines run in sequence to stay within rate limits:
 //   1. FEC crypto PAC donations
 //   2. FEC all-candidate donations (batched, advances cursor each run)
-//   3. Congress votes for tracked bills
-//   4. FARA filings (active registrations)
+//   3. FEC Israel lobby independent expenditures
+//   4. Congress votes for tracked bills
+//   5. FARA filings (active registrations)
+//   6. OpenCorporates enrichment (batch of un-enriched orgs)
+//   7. OpenSanctions screening (batch of un-screened entities)
 //
 // Each pipeline is wrapped in a try/catch so one failure does not
 // prevent the others from running.
@@ -16,8 +19,11 @@ import { NextResponse } from "next/server";
 import { createIngestClient } from "@/lib/ingest/db";
 import { runFecCryptoPacs } from "@/lib/ingest/fec-crypto-pacs";
 import { runFecAllCandidates } from "@/lib/ingest/fec-all-candidates";
+import { runFecIsraelLobby } from "@/lib/ingest/fec-israel-lobby";
 import { runCongressVotes } from "@/lib/ingest/congress-votes";
 import { runFaraFilings } from "@/lib/ingest/fara-filings";
+import { runOpenCorporates } from "@/lib/ingest/opencorporates";
+import { runOpenSanctions } from "@/lib/ingest/opensanctions";
 
 // Vercel cron sends the CRON_SECRET as an Authorization header.
 // Reject requests that do not match.
@@ -60,6 +66,8 @@ export async function GET(request: Request) {
   const sb = createIngestClient();
   const fecKey = process.env.OPENFEC_API_KEY;
   const congressKey = process.env.CONGRESS_API_KEY;
+  const ocToken = process.env.OPENCORPORATES_API_TOKEN;
+  const osKey = process.env.OPENSANCTIONS_API_KEY;
   const results: Record<string, unknown> = {};
   const startTime = Date.now();
 
@@ -95,7 +103,21 @@ export async function GET(request: Request) {
     results.fec_all_candidates = { skipped: true, reason: "OPENFEC_API_KEY not set" };
   }
 
-  // 3. Congress Votes
+  // 3. FEC Israel Lobby
+  if (fecKey) {
+    try {
+      const r = await runFecIsraelLobby(sb, fecKey);
+      results.fec_israel_lobby = { success: true, ...r };
+      await logRun(sb, "fec_israel_lobby", true, r);
+    } catch (e) {
+      results.fec_israel_lobby = { success: false, error: (e as Error).message };
+      await logRun(sb, "fec_israel_lobby", false, { error: (e as Error).message });
+    }
+  } else {
+    results.fec_israel_lobby = { skipped: true, reason: "OPENFEC_API_KEY not set" };
+  }
+
+  // 4. Congress Votes
   if (congressKey) {
     try {
       const r = await runCongressVotes(sb, congressKey);
@@ -109,7 +131,7 @@ export async function GET(request: Request) {
     results.congress_votes = { skipped: true, reason: "CONGRESS_API_KEY not set" };
   }
 
-  // 4. FARA Filings
+  // 5. FARA Filings
   try {
     const r = await runFaraFilings(sb);
     results.fara_filings = {
@@ -121,6 +143,34 @@ export async function GET(request: Request) {
   } catch (e) {
     results.fara_filings = { success: false, error: (e as Error).message };
     await logRun(sb, "fara_filings", false, { error: (e as Error).message });
+  }
+
+  // 6. OpenCorporates enrichment (batch)
+  if (ocToken) {
+    try {
+      const r = await runOpenCorporates(sb, ocToken);
+      results.opencorporates = { success: true, ...r };
+      await logRun(sb, "opencorporates", true, r);
+    } catch (e) {
+      results.opencorporates = { success: false, error: (e as Error).message };
+      await logRun(sb, "opencorporates", false, { error: (e as Error).message });
+    }
+  } else {
+    results.opencorporates = { skipped: true, reason: "OPENCORPORATES_API_TOKEN not set" };
+  }
+
+  // 7. OpenSanctions screening (batch)
+  if (osKey) {
+    try {
+      const r = await runOpenSanctions(sb, osKey);
+      results.opensanctions = { success: true, ...r };
+      await logRun(sb, "opensanctions", true, r);
+    } catch (e) {
+      results.opensanctions = { success: false, error: (e as Error).message };
+      await logRun(sb, "opensanctions", false, { error: (e as Error).message });
+    }
+  } else {
+    results.opensanctions = { skipped: true, reason: "OPENSANCTIONS_API_KEY not set" };
   }
 
   const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);

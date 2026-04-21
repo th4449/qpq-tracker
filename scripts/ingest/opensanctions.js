@@ -12,7 +12,11 @@
 // OpenSanctions API docs: https://www.opensanctions.org/docs/api/
 // Datasets: sanctions, peps, crime, debarment, poi (persons of interest)
 //
-// Run:  node scripts/ingest/opensanctions.js
+// Usage:
+//   node scripts/ingest/opensanctions.js
+//   node scripts/ingest/opensanctions.js --budget 500    # max API calls (default 2000)
+//   node scripts/ingest/opensanctions.js --reset          # re-screen already-screened entities
+//   node scripts/ingest/opensanctions.js --type person    # only screen person entities
 //
 // Requires: OPENSANCTIONS_API_KEY in .env.local
 
@@ -24,13 +28,50 @@ const {
 const OS_BASE = "https://api.opensanctions.org";
 const OS_KEY = requireEnv("OPENSANCTIONS_API_KEY");
 
+// --- CLI arguments ---
+const args = process.argv.slice(2);
+const budgetIdx = args.indexOf("--budget");
+const API_BUDGET = budgetIdx >= 0 ? parseInt(args[budgetIdx + 1], 10) : 2000;
+const RESET_SCREENING = args.includes("--reset");
+const typeIdx = args.indexOf("--type");
+const TYPE_FILTER = typeIdx >= 0 ? args[typeIdx + 1] : null;
+
+// --- Rate limit state ---
 let apiCalls = 0;
+let consecutiveRateLimits = 0;
+let currentBackoffMs = 5000;       // start at 5s
+const MAX_BACKOFF_MS = 300000;     // cap at 5 minutes
+const MIN_PACING_MS = 500;         // minimum delay between calls (2 req/sec)
 
-// OpenSanctions uses POST /match/default for entity matching
-// and GET /search/default for free-text search.
+// --- Name-level cache (same pattern as OpenCorporates script) ---
+// Avoids duplicate API calls for entities with the same name
+const matchCache = new Map(); // cacheKey -> matches[] | null
+
+// Exponential backoff on rate limits, resets on success
+async function handleRateLimit() {
+  consecutiveRateLimits++;
+  const waitMs = Math.min(currentBackoffMs * Math.pow(2, consecutiveRateLimits - 1), MAX_BACKOFF_MS);
+  console.warn(`  Rate limited (${consecutiveRateLimits}x in a row) — waiting ${Math.round(waitMs / 1000)}s ...`);
+  await sleep(waitMs);
+}
+
+function resetBackoff() {
+  if (consecutiveRateLimits > 0) {
+    consecutiveRateLimits = 0;
+    currentBackoffMs = 5000;
+  }
+}
+
+// OpenSanctions uses POST /match/default for entity matching.
 // The match endpoint is more precise for structured data.
-
 async function osMatch(entityName, entityType, properties = {}) {
+  // Check cache first
+  const cacheKey = `${entityType}:${entityName.toUpperCase().trim()}`;
+  if (matchCache.has(cacheKey)) {
+    const cached = matchCache.get(cacheKey);
+    return cached ?? [];
+  }
+
   const url = `${OS_BASE}/match/default`;
 
   // Build the entity schema based on type
@@ -49,60 +90,62 @@ async function osMatch(entityName, entityType, properties = {}) {
 
   apiCalls++;
   if (apiCalls % 50 === 0) {
-    console.log(`  [API calls so far: ${apiCalls}]`);
+    console.log(`  [API calls so far: ${apiCalls}/${API_BUDGET}]`);
   }
 
-  try {
-    const r = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Authorization": `ApiKey ${OS_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
-
-    if (r.status === 429) {
-      console.warn("  Rate limited — waiting 30 seconds...");
-      await sleep(30000);
-      return osMatch(entityName, entityType, properties);
-    }
-    if (!r.ok) {
-      const text = await r.text().catch(() => "");
-      throw new Error(`OpenSanctions ${r.status}: ${text.slice(0, 200)}`);
-    }
-
-    await sleep(300); // Polite pacing
-    const data = await r.json();
-    return data?.responses?.q?.results ?? [];
-  } catch (err) {
-    console.warn(`  Match failed for "${entityName}": ${err.message}`);
+  // Budget check
+  if (apiCalls > API_BUDGET) {
     return [];
   }
-}
 
-// Alternative: free-text search (useful for broader queries)
-async function osSearch(query) {
-  const url = new URL(`${OS_BASE}/search/default`);
-  url.searchParams.set("q", query);
-  url.searchParams.set("limit", "5");
+  const MAX_RETRIES = 5;
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Authorization": `ApiKey ${OS_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
 
-  apiCalls++;
+      if (r.status === 429) {
+        await handleRateLimit();
+        if (attempt === MAX_RETRIES) {
+          console.warn(`  Gave up on "${entityName}" after ${MAX_RETRIES} rate limits`);
+          matchCache.set(cacheKey, null);
+          return [];
+        }
+        continue; // retry
+      }
 
-  try {
-    const r = await fetch(url, {
-      headers: { "Authorization": `ApiKey ${OS_KEY}` },
-    });
-    if (!r.ok) {
-      throw new Error(`OpenSanctions search ${r.status}`);
+      if (!r.ok) {
+        const text = await r.text().catch(() => "");
+        throw new Error(`OpenSanctions ${r.status}: ${text.slice(0, 200)}`);
+      }
+
+      // Success — reset backoff and pace politely
+      resetBackoff();
+      await sleep(MIN_PACING_MS);
+
+      const data = await r.json();
+      const results = data?.responses?.q?.results ?? [];
+      matchCache.set(cacheKey, results);
+      return results;
+
+    } catch (err) {
+      if (attempt === MAX_RETRIES) {
+        console.warn(`  Match failed for "${entityName}": ${err.message}`);
+        matchCache.set(cacheKey, null);
+        return [];
+      }
+      // Transient error — wait briefly and retry
+      await sleep(2000 * attempt);
     }
-    await sleep(300);
-    const data = await r.json();
-    return data?.results ?? [];
-  } catch (err) {
-    console.warn(`  Search failed for "${query}": ${err.message}`);
-    return [];
   }
+
+  return [];
 }
 
 // Classify OpenSanctions datasets into categories we track
@@ -143,9 +186,14 @@ function extractMatchMetadata(result) {
 async function processEntity(entity) {
   const existingMeta = entity.metadata ?? {};
 
-  // Skip if already screened
-  if (existingMeta.os_screened) {
+  // Skip if already screened (unless --reset flag)
+  if (existingMeta.os_screened && !RESET_SCREENING) {
     return { matched: false, skipped: true };
+  }
+
+  // Budget exhausted — skip remaining
+  if (apiCalls >= API_BUDGET) {
+    return { matched: false, skipped: true, budgetExhausted: true };
   }
 
   // Determine entity type for matching
@@ -155,7 +203,6 @@ async function processEntity(entity) {
   const props = {};
   if (existingMeta.country) props.country = [existingMeta.country];
   if (existingMeta.state && existingMeta.country === "US") {
-    // OpenSanctions uses ISO country codes
     props.country = ["us"];
   }
 
@@ -211,22 +258,68 @@ async function processEntity(entity) {
 
 async function main() {
   console.log("=== OpenSanctions Screening ===\n");
+  console.log(`  API budget: ${API_BUDGET} calls`);
+  if (RESET_SCREENING) console.log("  Mode: re-screening all entities (--reset)");
+  if (TYPE_FILTER) console.log(`  Filtering by type: ${TYPE_FILTER}`);
+  console.log("");
 
-  // Fetch all entities (all types — sanctions can apply to anyone)
-  // Process in batches to manage memory
+  // Build query
+  let query = supabase
+    .from("entities")
+    .select("id, name, type, metadata, sectors")
+    .order("name");
+
+  if (TYPE_FILTER) {
+    query = query.eq("type", TYPE_FILTER);
+  }
+
+  // If not resetting, only fetch unscreened entities
+  // This is the key optimization — Supabase filters out already-screened
+  // entities server-side instead of fetching all and skipping in JS
+  if (!RESET_SCREENING) {
+    // Fetch entities where os_screened is not set in metadata
+    // Using the NOT filter on JSONB
+    query = query.or("metadata->os_screened.is.null,metadata.is.null");
+  }
+
+  // Count first so we know the scope
+  const { count: totalCount, error: countErr } = await supabase
+    .from("entities")
+    .select("id", { count: "exact", head: true })
+    .or(RESET_SCREENING
+      ? "id.not.is.null" // all entities
+      : "metadata->os_screened.is.null,metadata.is.null"
+    );
+
+  if (!countErr) {
+    console.log(`  ${totalCount ?? "?"} entities to screen\n`);
+  }
+
+  // Process in batches
   const BATCH_SIZE = 200;
   let offset = 0;
   let totalProcessed = 0;
   let totalMatched = 0;
   let totalLowConfidence = 0;
   let totalSkipped = 0;
+  let budgetHit = false;
 
   while (true) {
-    const { data: entities, error } = await supabase
+    // Re-query each batch (with server-side filtering)
+    let batchQuery = supabase
       .from("entities")
       .select("id, name, type, metadata, sectors")
       .order("name")
       .range(offset, offset + BATCH_SIZE - 1);
+
+    if (TYPE_FILTER) {
+      batchQuery = batchQuery.eq("type", TYPE_FILTER);
+    }
+    if (!RESET_SCREENING) {
+      batchQuery = batchQuery.or("metadata->os_screened.is.null,metadata.is.null");
+    }
+
+    const { data: entities, error } = await batchQuery;
 
     if (error) {
       console.error("Failed to fetch entities:", error.message);
@@ -238,9 +331,21 @@ async function main() {
     console.log(`\nBatch ${Math.floor(offset / BATCH_SIZE) + 1}: processing ${entities.length} entities (offset ${offset})`);
 
     for (const entity of entities) {
+      // Check budget before each entity
+      if (apiCalls >= API_BUDGET) {
+        budgetHit = true;
+        console.warn(`\n  API budget reached (${apiCalls}/${API_BUDGET}). Stopping.`);
+        console.warn(`  Run again to continue where you left off (already-screened entities are skipped).`);
+        break;
+      }
+
       const result = await processEntity(entity);
       totalProcessed++;
-      if (result.skipped) {
+
+      if (result.budgetExhausted) {
+        budgetHit = true;
+        break;
+      } else if (result.skipped) {
         totalSkipped++;
       } else if (result.matched) {
         totalMatched++;
@@ -249,14 +354,9 @@ async function main() {
       }
     }
 
-    offset += BATCH_SIZE;
+    if (budgetHit) break;
 
-    // Safety: stop if we've used too many API calls
-    // OpenSanctions trial is limited, so be conservative
-    if (apiCalls > 5000) {
-      console.warn("\nApproaching API call budget. Stopping to preserve quota.");
-      break;
-    }
+    offset += BATCH_SIZE;
   }
 
   console.log("\n--- Summary ---");
@@ -265,6 +365,10 @@ async function main() {
   console.log(`Low-confidence matches (below threshold): ${totalLowConfidence}`);
   console.log(`Already screened (skipped): ${totalSkipped}`);
   console.log(`Total API calls: ${apiCalls}`);
+  console.log(`Cache hits (duplicate names): ${matchCache.size} unique names cached`);
+  if (budgetHit) {
+    console.log(`\nBudget reached. Run again to continue screening remaining entities.`);
+  }
   console.log("\nDone.");
 }
 

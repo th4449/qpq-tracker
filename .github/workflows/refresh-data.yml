@@ -22,7 +22,7 @@ on:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: FEC Crypto PACs
@@ -83,6 +83,22 @@ jobs:
       - name: Wait between pipelines
         run: sleep 5
 
+      - name: FEC Israel Lobby
+        run: |
+          echo "Running FEC Israel Lobby pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-israel-lobby")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC Israel Lobby returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
       - name: Congress Votes
         run: |
           echo "Running Congress Votes pipeline..."
@@ -111,6 +127,64 @@ jobs:
           if [ "$HTTP_CODE" -ge 400 ]; then
             echo "WARNING: FARA Filings returned $HTTP_CODE (continuing)"
           fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: OpenCorporates Enrichment (batch 1)
+        run: |
+          echo "Running OpenCorporates enrichment..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/opencorporates")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: OpenCorporates returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: OpenCorporates Enrichment (batch 2)
+        run: |
+          echo "Running OpenCorporates enrichment (second batch)..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/opencorporates")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: OpenSanctions Screening (batch 1)
+        run: |
+          echo "Running OpenSanctions screening..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/opensanctions")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: OpenSanctions returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: OpenSanctions Screening (batch 2)
+        run: |
+          echo "Running OpenSanctions screening (second batch)..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/opensanctions")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
 
       - name: Summary
         run: echo "All pipelines complete."
