@@ -186,5 +186,79 @@ jobs:
           BODY=$(echo "$RESPONSE" | sed '$d')
           echo "$BODY"
 
+      - name: FEC Pharma Sector
+        run: |
+          echo "Running FEC Pharma sector pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-pharma")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC Pharma returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FEC Defense Sector
+        run: |
+          echo "Running FEC Defense sector pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-defense")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC Defense returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FEC Energy Sector
+        run: |
+          echo "Running FEC Energy sector pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-energy")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC Energy returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: ProPublica Form 990 (batch 1)
+        run: |
+          echo "Running ProPublica 990 enrichment..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/propublica-990")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: ProPublica 990 returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: ProPublica Form 990 (batch 2)
+        run: |
+          echo "Running ProPublica 990 enrichment (second batch)..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/propublica-990")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+
       - name: Summary
         run: echo "All pipelines complete."

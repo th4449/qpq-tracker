@@ -11,6 +11,7 @@
 //   5. FARA filings (active registrations)
 //   6. OpenCorporates enrichment (batch of un-enriched orgs)
 //   7. OpenSanctions screening (batch of un-screened entities)
+//   8. ProPublica Form 990 enrichment (think tank financials and officers)
 //
 // Each pipeline is wrapped in a try/catch so one failure does not
 // prevent the others from running.
@@ -24,6 +25,10 @@ import { runCongressVotes } from "@/lib/ingest/congress-votes";
 import { runFaraFilings } from "@/lib/ingest/fara-filings";
 import { runOpenCorporates } from "@/lib/ingest/opencorporates";
 import { runOpenSanctions } from "@/lib/ingest/opensanctions";
+import { runProPublica990 } from "@/lib/ingest/propublica-990";
+import { runFecEnergy } from "@/lib/ingest/fec-energy";
+import { runFecDefense } from "@/lib/ingest/fec-defense";
+import { runFecPharma } from "@/lib/ingest/fec-pharma";
 
 // Vercel cron sends the CRON_SECRET as an Authorization header.
 // Reject requests that do not match.
@@ -171,6 +176,58 @@ export async function GET(request: Request) {
     }
   } else {
     results.opensanctions = { skipped: true, reason: "OPENSANCTIONS_API_KEY not set" };
+  }
+
+  // 8. FEC Energy sector PAC contributions
+  if (fecKey) {
+    try {
+      const r = await runFecEnergy(sb, fecKey);
+      results.fec_energy = { success: true, ...r };
+      await logRun(sb, "fec_energy", true, r);
+    } catch (e) {
+      results.fec_energy = { success: false, error: (e as Error).message };
+      await logRun(sb, "fec_energy", false, { error: (e as Error).message });
+    }
+  } else {
+    results.fec_energy = { skipped: true, reason: "OPENFEC_API_KEY not set" };
+  }
+
+  // 9. FEC Defense sector PAC contributions
+  if (fecKey) {
+    try {
+      const r = await runFecDefense(sb, fecKey);
+      results.fec_defense = { success: true, ...r };
+      await logRun(sb, "fec_defense", true, r);
+    } catch (e) {
+      results.fec_defense = { success: false, error: (e as Error).message };
+      await logRun(sb, "fec_defense", false, { error: (e as Error).message });
+    }
+  } else {
+    results.fec_defense = { skipped: true, reason: "OPENFEC_API_KEY not set" };
+  }
+
+  // 10. FEC Pharma sector PAC contributions
+  if (fecKey) {
+    try {
+      const r = await runFecPharma(sb, fecKey);
+      results.fec_pharma = { success: true, ...r };
+      await logRun(sb, "fec_pharma", true, r);
+    } catch (e) {
+      results.fec_pharma = { success: false, error: (e as Error).message };
+      await logRun(sb, "fec_pharma", false, { error: (e as Error).message });
+    }
+  } else {
+    results.fec_pharma = { skipped: true, reason: "OPENFEC_API_KEY not set" };
+  }
+
+  // 11. ProPublica Form 990 enrichment (no API key needed)
+  try {
+    const r = await runProPublica990(sb);
+    results.propublica_990 = { success: true, ...r };
+    await logRun(sb, "propublica_990", true, r);
+  } catch (e) {
+    results.propublica_990 = { success: false, error: (e as Error).message };
+    await logRun(sb, "propublica_990", false, { error: (e as Error).message });
   }
 
   const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
