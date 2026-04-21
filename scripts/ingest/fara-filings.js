@@ -374,7 +374,7 @@ function cleanupTmp() {
       title: `FARA registration: ${registrantName} for ${principalName}`,
       url: sourceUrl,
       publication: "Department of Justice, FARA Unit",
-      date: regDate ? regDate.slice(0, 10) : null,
+      date: regDate && /^\d{4}[-/]\d{2}[-/]\d{2}/.test(regDate) ? regDate.slice(0, 10) : null,
       type: "filing",
     });
 

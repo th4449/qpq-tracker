@@ -1,49 +1,392 @@
 // src/app/about/page.tsx
-// About page — explains the project, its mission, data sources, and methodology.
+// About page — explains the project, its mission, data sources, methodology,
+// and best practices for data integrity and attribution.
 
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "About the Quid Pro Quo Tracker, its mission, data sources, and methodology.",
+  description:
+    "About the Quid Pro Quo Tracker — mission, data sources, methodology, and attribution.",
 };
+
+// Reusable section heading — editorial style, no bold, no colons
+function SectionHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="text-[15px] font-semibold text-slate-500 uppercase tracking-[0.08em] mt-12 mb-4 border-b border-slate-200 pb-2">
+      {children}
+    </h2>
+  );
+}
+
+// Data source card — consistent layout for each API/data source
+function SourceCard({
+  name,
+  url,
+  children,
+}: {
+  name: string;
+  url: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="border border-slate-200 rounded-lg p-5 mb-4">
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-[15px] text-blue-600 hover:text-blue-800 transition-colors"
+      >
+        {name}
+      </a>
+      <div className="mt-2 text-[13px] text-slate-600 leading-relaxed">
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export default function AboutPage() {
   return (
     <div className="max-w-3xl">
-      <h1 className="text-2xl font-semibold mb-4">About the Quid Pro Quo Tracker</h1>
-      <p className="text-slate-600 mb-6">
+      {/* Header */}
+      <h1 className="text-[22px] font-semibold text-slate-900 mb-2">
+        About the Quid Pro Quo Tracker
+      </h1>
+      <p className="text-[13px] text-slate-400 mb-8">
+        Built by the{" "}
+        <a
+          href="https://dekleptocracy.org"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 hover:text-blue-800"
+        >
+          Dekleptocracy Alliance
+        </a>
+        , a Texas 501(c)(4) nonprofit
+      </p>
+
+      {/* Mission */}
+      <SectionHeading>Mission</SectionHeading>
+      <p className="text-[14px] text-slate-700 leading-relaxed mb-4">
         The Quid Pro Quo Tracker is an open-source investigative database that
         connects political donors, recipients, donations, policy outcomes, and
-        enablers into a single searchable, visual interface. It is built and
-        maintained by the Dekleptocracy Alliance, a Texas-based 501(c)(4)
-        nonprofit operating under the Informed Democracy Project.
+        enablers into a single searchable, visual interface. Existing platforms
+        track donations or map power relationships, but none systematically
+        connect money to specific policy outcomes. This tracker closes that gap
+        by linking campaign contributions, lobbying expenditures, and
+        independent spending to the legislative votes, regulatory actions, and
+        appointments that follow.
       </p>
-      <h2 className="text-xl font-medium mb-3 mt-8">Mission</h2>
-      <p className="text-slate-600 mb-6">
-        Existing platforms track donations or map power relationships, but none
-        systematically connect money to specific policy outcomes. The Quid Pro
-        Quo Tracker closes that gap by linking campaign contributions, lobbying
-        expenditures, and independent spending to the legislative votes,
-        regulatory actions, and appointments that follow.
+      <p className="text-[14px] text-slate-700 leading-relaxed mb-4">
+        The tracker does not assert causation between donations and outcomes. It
+        presents documented connections drawn entirely from public records and
+        lets users draw their own conclusions.
       </p>
-      <h2 className="text-xl font-medium mb-3 mt-8">Data Sources</h2>
-      <p className="text-slate-600 mb-6">
-        All data is sourced from public federal records, including FEC campaign
-        finance filings, SEC EDGAR corporate disclosures, Congress.gov
-        legislative records, OFAC sanctions lists, and OpenSanctions PEP
-        databases. Every data point in the tracker is linked to its source
-        citation for verification.
+
+      {/* Data Sources — comprehensive catalog */}
+      <SectionHeading>Data Sources</SectionHeading>
+      <p className="text-[14px] text-slate-700 leading-relaxed mb-6">
+        Every data point in the tracker is linked to its source citation for
+        verification. The following public data sources feed the tracker through
+        automated ingestion pipelines.
       </p>
-      <h2 className="text-xl font-medium mb-3 mt-8">Methodology</h2>
-      <p className="text-slate-600 mb-6">
+
+      {/* FEC */}
+      <SourceCard
+        name="Federal Election Commission (FEC) API"
+        url="https://api.open.fec.gov/developers/"
+      >
+        <p className="mb-2">
+          Campaign finance data for all federal elections. Individual
+          contributions, PAC receipts and disbursements, independent
+          expenditures, party committee transfers, and electioneering
+          communications. The primary source for connecting donors to
+          recipients.
+        </p>
+        <p className="text-slate-500">
+          Requires an API key (free). Rate-limited to 1,000 requests per hour.
+          Attribution required per FEC terms of service.
+        </p>
+      </SourceCard>
+
+      {/* Congress.gov */}
+      <SourceCard
+        name="Congress.gov API"
+        url="https://api.congress.gov/"
+      >
+        <p className="mb-2">
+          Legislative data from the Library of Congress. Bill text, status,
+          cosponsors, committee actions, amendments, and roll-call votes.
+          Provides the policy outcome side of the money-to-outcome chain,
+          including which legislators voted for or against specific bills and
+          when those votes occurred.
+        </p>
+        <p className="text-slate-500">
+          Requires an API key (free). Rate limits apply. Data covers the 113th
+          Congress (2013) onward with increasing completeness.
+        </p>
+      </SourceCard>
+
+      {/* Regulations.gov */}
+      <SourceCard
+        name="Regulations.gov API"
+        url="https://open.gsa.gov/api/regulationsgov/"
+      >
+        <p className="mb-2">
+          Federal rulemaking data. Proposed rules, final rules, public
+          comments, and supporting documents across all federal agencies. Ties
+          lobbying activity to specific rulemakings by matching docket numbers
+          to lobbying disclosure filings, revealing which organizations
+          commented on or sought to influence particular regulatory actions.
+        </p>
+        <p className="text-slate-500">
+          Requires an API key (free from api.data.gov). Rate-limited to 1,000
+          requests per hour per key.
+        </p>
+      </SourceCard>
+
+      {/* SEC EDGAR */}
+      <SourceCard
+        name="SEC EDGAR"
+        url="https://www.sec.gov/edgar/sec-api-documentation"
+      >
+        <p className="mb-2">
+          Corporate disclosure filings from the Securities and Exchange
+          Commission. 10-K and 10-Q filings reveal corporate structure and
+          financial relationships. 8-K material event reports disclose
+          significant corporate actions. Proxy statements (DEF 14A) disclose
+          political spending by publicly traded companies, executive
+          compensation, and board-level conflicts of interest.
+        </p>
+        <p className="text-slate-500">
+          Free, no API key required. Rate-limited by fair-use headers
+          (User-Agent identification required, max 10 requests per second).
+          JSON endpoints available for structured data access.
+        </p>
+      </SourceCard>
+
+      {/* USAspending.gov */}
+      <SourceCard
+        name="USAspending.gov API"
+        url="https://api.usaspending.gov/"
+      >
+        <p className="mb-2">
+          Every federal contract, grant, loan, and other financial assistance
+          award issued by the U.S. government. Connects companies and
+          organizations that receive federal dollars to their lobbying and
+          campaign contribution activity, revealing potential pay-to-play
+          patterns where political spending correlates with government
+          contracts.
+        </p>
+        <p className="text-slate-500">
+          Free, no API key required. Bulk download available. Data sourced
+          from the Federal Procurement Data System (FPDS) and the Federal
+          Assistance Award Data System (FAADS).
+        </p>
+      </SourceCard>
+
+      {/* FARA */}
+      <SourceCard
+        name="FARA Foreign Agent Registrations"
+        url="https://www.justice.gov/nsd-fara"
+      >
+        <p className="mb-2">
+          Registrations filed under the Foreign Agents Registration Act with
+          the Department of Justice. Identifies U.S. lobbying firms and
+          individuals acting on behalf of foreign governments, political
+          parties, and foreign principals. Includes registration dates,
+          termination dates, and the countries represented.
+        </p>
+        <p className="text-slate-500">
+          Bulk CSV download from the FARA e-File system. No API key required.
+          Updated periodically by the DOJ FARA Unit.
+        </p>
+      </SourceCard>
+
+      {/* OpenCorporates */}
+      <SourceCard
+        name="OpenCorporates API"
+        url="https://api.opencorporates.com/documentation/API-Reference"
+      >
+        <p className="mb-2">
+          Corporate registration data from company registries worldwide.
+          Jurisdiction of incorporation, company status, incorporation and
+          dissolution dates, registered agent information, previous company
+          names, and (where available) officer and director listings. Used to
+          enrich organization entities with corporate structure details.
+        </p>
+        <p className="text-slate-500">
+          Requires an API token. Open_data plan allows 10,000 calls per day
+          and 50,000 per month. Officer data may require a higher-tier plan.
+          Attribution required per OpenCorporates terms.
+        </p>
+      </SourceCard>
+
+      {/* OpenSanctions */}
+      <SourceCard
+        name="OpenSanctions API"
+        url="https://www.opensanctions.org/docs/api/"
+      >
+        <p className="mb-2">
+          International sanctions lists, politically exposed persons (PEP)
+          databases, and enforcement actions consolidated from hundreds of
+          government sources worldwide. Screens entities in the tracker against
+          OFAC, EU, UN, and other sanctions regimes. Flags individuals who
+          hold or have held prominent public functions.
+        </p>
+        <p className="text-slate-500">
+          Requires an API key. Trial and paid plans available. Data is
+          CC-BY-SA licensed with attribution required.
+        </p>
+      </SourceCard>
+
+      {/* ProPublica Nonprofit Explorer */}
+      <SourceCard
+        name="ProPublica Nonprofit Explorer"
+        url="https://projects.propublica.org/nonprofits/api"
+      >
+        <p className="mb-2">
+          IRS Form 990 filings for tax-exempt organizations. Revenue,
+          expenses, executive compensation, grants made and received, and
+          organizational details for nonprofits, foundations, and political
+          organizations. Connects dark-money groups and think tanks to their
+          funding sources and expenditures.
+        </p>
+        <p className="text-slate-500">
+          Free, no API key required. Data derived from IRS e-file records.
+          Attribution to ProPublica required.
+        </p>
+      </SourceCard>
+
+      {/* Court Listener */}
+      <SourceCard
+        name="CourtListener (Free Law Project)"
+        url="https://www.courtlistener.com/help/api/rest/"
+      >
+        <p className="mb-2">
+          Federal and state court opinions, dockets, oral arguments, and
+          judicial financial disclosures. Connects legal proceedings to the
+          entities and relationships in the tracker, including cases involving
+          campaign finance violations, lobbying disclosure enforcement, and
+          corporate fraud. Judicial financial disclosures reveal potential
+          conflicts of interest.
+        </p>
+        <p className="text-slate-500">
+          Free API with rate limits. Bulk data available. Maintained by the
+          Free Law Project, a 501(c)(3) nonprofit.
+        </p>
+      </SourceCard>
+
+      {/* Methodology */}
+      <SectionHeading>Methodology</SectionHeading>
+      <p className="text-[14px] text-slate-700 leading-relaxed mb-4">
         Automated data pipelines pull records from federal APIs on a weekly
-        schedule. An NLP pipeline extracts entities and relationships from
-        Dekleptocracy Journal reporting. All machine-extracted data passes
-        through a human review queue before entering the production database.
-        The tracker does not assert causation between donations and outcomes; it
-        presents the documented connections and lets users draw their own
-        conclusions.
+        schedule. Each pipeline validates incoming data against expected
+        schemas, applies entity resolution to match records across sources,
+        and stores raw filings alongside normalized entities and
+        relationships.
+      </p>
+      <p className="text-[14px] text-slate-700 leading-relaxed mb-4">
+        An NLP pipeline extracts entities and relationships from Dekleptocracy
+        Journal reporting. All machine-extracted data passes through a human
+        review queue before entering the production database.
+      </p>
+
+      {/* Best Practices */}
+      <SectionHeading>Data Integrity Practices</SectionHeading>
+
+      <div className="space-y-4 text-[14px] text-slate-700 leading-relaxed mb-4">
+        <div>
+          <p className="font-medium text-slate-800 mb-1">
+            Entity resolution and canonicalization
+          </p>
+          <p>
+            Federal records contain messy donor names, inconsistent
+            organization names, and duplicated entries. The tracker uses
+            deterministic matching (FEC committee IDs, EINs, registration
+            numbers) as the primary key, with fuzzy name matching as a
+            secondary signal. Each entity maintains a canonical name alongside
+            all known aliases and variant spellings.
+          </p>
+        </div>
+
+        <div>
+          <p className="font-medium text-slate-800 mb-1">
+            Source attribution
+          </p>
+          <p>
+            Every row in the database is linked to a source citation with a
+            URL pointing to the original filing or record. When data is
+            enriched from multiple sources, each enrichment carries its own
+            citation. Users can click through to the underlying government
+            record for any data point displayed in the tracker.
+          </p>
+        </div>
+
+        <div>
+          <p className="font-medium text-slate-800 mb-1">
+            Rate limiting and backoff
+          </p>
+          <p>
+            Ingestion pipelines implement exponential backoff and retry logic
+            for rate-limited APIs. The FEC API allows 1,000 requests per hour.
+            Regulations.gov allows 1,000 per hour per key. SEC EDGAR requires
+            a declared User-Agent and limits to 10 requests per second.
+            Pipelines track daily API usage budgets and pause automatically
+            when approaching limits.
+          </p>
+        </div>
+
+        <div>
+          <p className="font-medium text-slate-800 mb-1">
+            API key management
+          </p>
+          <p>
+            All API keys are stored as environment variables, never in source
+            code. In production, keys are managed through Vercel environment
+            variables with restricted access. Service role keys that grant
+            write access to the database are never exposed to the browser.
+          </p>
+        </div>
+
+        <div>
+          <p className="font-medium text-slate-800 mb-1">
+            Attribution and terms of service
+          </p>
+          <p>
+            Each data source has its own attribution requirements. FEC data
+            must be attributed to the Federal Election Commission.
+            OpenSanctions data is CC-BY-SA licensed. OpenCorporates requires
+            attribution to OpenCorporates. ProPublica Nonprofit Explorer data
+            must credit ProPublica. The tracker complies with each source's
+            terms of service, including rate limits, fair-use policies, and
+            redistribution terms.
+          </p>
+        </div>
+      </div>
+
+      {/* Open Source */}
+      <SectionHeading>Open Source</SectionHeading>
+      <p className="text-[14px] text-slate-700 leading-relaxed mb-4">
+        The Quid Pro Quo Tracker is open-source software. The codebase,
+        ingestion pipelines, and database schema are publicly available for
+        review, replication, and contribution.
+      </p>
+
+      {/* Contact */}
+      <SectionHeading>Contact</SectionHeading>
+      <p className="text-[14px] text-slate-700 leading-relaxed mb-12">
+        For questions, corrections, or partnership inquiries, contact the
+        Dekleptocracy Alliance at{" "}
+        <a
+          href="mailto:kristofer@dekleptocracy.org"
+          className="text-blue-600 hover:text-blue-800"
+        >
+          kristofer@dekleptocracy.org
+        </a>
+        .
       </p>
     </div>
   );
