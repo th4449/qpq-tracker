@@ -25,13 +25,25 @@ const TYPE_LABELS: Record<string, string> = {
   think_tank: "Think Tank",
 };
 
+// Human-readable sector names (matches slugs used in entities.sectors)
+const SECTOR_LABELS: Record<string, string> = {
+  crypto: "Crypto / Digital Assets",
+  israel_lobby: "Israel Lobby",
+  energy_fossil_fuels: "Energy / Fossil Fuels",
+  defense: "Defense / Military-Industrial",
+  pharmaceuticals: "Pharmaceuticals",
+  insider_trading: "Stock Trading / Insider",
+  fara: "Foreign Influence (FARA)",
+};
+
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; sector?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, sector } = await searchParams;
   const query = (q ?? "").trim();
+  const sectorFilter = sector && SECTOR_LABELS[sector] ? sector : null;
   const supabase = await createClient();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,7 +51,40 @@ export default async function SearchPage({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let outcomes: any[] = [];
 
-  if (query.length >= 2) {
+  // When a sector filter is active, show all entities in that sector
+  // (no text query required). When only a text query is provided,
+  // search across all entities by name.
+  if (sectorFilter) {
+    // Supabase .contains checks if the sectors JSONB array includes the slug
+    let entityQuery = supabase
+      .from("entities")
+      .select("id, name, type, description, sectors")
+      .contains("sectors", [sectorFilter])
+      .order("name")
+      .limit(200);
+
+    // Optionally narrow by text search within the sector
+    if (query.length >= 2) {
+      entityQuery = entityQuery.ilike("name", `%${query}%`);
+    }
+
+    const { data: entityResults } = await entityQuery;
+    entities = entityResults ?? [];
+
+    let outcomeQuery = supabase
+      .from("policy_outcomes")
+      .select("id, title, type, status, date")
+      .contains("sectors", [sectorFilter])
+      .order("title")
+      .limit(50);
+
+    if (query.length >= 2) {
+      outcomeQuery = outcomeQuery.ilike("title", `%${query}%`);
+    }
+
+    const { data: outcomeResults } = await outcomeQuery;
+    outcomes = outcomeResults ?? [];
+  } else if (query.length >= 2) {
     const { data: entityResults } = await supabase
       .from("entities")
       .select("id, name, type, description, sectors")
@@ -61,17 +106,33 @@ export default async function SearchPage({
 
   return (
     <div className="max-w-3xl mx-auto">
-      <h1 className="text-2xl font-semibold mb-2">Search</h1>
+      <h1 className="text-2xl font-semibold mb-2">
+        {sectorFilter ? `${SECTOR_LABELS[sectorFilter]}` : "Search"}
+      </h1>
       <p className="text-slate-600 mb-6">
-        Find entities, bills, and policy outcomes in the QPQ Tracker database.
+        {sectorFilter
+          ? `All entities and policy outcomes in the ${SECTOR_LABELS[sectorFilter]} sector.`
+          : "Find entities, bills, and policy outcomes in the QPQ Tracker database."}
       </p>
+
+      {/* Sector back-link when browsing a sector */}
+      {sectorFilter && (
+        <Link
+          href="/sectors"
+          className="inline-block text-sm text-blue-600 hover:text-blue-800 mb-4"
+        >
+          ← Back to all sectors
+        </Link>
+      )}
 
       <SearchInput initialQuery={query} />
 
-      {query.length >= 2 && (
+      {(sectorFilter || query.length >= 2) && (
         <div className="mt-6">
           <p className="text-sm text-slate-500 mb-4">
-            {totalResults} result{totalResults !== 1 ? "s" : ""} for &ldquo;{query}&rdquo;
+            {totalResults} result{totalResults !== 1 ? "s" : ""}
+            {query.length >= 2 ? ` for \u201C${query}\u201D` : ""}
+            {sectorFilter ? ` in ${SECTOR_LABELS[sectorFilter]}` : ""}
           </p>
 
           {entities.length > 0 && (
@@ -137,14 +198,22 @@ export default async function SearchPage({
 
           {totalResults === 0 && (
             <div className="text-center py-12 text-slate-500 border border-dashed border-slate-300 rounded-lg">
-              <p>No results found for &ldquo;{query}&rdquo;</p>
-              <p className="text-xs mt-2">Try a different spelling or a shorter search term.</p>
+              <p>
+                No results found
+                {query.length >= 2 ? <> for &ldquo;{query}&rdquo;</> : ""}
+                {sectorFilter ? ` in ${SECTOR_LABELS[sectorFilter]}` : ""}
+              </p>
+              <p className="text-xs mt-2">
+                {sectorFilter
+                  ? "Try running the seed script for this sector, or search by name above."
+                  : "Try a different spelling or a shorter search term."}
+              </p>
             </div>
           )}
         </div>
       )}
 
-      {query.length > 0 && query.length < 2 && (
+      {!sectorFilter && query.length > 0 && query.length < 2 && (
         <p className="text-sm text-slate-500 mt-4">Type at least 2 characters to search.</p>
       )}
     </div>
