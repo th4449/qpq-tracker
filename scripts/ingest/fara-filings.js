@@ -308,7 +308,15 @@ function cleanupTmp() {
   for (let i = 0; i < records.length; i++) {
     const rec = records[i];
     const principalName = rec["Foreign_Principal"] || rec["Foreign Principal"] || "";
-    const country = rec["Country/Location_Represented"] || rec["Country/Location Represented"] || "";
+    // Try multiple column name variations — the DOJ CSV format has changed
+    // over time and different downloads use different column names
+    const country = rec["Country/Location_Represented"]
+      || rec["Country/Location Represented"]
+      || rec["FP_Country/Location_Represented"]
+      || rec["FP Country/Location Represented"]
+      || rec["Country_Location_Represented"]
+      || rec["Country"]
+      || "";
     const registrantName = rec["Registrant_Name"] || rec["Registrant Name"] || "";
     const regNumber = rec["Registration_Number"] || rec["Registration Number"] || "";
     const regDate = rec["Foreign_Principal_Registration_Date"] || rec["FP_Registration_Date"] || "";

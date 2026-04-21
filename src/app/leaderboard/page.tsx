@@ -1,7 +1,8 @@
 // src/app/leaderboard/page.tsx
-// Leaderboard with ranked tables for top donors, top recipients,
-// most connected entities, and most voted-on bills. All data is
-// fetched server-side from Supabase.
+// Leaderboard with ranked tables for top donors, top recipients, top PAC
+// spenders, most connected entities, bills with most connections, most
+// voted-on bills, and FARA registrants by country.
+// Editorial transparency aesthetic — clean tables, data-forward.
 
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +11,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Leaderboard",
-  description: "Rankings of top political donors, recipients, and most connected entities.",
+  description: "Rankings of top political donors, recipients, PAC spenders, and most connected entities.",
 };
 
 function formatCurrency(value: number): string {
@@ -22,20 +23,20 @@ function formatCurrency(value: number): string {
 }
 
 const TYPE_COLORS: Record<string, string> = {
-  person: "bg-blue-100 text-blue-800",
-  organization: "bg-green-100 text-green-800",
-  pac: "bg-orange-100 text-orange-800",
-  government_body: "bg-red-100 text-red-800",
-  legislative_body: "bg-purple-100 text-purple-800",
-  think_tank: "bg-teal-100 text-teal-800",
+  person: "bg-blue-50 text-blue-700",
+  organization: "bg-green-50 text-green-700",
+  pac: "bg-orange-50 text-orange-700",
+  government_body: "bg-red-50 text-red-700",
+  legislative_body: "bg-purple-50 text-purple-700",
+  think_tank: "bg-teal-50 text-teal-700",
 };
 
 const TYPE_LABELS: Record<string, string> = {
   person: "Person",
-  organization: "Organization",
+  organization: "Org",
   pac: "PAC",
-  government_body: "Government Body",
-  legislative_body: "Legislative Body",
+  government_body: "Agency",
+  legislative_body: "Legislature",
   think_tank: "Think Tank",
 };
 
@@ -48,21 +49,17 @@ export default async function LeaderboardPage() {
     .select("donor_id, recipient_id, amount");
 
   const donorTotals = new Map<string, number>();
+  const recipientTotals = new Map<string, number>();
   for (const d of allDonations ?? []) {
     donorTotals.set(d.donor_id, (donorTotals.get(d.donor_id) || 0) + Number(d.amount));
+    recipientTotals.set(d.recipient_id, (recipientTotals.get(d.recipient_id) || 0) + Number(d.amount));
   }
   const topDonorIds = Array.from(donorTotals.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 20);
-
-  // Top recipients by total amount received
-  const recipientTotals = new Map<string, number>();
-  for (const d of allDonations ?? []) {
-    recipientTotals.set(d.recipient_id, (recipientTotals.get(d.recipient_id) || 0) + Number(d.amount));
-  }
+    .slice(0, 15);
   const topRecipientIds = Array.from(recipientTotals.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 20);
+    .slice(0, 15);
 
   // Most connected entities (by relationship count)
   const { data: relationships } = await supabase
@@ -78,7 +75,7 @@ export default async function LeaderboardPage() {
   }
   const topConnectedIds = Array.from(degreeMap.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 20);
+    .slice(0, 15);
 
   // Most voted-on bills
   const { data: voteRows } = await supabase
@@ -93,12 +90,30 @@ export default async function LeaderboardPage() {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 10);
 
-  // Bulk fetch entity names for all IDs we need
+  // Bills with most connections (relationships to/from policy outcomes)
+  const { data: outcomeRels } = await supabase
+    .from("relationships")
+    .select("target_outcome_id")
+    .not("target_outcome_id", "is", null);
+
+  const outcomeRelMap = new Map<string, number>();
+  for (const r of outcomeRels ?? []) {
+    if (r.target_outcome_id) {
+      outcomeRelMap.set(r.target_outcome_id, (outcomeRelMap.get(r.target_outcome_id) || 0) + 1);
+    }
+  }
+  const topOutcomeRelIds = Array.from(outcomeRelMap.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10);
+
+  // Top PAC spenders — filter for PAC entity types among donors
+  // First, collect all entity IDs we need
   const allEntityIds = new Set<string>();
   for (const [id] of topDonorIds) allEntityIds.add(id);
   for (const [id] of topRecipientIds) allEntityIds.add(id);
   for (const [id] of topConnectedIds) allEntityIds.add(id);
 
+  // Fetch entity details in chunks
   const entityMap = new Map<string, { name: string; type: string }>();
   const idArr = Array.from(allEntityIds);
   for (let i = 0; i < idArr.length; i += 50) {
@@ -110,31 +125,80 @@ export default async function LeaderboardPage() {
     for (const e of data ?? []) entityMap.set(e.id, { name: e.name, type: e.type });
   }
 
-  // Fetch bill names
-  const outcomeMap = new Map<string, string>();
-  if (topBillIds.length > 0) {
-    const { data } = await supabase
-      .from("policy_outcomes")
-      .select("id, title")
-      .in("id", topBillIds.map(([id]) => id));
-    for (const o of data ?? []) outcomeMap.set(o.id, o.title);
+  // Build top PAC spenders list from donors that are type "pac"
+  const topPacSpenders = topDonorIds
+    .filter(([id]) => entityMap.get(id)?.type === "pac")
+    .slice(0, 10);
+
+  // Fetch bill names for both rankings
+  const allOutcomeIds = new Set<string>();
+  for (const [id] of topBillIds) allOutcomeIds.add(id);
+  for (const [id] of topOutcomeRelIds) allOutcomeIds.add(id);
+
+  const outcomeMap = new Map<string, { title: string; status: string | null }>();
+  if (allOutcomeIds.size > 0) {
+    const oArr = Array.from(allOutcomeIds);
+    for (let i = 0; i < oArr.length; i += 50) {
+      const chunk = oArr.slice(i, i + 50);
+      const { data } = await supabase
+        .from("policy_outcomes")
+        .select("id, title, status")
+        .in("id", chunk);
+      for (const o of data ?? []) outcomeMap.set(o.id, { title: o.title, status: o.status });
+    }
+  }
+
+  // FARA registrants by country
+  const { data: faraEntities } = await supabase
+    .from("entities")
+    .select("metadata")
+    .contains("sectors", ["fara"])
+    .limit(5000);
+
+  const countryCount = new Map<string, number>();
+  for (const e of faraEntities ?? []) {
+    const raw = (e.metadata as Record<string, unknown>)?.country as string || "";
+    const country = raw.trim();
+    if (country && country.toLowerCase() !== "unknown") {
+      countryCount.set(country, (countryCount.get(country) || 0) + 1);
+    }
+  }
+  const topCountries = Array.from(countryCount.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 20);
+
+  // Helper to render a status badge
+  function StatusBadge({ status }: { status: string | null }) {
+    const color = !status ? "bg-slate-100 text-slate-500"
+      : /passed|enacted/i.test(status) ? "bg-emerald-50 text-emerald-700"
+      : /failed|rejected|vetoed/i.test(status) ? "bg-red-50 text-red-700"
+      : "bg-slate-100 text-slate-500";
+    return (
+      <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium ${color}`}>
+        {status || "pending"}
+      </span>
+    );
   }
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold mb-2">Leaderboard</h1>
-      <p className="text-slate-600 mb-8">
-        Rankings showing who is spending the most and where the money is going.
-      </p>
+      <div className="mb-10">
+        <h1 className="text-[28px] font-bold tracking-[-0.03em] text-slate-900 mb-2">Leaderboard</h1>
+        <p className="text-[15px] text-slate-500 max-w-2xl">
+          Rankings showing who spends the most, who receives the most, and where influence concentrates.
+        </p>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Top Donors */}
         <section>
-          <h2 className="text-lg font-medium mb-3">Top Donors</h2>
+          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+            Top Donors
+          </h2>
           {topDonorIds.length > 0 ? (
             <div className="border border-slate-200 rounded-lg overflow-hidden">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-slate-600">
+              <table className="w-full text-[13px]">
+                <thead className="bg-slate-50/80 text-left text-slate-500">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
@@ -145,19 +209,19 @@ export default async function LeaderboardPage() {
                   {topDonorIds.map(([id, total], i) => {
                     const ent = entityMap.get(id);
                     return (
-                      <tr key={id} className="hover:bg-slate-50">
-                        <td className="px-4 py-2 text-slate-400">{i + 1}</td>
-                        <td className="px-4 py-2">
-                          <Link href={`/entity/${id}`} className="text-blue-600 hover:underline">
+                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
+                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                        <td className="px-4 py-2.5">
+                          <Link href={`/entity/${id}`} className="text-slate-800 hover:text-blue-700 transition-colors">
                             {ent?.name || id}
                           </Link>
                           {ent && (
-                            <span className={`ml-2 text-xs px-1.5 py-0.5 rounded-full ${TYPE_COLORS[ent.type] || ""}`}>
+                            <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[ent.type] || ""}`}>
                               {TYPE_LABELS[ent.type] || ent.type}
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2 text-right font-mono">{formatCurrency(total)}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{formatCurrency(total)}</td>
                       </tr>
                     );
                   })}
@@ -165,19 +229,21 @@ export default async function LeaderboardPage() {
               </table>
             </div>
           ) : (
-            <p className="text-sm text-slate-500 border border-dashed border-slate-300 rounded-lg p-6 text-center">
-              No donation data yet. Run the FEC ingestion pipelines first.
+            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+              No donation data yet.
             </p>
           )}
         </section>
 
         {/* Top Recipients */}
         <section>
-          <h2 className="text-lg font-medium mb-3">Top Recipients</h2>
+          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+            Top Recipients
+          </h2>
           {topRecipientIds.length > 0 ? (
             <div className="border border-slate-200 rounded-lg overflow-hidden">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-slate-600">
+              <table className="w-full text-[13px]">
+                <thead className="bg-slate-50/80 text-left text-slate-500">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
@@ -188,19 +254,19 @@ export default async function LeaderboardPage() {
                   {topRecipientIds.map(([id, total], i) => {
                     const ent = entityMap.get(id);
                     return (
-                      <tr key={id} className="hover:bg-slate-50">
-                        <td className="px-4 py-2 text-slate-400">{i + 1}</td>
-                        <td className="px-4 py-2">
-                          <Link href={`/entity/${id}`} className="text-blue-600 hover:underline">
+                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
+                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                        <td className="px-4 py-2.5">
+                          <Link href={`/entity/${id}`} className="text-slate-800 hover:text-blue-700 transition-colors">
                             {ent?.name || id}
                           </Link>
                           {ent && (
-                            <span className={`ml-2 text-xs px-1.5 py-0.5 rounded-full ${TYPE_COLORS[ent.type] || ""}`}>
+                            <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[ent.type] || ""}`}>
                               {TYPE_LABELS[ent.type] || ent.type}
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2 text-right font-mono">{formatCurrency(total)}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{formatCurrency(total)}</td>
                       </tr>
                     );
                   })}
@@ -208,19 +274,61 @@ export default async function LeaderboardPage() {
               </table>
             </div>
           ) : (
-            <p className="text-sm text-slate-500 border border-dashed border-slate-300 rounded-lg p-6 text-center">
+            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
               No donation data yet.
+            </p>
+          )}
+        </section>
+
+        {/* Top PAC Spenders */}
+        <section>
+          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+            Top PAC Spenders
+          </h2>
+          {topPacSpenders.length > 0 ? (
+            <div className="border border-slate-200 rounded-lg overflow-hidden">
+              <table className="w-full text-[13px]">
+                <thead className="bg-slate-50/80 text-left text-slate-500">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium w-8">#</th>
+                    <th className="px-4 py-2.5 font-medium">PAC</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Total Spent</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {topPacSpenders.map(([id, total], i) => {
+                    const ent = entityMap.get(id);
+                    return (
+                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
+                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                        <td className="px-4 py-2.5">
+                          <Link href={`/entity/${id}`} className="text-slate-800 hover:text-blue-700 transition-colors">
+                            {ent?.name || id}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{formatCurrency(total)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+              No PAC spending data yet.
             </p>
           )}
         </section>
 
         {/* Most Connected */}
         <section>
-          <h2 className="text-lg font-medium mb-3">Most Connected</h2>
+          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+            Most Connected
+          </h2>
           {topConnectedIds.length > 0 ? (
             <div className="border border-slate-200 rounded-lg overflow-hidden">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-slate-600">
+              <table className="w-full text-[13px]">
+                <thead className="bg-slate-50/80 text-left text-slate-500">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
@@ -231,19 +339,19 @@ export default async function LeaderboardPage() {
                   {topConnectedIds.map(([id, count], i) => {
                     const ent = entityMap.get(id);
                     return (
-                      <tr key={id} className="hover:bg-slate-50">
-                        <td className="px-4 py-2 text-slate-400">{i + 1}</td>
-                        <td className="px-4 py-2">
-                          <Link href={`/entity/${id}`} className="text-blue-600 hover:underline">
+                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
+                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                        <td className="px-4 py-2.5">
+                          <Link href={`/entity/${id}`} className="text-slate-800 hover:text-blue-700 transition-colors">
                             {ent?.name || id}
                           </Link>
                           {ent && (
-                            <span className={`ml-2 text-xs px-1.5 py-0.5 rounded-full ${TYPE_COLORS[ent.type] || ""}`}>
+                            <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[ent.type] || ""}`}>
                               {TYPE_LABELS[ent.type] || ent.type}
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2 text-right font-mono">{count}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{count}</td>
                       </tr>
                     );
                   })}
@@ -251,19 +359,64 @@ export default async function LeaderboardPage() {
               </table>
             </div>
           ) : (
-            <p className="text-sm text-slate-500 border border-dashed border-slate-300 rounded-lg p-6 text-center">
+            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
               No relationship data yet.
+            </p>
+          )}
+        </section>
+
+        {/* Bills with Most Connections */}
+        <section>
+          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+            Bills with Most Connections
+          </h2>
+          {topOutcomeRelIds.length > 0 ? (
+            <div className="border border-slate-200 rounded-lg overflow-hidden">
+              <table className="w-full text-[13px]">
+                <thead className="bg-slate-50/80 text-left text-slate-500">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium w-8">#</th>
+                    <th className="px-4 py-2.5 font-medium">Bill</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Links</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {topOutcomeRelIds.map(([id, count], i) => {
+                    const o = outcomeMap.get(id);
+                    return (
+                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
+                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-2">
+                            {o && <StatusBadge status={o.status} />}
+                            <Link href={`/bill/${id}`} className="text-slate-800 hover:text-blue-700 transition-colors truncate">
+                              {o?.title || id}
+                            </Link>
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{count}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+              No bill connection data yet.
             </p>
           )}
         </section>
 
         {/* Most Voted-On Bills */}
         <section>
-          <h2 className="text-lg font-medium mb-3">Most Voted-On Bills</h2>
+          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+            Most Voted-On Bills
+          </h2>
           {topBillIds.length > 0 ? (
             <div className="border border-slate-200 rounded-lg overflow-hidden">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-slate-600">
+              <table className="w-full text-[13px]">
+                <thead className="bg-slate-50/80 text-left text-slate-500">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Bill</th>
@@ -271,21 +424,69 @@ export default async function LeaderboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {topBillIds.map(([id, count], i) => (
-                    <tr key={id} className="hover:bg-slate-50">
-                      <td className="px-4 py-2 text-slate-400">{i + 1}</td>
-                      <td className="px-4 py-2 text-slate-900">
-                        {outcomeMap.get(id) || id}
+                  {topBillIds.map(([id, count], i) => {
+                    const o = outcomeMap.get(id);
+                    return (
+                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
+                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-2">
+                            {o && <StatusBadge status={o.status} />}
+                            <span className="text-slate-800 truncate">
+                              {o?.title || id}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{count}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+              No vote data yet.
+            </p>
+          )}
+        </section>
+
+        {/* FARA Registrants by Country */}
+        <section>
+          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+            FARA Registrants by Country
+          </h2>
+          {topCountries.length > 0 ? (
+            <div className="border border-slate-200 rounded-lg overflow-hidden">
+              <table className="w-full text-[13px]">
+                <thead className="bg-slate-50/80 text-left text-slate-500">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium w-8">#</th>
+                    <th className="px-4 py-2.5 font-medium">Country</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Registrations</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {topCountries.map(([country, count], i) => (
+                    <tr key={country} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                      <td className="px-4 py-2.5">
+                        <Link
+                          href={`/search?q=${encodeURIComponent(country)}&type=fara`}
+                          className="text-slate-800 hover:text-blue-700 transition-colors"
+                        >
+                          {country}
+                        </Link>
                       </td>
-                      <td className="px-4 py-2 text-right font-mono">{count}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-slate-600">{count}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p className="text-sm text-slate-500 border border-dashed border-slate-300 rounded-lg p-6 text-center">
-              No vote data yet.
+            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+              No FARA data yet.
             </p>
           )}
         </section>

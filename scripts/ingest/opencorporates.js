@@ -81,45 +81,79 @@ async function getCompany(jurisdictionCode, companyNumber) {
   }
 }
 
+// Track whether officers endpoint works on this plan.
+// The Open_data plan may not include it — if we get 3 consecutive 404s
+// we disable all further officer fetches to save API quota.
+let officersAvailable = true;
+let officerFailCount = 0;
+
 // Fetch officers for a company
 async function getOfficers(jurisdictionCode, companyNumber) {
+  if (!officersAvailable) return [];
   try {
     const data = await oc(`/companies/${jurisdictionCode}/${companyNumber}/officers`, { per_page: 30 });
+    officerFailCount = 0; // Reset on success
     return data?.results?.officers ?? [];
   } catch (err) {
-    console.warn(`  Officers fetch failed: ${err.message}`);
+    officerFailCount++;
+    if (officerFailCount >= 3) {
+      console.warn(`  Officers endpoint returned errors 3 times in a row — disabling officer fetches.`);
+      console.warn(`  (Your OpenCorporates plan may not include officer data.)`);
+      officersAvailable = false;
+    }
     return [];
   }
 }
 
-// Process a single entity: search, enrich, fetch officers
+// Cache search results by name so duplicate entities (e.g. 100+ "ACTBLUE"
+// rows) don't each burn API calls searching for the same company.
+const searchCache = new Map(); // name -> { company, fullCompany } | null
+
+// Process a single entity: search, enrich, optionally fetch officers
 async function processEntity(entity) {
   const name = entity.name;
   const existingMeta = (entity.metadata ?? {});
 
   // Skip if already enriched with OpenCorporates data
   if (existingMeta.opencorporates_url) {
-    console.log(`  Skipping ${name} (already enriched)`);
-    return { enriched: false, officers: 0 };
+    return { enriched: false, officers: 0, skippedReason: "already enriched" };
   }
 
-  // Search OpenCorporates
-  // Prefer US jurisdictions for US-focused entities
-  let company = await searchCompany(name, "us");
-  if (!company) {
-    company = await searchCompany(name); // Global search fallback
-  }
-  if (!company) {
-    console.log(`  No OpenCorporates match for "${name}"`);
-    return { enriched: false, officers: 0 };
-  }
+  // Normalize the name for cache lookup (uppercase, trimmed)
+  const cacheKey = name.toUpperCase().trim();
 
-  console.log(`  Matched: ${company.name} (${company.jurisdiction_code}/${company.company_number})`);
+  let company, fullCompany;
 
-  // Fetch full details
-  const fullCompany = await getCompany(company.jurisdiction_code, company.company_number);
-  if (!fullCompany) {
-    return { enriched: false, officers: 0 };
+  if (searchCache.has(cacheKey)) {
+    const cached = searchCache.get(cacheKey);
+    if (!cached) {
+      // We already searched and found nothing for this name
+      return { enriched: false, officers: 0, skippedReason: "no match (cached)" };
+    }
+    company = cached.company;
+    fullCompany = cached.fullCompany;
+  } else {
+    // Search OpenCorporates — prefer US jurisdictions for US-focused entities
+    company = await searchCompany(name, "us");
+    if (!company) {
+      company = await searchCompany(name); // Global search fallback
+    }
+    if (!company) {
+      searchCache.set(cacheKey, null);
+      console.log(`  No OpenCorporates match for "${name}"`);
+      return { enriched: false, officers: 0 };
+    }
+
+    // Fetch full details
+    fullCompany = await getCompany(company.jurisdiction_code, company.company_number);
+    if (!fullCompany) {
+      searchCache.set(cacheKey, null);
+      return { enriched: false, officers: 0 };
+    }
+
+    // Cache the result so duplicates reuse it
+    searchCache.set(cacheKey, { company, fullCompany });
+    console.log(`  Matched: ${company.name} (${company.jurisdiction_code}/${company.company_number})`);
   }
 
   // Build enrichment metadata
@@ -149,44 +183,48 @@ async function processEntity(entity) {
     return { enriched: false, officers: 0 };
   }
 
-  // Fetch and ingest officers
-  const officers = await getOfficers(fullCompany.jurisdiction_code, fullCompany.company_number);
+  // Fetch and ingest officers (skip if the endpoint isn't available on this plan)
   let officerCount = 0;
+  if (officersAvailable) {
+    const officers = await getOfficers(fullCompany.jurisdiction_code, fullCompany.company_number);
+    if (officers.length === 0 && officersAvailable) {
+      // The getOfficers function catches errors and returns [].
+      // After a few 404s, assume officers aren't on this plan.
+    }
 
-  for (const o of officers) {
-    const officer = o.officer;
-    if (!officer?.name) continue;
+    for (const o of officers) {
+      const officer = o.officer;
+      if (!officer?.name) continue;
 
-    // Create a person entity for the officer
-    const officerKey = `oc_officer_${officer.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
-    const officerType = (officer.position ?? "").toLowerCase().includes("agent") ? "organization" : "person";
+      const officerKey = `oc_officer_${officer.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+      const officerType = (officer.position ?? "").toLowerCase().includes("agent") ? "organization" : "person";
 
-    const officerId = await upsertEntity({
-      name: officer.name,
-      type: officerType,
-      description: officer.position ? `${officer.position} at ${name}` : `Officer at ${name}`,
-      internal_key: officerKey,
-      metadata: {
-        oc_position: officer.position,
-        oc_start_date: officer.start_date,
-        oc_end_date: officer.end_date,
-        oc_officer_uid: officer.uid,
-      },
-    });
+      const officerId = await upsertEntity({
+        name: officer.name,
+        type: officerType,
+        description: officer.position ? `${officer.position} at ${name}` : `Officer at ${name}`,
+        internal_key: officerKey,
+        metadata: {
+          oc_position: officer.position,
+          oc_start_date: officer.start_date,
+          oc_end_date: officer.end_date,
+          oc_officer_uid: officer.uid,
+        },
+      });
 
-    // Create relationship: officer -> organization (worked_for)
-    await upsertRelationship({
-      source_entity_id: officerId,
-      target_entity_id: entity.id,
-      relationship_type: "worked_for",
-      description: officer.position
-        ? `${officer.position}${officer.start_date ? ` (from ${officer.start_date})` : ""}${officer.end_date ? ` to ${officer.end_date}` : ""}`
-        : `Officer`,
-      date: officer.start_date ?? null,
-      source_url: fullCompany.opencorporates_url,
-    });
+      await upsertRelationship({
+        source_entity_id: officerId,
+        target_entity_id: entity.id,
+        relationship_type: "worked_for",
+        description: officer.position
+          ? `${officer.position}${officer.start_date ? ` (from ${officer.start_date})` : ""}${officer.end_date ? ` to ${officer.end_date}` : ""}`
+          : `Officer`,
+        date: officer.start_date ?? null,
+        source_url: fullCompany.opencorporates_url,
+      });
 
-    officerCount++;
+      officerCount++;
+    }
   }
 
   return { enriched: true, officers: officerCount };

@@ -1,9 +1,6 @@
 // src/app/page.tsx
 // Home page with curated entry points and the interactive network graph.
-// Users see a set of quick-start cards (top PAC spenders, most-connected
-// bills, FARA registrants) and a search bar before the full graph. This
-// gives a focused starting point rather than dumping everyone into the
-// entire network at once.
+// Editorial transparency aesthetic — bold data, clean layout, investigative tone.
 
 import { createClient } from "@/lib/supabase/server";
 import { HomeClient } from "@/components/graph/HomeClient";
@@ -13,7 +10,6 @@ async function getEntryPoints() {
   const supabase = await createClient();
 
   // Get real total counts using Supabase head:true count queries
-  // (these return only the count, not the rows, so they are fast)
   const { count: totalEntities } = await supabase
     .from("entities")
     .select("id", { count: "exact", head: true });
@@ -27,10 +23,11 @@ async function getEntryPoints() {
     .select("id", { count: "exact", head: true })
     .contains("sectors", ["fara"]);
 
+  const { count: totalRelationships } = await supabase
+    .from("relationships")
+    .select("id", { count: "exact", head: true });
+
   // Find the most-connected entities by counting relationships directly.
-  // We pull all relationship pairs, tally degrees, then fetch the top
-  // entity details in a second query. This avoids the old bug where
-  // only the first 500 alphabetical entities were considered.
   const { data: relationships } = await supabase
     .from("relationships")
     .select("source_entity_id, target_entity_id");
@@ -43,11 +40,10 @@ async function getEntryPoints() {
     }
   }
 
-  // Sort all entity IDs by degree and take top 12 (fetch a few extra
-  // in case some IDs were deleted from the entities table)
+  // Sort all entity IDs by degree and take top 20 (we filter agencies out client-side)
   const topIds = Array.from(degreeMap.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 12)
+    .slice(0, 20)
     .map(([id]) => id);
 
   const { data: topEntityRows } = await supabase
@@ -55,11 +51,27 @@ async function getEntryPoints() {
     .select("id, name, type, description, sectors")
     .in("id", topIds);
 
-  // Re-attach degree and sort for display
-  const topConnected = (topEntityRows ?? [])
+  // Re-attach degree and sort — separate agencies from other entities
+  const allTopEntities = (topEntityRows ?? [])
     .map((e) => ({ ...e, degree: degreeMap.get(e.id) || 0 }))
-    .sort((a, b) => b.degree - a.degree)
-    .slice(0, 6);
+    .sort((a, b) => b.degree - a.degree);
+
+  // Non-agency entities for "Most Connected"
+  const topConnected = allTopEntities
+    .filter((e) => e.type !== "government_body")
+    .slice(0, 8);
+
+  // Government bodies for "Tracked Agencies"
+  const { data: agencyRows } = await supabase
+    .from("entities")
+    .select("id, name, description, sectors")
+    .eq("type", "government_body")
+    .order("name");
+
+  const trackedAgencies = (agencyRows ?? []).map((a) => ({
+    ...a,
+    degree: degreeMap.get(a.id) || 0,
+  })).sort((a, b) => b.degree - a.degree).slice(0, 8);
 
   // Policy outcomes with vote counts
   const { data: outcomes } = await supabase
@@ -84,29 +96,39 @@ async function getEntryPoints() {
     .slice(0, 6);
 
   // FARA stats — country breakdown for display
+  // Exclude empty / "Unknown" from the ranked list, count them separately
   const { data: faraEntities } = await supabase
     .from("entities")
     .select("id, name, metadata")
     .contains("sectors", ["fara"])
-    .limit(2000);
+    .limit(5000);
 
   const countryCount = new Map<string, number>();
+  let unknownCount = 0;
   for (const e of faraEntities ?? []) {
-    const country = (e.metadata as Record<string, unknown>)?.country as string || "Unknown";
-    countryCount.set(country, (countryCount.get(country) || 0) + 1);
+    const raw = (e.metadata as Record<string, unknown>)?.country as string || "";
+    const country = raw.trim();
+    if (!country || country.toLowerCase() === "unknown" || country === "") {
+      unknownCount++;
+    } else {
+      countryCount.set(country, (countryCount.get(country) || 0) + 1);
+    }
   }
   const topCountries = Array.from(countryCount.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 8)
+    .slice(0, 10)
     .map(([country, count]) => ({ country, count }));
 
   return {
     topConnected,
+    trackedAgencies,
     billsWithVotes,
     topCountries,
+    unknownFaraCount: unknownCount,
     totalEntities: totalEntities ?? 0,
     totalOutcomes: totalOutcomes ?? 0,
     totalFara: totalFara ?? 0,
+    totalRelationships: totalRelationships ?? 0,
   };
 }
 
@@ -115,11 +137,19 @@ export default async function HomePage() {
 
   return (
     <div>
-      <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 mb-1">Influence Map</h1>
-      <p className="text-[15px] text-slate-500 mb-8 max-w-2xl leading-relaxed">
-        Tracking money, votes, regulatory capture, and foreign influence across
-        U.S. politics. An open-source investigative database by the Dekleptocracy Alliance.
-      </p>
+      {/* Hero section — editorial transparency style */}
+      <div className="mb-10">
+        <h1 className="text-[32px] font-bold tracking-[-0.03em] text-slate-900 leading-tight mb-3">
+          Follow the influence.
+        </h1>
+        <p className="text-[16px] text-slate-500 max-w-2xl leading-relaxed">
+          An open-source investigative database tracking money, votes, regulatory
+          capture, and foreign influence across U.S. politics.
+        </p>
+        <p className="text-[13px] text-slate-400 mt-2">
+          Built by the Dekleptocracy Alliance, a Texas 501(c)(4) nonprofit.
+        </p>
+      </div>
       <HomeClient entryPoints={entryPoints} />
     </div>
   );
