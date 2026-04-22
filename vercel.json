@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/refresh",
       "schedule": "0 6 * * 1"
+    },
+    {
+      "path": "/api/cron/regulations-gov",
+      "schedule": "0 8 * * 3"
     }
   ]
 }

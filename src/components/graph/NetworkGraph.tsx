@@ -196,10 +196,11 @@ function formatCurrency(value: number): string {
 }
 
 // Compute node radius based on kind + degree (connection count)
+// More aggressive scaling so high-degree nodes stand out clearly
 function computeNodeRadius(kind: NodeKind, degree: number): number {
   const base = BASE_RADIUS[kind] ?? 6;
-  // Log-scale the degree: 1 connection = base, 10 = base+3, 100 = base+6, 500 = base+8
-  const bonus = degree > 0 ? Math.log10(degree + 1) * 3 : 0;
+  // Aggressive log-scale: 1 conn = base+2, 10 = base+7, 50 = base+12, 200 = base+16
+  const bonus = degree > 0 ? Math.log2(degree + 1) * 2.5 : 0;
   return base + bonus;
 }
 
@@ -418,9 +419,32 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
     const ctx = canvas.getContext("2d")!;
     ctx.scale(dpr, dpr);
 
-    // Build SimNodes with degree-based radii and visibility
+    // Determine if this is a large graph that needs performance optimizations
+    const isLargeGraph = data.nodes.length > 500;
+
+    // Build SimNodes with degree-based radii and visibility.
+    // Seed initial positions based on entity type so the simulation starts
+    // from a structured layout instead of random positions. Each kind gets
+    // a different angular region around the center of the viewport.
+    const KIND_ANGLE: Record<NodeKind, number> = {
+      outcome: 0,
+      government_body: Math.PI * 0.25,
+      legislative_body: Math.PI * 0.5,
+      pac: Math.PI * 0.75,
+      person: Math.PI,
+      organization: Math.PI * 1.25,
+      industry: Math.PI * 1.5,
+      think_tank: Math.PI * 1.75,
+    };
+
     const nodes: SimNode[] = data.nodes.map((n) => {
       const degree = degreeMap.get(n.id) || 0;
+      // Seed position: place each node in a sector based on its kind,
+      // with some random spread so they don't all overlap at the same point
+      const baseAngle = KIND_ANGLE[n.kind] ?? 0;
+      const spread = Math.PI * 0.2; // how wide each kind's wedge is
+      const angle = baseAngle + (Math.random() - 0.5) * spread;
+      const dist = 100 + Math.random() * Math.min(width, height) * 0.35;
       return {
         ...n,
         degree,
@@ -428,6 +452,8 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
         visible: initialVisibleIds.has(n.id),
         expanded: false,
         searchMatch: false,
+        x: width / 2 + Math.cos(angle) * dist,
+        y: height / 2 + Math.sin(angle) * dist,
       };
     });
     const nodeMap = new Map<string, SimNode>();
@@ -452,21 +478,72 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
 
     const visibleNodes = () => nodes.filter((n) => n.visible);
 
+    // Link distance varies by relationship type: money flows are short
+    // (tight coupling), voted_on links are long (looser association)
+    const LINK_DISTANCE_BY_TYPE: Record<string, number> = {
+      donation: 80,
+      donated_to: 80,
+      gave_money_to: 80,
+      invested_in: 90,
+      benefited: 90,
+      employed_by: 100,
+      worked_for: 100,
+      appointed: 100,
+      enabled: 110,
+      advocated_for: 130,
+      lobbied_for: 130,
+      part_of_coalition_with: 140,
+      instrument_of: 140,
+      funded_research_at: 140,
+      published_research_for: 140,
+      supported_candidate_due_to_position_on: 160,
+      opposed_candidate_due_to_position_on: 160,
+      opposed: 160,
+      voted_on: 180,
+      priority_bill_for: 170,
+    };
+    const DEFAULT_LINK_DISTANCE = 130;
+
+    // For large graphs (>500 nodes), use a simplified force model for performance
+    const chargeStrength = isLargeGraph
+      ? (d: SimNode) => -200 - d.degree * 4
+      : (d: SimNode) => -300 - d.degree * 10;
+    const alphaDecayRate = isLargeGraph ? 0.035 : 0.02;
+    const maxTicks = isLargeGraph ? 200 : 350;
+
     // Build simulation with only visible nodes
     const sim = d3
       .forceSimulation<SimNode>(visibleNodes())
       .force(
         "link",
-        d3.forceLink<SimNode, SimLink>(links).id((d) => d.id).distance(100).strength(0.4)
+        d3.forceLink<SimNode, SimLink>(links)
+          .id((d) => d.id)
+          .distance((d) => LINK_DISTANCE_BY_TYPE[d.type] ?? DEFAULT_LINK_DISTANCE)
+          .strength((d) => {
+            // Stronger links for money flows (they should stay close),
+            // weaker for voted_on (allow more separation)
+            const type = d.type;
+            if (type === "donation" || type === "donated_to" || type === "gave_money_to") return 0.6;
+            if (type === "voted_on" || type === "priority_bill_for") return 0.2;
+            return 0.35;
+          })
       )
-      .force("charge", d3.forceManyBody<SimNode>().strength((d) => -150 - d.degree * 5))
-      .force("center", d3.forceCenter(width / 2, height / 2))
-      .force("collide", d3.forceCollide<SimNode>((d) => d.computedRadius + 12))
-      .alphaDecay(0.02)
+      // Increased charge repulsion so nodes spread across the viewport
+      .force("charge", d3.forceManyBody<SimNode>().strength(chargeStrength).distanceMax(isLargeGraph ? 600 : 1000))
+      // Use a mild centering force so the graph does not drift off-screen
+      .force("center", d3.forceCenter(width / 2, height / 2).strength(0.05))
+      // Keep nodes within the viewport bounds with forceX/forceY gravity
+      .force("x", d3.forceX<SimNode>(width / 2).strength(0.03))
+      .force("y", d3.forceY<SimNode>(height / 2).strength(0.03))
+      // Collision detection: prevent node overlap with generous padding
+      // so labels have room and clusters do not collapse into blobs
+      .force("collide", d3.forceCollide<SimNode>((d) => d.computedRadius + 18).iterations(isLargeGraph ? 1 : 2).strength(0.8))
+      .alphaDecay(alphaDecayRate)
+      .velocityDecay(0.35)
       .on("tick", () => {
         tickCount++;
         // Auto-stop after stabilization
-        if (tickCount > 300 && !simulationStopped) {
+        if (tickCount > maxTicks && !simulationStopped) {
           sim.stop();
           simulationStopped = true;
         }
@@ -480,7 +557,11 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
         width / 2,
         height / 2
       ).strength(0.8));
+      // In radial mode, reduce charge and remove centering gravity
+      // since the radial force handles positioning
       (sim.force("charge") as d3.ForceManyBody<SimNode> | undefined)?.strength(-80);
+      sim.force("x", null);
+      sim.force("y", null);
     }
 
     simRef.current = sim;
