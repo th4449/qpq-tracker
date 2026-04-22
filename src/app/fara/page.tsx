@@ -114,7 +114,7 @@ async function getFaraData(): Promise<CountryData[]> {
   // Group principals by country
   const countryMap = new Map<string, { principals: FaraPrincipal[]; agentIds: Set<string> }>();
 
-  for (const principal of principalMap.values()) {
+  for (const principal of Array.from(principalMap.values())) {
     const entry = countryMap.get(principal.country) ?? { principals: [], agentIds: new Set() };
     entry.principals.push(principal);
 
@@ -131,9 +131,9 @@ async function getFaraData(): Promise<CountryData[]> {
   // Build final CountryData array
   const countries: CountryData[] = [];
 
-  for (const [country, data] of countryMap) {
+  for (const [country, data] of Array.from(countryMap.entries())) {
     const agents: FaraAgent[] = [];
-    for (const agentId of data.agentIds) {
+    for (const agentId of Array.from(data.agentIds)) {
       const entity = agentEntityMap.get(agentId);
       if (!entity) continue;
       const principalIdsForAgent = Array.from(agentPrincipalMap.get(agentId) ?? []);
