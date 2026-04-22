@@ -6,6 +6,7 @@
 
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import type { Metadata } from "next";
 
@@ -44,9 +45,10 @@ export default async function LeaderboardPage() {
   const supabase = await createClient();
 
   // Top donors by total amount given
-  const { data: allDonations } = await supabase
-    .from("donations")
-    .select("donor_id, recipient_id, amount");
+  // Use fetchAll to paginate past Supabase's 1,000-row default limit
+  const { data: allDonations } = await fetchAll(
+    supabase.from("donations").select("donor_id, recipient_id, amount")
+  );
 
   const donorTotals = new Map<string, number>();
   const recipientTotals = new Map<string, number>();
@@ -62,9 +64,9 @@ export default async function LeaderboardPage() {
     .slice(0, 15);
 
   // Most connected entities (by relationship count)
-  const { data: relationships } = await supabase
-    .from("relationships")
-    .select("source_entity_id, target_entity_id");
+  const { data: relationships } = await fetchAll(
+    supabase.from("relationships").select("source_entity_id, target_entity_id")
+  );
 
   const degreeMap = new Map<string, number>();
   for (const r of relationships ?? []) {
@@ -78,9 +80,9 @@ export default async function LeaderboardPage() {
     .slice(0, 15);
 
   // Most voted-on bills
-  const { data: voteRows } = await supabase
-    .from("votes")
-    .select("outcome_id");
+  const { data: voteRows } = await fetchAll(
+    supabase.from("votes").select("outcome_id")
+  );
 
   const voteCountMap = new Map<string, number>();
   for (const v of voteRows ?? []) {
@@ -91,10 +93,9 @@ export default async function LeaderboardPage() {
     .slice(0, 10);
 
   // Bills with most connections (relationships to/from policy outcomes)
-  const { data: outcomeRels } = await supabase
-    .from("relationships")
-    .select("target_outcome_id")
-    .not("target_outcome_id", "is", null);
+  const { data: outcomeRels } = await fetchAll(
+    supabase.from("relationships").select("target_outcome_id").not("target_outcome_id", "is", null)
+  );
 
   const outcomeRelMap = new Map<string, number>();
   for (const r of outcomeRels ?? []) {

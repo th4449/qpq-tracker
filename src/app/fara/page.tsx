@@ -5,6 +5,7 @@
 
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { FaraClient } from "./FaraClient";
 
 export const metadata: Metadata = {
@@ -38,12 +39,10 @@ export type CountryData = {
 async function getFaraData(): Promise<CountryData[]> {
   const supabase = await createClient();
 
-  // Fetch all FARA-sector entities
-  const { data: faraEntities } = await supabase
-    .from("entities")
-    .select("id, name, description, metadata")
-    .contains("sectors", ["fara"])
-    .order("name");
+  // Fetch all FARA-sector entities (3,400+ rows — must paginate)
+  const { data: faraEntities } = await fetchAll(
+    supabase.from("entities").select("id, name, description, metadata").contains("sectors", ["fara"]).order("name")
+  );
 
   const entities = faraEntities ?? [];
 

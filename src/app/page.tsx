@@ -3,6 +3,7 @@
 // Editorial transparency aesthetic — bold data, clean layout, investigative tone.
 
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { HomeClient } from "@/components/graph/HomeClient";
 import { HomeSearch } from "@/components/search/HomeSearch";
 import { NetworkGraph } from "@/components/graph/NetworkGraph";
@@ -30,9 +31,10 @@ async function getEntryPoints() {
     .select("id", { count: "exact", head: true });
 
   // Find the most-connected entities by counting relationships directly.
-  const { data: relationships } = await supabase
-    .from("relationships")
-    .select("source_entity_id, target_entity_id");
+  // Use fetchAll to avoid Supabase's 1,000-row default limit.
+  const { data: relationships } = await fetchAll(
+    supabase.from("relationships").select("source_entity_id, target_entity_id")
+  );
 
   const degreeMap = new Map<string, number>();
   for (const r of relationships ?? []) {

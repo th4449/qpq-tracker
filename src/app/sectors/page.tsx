@@ -6,6 +6,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const metadata: Metadata = {
   title: "Sectors",
@@ -187,21 +188,20 @@ export default async function SectorsPage() {
   const supabase = await createClient();
 
   // Fetch entity counts by sector and type
-  const { data: allEntities } = await supabase
-    .from("entities")
-    .select("id, name, type, sectors, description")
-    .order("name");
+  // Use fetchAll to paginate past Supabase's 1,000-row default limit
+  const { data: allEntities } = await fetchAll(
+    supabase.from("entities").select("id, name, type, sectors, description").order("name")
+  );
 
   // Fetch policy outcomes by sector
-  const { data: allOutcomes } = await supabase
-    .from("policy_outcomes")
-    .select("id, title, type, status, sectors")
-    .order("title");
+  const { data: allOutcomes } = await fetchAll(
+    supabase.from("policy_outcomes").select("id, title, type, status, sectors").order("title")
+  );
 
   // Fetch relationship counts per entity for "most connected" within each sector
-  const { data: relationships } = await supabase
-    .from("relationships")
-    .select("source_entity_id, target_entity_id");
+  const { data: relationships } = await fetchAll(
+    supabase.from("relationships").select("source_entity_id, target_entity_id")
+  );
 
   const degreeMap = new Map<string, number>();
   for (const r of relationships ?? []) {
@@ -218,9 +218,9 @@ export default async function SectorsPage() {
   }
 
   // Fetch donation totals per entity for sector summaries
-  const { data: donationSums } = await supabase
-    .from("donations")
-    .select("recipient_id, amount");
+  const { data: donationSums } = await fetchAll(
+    supabase.from("donations").select("recipient_id, amount")
+  );
 
   const donationsByEntity = new Map<string, number>();
   for (const d of donationSums ?? []) {

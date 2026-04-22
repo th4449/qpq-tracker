@@ -10,6 +10,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 type NodeKind =
   | "person"
@@ -60,16 +61,20 @@ export async function GET(request: NextRequest) {
   }
 
   const [entitiesRes, outcomesRes, relationshipsRes, donationsRes] = await Promise.all([
-    entitiesQuery,
-    outcomesQuery,
-    supabase
-      .from("relationships")
-      .select(
-        "source_entity_id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url"
-      ),
-    supabase
-      .from("donations")
-      .select("donor_id, recipient_id, amount, date"),
+    fetchAll(entitiesQuery),
+    fetchAll(outcomesQuery),
+    fetchAll(
+      supabase
+        .from("relationships")
+        .select(
+          "source_entity_id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url"
+        ),
+    ),
+    fetchAll(
+      supabase
+        .from("donations")
+        .select("donor_id, recipient_id, amount, date"),
+    ),
   ]);
 
   const firstError =
