@@ -51,13 +51,13 @@ export function TimelineFilters({
     <div className="space-y-3">
       {/* Event type filters */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-slate-500 mr-1">Type</span>
+        <span className="text-xs text-[#64748B] mr-1">Type</span>
         <button
           onClick={() => setFilter("type", undefined)}
           className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
             !currentType
-              ? "bg-slate-800 text-white border-slate-800"
-              : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"
+              ? "bg-[#1A3656] text-white border-[#1A3656]"
+              : "bg-white text-[#64748B] border-[#D9DEE4] hover:border-[#1A3656]/40"
           }`}
         >
           All
@@ -70,8 +70,8 @@ export function TimelineFilters({
             }
             className={`text-xs px-3 py-1.5 rounded-full border transition-colors flex items-center gap-1.5 ${
               currentType === t.value
-                ? "bg-slate-800 text-white border-slate-800"
-                : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"
+                ? "bg-[#1A3656] text-white border-[#1A3656]"
+                : "bg-white text-[#64748B] border-[#D9DEE4] hover:border-[#1A3656]/40"
             }`}
           >
             <span className={`w-2 h-2 rounded-full ${t.color}`} />
@@ -82,13 +82,13 @@ export function TimelineFilters({
 
       {/* Sector filters */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-slate-500 mr-1">Sector</span>
+        <span className="text-xs text-[#64748B] mr-1">Sector</span>
         <button
           onClick={() => setFilter("sector", undefined)}
           className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
             !currentSector
-              ? "bg-slate-800 text-white border-slate-800"
-              : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"
+              ? "bg-[#1A3656] text-white border-[#1A3656]"
+              : "bg-white text-[#64748B] border-[#D9DEE4] hover:border-[#1A3656]/40"
           }`}
         >
           All
@@ -101,8 +101,8 @@ export function TimelineFilters({
             }
             className={`text-xs px-3 py-1.5 rounded-full border transition-colors capitalize ${
               currentSector === s
-                ? "bg-slate-800 text-white border-slate-800"
-                : "bg-white text-slate-600 border-slate-300 hover:border-slate-400"
+                ? "bg-[#1A3656] text-white border-[#1A3656]"
+                : "bg-white text-[#64748B] border-[#D9DEE4] hover:border-[#1A3656]/40"
             }`}
           >
             {s}

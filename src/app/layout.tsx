@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -22,11 +23,11 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "Quid Pro Quo Tracker",
-    template: "%s | Quid Pro Quo Tracker",
+    default: "QPQ Tracker — Anti-Corruption Action",
+    template: "%s | QPQ Tracker",
   },
   description:
-    "An open-source investigative database connecting political donors, recipients, donations, policy outcomes, and enablers into a searchable visual interface.",
+    "Follow the money. An open-source investigative database connecting political donors, lobbyists, dark money, federal contracts, appointments, and policy outcomes into a searchable visual interface. A project of Anti-Corruption Action.",
 };
 
 export default function RootLayout({
@@ -37,12 +38,13 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-white text-slate-900`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#F5F7FA] text-[#10132A]`}
       >
         <Header />
         <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {children}
         </main>
+        <Footer />
       </body>
     </html>
   );

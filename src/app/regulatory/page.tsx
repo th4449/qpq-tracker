@@ -11,6 +11,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { NetworkGraph } from "@/components/graph/NetworkGraph";
 
 export const metadata: Metadata = {
   title: "Regulatory Capture",
@@ -87,25 +88,40 @@ export default async function RegulatoryCapturePage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-6xl mx-auto">
       {/* Header */}
       <div className="mb-10">
-        <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 mb-2">
+        <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#10132A] mb-2">
           Regulatory Capture
         </h1>
-        <p className="text-[15px] text-slate-500 leading-relaxed max-w-3xl">
+        <p className="text-[15px] text-[#64748B] leading-relaxed max-w-3xl">
           When the agencies meant to regulate an industry instead serve that
           industry&rsquo;s interests. This page tracks evidence of capture across
           U.S. regulatory bodies.
         </p>
       </div>
 
+      {/* Influence Map — shows the full regulatory capture network */}
+      <section className="mb-12">
+        <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
+          Regulatory influence map
+        </h2>
+        <p className="text-[13px] text-[#64748B] mb-4">
+          Interactive network of agencies, the entities influencing them, and the
+          policy outcomes they oversee. Select an agency in the graph to explore
+          its connections.
+        </p>
+        <div className="border border-[#D9DEE4] rounded-lg overflow-hidden bg-white shadow-sm min-h-[500px]">
+          <NetworkGraph />
+        </div>
+      </section>
+
       {/* Academic framework section */}
-      <section className="mb-12 border-l-2 border-slate-300 pl-5">
-        <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+      <section className="mb-12 border-l-2 border-[#D9DEE4] pl-5">
+        <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
           What is regulatory capture
         </h2>
-        <div className="text-[14px] text-slate-700 leading-relaxed space-y-3">
+        <div className="text-[14px] text-[#10132A] leading-relaxed space-y-3">
           <p>
             Regulatory capture occurs when a regulatory agency, created to act in
             the public interest, instead advances the commercial or political
@@ -136,37 +152,37 @@ export default async function RegulatoryCapturePage() {
 
       {/* Indicators of capture */}
       <section className="mb-12">
-        <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-4">
+        <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-4">
           Indicators tracked
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="border border-slate-200 rounded p-4">
-            <div className="text-sm font-medium text-slate-800 mb-1">Revolving door</div>
-            <div className="text-xs text-slate-500">Former industry executives in agency leadership, and former regulators moving to industry positions</div>
+          <div className="border border-[#D9DEE4] rounded p-4">
+            <div className="text-sm font-medium text-[#10132A] mb-1">Revolving door</div>
+            <div className="text-xs text-[#64748B]">Former industry executives in agency leadership, and former regulators moving to industry positions</div>
           </div>
-          <div className="border border-slate-200 rounded p-4">
-            <div className="text-sm font-medium text-slate-800 mb-1">Enforcement decline</div>
-            <div className="text-xs text-slate-500">Reduced enforcement actions, dismissed cases, deferred prosecution agreements, and declining fine amounts</div>
+          <div className="border border-[#D9DEE4] rounded p-4">
+            <div className="text-sm font-medium text-[#10132A] mb-1">Enforcement decline</div>
+            <div className="text-xs text-[#64748B]">Reduced enforcement actions, dismissed cases, deferred prosecution agreements, and declining fine amounts</div>
           </div>
-          <div className="border border-slate-200 rounded p-4">
-            <div className="text-sm font-medium text-slate-800 mb-1">Industry funding</div>
-            <div className="text-xs text-slate-500">Campaign contributions from regulated entities to legislators who oversee the agency</div>
+          <div className="border border-[#D9DEE4] rounded p-4">
+            <div className="text-sm font-medium text-[#10132A] mb-1">Industry funding</div>
+            <div className="text-xs text-[#64748B]">Campaign contributions from regulated entities to legislators who oversee the agency</div>
           </div>
-          <div className="border border-slate-200 rounded p-4">
-            <div className="text-sm font-medium text-slate-800 mb-1">Advisory capture</div>
-            <div className="text-xs text-slate-500">Industry representatives dominating advisory committees and public comment processes</div>
+          <div className="border border-[#D9DEE4] rounded p-4">
+            <div className="text-sm font-medium text-[#10132A] mb-1">Advisory capture</div>
+            <div className="text-xs text-[#64748B]">Industry representatives dominating advisory committees and public comment processes</div>
           </div>
         </div>
       </section>
 
       {/* Agency list */}
       <section>
-        <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-4">
+        <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-4">
           Tracked agencies
         </h2>
 
         {agencies.length === 0 ? (
-          <div className="text-center py-10 border border-slate-200 rounded text-sm text-slate-500">
+          <div className="text-center py-10 border border-[#D9DEE4] rounded text-sm text-[#64748B]">
             No government body entities in the database yet. Run the ingestion
             scripts to populate regulatory agencies.
           </div>
@@ -178,19 +194,19 @@ export default async function RegulatoryCapturePage() {
               const sectors = (agency.sectors as string[]) ?? [];
 
               return (
-                <div key={agency.id} className="border border-slate-200 rounded p-5">
+                <div key={agency.id} className="border border-[#D9DEE4] rounded p-5">
                   <div className="flex items-start justify-between mb-2">
                     <div>
                       <Link
                         href={`/entity/${agency.id}`}
-                        className="text-[15px] font-medium text-slate-900 hover:text-blue-700 transition-colors"
+                        className="text-[15px] font-medium text-[#10132A] hover:text-[#2563EB] transition-colors"
                       >
                         {agency.name}
                       </Link>
                       {sectors.length > 0 && (
                         <div className="flex gap-1.5 mt-1">
                           {sectors.map((s) => (
-                            <span key={s} className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">
+                            <span key={s} className="text-[10px] bg-[#F5F7FA] text-[#64748B] px-1.5 py-0.5 rounded">
                               {s.replace(/_/g, " ")}
                             </span>
                           ))}
@@ -203,13 +219,13 @@ export default async function RegulatoryCapturePage() {
                   </div>
 
                   {agency.description && (
-                    <p className="text-[13px] text-slate-500 mb-3">{agency.description}</p>
+                    <p className="text-[13px] text-[#64748B] mb-3">{agency.description}</p>
                   )}
 
                   {/* Inbound influence (who is trying to capture this agency) */}
                   {inbound.length > 0 && (
                     <div className="mt-3">
-                      <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.08em] mb-1.5">
+                      <div className="text-[10px] font-semibold text-[#64748B] uppercase tracking-[0.08em] mb-1.5">
                         Influenced by
                       </div>
                       <div className="space-y-1">
@@ -217,11 +233,11 @@ export default async function RegulatoryCapturePage() {
                           const source = nameMap.get(r.source_entity_id);
                           return (
                             <div key={i} className="flex items-center gap-2 text-[13px]">
-                              <span className="text-slate-400">&larr;</span>
-                              <Link href={`/entity/${r.source_entity_id}`} className="text-blue-700 hover:underline">
+                              <span className="text-[#64748B]">&larr;</span>
+                              <Link href={`/entity/${r.source_entity_id}`} className="text-[#2563EB] hover:underline">
                                 {source?.name ?? r.source_entity_id}
                               </Link>
-                              <span className="text-slate-400 text-xs">
+                              <span className="text-[#64748B] text-xs">
                                 ({r.relationship_type.replace(/_/g, " ")})
                               </span>
                             </div>
@@ -234,7 +250,7 @@ export default async function RegulatoryCapturePage() {
                   {/* Outbound actions (what the agency has done) */}
                   {outbound.length > 0 && (
                     <div className="mt-3">
-                      <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.08em] mb-1.5">
+                      <div className="text-[10px] font-semibold text-[#64748B] uppercase tracking-[0.08em] mb-1.5">
                         Actions
                       </div>
                       <div className="space-y-1">
@@ -242,15 +258,15 @@ export default async function RegulatoryCapturePage() {
                           const target = r.target_entity_id ? nameMap.get(r.target_entity_id) : null;
                           return (
                             <div key={i} className="flex items-center gap-2 text-[13px]">
-                              <span className="text-slate-400">&rarr;</span>
+                              <span className="text-[#64748B]">&rarr;</span>
                               {target ? (
-                                <Link href={`/entity/${r.target_entity_id!}`} className="text-blue-700 hover:underline">
+                                <Link href={`/entity/${r.target_entity_id!}`} className="text-[#2563EB] hover:underline">
                                   {target.name}
                                 </Link>
                               ) : (
-                                <span className="text-slate-600">{r.description}</span>
+                                <span className="text-[#64748B]">{r.description}</span>
                               )}
-                              <span className="text-slate-400 text-xs">
+                              <span className="text-[#64748B] text-xs">
                                 ({r.relationship_type.replace(/_/g, " ")})
                               </span>
                             </div>
@@ -261,7 +277,7 @@ export default async function RegulatoryCapturePage() {
                   )}
 
                   {inbound.length === 0 && outbound.length === 0 && (
-                    <p className="text-xs text-slate-400 italic mt-2">
+                    <p className="text-xs text-[#64748B] italic mt-2">
                       No capture indicators recorded yet.
                     </p>
                   )}
@@ -273,11 +289,11 @@ export default async function RegulatoryCapturePage() {
       </section>
 
       {/* Literature references */}
-      <section className="mt-12 pt-6 border-t border-slate-200">
-        <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+      <section className="mt-12 pt-6 border-t border-[#D9DEE4]">
+        <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
           Further reading
         </h2>
-        <div className="text-[13px] text-slate-600 space-y-1.5">
+        <div className="text-[13px] text-[#64748B] space-y-1.5">
           <p>Stigler, G. J. (1971). &ldquo;The Theory of Economic Regulation.&rdquo; Bell Journal of Economics and Management Science, 2(1), 3-21.</p>
           <p>Peltzman, S. (1976). &ldquo;Toward a More General Theory of Regulation.&rdquo; Journal of Law and Economics, 19(2), 211-240.</p>
           <p>Carpenter, D. &amp; Moss, D. A. (2013). &ldquo;Preventing Regulatory Capture.&rdquo; Cambridge University Press.</p>

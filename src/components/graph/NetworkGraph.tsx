@@ -771,7 +771,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
         if (node && node.x != null && node.y != null) {
           const degree = node.degree;
           const kindStr = KIND_LABEL[node.kind] || node.kind;
-          tooltip.innerHTML = `<div class="font-medium">${node.label}</div><div class="text-slate-500">${kindStr} &middot; ${degree} connection${degree !== 1 ? "s" : ""}</div>`;
+          tooltip.innerHTML = `<div class="font-medium">${node.label}</div><div class="text-[#64748B]">${kindStr} &middot; ${degree} connection${degree !== 1 ? "s" : ""}</div>`;
           // Position tooltip near cursor
           const rect = container!.getBoundingClientRect();
           const tooltipX = event.clientX - rect.left + 12;
@@ -911,9 +911,9 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
                   handleSearch("");
                 }
               }}
-              className="w-full text-sm border border-slate-300 rounded-md pl-9 pr-3 py-1.5 bg-white text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full text-sm border border-[#D9DEE4] rounded-md pl-9 pr-3 py-1.5 bg-white text-[#10132A] focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB]"
             />
-            <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
@@ -923,7 +923,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
             id="sector-filter"
             value={sector}
             onChange={(e) => setSector(e.target.value)}
-            className="text-sm border border-slate-300 rounded-md px-3 py-1.5 bg-white text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="text-sm border border-[#D9DEE4] rounded-md px-3 py-1.5 bg-white text-[#10132A] focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB]"
           >
             {availableSectors.map((s) => (
               <option key={s} value={s}>{sectorLabel(s)}</option>
@@ -938,7 +938,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
           {/* Layout toggle */}
           <button
             onClick={() => setLayoutMode(layoutMode === "force" ? "radial" : "force")}
-            className="text-xs px-2 py-1.5 border border-slate-300 rounded-md bg-white text-slate-700 hover:bg-slate-50"
+            className="text-xs px-2 py-1.5 border border-[#D9DEE4] rounded-md bg-white text-[#10132A] hover:bg-[#F5F7FA]"
             title={layoutMode === "force" ? "Switch to radial layout (grouped by type)" : "Switch to force-directed layout"}
           >
             {layoutMode === "force" ? "Radial layout" : "Force layout"}
@@ -948,7 +948,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
           {totalCount > 200 && (
             <button
               onClick={() => setShowFullGraph(!showFullGraph)}
-              className="text-xs px-2 py-1.5 border border-slate-300 rounded-md bg-white text-slate-700 hover:bg-slate-50"
+              className="text-xs px-2 py-1.5 border border-[#D9DEE4] rounded-md bg-white text-[#10132A] hover:bg-[#F5F7FA]"
             >
               {showFullGraph ? `Focused view` : `Show all ${totalCount}`}
             </button>
@@ -957,19 +957,19 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
 
         {/* Search results dropdown */}
         {searchResults.length > 0 && searchQuery.trim() && (
-          <div className="absolute top-full left-0 mt-1 w-full max-w-md bg-white border border-slate-200 rounded-md shadow-lg z-50 max-h-64 overflow-y-auto">
+          <div className="absolute top-full left-0 mt-1 w-full max-w-md bg-white border border-[#D9DEE4] rounded-md shadow-lg z-50 max-h-64 overflow-y-auto">
             {searchResults.map((n) => (
               <button
                 key={n.id}
                 onClick={() => zoomToNode(n.id)}
-                className="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 flex items-center gap-2"
+                className="w-full text-left px-3 py-2 text-sm hover:bg-[#F5F7FA] flex items-center gap-2"
               >
                 <span
                   className="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0"
                   style={{ backgroundColor: COLOR_BY_KIND[n.kind] }}
                 />
-                <span className="text-slate-900">{n.label}</span>
-                <span className="text-xs text-slate-500 ml-auto">{KIND_LABEL[n.kind]}</span>
+                <span className="text-[#10132A]">{n.label}</span>
+                <span className="text-xs text-[#64748B] ml-auto">{KIND_LABEL[n.kind]}</span>
               </button>
             ))}
           </div>
@@ -979,7 +979,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
       {/* Legend row */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm mb-2">
         {Object.entries(KIND_LABEL).map(([k, label]) => (
-          <span key={k} className="inline-flex items-center gap-1.5 text-slate-700">
+          <span key={k} className="inline-flex items-center gap-1.5 text-[#10132A]">
             <span
               className="inline-block w-2.5 h-2.5 rounded-full"
               style={{ backgroundColor: COLOR_BY_KIND[k as NodeKind] }}
@@ -988,7 +988,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
           </span>
         ))}
         {data && (
-          <span className="text-slate-500 ml-auto">
+          <span className="text-[#64748B] ml-auto">
             {showFullGraph ? totalCount : visibleCount} of {totalCount} nodes
             {!showFullGraph && totalCount > 200 && " (double-click to expand)"}
           </span>
@@ -996,7 +996,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
       </div>
 
       {/* Edge legend */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 mb-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#64748B] mb-2">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block w-3 h-0.5" style={{ backgroundColor: "rgb(34,197,94)" }} />
           Gave money to
@@ -1038,7 +1038,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
       {/* Canvas container */}
       <div
         ref={containerRef}
-        className="relative w-full border border-slate-200 rounded-md bg-slate-50 overflow-hidden"
+        className="relative w-full border border-[#D9DEE4] rounded-md bg-[#F5F7FA] overflow-hidden"
         style={{ height: "640px" }}
       >
         {error && (
@@ -1047,7 +1047,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
           </div>
         )}
         {!error && !data && (
-          <div className="absolute inset-0 flex items-center justify-center text-slate-500">
+          <div className="absolute inset-0 flex items-center justify-center text-[#64748B]">
             Loading network graph ...
           </div>
         )}
@@ -1056,26 +1056,26 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
         {/* Hover tooltip */}
         <div
           ref={tooltipRef}
-          className="absolute pointer-events-none bg-white border border-slate-200 rounded-md shadow-md px-3 py-1.5 text-xs z-40"
+          className="absolute pointer-events-none bg-white border border-[#D9DEE4] rounded-md shadow-md px-3 py-1.5 text-xs z-40"
           style={{ display: "none" }}
         />
 
         {/* Details panel */}
         {selectedNode && (
-          <div className="absolute top-3 right-3 w-[360px] max-h-[620px] bg-white border border-slate-200 rounded-md shadow-md p-4 overflow-y-auto z-30">
+          <div className="absolute top-3 right-3 w-[360px] max-h-[620px] bg-white border border-[#D9DEE4] rounded-md shadow-md p-4 overflow-y-auto z-30">
             <div className="flex items-start justify-between gap-2 mb-2">
               <div>
-                <p className="text-xs uppercase tracking-wide text-slate-500">
+                <p className="text-xs uppercase tracking-wide text-[#64748B]">
                   {KIND_LABEL[selectedNode.kind]}
                   {selectedNode.status ? `, ${selectedNode.status}` : ""}
                   {` \u00b7 ${degreeMap.get(selectedNode.id) || 0} connections`}
                 </p>
-                <h2 className="text-base font-semibold text-slate-900 leading-tight">
+                <h2 className="text-base font-semibold text-[#10132A] leading-tight">
                   {selectedNode.label}
                 </h2>
               </div>
               <button
-                className="text-slate-400 hover:text-slate-700 text-sm leading-none"
+                className="text-[#64748B] hover:text-[#10132A] text-sm leading-none"
                 onClick={() => setSelectedId(null)}
                 aria-label="Close details"
               >
@@ -1084,7 +1084,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
             </div>
 
             {selectedNode.description && (
-              <p className="text-sm text-slate-700 mb-3">{selectedNode.description}</p>
+              <p className="text-sm text-[#10132A] mb-3">{selectedNode.description}</p>
             )}
 
             {selectedNode.official_url && (
@@ -1097,14 +1097,14 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
 
             {/* Money summary */}
             {moneySummary && (moneySummary.givenTotal > 0 || moneySummary.receivedTotal > 0) && (
-              <div className="mb-4 p-2 bg-slate-50 rounded">
-                <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">Money</h3>
+              <div className="mb-4 p-2 bg-[#F5F7FA] rounded">
+                <h3 className="text-xs uppercase tracking-wide text-[#64748B] mb-1">Money</h3>
                 {moneySummary.givenTotal > 0 && (
                   <div className="text-sm">
-                    <div className="font-medium text-slate-800">
+                    <div className="font-medium text-[#10132A]">
                       Given {formatCurrency(moneySummary.givenTotal)} across {moneySummary.givenCount} contributions
                     </div>
-                    <ul className="mt-1 ml-3 text-xs text-slate-700 list-disc">
+                    <ul className="mt-1 ml-3 text-xs text-[#10132A] list-disc">
                       {moneySummary.givenDetail.slice(0, 5).map((d, i) => (
                         <li key={i}>
                           <button className="text-blue-600 hover:underline"
@@ -1119,10 +1119,10 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
                 )}
                 {moneySummary.receivedTotal > 0 && (
                   <div className="text-sm mt-2">
-                    <div className="font-medium text-slate-800">
+                    <div className="font-medium text-[#10132A]">
                       Received {formatCurrency(moneySummary.receivedTotal)} across {moneySummary.receivedCount} contributions
                     </div>
-                    <ul className="mt-1 ml-3 text-xs text-slate-700 list-disc">
+                    <ul className="mt-1 ml-3 text-xs text-[#10132A] list-disc">
                       {moneySummary.receivedDetail.slice(0, 5).map((d, i) => (
                         <li key={i}>
                           <button className="text-blue-600 hover:underline"
@@ -1140,22 +1140,22 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
 
             {/* Wants/gets scorecard */}
             {scorecard && (scorecard.wins.length + scorecard.losses.length + scorecard.pending.length > 0) && (
-              <div className="mb-4 p-2 bg-slate-50 rounded">
-                <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">
+              <div className="mb-4 p-2 bg-[#F5F7FA] rounded">
+                <h3 className="text-xs uppercase tracking-wide text-[#64748B] mb-1">
                   Did they get what they wanted
                 </h3>
                 <div className="text-sm grid grid-cols-3 gap-2 text-center mb-2">
                   <div>
                     <div className="text-lg font-semibold text-green-700">{scorecard.wins.length}</div>
-                    <div className="text-xs text-slate-500">Won</div>
+                    <div className="text-xs text-[#64748B]">Won</div>
                   </div>
                   <div>
                     <div className="text-lg font-semibold text-red-700">{scorecard.losses.length}</div>
-                    <div className="text-xs text-slate-500">Lost</div>
+                    <div className="text-xs text-[#64748B]">Lost</div>
                   </div>
                   <div>
-                    <div className="text-lg font-semibold text-slate-600">{scorecard.pending.length}</div>
-                    <div className="text-xs text-slate-500">Pending</div>
+                    <div className="text-lg font-semibold text-[#64748B]">{scorecard.pending.length}</div>
+                    <div className="text-xs text-[#64748B]">Pending</div>
                   </div>
                 </div>
                 {scorecard.wins.length > 0 && (
@@ -1165,7 +1165,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
                   <WinLossList title="Losses" items={scorecard.losses} color="text-red-700" onSelect={setSelectedId} />
                 )}
                 {scorecard.pending.length > 0 && (
-                  <WinLossList title="Pending" items={scorecard.pending} color="text-slate-600" onSelect={setSelectedId} />
+                  <WinLossList title="Pending" items={scorecard.pending} color="text-[#64748B]" onSelect={setSelectedId} />
                 )}
               </div>
             )}
@@ -1173,12 +1173,12 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
             {/* Attributes */}
             {selectedNode.metadata && Object.keys(selectedNode.metadata).length > 0 && (
               <div className="mb-3">
-                <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">Attributes</h3>
+                <h3 className="text-xs uppercase tracking-wide text-[#64748B] mb-1">Attributes</h3>
                 <dl className="text-sm grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                   {Object.entries(selectedNode.metadata).map(([k, v]) => (
                     <div key={k} className="contents">
-                      <dt className="text-slate-500">{k}</dt>
-                      <dd className="text-slate-800">{String(v ?? "")}</dd>
+                      <dt className="text-[#64748B]">{k}</dt>
+                      <dd className="text-[#10132A]">{String(v ?? "")}</dd>
                     </div>
                   ))}
                 </dl>
@@ -1198,11 +1198,11 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
 
             {/* All connections */}
             <div>
-              <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">
+              <h3 className="text-xs uppercase tracking-wide text-[#64748B] mb-1">
                 All connections ({connections.length})
               </h3>
               {connections.length === 0 ? (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-[#64748B]">
                   No connections yet. Run the ingestion scripts to fill these in.
                 </p>
               ) : (
@@ -1216,7 +1216,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
                       ? ` ${formatCurrency(e.amount)}` : "";
                     return (
                       <li key={i} className="leading-tight">
-                        <span className="text-slate-500 text-xs">{phrase}{amountText} </span>
+                        <span className="text-[#64748B] text-xs">{phrase}{amountText} </span>
                         <button className="text-blue-600 hover:underline text-left"
                           onClick={() => setSelectedId(otherId)}>
                           {other?.label ?? otherId}
@@ -1225,7 +1225,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
                     );
                   })}
                   {connections.length > 50 && (
-                    <li className="text-xs text-slate-400">
+                    <li className="text-xs text-[#64748B]">
                       ... and {connections.length - 50} more
                     </li>
                   )}
@@ -1236,7 +1236,7 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
         )}
       </div>
 
-      <p className="text-xs text-slate-500 mt-2">
+      <p className="text-xs text-[#64748B] mt-2">
         Search to find and zoom to any entity. Hover for quick info. Click to select and see details.
         Double-click to expand hidden connections. Drag to pan, scroll to zoom.
         Node size reflects connection count. Line thickness on green donation edges scales with dollar amount.
@@ -1312,9 +1312,9 @@ function PacRoiSection({
 
   if (candidates.length === 0) {
     return (
-      <div className="mb-4 p-2 bg-slate-50 rounded">
-        <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">Return on investment</h3>
-        <p className="text-sm text-slate-500">
+      <div className="mb-4 p-2 bg-[#F5F7FA] rounded">
+        <h3 className="text-xs uppercase tracking-wide text-[#64748B] mb-1">Return on investment</h3>
+        <p className="text-sm text-[#64748B]">
           No backed candidates loaded yet. Once the FEC and Congress.gov ingestion scripts run,
           this section lists every candidate this PAC supported or opposed.
         </p>
@@ -1327,22 +1327,22 @@ function PacRoiSection({
   const totalMisaligned = candidates.reduce((s, c) => s + c.misalignedCount, 0);
 
   return (
-    <div className="mb-4 p-2 bg-slate-50 rounded">
-      <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-1">
+    <div className="mb-4 p-2 bg-[#F5F7FA] rounded">
+      <h3 className="text-xs uppercase tracking-wide text-[#64748B] mb-1">
         Return on investment ({candidates.length} candidates)
       </h3>
       <div className="text-sm grid grid-cols-3 gap-2 text-center mb-2">
         <div>
-          <div className="text-base font-semibold text-slate-800">{totalSpend > 0 ? formatCurrency(totalSpend) : "\u2014"}</div>
-          <div className="text-xs text-slate-500">Spent on candidates</div>
+          <div className="text-base font-semibold text-[#10132A]">{totalSpend > 0 ? formatCurrency(totalSpend) : "\u2014"}</div>
+          <div className="text-xs text-[#64748B]">Spent on candidates</div>
         </div>
         <div>
           <div className="text-base font-semibold text-green-700">{totalAligned}</div>
-          <div className="text-xs text-slate-500">Aligned votes</div>
+          <div className="text-xs text-[#64748B]">Aligned votes</div>
         </div>
         <div>
           <div className="text-base font-semibold text-red-700">{totalMisaligned}</div>
-          <div className="text-xs text-slate-500">Misaligned votes</div>
+          <div className="text-xs text-[#64748B]">Misaligned votes</div>
         </div>
       </div>
       <ul className="text-xs space-y-1.5">
@@ -1351,7 +1351,7 @@ function PacRoiSection({
             <button className="text-blue-600 hover:underline" onClick={() => onSelect(c.person.id)}>
               {c.person.label}
             </button>
-            <span className="text-slate-500">
+            <span className="text-[#64748B]">
               {" "}{c.stance === "supported" ? "supported" : "opposed"}
               {c.spendAmount ? ` ${formatCurrency(c.spendAmount)}` : ""}
               {c.votes.length > 0
@@ -1383,7 +1383,7 @@ function WinLossList({
               onClick={() => onSelect(it.bill.id)}>
               {it.bill.label}
             </button>
-            <span className="text-slate-500"> &mdash; {it.how}</span>
+            <span className="text-[#64748B]"> &mdash; {it.how}</span>
           </li>
         ))}
       </ul>

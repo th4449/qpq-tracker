@@ -15,15 +15,15 @@ export const metadata: Metadata = {
 export default function FaraPage() {
   return (
     <div>
-      <h1 className="text-2xl font-semibold mb-2">Foreign Influence Map</h1>
-      <p className="text-slate-600 mb-4">
+      <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">Foreign Influence Map</h1>
+      <p className="text-[14px] text-[#64748B] mb-4">
         This view maps FARA-registered foreign agents and the foreign
         governments or entities they represent. It shows the chain from foreign
         principal to registered agent to political donations, meetings, and
         legislative outcomes. Use this to trace how foreign money and influence
         flow through registered lobbyists into the American political system.
       </p>
-      <div className="text-sm text-slate-500 mb-6 space-y-1">
+      <div className="text-sm text-[#64748B] mb-6 space-y-1">
         <p>
           The foreign principal (a government, political party, or foreign
           entity) is connected to its registered agent via an employed_by edge.

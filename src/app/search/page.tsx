@@ -34,6 +34,12 @@ const SECTOR_LABELS: Record<string, string> = {
   pharmaceuticals: "Pharmaceuticals",
   insider_trading: "Stock Trading / Insider",
   fara: "Foreign Influence (FARA)",
+  tech_ai: "Tech / AI",
+  finance_banking: "Finance / Banking",
+  sugar: "Sugar",
+  corn: "Corn / Ethanol",
+  utilities: "Electric Utilities",
+  insurance: "Insurance / Health Plans",
 };
 
 export default async function SearchPage({
@@ -106,10 +112,10 @@ export default async function SearchPage({
 
   return (
     <div className="max-w-3xl mx-auto">
-      <h1 className="text-2xl font-semibold mb-2">
+      <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">
         {sectorFilter ? `${SECTOR_LABELS[sectorFilter]}` : "Search"}
       </h1>
-      <p className="text-slate-600 mb-6">
+      <p className="text-[14px] text-[#64748B] mb-6">
         {sectorFilter
           ? `All entities and policy outcomes in the ${SECTOR_LABELS[sectorFilter]} sector.`
           : "Find entities, bills, and policy outcomes in the QPQ Tracker database."}
@@ -119,9 +125,9 @@ export default async function SearchPage({
       {sectorFilter && (
         <Link
           href="/sectors"
-          className="inline-block text-sm text-blue-600 hover:text-blue-800 mb-4"
+          className="inline-block text-sm text-[#2563EB] hover:text-[#1A3656] mb-4"
         >
-          ← Back to all sectors
+          &larr; Back to all sectors
         </Link>
       )}
 
@@ -129,7 +135,7 @@ export default async function SearchPage({
 
       {(sectorFilter || query.length >= 2) && (
         <div className="mt-6">
-          <p className="text-sm text-slate-500 mb-4">
+          <p className="text-[13px] text-[#64748B] mb-4">
             {totalResults} result{totalResults !== 1 ? "s" : ""}
             {query.length >= 2 ? ` for \u201C${query}\u201D` : ""}
             {sectorFilter ? ` in ${SECTOR_LABELS[sectorFilter]}` : ""}
@@ -137,7 +143,7 @@ export default async function SearchPage({
 
           {entities.length > 0 && (
             <section className="mb-8">
-              <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">
+              <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3 pb-2 border-b border-[#D9DEE4]">
                 Entities ({entities.length})
               </h2>
               <div className="space-y-2">
@@ -145,21 +151,21 @@ export default async function SearchPage({
                   <Link
                     key={e.id}
                     href={`/entity/${e.id}`}
-                    className="block bg-white border border-slate-200 rounded-lg px-4 py-3 hover:border-slate-400 transition-colors"
+                    className="block bg-white border border-[#D9DEE4] rounded px-4 py-3 hover:border-[#1A3656]/40 transition-colors shadow-sm"
                   >
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-slate-900">{e.name}</span>
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${TYPE_COLORS[e.type] || "bg-slate-100 text-slate-700"}`}>
+                      <span className="font-medium text-[#10132A]">{e.name}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${TYPE_COLORS[e.type] || "bg-[#F5F7FA] text-[#10132A]"}`}>
                         {TYPE_LABELS[e.type] || e.type}
                       </span>
                       {((e.sectors as string[]) ?? []).map((s: string) => (
-                        <span key={s} className="text-xs bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">
+                        <span key={s} className="text-[10px] bg-[#F5F7FA] text-[#64748B] px-1.5 py-0.5 rounded">
                           {s}
                         </span>
                       ))}
                     </div>
                     {e.description && (
-                      <p className="text-sm text-slate-500 truncate">{e.description}</p>
+                      <p className="text-[13px] text-[#64748B] truncate">{e.description}</p>
                     )}
                   </Link>
                 ))}
@@ -169,24 +175,24 @@ export default async function SearchPage({
 
           {outcomes.length > 0 && (
             <section className="mb-8">
-              <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">
+              <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3 pb-2 border-b border-[#D9DEE4]">
                 Bills and Policy Outcomes ({outcomes.length})
               </h2>
               <div className="space-y-2">
                 {outcomes.map((o) => (
                   <div
                     key={o.id}
-                    className="bg-white border border-slate-200 rounded-lg px-4 py-3"
+                    className="bg-white border border-[#D9DEE4] rounded px-4 py-3 shadow-sm"
                   >
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-slate-900">{o.title}</span>
+                      <span className="font-medium text-[#10132A]">{o.title}</span>
                       {o.status && (
                         <span className="text-xs bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full font-medium">
                           {o.status}
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-slate-500">
+                    <p className="text-[13px] text-[#64748B]">
                       {o.type ?? ""}
                       {o.date ? ` \u00B7 ${new Date(o.date).toLocaleDateString("en-US", { year: "numeric", month: "short" })}` : ""}
                     </p>
@@ -197,13 +203,13 @@ export default async function SearchPage({
           )}
 
           {totalResults === 0 && (
-            <div className="text-center py-12 text-slate-500 border border-dashed border-slate-300 rounded-lg">
+            <div className="text-center py-12 text-[#64748B] border border-dashed border-[#D9DEE4] rounded bg-white">
               <p>
                 No results found
                 {query.length >= 2 ? <> for &ldquo;{query}&rdquo;</> : ""}
                 {sectorFilter ? ` in ${SECTOR_LABELS[sectorFilter]}` : ""}
               </p>
-              <p className="text-xs mt-2">
+              <p className="text-[11px] mt-2 text-[#64748B]">
                 {sectorFilter
                   ? "Try running the seed script for this sector, or search by name above."
                   : "Try a different spelling or a shorter search term."}
@@ -214,7 +220,7 @@ export default async function SearchPage({
       )}
 
       {!sectorFilter && query.length > 0 && query.length < 2 && (
-        <p className="text-sm text-slate-500 mt-4">Type at least 2 characters to search.</p>
+        <p className="text-[13px] text-[#64748B] mt-4">Type at least 2 characters to search.</p>
       )}
     </div>
   );

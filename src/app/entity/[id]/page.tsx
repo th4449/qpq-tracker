@@ -220,7 +220,7 @@ export default async function EntityProfilePage({
     <div className="max-w-4xl mx-auto">
       <Link
         href="/"
-        className="text-[12px] text-slate-400 hover:text-slate-600 mb-6 inline-block transition-colors"
+        className="text-[12px] text-[#64748B] hover:text-[#2563EB] mb-6 inline-block transition-colors"
       >
         &larr; Back to Influence Map
       </Link>
@@ -228,18 +228,18 @@ export default async function EntityProfilePage({
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900">{entity.name}</h1>
-          <span className={`text-[10px] px-2 py-0.5 rounded font-medium uppercase tracking-wide ${TYPE_COLORS[entity.type] || "bg-slate-100 text-slate-800"}`}>
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#10132A]">{entity.name}</h1>
+          <span className={`text-[10px] px-2 py-0.5 rounded font-medium uppercase tracking-wide ${TYPE_COLORS[entity.type] || "bg-[#F5F7FA] text-[#10132A]"}`}>
             {TYPE_LABELS[entity.type] || entity.type}
           </span>
         </div>
         {entity.description && (
-          <p className="text-slate-600 mb-3">{entity.description}</p>
+          <p className="text-[#64748B] mb-3">{entity.description}</p>
         )}
         {sectors.length > 0 && (
           <div className="flex gap-2 mb-3">
             {sectors.map((s: string) => (
-              <span key={s} className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
+              <span key={s} className="text-xs bg-[#F5F7FA] text-[#64748B] px-2 py-0.5 rounded">
                 {s}
               </span>
             ))}
@@ -247,7 +247,7 @@ export default async function EntityProfilePage({
         )}
         {/* Metadata details */}
         {(meta.party || meta.state || meta.country) && (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[#64748B]">
             {[meta.party, meta.state, meta.country].filter(Boolean).join(" \u00B7 ")}
           </p>
         )}
@@ -255,20 +255,20 @@ export default async function EntityProfilePage({
 
       {/* Stats cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500 mb-1">Given</p>
+        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <p className="text-xs text-[#64748B] mb-1">Given</p>
           <p className="text-lg font-semibold text-green-700">{formatCurrency(totalGiven)}</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500 mb-1">Received</p>
+        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <p className="text-xs text-[#64748B] mb-1">Received</p>
           <p className="text-lg font-semibold text-blue-700">{formatCurrency(totalReceived)}</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500 mb-1">Connections</p>
-          <p className="text-lg font-semibold text-slate-800">{totalRelationships}</p>
+        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <p className="text-xs text-[#64748B] mb-1">Connections</p>
+          <p className="text-lg font-semibold text-[#10132A]">{totalRelationships}</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500 mb-1">Votes</p>
+        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <p className="text-xs text-[#64748B] mb-1">Votes</p>
           <p className="text-lg font-semibold text-purple-700">{votes?.length ?? 0}</p>
         </div>
       </div>
@@ -276,11 +276,11 @@ export default async function EntityProfilePage({
       <div className="space-y-10">
         {/* Regulatory Capture section — only for government_body entities */}
         {entity.type === "government_body" && (
-          <section className="border-l-2 border-red-200 pl-5 py-2">
-            <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+          <section className="border-l-2 border-[#D93025]/40 pl-5 py-2">
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
               Regulatory Capture Assessment
             </h2>
-            <p className="text-[13px] text-slate-600 mb-4 leading-relaxed max-w-2xl">
+            <p className="text-[13px] text-[#64748B] mb-4 leading-relaxed max-w-2xl">
               Regulatory capture occurs when a regulatory agency advances the
               interests of the industry it is meant to oversee. The indicators
               below track evidence of capture for this agency. According to the
@@ -291,25 +291,25 @@ export default async function EntityProfilePage({
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-              <div className="border border-slate-200 rounded p-3">
-                <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.08em] mb-1">Industry connections</div>
-                <div className="text-lg font-semibold text-slate-900">
+              <div className="border border-[#D9DEE4] rounded p-3">
+                <div className="text-[10px] font-semibold text-[#64748B] uppercase tracking-[0.08em] mb-1">Industry connections</div>
+                <div className="text-lg font-semibold text-[#10132A]">
                   {(relsAsTarget ?? []).filter((r) =>
                     ["lobbied_for", "gave_money_to", "invested_in", "funded_research_at"].includes(r.relationship_type)
                   ).length}
                 </div>
               </div>
-              <div className="border border-slate-200 rounded p-3">
-                <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.08em] mb-1">Enforcement actions</div>
-                <div className="text-lg font-semibold text-slate-900">
+              <div className="border border-[#D9DEE4] rounded p-3">
+                <div className="text-[10px] font-semibold text-[#64748B] uppercase tracking-[0.08em] mb-1">Enforcement actions</div>
+                <div className="text-lg font-semibold text-[#10132A]">
                   {(relsAsSource ?? []).filter((r) =>
                     ["opposed", "enabled", "benefited"].includes(r.relationship_type)
                   ).length}
                 </div>
               </div>
-              <div className="border border-slate-200 rounded p-3">
-                <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.08em] mb-1">Revolving door</div>
-                <div className="text-lg font-semibold text-slate-900">
+              <div className="border border-[#D9DEE4] rounded p-3">
+                <div className="text-[10px] font-semibold text-[#64748B] uppercase tracking-[0.08em] mb-1">Revolving door</div>
+                <div className="text-lg font-semibold text-[#10132A]">
                   {(relsAsSource ?? []).filter((r) =>
                     ["worked_for", "employed_by", "appointed"].includes(r.relationship_type)
                   ).length + (relsAsTarget ?? []).filter((r) =>
@@ -321,7 +321,7 @@ export default async function EntityProfilePage({
 
             <Link
               href="/regulatory"
-              className="text-[12px] text-blue-700 hover:underline"
+              className="text-[12px] text-[#2563EB] hover:text-[#1A3656]"
             >
               View all tracked agencies &rarr;
             </Link>
@@ -331,10 +331,10 @@ export default async function EntityProfilePage({
         {/* Donations Given */}
         {(donationsGiven?.length ?? 0) > 0 && (
           <section>
-            <h2 className="text-lg font-medium mb-3">Donations Given</h2>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">Donations Given</h2>
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-slate-600">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Recipient</th>
                     <th className="px-4 py-2.5 font-medium text-right">Amount</th>
@@ -342,17 +342,17 @@ export default async function EntityProfilePage({
                     <th className="px-4 py-2.5 font-medium">Cycle</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {(donationsGiven ?? []).map((d) => (
-                    <tr key={d.id} className="hover:bg-slate-50">
+                    <tr key={d.id} className="hover:bg-[#F5F7FA]">
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${d.recipient_id}`} className="text-blue-600 hover:underline">
+                        <Link href={`/entity/${d.recipient_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                           {nameMap.get(d.recipient_id) || d.recipient_id}
                         </Link>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(Number(d.amount))}</td>
-                      <td className="px-4 py-2.5 text-slate-500">{formatDate(d.date)}</td>
-                      <td className="px-4 py-2.5 text-slate-500">{d.cycle ?? ""}</td>
+                      <td className="px-4 py-2.5 text-[#64748B]">{formatDate(d.date)}</td>
+                      <td className="px-4 py-2.5 text-[#64748B]">{d.cycle ?? ""}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -364,10 +364,10 @@ export default async function EntityProfilePage({
         {/* Donations Received */}
         {(donationsReceived?.length ?? 0) > 0 && (
           <section>
-            <h2 className="text-lg font-medium mb-3">Donations Received</h2>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">Donations Received</h2>
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-slate-600">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Donor</th>
                     <th className="px-4 py-2.5 font-medium text-right">Amount</th>
@@ -375,17 +375,17 @@ export default async function EntityProfilePage({
                     <th className="px-4 py-2.5 font-medium">Cycle</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {(donationsReceived ?? []).map((d) => (
-                    <tr key={d.id} className="hover:bg-slate-50">
+                    <tr key={d.id} className="hover:bg-[#F5F7FA]">
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${d.donor_id}`} className="text-blue-600 hover:underline">
+                        <Link href={`/entity/${d.donor_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                           {nameMap.get(d.donor_id) || d.donor_id}
                         </Link>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(Number(d.amount))}</td>
-                      <td className="px-4 py-2.5 text-slate-500">{formatDate(d.date)}</td>
-                      <td className="px-4 py-2.5 text-slate-500">{d.cycle ?? ""}</td>
+                      <td className="px-4 py-2.5 text-[#64748B]">{formatDate(d.date)}</td>
+                      <td className="px-4 py-2.5 text-[#64748B]">{d.cycle ?? ""}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -397,10 +397,10 @@ export default async function EntityProfilePage({
         {/* Votes */}
         {(votes?.length ?? 0) > 0 && (
           <section>
-            <h2 className="text-lg font-medium mb-3">Voting Record</h2>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">Voting Record</h2>
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-slate-600">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Bill</th>
                     <th className="px-4 py-2.5 font-medium">Position</th>
@@ -408,16 +408,16 @@ export default async function EntityProfilePage({
                     <th className="px-4 py-2.5 font-medium">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {(votes ?? []).map((v) => {
                     const posColor =
                       v.vote_position === "yea" ? "text-green-700 bg-green-50" :
                       v.vote_position === "nay" ? "text-red-700 bg-red-50" :
-                      "text-slate-600 bg-slate-50";
+                      "text-[#64748B] bg-[#F5F7FA]";
                     return (
-                      <tr key={v.id} className="hover:bg-slate-50">
+                      <tr key={v.id} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2.5">
-                          <Link href={`/bill/${v.outcome_id}`} className="text-blue-600 hover:underline">
+                          <Link href={`/bill/${v.outcome_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                             {voteOutcomeMap.get(v.outcome_id) || v.outcome_id}
                           </Link>
                         </td>
@@ -426,8 +426,8 @@ export default async function EntityProfilePage({
                             {v.vote_position}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-slate-500 capitalize">{v.chamber}</td>
-                        <td className="px-4 py-2.5 text-slate-500">{formatDate(v.vote_date)}</td>
+                        <td className="px-4 py-2.5 text-[#64748B] capitalize">{v.chamber}</td>
+                        <td className="px-4 py-2.5 text-[#64748B]">{formatDate(v.vote_date)}</td>
                       </tr>
                     );
                   })}
@@ -440,10 +440,10 @@ export default async function EntityProfilePage({
         {/* Relationships */}
         {((relsAsSource?.length ?? 0) + (relsAsTarget?.length ?? 0)) > 0 && (
           <section>
-            <h2 className="text-lg font-medium mb-3">Relationships</h2>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">Relationships</h2>
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-slate-600">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Type</th>
                     <th className="px-4 py-2.5 font-medium">Connected To</th>
@@ -451,15 +451,15 @@ export default async function EntityProfilePage({
                     <th className="px-4 py-2.5 font-medium">Source</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {(relsAsSource ?? []).map((r) => (
-                    <tr key={r.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-2.5 text-slate-700">
+                    <tr key={r.id} className="hover:bg-[#F5F7FA]">
+                      <td className="px-4 py-2.5 text-[#10132A]">
                         {REL_LABELS[r.relationship_type] || r.relationship_type}
                       </td>
                       <td className="px-4 py-2.5">
                         {r.target_entity_id ? (
-                          <Link href={`/entity/${r.target_entity_id}`} className="text-blue-600 hover:underline">
+                          <Link href={`/entity/${r.target_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                             {relNameMap.get(r.target_entity_id) || r.target_entity_id}
                           </Link>
                         ) : r.target_outcome_id ? (
@@ -468,12 +468,12 @@ export default async function EntityProfilePage({
                           </Link>
                         ) : null}
                       </td>
-                      <td className="px-4 py-2.5 text-slate-500 text-xs max-w-[200px] truncate">
+                      <td className="px-4 py-2.5 text-[#64748B] text-xs max-w-[200px] truncate">
                         {r.description || ""}
                       </td>
                       <td className="px-4 py-2.5">
                         {r.source_url && (
-                          <a href={r.source_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">
+                          <a href={r.source_url} target="_blank" rel="noopener noreferrer" className="text-[#2563EB] hover:text-[#1A3656] text-xs">
                             Source
                           </a>
                         )}
@@ -481,21 +481,21 @@ export default async function EntityProfilePage({
                     </tr>
                   ))}
                   {(relsAsTarget ?? []).map((r) => (
-                    <tr key={r.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-2.5 text-slate-700">
+                    <tr key={r.id} className="hover:bg-[#F5F7FA]">
+                      <td className="px-4 py-2.5 text-[#10132A]">
                         {REL_LABELS[r.relationship_type] || r.relationship_type} (target)
                       </td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${r.source_entity_id}`} className="text-blue-600 hover:underline">
+                        <Link href={`/entity/${r.source_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                           {relNameMap.get(r.source_entity_id) || r.source_entity_id}
                         </Link>
                       </td>
-                      <td className="px-4 py-2.5 text-slate-500 text-xs max-w-[200px] truncate">
+                      <td className="px-4 py-2.5 text-[#64748B] text-xs max-w-[200px] truncate">
                         {r.description || ""}
                       </td>
                       <td className="px-4 py-2.5">
                         {r.source_url && (
-                          <a href={r.source_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">
+                          <a href={r.source_url} target="_blank" rel="noopener noreferrer" className="text-[#2563EB] hover:text-[#1A3656] text-xs">
                             Source
                           </a>
                         )}
@@ -513,7 +513,7 @@ export default async function EntityProfilePage({
          (donationsReceived?.length ?? 0) === 0 &&
          (votes?.length ?? 0) === 0 &&
          totalRelationships === 0 && (
-          <div className="text-center py-12 text-slate-500 border border-dashed border-slate-300 rounded-lg">
+          <div className="text-center py-12 text-[#64748B] border border-dashed border-[#D9DEE4] rounded bg-white">
             <p>No financial connections, votes, or relationships recorded for this entity yet.</p>
             <p className="text-xs mt-2">Run the ingestion pipelines to populate data.</p>
           </div>

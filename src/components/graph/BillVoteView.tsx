@@ -189,7 +189,7 @@ export function BillVoteView() {
     ctx.fillText("NAY", midX + 20, startY - 5);
 
     // Divider line
-    ctx.strokeStyle = "#e2e8f0";
+    ctx.strokeStyle = "#D9DEE4";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(midX, startY);
@@ -236,7 +236,7 @@ export function BillVoteView() {
       ctx.beginPath();
       ctx.arc(legendX, legendY, 4, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#475569";
+      ctx.fillStyle = "#64748B";
       const label = party === "R" ? "Republican" : party === "D" ? "Democrat" : "Independent";
       ctx.fillText(label, legendX + 8, legendY + 3);
       legendX += ctx.measureText(label).width + 24;
@@ -258,7 +258,7 @@ export function BillVoteView() {
 
       const tooltip = tooltipRef.current;
       if (tooltip && found) {
-        tooltip.innerHTML = `<div class="font-medium">${found.member_name}</div><div class="text-slate-500">${found.party || "?"}-${found.state || "?"} \u00b7 ${found.vote_position}</div>`;
+        tooltip.innerHTML = `<div class="font-medium">${found.member_name}</div><div class="text-[#64748B]">${found.party || "?"}-${found.state || "?"} \u00b7 ${found.vote_position}</div>`;
         tooltip.style.left = `${event.clientX - container.getBoundingClientRect().left + 12}px`;
         tooltip.style.top = `${event.clientY - container.getBoundingClientRect().top - 10}px`;
         tooltip.style.display = "block";
@@ -274,11 +274,11 @@ export function BillVoteView() {
   return (
     <div className="w-full">
       <div className="flex items-center gap-3 mb-4">
-        <h2 className="text-lg font-semibold text-slate-800">Bill Vote Breakdown</h2>
+        <h2 className="text-lg font-semibold text-[#10132A]">Bill Vote Breakdown</h2>
         <select
           value={selectedBillId || ""}
           onChange={(e) => setSelectedBillId(e.target.value)}
-          className="text-sm border border-slate-300 rounded-md px-3 py-1.5 bg-white flex-1 max-w-md"
+          className="text-sm border border-[#D9DEE4] rounded-md px-3 py-1.5 bg-white flex-1 max-w-md"
         >
           {bills.map((b) => (
             <option key={b.id} value={b.id}>{b.title} ({b.status || "unknown"})</option>
@@ -286,7 +286,7 @@ export function BillVoteView() {
         </select>
       </div>
 
-      {loading && <div className="text-slate-500 p-4">Loading vote data ...</div>}
+      {loading && <div className="text-[#64748B] p-4">Loading vote data ...</div>}
 
       {!loading && billData && (
         <>
@@ -300,13 +300,13 @@ export function BillVoteView() {
               <div className="text-xl font-semibold text-red-700">{counts.nay}</div>
               <div className="text-xs text-red-600">Nay</div>
             </div>
-            <div className="bg-slate-50 rounded-lg p-3 text-center">
-              <div className="text-xl font-semibold text-slate-600">{counts.present}</div>
-              <div className="text-xs text-slate-500">Present</div>
+            <div className="bg-[#F5F7FA] rounded-lg p-3 text-center">
+              <div className="text-xl font-semibold text-[#64748B]">{counts.present}</div>
+              <div className="text-xs text-[#64748B]">Present</div>
             </div>
-            <div className="bg-slate-50 rounded-lg p-3 text-center">
-              <div className="text-xl font-semibold text-slate-600">{counts.notVoting}</div>
-              <div className="text-xs text-slate-500">Not voting</div>
+            <div className="bg-[#F5F7FA] rounded-lg p-3 text-center">
+              <div className="text-xl font-semibold text-[#64748B]">{counts.notVoting}</div>
+              <div className="text-xs text-[#64748B]">Not voting</div>
             </div>
           </div>
 
@@ -318,7 +318,7 @@ export function BillVoteView() {
               return (
                 <div key={party} className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full" style={{ backgroundColor: PARTY_COLOR[party] }} />
-                  <span className="text-slate-700">{label}</span>
+                  <span className="text-[#10132A]">{label}</span>
                   <span className="text-green-600">{yea}Y</span>
                   <span className="text-red-600">{nay}N</span>
                 </div>
@@ -327,16 +327,16 @@ export function BillVoteView() {
           </div>
 
           {/* Canvas vote grid */}
-          <div ref={containerRef} className="relative border border-slate-200 rounded-md bg-white overflow-hidden">
+          <div ref={containerRef} className="relative border border-[#D9DEE4] rounded-md bg-white overflow-hidden shadow-sm">
             <canvas ref={canvasRef} />
             <div
               ref={tooltipRef}
-              className="absolute pointer-events-none bg-white border border-slate-200 rounded-md shadow-md px-3 py-1.5 text-xs z-40"
+              className="absolute pointer-events-none bg-white border border-[#D9DEE4] rounded-md shadow-md px-3 py-1.5 text-xs z-40"
               style={{ display: "none" }}
             />
           </div>
 
-          <p className="text-xs text-slate-500 mt-2">
+          <p className="text-xs text-[#64748B] mt-2">
             Each dot is one member of Congress. Color indicates party. Left side voted yea, right side voted nay.
             Hover for member details.
           </p>
@@ -344,7 +344,7 @@ export function BillVoteView() {
       )}
 
       {!loading && !billData && bills.length === 0 && (
-        <div className="text-slate-500 p-8 text-center border border-dashed border-slate-300 rounded-lg">
+        <div className="text-[#64748B] p-8 text-center border border-dashed border-[#D9DEE4] rounded-lg">
           No bills with tracked votes found. Run the congress-votes ingestion pipeline first.
         </div>
       )}

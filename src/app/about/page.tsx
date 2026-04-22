@@ -3,18 +3,18 @@
 // and best practices for data integrity and attribution.
 
 import type { Metadata } from "next";
-import Link from "next/link";
+
 
 export const metadata: Metadata = {
   title: "About",
   description:
-    "About the Quid Pro Quo Tracker — mission, data sources, methodology, and attribution.",
+    "About the QPQ Tracker — mission, data sources, methodology, and attribution. A project of Anti-Corruption Action.",
 };
 
-// Reusable section heading — editorial style, no bold, no colons
+// Reusable section heading — ACA navy, editorial style, no bold, no colons
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="text-[15px] font-semibold text-slate-500 uppercase tracking-[0.08em] mt-12 mb-4 border-b border-slate-200 pb-2">
+    <h2 className="text-[15px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mt-12 mb-4 border-b border-[#D9DEE4] pb-2">
       {children}
     </h2>
   );
@@ -31,16 +31,16 @@ function SourceCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border border-slate-200 rounded-lg p-5 mb-4">
+    <div className="border border-[#D9DEE4] rounded bg-white p-5 mb-4 shadow-sm">
       <a
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-[15px] text-blue-600 hover:text-blue-800 transition-colors"
+        className="text-[15px] text-[#2563EB] hover:text-[#1A3656] transition-colors"
       >
         {name}
       </a>
-      <div className="mt-2 text-[13px] text-slate-600 leading-relaxed">
+      <div className="mt-2 text-[13px] text-[#64748B] leading-relaxed">
         {children}
       </div>
     </div>
@@ -51,25 +51,25 @@ export default function AboutPage() {
   return (
     <div className="max-w-3xl">
       {/* Header */}
-      <h1 className="text-[22px] font-semibold text-slate-900 mb-2">
-        About the Quid Pro Quo Tracker
+      <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">
+        About the QPQ Tracker
       </h1>
-      <p className="text-[13px] text-slate-400 mb-8">
-        Built by the{" "}
+      <p className="text-[13px] text-[#64748B] mb-8">
+        A project of{" "}
         <a
-          href="https://dekleptocracy.org"
+          href="https://anticorruptionaction.org"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-blue-600 hover:text-blue-800"
+          className="text-[#2563EB] hover:text-[#1A3656]"
         >
-          Dekleptocracy Alliance
+          Anti-Corruption Action
         </a>
-        , a Texas 501(c)(4) nonprofit
+        , a 501(c)(3) nonprofit
       </p>
 
       {/* Mission */}
       <SectionHeading>Mission</SectionHeading>
-      <p className="text-[14px] text-slate-700 leading-relaxed mb-4">
+      <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
         The Quid Pro Quo Tracker is an open-source investigative database that
         connects political donors, recipients, donations, policy outcomes, and
         enablers into a single searchable, visual interface. Existing platforms
@@ -79,7 +79,7 @@ export default function AboutPage() {
         independent spending to the legislative votes, regulatory actions, and
         appointments that follow.
       </p>
-      <p className="text-[14px] text-slate-700 leading-relaxed mb-4">
+      <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
         The tracker does not assert causation between donations and outcomes. It
         presents documented connections drawn entirely from public records and
         lets users draw their own conclusions.
@@ -87,7 +87,7 @@ export default function AboutPage() {
 
       {/* Data Sources — comprehensive catalog */}
       <SectionHeading>Data Sources</SectionHeading>
-      <p className="text-[14px] text-slate-700 leading-relaxed mb-6">
+      <p className="text-[14px] text-[#10132A] leading-relaxed mb-6">
         Every data point in the tracker is linked to its source citation for
         verification. The following public data sources feed the tracker through
         automated ingestion pipelines.
@@ -105,7 +105,7 @@ export default function AboutPage() {
           communications. The primary source for connecting donors to
           recipients.
         </p>
-        <p className="text-slate-500">
+        <p className="text-[#64748B]">
           Requires an API key (free). Rate-limited to 1,000 requests per hour.
           Attribution required per FEC terms of service.
         </p>
@@ -123,7 +123,7 @@ export default function AboutPage() {
           including which legislators voted for or against specific bills and
           when those votes occurred.
         </p>
-        <p className="text-slate-500">
+        <p className="text-[#64748B]">
           Requires an API key (free). Rate limits apply. Data covers the 113th
           Congress (2013) onward with increasing completeness.
         </p>
@@ -141,7 +141,7 @@ export default function AboutPage() {
           to lobbying disclosure filings, revealing which organizations
           commented on or sought to influence particular regulatory actions.
         </p>
-        <p className="text-slate-500">
+        <p className="text-[#64748B]">
           Requires an API key (free from api.data.gov). Rate-limited to 1,000
           requests per hour per key.
         </p>
@@ -160,7 +160,7 @@ export default function AboutPage() {
           political spending by publicly traded companies, executive
           compensation, and board-level conflicts of interest.
         </p>
-        <p className="text-slate-500">
+        <p className="text-[#64748B]">
           Free, no API key required. Rate-limited by fair-use headers
           (User-Agent identification required, max 10 requests per second).
           JSON endpoints available for structured data access.
@@ -180,7 +180,7 @@ export default function AboutPage() {
           patterns where political spending correlates with government
           contracts.
         </p>
-        <p className="text-slate-500">
+        <p className="text-[#64748B]">
           Free, no API key required. Bulk download available. Data sourced
           from the Federal Procurement Data System (FPDS) and the Federal
           Assistance Award Data System (FAADS).
@@ -199,7 +199,7 @@ export default function AboutPage() {
           parties, and foreign principals. Includes registration dates,
           termination dates, and the countries represented.
         </p>
-        <p className="text-slate-500">
+        <p className="text-[#64748B]">
           Bulk CSV download from the FARA e-File system. No API key required.
           Updated periodically by the DOJ FARA Unit.
         </p>
@@ -217,7 +217,7 @@ export default function AboutPage() {
           names, and (where available) officer and director listings. Used to
           enrich organization entities with corporate structure details.
         </p>
-        <p className="text-slate-500">
+        <p className="text-[#64748B]">
           Requires an API token. Open_data plan allows 10,000 calls per day
           and 50,000 per month. Officer data may require a higher-tier plan.
           Attribution required per OpenCorporates terms.
@@ -236,7 +236,7 @@ export default function AboutPage() {
           OFAC, EU, UN, and other sanctions regimes. Flags individuals who
           hold or have held prominent public functions.
         </p>
-        <p className="text-slate-500">
+        <p className="text-[#64748B]">
           Requires an API key. Trial and paid plans available. Data is
           CC-BY-SA licensed with attribution required.
         </p>
@@ -254,7 +254,7 @@ export default function AboutPage() {
           organizations. Connects dark-money groups and think tanks to their
           funding sources and expenditures.
         </p>
-        <p className="text-slate-500">
+        <p className="text-[#64748B]">
           Free, no API key required. Data derived from IRS e-file records.
           Attribution to ProPublica required.
         </p>
@@ -273,33 +273,51 @@ export default function AboutPage() {
           corporate fraud. Judicial financial disclosures reveal potential
           conflicts of interest.
         </p>
-        <p className="text-slate-500">
+        <p className="text-[#64748B]">
           Free API with rate limits. Bulk data available. Maintained by the
           Free Law Project, a 501(c)(3) nonprofit.
         </p>
       </SourceCard>
 
+      {/* LobbyView */}
+      <SourceCard
+        name="LobbyView (MIT Political Science)"
+        url="https://www.lobbyview.org/data-download/api/"
+      >
+        <p className="mb-2">
+          Comprehensive lobbying data linking federal lobbying disclosure
+          filings to specific bills, agencies, and issues. Connects lobbyists,
+          lobbying firms, and their clients to the legislation and regulations
+          they sought to influence. Enables systematic tracking of which
+          organizations lobbied on which bills and how much they spent.
+        </p>
+        <p className="text-[#64748B]">
+          Academic dataset maintained by MIT. API access available for
+          researchers and public-interest projects. Attribution required.
+        </p>
+      </SourceCard>
+
       {/* Methodology */}
       <SectionHeading>Methodology</SectionHeading>
-      <p className="text-[14px] text-slate-700 leading-relaxed mb-4">
+      <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
         Automated data pipelines pull records from federal APIs on a weekly
         schedule. Each pipeline validates incoming data against expected
         schemas, applies entity resolution to match records across sources,
         and stores raw filings alongside normalized entities and
         relationships.
       </p>
-      <p className="text-[14px] text-slate-700 leading-relaxed mb-4">
-        An NLP pipeline extracts entities and relationships from Dekleptocracy
-        Journal reporting. All machine-extracted data passes through a human
+      <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
+        An NLP pipeline extracts entities and relationships from investigative
+        reporting. All machine-extracted data passes through a human
         review queue before entering the production database.
       </p>
 
       {/* Best Practices */}
       <SectionHeading>Data Integrity Practices</SectionHeading>
 
-      <div className="space-y-4 text-[14px] text-slate-700 leading-relaxed mb-4">
+      <div className="space-y-4 text-[14px] text-[#10132A] leading-relaxed mb-4">
         <div>
-          <p className="font-medium text-slate-800 mb-1">
+          <p className="font-medium text-[#10132A] mb-1">
             Entity resolution and canonicalization
           </p>
           <p>
@@ -313,7 +331,7 @@ export default function AboutPage() {
         </div>
 
         <div>
-          <p className="font-medium text-slate-800 mb-1">
+          <p className="font-medium text-[#10132A] mb-1">
             Source attribution
           </p>
           <p>
@@ -326,7 +344,7 @@ export default function AboutPage() {
         </div>
 
         <div>
-          <p className="font-medium text-slate-800 mb-1">
+          <p className="font-medium text-[#10132A] mb-1">
             Rate limiting and backoff
           </p>
           <p>
@@ -340,7 +358,7 @@ export default function AboutPage() {
         </div>
 
         <div>
-          <p className="font-medium text-slate-800 mb-1">
+          <p className="font-medium text-[#10132A] mb-1">
             API key management
           </p>
           <p>
@@ -352,7 +370,7 @@ export default function AboutPage() {
         </div>
 
         <div>
-          <p className="font-medium text-slate-800 mb-1">
+          <p className="font-medium text-[#10132A] mb-1">
             Attribution and terms of service
           </p>
           <p>
@@ -360,7 +378,7 @@ export default function AboutPage() {
             must be attributed to the Federal Election Commission.
             OpenSanctions data is CC-BY-SA licensed. OpenCorporates requires
             attribution to OpenCorporates. ProPublica Nonprofit Explorer data
-            must credit ProPublica. The tracker complies with each source's
+            must credit ProPublica. The tracker complies with each source&apos;s
             terms of service, including rate limits, fair-use policies, and
             redistribution terms.
           </p>
@@ -369,7 +387,7 @@ export default function AboutPage() {
 
       {/* Open Source */}
       <SectionHeading>Open Source</SectionHeading>
-      <p className="text-[14px] text-slate-700 leading-relaxed mb-4">
+      <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
         The Quid Pro Quo Tracker is open-source software. The codebase,
         ingestion pipelines, and database schema are publicly available for
         review, replication, and contribution.
@@ -377,14 +395,14 @@ export default function AboutPage() {
 
       {/* Contact */}
       <SectionHeading>Contact</SectionHeading>
-      <p className="text-[14px] text-slate-700 leading-relaxed mb-12">
-        For questions, corrections, or partnership inquiries, contact the
-        Dekleptocracy Alliance at{" "}
+      <p className="text-[14px] text-[#10132A] leading-relaxed mb-12">
+        For questions, corrections, or partnership inquiries, contact
+        Anti-Corruption Action at{" "}
         <a
-          href="mailto:kristofer@dekleptocracy.org"
-          className="text-blue-600 hover:text-blue-800"
+          href="mailto:kristofer@anticorruptionaction.org"
+          className="text-[#2563EB] hover:text-[#1A3656]"
         >
-          kristofer@dekleptocracy.org
+          kristofer@anticorruptionaction.org
         </a>
         .
       </p>

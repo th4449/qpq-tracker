@@ -169,10 +169,10 @@ export default async function LeaderboardPage() {
 
   // Helper to render a status badge
   function StatusBadge({ status }: { status: string | null }) {
-    const color = !status ? "bg-slate-100 text-slate-500"
+    const color = !status ? "bg-[#F5F7FA] text-[#64748B]"
       : /passed|enacted/i.test(status) ? "bg-emerald-50 text-emerald-700"
       : /failed|rejected|vetoed/i.test(status) ? "bg-red-50 text-red-700"
-      : "bg-slate-100 text-slate-500";
+      : "bg-[#F5F7FA] text-[#64748B]";
     return (
       <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium ${color}`}>
         {status || "pending"}
@@ -183,8 +183,8 @@ export default async function LeaderboardPage() {
   return (
     <div>
       <div className="mb-10">
-        <h1 className="text-[28px] font-bold tracking-[-0.03em] text-slate-900 mb-2">Leaderboard</h1>
-        <p className="text-[15px] text-slate-500 max-w-2xl">
+        <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[#10132A] mb-2">Leaderboards</h1>
+        <p className="text-[14px] text-[#64748B] max-w-2xl">
           Rankings showing who spends the most, who receives the most, and where influence concentrates.
         </p>
       </div>
@@ -192,27 +192,27 @@ export default async function LeaderboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Top Donors */}
         <section>
-          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
             Top Donors
           </h2>
           {topDonorIds.length > 0 ? (
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
               <table className="w-full text-[13px]">
-                <thead className="bg-slate-50/80 text-left text-slate-500">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
                     <th className="px-4 py-2.5 font-medium text-right">Total Given</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {topDonorIds.map(([id, total], i) => {
                     const ent = entityMap.get(id);
                     return (
-                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                      <tr key={id} className="hover:bg-[#F5F7FA] transition-colors">
+                        <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${id}`} className="text-slate-800 hover:text-blue-700 transition-colors">
+                          <Link href={`/entity/${id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                             {ent?.name || id}
                           </Link>
                           {ent && (
@@ -221,7 +221,7 @@ export default async function LeaderboardPage() {
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{formatCurrency(total)}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(total)}</td>
                       </tr>
                     );
                   })}
@@ -229,7 +229,7 @@ export default async function LeaderboardPage() {
               </table>
             </div>
           ) : (
-            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+            <p className="text-[13px] text-[#64748B] border border-dashed border-[#D9DEE4] rounded-lg p-6 text-center">
               No donation data yet.
             </p>
           )}
@@ -237,27 +237,27 @@ export default async function LeaderboardPage() {
 
         {/* Top Recipients */}
         <section>
-          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
             Top Recipients
           </h2>
           {topRecipientIds.length > 0 ? (
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
               <table className="w-full text-[13px]">
-                <thead className="bg-slate-50/80 text-left text-slate-500">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
                     <th className="px-4 py-2.5 font-medium text-right">Total Received</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {topRecipientIds.map(([id, total], i) => {
                     const ent = entityMap.get(id);
                     return (
-                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                      <tr key={id} className="hover:bg-[#F5F7FA] transition-colors">
+                        <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${id}`} className="text-slate-800 hover:text-blue-700 transition-colors">
+                          <Link href={`/entity/${id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                             {ent?.name || id}
                           </Link>
                           {ent && (
@@ -266,7 +266,7 @@ export default async function LeaderboardPage() {
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{formatCurrency(total)}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(total)}</td>
                       </tr>
                     );
                   })}
@@ -274,7 +274,7 @@ export default async function LeaderboardPage() {
               </table>
             </div>
           ) : (
-            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+            <p className="text-[13px] text-[#64748B] border border-dashed border-[#D9DEE4] rounded-lg p-6 text-center">
               No donation data yet.
             </p>
           )}
@@ -282,31 +282,31 @@ export default async function LeaderboardPage() {
 
         {/* Top PAC Spenders */}
         <section>
-          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
             Top PAC Spenders
           </h2>
           {topPacSpenders.length > 0 ? (
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
               <table className="w-full text-[13px]">
-                <thead className="bg-slate-50/80 text-left text-slate-500">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">PAC</th>
                     <th className="px-4 py-2.5 font-medium text-right">Total Spent</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {topPacSpenders.map(([id, total], i) => {
                     const ent = entityMap.get(id);
                     return (
-                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                      <tr key={id} className="hover:bg-[#F5F7FA] transition-colors">
+                        <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${id}`} className="text-slate-800 hover:text-blue-700 transition-colors">
+                          <Link href={`/entity/${id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                             {ent?.name || id}
                           </Link>
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{formatCurrency(total)}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(total)}</td>
                       </tr>
                     );
                   })}
@@ -314,7 +314,7 @@ export default async function LeaderboardPage() {
               </table>
             </div>
           ) : (
-            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+            <p className="text-[13px] text-[#64748B] border border-dashed border-[#D9DEE4] rounded-lg p-6 text-center">
               No PAC spending data yet.
             </p>
           )}
@@ -322,27 +322,27 @@ export default async function LeaderboardPage() {
 
         {/* Most Connected */}
         <section>
-          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
             Most Connected
           </h2>
           {topConnectedIds.length > 0 ? (
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
               <table className="w-full text-[13px]">
-                <thead className="bg-slate-50/80 text-left text-slate-500">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
                     <th className="px-4 py-2.5 font-medium text-right">Connections</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {topConnectedIds.map(([id, count], i) => {
                     const ent = entityMap.get(id);
                     return (
-                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                      <tr key={id} className="hover:bg-[#F5F7FA] transition-colors">
+                        <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${id}`} className="text-slate-800 hover:text-blue-700 transition-colors">
+                          <Link href={`/entity/${id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                             {ent?.name || id}
                           </Link>
                           {ent && (
@@ -351,7 +351,7 @@ export default async function LeaderboardPage() {
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{count}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{count}</td>
                       </tr>
                     );
                   })}
@@ -359,7 +359,7 @@ export default async function LeaderboardPage() {
               </table>
             </div>
           ) : (
-            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+            <p className="text-[13px] text-[#64748B] border border-dashed border-[#D9DEE4] rounded-lg p-6 text-center">
               No relationship data yet.
             </p>
           )}
@@ -367,34 +367,34 @@ export default async function LeaderboardPage() {
 
         {/* Bills with Most Connections */}
         <section>
-          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
             Bills with Most Connections
           </h2>
           {topOutcomeRelIds.length > 0 ? (
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
               <table className="w-full text-[13px]">
-                <thead className="bg-slate-50/80 text-left text-slate-500">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Bill</th>
                     <th className="px-4 py-2.5 font-medium text-right">Links</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {topOutcomeRelIds.map(([id, count], i) => {
                     const o = outcomeMap.get(id);
                     return (
-                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                      <tr key={id} className="hover:bg-[#F5F7FA] transition-colors">
+                        <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                         <td className="px-4 py-2.5">
                           <div className="flex items-center gap-2">
                             {o && <StatusBadge status={o.status} />}
-                            <Link href={`/bill/${id}`} className="text-slate-800 hover:text-blue-700 transition-colors truncate">
+                            <Link href={`/bill/${id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors truncate">
                               {o?.title || id}
                             </Link>
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{count}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{count}</td>
                       </tr>
                     );
                   })}
@@ -402,7 +402,7 @@ export default async function LeaderboardPage() {
               </table>
             </div>
           ) : (
-            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+            <p className="text-[13px] text-[#64748B] border border-dashed border-[#D9DEE4] rounded-lg p-6 text-center">
               No bill connection data yet.
             </p>
           )}
@@ -410,34 +410,34 @@ export default async function LeaderboardPage() {
 
         {/* Most Voted-On Bills */}
         <section>
-          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
             Most Voted-On Bills
           </h2>
           {topBillIds.length > 0 ? (
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
               <table className="w-full text-[13px]">
-                <thead className="bg-slate-50/80 text-left text-slate-500">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Bill</th>
                     <th className="px-4 py-2.5 font-medium text-right">Votes</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {topBillIds.map(([id, count], i) => {
                     const o = outcomeMap.get(id);
                     return (
-                      <tr key={id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                      <tr key={id} className="hover:bg-[#F5F7FA] transition-colors">
+                        <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                         <td className="px-4 py-2.5">
                           <div className="flex items-center gap-2">
                             {o && <StatusBadge status={o.status} />}
-                            <span className="text-slate-800 truncate">
+                            <span className="text-[#10132A] truncate">
                               {o?.title || id}
                             </span>
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-slate-600">{count}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{count}</td>
                       </tr>
                     );
                   })}
@@ -445,7 +445,7 @@ export default async function LeaderboardPage() {
               </table>
             </div>
           ) : (
-            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+            <p className="text-[13px] text-[#64748B] border border-dashed border-[#D9DEE4] rounded-lg p-6 text-center">
               No vote data yet.
             </p>
           )}
@@ -453,39 +453,39 @@ export default async function LeaderboardPage() {
 
         {/* FARA Registrants by Country */}
         <section>
-          <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-3">
+          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
             FARA Registrants by Country
           </h2>
           {topCountries.length > 0 ? (
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
               <table className="w-full text-[13px]">
-                <thead className="bg-slate-50/80 text-left text-slate-500">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Country</th>
                     <th className="px-4 py-2.5 font-medium text-right">Registrations</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {topCountries.map(([country, count], i) => (
-                    <tr key={country} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="px-4 py-2.5 text-slate-300 font-mono text-[12px]">{i + 1}</td>
+                    <tr key={country} className="hover:bg-[#F5F7FA] transition-colors">
+                      <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
                         <Link
                           href={`/search?q=${encodeURIComponent(country)}&type=fara`}
-                          className="text-slate-800 hover:text-blue-700 transition-colors"
+                          className="text-[#10132A] hover:text-[#2563EB] transition-colors"
                         >
                           {country}
                         </Link>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-600">{count}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{count}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p className="text-[13px] text-slate-400 border border-dashed border-slate-200 rounded-lg p-6 text-center">
+            <p className="text-[13px] text-[#64748B] border border-dashed border-[#D9DEE4] rounded-lg p-6 text-center">
               No FARA data yet.
             </p>
           )}

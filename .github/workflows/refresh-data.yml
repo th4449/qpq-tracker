@@ -260,5 +260,101 @@ jobs:
           BODY=$(echo "$RESPONSE" | sed '$d')
           echo "$BODY"
 
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FEC Tech/AI Sector
+        run: |
+          echo "Running FEC Tech/AI sector pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-tech")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC Tech returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FEC Finance/Banking Sector
+        run: |
+          echo "Running FEC Finance/Banking sector pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-finance")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC Finance returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FEC Sugar Sector
+        run: |
+          echo "Running FEC Sugar sector pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-sugar")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC Sugar returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FEC Corn Sector
+        run: |
+          echo "Running FEC Corn sector pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-corn")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC Corn returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FEC Utilities Sector
+        run: |
+          echo "Running FEC Utilities sector pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-utilities")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC Utilities returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: FEC Insurance Sector
+        run: |
+          echo "Running FEC Insurance sector pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/fec-insurance")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: FEC Insurance returned $HTTP_CODE (continuing)"
+          fi
+
       - name: Summary
         run: echo "All pipelines complete."

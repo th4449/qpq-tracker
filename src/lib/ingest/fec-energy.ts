@@ -68,7 +68,6 @@ export async function runFecEnergy(
           per_page: 100,
           page,
           sort: "-disbursement_amount",
-          disbursement_purpose_category: "CONTRIBUTIONS",
         });
         const results = (data.results || []) as Array<Record<string, unknown>>;
         allDisbursements.push(...results);

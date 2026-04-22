@@ -18,6 +18,7 @@ import {
 const BASE = "https://api.congress.gov/v3";
 
 const TRACKED_BILLS = [
+  // Crypto
   { slug: "hr4763-118", congress: 118, type: "hr", number: "4763", name: "FIT21" },
   { slug: "hr5403-118", congress: 118, type: "hr", number: "5403", name: "CBDC Anti-Surveillance State Act" },
   { slug: "hjres109-118", congress: 118, type: "hjres", number: "109", name: "SAB 121 disapproval" },
@@ -25,6 +26,25 @@ const TRACKED_BILLS = [
   { slug: "s1582-119", congress: 119, type: "s", number: "1582", name: "GENIUS Act" },
   { slug: "hr3633-119", congress: 119, type: "hr", number: "3633", name: "CLARITY Act" },
   { slug: "hr1919-119", congress: 119, type: "hr", number: "1919", name: "Anti-CBDC 119th" },
+  // Israel lobby
+  { slug: "HR-6090-118", congress: 118, type: "hr", number: "6090", name: "Antisemitism Awareness Act" },
+  { slug: "HR-8034-118", congress: 118, type: "hr", number: "8034", name: "Israel Security Supplemental" },
+  { slug: "HR-8035-118", congress: 118, type: "hr", number: "8035", name: "Ukraine Security Supplemental" },
+  // Defense
+  { slug: "HR-2670-118", congress: 118, type: "hr", number: "2670", name: "NDAA FY2024" },
+  { slug: "S-4638-118", congress: 118, type: "s", number: "4638", name: "NDAA FY2025" },
+  // Pharma / Healthcare
+  { slug: "117-hr-5376-ira", congress: 117, type: "hr", number: "5376", name: "Inflation Reduction Act" },
+  // Tech
+  { slug: "117-chips-science-act", congress: 117, type: "hr", number: "4346", name: "CHIPS and Science Act" },
+  { slug: "KOSA-S1409-118", congress: 118, type: "s", number: "1409", name: "Kids Online Safety Act" },
+  // Energy
+  { slug: "HR-1-118", congress: 118, type: "hr", number: "1", name: "Lower Energy Costs Act" },
+  // Finance
+  { slug: "111-hr-4173-dodd-frank", congress: 111, type: "hr", number: "4173", name: "Dodd-Frank Wall Street Reform Act" },
+  { slug: "115-s-2155-dodd-frank-rollback", congress: 115, type: "s", number: "2155", name: "Economic Growth Act (Dodd-Frank Rollback)" },
+  // Insider trading
+  { slug: "S-2038-112", congress: 112, type: "s", number: "2038", name: "STOCK Act" },
 ];
 
 const xmlParser = new XMLParser({
@@ -159,7 +179,7 @@ async function ingestVotesForBill(
 
         const vr = await fetch(voteUrl, {
           headers: {
-            "User-Agent": "QPQ-Tracker/1.0 (investigative-database; contact: kristofer@dekleptocracy.org)",
+            "User-Agent": "QPQ-Tracker/1.0 (investigative-database; contact: kristofer@anticorruptionaction.org)",
             Accept: "application/xml, text/xml, */*",
           },
           redirect: "follow",

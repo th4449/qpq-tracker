@@ -40,10 +40,10 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 function statusColor(status: string | null): string {
-  if (!status) return "bg-slate-100 text-slate-500";
+  if (!status) return "bg-[#F5F7FA] text-[#64748B]";
   if (/passed|enacted/i.test(status)) return "bg-emerald-50 text-emerald-700";
   if (/failed|rejected|vetoed/i.test(status)) return "bg-red-50 text-red-700";
-  return "bg-slate-100 text-slate-500";
+  return "bg-[#F5F7FA] text-[#64748B]";
 }
 
 export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
@@ -52,53 +52,34 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
 
   return (
     <div>
-      {/* Stats bar — four key numbers */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-200 rounded-lg overflow-hidden mb-10">
-        {[
-          { n: entryPoints.totalEntities, label: "Tracked entities" },
-          { n: entryPoints.totalRelationships, label: "Connections mapped" },
-          { n: entryPoints.totalOutcomes, label: "Policy outcomes" },
-          { n: entryPoints.totalFara, label: "FARA registrations" },
-        ].map((s) => (
-          <div key={s.label} className="bg-white py-5 px-4 text-center">
-            <div className="text-[28px] font-bold tracking-tight text-slate-900 leading-none">
-              {s.n.toLocaleString()}
-            </div>
-            <div className="text-[11px] text-slate-400 mt-1.5 uppercase tracking-[0.06em] font-medium">
-              {s.label}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Entry point cards — 2x2 grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+      {/* Entry point cards — 2x2 grid with ACA brand styling */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
 
         {/* Most connected entities (excluding agencies) */}
-        <section className="border border-slate-200 rounded-lg overflow-hidden">
-          <div className="px-5 pt-4 pb-3 border-b border-slate-100 bg-slate-50/60">
-            <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em]">
+        <section className="bg-white border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4] bg-[#1A3656]">
+            <h2 className="text-[11px] font-semibold text-white/90 uppercase tracking-[0.08em]">
               Most Connected Entities
             </h2>
           </div>
           <div className="px-5 py-3">
-            <ul className="space-y-2.5">
+            <ul className="space-y-2">
               {entryPoints.topConnected.map((e, i) => (
-                <li key={e.id} className="flex items-center gap-3 text-[14px]">
-                  <span className="text-[12px] text-slate-300 font-mono w-4 text-right flex-shrink-0">
+                <li key={e.id} className="flex items-center gap-3 text-[13px]">
+                  <span className="text-[11px] text-[#D9DEE4] font-mono w-4 text-right flex-shrink-0">
                     {i + 1}
                   </span>
                   <span
                     className="inline-block w-2 h-2 rounded-full flex-shrink-0"
                     style={{ backgroundColor: KIND_COLOR[e.type] ?? "#94a3b8" }}
                   />
-                  <Link href={`/entity/${e.id}`} className="text-slate-800 hover:text-blue-700 truncate transition-colors">
+                  <Link href={`/entity/${e.id}`} className="text-[#10132A] hover:text-[#2563EB] truncate transition-colors">
                     {e.name}
                   </Link>
-                  <span className="text-[10px] text-slate-400 ml-auto flex-shrink-0 font-medium">
+                  <span className="text-[10px] text-[#64748B] ml-auto flex-shrink-0 font-medium">
                     {KIND_LABEL[e.type] || e.type}
                   </span>
-                  <span className="text-[12px] text-slate-400 flex-shrink-0 font-mono">
+                  <span className="text-[11px] text-[#64748B] flex-shrink-0 font-mono">
                     {e.degree}
                   </span>
                 </li>
@@ -106,7 +87,7 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
             </ul>
             <button
               onClick={() => { setShowGraph(true); setInitialSector("all"); }}
-              className="mt-4 text-[12px] text-blue-600 hover:text-blue-800 font-medium transition-colors"
+              className="mt-4 text-[12px] text-[#2563EB] hover:text-[#1A3656] font-medium transition-colors"
             >
               Explore in graph &rarr;
             </button>
@@ -114,40 +95,38 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
         </section>
 
         {/* Tracked agencies — separate from other entities */}
-        <section className="border border-slate-200 rounded-lg overflow-hidden">
-          <div className="px-5 pt-4 pb-3 border-b border-slate-100 bg-slate-50/60">
-            <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em]">
+        <section className="bg-white border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4] bg-[#1A3656]">
+            <h2 className="text-[11px] font-semibold text-white/90 uppercase tracking-[0.08em]">
               Regulatory Bodies
             </h2>
           </div>
           <div className="px-5 py-3">
             {entryPoints.trackedAgencies.length > 0 ? (
-              <ul className="space-y-2.5">
+              <ul className="space-y-2">
                 {entryPoints.trackedAgencies.map((a, i) => (
-                  <li key={a.id} className="flex items-center gap-3 text-[14px]">
-                    <span className="text-[12px] text-slate-300 font-mono w-4 text-right flex-shrink-0">
+                  <li key={a.id} className="flex items-center gap-3 text-[13px]">
+                    <span className="text-[11px] text-[#D9DEE4] font-mono w-4 text-right flex-shrink-0">
                       {i + 1}
                     </span>
-                    <span
-                      className="inline-block w-2 h-2 rounded-full flex-shrink-0 bg-red-500"
-                    />
-                    <Link href={`/entity/${a.id}`} className="text-slate-800 hover:text-blue-700 truncate transition-colors">
+                    <span className="inline-block w-2 h-2 rounded-full flex-shrink-0 bg-[#D93025]" />
+                    <Link href={`/entity/${a.id}`} className="text-[#10132A] hover:text-[#2563EB] truncate transition-colors">
                       {a.name}
                     </Link>
-                    <span className="text-[12px] text-slate-400 ml-auto flex-shrink-0 font-mono">
+                    <span className="text-[11px] text-[#64748B] ml-auto flex-shrink-0 font-mono">
                       {a.degree} links
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-[13px] text-slate-400 py-4">
+              <p className="text-[13px] text-[#64748B] py-4">
                 No government body entities yet. Run ingestion scripts to populate.
               </p>
             )}
             <Link
               href="/regulatory"
-              className="inline-block mt-4 text-[12px] text-blue-600 hover:text-blue-800 font-medium transition-colors"
+              className="inline-block mt-4 text-[12px] text-[#2563EB] hover:text-[#1A3656] font-medium transition-colors"
             >
               View regulatory capture analysis &rarr;
             </Link>
@@ -155,26 +134,26 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
         </section>
 
         {/* Bills with most tracked votes */}
-        <section className="border border-slate-200 rounded-lg overflow-hidden">
-          <div className="px-5 pt-4 pb-3 border-b border-slate-100 bg-slate-50/60">
-            <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em]">
+        <section className="bg-white border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4] bg-[#1A3656]">
+            <h2 className="text-[11px] font-semibold text-white/90 uppercase tracking-[0.08em]">
               Bills with Most Tracked Votes
             </h2>
           </div>
           <div className="px-5 py-3">
-            <ul className="space-y-2.5">
+            <ul className="space-y-2">
               {entryPoints.billsWithVotes.map((b, i) => (
-                <li key={b.id} className="flex items-start gap-3 text-[14px]">
-                  <span className="text-[12px] text-slate-300 font-mono w-4 text-right flex-shrink-0 mt-0.5">
+                <li key={b.id} className="flex items-start gap-3 text-[13px]">
+                  <span className="text-[11px] text-[#D9DEE4] font-mono w-4 text-right flex-shrink-0 mt-0.5">
                     {i + 1}
                   </span>
                   <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium flex-shrink-0 mt-0.5 ${statusColor(b.status)}`}>
                     {b.status || "pending"}
                   </span>
-                  <Link href={`/bill/${b.id}`} className="text-slate-800 hover:text-blue-700 truncate transition-colors">
+                  <Link href={`/bill/${b.id}`} className="text-[#10132A] hover:text-[#2563EB] truncate transition-colors">
                     {b.title}
                   </Link>
-                  <span className="text-[12px] text-slate-400 ml-auto flex-shrink-0 font-mono">
+                  <span className="text-[11px] text-[#64748B] ml-auto flex-shrink-0 font-mono">
                     {b.voteCount}
                   </span>
                 </li>
@@ -182,7 +161,7 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
             </ul>
             <button
               onClick={() => { setShowGraph(true); setInitialSector("crypto"); }}
-              className="mt-4 text-[12px] text-blue-600 hover:text-blue-800 font-medium transition-colors"
+              className="mt-4 text-[12px] text-[#2563EB] hover:text-[#1A3656] font-medium transition-colors"
             >
               View crypto sector &rarr;
             </button>
@@ -190,50 +169,49 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
         </section>
 
         {/* FARA by country — Unknown excluded from ranking */}
-        <section className="border border-slate-200 rounded-lg overflow-hidden">
-          <div className="px-5 pt-4 pb-3 border-b border-slate-100 bg-slate-50/60">
-            <h2 className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em]">
+        <section className="bg-white border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4] bg-[#1A3656]">
+            <h2 className="text-[11px] font-semibold text-white/90 uppercase tracking-[0.08em]">
               Foreign Agents by Country
             </h2>
           </div>
           <div className="px-5 py-3">
             <ul className="space-y-2">
               {entryPoints.topCountries.map((c, i) => (
-                <li key={c.country} className="flex items-center gap-3 text-[14px]">
-                  <span className="text-[12px] text-slate-300 font-mono w-4 text-right flex-shrink-0">
+                <li key={c.country} className="flex items-center gap-3 text-[13px]">
+                  <span className="text-[11px] text-[#D9DEE4] font-mono w-4 text-right flex-shrink-0">
                     {i + 1}
                   </span>
                   <Link
                     href={`/search?q=${encodeURIComponent(c.country)}&type=fara`}
-                    className="text-slate-800 hover:text-blue-700 truncate transition-colors"
+                    className="text-[#10132A] hover:text-[#2563EB] truncate transition-colors"
                   >
                     {c.country}
                   </Link>
                   <div className="flex-1 mx-1 min-w-[40px]">
-                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-1.5 bg-[#F5F7FA] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-blue-500 rounded-full"
+                        className="h-full bg-[#D93025] rounded-full"
                         style={{
                           width: `${Math.max(8, Math.round((c.count / (entryPoints.topCountries[0]?.count || 1)) * 100))}%`,
                         }}
                       />
                     </div>
                   </div>
-                  <span className="text-[12px] text-slate-400 flex-shrink-0 font-mono">
+                  <span className="text-[11px] text-[#64748B] flex-shrink-0 font-mono">
                     {c.count}
                   </span>
                 </li>
               ))}
             </ul>
-            {/* Unknown count shown separately, not in the ranking */}
             {entryPoints.unknownFaraCount > 0 && (
-              <p className="text-[11px] text-slate-400 mt-3 pt-3 border-t border-slate-100">
+              <p className="text-[11px] text-[#64748B] mt-3 pt-3 border-t border-[#D9DEE4]">
                 {entryPoints.unknownFaraCount.toLocaleString()} registrations with unidentified country of origin
               </p>
             )}
             <button
               onClick={() => { setShowGraph(true); setInitialSector("fara"); }}
-              className="mt-4 text-[12px] text-blue-600 hover:text-blue-800 font-medium transition-colors"
+              className="mt-4 text-[12px] text-[#2563EB] hover:text-[#1A3656] font-medium transition-colors"
             >
               View FARA sector &rarr;
             </button>
@@ -241,21 +219,21 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
         </section>
       </div>
 
-      {/* Graph toggle */}
+      {/* Graph toggle — ACA branded call-to-action */}
       {!showGraph ? (
-        <div className="text-center py-12 border border-slate-200 rounded-lg bg-gradient-to-b from-slate-50/80 to-white">
-          <div className="text-[13px] text-slate-400 uppercase tracking-[0.08em] font-medium mb-2">
+        <div className="text-center py-10 border border-[#D9DEE4] rounded bg-gradient-to-b from-white to-[#F5F7FA] shadow-sm">
+          <div className="text-[11px] text-[#D93025] uppercase tracking-[0.1em] font-semibold mb-2">
             Interactive
           </div>
-          <p className="text-[17px] text-slate-700 font-medium mb-1">
+          <p className="text-[17px] text-[#10132A] font-semibold mb-1">
             Explore the full influence network
           </p>
-          <p className="text-[13px] text-slate-400 mb-6 max-w-md mx-auto">
+          <p className="text-[13px] text-[#64748B] mb-6 max-w-md mx-auto">
             Visualize connections between donors, PACs, legislators, agencies, and policy outcomes
           </p>
           <button
             onClick={() => setShowGraph(true)}
-            className="px-6 py-2.5 bg-slate-900 text-white text-[13px] font-medium rounded-lg hover:bg-slate-800 transition-colors shadow-sm"
+            className="px-6 py-2.5 bg-[#1A3656] text-white text-[13px] font-medium rounded hover:bg-[#0F1923] transition-colors shadow-sm"
           >
             Open Influence Map
           </button>

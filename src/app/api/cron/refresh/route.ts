@@ -29,6 +29,12 @@ import { runProPublica990 } from "@/lib/ingest/propublica-990";
 import { runFecEnergy } from "@/lib/ingest/fec-energy";
 import { runFecDefense } from "@/lib/ingest/fec-defense";
 import { runFecPharma } from "@/lib/ingest/fec-pharma";
+import { runFecTech } from "@/lib/ingest/fec-tech";
+import { runFecFinance } from "@/lib/ingest/fec-finance";
+import { runFecSugar } from "@/lib/ingest/fec-sugar";
+import { runFecCorn } from "@/lib/ingest/fec-corn";
+import { runFecUtilities } from "@/lib/ingest/fec-utilities";
+import { runFecInsurance } from "@/lib/ingest/fec-insurance";
 
 // Vercel cron sends the CRON_SECRET as an Authorization header.
 // Reject requests that do not match.
@@ -220,7 +226,91 @@ export async function GET(request: Request) {
     results.fec_pharma = { skipped: true, reason: "OPENFEC_API_KEY not set" };
   }
 
-  // 11. ProPublica Form 990 enrichment (no API key needed)
+  // 11. FEC Tech/AI sector PAC contributions
+  if (fecKey) {
+    try {
+      const r = await runFecTech(sb, fecKey);
+      results.fec_tech = { success: true, ...r };
+      await logRun(sb, "fec_tech", true, r);
+    } catch (e) {
+      results.fec_tech = { success: false, error: (e as Error).message };
+      await logRun(sb, "fec_tech", false, { error: (e as Error).message });
+    }
+  } else {
+    results.fec_tech = { skipped: true, reason: "OPENFEC_API_KEY not set" };
+  }
+
+  // 12. FEC Finance/Banking sector PAC contributions
+  if (fecKey) {
+    try {
+      const r = await runFecFinance(sb, fecKey);
+      results.fec_finance = { success: true, ...r };
+      await logRun(sb, "fec_finance", true, r);
+    } catch (e) {
+      results.fec_finance = { success: false, error: (e as Error).message };
+      await logRun(sb, "fec_finance", false, { error: (e as Error).message });
+    }
+  } else {
+    results.fec_finance = { skipped: true, reason: "OPENFEC_API_KEY not set" };
+  }
+
+  // 13. FEC Sugar sector PAC contributions
+  if (fecKey) {
+    try {
+      const r = await runFecSugar(sb, fecKey);
+      results.fec_sugar = { success: true, ...r };
+      await logRun(sb, "fec_sugar", true, r);
+    } catch (e) {
+      results.fec_sugar = { success: false, error: (e as Error).message };
+      await logRun(sb, "fec_sugar", false, { error: (e as Error).message });
+    }
+  } else {
+    results.fec_sugar = { skipped: true, reason: "OPENFEC_API_KEY not set" };
+  }
+
+  // 14. FEC Corn sector PAC contributions
+  if (fecKey) {
+    try {
+      const r = await runFecCorn(sb, fecKey);
+      results.fec_corn = { success: true, ...r };
+      await logRun(sb, "fec_corn", true, r);
+    } catch (e) {
+      results.fec_corn = { success: false, error: (e as Error).message };
+      await logRun(sb, "fec_corn", false, { error: (e as Error).message });
+    }
+  } else {
+    results.fec_corn = { skipped: true, reason: "OPENFEC_API_KEY not set" };
+  }
+
+  // 15. FEC Utilities sector PAC contributions
+  if (fecKey) {
+    try {
+      const r = await runFecUtilities(sb, fecKey);
+      results.fec_utilities = { success: true, ...r };
+      await logRun(sb, "fec_utilities", true, r);
+    } catch (e) {
+      results.fec_utilities = { success: false, error: (e as Error).message };
+      await logRun(sb, "fec_utilities", false, { error: (e as Error).message });
+    }
+  } else {
+    results.fec_utilities = { skipped: true, reason: "OPENFEC_API_KEY not set" };
+  }
+
+  // 16. FEC Insurance sector PAC contributions
+  if (fecKey) {
+    try {
+      const r = await runFecInsurance(sb, fecKey);
+      results.fec_insurance = { success: true, ...r };
+      await logRun(sb, "fec_insurance", true, r);
+    } catch (e) {
+      results.fec_insurance = { success: false, error: (e as Error).message };
+      await logRun(sb, "fec_insurance", false, { error: (e as Error).message });
+    }
+  } else {
+    results.fec_insurance = { skipped: true, reason: "OPENFEC_API_KEY not set" };
+  }
+
+  // 17. ProPublica Form 990 enrichment (no API key needed)
   try {
     const r = await runProPublica990(sb);
     results.propublica_990 = { success: true, ...r };

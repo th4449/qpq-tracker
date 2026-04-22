@@ -188,7 +188,7 @@ export default async function BillProfilePage({
       ? "bg-green-50 text-green-700"
       : bill.status && /failed|rejected|vetoed/i.test(bill.status)
       ? "bg-red-50 text-red-700"
-      : "bg-slate-100 text-slate-600";
+      : "bg-[#F5F7FA] text-[#64748B]";
 
   const meta = bill.metadata as Record<string, unknown> ?? {};
 
@@ -196,7 +196,7 @@ export default async function BillProfilePage({
     <div className="max-w-5xl mx-auto">
       <Link
         href="/"
-        className="text-sm text-slate-500 hover:text-slate-700 mb-4 inline-block"
+        className="text-[12px] text-[#64748B] hover:text-[#2563EB] mb-4 inline-block transition-colors"
       >
         &larr; Back to Influence Map
       </Link>
@@ -204,7 +204,7 @@ export default async function BillProfilePage({
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <h1 className="text-2xl font-semibold">{bill.title}</h1>
+          <h1 className="text-[22px] font-semibold text-[#10132A]">{bill.title}</h1>
           {bill.status && (
             <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${statusClass}`}>
               {bill.status}
@@ -212,10 +212,10 @@ export default async function BillProfilePage({
           )}
         </div>
         {bill.description && (
-          <p className="text-slate-600 mb-3">{bill.description}</p>
+          <p className="text-[#64748B] mb-3">{bill.description}</p>
         )}
         {(meta.bill_number || meta.congress) && (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[#64748B]">
             {[meta.bill_number, meta.congress ? `${meta.congress}th Congress` : null]
               .filter(Boolean)
               .join(" \u00B7 ")}
@@ -225,20 +225,20 @@ export default async function BillProfilePage({
 
       {/* Stats cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500 mb-1">Total votes</p>
-          <p className="text-lg font-semibold text-slate-800">{votes?.length ?? 0}</p>
+        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <p className="text-xs text-[#64748B] mb-1">Total votes</p>
+          <p className="text-lg font-semibold text-[#10132A]">{votes?.length ?? 0}</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500 mb-1">Yea</p>
+        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <p className="text-xs text-[#64748B] mb-1">Yea</p>
           <p className="text-lg font-semibold text-green-700">{yeaVotes.length}</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500 mb-1">Nay</p>
+        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <p className="text-xs text-[#64748B] mb-1">Nay</p>
           <p className="text-lg font-semibold text-red-700">{nayVotes.length}</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500 mb-1">Money behind the vote</p>
+        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <p className="text-xs text-[#64748B] mb-1">Money behind the vote</p>
           <p className="text-lg font-semibold text-orange-700">{formatCurrency(totalDonorMoney)}</p>
         </div>
       </div>
@@ -247,13 +247,13 @@ export default async function BillProfilePage({
         {/* Money Map: Top donors to voters on this bill */}
         {topDonors.length > 0 && (
           <section>
-            <h2 className="text-lg font-medium mb-1">Money Behind This Bill</h2>
-            <p className="text-sm text-slate-500 mb-3">
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">Money Behind This Bill</h2>
+            <p className="text-sm text-[#64748B] mb-3">
               Donors who gave money to legislators who voted on this bill, ranked by total contributions
             </p>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-slate-600">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Donor</th>
                     <th className="px-4 py-2.5 font-medium">Type</th>
@@ -262,23 +262,23 @@ export default async function BillProfilePage({
                     <th className="px-4 py-2.5 font-medium">Recipients</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {topDonors.map((d) => {
                     const typeLabel =
                       d.type === "person" ? "Individual" :
                       d.type === "pac" ? "PAC" :
                       d.type === "organization" ? "Organization" : d.type;
                     return (
-                      <tr key={d.donorId} className="hover:bg-slate-50">
+                      <tr key={d.donorId} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${d.donorId}`} className="text-blue-600 hover:underline">
+                          <Link href={`/entity/${d.donorId}`} className="text-[#2563EB] hover:text-[#1A3656]">
                             {d.name}
                           </Link>
                         </td>
-                        <td className="px-4 py-2.5 text-slate-500 capitalize">{typeLabel}</td>
+                        <td className="px-4 py-2.5 text-[#64748B] capitalize">{typeLabel}</td>
                         <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(d.totalAmount)}</td>
                         <td className="px-4 py-2.5 text-right">{d.recipientCount}</td>
-                        <td className="px-4 py-2.5 text-xs text-slate-500 max-w-[250px] truncate">
+                        <td className="px-4 py-2.5 text-xs text-[#64748B] max-w-[250px] truncate">
                           {d.recipientNames.join(", ")}
                           {d.recipientCount > 5 ? ` +${d.recipientCount - 5} more` : ""}
                         </td>
@@ -294,10 +294,10 @@ export default async function BillProfilePage({
         {/* Votes: Yea */}
         {yeaVotes.length > 0 && (
           <section>
-            <h2 className="text-lg font-medium mb-3">
-              Voted Yea <span className="text-sm font-normal text-slate-500">({yeaVotes.length})</span>
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
+              Voted Yea <span className="text-sm font-normal text-[#64748B]">({yeaVotes.length})</span>
             </h2>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
                 <thead className="bg-green-50 text-left text-green-800">
                   <tr>
@@ -308,20 +308,20 @@ export default async function BillProfilePage({
                     <th className="px-4 py-2.5 font-medium">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {yeaVotes.map((v) => {
                     const voter = voterMap.get(v.member_entity_id);
                     return (
-                      <tr key={v.id} className="hover:bg-slate-50">
+                      <tr key={v.id} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${v.member_entity_id}`} className="text-blue-600 hover:underline">
+                          <Link href={`/entity/${v.member_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                             {voter?.name ?? v.member_entity_id}
                           </Link>
                         </td>
-                        <td className="px-4 py-2.5 text-slate-500">{voter?.party ?? ""}</td>
-                        <td className="px-4 py-2.5 text-slate-500">{voter?.state ?? ""}</td>
-                        <td className="px-4 py-2.5 text-slate-500 capitalize">{v.chamber}</td>
-                        <td className="px-4 py-2.5 text-slate-500">{formatDate(v.vote_date)}</td>
+                        <td className="px-4 py-2.5 text-[#64748B]">{voter?.party ?? ""}</td>
+                        <td className="px-4 py-2.5 text-[#64748B]">{voter?.state ?? ""}</td>
+                        <td className="px-4 py-2.5 text-[#64748B] capitalize">{v.chamber}</td>
+                        <td className="px-4 py-2.5 text-[#64748B]">{formatDate(v.vote_date)}</td>
                       </tr>
                     );
                   })}
@@ -334,10 +334,10 @@ export default async function BillProfilePage({
         {/* Votes: Nay */}
         {nayVotes.length > 0 && (
           <section>
-            <h2 className="text-lg font-medium mb-3">
-              Voted Nay <span className="text-sm font-normal text-slate-500">({nayVotes.length})</span>
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
+              Voted Nay <span className="text-sm font-normal text-[#64748B]">({nayVotes.length})</span>
             </h2>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
                 <thead className="bg-red-50 text-left text-red-800">
                   <tr>
@@ -348,20 +348,20 @@ export default async function BillProfilePage({
                     <th className="px-4 py-2.5 font-medium">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {nayVotes.map((v) => {
                     const voter = voterMap.get(v.member_entity_id);
                     return (
-                      <tr key={v.id} className="hover:bg-slate-50">
+                      <tr key={v.id} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${v.member_entity_id}`} className="text-blue-600 hover:underline">
+                          <Link href={`/entity/${v.member_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                             {voter?.name ?? v.member_entity_id}
                           </Link>
                         </td>
-                        <td className="px-4 py-2.5 text-slate-500">{voter?.party ?? ""}</td>
-                        <td className="px-4 py-2.5 text-slate-500">{voter?.state ?? ""}</td>
-                        <td className="px-4 py-2.5 text-slate-500 capitalize">{v.chamber}</td>
-                        <td className="px-4 py-2.5 text-slate-500">{formatDate(v.vote_date)}</td>
+                        <td className="px-4 py-2.5 text-[#64748B]">{voter?.party ?? ""}</td>
+                        <td className="px-4 py-2.5 text-[#64748B]">{voter?.state ?? ""}</td>
+                        <td className="px-4 py-2.5 text-[#64748B] capitalize">{v.chamber}</td>
+                        <td className="px-4 py-2.5 text-[#64748B]">{formatDate(v.vote_date)}</td>
                       </tr>
                     );
                   })}
@@ -374,12 +374,12 @@ export default async function BillProfilePage({
         {/* Other votes (not present, abstained, etc.) */}
         {otherVotes.length > 0 && (
           <section>
-            <h2 className="text-lg font-medium mb-3">
-              Other <span className="text-sm font-normal text-slate-500">({otherVotes.length})</span>
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
+              Other <span className="text-sm font-normal text-[#64748B]">({otherVotes.length})</span>
             </h2>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-slate-600">
+                <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Legislator</th>
                     <th className="px-4 py-2.5 font-medium">Position</th>
@@ -387,19 +387,19 @@ export default async function BillProfilePage({
                     <th className="px-4 py-2.5 font-medium">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9DEE4]/50">
                   {otherVotes.map((v) => {
                     const voter = voterMap.get(v.member_entity_id);
                     return (
-                      <tr key={v.id} className="hover:bg-slate-50">
+                      <tr key={v.id} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${v.member_entity_id}`} className="text-blue-600 hover:underline">
+                          <Link href={`/entity/${v.member_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                             {voter?.name ?? v.member_entity_id}
                           </Link>
                         </td>
-                        <td className="px-4 py-2.5 text-slate-500">{v.vote_position}</td>
-                        <td className="px-4 py-2.5 text-slate-500 capitalize">{v.chamber}</td>
-                        <td className="px-4 py-2.5 text-slate-500">{formatDate(v.vote_date)}</td>
+                        <td className="px-4 py-2.5 text-[#64748B]">{v.vote_position}</td>
+                        <td className="px-4 py-2.5 text-[#64748B] capitalize">{v.chamber}</td>
+                        <td className="px-4 py-2.5 text-[#64748B]">{formatDate(v.vote_date)}</td>
                       </tr>
                     );
                   })}
@@ -411,7 +411,7 @@ export default async function BillProfilePage({
 
         {/* Empty state */}
         {(votes?.length ?? 0) === 0 && topDonors.length === 0 && (
-          <div className="text-center py-12 text-slate-500 border border-dashed border-slate-300 rounded-lg">
+          <div className="text-center py-12 text-[#64748B] border border-dashed border-[#D9DEE4] rounded bg-white">
             <p>No votes or financial data recorded for this bill yet.</p>
             <p className="text-xs mt-2">Run the ingestion pipelines to populate data.</p>
           </div>

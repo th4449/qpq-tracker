@@ -196,8 +196,8 @@ export default async function TimelinePage({
 
   return (
     <div className="max-w-3xl mx-auto">
-      <h1 className="text-2xl font-semibold mb-2">Timeline</h1>
-      <p className="text-slate-600 mb-6">
+      <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">Timeline</h1>
+      <p className="text-[14px] text-[#64748B] mb-6">
         Chronological view of donations, votes, and policy outcomes.
         Filter by event type to trace the sequence of money and decisions.
       </p>
@@ -207,7 +207,7 @@ export default async function TimelinePage({
       {displayEvents.length > 0 ? (
         <div className="relative mt-6">
           {/* Vertical line */}
-          <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-slate-200" />
+          <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-[#D9DEE4]" />
 
           <div className="space-y-4">
             {displayEvents.map((evt) => (
@@ -215,9 +215,9 @@ export default async function TimelinePage({
                 {/* Dot */}
                 <div className={`absolute left-2.5 top-2 w-3 h-3 rounded-full ${EVENT_COLORS[evt.type]} ring-2 ring-white`} />
 
-                <div className="bg-white border border-slate-200 rounded-lg px-4 py-3">
+                <div className="bg-white border border-[#D9DEE4] rounded-lg px-4 py-3 shadow-sm">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs text-slate-400 font-mono">
+                    <span className="text-xs text-[#64748B] font-mono">
                       {new Date(evt.date).toLocaleDateString("en-US", {
                         year: "numeric",
                         month: "short",
@@ -228,9 +228,9 @@ export default async function TimelinePage({
                       {EVENT_LABELS[evt.type]}
                     </span>
                   </div>
-                  <p className="text-sm font-medium text-slate-900">
+                  <p className="text-sm font-medium text-[#10132A]">
                     {evt.entityId ? (
-                      <Link href={`/entity/${evt.entityId}`} className="hover:text-blue-600">
+                      <Link href={`/entity/${evt.entityId}`} className="hover:text-[#2563EB]">
                         {evt.title}
                       </Link>
                     ) : (
@@ -238,7 +238,7 @@ export default async function TimelinePage({
                     )}
                   </p>
                   {evt.subtitle && (
-                    <p className="text-sm text-slate-500">{evt.subtitle}</p>
+                    <p className="text-sm text-[#64748B]">{evt.subtitle}</p>
                   )}
                 </div>
               </div>
@@ -246,7 +246,7 @@ export default async function TimelinePage({
           </div>
         </div>
       ) : (
-        <div className="text-center py-12 text-slate-500 border border-dashed border-slate-300 rounded-lg mt-6">
+        <div className="text-center py-12 text-[#64748B] border border-dashed border-[#D9DEE4] rounded-lg mt-6">
           <p>No events found{typeFilter ? ` for type "${typeFilter}"` : ""}.</p>
           <p className="text-xs mt-2">Run the ingestion pipelines to populate data.</p>
         </div>

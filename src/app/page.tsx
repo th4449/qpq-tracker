@@ -1,9 +1,11 @@
 // src/app/page.tsx
-// Home page with curated entry points and the interactive network graph.
+// Home page — hero with live search, prominent influence map, curated data panels.
 // Editorial transparency aesthetic — bold data, clean layout, investigative tone.
 
 import { createClient } from "@/lib/supabase/server";
 import { HomeClient } from "@/components/graph/HomeClient";
+import { HomeSearch } from "@/components/search/HomeSearch";
+import { NetworkGraph } from "@/components/graph/NetworkGraph";
 
 // Fetch curated entry point data server-side
 async function getEntryPoints() {
@@ -136,21 +138,68 @@ export default async function HomePage() {
   const entryPoints = await getEntryPoints();
 
   return (
-    <div>
-      {/* Hero section — editorial transparency style */}
-      <div className="mb-10">
-        <h1 className="text-[32px] font-bold tracking-[-0.03em] text-slate-900 leading-tight mb-3">
-          Follow the influence.
-        </h1>
-        <p className="text-[16px] text-slate-500 max-w-2xl leading-relaxed">
-          An open-source investigative database tracking money, votes, regulatory
-          capture, and foreign influence across U.S. politics.
-        </p>
-        <p className="text-[13px] text-slate-400 mt-2">
-          Built by the Dekleptocracy Alliance, a Texas 501(c)(4) nonprofit.
-        </p>
+    <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
+      {/* Hero section — dark ACA brand panel with title, search, and stats */}
+      <div className="bg-[#0F1923] text-white px-4 sm:px-6 lg:px-8 pt-14 pb-10">
+        <div className="max-w-[1400px] mx-auto text-center">
+          <h1 className="text-[32px] sm:text-[42px] font-bold tracking-[-0.03em] leading-tight mb-2">
+            Quid Pro Quo Tracker
+          </h1>
+          <p className="text-[17px] text-white/70 mb-8">
+            Follow the Influence
+          </p>
+
+          {/* Live autocomplete search — stays on the homepage */}
+          <div className="mb-10">
+            <HomeSearch />
+          </div>
+
+          {/* Stats bar — key numbers beneath the search */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-white/10 rounded-lg overflow-hidden max-w-3xl mx-auto">
+            {[
+              { n: entryPoints.totalEntities, label: "Tracked entities" },
+              { n: entryPoints.totalRelationships, label: "Connections mapped" },
+              { n: entryPoints.totalOutcomes, label: "Policy outcomes" },
+              { n: entryPoints.totalFara, label: "FARA registrations" },
+            ].map((s) => (
+              <div key={s.label} className="bg-white/5 py-4 px-4 text-center">
+                <div className="text-[26px] font-bold tracking-tight text-white leading-none">
+                  {s.n.toLocaleString()}
+                </div>
+                <div className="text-[10px] text-[#64748B] mt-1.5 uppercase tracking-[0.08em] font-medium">
+                  {s.label}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
-      <HomeClient entryPoints={entryPoints} />
+
+      {/* Influence Map — prominently featured full-width section */}
+      <div className="bg-white border-b border-[#D9DEE4] px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-[1400px] mx-auto">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-[18px] font-semibold text-[#10132A]">
+                Influence Map
+              </h2>
+              <p className="text-[13px] text-[#64748B] mt-1">
+                Interactive network of donors, recipients, lobbying, legislation, and regulatory connections
+              </p>
+            </div>
+          </div>
+          <div className="min-h-[600px]">
+            <NetworkGraph />
+          </div>
+        </div>
+      </div>
+
+      {/* Data panels — curated entry points below the influence map */}
+      <div className="px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-[1400px] mx-auto">
+          <HomeClient entryPoints={entryPoints} />
+        </div>
+      </div>
     </div>
   );
 }

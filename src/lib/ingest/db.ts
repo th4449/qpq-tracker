@@ -37,12 +37,15 @@ export async function upsertEntity(
   },
 ) {
   const ext = { ...opts.external_ids, internal_key: opts.internal_key };
-  const { data: existing, error: lookupErr } = await sb
+  // Use .limit(1) instead of .maybeSingle() to avoid PGRST116 errors
+  // when duplicate entities already exist in the database.
+  const { data: rows, error: lookupErr } = await sb
     .from("entities")
     .select("id, sectors")
     .filter("external_ids->>internal_key", "eq", opts.internal_key)
-    .maybeSingle();
+    .limit(1);
   if (lookupErr) throw lookupErr;
+  const existing = rows && rows.length > 0 ? rows[0] : null;
 
   if (existing) {
     const merged = Array.from(
@@ -88,13 +91,13 @@ export async function findEntityIdByKey(
   sb: SupabaseClient,
   internal_key: string,
 ) {
-  const { data, error } = await sb
+  const { data: rows, error } = await sb
     .from("entities")
     .select("id")
     .filter("external_ids->>internal_key", "eq", internal_key)
-    .maybeSingle();
+    .limit(1);
   if (error) throw error;
-  return (data?.id as string) ?? null;
+  return rows && rows.length > 0 ? (rows[0].id as string) : null;
 }
 
 // Find a policy_outcome by bill_slug
@@ -102,13 +105,13 @@ export async function findOutcomeIdBySlug(
   sb: SupabaseClient,
   slug: string,
 ) {
-  const { data, error } = await sb
+  const { data: rows, error } = await sb
     .from("policy_outcomes")
     .select("id")
     .filter("metadata->>bill_slug", "eq", slug)
-    .maybeSingle();
+    .limit(1);
   if (error) throw error;
-  return (data?.id as string) ?? null;
+  return rows && rows.length > 0 ? (rows[0].id as string) : null;
 }
 
 // Upsert a source citation (idempotent by URL)
@@ -122,13 +125,13 @@ export async function upsertSource(
     type?: string;
   },
 ) {
-  const { data: existing, error: lookupErr } = await sb
+  const { data: srcRows, error: lookupErr } = await sb
     .from("sources")
     .select("id")
     .eq("url", opts.url)
-    .maybeSingle();
+    .limit(1);
   if (lookupErr) throw lookupErr;
-  if (existing) return existing.id as string;
+  if (srcRows && srcRows.length > 0) return srcRows[0].id as string;
   const { data: inserted, error: insErr } = await sb
     .from("sources")
     .insert(opts)
@@ -159,9 +162,9 @@ export async function upsertRelationship(
   if (opts.target_entity_id) q = q.eq("target_entity_id", opts.target_entity_id);
   if (opts.target_outcome_id)
     q = q.eq("target_outcome_id", opts.target_outcome_id);
-  const { data: existing, error: lookupErr } = await q.maybeSingle();
+  const { data: relRows, error: lookupErr } = await q.limit(1);
   if (lookupErr) throw lookupErr;
-  if (existing) return existing.id as string;
+  if (relRows && relRows.length > 0) return relRows[0].id as string;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const row: Record<string, any> = {
@@ -197,13 +200,14 @@ export async function upsertOutcome(
   },
 ) {
   const meta = { ...opts.metadata, bill_slug: opts.bill_slug };
-  const { data: existing, error: lookupErr } = await sb
+  const { data: outcomeRows, error: lookupErr } = await sb
     .from("policy_outcomes")
     .select("id")
     .filter("metadata->>bill_slug", "eq", opts.bill_slug)
-    .maybeSingle();
+    .limit(1);
   if (lookupErr) throw lookupErr;
-  if (existing) {
+  if (outcomeRows && outcomeRows.length > 0) {
+    const existingId = outcomeRows[0].id;
     const { error: updateErr } = await sb
       .from("policy_outcomes")
       .update({
@@ -215,9 +219,9 @@ export async function upsertOutcome(
         official_url: opts.official_url,
         metadata: meta,
       })
-      .eq("id", existing.id);
+      .eq("id", existingId);
     if (updateErr) throw updateErr;
-    return existing.id as string;
+    return existingId as string;
   }
   const { data: inserted, error: insErr } = await sb
     .from("policy_outcomes")
@@ -251,15 +255,15 @@ export async function upsertVote(
     source_url?: string;
   },
 ) {
-  const { data: existing, error: lookupErr } = await sb
+  const { data: voteRows, error: lookupErr } = await sb
     .from("votes")
     .select("id")
     .eq("member_entity_id", opts.member_entity_id)
     .eq("outcome_id", opts.outcome_id)
     .eq("roll_number", opts.roll_number)
-    .maybeSingle();
+    .limit(1);
   if (lookupErr) throw lookupErr;
-  if (existing) return existing.id as string;
+  if (voteRows && voteRows.length > 0) return voteRows[0].id as string;
   const { data: inserted, error: insErr } = await sb
     .from("votes")
     .insert(opts)

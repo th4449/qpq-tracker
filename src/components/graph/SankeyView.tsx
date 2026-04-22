@@ -10,6 +10,7 @@
 //   Donors (orgs/people) → PACs → Recipients (candidates) → Bills/Outcomes
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { sankey, sankeyLinkHorizontal } from "d3-sankey";
 
 type GraphEdge = {
@@ -39,11 +40,20 @@ type SNode = { id: string; label: string; kind: string; column: number; x0?: num
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SLink = { source: number | SNode; target: number | SNode; value: number; edgeType: string; width?: number; [k: string]: any };
 
+// Richer, more saturated palette for the four Sankey columns
 const COLUMN_COLORS = [
-  "#22c55e", // donors (green)
-  "#f97316", // PACs (orange)
-  "#3b82f6", // recipients (blue)
-  "#a855f7", // outcomes (purple)
+  "#059669", // donors — emerald
+  "#D97706", // PACs — amber
+  "#2563EB", // recipients — blue
+  "#9333EA", // outcomes — violet
+];
+
+// Lighter tints used for flow band fills (source side of gradient)
+const COLUMN_TINTS = [
+  "#6EE7B7", // emerald tint
+  "#FCD34D", // amber tint
+  "#93C5FD", // blue tint
+  "#C4B5FD", // violet tint
 ];
 
 const COLUMN_LABELS = ["Donors", "PACs", "Recipients", "Bills / Outcomes"];
@@ -56,6 +66,7 @@ function formatCurrency(value: number): string {
 
 export function SankeyView({ initialSector = "crypto" }: { initialSector?: string }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const router = useRouter();
   const [data, setData] = useState<GraphPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sector, setSector] = useState(initialSector);
@@ -235,11 +246,11 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
     return <div className="text-red-600 p-4">Could not load data &mdash; {error}</div>;
   }
   if (!data) {
-    return <div className="text-slate-500 p-4">Loading money flow data ...</div>;
+    return <div className="text-[#64748B] p-4">Loading money flow data ...</div>;
   }
   if (!layout) {
     return (
-      <div className="text-slate-500 p-8 text-center border border-dashed border-slate-300 rounded-lg">
+      <div className="text-[#64748B] p-8 text-center border border-dashed border-[#D9DEE4] rounded-lg">
         <p className="mb-2">No money flow data available for this sector yet.</p>
         <p className="text-xs">Run the FEC donation ingestion pipeline to populate donation edges.</p>
       </div>
@@ -251,11 +262,11 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
   return (
     <div className="w-full">
       <div className="flex items-center gap-3 mb-4">
-        <h2 className="text-lg font-semibold text-slate-800">Follow the Money</h2>
+        <h2 className="text-lg font-semibold text-[#10132A]">Follow the Money</h2>
         <select
           value={sector}
           onChange={(e) => setSector(e.target.value)}
-          className="text-sm border border-slate-300 rounded-md px-3 py-1.5 bg-white"
+          className="text-sm border border-[#D9DEE4] rounded-md px-3 py-1.5 bg-white"
         >
           {sectors.map((s) => (
             <option key={s} value={s}>{s === "all" ? "All sectors" : s.charAt(0).toUpperCase() + s.slice(1)}</option>
@@ -272,24 +283,41 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
         ))}
       </div>
 
-      <div className="border border-slate-200 rounded-md bg-white overflow-x-auto">
+      <div className="border border-[#D9DEE4] rounded-lg bg-[#FAFBFC] overflow-x-auto shadow-sm">
         <svg ref={svgRef} width={layout.width} height={layout.height}>
-          {/* Links */}
+          {/* Gradient definitions — one per link blending source/target column colors */}
+          <defs>
+            {(layout.links as SLink[]).map((link, i) => {
+              const srcCol = (link.source as SNode).column ?? 0;
+              const tgtCol = (link.target as SNode).column ?? 0;
+              return (
+                <linearGradient key={`grad-${i}`} id={`flow-grad-${i}`} x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0%" stopColor={COLUMN_TINTS[srcCol] ?? "#CBD5E1"} />
+                  <stop offset="100%" stopColor={COLUMN_TINTS[tgtCol] ?? "#CBD5E1"} />
+                </linearGradient>
+              );
+            })}
+          </defs>
+
+          {/* Links — gradient-filled flow bands */}
           <g fill="none">
             {(layout.links as SLink[]).map((link, i) => {
               const isHovered = hoveredLink === i ||
                 hoveredNode === (link.source as SNode).id ||
                 hoveredNode === (link.target as SNode).id;
+              const srcCol = (link.source as SNode).column ?? 0;
               return (
                 <path
                   key={i}
                   d={linkPath(link as unknown as Parameters<typeof linkPath>[0]) ?? ""}
-                  stroke={isHovered ? "#0f172a" : "rgba(100, 116, 139, 0.2)"}
-                  strokeWidth={Math.max(1, (link as unknown as { width: number }).width ?? 1)}
-                  strokeOpacity={isHovered ? 0.6 : 0.3}
+                  stroke={isHovered
+                    ? COLUMN_COLORS[srcCol] ?? "#0f172a"
+                    : `url(#flow-grad-${i})`}
+                  strokeWidth={Math.max(1.5, (link as unknown as { width: number }).width ?? 1)}
+                  strokeOpacity={isHovered ? 0.75 : 0.45}
                   onMouseEnter={() => setHoveredLink(i)}
                   onMouseLeave={() => setHoveredLink(null)}
-                  style={{ cursor: "pointer" }}
+                  style={{ cursor: "pointer", transition: "stroke-opacity 0.15s" }}
                 >
                   <title>
                     {(link.source as SNode).label} → {(link.target as SNode).label}
@@ -300,7 +328,7 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
             })}
           </g>
 
-          {/* Nodes */}
+          {/* Nodes — rounded bars with shadow effect */}
           <g>
             {(layout.nodes as SNode[]).map((node) => {
               const x0 = (node as unknown as { x0: number }).x0 ?? 0;
@@ -309,30 +337,45 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
               const y1 = (node as unknown as { y1: number }).y1 ?? 20;
               const isHovered = hoveredNode === node.id;
               const col = node.column ?? 0;
+              const barH = Math.max(3, y1 - y0);
               return (
                 <g key={node.id}
                   onMouseEnter={() => setHoveredNode(node.id)}
                   onMouseLeave={() => setHoveredNode(null)}
+                  onClick={() => router.push(`/entity/${node.id}`)}
                   style={{ cursor: "pointer" }}>
+                  {/* Subtle shadow behind bar */}
+                  <rect
+                    x={x0 + 1}
+                    y={y0 + 1}
+                    width={x1 - x0}
+                    height={barH}
+                    fill="rgba(0,0,0,0.08)"
+                    rx={3}
+                  />
                   <rect
                     x={x0}
                     y={y0}
                     width={x1 - x0}
-                    height={Math.max(2, y1 - y0)}
+                    height={barH}
                     fill={isHovered ? "#0f172a" : COLUMN_COLORS[col] ?? "#94a3b8"}
-                    rx={2}
+                    rx={3}
+                    style={{ transition: "fill 0.15s" }}
                   />
-                  {/* Label */}
-                  {(y1 - y0) > 10 && (
+                  {/* Label — clickable, navigates to entity profile */}
+                  {barH > 10 && (
                     <text
-                      x={col < 2 ? x1 + 6 : x0 - 6}
+                      x={col < 2 ? x1 + 8 : x0 - 8}
                       y={(y0 + y1) / 2}
                       textAnchor={col < 2 ? "start" : "end"}
                       dominantBaseline="central"
                       fontSize={11}
-                      fill={isHovered ? "#0f172a" : "#475569"}
+                      fontWeight={isHovered ? 600 : 400}
+                      fill={isHovered ? COLUMN_COLORS[col] : "#475569"}
+                      textDecoration={isHovered ? "underline" : "none"}
+                      style={{ transition: "fill 0.15s" }}
                     >
-                      {node.label.length > 30 ? node.label.slice(0, 28) + "..." : node.label}
+                      {node.label.length > 32 ? node.label.slice(0, 30) + "…" : node.label}
                     </text>
                   )}
                 </g>
@@ -342,9 +385,9 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
         </svg>
       </div>
 
-      <p className="text-xs text-slate-500 mt-2">
-        Width of each flow band represents the dollar amount. Hover over any band or entity for details.
-        Columns show the path money takes from donors through political intermediaries to policy outcomes.
+      <p className="text-xs text-[#64748B] mt-3">
+        Band width represents the dollar amount of each flow. Colors blend from source to destination.
+        Click any entity name to view its full profile. Hover over bands for dollar amounts.
       </p>
     </div>
   );

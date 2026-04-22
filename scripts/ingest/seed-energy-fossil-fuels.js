@@ -369,7 +369,6 @@ async function fetchPacContributions(committeeId, cycles, maxPages = 3) {
         per_page: 100,
         page,
         sort: "-disbursement_amount",
-        disbursement_purpose_category: "CONTRIBUTIONS",
       });
       const results = data.results || [];
       all.push(...results);

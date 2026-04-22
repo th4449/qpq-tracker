@@ -1,7 +1,7 @@
 # CLAUDE.md — Quid Pro Quo Tracker
 
 ## Project Overview
-The Quid Pro Quo Tracker is a public-interest investigative database that connects donors, recipients, donations, policy outcomes, and enablers into a searchable, visual interface. Built for the Dekleptocracy Alliance, a Texas 501(c)(4) nonprofit.
+The Quid Pro Quo Tracker is a public-interest investigative database that connects donors, recipients, donations, policy outcomes, and enablers into a searchable, visual interface. A project of Anti-Corruption Action, a 501(c)(3) nonprofit. https://anticorruptionaction.org
 
 ## Tech Stack
 - Next.js 14 (App Router)
