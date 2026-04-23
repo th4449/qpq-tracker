@@ -48,10 +48,9 @@ type Edge = {
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const sector = request.nextUrl.searchParams.get("sector") || "all";
+  const party = request.nextUrl.searchParams.get("party"); // "D", "R", or null
 
-  // (Sectors are collected from the query results below, no RPC needed)
-
-  // Build queries with optional sector filtering
+  // Build queries with optional sector and party filtering
   let entitiesQuery = supabase.from("entities").select("id, name, type, description, metadata, external_ids, sectors");
   let outcomesQuery = supabase.from("policy_outcomes").select("id, title, type, description, date, status, official_url, metadata, sectors");
 
@@ -59,6 +58,10 @@ export async function GET(request: NextRequest) {
     entitiesQuery = entitiesQuery.contains("sectors", [sector]);
     outcomesQuery = outcomesQuery.contains("sectors", [sector]);
   }
+
+  // Party filter — filter person entities by party in metadata
+  // We apply this after fetching, since metadata filtering is complex
+  // and we still need non-person entities (PACs, orgs) in the graph
 
   const [entitiesRes, outcomesRes, relationshipsRes, donationsRes] = await Promise.all([
     fetchAll(entitiesQuery),
@@ -91,6 +94,14 @@ export async function GET(request: NextRequest) {
   const nodeIds = new Set<string>();
 
   for (const entity of entitiesRes.data ?? []) {
+    // Party filter: skip person entities that don't match the requested party
+    if (party && entity.type === "person") {
+      const entityParty = (entity.metadata as Record<string, unknown>)?.party as string | undefined;
+      if (entityParty) {
+        const normalizedParty = entityParty.charAt(0).toUpperCase(); // "D", "R", "I"
+        if (normalizedParty !== party.charAt(0).toUpperCase()) continue;
+      }
+    }
     nodes.push({
       id: entity.id,
       label: entity.name,

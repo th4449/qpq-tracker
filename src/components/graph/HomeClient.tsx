@@ -18,6 +18,8 @@ type EntryPoints = {
   totalOutcomes: number;
   totalFara: number;
   totalRelationships: number;
+  totalDonations?: number;
+  totalVotes?: number;
 };
 
 const KIND_COLOR: Record<string, string> = {
@@ -52,12 +54,12 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
 
   return (
     <div>
-      {/* Entry point cards — 2x2 grid with ACA brand styling */}
+      {/* Entry point cards — 2x2 grid with OpenSecrets-style glass cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
 
         {/* Most connected entities (excluding agencies) */}
-        <section className="bg-white border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
-          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4] bg-[#1A3656]">
+        <section className="bg-white/80 backdrop-blur-sm border border-[#D9DEE4]/60 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
+          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4]/40 bg-gradient-to-r from-[#1A3656] to-[#1E4068]">
             <h2 className="text-[11px] font-semibold text-white/90 uppercase tracking-[0.08em]">
               Most Connected Entities
             </h2>
@@ -95,8 +97,8 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
         </section>
 
         {/* Tracked agencies — separate from other entities */}
-        <section className="bg-white border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
-          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4] bg-[#1A3656]">
+        <section className="bg-white/80 backdrop-blur-sm border border-[#D9DEE4]/60 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
+          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4]/40 bg-gradient-to-r from-[#1A3656] to-[#1E4068]">
             <h2 className="text-[11px] font-semibold text-white/90 uppercase tracking-[0.08em]">
               Regulatory Bodies
             </h2>
@@ -134,8 +136,8 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
         </section>
 
         {/* Bills with most tracked votes */}
-        <section className="bg-white border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
-          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4] bg-[#1A3656]">
+        <section className="bg-white/80 backdrop-blur-sm border border-[#D9DEE4]/60 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
+          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4]/40 bg-gradient-to-r from-[#1A3656] to-[#1E4068]">
             <h2 className="text-[11px] font-semibold text-white/90 uppercase tracking-[0.08em]">
               Bills with Most Tracked Votes
             </h2>
@@ -159,18 +161,26 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
                 </li>
               ))}
             </ul>
-            <button
-              onClick={() => { setShowGraph(true); setInitialSector("crypto"); }}
-              className="mt-4 text-[12px] text-[#2563EB] hover:text-[#1A3656] font-medium transition-colors"
-            >
-              View crypto sector &rarr;
-            </button>
+            <div className="flex items-center gap-4 mt-4">
+              <button
+                onClick={() => { setShowGraph(true); setInitialSector("crypto"); }}
+                className="text-[12px] text-[#2563EB] hover:text-[#1A3656] font-medium transition-colors"
+              >
+                View crypto sector &rarr;
+              </button>
+              <Link
+                href="/elections"
+                className="text-[12px] text-[#2563EB] hover:text-[#1A3656] font-medium transition-colors"
+              >
+                Election outcomes &rarr;
+              </Link>
+            </div>
           </div>
         </section>
 
         {/* FARA by country — Unknown excluded from ranking */}
-        <section className="bg-white border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
-          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4] bg-[#1A3656]">
+        <section className="bg-white/80 backdrop-blur-sm border border-[#D9DEE4]/60 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
+          <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4]/40 bg-gradient-to-r from-[#1A3656] to-[#1E4068]">
             <h2 className="text-[11px] font-semibold text-white/90 uppercase tracking-[0.08em]">
               Foreign Agents by Country
             </h2>
@@ -219,10 +229,17 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
         </section>
       </div>
 
-      {/* Graph toggle — ACA branded call-to-action */}
+      {/* Graph toggle — OpenSecrets-style glass CTA */}
       {!showGraph ? (
-        <div className="text-center py-10 border border-[#D9DEE4] rounded bg-gradient-to-b from-white to-[#F5F7FA] shadow-sm">
-          <div className="text-[11px] text-[#D93025] uppercase tracking-[0.1em] font-semibold mb-2">
+        <div
+          className="text-center py-10 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300"
+          style={{
+            background: "linear-gradient(135deg, rgba(255,255,255,0.9), rgba(245,247,250,0.8))",
+            border: "1px solid rgba(217,222,228,0.6)",
+            backdropFilter: "blur(8px)",
+          }}
+        >
+          <div className="text-[11px] text-[#D93025] uppercase tracking-[0.12em] font-semibold mb-2">
             Interactive
           </div>
           <p className="text-[17px] text-[#10132A] font-semibold mb-1">
@@ -233,13 +250,25 @@ export function HomeClient({ entryPoints }: { entryPoints: EntryPoints }) {
           </p>
           <button
             onClick={() => setShowGraph(true)}
-            className="px-6 py-2.5 bg-[#1A3656] text-white text-[13px] font-medium rounded hover:bg-[#0F1923] transition-colors shadow-sm"
+            className="px-6 py-2.5 bg-gradient-to-r from-[#1A3656] to-[#1E4068] text-white text-[13px] font-medium rounded-xl
+                       hover:from-[#0F1923] hover:to-[#1A3656] transition-all duration-200 shadow-md hover:shadow-lg"
           >
             Open Influence Map
           </button>
         </div>
       ) : (
-        <NetworkGraph initialSector={initialSector} />
+        <div className="rounded-2xl overflow-hidden border border-[#D9DEE4]/60 shadow-lg">
+          <div className="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-[#1A3656] to-[#1E4068]">
+            <h3 className="text-white text-sm font-semibold">Influence Map</h3>
+            <button
+              onClick={() => setShowGraph(false)}
+              className="text-white/60 hover:text-white text-xs transition-colors"
+            >
+              Collapse
+            </button>
+          </div>
+          <NetworkGraph initialSector={initialSector} />
+        </div>
       )}
     </div>
   );

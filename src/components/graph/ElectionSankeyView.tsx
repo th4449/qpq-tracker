@@ -1,0 +1,428 @@
+"use client";
+
+// src/components/graph/ElectionSankeyView.tsx
+// Sankey visualization of election outcomes showing the flow:
+// Donors → PACs → Candidates → Won/Lost
+//
+// Users can filter by year, state, office, and sector to see which
+// special-interest-backed candidates won and lost.
+//
+// Click a node → opens NetworkGraphModal for that entity's connections.
+// Ctrl/Cmd+click → navigates to entity profile.
+
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { sankey, sankeyLinkHorizontal } from "d3-sankey";
+import { NetworkGraphModal } from "./NetworkGraphModal";
+
+type ElectionNode = {
+  id: string;
+  label: string;
+  kind: string;
+  column: number;
+  party?: string | null;
+  won?: boolean;
+  amount?: number;
+};
+
+type ElectionLink = {
+  source: string;
+  target: string;
+  value: number;
+  type: string;
+};
+
+type ElectionStats = {
+  totalCandidates: number;
+  totalWon: number;
+  totalLost: number;
+  totalRaised: number;
+  totalPacMoney: number;
+  years: number[];
+  states: string[];
+};
+
+type ElectionPayload = {
+  nodes: ElectionNode[];
+  links: ElectionLink[];
+  stats: ElectionStats;
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SNode = { id: string; label: string; kind: string; column: number; party?: string | null; won?: boolean; x0?: number; y0?: number; x1?: number; y1?: number; index?: number; [k: string]: any };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SLink = { source: number | SNode; target: number | SNode; value: number; edgeType: string; width?: number; [k: string]: any };
+
+// Colors by party and outcome
+const PARTY_COLORS: Record<string, string> = {
+  D: "#2563EB",   // Democrat blue
+  R: "#DC2626",   // Republican red
+  I: "#7C3AED",   // Independent purple
+  L: "#F59E0B",   // Libertarian gold
+  G: "#16A34A",   // Green
+};
+
+const COLUMN_COLORS = [
+  "#059669", // donors
+  "#D97706", // PACs
+  "#6366F1", // candidates
+  "#0F172A", // outcome
+];
+
+const COLUMN_LABELS = ["Donors", "PACs", "Candidates", "Outcome"];
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _OUTCOME_COLORS: Record<string, string> = {
+  outcome_won: "#16A34A",
+  outcome_lost: "#DC2626",
+};
+
+function nodeColor(node: SNode): string {
+  if (node.kind === "outcome_won") return "#16A34A";
+  if (node.kind === "outcome_lost") return "#DC2626";
+  if (node.party && PARTY_COLORS[node.party]) return PARTY_COLORS[node.party];
+  return COLUMN_COLORS[node.column] || "#64748B";
+}
+
+function linkColor(link: SLink): string {
+  const target = link.target as SNode;
+  if (target?.kind === "outcome_won") return "rgba(22, 163, 74, 0.25)";
+  if (target?.kind === "outcome_lost") return "rgba(220, 38, 38, 0.25)";
+  const source = link.source as SNode;
+  if (source?.party === "D") return "rgba(37, 99, 235, 0.18)";
+  if (source?.party === "R") return "rgba(220, 38, 38, 0.18)";
+  return "rgba(100, 116, 139, 0.15)";
+}
+
+const fmtDollar = (n: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+
+export function ElectionSankeyView({
+  initialYear,
+  initialState,
+  initialOffice,
+  initialSector = "all",
+}: {
+  initialYear?: number;
+  initialState?: string;
+  initialOffice?: string;
+  initialSector?: string;
+}) {
+  const router = useRouter();
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const [data, setData] = useState<ElectionPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [year, setYear] = useState<number | null>(initialYear || null);
+  const [state, setState] = useState<string | null>(initialState || null);
+  const [office, setOffice] = useState<string | null>(initialOffice || null);
+  const [sector] = useState(initialSector);
+
+  const [hoveredNode, setHoveredNode] = useState<string | null>(null);
+  const [selectedNode, setSelectedNode] = useState<{ id: string; label: string } | null>(null);
+  const [showModal, setShowModal] = useState(false);
+
+  // Fetch election data
+  useEffect(() => {
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (year) params.set("year", String(year));
+    if (state) params.set("state", state);
+    if (office) params.set("office", office);
+    if (sector && sector !== "all") params.set("sector", sector);
+
+    fetch(`/api/v1/elections?${params.toString()}`)
+      .then((r) => r.json())
+      .then((d) => { setData(d); setError(null); })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [year, state, office, sector]);
+
+  // Build Sankey layout
+  const { sNodes, sLinks, width, height } = useMemo(() => {
+    if (!data || data.nodes.length === 0) {
+      return { sNodes: [] as SNode[], sLinks: [] as SLink[], width: 900, height: 400 };
+    }
+
+    const w = containerRef.current?.clientWidth || 900;
+    const h = Math.max(500, Math.min(800, data.nodes.length * 20));
+
+    const nodeMap = new Map(data.nodes.map((n, i) => [n.id, i]));
+    const validLinks = data.links
+      .filter((l) => nodeMap.has(l.source) && nodeMap.has(l.target))
+      .map((l) => ({
+        source: nodeMap.get(l.source)!,
+        target: nodeMap.get(l.target)!,
+        value: l.value || 1,
+        edgeType: l.type,
+      }));
+
+    const sNodes: SNode[] = data.nodes.map((n) => ({ ...n }));
+
+    try {
+      const layout = sankey<SNode, SLink>()
+        .nodeId((d) => d.index as unknown as string)
+        .nodeWidth(22)
+        .nodePadding(10)
+        .nodeSort(null)
+        .extent([[1, 1], [w - 1, h - 6]]);
+
+      const result = layout({
+        nodes: sNodes,
+        links: validLinks as SLink[],
+      });
+
+      return {
+        sNodes: result.nodes,
+        sLinks: result.links,
+        width: w,
+        height: h,
+      };
+    } catch {
+      return { sNodes: [] as SNode[], sLinks: [] as SLink[], width: w, height: h };
+    }
+  }, [data]);
+
+  // Node click handler
+  const handleNodeClick = useCallback((nodeId: string, nodeLabel: string, e: React.MouseEvent) => {
+    if (nodeId.startsWith("outcome_")) return; // Don't open modal for outcome nodes
+    if (e.ctrlKey || e.metaKey) {
+      router.push(`/entity/${nodeId}`);
+    } else {
+      setSelectedNode({ id: nodeId, label: nodeLabel });
+      setShowModal(true);
+    }
+  }, [router]);
+
+  // Hovered node neighbor set
+  const neighborSet = useMemo(() => {
+    if (!hoveredNode || !sLinks) return new Set<string>();
+    const s = new Set<string>();
+    s.add(hoveredNode);
+    for (const l of sLinks) {
+      const src = (l.source as SNode).id;
+      const tgt = (l.target as SNode).id;
+      if (src === hoveredNode) s.add(tgt);
+      if (tgt === hoveredNode) s.add(src);
+    }
+    return s;
+  }, [hoveredNode, sLinks]);
+
+  const stats = data?.stats;
+
+  return (
+    <div className="space-y-6">
+      {/* Filter bar */}
+      <div className="flex flex-wrap items-center gap-3">
+        <select
+          value={year || ""}
+          onChange={(e) => setYear(e.target.value ? parseInt(e.target.value, 10) : null)}
+          className="px-3 py-2 text-[13px] rounded-lg border border-[#D9DEE4] bg-white text-[#10132A] focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+        >
+          <option value="">All Years</option>
+          {(stats?.years || [2024, 2022, 2020]).map((y) => (
+            <option key={y} value={y}>{y}</option>
+          ))}
+        </select>
+
+        <select
+          value={office || ""}
+          onChange={(e) => setOffice(e.target.value || null)}
+          className="px-3 py-2 text-[13px] rounded-lg border border-[#D9DEE4] bg-white text-[#10132A] focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+        >
+          <option value="">All Offices</option>
+          <option value="senate">Senate</option>
+          <option value="house">House</option>
+        </select>
+
+        <select
+          value={state || ""}
+          onChange={(e) => setState(e.target.value || null)}
+          className="px-3 py-2 text-[13px] rounded-lg border border-[#D9DEE4] bg-white text-[#10132A] focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+        >
+          <option value="">All States</option>
+          {(stats?.states || []).map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* Stats cards */}
+      {stats && stats.totalCandidates > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { n: stats.totalCandidates, label: "Candidates Tracked", color: "#6366F1" },
+            { n: stats.totalWon, label: "Won", color: "#16A34A" },
+            { n: stats.totalLost, label: "Lost", color: "#DC2626" },
+            { n: stats.totalPacMoney, label: "PAC Money", color: "#D97706", dollar: true },
+          ].map((s) => (
+            <div
+              key={s.label}
+              className="rounded-xl px-4 py-3 text-center"
+              style={{ background: `${s.color}08`, border: `1px solid ${s.color}20` }}
+            >
+              <div className="text-[22px] font-bold tracking-tight" style={{ color: s.color }}>
+                {s.dollar ? fmtDollar(s.n) : s.n.toLocaleString()}
+              </div>
+              <div className="text-[10px] text-[#64748B] mt-1 uppercase tracking-wider font-medium">
+                {s.label}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Sankey diagram */}
+      <div
+        ref={containerRef}
+        className="rounded-2xl overflow-hidden border border-[#D9DEE4]/60 shadow-lg bg-white"
+      >
+        {/* Column headers */}
+        <div className="flex justify-between px-6 py-3 bg-gradient-to-r from-[#1A3656] to-[#1E4068]">
+          {COLUMN_LABELS.map((label) => (
+            <div key={label} className="text-[11px] font-semibold text-white/80 uppercase tracking-wider">
+              {label}
+            </div>
+          ))}
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center h-[400px]">
+            <div className="w-8 h-8 border-2 border-[#2563EB] border-t-transparent rounded-full" style={{ animation: "spin 1s linear infinite" }} />
+          </div>
+        ) : error ? (
+          <div className="flex items-center justify-center h-[400px] text-[#DC2626] text-sm">{error}</div>
+        ) : sNodes.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-[400px] text-[#64748B]">
+            <p className="text-lg font-medium mb-2">No election data yet</p>
+            <p className="text-sm">Run the election results ingestion script to populate this view.</p>
+            <code className="mt-3 text-xs bg-[#F5F7FA] px-3 py-1.5 rounded-lg">
+              node scripts/ingest/election-results.js --seed
+            </code>
+          </div>
+        ) : (
+          <svg ref={svgRef} width={width} height={height} className="block">
+            <defs>
+              <filter id="elec-glow">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            {/* Links */}
+            <g>
+              {sLinks.map((link, i) => {
+                const src = (link.source as SNode);
+                const tgt = (link.target as SNode);
+                const dimmed = hoveredNode && !neighborSet.has(src.id) && !neighborSet.has(tgt.id);
+                return (
+                  <path
+                    key={i}
+                    d={sankeyLinkHorizontal()(link as never) || ""}
+                    fill="none"
+                    stroke={linkColor(link)}
+                    strokeWidth={Math.max(1, link.width || 1)}
+                    opacity={dimmed ? 0.08 : 0.6}
+                    style={{ transition: "opacity 0.3s" }}
+                  />
+                );
+              })}
+            </g>
+
+            {/* Nodes */}
+            <g>
+              {sNodes.map((node) => {
+                if (node.x0 == null || node.y0 == null || node.x1 == null || node.y1 == null) return null;
+                const isHovered = hoveredNode === node.id;
+                const dimmed = hoveredNode && !neighborSet.has(node.id);
+                const w = node.x1 - node.x0;
+                const h = node.y1 - node.y0;
+                const color = nodeColor(node);
+
+                return (
+                  <g
+                    key={node.id}
+                    onMouseEnter={() => setHoveredNode(node.id)}
+                    onMouseLeave={() => setHoveredNode(null)}
+                    onClick={(e) => handleNodeClick(node.id, node.label, e)}
+                    style={{ cursor: node.id.startsWith("outcome_") ? "default" : "pointer" }}
+                  >
+                    <rect
+                      x={node.x0}
+                      y={node.y0}
+                      width={w}
+                      height={h}
+                      rx={4}
+                      fill={color}
+                      opacity={dimmed ? 0.15 : isHovered ? 1 : 0.85}
+                      filter={isHovered ? "url(#elec-glow)" : undefined}
+                      style={{ transition: "opacity 0.3s" }}
+                    />
+                    {h > 14 && (
+                      <text
+                        x={node.column < 2 ? node.x1! + 6 : node.x0! - 6}
+                        y={node.y0! + h / 2}
+                        dy="0.35em"
+                        textAnchor={node.column < 2 ? "start" : "end"}
+                        fontSize={11}
+                        fill={dimmed ? "#CBD5E1" : "#10132A"}
+                        fontWeight={isHovered ? 600 : 400}
+                        opacity={dimmed ? 0.3 : 1}
+                        style={{ transition: "opacity 0.3s, fill 0.3s" }}
+                      >
+                        {node.label.length > 28 ? node.label.slice(0, 26) + "…" : node.label}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          </svg>
+        )}
+      </div>
+
+      {/* Legend */}
+      <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#64748B]">
+        <span className="font-medium uppercase tracking-wider">Party</span>
+        {Object.entries(PARTY_COLORS).map(([party, color]) => (
+          <span key={party} className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: color }} />
+            {party === "D" ? "Democrat" : party === "R" ? "Republican" : party === "I" ? "Independent" : party === "L" ? "Libertarian" : "Green"}
+          </span>
+        ))}
+        <span className="ml-4 font-medium uppercase tracking-wider">Outcome</span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-3 h-3 rounded-sm bg-[#16A34A]" /> Won
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-3 h-3 rounded-sm bg-[#DC2626]" /> Lost
+        </span>
+      </div>
+
+      <p className="text-[11px] text-[#94A3B8]">
+        Click a node to explore its network connections. Ctrl/Cmd+click to view entity profile.
+      </p>
+
+      {/* Network Graph Modal */}
+      {showModal && selectedNode && (
+        <NetworkGraphModal
+          entityId={selectedNode.id}
+          entityName={selectedNode.label}
+          onClose={() => { setShowModal(false); setSelectedNode(null); }}
+        />
+      )}
+
+      <style>{`
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
+    </div>
+  );
+}

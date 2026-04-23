@@ -238,7 +238,13 @@ function isYesVote(description: string | null | undefined): boolean | null {
 
 /* ───────── Main Component ───────── */
 
-export function NetworkGraph({ initialSector = "all" }: { initialSector?: string } = {}) {
+export function NetworkGraph({
+  initialSector = "all",
+  initialSearch = "",
+}: {
+  initialSector?: string;
+  initialSearch?: string;
+} = {}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
@@ -375,6 +381,24 @@ export function NetworkGraph({ initialSector = "all" }: { initialSector?: string
     setSearchResults([]);
     searchMatchIdsRef.current = new Set();
   }, []);
+
+  // Apply initialSearch once data and simulation are ready
+  const initialSearchAppliedRef = useRef(false);
+  useEffect(() => {
+    if (!initialSearch || !data || initialSearchAppliedRef.current) return;
+    initialSearchAppliedRef.current = true;
+    // Run the search to highlight matches
+    handleSearch(initialSearch);
+    // After a short delay (let simulation position nodes), zoom to the first match
+    const timer = setTimeout(() => {
+      const q = initialSearch.toLowerCase();
+      const match = data.nodes.find((n) => n.label.toLowerCase().includes(q));
+      if (match) {
+        zoomToNode(match.id);
+      }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [initialSearch, data, handleSearch, zoomToNode]);
 
   // Progressive disclosure: determine which nodes start visible
   const initialVisibleIds = useMemo(() => {

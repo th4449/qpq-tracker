@@ -3,10 +3,12 @@
 // to candidates and then to policy outcomes.
 
 import { SankeyView } from "@/components/graph/SankeyView";
+import { BackLink } from "@/components/layout/BackLink";
 
 export default function MoneyFlowPage() {
   return (
     <div>
+      <BackLink />
       <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">Follow the Money</h1>
       <p className="text-[14px] text-[#64748B] mb-6">
         Track how money flows from donors through PACs to candidates and

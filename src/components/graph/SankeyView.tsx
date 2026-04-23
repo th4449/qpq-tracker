@@ -1,17 +1,21 @@
 "use client";
 
 // src/components/graph/SankeyView.tsx
-// Sankey diagram showing money flowing from donors through PACs to
-// candidates and then to bill outcomes. Uses D3-sankey for layout and
-// renders on SVG for crisp text and interactivity.
+// Primary homepage visualization — Sankey "follow the money" diagram showing
+// flows from donors through PACs to candidates and then to bill outcomes.
 //
-// Data is fetched from the existing /api/v1/graph endpoint and
-// restructured into a four-column Sankey:
-//   Donors (orgs/people) → PACs → Recipients (candidates) → Bills/Outcomes
+// Enhanced with HTML hover tooltips showing key data, smooth animations,
+// and polished OpenSecrets-inspired visual design.
+//
+// Click a node → opens a full-screen NetworkGraph modal for that entity.
+// Ctrl/Cmd+click → navigates directly to entity profile.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { sankey, sankeyLinkHorizontal } from "d3-sankey";
+import Link from "next/link";
+import { NetworkGraphModal } from "./NetworkGraphModal";
+import { SankeyFilterPanel, type FilterPreset } from "./SankeyFilterPanel";
 
 type GraphEdge = {
   source: string;
@@ -40,7 +44,17 @@ type SNode = { id: string; label: string; kind: string; column: number; x0?: num
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SLink = { source: number | SNode; target: number | SNode; value: number; edgeType: string; width?: number; [k: string]: any };
 
-// Richer, more saturated palette for the four Sankey columns
+type TooltipData = {
+  x: number;
+  y: number;
+  kind: "node" | "link";
+  title: string;
+  subtitle?: string;
+  details: { label: string; value: string }[];
+  entityId?: string;
+};
+
+// Rich, saturated palette for four columns
 const COLUMN_COLORS = [
   "#059669", // donors — emerald
   "#D97706", // PACs — amber
@@ -48,7 +62,6 @@ const COLUMN_COLORS = [
   "#9333EA", // outcomes — violet
 ];
 
-// Lighter tints used for flow band fills (source side of gradient)
 const COLUMN_TINTS = [
   "#6EE7B7", // emerald tint
   "#FCD34D", // amber tint
@@ -56,7 +69,24 @@ const COLUMN_TINTS = [
   "#C4B5FD", // violet tint
 ];
 
-const COLUMN_LABELS = ["Donors", "PACs", "Recipients", "Bills / Outcomes"];
+const COLUMN_BG = [
+  "rgba(5, 150, 105, 0.06)",
+  "rgba(217, 119, 6, 0.06)",
+  "rgba(37, 99, 235, 0.06)",
+  "rgba(147, 51, 234, 0.06)",
+];
+
+const COLUMN_LABELS = ["Donors", "PACs / Intermediaries", "Recipients", "Policy Outcomes"];
+
+const KIND_LABEL: Record<string, string> = {
+  person: "Individual",
+  organization: "Organization",
+  pac: "PAC",
+  government_body: "Gov. Agency",
+  legislative_body: "Legislature",
+  think_tank: "Think Tank",
+  outcome: "Policy Outcome",
+};
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -64,21 +94,90 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
+
+// Tooltip component — positioned relative to the container
+function SankeyTooltip({ data, containerRect }: { data: TooltipData; containerRect: DOMRect | null }) {
+  if (!containerRect) return null;
+
+  // Position tooltip near hover point, offset slightly
+  const left = data.x - containerRect.left;
+  const top = data.y - containerRect.top;
+
+  // Determine if tooltip should flip to avoid overflow
+  const flipX = left > containerRect.width * 0.65;
+  const flipY = top > containerRect.height * 0.7;
+
+  return (
+    <div
+      className="absolute z-50 pointer-events-none"
+      style={{
+        left: flipX ? left - 8 : left + 16,
+        top: flipY ? top - 8 : top + 16,
+        transform: `translate(${flipX ? "-100%" : "0"}, ${flipY ? "-100%" : "0"})`,
+      }}
+    >
+      <div
+        className="rounded-xl px-4 py-3 shadow-xl max-w-[280px]"
+        style={{
+          background: "rgba(15, 25, 35, 0.94)",
+          backdropFilter: "blur(12px)",
+          border: "1px solid rgba(255,255,255,0.12)",
+        }}
+      >
+        <div className="text-[13px] font-semibold text-white leading-snug mb-0.5">
+          {data.title}
+        </div>
+        {data.subtitle && (
+          <div className="text-[10px] text-white/50 uppercase tracking-wider mb-2">
+            {data.subtitle}
+          </div>
+        )}
+        <div className="space-y-1">
+          {data.details.map((d, i) => (
+            <div key={i} className="flex items-center justify-between gap-4 text-[11px]">
+              <span className="text-white/50">{d.label}</span>
+              <span className="text-white font-medium">{d.value}</span>
+            </div>
+          ))}
+        </div>
+        {data.entityId && (
+          <div className="mt-2 pt-2 border-t border-white/10 text-[10px] text-white/40">
+            Click to explore · Ctrl+click for profile
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function SankeyView({ initialSector = "crypto" }: { initialSector?: string }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const [data, setData] = useState<GraphPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sector, setSector] = useState(initialSector);
   const [sectors, setSectors] = useState<string[]>(["all", "crypto"]);
+  const [preset, setPreset] = useState<FilterPreset>("all");
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
   const [hoveredLink, setHoveredLink] = useState<number | null>(null);
+  const [tooltip, setTooltip] = useState<TooltipData | null>(null);
+  const [selectedNode, setSelectedNode] = useState<{ id: string; label: string } | null>(null);
+  const [showModal, setShowModal] = useState(false);
+
+  // Map presets to API party parameter
+  const partyParam = preset === "democrats" ? "D" : preset === "republicans" ? "R" : null;
 
   useEffect(() => {
     let cancelled = false;
     setData(null);
     setError(null);
-    const url = sector === "all" ? "/api/v1/graph" : `/api/v1/graph?sector=${encodeURIComponent(sector)}`;
+    const params = new URLSearchParams();
+    if (sector !== "all") params.set("sector", sector);
+    if (partyParam) params.set("party", partyParam);
+    const qs = params.toString();
+    const url = `/api/v1/graph${qs ? `?${qs}` : ""}`;
     fetch(url, { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -92,27 +191,98 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
       })
       .catch((e) => { if (!cancelled) setError(e.message); });
     return () => { cancelled = true; };
-  }, [sector]);
+  }, [sector, partyParam]);
 
-  // Transform the graph data into Sankey nodes and links
+  // Build a lookup for aggregated donation info per node
+  const nodeStats = useMemo(() => {
+    if (!data) return new Map<string, { totalIn: number; totalOut: number; linkCount: number }>();
+    const stats = new Map<string, { totalIn: number; totalOut: number; linkCount: number }>();
+    for (const e of data.edges) {
+      if (e.type === "donation" && e.amount) {
+        const src = stats.get(e.source) || { totalIn: 0, totalOut: 0, linkCount: 0 };
+        src.totalOut += e.amount;
+        src.linkCount++;
+        stats.set(e.source, src);
+
+        const tgt = stats.get(e.target) || { totalIn: 0, totalOut: 0, linkCount: 0 };
+        tgt.totalIn += e.amount;
+        tgt.linkCount++;
+        stats.set(e.target, tgt);
+      }
+    }
+    return stats;
+  }, [data]);
+
+  // Node click handler — left click opens modal, ctrl/cmd click navigates
+  const handleNodeClick = useCallback((nodeId: string, nodeLabel: string, e: React.MouseEvent) => {
+    if (e.ctrlKey || e.metaKey) {
+      router.push(`/entity/${nodeId}`);
+    } else {
+      setSelectedNode({ id: nodeId, label: nodeLabel });
+      setShowModal(true);
+    }
+  }, [router]);
+
+  // Node hover — build tooltip data
+  const handleNodeHover = useCallback((node: SNode | null, e?: React.MouseEvent) => {
+    setHoveredNode(node?.id ?? null);
+    if (!node || !e) {
+      setTooltip(null);
+      return;
+    }
+    const stats = nodeStats.get(node.id);
+    const details: { label: string; value: string }[] = [];
+    if (stats?.totalIn) details.push({ label: "Received", value: formatCurrency(stats.totalIn) });
+    if (stats?.totalOut) details.push({ label: "Donated", value: formatCurrency(stats.totalOut) });
+    if (stats?.linkCount) details.push({ label: "Connections", value: stats.linkCount.toLocaleString() });
+
+    setTooltip({
+      x: e.clientX,
+      y: e.clientY,
+      kind: "node",
+      title: node.label,
+      subtitle: KIND_LABEL[node.kind] || node.kind,
+      details: details.length > 0 ? details : [{ label: "Type", value: KIND_LABEL[node.kind] || node.kind }],
+      entityId: node.id,
+    });
+  }, [nodeStats]);
+
+  // Link hover — build tooltip data
+  const handleLinkHover = useCallback((link: SLink | null, index: number, e?: React.MouseEvent) => {
+    setHoveredLink(link ? index : null);
+    if (!link || !e) {
+      setTooltip(null);
+      return;
+    }
+    const src = link.source as SNode;
+    const tgt = link.target as SNode;
+    const details: { label: string; value: string }[] = [];
+    if (link.value > 999) {
+      details.push({ label: "Amount", value: formatCurrency(link.value) });
+    }
+    details.push({ label: "Type", value: link.edgeType === "donation" ? "Donation" : link.edgeType.replace(/_/g, " ") });
+
+    setTooltip({
+      x: e.clientX,
+      y: e.clientY,
+      kind: "link",
+      title: `${src.label} → ${tgt.label}`,
+      details,
+    });
+  }, []);
+
+  // Transform graph data into Sankey nodes and links
   const sankeyData = useMemo(() => {
     if (!data) return null;
 
     const nodeMap = new Map<string, GraphNode>();
     for (const n of data.nodes) nodeMap.set(n.id, n);
 
-    // Identify money flow edges (donations)
     const moneyEdges = data.edges.filter(
       (e) => e.type === "donation" && e.amount && e.amount > 0
     );
 
     if (moneyEdges.length === 0) return null;
-
-    // Build Sankey node list. Assign columns based on role in the money flow.
-    // Column 0 = pure donors (only give, don't receive donations)
-    // Column 1 = PACs (give and receive)
-    // Column 2 = recipients (receive donations, connected to outcomes)
-    // Column 3 = outcomes (bills)
 
     const gives = new Set<string>();
     const receives = new Set<string>();
@@ -121,38 +291,60 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
       receives.add(e.target);
     }
 
-    // Find entities connected to outcomes via voted_on, advocated_for, etc.
-    const connectedToOutcome = new Set<string>();
-    for (const e of data.edges) {
-      if (e.type === "voted_on" || e.type === "advocated_for" || e.type === "lobbied_for") {
-        connectedToOutcome.add(e.source);
-      }
-    }
-
-    // Assign columns
+    // Column assignment is primarily driven by entity type, not flow direction.
+    // Column 0 = Donors (organizations, individuals who only give)
+    // Column 1 = PACs (intermediaries that collect and distribute)
+    // Column 2 = Recipients (members of Congress / persons who receive money)
+    // Column 3 = Policy Outcomes (bills, regulations, executive actions)
     function getColumn(id: string): number {
       const node = nodeMap.get(id);
       if (!node) return 0;
+
+      // Outcomes always go to column 3 (rightmost)
       if (node.kind === "outcome") return 3;
+
+      // PACs always go to column 1
       if (node.kind === "pac") return 1;
-      if (receives.has(id) && connectedToOutcome.has(id)) return 2;
-      if (receives.has(id) && !gives.has(id)) return 2;
+
+      // Government bodies go to column 2 (they receive lobbying/donations)
+      if (node.kind === "government_body" || node.kind === "legislative_body") return 2;
+
+      // People who receive donations are recipients (column 2)
+      // This captures members of Congress
+      if (node.kind === "person" && receives.has(id)) return 2;
+
+      // Think tanks that receive money go to column 1 (intermediaries)
+      if (node.kind === "think_tank") return 1;
+
+      // Organizations that only give money are donors (column 0)
+      if (node.kind === "organization" && gives.has(id) && !receives.has(id)) return 0;
+
+      // Organizations that receive money from PACs are recipients (column 2)
+      if (node.kind === "organization" && receives.has(id) && !gives.has(id)) return 2;
+
+      // Organizations that both give and receive go to column 1 (intermediary)
+      if (node.kind === "organization" && gives.has(id) && receives.has(id)) return 1;
+
+      // Default: donors are entities that give, recipients are entities that receive
       if (gives.has(id) && !receives.has(id)) return 0;
-      return 1; // default: middle
+      if (receives.has(id) && !gives.has(id)) return 2;
+
+      return 0; // Default to donor column
     }
 
-    // Build unique node set from money edges
     const usedIds = new Set<string>();
     for (const e of moneyEdges) {
       usedIds.add(e.source);
       usedIds.add(e.target);
     }
 
-    // Also add outcomes connected to recipients
+    // Pull in policy outcomes connected to any recipient in the Sankey
+    // via voted_on, advocated_for, or lobbied_for relationships
     for (const id of Array.from(usedIds)) {
-      if (getColumn(id) === 2 && connectedToOutcome.has(id)) {
+      const col = getColumn(id);
+      if (col === 2) { // recipients
         for (const e of data.edges) {
-          if (e.source === id && (e.type === "voted_on" || e.type === "advocated_for")) {
+          if (e.source === id && (e.type === "voted_on" || e.type === "advocated_for" || e.type === "lobbied_for")) {
             const target = nodeMap.get(e.target);
             if (target && target.kind === "outcome") usedIds.add(e.target);
           }
@@ -174,14 +366,12 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
       } as unknown as SNode);
     }
 
-    // Build links (money flows + outcome connections)
     const sankeyLinks: SLink[] = [];
 
     for (const e of moneyEdges) {
       const si = idToIndex.get(e.source);
       const ti = idToIndex.get(e.target);
       if (si == null || ti == null) continue;
-      // Ensure source column < target column for Sankey
       const sCol = getColumn(e.source);
       const tCol = getColumn(e.target);
       if (sCol >= tCol) continue;
@@ -193,20 +383,19 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
       } as unknown as SLink);
     }
 
-    // Add voted_on/advocated links from recipients to outcomes
+    // Add recipient→outcome links (voted_on, advocated_for, lobbied_for)
     for (const e of data.edges) {
-      if (e.type !== "voted_on" && e.type !== "advocated_for") continue;
+      if (e.type !== "voted_on" && e.type !== "advocated_for" && e.type !== "lobbied_for") continue;
       const si = idToIndex.get(e.source);
       const ti = idToIndex.get(e.target);
       if (si == null || ti == null) continue;
       const sCol = getColumn(e.source);
       const tCol = getColumn(e.target);
       if (sCol >= tCol) continue;
-      // Use a small value for non-monetary links
       sankeyLinks.push({
         source: si,
         target: ti,
-        value: 1000, // visual weight for relationship links
+        value: 1000,
         edgeType: e.type,
       } as unknown as SLink);
     }
@@ -216,7 +405,7 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
     return { nodes: sankeyNodes, links: sankeyLinks };
   }, [data]);
 
-  // Compute Sankey layout
+  // Compute layout
   const layout = useMemo(() => {
     if (!sankeyData) return null;
     const width = 1100;
@@ -226,10 +415,10 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const generator = (sankey as any)()
         .nodeId((_d: SNode, i: number) => i)
-        .nodeWidth(20)
-        .nodePadding(8)
+        .nodeWidth(22)
+        .nodePadding(10)
         .nodeSort(null)
-        .extent([[40, 40], [width - 40, height - 40]]);
+        .extent([[50, 50], [width - 50, height - 50]]);
 
       const graph = generator({
         nodes: sankeyData.nodes.map((n: SNode) => ({ ...n })),
@@ -242,153 +431,344 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
     }
   }, [sankeyData]);
 
+  // Neighbor set for highlighting connected nodes/links on hover
+  const neighborSet = useMemo(() => {
+    if (!hoveredNode || !layout) return new Set<string>();
+    const s = new Set<string>();
+    s.add(hoveredNode);
+    for (const l of layout.links as SLink[]) {
+      const src = (l.source as SNode).id;
+      const tgt = (l.target as SNode).id;
+      if (src === hoveredNode) s.add(tgt);
+      if (tgt === hoveredNode) s.add(src);
+    }
+    return s;
+  }, [hoveredNode, layout]);
+
+  // Loading state with skeleton
   if (error) {
-    return <div className="text-red-600 p-4">Could not load data &mdash; {error}</div>;
+    return (
+      <div className="rounded-2xl border border-red-200 bg-red-50/50 p-6 text-red-700 text-sm">
+        Could not load money flow data &mdash; {error}
+      </div>
+    );
   }
+
   if (!data) {
-    return <div className="text-[#64748B] p-4">Loading money flow data ...</div>;
+    return (
+      <div className="rounded-2xl border border-[#D9DEE4]/60 bg-white/60 backdrop-blur-sm p-8">
+        <div className="flex items-center gap-3">
+          <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          <span className="text-[#64748B] text-sm">Loading money flow data...</span>
+        </div>
+      </div>
+    );
   }
+
   if (!layout) {
     return (
-      <div className="text-[#64748B] p-8 text-center border border-dashed border-[#D9DEE4] rounded-lg">
-        <p className="mb-2">No money flow data available for this sector yet.</p>
-        <p className="text-xs">Run the FEC donation ingestion pipeline to populate donation edges.</p>
+      <div className="rounded-2xl border border-dashed border-[#D9DEE4] bg-white/40 backdrop-blur-sm p-10 text-center">
+        <p className="text-[#64748B] text-sm mb-1">No money flow data available for this sector yet.</p>
+        <p className="text-[#94A3B8] text-xs">Run the FEC donation ingestion pipeline to populate donation edges.</p>
       </div>
     );
   }
 
   const linkPath = sankeyLinkHorizontal();
 
+  // Compute per-column totals for the header cards
+  const columnTotals = [0, 0, 0, 0];
+  const columnCounts = [0, 0, 0, 0];
+  for (const node of layout.nodes as SNode[]) {
+    const col = node.column ?? 0;
+    if (col >= 0 && col < 4) columnCounts[col]++;
+  }
+  for (const link of layout.links as SLink[]) {
+    const srcCol = (link.source as SNode).column ?? 0;
+    if (link.edgeType === "donation" && srcCol >= 0 && srcCol < 4) {
+      columnTotals[srcCol] += link.value;
+    }
+  }
+
+  // Total dollar flow
+  const totalFlow = columnTotals.reduce((a, b) => a + b, 0);
+
+  const containerRect = wrapperRef.current?.getBoundingClientRect() ?? null;
+
   return (
-    <div className="w-full">
-      <div className="flex items-center gap-3 mb-4">
-        <h2 className="text-lg font-semibold text-[#10132A]">Follow the Money</h2>
-        <select
-          value={sector}
-          onChange={(e) => setSector(e.target.value)}
-          className="text-sm border border-[#D9DEE4] rounded-md px-3 py-1.5 bg-white"
-        >
-          {sectors.map((s) => (
-            <option key={s} value={s}>{s === "all" ? "All sectors" : s.charAt(0).toUpperCase() + s.slice(1)}</option>
-          ))}
-        </select>
+    <div className="w-full" ref={containerRef}>
+      {/* Header row — section label + title */}
+      <div className="mb-4">
+        <div className="text-[11px] text-[#D93025] uppercase tracking-[0.12em] font-semibold mb-1">
+          Interactive
+        </div>
+        <h2 className="text-[22px] font-bold text-[#10132A] tracking-tight">
+          Follow the Money
+        </h2>
+        <p className="text-[13px] text-[#64748B] mt-1 max-w-lg">
+          Trace how donor money flows through PACs to recipients and policy outcomes.
+          Hover for details, click to explore connections.
+        </p>
       </div>
 
-      {/* Column headers */}
-      <div className="flex justify-between px-10 mb-2">
+      {/* Filter panel — presets + sector selector + custom search */}
+      <SankeyFilterPanel
+        sectors={sectors}
+        activeSector={sector}
+        activePreset={preset}
+        onSectorChange={(s) => setSector(s)}
+        onPresetChange={(p) => setPreset(p)}
+      />
+
+      {/* Summary stat cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         {COLUMN_LABELS.map((label, i) => (
-          <span key={i} className="text-xs font-semibold uppercase tracking-wide" style={{ color: COLUMN_COLORS[i] }}>
-            {label}
-          </span>
+          <div
+            key={i}
+            className="rounded-xl px-4 py-3 border transition-all duration-300 hover:shadow-md hover:scale-[1.02]"
+            style={{
+              backgroundColor: COLUMN_BG[i],
+              borderColor: `${COLUMN_COLORS[i]}20`,
+            }}
+          >
+            <div className="text-[10px] uppercase tracking-widest font-semibold mb-1" style={{ color: COLUMN_COLORS[i] }}>
+              {label}
+            </div>
+            <div className="text-lg font-bold text-[#10132A]">{columnCounts[i]}</div>
+            {columnTotals[i] > 0 && (
+              <div className="text-[11px] text-[#64748B] mt-0.5">{formatCurrency(columnTotals[i])} out</div>
+            )}
+          </div>
         ))}
       </div>
 
-      <div className="border border-[#D9DEE4] rounded-lg bg-[#FAFBFC] overflow-x-auto shadow-sm">
-        <svg ref={svgRef} width={layout.width} height={layout.height}>
-          {/* Gradient definitions — one per link blending source/target column colors */}
-          <defs>
-            {(layout.links as SLink[]).map((link, i) => {
-              const srcCol = (link.source as SNode).column ?? 0;
-              const tgtCol = (link.target as SNode).column ?? 0;
-              return (
-                <linearGradient key={`grad-${i}`} id={`flow-grad-${i}`} x1="0" x2="1" y1="0" y2="0">
-                  <stop offset="0%" stopColor={COLUMN_TINTS[srcCol] ?? "#CBD5E1"} />
-                  <stop offset="100%" stopColor={COLUMN_TINTS[tgtCol] ?? "#CBD5E1"} />
-                </linearGradient>
-              );
-            })}
-          </defs>
+      {/* Total flow banner */}
+      {totalFlow > 0 && (
+        <div className="flex items-center gap-3 mb-5 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0F1923] to-[#1A3656]">
+          <div className="text-[10px] text-white/50 uppercase tracking-wider font-medium">Total tracked flow</div>
+          <div className="text-[18px] font-bold text-white tracking-tight">{formatCurrency(totalFlow)}</div>
+          <div className="text-[10px] text-white/40 ml-auto">
+            {(layout.nodes as SNode[]).length} entities · {(layout.links as SLink[]).length} connections
+          </div>
+        </div>
+      )}
 
-          {/* Links — gradient-filled flow bands */}
-          <g fill="none">
-            {(layout.links as SLink[]).map((link, i) => {
-              const isHovered = hoveredLink === i ||
-                hoveredNode === (link.source as SNode).id ||
-                hoveredNode === (link.target as SNode).id;
-              const srcCol = (link.source as SNode).column ?? 0;
-              return (
-                <path
-                  key={i}
-                  d={linkPath(link as unknown as Parameters<typeof linkPath>[0]) ?? ""}
-                  stroke={isHovered
-                    ? COLUMN_COLORS[srcCol] ?? "#0f172a"
-                    : `url(#flow-grad-${i})`}
-                  strokeWidth={Math.max(1.5, (link as unknown as { width: number }).width ?? 1)}
-                  strokeOpacity={isHovered ? 0.75 : 0.45}
-                  onMouseEnter={() => setHoveredLink(i)}
-                  onMouseLeave={() => setHoveredLink(null)}
-                  style={{ cursor: "pointer", transition: "stroke-opacity 0.15s" }}
-                >
-                  <title>
-                    {(link.source as SNode).label} → {(link.target as SNode).label}
-                    {"\n"}{link.value > 999 ? formatCurrency(link.value) : `${link.value} connections`}
-                  </title>
-                </path>
-              );
-            })}
-          </g>
+      {/* Sankey diagram container — frosted glass card with tooltip overlay */}
+      <div
+        ref={wrapperRef}
+        className="relative rounded-2xl overflow-hidden shadow-lg transition-shadow hover:shadow-xl"
+        style={{
+          background: "linear-gradient(135deg, rgba(255,255,255,0.97), rgba(250,251,252,0.92))",
+          border: "1px solid rgba(217, 222, 228, 0.6)",
+          backdropFilter: "blur(12px)",
+        }}
+        onMouseLeave={() => {
+          setHoveredNode(null);
+          setHoveredLink(null);
+          setTooltip(null);
+        }}
+      >
+        {/* Column header strip */}
+        <div
+          className="flex justify-between px-12 py-3 border-b"
+          style={{
+            background: "linear-gradient(135deg, #0F1923 0%, #1A3656 100%)",
+            borderColor: "rgba(255,255,255,0.06)",
+          }}
+        >
+          {COLUMN_LABELS.map((label, i) => (
+            <span
+              key={i}
+              className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/80"
+            >
+              <span
+                className="inline-block w-2 h-2 rounded-full mr-1.5 align-middle"
+                style={{ backgroundColor: COLUMN_TINTS[i] }}
+              />
+              {label}
+            </span>
+          ))}
+        </div>
 
-          {/* Nodes — rounded bars with shadow effect */}
-          <g>
-            {(layout.nodes as SNode[]).map((node) => {
-              const x0 = (node as unknown as { x0: number }).x0 ?? 0;
-              const y0 = (node as unknown as { y0: number }).y0 ?? 0;
-              const x1 = (node as unknown as { x1: number }).x1 ?? 20;
-              const y1 = (node as unknown as { y1: number }).y1 ?? 20;
-              const isHovered = hoveredNode === node.id;
-              const col = node.column ?? 0;
-              const barH = Math.max(3, y1 - y0);
-              return (
-                <g key={node.id}
-                  onMouseEnter={() => setHoveredNode(node.id)}
-                  onMouseLeave={() => setHoveredNode(null)}
-                  onClick={() => router.push(`/entity/${node.id}`)}
-                  style={{ cursor: "pointer" }}>
-                  {/* Subtle shadow behind bar */}
-                  <rect
-                    x={x0 + 1}
-                    y={y0 + 1}
-                    width={x1 - x0}
-                    height={barH}
-                    fill="rgba(0,0,0,0.08)"
-                    rx={3}
+        <div className="overflow-x-auto">
+          <svg ref={svgRef} width={layout.width} height={layout.height} className="block">
+            {/* Gradient defs for flow bands */}
+            <defs>
+              {/* Glow filter for hovered nodes */}
+              <filter id="nodeGlow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              {/* Drop shadow for hovered nodes */}
+              <filter id="nodeShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#000" floodOpacity="0.15" />
+              </filter>
+
+              {(layout.links as SLink[]).map((link, i) => {
+                const srcCol = (link.source as SNode).column ?? 0;
+                const tgtCol = (link.target as SNode).column ?? 0;
+                return (
+                  <linearGradient key={`grad-${i}`} id={`flow-grad-${i}`} x1="0" x2="1" y1="0" y2="0">
+                    <stop offset="0%" stopColor={COLUMN_TINTS[srcCol] ?? "#CBD5E1"} />
+                    <stop offset="100%" stopColor={COLUMN_TINTS[tgtCol] ?? "#CBD5E1"} />
+                  </linearGradient>
+                );
+              })}
+            </defs>
+
+            {/* Flow bands */}
+            <g fill="none">
+              {(layout.links as SLink[]).map((link, i) => {
+                const src = link.source as SNode;
+                const tgt = link.target as SNode;
+                const isNodeHovered = hoveredNode === src.id || hoveredNode === tgt.id;
+                const isLinkHovered = hoveredLink === i;
+                const isHighlighted = isNodeHovered || isLinkHovered;
+                const isDimmed = (hoveredNode !== null && !neighborSet.has(src.id) && !neighborSet.has(tgt.id)) ||
+                                 (hoveredLink !== null && hoveredLink !== i);
+                const srcCol = src.column ?? 0;
+
+                return (
+                  <path
+                    key={i}
+                    d={linkPath(link as unknown as Parameters<typeof linkPath>[0]) ?? ""}
+                    stroke={isHighlighted
+                      ? COLUMN_COLORS[srcCol] ?? "#0f172a"
+                      : `url(#flow-grad-${i})`}
+                    strokeWidth={Math.max(2, (link as unknown as { width: number }).width ?? 1)}
+                    strokeOpacity={isDimmed ? 0.06 : isHighlighted ? 0.85 : 0.35}
+                    onMouseEnter={(e) => handleLinkHover(link, i, e)}
+                    onMouseMove={(e) => {
+                      if (tooltip) setTooltip({ ...tooltip, x: e.clientX, y: e.clientY });
+                    }}
+                    onMouseLeave={() => handleLinkHover(null, -1)}
+                    style={{
+                      cursor: "pointer",
+                      transition: "stroke-opacity 0.25s ease, stroke 0.25s ease",
+                    }}
                   />
-                  <rect
-                    x={x0}
-                    y={y0}
-                    width={x1 - x0}
-                    height={barH}
-                    fill={isHovered ? "#0f172a" : COLUMN_COLORS[col] ?? "#94a3b8"}
-                    rx={3}
-                    style={{ transition: "fill 0.15s" }}
-                  />
-                  {/* Label — clickable, navigates to entity profile */}
-                  {barH > 10 && (
-                    <text
-                      x={col < 2 ? x1 + 8 : x0 - 8}
-                      y={(y0 + y1) / 2}
-                      textAnchor={col < 2 ? "start" : "end"}
-                      dominantBaseline="central"
-                      fontSize={11}
-                      fontWeight={isHovered ? 600 : 400}
-                      fill={isHovered ? COLUMN_COLORS[col] : "#475569"}
-                      textDecoration={isHovered ? "underline" : "none"}
-                      style={{ transition: "fill 0.15s" }}
-                    >
-                      {node.label.length > 32 ? node.label.slice(0, 30) + "…" : node.label}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-          </g>
-        </svg>
+                );
+              })}
+            </g>
+
+            {/* Node bars */}
+            <g>
+              {(layout.nodes as SNode[]).map((node) => {
+                const x0 = (node as unknown as { x0: number }).x0 ?? 0;
+                const y0 = (node as unknown as { y0: number }).y0 ?? 0;
+                const x1 = (node as unknown as { x1: number }).x1 ?? 22;
+                const y1 = (node as unknown as { y1: number }).y1 ?? 22;
+                const isHovered = hoveredNode === node.id;
+                const isDimmed = hoveredNode !== null && !neighborSet.has(node.id);
+                const col = node.column ?? 0;
+                const barH = Math.max(4, y1 - y0);
+
+                return (
+                  <g
+                    key={node.id}
+                    onMouseEnter={(e) => handleNodeHover(node, e)}
+                    onMouseMove={(e) => {
+                      if (tooltip) setTooltip({ ...tooltip, x: e.clientX, y: e.clientY });
+                    }}
+                    onMouseLeave={() => handleNodeHover(null)}
+                    onClick={(e) => handleNodeClick(node.id, node.label, e)}
+                    style={{ cursor: "pointer" }}
+                    opacity={isDimmed ? 0.2 : 1}
+                  >
+                    {/* Glow behind hovered node */}
+                    {isHovered && (
+                      <rect
+                        x={x0 - 3}
+                        y={y0 - 3}
+                        width={x1 - x0 + 6}
+                        height={barH + 6}
+                        fill={COLUMN_COLORS[col]}
+                        opacity={0.25}
+                        rx={7}
+                        filter="url(#nodeGlow)"
+                      />
+                    )}
+
+                    {/* Main bar with rounded corners */}
+                    <rect
+                      x={x0}
+                      y={y0}
+                      width={x1 - x0}
+                      height={barH}
+                      fill={COLUMN_COLORS[col]}
+                      opacity={isHovered ? 1 : 0.85}
+                      rx={5}
+                      filter={isHovered ? "url(#nodeShadow)" : undefined}
+                      style={{ transition: "opacity 0.25s ease" }}
+                    />
+
+                    {/* Label with enhanced styling */}
+                    {barH > 10 && (
+                      <text
+                        x={col < 2 ? x1 + 10 : x0 - 10}
+                        y={(y0 + y1) / 2}
+                        textAnchor={col < 2 ? "start" : "end"}
+                        dominantBaseline="central"
+                        fontSize={11}
+                        fontWeight={isHovered ? 700 : 400}
+                        fill={isHovered ? COLUMN_COLORS[col] : "#475569"}
+                        style={{
+                          transition: "fill 0.2s, font-weight 0.2s",
+                          textDecoration: isHovered ? "underline" : "none",
+                          textDecorationColor: isHovered ? `${COLUMN_COLORS[col]}60` : "transparent",
+                        }}
+                      >
+                        {node.label.length > 34 ? node.label.slice(0, 32) + "…" : node.label}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          </svg>
+        </div>
+
+        {/* HTML Tooltip overlay */}
+        {tooltip && (
+          <SankeyTooltip data={tooltip} containerRect={containerRect} />
+        )}
       </div>
 
-      <p className="text-xs text-[#64748B] mt-3">
-        Band width represents the dollar amount of each flow. Colors blend from source to destination.
-        Click any entity name to view its full profile. Hover over bands for dollar amounts.
-      </p>
+      {/* Footer — legend and actions */}
+      <div className="flex items-center justify-between mt-4">
+        <div className="flex items-center gap-4 text-[11px] text-[#94A3B8]">
+          <span>Band width = dollar amount</span>
+          <span className="text-[#D9DEE4]">·</span>
+          <span>Colors blend source → destination</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/elections"
+            className="text-[12px] text-[#2563EB] hover:text-[#1A3656] font-medium transition-colors"
+          >
+            Election outcomes →
+          </Link>
+          <Link
+            href="/money-flow"
+            className="text-[12px] text-[#2563EB] hover:text-[#1A3656] font-medium transition-colors"
+          >
+            Full money flow →
+          </Link>
+        </div>
+      </div>
+
+      {/* Network Graph Modal — opens when a Sankey node is clicked */}
+      {showModal && selectedNode && (
+        <NetworkGraphModal
+          entityId={selectedNode.id}
+          entityName={selectedNode.label}
+          onClose={() => { setShowModal(false); setSelectedNode(null); }}
+        />
+      )}
     </div>
   );
 }

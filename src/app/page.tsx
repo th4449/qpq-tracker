@@ -1,18 +1,22 @@
 // src/app/page.tsx
-// Home page — hero with live search, prominent influence map, curated data panels.
-// Editorial transparency aesthetic — bold data, clean layout, investigative tone.
+// Home page — hero with live search, prominent Sankey money flow
+// visualization as the primary view, curated data panels below.
+// Network graph is available via the modal popout when clicking Sankey nodes.
+//
+// Design: OpenSecrets-inspired — frosted glass cards, rounded corners,
+// subtle animations, data-dense but elegant.
 
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { HomeClient } from "@/components/graph/HomeClient";
 import { HomeSearch } from "@/components/search/HomeSearch";
-import { NetworkGraph } from "@/components/graph/NetworkGraph";
+import { SankeyView } from "@/components/graph/SankeyView";
 
 // Fetch curated entry point data server-side
 async function getEntryPoints() {
   const supabase = await createClient();
 
-  // Get real total counts using Supabase head:true count queries
+  // Get real total counts
   const { count: totalEntities } = await supabase
     .from("entities")
     .select("id", { count: "exact", head: true });
@@ -30,8 +34,15 @@ async function getEntryPoints() {
     .from("relationships")
     .select("id", { count: "exact", head: true });
 
-  // Find the most-connected entities by counting relationships directly.
-  // Use fetchAll to avoid Supabase's 1,000-row default limit.
+  const { count: totalDonations } = await supabase
+    .from("donations")
+    .select("id", { count: "exact", head: true });
+
+  const { count: totalVotes } = await supabase
+    .from("votes")
+    .select("id", { count: "exact", head: true });
+
+  // Most-connected entities
   const { data: relationships } = await fetchAll(
     supabase.from("relationships").select("source_entity_id, target_entity_id")
   );
@@ -44,7 +55,6 @@ async function getEntryPoints() {
     }
   }
 
-  // Sort all entity IDs by degree and take top 20 (we filter agencies out client-side)
   const topIds = Array.from(degreeMap.entries())
     .sort((a, b) => b[1] - a[1])
     .slice(0, 20)
@@ -55,17 +65,14 @@ async function getEntryPoints() {
     .select("id, name, type, description, sectors")
     .in("id", topIds);
 
-  // Re-attach degree and sort — separate agencies from other entities
   const allTopEntities = (topEntityRows ?? [])
     .map((e) => ({ ...e, degree: degreeMap.get(e.id) || 0 }))
     .sort((a, b) => b.degree - a.degree);
 
-  // Non-agency entities for "Most Connected"
   const topConnected = allTopEntities
     .filter((e) => e.type !== "government_body")
     .slice(0, 8);
 
-  // Government bodies for "Tracked Agencies"
   const { data: agencyRows } = await supabase
     .from("entities")
     .select("id, name, description, sectors")
@@ -99,8 +106,7 @@ async function getEntryPoints() {
     .sort((a, b) => b.voteCount - a.voteCount)
     .slice(0, 6);
 
-  // FARA stats — country breakdown for display
-  // Exclude empty / "Unknown" from the ranked list, count them separately
+  // FARA stats
   const { data: faraEntities } = await supabase
     .from("entities")
     .select("id, name, metadata")
@@ -133,6 +139,8 @@ async function getEntryPoints() {
     totalOutcomes: totalOutcomes ?? 0,
     totalFara: totalFara ?? 0,
     totalRelationships: totalRelationships ?? 0,
+    totalDonations: totalDonations ?? 0,
+    totalVotes: totalVotes ?? 0,
   };
 }
 
@@ -141,34 +149,51 @@ export default async function HomePage() {
 
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
-      {/* Hero section — dark ACA brand panel with title, search, and stats */}
-      <div className="bg-[#0F1923] text-white px-4 sm:px-6 lg:px-8 pt-14 pb-10">
+      {/* Hero section — dark panel with title, subtitle, and search */}
+      <div
+        className="text-white px-4 sm:px-6 lg:px-8 pt-14 pb-14"
+        style={{
+          background: "linear-gradient(135deg, #0B1420 0%, #0F1923 40%, #162436 100%)",
+        }}
+      >
         <div className="max-w-[1400px] mx-auto text-center">
-          <h1 className="text-[32px] sm:text-[42px] font-bold tracking-[-0.03em] leading-tight mb-2">
+          <div className="text-[11px] text-[#D93025] uppercase tracking-[0.15em] font-semibold mb-3 animate-fadeIn">
+            An Anti-Corruption Action Project
+          </div>
+          <h1 className="text-[34px] sm:text-[46px] font-bold tracking-[-0.03em] leading-tight mb-2">
             Quid Pro Quo Tracker
           </h1>
-          <p className="text-[17px] text-white/70 mb-8">
-            Follow the Influence
+          <p className="text-[17px] text-white/55 mb-8 max-w-xl mx-auto">
+            Follow the money from special interests to policy outcomes.
+            Search any entity, donor, PAC, or bill.
           </p>
 
-          {/* Live autocomplete search — stays on the homepage */}
+          {/* Live autocomplete search */}
           <div className="mb-10">
             <HomeSearch />
           </div>
 
-          {/* Stats bar — key numbers beneath the search */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-white/10 rounded-lg overflow-hidden max-w-3xl mx-auto">
+          {/* Stats bar — frosted glass cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px rounded-2xl overflow-hidden max-w-5xl mx-auto"
+            style={{ background: "rgba(255,255,255,0.08)" }}
+          >
             {[
               { n: entryPoints.totalEntities, label: "Tracked entities" },
-              { n: entryPoints.totalRelationships, label: "Connections mapped" },
+              { n: entryPoints.totalRelationships, label: "Connections" },
               { n: entryPoints.totalOutcomes, label: "Policy outcomes" },
-              { n: entryPoints.totalFara, label: "FARA registrations" },
+              { n: entryPoints.totalDonations, label: "Donations" },
+              { n: entryPoints.totalVotes, label: "Recorded votes" },
+              { n: entryPoints.totalFara, label: "FARA filings" },
             ].map((s) => (
-              <div key={s.label} className="bg-white/5 py-4 px-4 text-center">
-                <div className="text-[26px] font-bold tracking-tight text-white leading-none">
+              <div
+                key={s.label}
+                className="py-4 px-3 text-center transition-colors hover:bg-white/5"
+                style={{ background: "rgba(255,255,255,0.03)" }}
+              >
+                <div className="text-[24px] font-bold tracking-tight text-white leading-none">
                   {s.n.toLocaleString()}
                 </div>
-                <div className="text-[10px] text-[#64748B] mt-1.5 uppercase tracking-[0.08em] font-medium">
+                <div className="text-[9px] text-white/40 mt-1.5 uppercase tracking-[0.1em] font-medium">
                   {s.label}
                 </div>
               </div>
@@ -177,27 +202,18 @@ export default async function HomePage() {
         </div>
       </div>
 
-      {/* Influence Map — prominently featured full-width section */}
-      <div className="bg-white border-b border-[#D9DEE4] px-4 sm:px-6 lg:px-8 py-8">
+      {/* Primary visualization — Sankey "Follow the Money" — HERO POSITION */}
+      <div
+        className="px-4 sm:px-6 lg:px-8 py-10"
+        style={{ background: "linear-gradient(180deg, #EAECF0 0%, #F5F7FA 100%)" }}
+      >
         <div className="max-w-[1400px] mx-auto">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-[18px] font-semibold text-[#10132A]">
-                Influence Map
-              </h2>
-              <p className="text-[13px] text-[#64748B] mt-1">
-                Interactive network of donors, recipients, lobbying, legislation, and regulatory connections
-              </p>
-            </div>
-          </div>
-          <div className="min-h-[600px]">
-            <NetworkGraph />
-          </div>
+          <SankeyView initialSector="all" />
         </div>
       </div>
 
-      {/* Data panels — curated entry points below the influence map */}
-      <div className="px-4 sm:px-6 lg:px-8 py-8">
+      {/* Data panels — curated entry points */}
+      <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "#F5F7FA" }}>
         <div className="max-w-[1400px] mx-auto">
           <HomeClient entryPoints={entryPoints} />
         </div>

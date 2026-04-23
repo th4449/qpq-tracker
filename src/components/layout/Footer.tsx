@@ -10,6 +10,7 @@ const QUICK_LINKS = [
   { href: "/leaderboard", label: "Leaderboards" },
   { href: "/sectors", label: "Industries" },
   { href: "/money-flow", label: "Money Flow" },
+  { href: "/elections", label: "Elections" },
   { href: "/timeline", label: "Timeline" },
   { href: "/regulatory", label: "Regulatory Capture" },
   { href: "/fara", label: "Foreign Influence" },

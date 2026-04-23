@@ -41,7 +41,7 @@ export async function upsertEntity(
   // when duplicate entities already exist in the database.
   const { data: rows, error: lookupErr } = await sb
     .from("entities")
-    .select("id, sectors")
+    .select("id, name, sectors")
     .filter("external_ids->>internal_key", "eq", opts.internal_key)
     .limit(1);
   if (lookupErr) throw lookupErr;
@@ -53,12 +53,19 @@ export async function upsertEntity(
     );
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateFields: Record<string, any> = {
-      name: opts.name,
       type: opts.type,
-      description: opts.description ?? null,
       external_ids: ext,
       metadata: opts.metadata ?? {},
     };
+    // Only update name if the new name is longer/better than existing
+    // (prevents vote ingestion from overwriting full names with last-name-only)
+    if (opts.name && opts.name.length > ((existing as { name?: string }).name?.length ?? 0)) {
+      updateFields.name = opts.name;
+    }
+    // Only update description if provided
+    if (opts.description) {
+      updateFields.description = opts.description;
+    }
     if ((opts.sectors ?? []).length > 0) updateFields.sectors = merged;
     const { error: updateErr } = await sb
       .from("entities")

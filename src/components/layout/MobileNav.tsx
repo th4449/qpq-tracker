@@ -28,7 +28,9 @@ const PRIMARY_LINKS = [
 // to keep the top bar clean. These cover specialized data views and
 // site information.
 const MORE_LINKS = [
+  { href: "/elections", label: "Elections" },
   { href: "/votes", label: "Votes" },
+  { href: "/israel-lobby", label: "Israel Lobby" },
   { href: "/regulatory", label: "Regulatory Capture" },
   { href: "/fara", label: "Foreign Influence" },
   { href: "/about", label: "About" },
