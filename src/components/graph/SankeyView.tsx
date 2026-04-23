@@ -52,6 +52,7 @@ type TooltipData = {
   subtitle?: string;
   details: { label: string; value: string }[];
   entityId?: string;
+  isOutcome?: boolean;
 };
 
 // Rich, saturated palette for four columns
@@ -87,6 +88,24 @@ const KIND_LABEL: Record<string, string> = {
   think_tank: "Think Tank",
   outcome: "Policy Outcome",
 };
+
+// Status-based colors for outcome nodes
+const OUTCOME_STATUS_COLORS: Record<string, string> = {
+  passed: "#16A34A",     // green
+  enacted: "#16A34A",    // green
+  introduced: "#D97706", // amber
+  pending: "#D97706",    // amber
+  proposed: "#D97706",   // amber
+  failed: "#DC2626",     // red
+  dismissed: "#DC2626",  // red
+  challenged: "#EA580C", // orange
+  vetoed: "#DC2626",     // red
+};
+
+function outcomeNodeColor(status?: string | null): string {
+  if (!status) return "#9333EA"; // default violet
+  return OUTCOME_STATUS_COLORS[status.toLowerCase()] || "#9333EA";
+}
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -142,7 +161,7 @@ function SankeyTooltip({ data, containerRect }: { data: TooltipData; containerRe
         </div>
         {data.entityId && (
           <div className="mt-2 pt-2 border-t border-white/10 text-[10px] text-white/40">
-            Click to explore · Ctrl+click for profile
+            {data.isOutcome ? "Click to view outcome details" : "Click to explore · Ctrl+click for profile"}
           </div>
         )}
       </div>
@@ -213,12 +232,19 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
     return stats;
   }, [data]);
 
-  // Node click handler — left click opens modal, ctrl/cmd click navigates
-  const handleNodeClick = useCallback((nodeId: string, nodeLabel: string, e: React.MouseEvent) => {
+  // Node click handler
+  // Outcome nodes → navigate directly to bill/outcome page
+  // Other nodes → left click opens modal, ctrl/cmd click navigates to profile
+  const handleNodeClick = useCallback((node: SNode, e: React.MouseEvent) => {
+    // Outcome nodes always navigate to their detail page
+    if (node.kind === "outcome") {
+      router.push(`/bill/${node.id}`);
+      return;
+    }
     if (e.ctrlKey || e.metaKey) {
-      router.push(`/entity/${nodeId}`);
+      router.push(`/entity/${node.id}`);
     } else {
-      setSelectedNode({ id: nodeId, label: nodeLabel });
+      setSelectedNode({ id: node.id, label: node.label });
       setShowModal(true);
     }
   }, [router]);
@@ -232,9 +258,16 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
     }
     const stats = nodeStats.get(node.id);
     const details: { label: string; value: string }[] = [];
-    if (stats?.totalIn) details.push({ label: "Received", value: formatCurrency(stats.totalIn) });
-    if (stats?.totalOut) details.push({ label: "Donated", value: formatCurrency(stats.totalOut) });
-    if (stats?.linkCount) details.push({ label: "Connections", value: stats.linkCount.toLocaleString() });
+
+    if (node.kind === "outcome") {
+      // Outcome-specific tooltip
+      if (node.status) details.push({ label: "Status", value: node.status.charAt(0).toUpperCase() + node.status.slice(1) });
+      details.push({ label: "Type", value: "Policy Outcome" });
+    } else {
+      if (stats?.totalIn) details.push({ label: "Received", value: formatCurrency(stats.totalIn) });
+      if (stats?.totalOut) details.push({ label: "Donated", value: formatCurrency(stats.totalOut) });
+      if (stats?.linkCount) details.push({ label: "Connections", value: stats.linkCount.toLocaleString() });
+    }
 
     setTooltip({
       x: e.clientX,
@@ -244,6 +277,7 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
       subtitle: KIND_LABEL[node.kind] || node.kind,
       details: details.length > 0 ? details : [{ label: "Type", value: KIND_LABEL[node.kind] || node.kind }],
       entityId: node.id,
+      isOutcome: node.kind === "outcome",
     });
   }, [nodeStats]);
 
@@ -362,6 +396,7 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
         id: node.id,
         label: node.label,
         kind: node.kind,
+        status: node.status || null,
         column: getColumn(id),
       } as unknown as SNode);
     }
@@ -675,7 +710,7 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
                       if (tooltip) setTooltip({ ...tooltip, x: e.clientX, y: e.clientY });
                     }}
                     onMouseLeave={() => handleNodeHover(null)}
-                    onClick={(e) => handleNodeClick(node.id, node.label, e)}
+                    onClick={(e) => handleNodeClick(node, e)}
                     style={{ cursor: "pointer" }}
                     opacity={isDimmed ? 0.2 : 1}
                   >
@@ -686,43 +721,60 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
                         y={y0 - 3}
                         width={x1 - x0 + 6}
                         height={barH + 6}
-                        fill={COLUMN_COLORS[col]}
+                        fill={node.kind === "outcome" ? outcomeNodeColor(node.status) : COLUMN_COLORS[col]}
                         opacity={0.25}
                         rx={7}
                         filter="url(#nodeGlow)"
                       />
                     )}
 
-                    {/* Main bar with rounded corners */}
+                    {/* Main bar — outcomes use status-based colors */}
                     <rect
                       x={x0}
                       y={y0}
                       width={x1 - x0}
                       height={barH}
-                      fill={COLUMN_COLORS[col]}
+                      fill={node.kind === "outcome" ? outcomeNodeColor(node.status) : COLUMN_COLORS[col]}
                       opacity={isHovered ? 1 : 0.85}
                       rx={5}
                       filter={isHovered ? "url(#nodeShadow)" : undefined}
                       style={{ transition: "opacity 0.25s ease" }}
                     />
 
-                    {/* Label with enhanced styling */}
+                    {/* Label — outcomes show status tag + title, others show name */}
                     {barH > 10 && (
                       <text
                         x={col < 2 ? x1 + 10 : x0 - 10}
                         y={(y0 + y1) / 2}
                         textAnchor={col < 2 ? "start" : "end"}
                         dominantBaseline="central"
-                        fontSize={11}
-                        fontWeight={isHovered ? 700 : 400}
-                        fill={isHovered ? COLUMN_COLORS[col] : "#475569"}
+                        fontSize={node.kind === "outcome" ? 10 : 11}
+                        fontWeight={isHovered ? 700 : node.kind === "outcome" ? 500 : 400}
+                        fill={isHovered
+                          ? (node.kind === "outcome" ? outcomeNodeColor(node.status) : COLUMN_COLORS[col])
+                          : "#475569"}
                         style={{
                           transition: "fill 0.2s, font-weight 0.2s",
                           textDecoration: isHovered ? "underline" : "none",
                           textDecorationColor: isHovered ? `${COLUMN_COLORS[col]}60` : "transparent",
                         }}
                       >
-                        {node.label.length > 34 ? node.label.slice(0, 32) + "…" : node.label}
+                        {node.kind === "outcome" && node.status ? `[${node.status.toUpperCase()}] ` : ""}
+                        {node.label.length > 30 ? node.label.slice(0, 28) + "…" : node.label}
+                      </text>
+                    )}
+
+                    {/* "View →" hint for outcome nodes on hover */}
+                    {node.kind === "outcome" && isHovered && barH > 14 && (
+                      <text
+                        x={x0 - 10}
+                        y={(y0 + y1) / 2 + 14}
+                        textAnchor="end"
+                        fontSize={9}
+                        fill={outcomeNodeColor(node.status)}
+                        opacity={0.8}
+                      >
+                        Click to view details →
                       </text>
                     )}
                   </g>

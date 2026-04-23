@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
   // We apply this after fetching, since metadata filtering is complex
   // and we still need non-person entities (PACs, orgs) in the graph
 
-  const [entitiesRes, outcomesRes, relationshipsRes, donationsRes] = await Promise.all([
+  const [entitiesRes, outcomesRes, relationshipsRes, donationsRes, votesRes] = await Promise.all([
     fetchAll(entitiesQuery),
     fetchAll(outcomesQuery),
     fetchAll(
@@ -78,13 +78,20 @@ export async function GET(request: NextRequest) {
         .from("donations")
         .select("donor_id, recipient_id, amount, date"),
     ),
+    // Also fetch votes to connect members to outcomes for the Sankey
+    fetchAll(
+      supabase
+        .from("votes")
+        .select("member_entity_id, outcome_id, vote_position"),
+    ),
   ]);
 
   const firstError =
     entitiesRes.error?.message ??
     outcomesRes.error?.message ??
     relationshipsRes.error?.message ??
-    donationsRes.error?.message;
+    donationsRes.error?.message ??
+    votesRes.error?.message;
   if (firstError) {
     return NextResponse.json({ error: firstError }, { status: 500 });
   }
@@ -245,6 +252,45 @@ export async function GET(request: NextRequest) {
       amount: agg.amount,
       count: agg.count,
     });
+  }
+
+  // Vote edges — connect members to the outcomes they voted on.
+  // Aggregate by member+outcome to avoid duplicate edges.
+  // This fills the Sankey's rightmost column (policy outcomes).
+  const voteEdgeSet = new Set<string>();
+  for (const v of votesRes.data ?? []) {
+    if (!v.member_entity_id || !v.outcome_id) continue;
+    // Only add if the member is in the graph and the outcome exists
+    if (!nodeIds.has(v.member_entity_id)) continue;
+    const edgeKey = `${v.member_entity_id}|${v.outcome_id}`;
+    if (voteEdgeSet.has(edgeKey)) continue;
+    voteEdgeSet.add(edgeKey);
+
+    // Make sure the outcome node is in the graph
+    if (!nodeIds.has(v.outcome_id)) {
+      // Fetch this outcome and add it
+      const outcomeData = (outcomesRes.data ?? []).find((o) => o.id === v.outcome_id);
+      if (outcomeData) {
+        nodes.push({
+          id: outcomeData.id,
+          label: outcomeData.title,
+          kind: "outcome",
+          subtype: outcomeData.type ?? undefined,
+          description: outcomeData.description,
+          status: outcomeData.status ?? null,
+          sectors: outcomeData.sectors ?? [],
+        });
+        nodeIds.add(outcomeData.id);
+      }
+    }
+
+    if (nodeIds.has(v.outcome_id)) {
+      edges.push({
+        source: v.member_entity_id,
+        target: v.outcome_id,
+        type: "voted_on",
+      });
+    }
   }
 
   // Collect distinct sectors from all entities and outcomes for the dropdown
