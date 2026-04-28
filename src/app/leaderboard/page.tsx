@@ -46,8 +46,13 @@ export default async function LeaderboardPage() {
 
   // Top donors by total amount given
   // Use fetchAll to paginate past Supabase's 1,000-row default limit
+  // Exclude government_contract records (USA Spending data) which are not
+  // political donations and would massively skew the leaderboard numbers.
   const { data: allDonations } = await fetchAll(
-    supabase.from("donations").select("donor_id, recipient_id, amount")
+    supabase
+      .from("donations")
+      .select("donor_id, recipient_id, amount")
+      .neq("type", "government_contract")
   );
 
   const donorTotals = new Map<string, number>();

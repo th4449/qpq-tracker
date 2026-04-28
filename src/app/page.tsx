@@ -36,7 +36,8 @@ async function getEntryPoints() {
 
   const { count: totalDonations } = await supabase
     .from("donations")
-    .select("id", { count: "exact", head: true });
+    .select("id", { count: "exact", head: true })
+    .neq("type", "government_contract");
 
   const { count: totalVotes } = await supabase
     .from("votes")
@@ -149,51 +150,49 @@ export default async function HomePage() {
 
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
-      {/* Hero section — dark panel with title, subtitle, and search */}
+      {/* Hero section — warmer gradient with inviting design */}
       <div
-        className="text-white px-4 sm:px-6 lg:px-8 pt-14 pb-14"
+        className="text-white px-4 sm:px-6 lg:px-8 pt-12 pb-10"
         style={{
-          background: "linear-gradient(135deg, #0B1420 0%, #0F1923 40%, #162436 100%)",
+          background: "linear-gradient(160deg, #111827 0%, #1E293B 50%, #1A2744 100%)",
         }}
       >
-        <div className="max-w-[1400px] mx-auto text-center">
-          <div className="text-[11px] text-[#D93025] uppercase tracking-[0.15em] font-semibold mb-3 animate-fadeIn">
+        <div className="max-w-[1200px] mx-auto text-center">
+          <div className="text-[11px] text-amber-400 uppercase tracking-[0.15em] font-semibold mb-3">
             An Anti-Corruption Action Project
           </div>
-          <h1 className="text-[34px] sm:text-[46px] font-bold tracking-[-0.03em] leading-tight mb-2">
+          <h1 className="text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-tight mb-3">
             Quid Pro Quo Tracker
           </h1>
-          <p className="text-[17px] text-white/55 mb-8 max-w-xl mx-auto">
+          <p className="text-[16px] text-slate-300/80 mb-8 max-w-lg mx-auto leading-relaxed">
             Follow the money from special interests to policy outcomes.
             Search any entity, donor, PAC, or bill.
           </p>
 
           {/* Live autocomplete search */}
-          <div className="mb-10">
+          <div className="mb-8">
             <HomeSearch />
           </div>
 
-          {/* Stats bar — frosted glass cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px rounded-2xl overflow-hidden max-w-5xl mx-auto"
-            style={{ background: "rgba(255,255,255,0.08)" }}
-          >
+          {/* Stats bar — softer rounded cards with warmer highlights */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 max-w-4xl mx-auto">
             {[
-              { n: entryPoints.totalEntities, label: "Tracked entities" },
-              { n: entryPoints.totalRelationships, label: "Connections" },
-              { n: entryPoints.totalOutcomes, label: "Policy outcomes" },
-              { n: entryPoints.totalDonations, label: "Donations" },
-              { n: entryPoints.totalVotes, label: "Recorded votes" },
-              { n: entryPoints.totalFara, label: "FARA filings" },
+              { n: entryPoints.totalEntities, label: "Tracked entities", color: "#3B82F6" },
+              { n: entryPoints.totalRelationships, label: "Connections", color: "#8B5CF6" },
+              { n: entryPoints.totalOutcomes, label: "Policy outcomes", color: "#EC4899" },
+              { n: entryPoints.totalDonations, label: "Donations", color: "#10B981" },
+              { n: entryPoints.totalVotes, label: "Recorded votes", color: "#F59E0B" },
+              { n: entryPoints.totalFara, label: "FARA filings", color: "#EF4444" },
             ].map((s) => (
               <div
                 key={s.label}
-                className="py-4 px-3 text-center transition-colors hover:bg-white/5"
-                style={{ background: "rgba(255,255,255,0.03)" }}
+                className="py-3.5 px-3 text-center rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg cursor-default"
+                style={{ background: "rgba(255,255,255,0.06)", borderTop: `2px solid ${s.color}40` }}
               >
-                <div className="text-[24px] font-bold tracking-tight text-white leading-none">
+                <div className="text-[22px] font-bold tracking-tight text-white leading-none">
                   {s.n.toLocaleString()}
                 </div>
-                <div className="text-[9px] text-white/40 mt-1.5 uppercase tracking-[0.1em] font-medium">
+                <div className="text-[9px] text-white/50 mt-1.5 uppercase tracking-[0.1em] font-medium">
                   {s.label}
                 </div>
               </div>
@@ -202,19 +201,19 @@ export default async function HomePage() {
         </div>
       </div>
 
-      {/* Primary visualization — Sankey "Follow the Money" — HERO POSITION */}
+      {/* Primary visualization — Sankey "Follow the Money" */}
       <div
-        className="px-4 sm:px-6 lg:px-8 py-10"
-        style={{ background: "linear-gradient(180deg, #EAECF0 0%, #F5F7FA 100%)" }}
+        className="px-4 sm:px-6 lg:px-8 py-8"
+        style={{ background: "#F5F7FA" }}
       >
-        <div className="max-w-[1400px] mx-auto">
-          <SankeyView initialSector="all" />
+        <div className="max-w-[1200px] mx-auto">
+          <SankeyView initialSector="crypto" />
         </div>
       </div>
 
       {/* Data panels — curated entry points */}
       <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "#F5F7FA" }}>
-        <div className="max-w-[1400px] mx-auto">
+        <div className="max-w-[1200px] mx-auto">
           <HomeClient entryPoints={entryPoints} />
         </div>
       </div>

@@ -49,6 +49,7 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const sector = request.nextUrl.searchParams.get("sector") || "all";
   const party = request.nextUrl.searchParams.get("party"); // "D", "R", or null
+  const strict = request.nextUrl.searchParams.get("strict") === "true"; // skip one-hop expansion
 
   // Build queries with optional sector and party filtering
   let entitiesQuery = supabase.from("entities").select("id, name, type, description, metadata, external_ids, sectors");
@@ -135,10 +136,11 @@ export async function GET(request: NextRequest) {
     nodeIds.add(outcome.id);
   }
 
-  // When filtering by sector, also include entities that are connected to
+  // When filtering by sector, optionally include entities that are connected to
   // sector-tagged entities via relationships (one hop out). This ensures
   // the graph shows the full immediate neighborhood.
-  if (sector !== "all") {
+  // When strict=true, skip this expansion to keep the Sankey clean.
+  if (sector !== "all" && !strict) {
     const sectorNodeIds = new Set(nodeIds);
 
     // Find entities connected to sector-tagged entities
@@ -293,10 +295,19 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Collect distinct sectors from all entities and outcomes for the dropdown
+  // Collect distinct sectors from all entities and outcomes for the dropdown.
+  // Some sectors are internal tags (pep, poi, fara, sanctioned) or too thin
+  // to display meaningfully — hide them from the UI dropdown.
+  const HIDDEN_SECTORS = new Set([
+    "fiscal", "deregulation", "media", "sanctioned", "pep", "poi",
+    "chemicals", "foreign_policy", "judicial", "labor", "fara",
+  ]);
+
   const allSectors = new Set<string>();
   for (const entity of entitiesRes.data ?? []) {
-    for (const s of entity.sectors ?? []) allSectors.add(s);
+    for (const s of entity.sectors ?? []) {
+      if (!HIDDEN_SECTORS.has(s)) allSectors.add(s);
+    }
   }
   // If we fetched only filtered data, also scan the full entity set for sectors
   // via a lightweight query
@@ -306,7 +317,9 @@ export async function GET(request: NextRequest) {
       .select("sectors")
       .not("sectors", "eq", "{}");
     for (const row of allSectorData ?? []) {
-      for (const s of row.sectors ?? []) allSectors.add(s);
+      for (const s of row.sectors ?? []) {
+        if (!HIDDEN_SECTORS.has(s)) allSectors.add(s);
+      }
     }
   }
 

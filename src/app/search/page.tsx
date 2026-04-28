@@ -180,9 +180,10 @@ export default async function SearchPage({
               </h2>
               <div className="space-y-2">
                 {outcomes.map((o) => (
-                  <div
+                  <Link
                     key={o.id}
-                    className="bg-white border border-[#D9DEE4] rounded px-4 py-3 shadow-sm"
+                    href={`/entity/${o.id}`}
+                    className="block bg-white border border-[#D9DEE4] rounded px-4 py-3 shadow-sm hover:border-[#1A3656]/40 transition-colors"
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-medium text-[#10132A]">{o.title}</span>
@@ -196,7 +197,7 @@ export default async function SearchPage({
                       {o.type ?? ""}
                       {o.date ? ` \u00B7 ${new Date(o.date).toLocaleDateString("en-US", { year: "numeric", month: "short" })}` : ""}
                     </p>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </section>

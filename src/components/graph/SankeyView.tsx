@@ -70,12 +70,8 @@ const COLUMN_TINTS = [
   "#C4B5FD", // violet tint
 ];
 
-const COLUMN_BG = [
-  "rgba(5, 150, 105, 0.06)",
-  "rgba(217, 119, 6, 0.06)",
-  "rgba(37, 99, 235, 0.06)",
-  "rgba(147, 51, 234, 0.06)",
-];
+// Column background colors (used historically in stat cards, kept for reference)
+// const COLUMN_BG = ["rgba(5,150,105,0.06)","rgba(217,119,6,0.06)","rgba(37,99,235,0.06)","rgba(147,51,234,0.06)"];
 
 const COLUMN_LABELS = ["Donors", "PACs / Intermediaries", "Recipients", "Policy Outcomes"];
 
@@ -195,6 +191,9 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
     const params = new URLSearchParams();
     if (sector !== "all") params.set("sector", sector);
     if (partyParam) params.set("party", partyParam);
+    // Strict mode: only show entities actually tagged with this sector,
+    // no one-hop neighbors from other sectors that would contaminate the view.
+    if (sector !== "all") params.set("strict", "true");
     const qs = params.toString();
     const url = `/api/v1/graph${qs ? `?${qs}` : ""}`;
     fetch(url, { cache: "no-store" })
@@ -511,13 +510,8 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
 
   const linkPath = sankeyLinkHorizontal();
 
-  // Compute per-column totals for the header cards
+  // Compute total dollar flow for the summary banner
   const columnTotals = [0, 0, 0, 0];
-  const columnCounts = [0, 0, 0, 0];
-  for (const node of layout.nodes as SNode[]) {
-    const col = node.column ?? 0;
-    if (col >= 0 && col < 4) columnCounts[col]++;
-  }
   for (const link of layout.links as SLink[]) {
     const srcCol = (link.source as SNode).column ?? 0;
     if (link.edgeType === "donation" && srcCol >= 0 && srcCol < 4) {
@@ -555,27 +549,7 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
         onPresetChange={(p) => setPreset(p)}
       />
 
-      {/* Summary stat cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-        {COLUMN_LABELS.map((label, i) => (
-          <div
-            key={i}
-            className="rounded-xl px-4 py-3 border transition-all duration-300 hover:shadow-md hover:scale-[1.02]"
-            style={{
-              backgroundColor: COLUMN_BG[i],
-              borderColor: `${COLUMN_COLORS[i]}20`,
-            }}
-          >
-            <div className="text-[10px] uppercase tracking-widest font-semibold mb-1" style={{ color: COLUMN_COLORS[i] }}>
-              {label}
-            </div>
-            <div className="text-lg font-bold text-[#10132A]">{columnCounts[i]}</div>
-            {columnTotals[i] > 0 && (
-              <div className="text-[11px] text-[#64748B] mt-0.5">{formatCurrency(columnTotals[i])} out</div>
-            )}
-          </div>
-        ))}
-      </div>
+      {/* Stat cards removed — counts were inaccurate for many sectors */}
 
       {/* Total flow banner */}
       {totalFlow > 0 && (

@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { Header } from "@/components/layout/Header";
+import { Sidebar, MobileTopBar } from "@/components/layout/Sidebar";
 import { Footer } from "@/components/layout/Footer";
 
 const geistSans = localFont({
@@ -40,11 +40,19 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#F5F7FA] text-[#10132A]`}
       >
-        <Header />
-        <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {children}
-        </main>
-        <Footer />
+        {/* Sidebar — fixed on desktop, hidden on mobile */}
+        <Sidebar />
+
+        {/* Mobile top bar — hidden on desktop */}
+        <MobileTopBar />
+
+        {/* Main content area — offset by sidebar width on desktop */}
+        <div className="lg:ml-[220px]">
+          <main className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            {children}
+          </main>
+          <Footer />
+        </div>
       </body>
     </html>
   );

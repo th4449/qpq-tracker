@@ -95,10 +95,16 @@ export function HomeSearch() {
     router.push(`/entity/${id}`);
   };
 
-  /** Close dropdown on Escape key */
+  /** Handle keyboard navigation */
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
       setShowDropdown(false);
+    }
+    // Enter key navigates to the full search page
+    if (event.key === "Enter" && query.trim().length >= 1) {
+      event.preventDefault();
+      setShowDropdown(false);
+      router.push(`/search?q=${encodeURIComponent(query.trim())}`);
     }
   };
 

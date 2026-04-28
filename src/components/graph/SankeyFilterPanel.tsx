@@ -74,7 +74,24 @@ export function SankeyFilterPanel({
   }, []);
 
   function sectorLabel(s: string): string {
-    return s === "all" ? "All sectors" : s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const labels: Record<string, string> = {
+      all: "All sectors",
+      crypto: "Crypto / Digital Assets",
+      israel_lobby: "Israel Lobby",
+      energy_fossil_fuels: "Energy / Fossil Fuels",
+      defense: "Defense / Military-Industrial",
+      pharmaceuticals: "Pharmaceuticals",
+      insider_trading: "Stock Trading / Insider",
+      tech_ai: "Tech / AI",
+      finance_banking: "Finance / Banking",
+      sugar: "Sugar",
+      corn: "Corn / Ethanol",
+      utilities: "Electric Utilities",
+      insurance: "Insurance / Health Plans",
+      agriculture: "Agriculture",
+      trump_inc: "Trump Inc",
+    };
+    return labels[s] ?? s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   }
 
   return (

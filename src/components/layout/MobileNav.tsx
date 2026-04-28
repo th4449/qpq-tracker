@@ -31,6 +31,7 @@ const MORE_LINKS = [
   { href: "/elections", label: "Elections" },
   { href: "/votes", label: "Votes" },
   { href: "/israel-lobby", label: "Israel Lobby" },
+  { href: "/trump-inc", label: "Trump Inc" },
   { href: "/regulatory", label: "Regulatory Capture" },
   { href: "/fara", label: "Foreign Influence" },
   { href: "/about", label: "About" },
