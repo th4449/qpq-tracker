@@ -224,7 +224,7 @@ export default async function HomePage() {
         style={{ background: "#F0F2F5" }}
       >
         <div className="max-w-[1200px] mx-auto">
-          <SankeyView initialSector="crypto" />
+          <SankeyView initialSector="all" />
         </div>
       </div>
 

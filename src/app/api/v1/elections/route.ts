@@ -45,7 +45,12 @@ export async function GET(req: NextRequest) {
   if (year) query = query.eq("election_year", year);
   if (state) query = query.eq("state", state);
   if (office) {
-    const officeStr = office === "senate" ? "US Senate" : "US House";
+    const officeMap: Record<string, string> = {
+      senate: "US Senate",
+      house: "US House",
+      president: "President",
+    };
+    const officeStr = officeMap[office] || office;
     query = query.eq("office", officeStr);
   }
 
