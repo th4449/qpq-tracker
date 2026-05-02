@@ -98,7 +98,8 @@ export function SankeyFilterPanel({
     <div className="flex flex-wrap items-center gap-3 mb-5">
       {/* Preset buttons */}
       <div className="flex items-center gap-1 rounded-xl p-1" style={{ background: "rgba(0,0,0,0.04)" }}>
-        {PRESETS.map((p) => (
+        {/* Hide party presets until we have fuller party metadata coverage */}
+        {PRESETS.filter((p) => p.id !== "democrats" && p.id !== "republicans").map((p) => (
           <button
             key={p.id}
             onClick={() => {
