@@ -214,7 +214,7 @@ export default async function HomePage() {
           <p className="text-[13px] text-[#64748B] mb-6 max-w-lg">
             Which candidates backed by special interests won their races? Filter by industry, year, state, or office.
           </p>
-          <ElectionSankeyView initialSector="crypto" />
+          <ElectionSankeyView initialSector="all" />
         </div>
       </div>
 

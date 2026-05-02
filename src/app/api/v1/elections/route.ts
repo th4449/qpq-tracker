@@ -161,6 +161,14 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // Sum incoming donations per candidate so we can use that as link
+  // value when total_raised is null (common for winning candidates).
+  const incomingDonationSum = new Map<string, number>();
+  for (const link of links) {
+    const prev = incomingDonationSum.get(link.target) || 0;
+    incomingDonationSum.set(link.target, prev + link.value);
+  }
+
   // Add candidate nodes and candidate→outcome links
   const filteredElections = elections.filter((e) =>
     filteredCandidateIds.includes(e.candidate_entity_id)
@@ -183,13 +191,17 @@ export async function GET(req: NextRequest) {
       nodeSet.add(candId);
     }
 
-    // Link candidate to outcome
+    // Link candidate to outcome — use total_raised when available,
+    // otherwise fall back to the sum of incoming donation links so that
+    // winning candidates (who often lack total_raised) still get a
+    // visible band in the Sankey.
     const outcomeId = election.won ? wonNodeId : lostNodeId;
-    const linkValue = Number(election.total_raised || election.total_pac_money || 10000);
+    const donationTotal = incomingDonationSum.get(candId) || 0;
+    const linkValue = Number(election.total_raised || election.total_pac_money || 0) || donationTotal || 100000;
     links.push({
       source: candId,
       target: outcomeId,
-      value: Math.max(linkValue, 1000), // Minimum visible width
+      value: Math.max(linkValue, 50000), // Minimum visible width
       type: election.won ? "elected" : "defeated",
     });
   }

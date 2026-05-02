@@ -142,6 +142,7 @@ export function ElectionSankeyView({
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<{ id: string; label: string } | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [tooltip, setTooltip] = useState<{ x: number; y: number; text: string } | null>(null);
 
   // Fetch election data
   useEffect(() => {
@@ -204,14 +205,15 @@ export function ElectionSankeyView({
     }
   }, [data]);
 
-  // Node click handler
+  // Node click handler — click navigates to entity profile,
+  // Ctrl/Cmd+click opens the network graph modal
   const handleNodeClick = useCallback((nodeId: string, nodeLabel: string, e: React.MouseEvent) => {
-    if (nodeId.startsWith("outcome_")) return; // Don't open modal for outcome nodes
+    if (nodeId.startsWith("outcome_")) return;
     if (e.ctrlKey || e.metaKey) {
-      router.push(`/entity/${nodeId}`);
-    } else {
       setSelectedNode({ id: nodeId, label: nodeLabel });
       setShowModal(true);
+    } else {
+      router.push(`/entity/${nodeId}`);
     }
   }, [router]);
 
@@ -307,6 +309,7 @@ export function ElectionSankeyView({
       <div
         ref={containerRef}
         className="rounded-2xl overflow-hidden border border-[#D9DEE4]/60 shadow-lg bg-white"
+        style={{ position: "relative" }}
       >
         {/* Column headers */}
         <div className="flex justify-between px-6 py-3 bg-gradient-to-r from-[#1A3656] to-[#1E4068]">
@@ -332,7 +335,7 @@ export function ElectionSankeyView({
             </code>
           </div>
         ) : (
-          <svg ref={svgRef} width={width} height={height} className="block">
+          <svg ref={svgRef} width={width} height={height} className="block" style={{ position: "relative" }}>
             <defs>
               <filter id="elec-glow">
                 <feGaussianBlur stdDeviation="3" result="blur" />
@@ -355,9 +358,26 @@ export function ElectionSankeyView({
                     d={sankeyLinkHorizontal()(link as never) || ""}
                     fill="none"
                     stroke={linkColor(link)}
-                    strokeWidth={Math.max(1, link.width || 1)}
+                    strokeWidth={Math.max(2, link.width || 1)}
                     opacity={dimmed ? 0.08 : 0.6}
-                    style={{ transition: "opacity 0.3s" }}
+                    style={{ transition: "opacity 0.3s", cursor: "pointer" }}
+                    onMouseEnter={(e) => {
+                      const rect = containerRef.current?.getBoundingClientRect();
+                      const x = e.clientX - (rect?.left || 0);
+                      const y = e.clientY - (rect?.top || 0);
+                      setTooltip({
+                        x,
+                        y: y - 10,
+                        text: `${src.label} → ${tgt.label}  ${fmtDollar(link.value)}`,
+                      });
+                    }}
+                    onMouseMove={(e) => {
+                      const rect = containerRef.current?.getBoundingClientRect();
+                      const x = e.clientX - (rect?.left || 0);
+                      const y = e.clientY - (rect?.top || 0);
+                      setTooltip((prev) => prev ? { ...prev, x, y: y - 10 } : null);
+                    }}
+                    onMouseLeave={() => setTooltip(null)}
                   />
                 );
               })}
@@ -376,8 +396,17 @@ export function ElectionSankeyView({
                 return (
                   <g
                     key={node.id}
-                    onMouseEnter={() => setHoveredNode(node.id)}
-                    onMouseLeave={() => setHoveredNode(null)}
+                    onMouseEnter={() => {
+                      setHoveredNode(node.id);
+                      if (!node.id.startsWith("outcome_")) {
+                        setTooltip({
+                          x: (node.x0! + node.x1!) / 2,
+                          y: node.y0! + 40,
+                          text: node.label,
+                        });
+                      }
+                    }}
+                    onMouseLeave={() => { setHoveredNode(null); setTooltip(null); }}
                     onClick={(e) => handleNodeClick(node.id, node.label, e)}
                     style={{ cursor: node.id.startsWith("outcome_") ? "default" : "pointer" }}
                   >
@@ -413,6 +442,29 @@ export function ElectionSankeyView({
             </g>
           </svg>
         )}
+
+        {/* Hover tooltip for links */}
+        {tooltip && (
+          <div
+            style={{
+              position: "absolute",
+              left: tooltip.x,
+              top: tooltip.y,
+              transform: "translate(-50%, -100%)",
+              pointerEvents: "none",
+              zIndex: 50,
+              background: "rgba(15, 23, 42, 0.92)",
+              color: "#fff",
+              fontSize: 12,
+              padding: "6px 12px",
+              borderRadius: 8,
+              whiteSpace: "nowrap",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+            }}
+          >
+            {tooltip.text}
+          </div>
+        )}
       </div>
 
       {/* Legend */}
@@ -434,7 +486,7 @@ export function ElectionSankeyView({
       </div>
 
       <p className="text-[11px] text-[#94A3B8]">
-        Click a node to explore its network connections. Ctrl/Cmd+click to view entity profile.
+        Click a node to view its profile. Ctrl/Cmd+click to explore network connections. Hover a flow line to see donation amount.
       </p>
 
       {/* Network Graph Modal */}
