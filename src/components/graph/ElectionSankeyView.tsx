@@ -63,10 +63,10 @@ const PARTY_COLORS: Record<string, string> = {
 };
 
 const COLUMN_COLORS = [
-  "#059669", // donors
-  "#D97706", // PACs
-  "#6366F1", // candidates
-  "#0F172A", // outcome
+  "#0E7490", // donors — teal/cyan, distinct from Green Party
+  "#D97706", // PACs — amber
+  "#6366F1", // candidates — indigo
+  "#0F172A", // outcome — dark
 ];
 
 const COLUMN_LABELS = ["Donors", "PACs", "Candidates", "Outcome"];
@@ -86,12 +86,21 @@ function nodeColor(node: SNode): string {
 
 function linkColor(link: SLink): string {
   const target = link.target as SNode;
-  if (target?.kind === "outcome_won") return "rgba(22, 163, 74, 0.25)";
-  if (target?.kind === "outcome_lost") return "rgba(220, 38, 38, 0.25)";
-  const source = link.source as SNode;
-  if (source?.party === "D") return "rgba(37, 99, 235, 0.18)";
-  if (source?.party === "R") return "rgba(220, 38, 38, 0.18)";
-  return "rgba(100, 116, 139, 0.15)";
+  // Use party-based colors for candidate→outcome links so you can see
+  // which party's money flowed to Won vs Lost
+  if (target?.kind === "outcome_won" || target?.kind === "outcome_lost") {
+    const source = link.source as SNode;
+    if (source?.party === "D") return "rgba(37, 99, 235, 0.30)";
+    if (source?.party === "R") return "rgba(220, 38, 38, 0.30)";
+    return target.kind === "outcome_won"
+      ? "rgba(22, 163, 74, 0.25)"
+      : "rgba(220, 38, 38, 0.25)";
+  }
+  // Donor/PAC → candidate links: use the candidate's party color
+  const tgt = link.target as SNode;
+  if (tgt?.party === "D") return "rgba(37, 99, 235, 0.18)";
+  if (tgt?.party === "R") return "rgba(220, 38, 38, 0.18)";
+  return "rgba(14, 116, 144, 0.18)"; // teal for unknown party
 }
 
 const fmtDollar = (n: number) =>
@@ -288,7 +297,7 @@ export function ElectionSankeyView({
             { n: stats.totalCandidates, label: "Candidates Tracked", color: "#6366F1" },
             { n: stats.totalWon, label: "Won", color: "#16A34A" },
             { n: stats.totalLost, label: "Lost", color: "#DC2626" },
-            { n: stats.totalPacMoney, label: "PAC Money", color: "#D97706", dollar: true },
+            { n: stats.totalPacMoney, label: "Tracked Donations", color: "#D97706", dollar: true },
           ].map((s) => (
             <div
               key={s.label}

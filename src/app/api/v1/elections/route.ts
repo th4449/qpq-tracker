@@ -196,13 +196,17 @@ export async function GET(req: NextRequest) {
       nodeSet.add(candId);
     }
 
-    // Link candidate to outcome — use total_raised when available,
-    // otherwise fall back to the sum of incoming donation links so that
-    // winning candidates (who often lack total_raised) still get a
-    // visible band in the Sankey.
+    // Link candidate to outcome.
+    // When a sector filter is active, use only the sum of sector-specific
+    // donations that actually flowed into this candidate — NOT total_raised,
+    // which is the candidate's entire campaign war chest across all sectors.
+    // Without a sector filter, use total_raised for an accurate picture.
     const outcomeId = election.won ? wonNodeId : lostNodeId;
     const donationTotal = incomingDonationSum.get(candId) || 0;
-    const linkValue = Number(election.total_raised || election.total_pac_money || 0) || donationTotal || 100000;
+    const hasSectorFilter = sector && sector !== "all";
+    const linkValue = hasSectorFilter
+      ? (donationTotal || 50000)
+      : (Number(election.total_raised || election.total_pac_money || 0) || donationTotal || 100000);
     links.push({
       source: candId,
       target: outcomeId,
@@ -214,12 +218,17 @@ export async function GET(req: NextRequest) {
   // 5. Compute stats
   const totalWon = filteredElections.filter((e) => e.won).length;
   const totalLost = filteredElections.filter((e) => !e.won).length;
-  const totalRaised = filteredElections.reduce(
-    (sum, e) => sum + Number(e.total_raised || 0), 0
-  );
-  const totalPacMoney = filteredElections.reduce(
-    (sum, e) => sum + Number(e.total_pac_money || 0), 0
-  );
+
+  // When a sector filter is active, show only the sector-specific
+  // donation totals — not total_raised / total_pac_money which reflect
+  // the candidate's entire campaign across ALL sectors.
+  const sectorFiltered = sector && sector !== "all";
+  const totalRaised = sectorFiltered
+    ? links.filter((l) => l.type === "donated_to").reduce((s, l) => s + l.value, 0)
+    : filteredElections.reduce((sum, e) => sum + Number(e.total_raised || 0), 0);
+  const totalPacMoney = sectorFiltered
+    ? totalRaised  // when sector-filtered, all tracked money IS the PAC/donor money
+    : filteredElections.reduce((sum, e) => sum + Number(e.total_pac_money || 0), 0);
   const years = Array.from(new Set(elections.map((e) => e.election_year))).sort((a, b) => b - a);
   const states = Array.from(new Set(elections.map((e) => e.state))).sort();
 
