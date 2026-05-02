@@ -102,13 +102,14 @@ export async function GET(request: NextRequest) {
   const nodeIds = new Set<string>();
 
   for (const entity of entitiesRes.data ?? []) {
-    // Party filter: skip person entities that don't match the requested party
+    // Party filter: when active, only include person entities whose
+    // metadata.party matches the requested party. Persons without a
+    // party field are excluded so the filter actually narrows results.
     if (party && entity.type === "person") {
       const entityParty = (entity.metadata as Record<string, unknown>)?.party as string | undefined;
-      if (entityParty) {
-        const normalizedParty = entityParty.charAt(0).toUpperCase(); // "D", "R", "I"
-        if (normalizedParty !== party.charAt(0).toUpperCase()) continue;
-      }
+      if (!entityParty) continue; // no party data — skip when filtering
+      const normalizedParty = entityParty.charAt(0).toUpperCase(); // "D", "R", "I"
+      if (normalizedParty !== party.charAt(0).toUpperCase()) continue;
     }
     nodes.push({
       id: entity.id,

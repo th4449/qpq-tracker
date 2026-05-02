@@ -206,13 +206,17 @@ export default async function HomePage() {
       <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "#F5F7FA" }}>
         <div className="max-w-[1400px] mx-auto">
           <div className="text-[11px] text-[#D93025] uppercase tracking-[0.12em] font-semibold mb-2">
-            Interactive
+            Elections
           </div>
           <h2 className="text-[22px] text-[#10132A] font-semibold mb-1 tracking-tight">
-            Follow the Money to the Ballot Box
+            Did Special-Interest Money Win Elections?
           </h2>
-          <p className="text-[13px] text-[#64748B] mb-6 max-w-lg">
-            Which candidates backed by special interests won their races? Filter by industry, year, state, or office.
+          <p className="text-[13px] text-[#64748B] mb-6 max-w-xl leading-relaxed">
+            This chart traces donations from industry donors and PACs to individual
+            candidates, then shows whether each candidate won or lost their race.
+            Use the filters to focus on a specific industry, year, state, or office.
+            Dollar amounts reflect only tracked donations from the selected industry,
+            not a candidate&apos;s full campaign total.
           </p>
           <ElectionSankeyView initialSector="all" />
         </div>

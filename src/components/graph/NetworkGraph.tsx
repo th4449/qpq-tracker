@@ -241,9 +241,11 @@ function isYesVote(description: string | null | undefined): boolean | null {
 export function NetworkGraph({
   initialSector = "all",
   initialSearch = "",
+  focusEntityId,
 }: {
   initialSector?: string;
   initialSearch?: string;
+  focusEntityId?: string;
 } = {}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -382,23 +384,26 @@ export function NetworkGraph({
     searchMatchIdsRef.current = new Set();
   }, []);
 
-  // Apply initialSearch once data and simulation are ready
+  // Apply initialSearch / focusEntityId once data and simulation are ready
   const initialSearchAppliedRef = useRef(false);
   useEffect(() => {
-    if (!initialSearch || !data || initialSearchAppliedRef.current) return;
+    if ((!initialSearch && !focusEntityId) || !data || initialSearchAppliedRef.current) return;
     initialSearchAppliedRef.current = true;
     // Run the search to highlight matches
-    handleSearch(initialSearch);
-    // After a short delay (let simulation position nodes), zoom to the first match
+    if (initialSearch) handleSearch(initialSearch);
+    // After a short delay (let simulation position nodes), zoom to the entity
     const timer = setTimeout(() => {
-      const q = initialSearch.toLowerCase();
-      const match = data.nodes.find((n) => n.label.toLowerCase().includes(q));
-      if (match) {
-        zoomToNode(match.id);
+      // Prefer focusEntityId for precise zoom, fall back to name search
+      if (focusEntityId) {
+        zoomToNode(focusEntityId);
+      } else if (initialSearch) {
+        const q = initialSearch.toLowerCase();
+        const match = data.nodes.find((n) => n.label.toLowerCase().includes(q));
+        if (match) zoomToNode(match.id);
       }
     }, 1500);
     return () => clearTimeout(timer);
-  }, [initialSearch, data, handleSearch, zoomToNode]);
+  }, [initialSearch, focusEntityId, data, handleSearch, zoomToNode]);
 
   // Progressive disclosure: determine which nodes start visible
   const initialVisibleIds = useMemo(() => {
@@ -410,6 +415,14 @@ export function NetworkGraph({
     // Always show outcomes
     for (const n of data.nodes) {
       if (n.kind === "outcome") ids.add(n.id);
+    }
+    // If a focus entity is specified, always include it and its neighbors
+    if (focusEntityId) {
+      ids.add(focusEntityId);
+      for (const e of data.edges) {
+        if (e.source === focusEntityId) ids.add(e.target);
+        if (e.target === focusEntityId) ids.add(e.source);
+      }
     }
     // Show top-N by degree
     const sorted = [...data.nodes]
@@ -424,7 +437,7 @@ export function NetworkGraph({
       }
     }
     return ids;
-  }, [data, showFullGraph, degreeMap]);
+  }, [data, showFullGraph, degreeMap, focusEntityId]);
 
   // Main D3 setup
   useEffect(() => {

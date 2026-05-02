@@ -77,7 +77,7 @@ export function NetworkGraphModal({ entityId, entityName, onClose }: Props) {
 
         {/* Graph area */}
         <div className="w-full h-[calc(100%-72px)]">
-          <NetworkGraph initialSearch={entityName} />
+          <NetworkGraph initialSearch={entityName} focusEntityId={entityId} />
         </div>
       </div>
 

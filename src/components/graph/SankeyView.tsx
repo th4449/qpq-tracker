@@ -510,17 +510,19 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
 
   const linkPath = sankeyLinkHorizontal();
 
-  // Compute total dollar flow for the summary banner
-  const columnTotals = [0, 0, 0, 0];
+  // Compute total dollar flow for the summary banner.
+  // To avoid double-counting (donor→PAC + PAC→recipient would count
+  // the same money twice), only sum donation links whose target is a
+  // person (politician) — that represents the final destination of
+  // each dollar. Non-donation edges (votes, relationships) are excluded.
+  let totalFlow = 0;
   for (const link of layout.links as SLink[]) {
-    const srcCol = (link.source as SNode).column ?? 0;
-    if (link.edgeType === "donation" && srcCol >= 0 && srcCol < 4) {
-      columnTotals[srcCol] += link.value;
+    if (link.edgeType !== "donation") continue;
+    const tgt = link.target as SNode;
+    if (tgt.kind === "person") {
+      totalFlow += link.value;
     }
   }
-
-  // Total dollar flow
-  const totalFlow = columnTotals.reduce((a, b) => a + b, 0);
 
   const containerRect = wrapperRef.current?.getBoundingClientRect() ?? null;
 
@@ -529,14 +531,16 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
       {/* Header row — section label + title */}
       <div className="mb-4">
         <div className="text-[11px] text-[#D93025] uppercase tracking-[0.12em] font-semibold mb-1">
-          Interactive
+          Policy Influence
         </div>
         <h2 className="text-[22px] font-bold text-[#10132A] tracking-tight">
-          Follow the Money
+          Did Donors Get Policy Favors in Return?
         </h2>
-        <p className="text-[13px] text-[#64748B] mt-1 max-w-lg">
-          Trace how donor money flows through PACs to recipients and policy outcomes.
-          Hover for details, click to explore connections.
+        <p className="text-[13px] text-[#64748B] mt-1 max-w-xl leading-relaxed">
+          This chart connects the dots between campaign donations and legislative
+          outcomes. It traces money from donors through PACs to the politicians who
+          received it, then shows which bills and policies those politicians voted on.
+          Hover any flow line for details, click a node to explore its connections.
         </p>
       </div>
 
