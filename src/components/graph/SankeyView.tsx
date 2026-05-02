@@ -191,9 +191,9 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
     const params = new URLSearchParams();
     if (sector !== "all") params.set("sector", sector);
     if (partyParam) params.set("party", partyParam);
-    // Strict mode: only show entities actually tagged with this sector,
-    // no one-hop neighbors from other sectors that would contaminate the view.
-    if (sector !== "all") params.set("strict", "true");
+    // Let the API expand one hop so donation counterparts (recipients not
+    // tagged with this sector) are included — otherwise the Sankey drops
+    // most cross-sector donation edges and shows almost nothing.
     const qs = params.toString();
     const url = `/api/v1/graph${qs ? `?${qs}` : ""}`;
     fetch(url, { cache: "no-store" })

@@ -97,6 +97,24 @@ function linkColor(link: SLink): string {
 const fmtDollar = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 
+// User-facing sector options with human-readable labels
+const SECTOR_OPTIONS: { value: string; label: string }[] = [
+  { value: "all", label: "All Industries" },
+  { value: "crypto", label: "Crypto / Digital Assets" },
+  { value: "defense", label: "Defense" },
+  { value: "energy_fossil_fuels", label: "Energy / Fossil Fuels" },
+  { value: "finance_banking", label: "Finance / Banking" },
+  { value: "insurance", label: "Insurance" },
+  { value: "israel_lobby", label: "Israel Lobby" },
+  { value: "pharmaceuticals", label: "Pharmaceuticals" },
+  { value: "tech_ai", label: "Tech / AI" },
+  { value: "trump_inc", label: "Trump Inc" },
+  { value: "sugar", label: "Sugar" },
+  { value: "corn", label: "Corn" },
+  { value: "agriculture", label: "Agriculture" },
+  { value: "utilities", label: "Utilities" },
+];
+
 export function ElectionSankeyView({
   initialYear,
   initialState,
@@ -119,7 +137,7 @@ export function ElectionSankeyView({
   const [year, setYear] = useState<number | null>(initialYear || null);
   const [state, setState] = useState<string | null>(initialState || null);
   const [office, setOffice] = useState<string | null>(initialOffice || null);
-  const [sector] = useState(initialSector);
+  const [sector, setSector] = useState(initialSector);
 
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<{ id: string; label: string } | null>(null);
@@ -246,6 +264,16 @@ export function ElectionSankeyView({
           <option value="">All States</option>
           {(stats?.states || []).map((s) => (
             <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
+
+        <select
+          value={sector}
+          onChange={(e) => setSector(e.target.value)}
+          className="px-3 py-2 text-[13px] rounded-lg border border-[#D9DEE4] bg-white text-[#10132A] focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+        >
+          {SECTOR_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>
       </div>

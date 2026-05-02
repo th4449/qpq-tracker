@@ -11,6 +11,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { HomeClient } from "@/components/graph/HomeClient";
 import { HomeSearch } from "@/components/search/HomeSearch";
 import { SankeyView } from "@/components/graph/SankeyView";
+import { ElectionSankeyView } from "@/components/graph/ElectionSankeyView";
 
 // Fetch curated entry point data server-side
 async function getEntryPoints() {
@@ -201,10 +202,26 @@ export default async function HomePage() {
         </div>
       </div>
 
-      {/* Primary visualization — Sankey "Follow the Money" */}
+      {/* Primary visualization — Election Outcomes */}
+      <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "#F5F7FA" }}>
+        <div className="max-w-[1400px] mx-auto">
+          <div className="text-[11px] text-[#D93025] uppercase tracking-[0.12em] font-semibold mb-2">
+            Interactive
+          </div>
+          <h2 className="text-[22px] text-[#10132A] font-semibold mb-1 tracking-tight">
+            Follow the Money to the Ballot Box
+          </h2>
+          <p className="text-[13px] text-[#64748B] mb-6 max-w-lg">
+            Which candidates backed by special interests won their races? Filter by industry, year, state, or office.
+          </p>
+          <ElectionSankeyView initialSector="crypto" />
+        </div>
+      </div>
+
+      {/* Secondary visualization — Money Flow Sankey */}
       <div
         className="px-4 sm:px-6 lg:px-8 py-8"
-        style={{ background: "#F5F7FA" }}
+        style={{ background: "#F0F2F5" }}
       >
         <div className="max-w-[1200px] mx-auto">
           <SankeyView initialSector="crypto" />

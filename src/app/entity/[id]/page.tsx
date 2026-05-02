@@ -207,6 +207,13 @@ export default async function EntityProfilePage({
     for (const o of outcomes ?? []) voteOutcomeMap.set(o.id, o.title);
   }
 
+  // Fetch election results for this entity (if it's a candidate)
+  const { data: electionResults } = await supabase
+    .from("election_results")
+    .select("id, election_year, office, state, party, won, total_raised, total_pac_money, vote_share")
+    .eq("candidate_entity_id", id)
+    .order("election_year", { ascending: false });
+
   // Compute stats
   const totalGiven = (donationsGiven ?? []).reduce((sum, d) => sum + Number(d.amount), 0);
   const totalReceived = (donationsReceived ?? []).reduce((sum, d) => sum + Number(d.amount), 0);
@@ -274,6 +281,61 @@ export default async function EntityProfilePage({
       </div>
 
       <div className="space-y-10">
+        {/* Election Results — shown if this entity has election results */}
+        {(electionResults?.length ?? 0) > 0 && (
+          <section>
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">Election Results</h2>
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+              <table className="w-full text-sm">
+                <thead className="bg-[#1A3656] text-left text-white/80">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Year</th>
+                    <th className="px-4 py-2.5 font-medium">Office</th>
+                    <th className="px-4 py-2.5 font-medium">State</th>
+                    <th className="px-4 py-2.5 font-medium">Party</th>
+                    <th className="px-4 py-2.5 font-medium">Result</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Total Raised</th>
+                    <th className="px-4 py-2.5 font-medium text-right">PAC Money</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#D9DEE4]/50">
+                  {(electionResults ?? []).map((er) => (
+                    <tr key={er.id} className="hover:bg-[#F5F7FA]">
+                      <td className="px-4 py-2.5 font-mono">{er.election_year}</td>
+                      <td className="px-4 py-2.5">{er.office}</td>
+                      <td className="px-4 py-2.5">{er.state}</td>
+                      <td className="px-4 py-2.5">
+                        <span
+                          className="inline-block w-2 h-2 rounded-full mr-1.5 align-middle"
+                          style={{
+                            backgroundColor:
+                              er.party === "Republican" || er.party === "R" ? "#DC2626" :
+                              er.party === "Democratic" || er.party === "D" ? "#2563EB" : "#7C3AED",
+                          }}
+                        />
+                        {er.party}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                          er.won ? "text-green-700 bg-green-50" : "text-red-700 bg-red-50"
+                        }`}>
+                          {er.won ? "Won" : "Lost"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono">
+                        {er.total_raised ? formatCurrency(Number(er.total_raised)) : "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono">
+                        {er.total_pac_money ? formatCurrency(Number(er.total_pac_money)) : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
         {/* Regulatory Capture section — only for government_body entities */}
         {entity.type === "government_body" && (
           <section className="border-l-2 border-[#D93025]/40 pl-5 py-2">
@@ -512,6 +574,7 @@ export default async function EntityProfilePage({
         {(donationsGiven?.length ?? 0) === 0 &&
          (donationsReceived?.length ?? 0) === 0 &&
          (votes?.length ?? 0) === 0 &&
+         (electionResults?.length ?? 0) === 0 &&
          totalRelationships === 0 && (
           <div className="text-center py-12 text-[#64748B] border border-dashed border-[#D9DEE4] rounded bg-white">
             <p>No financial connections, votes, or relationships recorded for this entity yet.</p>
