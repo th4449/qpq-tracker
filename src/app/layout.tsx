@@ -23,8 +23,8 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "QPQ Tracker — Anti-Corruption Action",
-    template: "%s | QPQ Tracker",
+    default: "QPQ Tracker Beta — Anti-Corruption Action",
+    template: "%s | QPQ Tracker Beta",
   },
   description:
     "Follow the money. An open-source investigative database connecting political donors, lobbyists, dark money, federal contracts, appointments, and policy outcomes into a searchable visual interface. A project of Anti-Corruption Action.",

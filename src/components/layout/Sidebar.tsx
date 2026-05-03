@@ -75,7 +75,7 @@ export function Sidebar() {
           <SidebarLogo className="w-7 h-7 text-[#D93025]" />
           <div className="flex flex-col">
             <span className="text-[14px] font-semibold tracking-[-0.01em] text-white leading-tight">
-              QPQ Tracker
+              QPQ Tracker <span className="text-[9px] font-medium text-amber-400 align-super">BETA</span>
             </span>
             <span className="text-[9px] tracking-[0.15em] uppercase text-slate-400 leading-tight">
               Follow the Money
@@ -142,7 +142,7 @@ export function MobileTopBar() {
         <div className="flex items-center justify-between px-4 h-12">
           <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
             <SidebarLogo className="w-6 h-6 text-[#D93025]" />
-            <span className="text-[14px] font-semibold text-white">QPQ Tracker</span>
+            <span className="text-[14px] font-semibold text-white">QPQ Tracker <span className="text-[9px] font-medium text-amber-400 align-super">BETA</span></span>
           </Link>
           <button
             onClick={() => setIsOpen(!isOpen)}
@@ -166,7 +166,7 @@ export function MobileTopBar() {
             <div className="flex items-center justify-between px-4 h-12 border-b border-[#1A3656]/40">
               <Link href="/" onClick={() => setIsOpen(false)} className="flex items-center gap-2">
                 <SidebarLogo className="w-6 h-6 text-[#D93025]" />
-                <span className="text-[14px] font-semibold text-white">QPQ Tracker</span>
+                <span className="text-[14px] font-semibold text-white">QPQ Tracker <span className="text-[9px] font-medium text-amber-400 align-super">BETA</span></span>
               </Link>
               <button
                 onClick={() => setIsOpen(false)}

@@ -163,7 +163,7 @@ export default async function HomePage() {
             An Anti-Corruption Action Project
           </div>
           <h1 className="text-[30px] sm:text-[42px] font-bold tracking-[-0.03em] leading-tight mb-3">
-            Quid Pro Quo Tracker
+            Quid Pro Quo Tracker <span className="text-[16px] sm:text-[20px] font-medium text-amber-400 align-super">BETA</span>
           </h1>
           <p className="text-[16px] text-slate-300/80 mb-8 max-w-lg mx-auto leading-relaxed">
             Follow the money from special interests to policy outcomes.
