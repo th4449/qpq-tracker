@@ -1,0 +1,99 @@
+{
+  "totalDocuments": 0,
+  "totalComments": 0,
+  "matchedComments": 0,
+  "newEntities": 0,
+  "newRelationships": 0,
+  "sectors": [
+    {
+      "sector": "crypto",
+      "label": "Crypto / Digital Assets",
+      "documents": 0,
+      "comments": 0,
+      "matchedComments": 0,
+      "topCommenters": {},
+      "dockets": []
+    },
+    {
+      "sector": "energy_fossil_fuels",
+      "label": "Energy / Fossil Fuels",
+      "documents": 0,
+      "comments": 0,
+      "matchedComments": 0,
+      "topCommenters": {},
+      "dockets": []
+    },
+    {
+      "sector": "pharmaceuticals",
+      "label": "Pharmaceuticals",
+      "documents": 0,
+      "comments": 0,
+      "matchedComments": 0,
+      "topCommenters": {},
+      "dockets": []
+    },
+    {
+      "sector": "defense",
+      "label": "Defense / Military-Industrial",
+      "documents": 0,
+      "comments": 0,
+      "matchedComments": 0,
+      "topCommenters": {},
+      "dockets": []
+    },
+    {
+      "sector": "tech_ai",
+      "label": "Tech / AI",
+      "documents": 0,
+      "comments": 0,
+      "matchedComments": 0,
+      "topCommenters": {},
+      "dockets": []
+    },
+    {
+      "sector": "finance_banking",
+      "label": "Finance / Banking",
+      "documents": 0,
+      "comments": 0,
+      "matchedComments": 0,
+      "topCommenters": {},
+      "dockets": []
+    },
+    {
+      "sector": "insurance",
+      "label": "Insurance / Health Plans",
+      "documents": 0,
+      "comments": 0,
+      "matchedComments": 0,
+      "topCommenters": {},
+      "dockets": []
+    },
+    {
+      "sector": "sugar",
+      "label": "Sugar",
+      "documents": 0,
+      "comments": 0,
+      "matchedComments": 0,
+      "topCommenters": {},
+      "dockets": []
+    },
+    {
+      "sector": "corn",
+      "label": "Corn / Ethanol",
+      "documents": 0,
+      "comments": 0,
+      "matchedComments": 0,
+      "topCommenters": {},
+      "dockets": []
+    },
+    {
+      "sector": "utilities",
+      "label": "Electric Utilities",
+      "documents": 0,
+      "comments": 0,
+      "matchedComments": 0,
+      "topCommenters": {},
+      "dockets": []
+    }
+  ]
+}

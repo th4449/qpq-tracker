@@ -143,7 +143,7 @@ export default async function ElectionsPage() {
             <p className="text-[13px] text-[#64748B] mb-6 max-w-lg">
               Visualize how donor money flows through PACs to candidates, and whether those candidates won or lost.
             </p>
-            <ElectionSankeyView />
+            <ElectionSankeyView initialSector="crypto" />
           </div>
 
           {/* Top funded winners table */}

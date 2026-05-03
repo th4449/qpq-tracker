@@ -218,7 +218,7 @@ export default async function HomePage() {
             Dollar amounts reflect only tracked donations from the selected industry,
             not a candidate&apos;s full campaign total.
           </p>
-          <ElectionSankeyView initialSector="all" />
+          <ElectionSankeyView initialSector="crypto" />
         </div>
       </div>
 

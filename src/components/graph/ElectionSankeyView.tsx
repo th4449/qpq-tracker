@@ -96,11 +96,18 @@ function linkColor(link: SLink): string {
       ? "rgba(22, 163, 74, 0.25)"
       : "rgba(220, 38, 38, 0.25)";
   }
-  // Donor/PAC → candidate links: use the candidate's party color
+  // Donor/PAC → candidate links: distinguish support vs oppose
+  // "opposed" links are rendered in a warm red-orange to signal adversarial spending
+  if (link.edgeType === "opposed") return "rgba(234, 88, 12, 0.35)"; // orange-red for oppose
   const tgt = link.target as SNode;
   if (tgt?.party === "D") return "rgba(37, 99, 235, 0.18)";
   if (tgt?.party === "R") return "rgba(220, 38, 38, 0.18)";
   return "rgba(14, 116, 144, 0.18)"; // teal for unknown party
+}
+
+// Whether a link represents money spent AGAINST a candidate
+function isOpposeLink(link: SLink): boolean {
+  return link.edgeType === "opposed";
 }
 
 const fmtDollar = (n: number) =>
@@ -369,16 +376,18 @@ export function ElectionSankeyView({
                     fill="none"
                     stroke={linkColor(link)}
                     strokeWidth={Math.max(2, link.width || 1)}
+                    strokeDasharray={isOpposeLink(link) ? "6 3" : undefined}
                     opacity={dimmed ? 0.08 : 0.6}
                     style={{ transition: "opacity 0.3s", cursor: "pointer" }}
                     onMouseEnter={(e) => {
                       const rect = containerRef.current?.getBoundingClientRect();
                       const x = e.clientX - (rect?.left || 0);
                       const y = e.clientY - (rect?.top || 0);
+                      const verb = isOpposeLink(link) ? "Spent against" : "Supported";
                       setTooltip({
                         x,
                         y: y - 10,
-                        text: `${src.label} → ${tgt.label}  ${fmtDollar(link.value)}`,
+                        text: `${src.label} ${verb} ${tgt.label}  ${fmtDollar(link.value)}`,
                       });
                     }}
                     onMouseMove={(e) => {
@@ -486,6 +495,13 @@ export function ElectionSankeyView({
             {party === "D" ? "Democrat" : party === "R" ? "Republican" : party === "I" ? "Independent" : party === "L" ? "Libertarian" : "Green"}
           </span>
         ))}
+        <span className="ml-4 font-medium uppercase tracking-wider">Spending</span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-6 h-0.5 rounded-sm bg-[#0E7490]" /> Supported
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-6 h-0.5 rounded-sm bg-[#EA580C]" style={{ backgroundImage: "repeating-linear-gradient(90deg, #EA580C 0px, #EA580C 4px, transparent 4px, transparent 7px)", background: "transparent", borderTop: "2px dashed #EA580C" }} /> Spent against
+        </span>
         <span className="ml-4 font-medium uppercase tracking-wider">Outcome</span>
         <span className="flex items-center gap-1.5">
           <span className="w-3 h-3 rounded-sm bg-[#16A34A]" /> Won

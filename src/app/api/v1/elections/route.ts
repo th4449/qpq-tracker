@@ -76,11 +76,11 @@ export async function GET(req: NextRequest) {
   // Get unique candidate entity IDs
   const candidateIds = Array.from(new Set(elections.map((e) => e.candidate_entity_id)));
 
-  // 2. Fetch donations TO these candidates
+  // 2. Fetch donations TO these candidates (include metadata for support/oppose)
   const { data: donations } = await fetchAll(
     supabase
       .from("donations")
-      .select("donor_id, recipient_id, amount")
+      .select("donor_id, recipient_id, amount, metadata")
       .in("recipient_id", candidateIds)
   );
 
@@ -124,8 +124,9 @@ export async function GET(req: NextRequest) {
   nodeSet.add(wonNodeId);
   nodeSet.add(lostNodeId);
 
-  // Aggregate donations by donor → candidate
-  const donorToCandidateAmounts = new Map<string, Map<string, number>>();
+  // Aggregate donations by donor → candidate, tracking support vs oppose
+  // FEC independent expenditures have metadata.support_oppose: "S" (support) or "O" (oppose)
+  const donorToCandidateAmounts = new Map<string, Map<string, { support: number; oppose: number }>>();
   for (const d of donations || []) {
     if (!filteredCandidateIds.includes(d.recipient_id)) continue;
     const key = d.donor_id;
@@ -133,7 +134,16 @@ export async function GET(req: NextRequest) {
       donorToCandidateAmounts.set(key, new Map());
     }
     const inner = donorToCandidateAmounts.get(key)!;
-    inner.set(d.recipient_id, (inner.get(d.recipient_id) || 0) + Number(d.amount || 0));
+    const existing = inner.get(d.recipient_id) || { support: 0, oppose: 0 };
+    const amount = Number(d.amount || 0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const stance = (d as any).metadata?.support_oppose;
+    if (stance === "O") {
+      existing.oppose += amount;
+    } else {
+      existing.support += amount;
+    }
+    inner.set(d.recipient_id, existing);
   }
 
   // Add donor nodes and donor→candidate links
@@ -154,13 +164,21 @@ export async function GET(req: NextRequest) {
       nodeSet.add(donorId);
     }
 
-    for (const [candId, amount] of Array.from(candidateAmounts.entries())) {
-      if (amount > 0) {
+    for (const [candId, amounts] of Array.from(candidateAmounts.entries())) {
+      if (amounts.support > 0) {
         links.push({
           source: donorId,
           target: candId,
-          value: amount,
-          type: "donated_to",
+          value: amounts.support,
+          type: "supported",
+        });
+      }
+      if (amounts.oppose > 0) {
+        links.push({
+          source: donorId,
+          target: candId,
+          value: amounts.oppose,
+          type: "opposed",
         });
       }
     }
@@ -224,7 +242,7 @@ export async function GET(req: NextRequest) {
   // the candidate's entire campaign across ALL sectors.
   const sectorFiltered = sector && sector !== "all";
   const totalRaised = sectorFiltered
-    ? links.filter((l) => l.type === "donated_to").reduce((s, l) => s + l.value, 0)
+    ? links.filter((l) => l.type === "supported" || l.type === "opposed").reduce((s, l) => s + l.value, 0)
     : filteredElections.reduce((sum, e) => sum + Number(e.total_raised || 0), 0);
   const totalPacMoney = sectorFiltered
     ? totalRaised  // when sector-filtered, all tracked money IS the PAC/donor money
