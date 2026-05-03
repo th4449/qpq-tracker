@@ -117,9 +117,12 @@ async function upsertSource({ title, url, publication, date, type }) {
 }
 
 // Insert a relationship if it does not already exist.
+// evidence_type tracks how we know about this connection:
+//   public_comment, lobbying_disclosure, committee_oversight,
+//   vote_record, donation_record, government_record, sector_inference, news_report
 async function upsertRelationship({
   source_entity_id, target_entity_id, target_outcome_id,
-  relationship_type, description, date, source_url,
+  relationship_type, description, date, source_url, evidence_type,
 }) {
   // Composite key, source + (target_entity OR target_outcome) + relationship_type
   let q = supabase.from("relationships")
@@ -135,6 +138,7 @@ async function upsertRelationship({
     source_entity_id, relationship_type, description, date, source_url,
     ...(target_entity_id ? { target_entity_id } : {}),
     ...(target_outcome_id ? { target_outcome_id } : {}),
+    ...(evidence_type ? { evidence_type } : {}),
   };
   const { data: inserted, error: insErr } = await supabase
     .from("relationships").insert(row).select("id").single();

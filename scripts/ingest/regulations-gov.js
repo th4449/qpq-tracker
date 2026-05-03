@@ -1,0 +1,539 @@
+// scripts/ingest/regulations-gov.js
+// Pulls public comments from regulations.gov for proposed rules relevant to
+// each QPQ sector, matches commenters to existing entities in the database,
+// and creates "commented_on" relationships linking special interests to
+// regulatory proceedings.
+//
+// Run from the qpq-tracker folder:
+//   node scripts/ingest/regulations-gov.js
+//
+// Requires REGULATIONS_GOV_API_KEY in .env.local
+// API docs: https://open.gsa.gov/api/regulationsgov/
+
+const {
+  supabase, sleep, requireEnv,
+  upsertEntity, upsertRelationship, upsertSource,
+} = require("./_lib");
+
+const API_KEY = requireEnv("REGULATIONS_GOV_API_KEY");
+const BASE = "https://api.regulations.gov/v4";
+
+// Polite delay between API calls (regulations.gov allows 1000/hr)
+const DELAY_MS = 500;
+
+// Retry wrapper for Supabase calls that may timeout
+async function withRetry(fn, label = "operation", retries = 3) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      const isTimeout = err.message && (
+        err.message.includes("fetch failed") ||
+        err.message.includes("Timeout") ||
+        err.message.includes("ECONNREFUSED")
+      );
+      if (isTimeout && attempt < retries) {
+        console.log(`    Retry ${attempt}/${retries} for ${label} (${err.message.slice(0, 60)})`);
+        await sleep(5000 * attempt);
+      } else if (isTimeout) {
+        console.error(`    Failed after ${retries} retries: ${label}`);
+        return null;
+      } else {
+        throw err;
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Sector-to-search configuration
+// Each sector maps to a set of agency acronyms and keyword searches that
+// capture the proposed rules most relevant to that influence vertical.
+// ---------------------------------------------------------------------------
+const SECTOR_SEARCHES = [
+  {
+    sector: "crypto",
+    label: "Crypto / Digital Assets",
+    searches: [
+      { agencyId: "SEC", searchTerm: "digital assets" },
+      { agencyId: "SEC", searchTerm: "cryptocurrency" },
+      { agencyId: "CFTC", searchTerm: "digital assets" },
+      { agencyId: "CFTC", searchTerm: "cryptocurrency" },
+      { agencyId: "TREAS", searchTerm: "cryptocurrency" },
+      { agencyId: "TREAS", searchTerm: "digital assets" },
+      { agencyId: "FINCEN", searchTerm: "cryptocurrency" },
+    ],
+  },
+  {
+    sector: "energy_fossil_fuels",
+    label: "Energy / Fossil Fuels",
+    searches: [
+      { agencyId: "EPA", searchTerm: "emissions power plant" },
+      { agencyId: "EPA", searchTerm: "methane oil gas" },
+      { agencyId: "DOE", searchTerm: "fossil fuel" },
+      { agencyId: "DOE", searchTerm: "LNG export" },
+      { agencyId: "FERC", searchTerm: "natural gas pipeline" },
+      { agencyId: "DOI", searchTerm: "oil gas lease" },
+    ],
+  },
+  {
+    sector: "pharmaceuticals",
+    label: "Pharmaceuticals",
+    searches: [
+      { agencyId: "FDA", searchTerm: "drug approval" },
+      { agencyId: "FDA", searchTerm: "generic drug" },
+      { agencyId: "CMS", searchTerm: "drug pricing" },
+      { agencyId: "CMS", searchTerm: "Medicare Part D" },
+      { agencyId: "HHS", searchTerm: "pharmaceutical" },
+    ],
+  },
+  {
+    sector: "defense",
+    label: "Defense / Military-Industrial",
+    searches: [
+      { agencyId: "DOD", searchTerm: "defense acquisition" },
+      { agencyId: "DOD", searchTerm: "contractor" },
+      { agencyId: "DOS", searchTerm: "arms export" },
+    ],
+  },
+  {
+    sector: "tech_ai",
+    label: "Tech / AI",
+    searches: [
+      { agencyId: "FTC", searchTerm: "artificial intelligence" },
+      { agencyId: "FCC", searchTerm: "broadband" },
+      { agencyId: "FCC", searchTerm: "net neutrality" },
+      { agencyId: "NIST", searchTerm: "artificial intelligence" },
+      { agencyId: "FTC", searchTerm: "data privacy" },
+    ],
+  },
+  {
+    sector: "finance_banking",
+    label: "Finance / Banking",
+    searches: [
+      { agencyId: "SEC", searchTerm: "market structure" },
+      { agencyId: "FDIC", searchTerm: "bank regulation" },
+      { agencyId: "OCC", searchTerm: "bank regulation" },
+      { agencyId: "CFPB", searchTerm: "consumer financial" },
+      { agencyId: "FRS", searchTerm: "capital requirements" },
+    ],
+  },
+  {
+    sector: "insurance",
+    label: "Insurance / Health Plans",
+    searches: [
+      { agencyId: "CMS", searchTerm: "health insurance" },
+      { agencyId: "CMS", searchTerm: "managed care" },
+      { agencyId: "HHS", searchTerm: "insurance marketplace" },
+    ],
+  },
+  {
+    sector: "sugar",
+    label: "Sugar",
+    searches: [
+      { agencyId: "USDA", searchTerm: "sugar program" },
+      { agencyId: "USDA", searchTerm: "sugar import" },
+    ],
+  },
+  {
+    sector: "corn",
+    label: "Corn / Ethanol",
+    searches: [
+      { agencyId: "EPA", searchTerm: "renewable fuel standard" },
+      { agencyId: "EPA", searchTerm: "ethanol" },
+      { agencyId: "USDA", searchTerm: "corn" },
+    ],
+  },
+  {
+    sector: "utilities",
+    label: "Electric Utilities",
+    searches: [
+      { agencyId: "FERC", searchTerm: "electric utility" },
+      { agencyId: "EPA", searchTerm: "power plant emissions" },
+      { agencyId: "DOE", searchTerm: "grid reliability" },
+    ],
+  },
+];
+
+// ---------------------------------------------------------------------------
+// API helpers
+// ---------------------------------------------------------------------------
+async function regGov(path, params = {}) {
+  const url = new URL(`${BASE}${path}`);
+  url.searchParams.set("api_key", API_KEY);
+  for (const [k, v] of Object.entries(params)) {
+    url.searchParams.set(k, String(v));
+  }
+  const r = await fetch(url, {
+    headers: { Accept: "application/vnd.api+json" },
+  });
+  if (r.status === 429) {
+    console.log("  Rate limited, waiting 60s...");
+    await sleep(60000);
+    return regGov(path, params);
+  }
+  if (!r.ok) {
+    const body = await r.text().catch(() => "");
+    throw new Error(`regulations.gov ${r.status} for ${path}: ${body.slice(0, 300)}`);
+  }
+  await sleep(DELAY_MS);
+  return r.json();
+}
+
+// Search for documents (proposed rules, final rules, notices)
+async function searchDocuments(agencyId, searchTerm, maxPages = 2) {
+  const allDocs = [];
+  for (let page = 1; page <= maxPages; page++) {
+    try {
+      const data = await regGov("/documents", {
+        "filter[agencyId]": agencyId,
+        "filter[searchTerm]": searchTerm,
+        "filter[documentType]": "Proposed Rule",
+        "page[size]": 25,
+        "page[number]": page,
+        "sort": "-postedDate",
+      });
+      const docs = data.data || [];
+      if (docs.length === 0) break;
+      allDocs.push(...docs);
+    } catch (err) {
+      console.error(`  Error searching ${agencyId}/${searchTerm} page ${page}: ${err.message}`);
+      break;
+    }
+  }
+  return allDocs;
+}
+
+// Get comments for a specific docket
+async function getComments(docketId, maxPages = 5) {
+  const allComments = [];
+  for (let page = 1; page <= maxPages; page++) {
+    try {
+      const data = await regGov("/comments", {
+        "filter[docketId]": docketId,
+        "page[size]": 25,
+        "page[number]": page,
+        "sort": "-postedDate",
+      });
+      const comments = data.data || [];
+      if (comments.length === 0) break;
+      allComments.push(...comments);
+    } catch (err) {
+      console.error(`  Error fetching comments for ${docketId} page ${page}: ${err.message}`);
+      break;
+    }
+  }
+  return allComments;
+}
+
+// ---------------------------------------------------------------------------
+// Entity matching
+// ---------------------------------------------------------------------------
+
+// Load all organization-type entities from the database for fuzzy matching.
+// We normalize names to lowercase for comparison.
+let entityCache = null;
+
+async function loadEntityCache() {
+  if (entityCache) return entityCache;
+  console.log("Loading entity cache from database...");
+  const result = await withRetry(async () => {
+    const { data, error } = await supabase
+      .from("entities")
+      .select("id, name, type, external_ids")
+      .in("type", ["organization", "pac", "think_tank", "person"]);
+    if (error) throw error;
+    return data;
+  }, "load entity cache");
+  const data = result || [];
+  entityCache = (data || []).map((e) => ({
+    ...e,
+    normalizedName: e.name.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim(),
+  }));
+  console.log(`  Loaded ${entityCache.length} entities for matching`);
+  return entityCache;
+}
+
+// Try to match a commenter organization name to an existing entity.
+// Returns the entity id or null.
+function matchCommenterToEntity(orgName, cache) {
+  if (!orgName || orgName.length < 3) return null;
+  const normalized = orgName.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
+  if (!normalized || normalized.length < 3) return null;
+
+  // Exact match
+  const exact = cache.find((e) => e.normalizedName === normalized);
+  if (exact) return exact.id;
+
+  // Contains match (commenter name contains entity name or vice versa)
+  // Only match if the entity name is substantial (4+ chars) to avoid
+  // false positives on short names
+  const contains = cache.find((e) =>
+    e.normalizedName.length >= 4 &&
+    (normalized.includes(e.normalizedName) || e.normalizedName.includes(normalized))
+  );
+  if (contains) return contains.id;
+
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Main ingestion
+// ---------------------------------------------------------------------------
+async function main() {
+  console.log("=== Regulations.gov Comment Parser ===\n");
+
+  const cache = await loadEntityCache();
+
+  // Track results for the summary report
+  const report = {
+    totalDocuments: 0,
+    totalComments: 0,
+    matchedComments: 0,
+    newEntities: 0,
+    newRelationships: 0,
+    sectors: [],
+  };
+
+  for (const sectorConfig of SECTOR_SEARCHES) {
+    console.log(`\n--- ${sectorConfig.label} (${sectorConfig.sector}) ---`);
+    const sectorReport = {
+      sector: sectorConfig.sector,
+      label: sectorConfig.label,
+      documents: 0,
+      comments: 0,
+      matchedComments: 0,
+      topCommenters: new Map(),
+      dockets: [],
+    };
+
+    // Deduplicate documents across searches within the same sector
+    const seenDocIds = new Set();
+    const sectorDocs = [];
+
+    for (const search of sectorConfig.searches) {
+      console.log(`  Searching ${search.agencyId} for "${search.searchTerm}"...`);
+      const docs = await searchDocuments(search.agencyId, search.searchTerm);
+      for (const doc of docs) {
+        if (!seenDocIds.has(doc.id)) {
+          seenDocIds.add(doc.id);
+          sectorDocs.push(doc);
+        }
+      }
+    }
+
+    console.log(`  Found ${sectorDocs.length} unique proposed rules`);
+    sectorReport.documents = sectorDocs.length;
+    report.totalDocuments += sectorDocs.length;
+
+    // Process each document: fetch comments and match to entities
+    for (const doc of sectorDocs) {
+      const attrs = doc.attributes || {};
+      const title = attrs.title || "Untitled";
+      const docketId = attrs.docketId;
+      const agencyId = attrs.agencyId;
+      const postedDate = attrs.postedDate;
+      const docUrl = `https://www.regulations.gov/document/${doc.id}`;
+
+      if (!docketId) continue;
+
+      console.log(`\n  Processing: ${title.slice(0, 80)}...`);
+      console.log(`    Docket: ${docketId} | Agency: ${agencyId} | Posted: ${postedDate}`);
+
+      const comments = await getComments(docketId);
+      console.log(`    ${comments.length} comments found`);
+      sectorReport.comments += comments.length;
+      report.totalComments += comments.length;
+
+      if (comments.length === 0) continue;
+
+      // Create a source record for this docket
+      const sourceId = await withRetry(() => upsertSource({
+        title: `Regulations.gov: ${title.slice(0, 200)}`,
+        url: docUrl,
+        publication: "regulations.gov",
+        date: postedDate || null,
+        type: "government_record",
+      }), `source for ${docketId}`);
+      if (sourceId === null) continue; // skip this docket if DB unreachable
+
+      // Track commenters for this docket
+      const docketCommenters = [];
+
+      for (const comment of comments) {
+        const cAttrs = comment.attributes || {};
+        const orgName = cAttrs.organization || "";
+        const firstName = cAttrs.firstName || "";
+        const lastName = cAttrs.lastName || "";
+        const commentTitle = cAttrs.title || "";
+        const commentDate = cAttrs.postedDate;
+
+        // Skip individual citizens (no org) for special interest tracking
+        if (!orgName || orgName.trim().length < 3) continue;
+        const cleanOrg = orgName.trim();
+
+        // Try to match to existing entity
+        let entityId = matchCommenterToEntity(cleanOrg, cache);
+
+        // If no match, create a new entity for substantial organizations
+        // (skip very generic names)
+        const skipNames = new Set([
+          "anonymous", "n/a", "na", "none", "self", "individual",
+          "private citizen", "citizen", "concerned citizen",
+          "retired", "mr", "mrs", "ms",
+        ]);
+        const normalizedOrg = cleanOrg.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
+        if (!entityId && !skipNames.has(normalizedOrg) && cleanOrg.length >= 5) {
+          entityId = await withRetry(() => upsertEntity({
+            name: cleanOrg,
+            type: "organization",
+            description: `Organization identified through public comments on regulations.gov`,
+            internal_key: `regs-org-${normalizedOrg.replace(/\s+/g, "-")}`,
+            sectors: [sectorConfig.sector],
+            metadata: { source: "regulations.gov", first_seen_docket: docketId },
+          }), `entity ${cleanOrg}`);
+          if (entityId) {
+            // Add to cache for future matching
+            cache.push({
+              id: entityId,
+              name: cleanOrg,
+              type: "organization",
+              normalizedName: normalizedOrg,
+            });
+            report.newEntities++;
+          }
+        }
+
+        if (!entityId) continue;
+
+        // Create relationship: entity commented_on the agency's proposed rule.
+        // The relationship table requires a target_entity_id, so we link
+        // to the government_body entity for the issuing agency.
+        const agencyEntityId = await withRetry(
+          () => findAgencyEntity(agencyId),
+          `agency lookup ${agencyId}`
+        );
+        if (agencyEntityId) {
+          const relId = await withRetry(() => upsertRelationship({
+            source_entity_id: entityId,
+            target_entity_id: agencyEntityId,
+            relationship_type: "commented_on",
+            description: `Public comment on ${docketId}: ${title.slice(0, 150)}`,
+            date: commentDate || postedDate || null,
+            source_url: docUrl,
+          }), `relationship ${cleanOrg} -> ${agencyId}`).catch(() => null);
+          if (relId) report.newRelationships++;
+        }
+
+        sectorReport.matchedComments++;
+        report.matchedComments++;
+
+        // Track top commenters
+        const count = sectorReport.topCommenters.get(cleanOrg) || 0;
+        sectorReport.topCommenters.set(cleanOrg, count + 1);
+
+        docketCommenters.push({
+          org: cleanOrg,
+          entityId,
+          date: commentDate,
+        });
+      }
+
+      sectorReport.dockets.push({
+        docketId,
+        title: title.slice(0, 200),
+        agency: agencyId,
+        date: postedDate,
+        commentCount: comments.length,
+        matchedCommenters: docketCommenters.length,
+        commenters: docketCommenters.slice(0, 20),
+      });
+    }
+
+    report.sectors.push(sectorReport);
+
+    // Print sector summary
+    const topOrgs = Array.from(sectorReport.topCommenters.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10);
+    if (topOrgs.length > 0) {
+      console.log(`\n  Top commenters in ${sectorConfig.label}:`);
+      for (const [org, count] of topOrgs) {
+        console.log(`    ${count}x  ${org}`);
+      }
+    }
+  }
+
+  // Print final summary
+  console.log("\n\n=== FINAL SUMMARY ===");
+  console.log(`Documents scanned: ${report.totalDocuments}`);
+  console.log(`Total comments: ${report.totalComments}`);
+  console.log(`Matched to orgs: ${report.matchedComments}`);
+  console.log(`New entities: ${report.newEntities}`);
+  console.log(`New relationships: ${report.newRelationships}`);
+
+  // Write report JSON for the document generator
+  const fs = require("fs");
+  const reportPath = require("path").resolve(__dirname, "../../docs/regulations-report.json");
+  fs.mkdirSync(require("path").dirname(reportPath), { recursive: true });
+  fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
+  console.log(`\nReport saved to ${reportPath}`);
+}
+
+// Helper: find a government_body entity matching an agency acronym
+async function findAgencyEntity(agencyAcronym) {
+  if (!agencyAcronym) return null;
+
+  // Map regulations.gov agency IDs to entity names we likely have
+  const agencyNames = {
+    SEC: "Securities and Exchange Commission",
+    CFTC: "Commodity Futures Trading Commission",
+    EPA: "Environmental Protection Agency",
+    FDA: "Food and Drug Administration",
+    FCC: "Federal Communications Commission",
+    FTC: "Federal Trade Commission",
+    DOD: "Department of Defense",
+    DOE: "Department of Energy",
+    DOI: "Department of the Interior",
+    DOS: "Department of State",
+    HHS: "Department of Health and Human Services",
+    CMS: "Centers for Medicare & Medicaid Services",
+    USDA: "Department of Agriculture",
+    TREAS: "Department of the Treasury",
+    FINCEN: "Financial Crimes Enforcement Network",
+    FERC: "Federal Energy Regulatory Commission",
+    CFPB: "Consumer Financial Protection Bureau",
+    FDIC: "Federal Deposit Insurance Corporation",
+    OCC: "Office of the Comptroller of the Currency",
+    FRS: "Federal Reserve System",
+    NIST: "National Institute of Standards and Technology",
+  };
+
+  const fullName = agencyNames[agencyAcronym];
+  if (!fullName) return null;
+
+  // Try exact name match first
+  const { data } = await supabase
+    .from("entities")
+    .select("id")
+    .eq("type", "government_body")
+    .ilike("name", `%${fullName}%`)
+    .maybeSingle();
+
+  if (data) return data.id;
+
+  // Try acronym match
+  const { data: byAcronym } = await supabase
+    .from("entities")
+    .select("id")
+    .eq("type", "government_body")
+    .ilike("name", `%${agencyAcronym}%`)
+    .maybeSingle();
+
+  return byAcronym?.id ?? null;
+}
+
+main().catch((err) => {
+  console.error("Fatal error:", err);
+  process.exit(1);
+});
