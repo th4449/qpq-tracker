@@ -27,6 +27,7 @@ import {
   Shield,
   Star,
   TrendingUp,
+  Building,
 } from "lucide-react";
 
 // All navigation links — no overflow, no "More" menu.
@@ -52,6 +53,7 @@ const NAV_SECTIONS = [
       { href: "/israel-lobby", label: "Israel Lobby", icon: Star },
       { href: "/trump-inc", label: "Trump Inc", icon: Shield },
       { href: "/insider-trading", label: "Insider Trading", icon: TrendingUp },
+      { href: "/think-tanks", label: "Think Tanks", icon: Building },
       { href: "/regulatory", label: "Regulatory Capture", icon: Landmark },
       { href: "/fara", label: "Foreign Influence", icon: Globe },
     ],

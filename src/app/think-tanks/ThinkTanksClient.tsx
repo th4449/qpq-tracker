@@ -1,0 +1,785 @@
+// src/app/think-tanks/ThinkTanksClient.tsx
+// Client component for the Think Tank investigation page. Renders four tabs:
+//   1. Influence Pipeline — visual Sankey-style view of donor -> think tank -> policy
+//   2. Think Tanks — profiles with funding, publications, and policy links
+//   3. Funders — who funds the think tanks and how much
+//   4. Policy Impact — which policies were shaped by think tank research
+// Uses the same design patterns as IsraelLobbyClient and RegulatoryClient.
+
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import type {
+  ThinkTank,
+  ThinkTankFunder,
+  ThinkTankPublication,
+  ThinkTankPolicyLink,
+  ThinkTankInfluenceChain,
+} from "./page";
+
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function statusColor(status: string | null): string {
+  switch (status) {
+    case "enacted":
+      return "bg-green-100 text-green-800";
+    case "passed":
+      return "bg-blue-100 text-blue-800";
+    case "introduced":
+      return "bg-yellow-100 text-yellow-800";
+    case "failed":
+      return "bg-red-100 text-red-800";
+    default:
+      return "bg-gray-100 text-gray-700";
+  }
+}
+
+type Props = {
+  thinkTanks: ThinkTank[];
+  funders: ThinkTankFunder[];
+  publications: ThinkTankPublication[];
+  policyLinks: ThinkTankPolicyLink[];
+  chains: ThinkTankInfluenceChain[];
+};
+
+export function ThinkTanksClient({
+  thinkTanks,
+  funders,
+  publications,
+  policyLinks,
+  chains,
+}: Props) {
+  const [activeTab, setActiveTab] = useState<
+    "pipeline" | "tanks" | "funders" | "policy"
+  >("pipeline");
+  const [search, setSearch] = useState("");
+  const [expandedTank, setExpandedTank] = useState<string | null>(null);
+  const [expandedFunder, setExpandedFunder] = useState<string | null>(null);
+  const [selectedTank, setSelectedTank] = useState<string>("all");
+
+  const totalFunding = funders.reduce((sum, f) => sum + f.totalDonated, 0);
+  const totalPolicyLinks = policyLinks.length;
+
+  // Unique policy outcomes
+  const uniqueOutcomes = new Set(policyLinks.map((l) => l.outcomeId));
+
+  // Filter chains by selected think tank
+  const filteredChains =
+    selectedTank === "all"
+      ? chains
+      : chains.filter((c) => c.thinkTankId === selectedTank);
+
+  // Deduplicate chains by funder+thinkTank (aggregate amounts)
+  const chainMap = new Map<
+    string,
+    ThinkTankInfluenceChain & { totalAmount: number }
+  >();
+  for (const c of filteredChains) {
+    const key = `${c.funderId}-${c.thinkTankId}`;
+    const existing = chainMap.get(key);
+    if (existing) {
+      existing.totalAmount += c.amount;
+    } else {
+      chainMap.set(key, { ...c, totalAmount: c.amount });
+    }
+  }
+  const dedupedChains = Array.from(chainMap.values()).sort(
+    (a, b) => b.totalAmount - a.totalAmount,
+  );
+
+  const tabs = [
+    { key: "pipeline" as const, label: "Influence Pipeline" },
+    { key: "tanks" as const, label: "Think Tanks" },
+    { key: "funders" as const, label: "Funders" },
+    { key: "policy" as const, label: "Policy Impact" },
+  ];
+
+  return (
+    <div className="max-w-6xl mx-auto">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">
+          Think Tank Influence Pipeline
+        </h1>
+        <p className="text-[14px] text-[#64748B] max-w-3xl">
+          How corporate donors and billionaires fund think tanks that produce
+          research shaping federal policy. Trace the influence chain from
+          funding source to policy outcome.
+        </p>
+      </div>
+
+      {/* Summary stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+        <div className="bg-white rounded-lg border border-gray-200 p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#64748B] mb-1">
+            Think Tanks
+          </div>
+          <div className="text-[22px] font-semibold text-[#10132A]">
+            {thinkTanks.length}
+          </div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#64748B] mb-1">
+            Corporate/Billionaire Funders
+          </div>
+          <div className="text-[22px] font-semibold text-[#10132A]">
+            {funders.length}
+          </div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#64748B] mb-1">
+            Tracked Funding
+          </div>
+          <div className="text-[22px] font-semibold text-[#2E8B57]">
+            {formatCurrency(totalFunding)}
+          </div>
+        </div>
+        <div className="bg-white rounded-lg border border-gray-200 p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#64748B] mb-1">
+            Policy Links
+          </div>
+          <div className="text-[22px] font-semibold text-[#C62828]">
+            {totalPolicyLinks} links to {uniqueOutcomes.size} outcomes
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 mb-6 border-b border-gray-200">
+        {tabs.map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`px-4 py-2.5 text-[13px] font-medium border-b-2 transition-colors ${
+              activeTab === tab.key
+                ? "border-[#C62828] text-[#10132A]"
+                : "border-transparent text-[#64748B] hover:text-[#10132A]"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Search bar */}
+      <div className="mb-6">
+        <input
+          type="text"
+          placeholder="Search think tanks, funders, or policies..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full max-w-md px-3 py-2 text-[13px] border border-gray-200 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#C62828]/20 focus:border-[#C62828]"
+        />
+      </div>
+
+      {/* Tab content */}
+      {activeTab === "pipeline" && (
+        <PipelineTab
+          chains={dedupedChains}
+          thinkTanks={thinkTanks}
+          selectedTank={selectedTank}
+          onSelectTank={setSelectedTank}
+          search={search}
+        />
+      )}
+
+      {activeTab === "tanks" && (
+        <ThinkTanksTab
+          thinkTanks={thinkTanks}
+          publications={publications}
+          policyLinks={policyLinks}
+          funders={funders}
+          search={search}
+          expandedTank={expandedTank}
+          onToggleTank={(id) =>
+            setExpandedTank(expandedTank === id ? null : id)
+          }
+        />
+      )}
+
+      {activeTab === "funders" && (
+        <FundersTab
+          funders={funders}
+          search={search}
+          expandedFunder={expandedFunder}
+          onToggleFunder={(id) =>
+            setExpandedFunder(expandedFunder === id ? null : id)
+          }
+        />
+      )}
+
+      {activeTab === "policy" && (
+        <PolicyTab policyLinks={policyLinks} search={search} />
+      )}
+
+      {/* Methodology note */}
+      <div className="mt-12 pt-6 border-t border-gray-200">
+        <p className="text-[11px] text-[#94A3B8]">
+          Data sourced from IRS 990 filings, OpenSecrets, corporate disclosure
+          reports, and think tank annual reports. Funding estimates may not
+          capture all donations, especially those routed through donor-advised
+          funds like DonorsTrust. &quot;Policy links&quot; indicate a think tank
+          produced research or advocacy that aligns with a specific policy
+          outcome — not proof of direct causation.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── Pipeline Tab ──────────────────────────────────────────────────────────────
+// Shows the Donor → Think Tank → Policy Outcome flow in a table-based
+// visualization with color-coded arrows.
+
+function PipelineTab({
+  chains,
+  thinkTanks,
+  selectedTank,
+  onSelectTank,
+  search,
+}: {
+  chains: (ThinkTankInfluenceChain & { totalAmount: number })[];
+  thinkTanks: ThinkTank[];
+  selectedTank: string;
+  onSelectTank: (id: string) => void;
+  search: string;
+}) {
+  const filtered = chains.filter((c) => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return (
+      c.funderName.toLowerCase().includes(s) ||
+      c.thinkTankName.toLowerCase().includes(s) ||
+      c.policyLinks.some((l) => l.outcomeTitle.toLowerCase().includes(s))
+    );
+  });
+
+  return (
+    <div>
+      {/* Filter by think tank */}
+      <div className="mb-4">
+        <select
+          value={selectedTank}
+          onChange={(e) => onSelectTank(e.target.value)}
+          className="px-3 py-2 text-[13px] border border-gray-200 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#C62828]/20"
+        >
+          <option value="all">All Think Tanks</option>
+          {thinkTanks.map((tt) => (
+            <option key={tt.id} value={tt.id}>
+              {tt.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Pipeline header */}
+      <div className="grid grid-cols-12 gap-2 mb-2 px-4">
+        <div className="col-span-3 text-[11px] uppercase tracking-wider text-[#64748B] font-medium">
+          Funder
+        </div>
+        <div className="col-span-1 text-center text-[11px] text-[#64748B]">
+          →
+        </div>
+        <div className="col-span-3 text-[11px] uppercase tracking-wider text-[#64748B] font-medium">
+          Think Tank
+        </div>
+        <div className="col-span-1 text-center text-[11px] text-[#64748B]">
+          →
+        </div>
+        <div className="col-span-4 text-[11px] uppercase tracking-wider text-[#64748B] font-medium">
+          Policy Outcomes
+        </div>
+      </div>
+
+      {/* Pipeline rows */}
+      <div className="space-y-1">
+        {filtered.length === 0 && (
+          <div className="text-center py-8 text-[13px] text-[#94A3B8]">
+            No influence chains found matching your filters.
+          </div>
+        )}
+        {filtered.slice(0, 50).map((chain, idx) => (
+          <div
+            key={`${chain.funderId}-${chain.thinkTankId}-${idx}`}
+            className="grid grid-cols-12 gap-2 items-start bg-white rounded-lg border border-gray-100 px-4 py-3 hover:border-gray-300 transition-colors"
+          >
+            {/* Funder */}
+            <div className="col-span-3">
+              <Link
+                href={`/entity/${chain.funderId}`}
+                className="text-[13px] font-medium text-[#1E3A5F] hover:underline"
+              >
+                {chain.funderName}
+              </Link>
+              <div className="text-[11px] text-[#2E8B57] mt-0.5">
+                {formatCurrency(chain.totalAmount)}
+              </div>
+            </div>
+
+            {/* Arrow */}
+            <div className="col-span-1 flex items-center justify-center text-[#C62828] text-[16px] pt-1">
+              →
+            </div>
+
+            {/* Think Tank */}
+            <div className="col-span-3">
+              <Link
+                href={`/entity/${chain.thinkTankId}`}
+                className="text-[13px] font-medium text-[#1E3A5F] hover:underline"
+              >
+                {chain.thinkTankName}
+              </Link>
+            </div>
+
+            {/* Arrow */}
+            <div className="col-span-1 flex items-center justify-center text-[#C62828] text-[16px] pt-1">
+              →
+            </div>
+
+            {/* Policy outcomes */}
+            <div className="col-span-4">
+              {chain.policyLinks.length === 0 ? (
+                <span className="text-[12px] text-[#94A3B8] italic">
+                  No direct policy links yet
+                </span>
+              ) : (
+                <div className="space-y-1">
+                  {chain.policyLinks.slice(0, 3).map((link) => (
+                    <div key={link.outcomeId} className="flex items-center gap-2">
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 rounded-full ${statusColor(link.outcomeStatus)}`}
+                      >
+                        {link.outcomeStatus ?? "unknown"}
+                      </span>
+                      <Link
+                        href={`/entity/${link.outcomeId}`}
+                        className="text-[12px] text-[#1E3A5F] hover:underline truncate"
+                      >
+                        {link.outcomeTitle}
+                      </Link>
+                    </div>
+                  ))}
+                  {chain.policyLinks.length > 3 && (
+                    <span className="text-[11px] text-[#94A3B8]">
+                      +{chain.policyLinks.length - 3} more
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {filtered.length > 50 && (
+        <p className="text-center text-[12px] text-[#94A3B8] mt-4">
+          Showing 50 of {filtered.length} influence chains.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ─── Think Tanks Tab ───────────────────────────────────────────────────────────
+
+function ThinkTanksTab({
+  thinkTanks,
+  publications,
+  policyLinks,
+  funders,
+  search,
+  expandedTank,
+  onToggleTank,
+}: {
+  thinkTanks: ThinkTank[];
+  publications: ThinkTankPublication[];
+  policyLinks: ThinkTankPolicyLink[];
+  funders: ThinkTankFunder[];
+  search: string;
+  expandedTank: string | null;
+  onToggleTank: (id: string) => void;
+}) {
+  const filtered = thinkTanks.filter((tt) => {
+    if (!search) return true;
+    return tt.name.toLowerCase().includes(search.toLowerCase());
+  });
+
+  return (
+    <div className="space-y-3">
+      {filtered.length === 0 && (
+        <div className="text-center py-8 text-[13px] text-[#94A3B8]">
+          No think tanks found.
+        </div>
+      )}
+      {filtered.map((tt) => {
+        const isExpanded = expandedTank === tt.id;
+        const ttPubs = publications.filter((p) => p.thinkTankId === tt.id);
+        const ttLinks = policyLinks.filter((l) => l.thinkTankId === tt.id);
+        const ttFunders = funders.filter((f) =>
+          f.thinkTanks.some((t) => t.name === tt.name),
+        );
+
+        return (
+          <div
+            key={tt.id}
+            className="bg-white rounded-lg border border-gray-200 overflow-hidden"
+          >
+            <button
+              onClick={() => onToggleTank(tt.id)}
+              className="w-full text-left px-5 py-4 flex items-start justify-between hover:bg-gray-50 transition-colors"
+            >
+              <div className="flex-1">
+                <div className="flex items-center gap-3">
+                  <Link
+                    href={`/entity/${tt.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="text-[15px] font-medium text-[#1E3A5F] hover:underline"
+                  >
+                    {tt.name}
+                  </Link>
+                  {tt.sectors
+                    .filter((s) => s !== "think_tanks")
+                    .slice(0, 3)
+                    .map((s) => (
+                      <span
+                        key={s}
+                        className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"
+                      >
+                        {s.replace(/_/g, " ")}
+                      </span>
+                    ))}
+                </div>
+                {tt.description && (
+                  <p className="text-[12px] text-[#64748B] mt-1 line-clamp-2">
+                    {tt.description}
+                  </p>
+                )}
+                <div className="flex gap-6 mt-2">
+                  <span className="text-[12px] text-[#2E8B57]">
+                    {formatCurrency(tt.totalFunding)} funding
+                  </span>
+                  <span className="text-[12px] text-[#64748B]">
+                    {tt.funderCount} funders
+                  </span>
+                  <span className="text-[12px] text-[#64748B]">
+                    {tt.publicationCount} publications
+                  </span>
+                  <span className="text-[12px] text-[#C62828]">
+                    {tt.policyLinkCount} policy links
+                  </span>
+                </div>
+              </div>
+              <span className="text-[#94A3B8] ml-4 pt-1">
+                {isExpanded ? "▲" : "▼"}
+              </span>
+            </button>
+
+            {isExpanded && (
+              <div className="border-t border-gray-100 px-5 py-4 space-y-6">
+                {/* Funders section */}
+                {ttFunders.length > 0 && (
+                  <div>
+                    <h3 className="text-[12px] uppercase tracking-wider text-[#64748B] font-medium mb-2">
+                      Top Funders
+                    </h3>
+                    <div className="space-y-1">
+                      {ttFunders.slice(0, 10).map((f) => {
+                        const ttDonation = f.thinkTanks.find(
+                          (t) => t.name === tt.name,
+                        );
+                        return (
+                          <div
+                            key={f.id}
+                            className="flex items-center justify-between py-1.5 px-3 rounded bg-gray-50"
+                          >
+                            <Link
+                              href={`/entity/${f.id}`}
+                              className="text-[13px] text-[#1E3A5F] hover:underline"
+                            >
+                              {f.name}
+                            </Link>
+                            <span className="text-[12px] text-[#2E8B57]">
+                              {formatCurrency(ttDonation?.amount ?? 0)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Publications section */}
+                {ttPubs.length > 0 && (
+                  <div>
+                    <h3 className="text-[12px] uppercase tracking-wider text-[#64748B] font-medium mb-2">
+                      Key Publications
+                    </h3>
+                    <div className="space-y-2">
+                      {ttPubs.map((p, i) => (
+                        <div key={i} className="px-3 py-2 rounded bg-gray-50">
+                          <div className="text-[13px] text-[#10132A]">
+                            {p.title}
+                          </div>
+                          <div className="flex gap-3 mt-1">
+                            {p.year && (
+                              <span className="text-[11px] text-[#94A3B8]">
+                                {p.year}
+                              </span>
+                            )}
+                            {p.policyArea && (
+                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">
+                                {p.policyArea}
+                              </span>
+                            )}
+                          </div>
+                          {p.description && (
+                            <p className="text-[11px] text-[#64748B] mt-1">
+                              {p.description}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Policy links section */}
+                {ttLinks.length > 0 && (
+                  <div>
+                    <h3 className="text-[12px] uppercase tracking-wider text-[#64748B] font-medium mb-2">
+                      Policy Influence
+                    </h3>
+                    <div className="space-y-1">
+                      {ttLinks.map((link, i) => (
+                        <div
+                          key={i}
+                          className="flex items-start gap-3 px-3 py-2 rounded bg-red-50/50"
+                        >
+                          <span
+                            className={`text-[10px] px-1.5 py-0.5 rounded-full mt-0.5 ${statusColor(link.outcomeStatus)}`}
+                          >
+                            {link.outcomeStatus ?? "unknown"}
+                          </span>
+                          <div className="flex-1">
+                            <Link
+                              href={`/entity/${link.outcomeId}`}
+                              className="text-[13px] text-[#1E3A5F] hover:underline"
+                            >
+                              {link.outcomeTitle}
+                            </Link>
+                            {link.description && (
+                              <p className="text-[11px] text-[#64748B] mt-0.5">
+                                {link.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Funders Tab ───────────────────────────────────────────────────────────────
+
+function FundersTab({
+  funders,
+  search,
+  expandedFunder,
+  onToggleFunder,
+}: {
+  funders: ThinkTankFunder[];
+  search: string;
+  expandedFunder: string | null;
+  onToggleFunder: (id: string) => void;
+}) {
+  const filtered = funders.filter((f) => {
+    if (!search) return true;
+    return f.name.toLowerCase().includes(search.toLowerCase());
+  });
+
+  return (
+    <div className="space-y-2">
+      {filtered.length === 0 && (
+        <div className="text-center py-8 text-[13px] text-[#94A3B8]">
+          No funders found.
+        </div>
+      )}
+      {filtered.map((funder) => {
+        const isExpanded = expandedFunder === funder.id;
+        return (
+          <div
+            key={funder.id}
+            className="bg-white rounded-lg border border-gray-200 overflow-hidden"
+          >
+            <button
+              onClick={() => onToggleFunder(funder.id)}
+              className="w-full text-left px-5 py-3 flex items-center justify-between hover:bg-gray-50 transition-colors"
+            >
+              <div className="flex items-center gap-4 flex-1">
+                <Link
+                  href={`/entity/${funder.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-[14px] font-medium text-[#1E3A5F] hover:underline"
+                >
+                  {funder.name}
+                </Link>
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                  {funder.type}
+                </span>
+                <span className="text-[13px] text-[#2E8B57] ml-auto mr-4">
+                  {formatCurrency(funder.totalDonated)}
+                </span>
+                <span className="text-[12px] text-[#64748B]">
+                  {funder.thinkTanks.length} think tank
+                  {funder.thinkTanks.length !== 1 ? "s" : ""}
+                </span>
+              </div>
+              <span className="text-[#94A3B8] ml-4">
+                {isExpanded ? "▲" : "▼"}
+              </span>
+            </button>
+
+            {isExpanded && (
+              <div className="border-t border-gray-100 px-5 py-3">
+                <div className="space-y-1">
+                  {funder.thinkTanks.map((tt) => (
+                    <div
+                      key={tt.name}
+                      className="flex items-center justify-between py-1.5 px-3 rounded bg-gray-50"
+                    >
+                      <span className="text-[13px] text-[#10132A]">
+                        {tt.name}
+                      </span>
+                      <span className="text-[12px] text-[#2E8B57]">
+                        {formatCurrency(tt.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Policy Tab ────────────────────────────────────────────────────────────────
+
+function PolicyTab({
+  policyLinks,
+  search,
+}: {
+  policyLinks: ThinkTankPolicyLink[];
+  search: string;
+}) {
+  // Deduplicate by outcome, group think tanks per outcome
+  const outcomeGroup = new Map<
+    string,
+    {
+      outcomeTitle: string;
+      outcomeId: string;
+      outcomeStatus: string | null;
+      thinkTanks: { name: string; id: string; description: string | null }[];
+    }
+  >();
+
+  for (const link of policyLinks) {
+    const existing = outcomeGroup.get(link.outcomeId);
+    if (existing) {
+      if (!existing.thinkTanks.some((t) => t.id === link.thinkTankId)) {
+        existing.thinkTanks.push({
+          name: link.thinkTankName,
+          id: link.thinkTankId,
+          description: link.description,
+        });
+      }
+    } else {
+      outcomeGroup.set(link.outcomeId, {
+        outcomeTitle: link.outcomeTitle,
+        outcomeId: link.outcomeId,
+        outcomeStatus: link.outcomeStatus,
+        thinkTanks: [
+          {
+            name: link.thinkTankName,
+            id: link.thinkTankId,
+            description: link.description,
+          },
+        ],
+      });
+    }
+  }
+
+  const outcomes = Array.from(outcomeGroup.values()).filter((o) => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return (
+      o.outcomeTitle.toLowerCase().includes(s) ||
+      o.thinkTanks.some((t) => t.name.toLowerCase().includes(s))
+    );
+  });
+
+  return (
+    <div className="space-y-3">
+      {outcomes.length === 0 && (
+        <div className="text-center py-8 text-[13px] text-[#94A3B8]">
+          No policy outcomes found.
+        </div>
+      )}
+      {outcomes.map((outcome) => (
+        <div
+          key={outcome.outcomeId}
+          className="bg-white rounded-lg border border-gray-200 px-5 py-4"
+        >
+          <div className="flex items-start gap-3">
+            <span
+              className={`text-[10px] px-1.5 py-0.5 rounded-full mt-0.5 ${statusColor(outcome.outcomeStatus)}`}
+            >
+              {outcome.outcomeStatus ?? "unknown"}
+            </span>
+            <div className="flex-1">
+              <Link
+                href={`/entity/${outcome.outcomeId}`}
+                className="text-[14px] font-medium text-[#1E3A5F] hover:underline"
+              >
+                {outcome.outcomeTitle}
+              </Link>
+              <div className="mt-2">
+                <span className="text-[11px] uppercase tracking-wider text-[#64748B]">
+                  Influenced by
+                </span>
+                <div className="flex flex-wrap gap-2 mt-1">
+                  {outcome.thinkTanks.map((tt) => (
+                    <Link
+                      key={tt.id}
+                      href={`/entity/${tt.id}`}
+                      className="text-[12px] px-2.5 py-1 rounded-full bg-[#1E3A5F]/5 text-[#1E3A5F] hover:bg-[#1E3A5F]/10 transition-colors"
+                    >
+                      {tt.name}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
