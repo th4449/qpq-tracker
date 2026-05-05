@@ -11,7 +11,7 @@ import Link from "next/link";
 import { BackLink } from "@/components/layout/BackLink";
 
 export const metadata = {
-  title: "Election Results | Quid Pro Quo Tracker",
+  title: "Election Results | PurchasingPolicy.org",
   description: "Track which special-interest-backed candidates won or lost. Follow the money from donors through PACs to election outcomes.",
 };
 

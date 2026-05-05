@@ -1,5 +1,5 @@
 // src/app/layout.tsx
-// Root layout for the Quid Pro Quo Tracker.
+// Root layout for the PurchasingPolicy.org.
 // This wraps every page with the site header and a max-width content container.
 // The header uses client components for navigation; everything else is server-rendered.
 
@@ -38,11 +38,14 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "QPQ Tracker Beta — Anti-Corruption Action",
-    template: "%s | QPQ Tracker Beta",
+    default: "PurchasingPolicy.org — Tracking the Influence Network",
+    template: "%s | PurchasingPolicy.org",
   },
   description:
     "Follow the money. An open-source investigative database connecting political donors, lobbyists, dark money, federal contracts, appointments, and policy outcomes into a searchable visual interface. A project of Anti-Corruption Action.",
+  icons: {
+    icon: "/purchasing_policy_logo_web.svg",
+  },
 };
 
 export default function RootLayout({

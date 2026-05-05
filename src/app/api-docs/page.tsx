@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "API Documentation",
-  description: "Public REST API documentation for the Quid Pro Quo Tracker.",
+  description: "Public REST API documentation for the PurchasingPolicy.org.",
 };
 
 export default function ApiDocsPage() {
@@ -14,7 +14,7 @@ export default function ApiDocsPage() {
     <div className="max-w-3xl">
       <h1 className="text-[22px] font-semibold text-[#10132A] mb-4">API Documentation</h1>
       <p className="text-[14px] text-[#64748B] mb-6">
-        The Quid Pro Quo Tracker provides a public REST API for journalists,
+        The PurchasingPolicy.org provides a public REST API for journalists,
         researchers, and watchdog organizations to query the database
         programmatically. All endpoints require an API key passed in the
         x-api-key header and are rate-limited to 100 requests per minute.

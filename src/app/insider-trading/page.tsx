@@ -11,7 +11,7 @@ import { InsiderTradingClient } from "./InsiderTradingClient";
 import { BackLink } from "@/components/layout/BackLink";
 
 export const metadata = {
-  title: "Congressional Stock Trading | Quid Pro Quo Tracker",
+  title: "Congressional Stock Trading | PurchasingPolicy.org",
   description: "Track stock trades by Members of Congress. Identify potential conflicts of interest between committee assignments and trading activity.",
 };
 

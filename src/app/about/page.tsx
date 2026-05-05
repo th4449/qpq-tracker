@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "About the QPQ Tracker — mission, data sources, methodology, and attribution. A project of Anti-Corruption Action.",
+    "About the PurchasingPolicy.org — mission, data sources, methodology, and attribution. A project of Anti-Corruption Action.",
 };
 
 // Reusable section heading — ACA navy, editorial style, no bold, no colons
@@ -52,7 +52,7 @@ export default function AboutPage() {
     <div className="max-w-3xl">
       {/* Header */}
       <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">
-        About the QPQ Tracker
+        About the PurchasingPolicy.org
       </h1>
       <p className="text-[13px] text-[#64748B] mb-8">
         A project of{" "}
@@ -70,7 +70,7 @@ export default function AboutPage() {
       {/* Mission */}
       <SectionHeading>Mission</SectionHeading>
       <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
-        The Quid Pro Quo Tracker is an open-source investigative database that
+        The PurchasingPolicy.org is an open-source investigative database that
         connects political donors, recipients, donations, policy outcomes, and
         enablers into a single searchable, visual interface. Existing platforms
         track donations or map power relationships, but none systematically
@@ -388,7 +388,7 @@ export default function AboutPage() {
       {/* Open Source */}
       <SectionHeading>Open Source</SectionHeading>
       <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
-        The Quid Pro Quo Tracker is open-source software. The codebase,
+        The PurchasingPolicy.org is open-source software. The codebase,
         ingestion pipelines, and database schema are publicly available for
         review, replication, and contribution.
       </p>

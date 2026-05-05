@@ -8,6 +8,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Image from "next/image";
 import {
   Menu,
   X,
@@ -71,15 +72,22 @@ export function Sidebar() {
   return (
     <aside className="hidden lg:flex flex-col w-[220px] min-h-screen bg-[#0F1923] text-white border-r border-[#1A3656]/40 fixed top-0 left-0 z-40">
       {/* Logo / Brand */}
-      <div className="px-5 py-5 border-b border-[#1A3656]/40">
-        <Link href="/" className="flex items-center gap-2.5 hover:opacity-90 transition-opacity">
-          <SidebarLogo className="w-7 h-7 text-[#D93025]" />
+      <div className="px-4 py-4 border-b border-[#1A3656]/40">
+        <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
+          <Image
+            src="/purchasing_policy_logo_web.svg"
+            alt="PurchasingPolicy.org"
+            width={36}
+            height={36}
+            className="flex-shrink-0"
+          />
           <div className="flex flex-col">
-            <span className="text-[14px] font-semibold tracking-[-0.01em] text-white leading-tight">
-              QPQ Tracker <span className="text-[9px] font-medium text-amber-400 align-super">BETA</span>
+            <span className="text-[12px] font-bold tracking-[-0.01em] leading-tight">
+              <span className="text-white">PURCHASING</span><span className="text-[#2E8B57]">POLICY</span>
+              <span className="text-[9px] font-medium text-amber-400 align-super ml-1">BETA</span>
             </span>
-            <span className="text-[9px] tracking-[0.15em] uppercase text-slate-400 leading-tight">
-              Follow the Money
+            <span className="text-[9px] tracking-[0.12em] uppercase text-slate-400 leading-tight">
+              Tracking the Influence Network
             </span>
           </div>
         </Link>
@@ -142,8 +150,11 @@ export function MobileTopBar() {
       <header className="lg:hidden bg-[#0F1923] text-white sticky top-0 z-50 border-b border-[#1A3656]/40">
         <div className="flex items-center justify-between px-4 h-12">
           <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
-            <SidebarLogo className="w-6 h-6 text-[#D93025]" />
-            <span className="text-[14px] font-semibold text-white">QPQ Tracker <span className="text-[9px] font-medium text-amber-400 align-super">BETA</span></span>
+            <Image src="/purchasing_policy_logo_web.svg" alt="PurchasingPolicy.org" width={28} height={28} />
+            <span className="text-[13px] font-bold text-white">
+              PURCHASING<span className="text-[#2E8B57]">POLICY</span>
+              <span className="text-[9px] font-medium text-amber-400 align-super ml-1">BETA</span>
+            </span>
           </Link>
           <button
             onClick={() => setIsOpen(!isOpen)}
@@ -166,8 +177,11 @@ export function MobileTopBar() {
           <div className="fixed top-0 left-0 w-[260px] h-full bg-[#0F1923] z-50 lg:hidden overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between px-4 h-12 border-b border-[#1A3656]/40">
               <Link href="/" onClick={() => setIsOpen(false)} className="flex items-center gap-2">
-                <SidebarLogo className="w-6 h-6 text-[#D93025]" />
-                <span className="text-[14px] font-semibold text-white">QPQ Tracker <span className="text-[9px] font-medium text-amber-400 align-super">BETA</span></span>
+                <Image src="/purchasing_policy_logo_web.svg" alt="PurchasingPolicy.org" width={28} height={28} />
+                <span className="text-[13px] font-bold text-white">
+                  PURCHASING<span className="text-[#2E8B57]">POLICY</span>
+                  <span className="text-[9px] font-medium text-amber-400 align-super ml-1">BETA</span>
+                </span>
               </Link>
               <button
                 onClick={() => setIsOpen(false)}
@@ -214,37 +228,3 @@ export function MobileTopBar() {
   );
 }
 
-// The same logo used in the old Header — shield with network nodes
-function SidebarLogo({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 40 44"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      <path
-        d="M20 2L4 10v12c0 10.5 6.8 20.4 16 22.8 9.2-2.4 16-12.3 16-22.8V10L20 2z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        fill="none"
-        opacity="0.3"
-      />
-      <circle cx="20" cy="14" r="2.5" fill="currentColor" />
-      <circle cx="12" cy="22" r="2" fill="currentColor" />
-      <circle cx="28" cy="22" r="2" fill="currentColor" />
-      <circle cx="14" cy="31" r="2" fill="currentColor" />
-      <circle cx="26" cy="31" r="2" fill="currentColor" />
-      <circle cx="20" cy="37" r="1.5" fill="currentColor" opacity="0.7" />
-      <line x1="20" y1="14" x2="12" y2="22" stroke="currentColor" strokeWidth="1" opacity="0.5" />
-      <line x1="20" y1="14" x2="28" y2="22" stroke="currentColor" strokeWidth="1" opacity="0.5" />
-      <line x1="12" y1="22" x2="14" y2="31" stroke="currentColor" strokeWidth="1" opacity="0.5" />
-      <line x1="28" y1="22" x2="26" y2="31" stroke="currentColor" strokeWidth="1" opacity="0.5" />
-      <line x1="12" y1="22" x2="28" y2="22" stroke="currentColor" strokeWidth="1" opacity="0.4" />
-      <line x1="14" y1="31" x2="26" y2="31" stroke="currentColor" strokeWidth="1" opacity="0.4" />
-      <line x1="14" y1="31" x2="20" y2="37" stroke="currentColor" strokeWidth="1" opacity="0.3" />
-      <line x1="26" y1="31" x2="20" y2="37" stroke="currentColor" strokeWidth="1" opacity="0.3" />
-    </svg>
-  );
-}

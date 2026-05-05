@@ -71,7 +71,7 @@ export function Header() {
             <ACALogo className="w-7 h-7 text-[#D93025]" />
             <div className="flex flex-col">
               <span className="text-[14px] font-semibold tracking-[-0.01em] text-white leading-tight">
-                QPQ Tracker
+                PurchasingPolicy.org
               </span>
               <span className="text-[9px] tracking-[0.15em] uppercase text-slate-400 leading-tight hidden sm:block">
                 Follow the Money

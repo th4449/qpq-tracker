@@ -11,7 +11,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 export const metadata: Metadata = {
   title: "Sectors",
   description:
-    "Browse the QPQ Tracker by industry sector — crypto, Israel lobby, energy, defense, pharmaceuticals, and more.",
+    "Browse the PurchasingPolicy.org by industry sector — crypto, Israel lobby, energy, defense, pharmaceuticals, and more.",
 };
 
 // Sector definitions with display metadata
@@ -288,7 +288,7 @@ export default async function SectorsPage() {
         Industries
       </h1>
       <p className="text-[13px] text-[#64748B] mb-8 max-w-2xl">
-        The QPQ Tracker organizes influence networks by industry sector. Each
+        The PurchasingPolicy.org organizes influence networks by industry sector. Each
         sector maps the full chain from companies and trade associations to
         PACs, political donations, individual recipients, and the policy
         outcomes they shape.

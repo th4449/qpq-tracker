@@ -494,7 +494,7 @@ export default async function HomePage() {
 
           {/* Title — no bold per user preference */}
           <h1 className="text-[30px] sm:text-[42px] font-normal tracking-[-0.03em] leading-tight mb-3">
-            Quid Pro Quo Tracker{" "}
+            PurchasingPolicy.org{" "}
             <span className="text-[16px] sm:text-[20px] font-medium text-amber-400 align-super">
               BETA
             </span>
