@@ -362,7 +362,7 @@ function fmtDollar(n: number): string {
 // Sub-components (named exports)
 // =============================================================================
 
-export function InvestigationCard({ card }: { card: SectorCardData }) {
+function InvestigationCard({ card }: { card: SectorCardData }) {
   const winRate = card.wonCount + card.lostCount > 0
     ? Math.round((card.wonCount / (card.wonCount + card.lostCount)) * 100)
     : 0;
