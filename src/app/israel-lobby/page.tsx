@@ -31,6 +31,14 @@ export type LobbyRecipient = {
   chamber: string | null;
   totalReceived: number;
   donors: { pacName: string; amount: number }[];
+  qpqScore: number | null; // 0-1 alignment with lobby advocacy positions
+  qpqDetails: {
+    outcomeId: string;
+    outcomeTitle: string;
+    lobbyPosition: "for" | "against";
+    votePosition: string;
+    aligned: boolean;
+  }[];
 };
 
 export type LobbyOutcome = {
@@ -121,17 +129,98 @@ async function getIsraelLobbyData() {
     recipientAgg.set(d.recipient_id, existing);
   }
 
-  // Build recipient list sorted by total received
+  // --- QPQ Score: find lobby advocacy positions on outcomes ---
+  // Which outcomes did these PACs advocate for/against?
+  const lobbyAdvocacy = new Map<string, "for" | "against">();
+  for (let i = 0; i < lobbyEntityIds.length; i += 50) {
+    const chunk = lobbyEntityIds.slice(i, i + 50);
+    const { data: advRels } = await supabase
+      .from("relationships")
+      .select("source_entity_id, target_outcome_id, relationship_type")
+      .in("source_entity_id", chunk)
+      .in("relationship_type", ["advocated_for", "advocated_against"])
+      .not("target_outcome_id", "is", null);
+    for (const r of advRels ?? []) {
+      if (!r.target_outcome_id) continue;
+      // If multiple PACs advocate, use the first position found
+      if (!lobbyAdvocacy.has(r.target_outcome_id)) {
+        lobbyAdvocacy.set(
+          r.target_outcome_id,
+          r.relationship_type === "advocated_for" ? "for" : "against"
+        );
+      }
+    }
+  }
+
+  // Fetch votes from all recipients on outcomes the lobby advocated on
+  const advocacyOutcomeIds = Array.from(lobbyAdvocacy.keys());
+  const recipientIdsArr = Array.from(recipientAgg.keys());
+  const recipientVotes = new Map<string, { outcomeId: string; position: string }[]>();
+
+  if (advocacyOutcomeIds.length > 0 && recipientIdsArr.length > 0) {
+    // Batch by recipient
+    for (let i = 0; i < recipientIdsArr.length; i += 50) {
+      const rBatch = recipientIdsArr.slice(i, i + 50);
+      const { data: votes } = await supabase
+        .from("votes")
+        .select("member_entity_id, outcome_id, vote_position")
+        .in("member_entity_id", rBatch)
+        .in("outcome_id", advocacyOutcomeIds);
+      for (const v of votes ?? []) {
+        const existing = recipientVotes.get(v.member_entity_id) ?? [];
+        existing.push({ outcomeId: v.outcome_id, position: v.vote_position });
+        recipientVotes.set(v.member_entity_id, existing);
+      }
+    }
+  }
+
+  // Build outcome title map for QPQ details
+  const outcomeTitleMap = new Map<string, string>();
+  for (const o of outcomes ?? []) {
+    outcomeTitleMap.set(o.id, o.title);
+  }
+
+  // Build recipient list sorted by total received, with QPQ scores
   const lobbyRecipients: LobbyRecipient[] = [];
   for (const [recipientId, agg] of Array.from(recipientAgg.entries())) {
     const info = recipientMap.get(recipientId);
     if (!info) continue;
+
+    // Compute QPQ score for this recipient
+    const votes = recipientVotes.get(recipientId) ?? [];
+    let aligned = 0;
+    let total = 0;
+    const qpqDetails: LobbyRecipient["qpqDetails"] = [];
+
+    for (const v of votes) {
+      if (v.position !== "yea" && v.position !== "nay") continue;
+      const lobbyPos = lobbyAdvocacy.get(v.outcomeId);
+      if (!lobbyPos) continue;
+
+      const isAligned =
+        (lobbyPos === "for" && v.position === "yea") ||
+        (lobbyPos === "against" && v.position === "nay");
+
+      if (isAligned) aligned++;
+      total++;
+
+      qpqDetails.push({
+        outcomeId: v.outcomeId,
+        outcomeTitle: outcomeTitleMap.get(v.outcomeId) ?? v.outcomeId,
+        lobbyPosition: lobbyPos,
+        votePosition: v.position,
+        aligned: isAligned,
+      });
+    }
+
     lobbyRecipients.push({
       ...info,
       totalReceived: agg.totalReceived,
       donors: Array.from(agg.donors.entries())
         .map(([pacName, amount]) => ({ pacName, amount }))
         .sort((a, b) => b.amount - a.amount),
+      qpqScore: total > 0 ? aligned / total : null,
+      qpqDetails,
     });
   }
   lobbyRecipients.sort((a, b) => b.totalReceived - a.totalReceived);

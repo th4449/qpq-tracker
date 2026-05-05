@@ -39,6 +39,12 @@ export type AgencyData = {
     type: string;
     relType: string;
   }[];
+  commenters: {
+    id: string;
+    name: string;
+    type: string;
+    description: string | null;
+  }[];
   otherActions: {
     name: string;
     relType: string;
@@ -190,9 +196,9 @@ async function getRegulatoryData(): Promise<AgencyData[]> {
         description: r.description,
       }));
 
-    // Lobbyists
+    // Lobbyists (non-comment relationships)
     const agencyLobbyists = nonLeaderInbound
-      .filter((r) => r.target_entity_id === agency.id)
+      .filter((r) => r.target_entity_id === agency.id && r.relationship_type !== "commented_on")
       .map((r) => {
         const info = lobbyistNameMap.get(r.source_entity_id);
         return {
@@ -202,6 +208,21 @@ async function getRegulatoryData(): Promise<AgencyData[]> {
           relType: r.relationship_type,
         };
       });
+
+    // Public commenters (commented_on relationships from regulations.gov)
+    const agencyCommentersMap = new Map<string, { id: string; name: string; type: string; description: string | null }>();
+    for (const r of nonLeaderInbound.filter((r) => r.target_entity_id === agency.id && r.relationship_type === "commented_on")) {
+      if (!agencyCommentersMap.has(r.source_entity_id)) {
+        const info = lobbyistNameMap.get(r.source_entity_id);
+        agencyCommentersMap.set(r.source_entity_id, {
+          id: r.source_entity_id,
+          name: info?.name ?? "Unknown",
+          type: info?.type ?? "unknown",
+          description: r.description,
+        });
+      }
+    }
+    const agencyCommenters = Array.from(agencyCommentersMap.values()).sort((a, b) => a.name.localeCompare(b.name));
 
     // Other outbound actions
     const otherActs = (outbound ?? [])
@@ -221,6 +242,7 @@ async function getRegulatoryData(): Promise<AgencyData[]> {
       leaders,
       dismissedActions: dismissed,
       lobbyists: agencyLobbyists,
+      commenters: agencyCommenters,
       otherActions: otherActs,
     };
   });

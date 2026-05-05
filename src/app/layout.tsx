@@ -5,10 +5,25 @@
 
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Sidebar, MobileTopBar } from "@/components/layout/Sidebar";
 import { Footer } from "@/components/layout/Footer";
 
+// Premium typography: Inter for body, JetBrains Mono for data
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
+// Keep Geist as fallback
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
   variable: "--font-geist-sans",
@@ -38,7 +53,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#F5F7FA] text-[#10132A]`}
+        className={`${inter.variable} ${jetbrainsMono.variable} ${geistSans.variable} ${geistMono.variable} antialiased bg-[#F7F8FA] text-[#1a1a2e]`}
       >
         {/* Sidebar — fixed on desktop, hidden on mobile */}
         <Sidebar />

@@ -48,20 +48,46 @@ type Props = {
   orgs: LobbyOrg[];
 };
 
+function qpqColor(score: number | null): string {
+  if (score === null) return "text-gray-400";
+  if (score >= 0.8) return "text-red-700 bg-red-50";
+  if (score >= 0.6) return "text-orange-700 bg-orange-50";
+  return "text-green-700 bg-green-50";
+}
+
 export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
   const [activeTab, setActiveTab] = useState<"spending" | "bills" | "orgs">("spending");
   const [partyFilter, setPartyFilter] = useState<"all" | "D" | "R">("all");
   const [search, setSearch] = useState("");
+  const [expandedRecipient, setExpandedRecipient] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<"amount" | "qpq">("amount");
 
   const totalSpent = pacs.reduce((sum, p) => sum + p.totalSpent, 0);
   const totalRecipients = recipients.length;
 
-  // Filter recipients
-  const filteredRecipients = recipients.filter((r) => {
-    if (partyFilter !== "all" && r.party?.charAt(0).toUpperCase() !== partyFilter) return false;
-    if (search && !r.name.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  });
+  // Average QPQ score across recipients who have one
+  const scoredRecipients = recipients.filter((r) => r.qpqScore !== null);
+  const avgQpq = scoredRecipients.length > 0
+    ? scoredRecipients.reduce((sum, r) => sum + (r.qpqScore ?? 0), 0) / scoredRecipients.length
+    : null;
+
+  // Filter and sort recipients
+  const filteredRecipients = recipients
+    .filter((r) => {
+      if (partyFilter !== "all" && r.party?.charAt(0).toUpperCase() !== partyFilter) return false;
+      if (search && !r.name.toLowerCase().includes(search.toLowerCase())) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === "qpq") {
+        // Null scores go to bottom
+        if (a.qpqScore === null && b.qpqScore === null) return b.totalReceived - a.totalReceived;
+        if (a.qpqScore === null) return 1;
+        if (b.qpqScore === null) return -1;
+        return b.qpqScore - a.qpqScore;
+      }
+      return b.totalReceived - a.totalReceived;
+    });
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -79,7 +105,7 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
       </div>
 
       {/* Summary stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Total PAC spending</div>
           <div className="text-xl font-semibold text-[#10132A]">{formatCurrency(totalSpent)}</div>
@@ -95,6 +121,15 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Policy outcomes</div>
           <div className="text-xl font-semibold text-[#10132A]">{outcomes.length}</div>
+        </div>
+        <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
+          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Avg QPQ Score</div>
+          <div className={`text-xl font-semibold ${avgQpq !== null && avgQpq >= 0.8 ? "text-red-700" : avgQpq !== null && avgQpq >= 0.6 ? "text-orange-700" : "text-[#10132A]"}`}>
+            {avgQpq !== null ? `${Math.round(avgQpq * 100)}%` : "—"}
+          </div>
+          {avgQpq !== null && (
+            <div className="text-[10px] text-[#94A3B8] mt-0.5">{scoredRecipients.length} scored</div>
+          )}
         </div>
       </div>
 
@@ -141,7 +176,7 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
       {/* Spending tab */}
       {activeTab === "spending" && (
         <div>
-          <div className="flex items-center gap-3 mb-4">
+          <div className="flex items-center gap-3 mb-4 flex-wrap">
             <input
               type="text"
               placeholder="Search candidates..."
@@ -158,6 +193,14 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
               <option value="D">Democrats</option>
               <option value="R">Republicans</option>
             </select>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as "amount" | "qpq")}
+              className="text-[13px] border border-[#D9DEE4] rounded-md px-3 py-1.5"
+            >
+              <option value="amount">Sort by amount</option>
+              <option value="qpq">Sort by QPQ score</option>
+            </select>
             <span className="text-[12px] text-[#64748B]">
               {filteredRecipients.length} candidates
             </span>
@@ -171,31 +214,88 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
                   <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">Party</th>
                   <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">State</th>
                   <th className="text-right px-4 py-2.5 font-medium text-[#64748B]">Total received</th>
+                  <th className="text-center px-4 py-2.5 font-medium text-[#64748B]">QPQ Score</th>
                   <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">Top donor</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredRecipients.slice(0, 100).map((r) => (
-                  <tr key={r.id} className="border-b border-[#F0F2F4] hover:bg-[#F8F9FA]">
-                    <td className="px-4 py-2.5">
-                      <Link href={`/entity/${r.id}`} className="text-blue-700 hover:underline">
-                        {r.name}
-                      </Link>
-                    </td>
-                    <td className={`px-4 py-2.5 font-medium ${partyColor(r.party)}`}>
-                      {r.party?.charAt(0) ?? "—"}
-                    </td>
-                    <td className="px-4 py-2.5 text-[#64748B]">{r.state ?? "—"}</td>
-                    <td className="px-4 py-2.5 text-right font-medium text-[#10132A]">
-                      {formatCurrency(r.totalReceived)}
-                    </td>
-                    <td className="px-4 py-2.5 text-[#64748B]">
-                      {r.donors[0]?.pacName ?? "—"}
-                      {r.donors[0] && (
-                        <span className="ml-1 text-[11px]">({formatCurrency(r.donors[0].amount)})</span>
-                      )}
-                    </td>
-                  </tr>
+                  <>
+                    <tr
+                      key={r.id}
+                      className={`border-b border-[#F0F2F4] hover:bg-[#F8F9FA] ${r.qpqDetails.length > 0 ? "cursor-pointer" : ""}`}
+                      onClick={() => r.qpqDetails.length > 0 && setExpandedRecipient(expandedRecipient === r.id ? null : r.id)}
+                    >
+                      <td className="px-4 py-2.5">
+                        <Link
+                          href={`/entity/${r.id}`}
+                          className="text-blue-700 hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {r.name}
+                        </Link>
+                        {r.qpqDetails.length > 0 && (
+                          <span className="ml-1.5 text-[10px] text-[#94A3B8]">
+                            {expandedRecipient === r.id ? "▲" : "▼"}
+                          </span>
+                        )}
+                      </td>
+                      <td className={`px-4 py-2.5 font-medium ${partyColor(r.party)}`}>
+                        {r.party?.charAt(0) ?? "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-[#64748B]">{r.state ?? "—"}</td>
+                      <td className="px-4 py-2.5 text-right font-medium text-[#10132A]">
+                        {formatCurrency(r.totalReceived)}
+                      </td>
+                      <td className="px-4 py-2.5 text-center">
+                        {r.qpqScore !== null ? (
+                          <span className={`inline-block px-2 py-0.5 rounded text-[12px] font-semibold ${qpqColor(r.qpqScore)}`}>
+                            {Math.round(r.qpqScore * 100)}%
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-[#94A3B8]">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-[#64748B]">
+                        {r.donors[0]?.pacName ?? "—"}
+                        {r.donors[0] && (
+                          <span className="ml-1 text-[11px]">({formatCurrency(r.donors[0].amount)})</span>
+                        )}
+                      </td>
+                    </tr>
+                    {expandedRecipient === r.id && r.qpqDetails.length > 0 && (
+                      <tr key={`${r.id}-details`}>
+                        <td colSpan={6} className="px-4 py-3 bg-[#FAFBFC]">
+                          <div className="text-[11px] text-[#64748B] mb-2 font-medium uppercase tracking-wide">
+                            Vote alignment with Israel lobby positions
+                          </div>
+                          <div className="space-y-1.5">
+                            {r.qpqDetails.map((d) => (
+                              <div key={d.outcomeId} className="flex items-center gap-3 text-[12px]">
+                                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-medium ${
+                                  d.aligned ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"
+                                }`}>
+                                  {d.aligned ? "✓" : "✗"}
+                                </span>
+                                <span className="text-[#10132A] flex-1 min-w-0 truncate">{d.outcomeTitle}</span>
+                                <span className="text-[#94A3B8] flex-shrink-0">
+                                  Lobby {d.lobbyPosition === "for" ? "supported" : "opposed"}
+                                </span>
+                                <span className={`flex-shrink-0 font-medium ${
+                                  d.votePosition === "yea" ? "text-green-700" : "text-red-700"
+                                }`}>
+                                  Voted {d.votePosition}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="mt-2 text-[10px] text-[#94A3B8]">
+                            {r.qpqDetails.filter((d) => d.aligned).length} of {r.qpqDetails.length} votes aligned with lobby positions
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </>
                 ))}
               </tbody>
             </table>

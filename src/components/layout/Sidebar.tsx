@@ -45,6 +45,7 @@ const NAV_SECTIONS = [
   {
     title: "Investigations",
     links: [
+      { href: "/investigations", label: "Guided Paths", icon: BookOpen },
       { href: "/elections", label: "Elections", icon: BarChart3 },
       { href: "/votes", label: "Votes", icon: Vote },
       { href: "/israel-lobby", label: "Israel Lobby", icon: Star },

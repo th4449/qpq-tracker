@@ -1,32 +1,1273 @@
 {
-  "totalDocuments": 0,
-  "totalComments": 0,
-  "matchedComments": 0,
-  "newEntities": 0,
-  "newRelationships": 0,
+  "totalDocuments": 1292,
+  "totalComments": 2379,
+  "matchedComments": 218,
+  "newEntities": 156,
+  "newRelationships": 218,
   "sectors": [
     {
       "sector": "crypto",
       "label": "Crypto / Digital Assets",
-      "documents": 0,
-      "comments": 0,
-      "matchedComments": 0,
+      "documents": 101,
+      "comments": 870,
+      "matchedComments": 218,
       "topCommenters": {},
-      "dockets": []
+      "dockets": [
+        {
+          "docketId": "TREAS_FRDOC_0001",
+          "title": "Semiannual Agenda",
+          "agency": "TREAS",
+          "date": "2024-08-16T04:00:00Z",
+          "commentCount": 9,
+          "matchedCommenters": 3,
+          "commenters": [
+            {
+              "org": "NCTO, AFMA, and USIFI",
+              "entityId": "536eeeba-d2f4-4535-b115-14ecd8ddb369",
+              "date": "2016-09-28T04:00:00Z"
+            },
+            {
+              "org": "Pacific Coast Council of Customs Brokers and Freight Forwarders Association",
+              "entityId": "c95794cb-6ba2-4d45-98ec-df6590886101",
+              "date": "2016-09-28T04:00:00Z"
+            },
+            {
+              "org": "Pitney Bowes",
+              "entityId": "886075b7-6c1b-4644-b6fa-c84c1ae45fda",
+              "date": "2016-09-28T04:00:00Z"
+            }
+          ]
+        },
+        {
+          "docketId": "TREAS_FRDOC_0001",
+          "title": "Semiannual Agenda",
+          "agency": "TREAS",
+          "date": "2024-02-09T05:00:00Z",
+          "commentCount": 9,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "TREAS_FRDOC_0001",
+          "title": "Semiannual Agenda",
+          "agency": "TREAS",
+          "date": "2023-07-27T04:00:00Z",
+          "commentCount": 9,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "TREAS-DO-2024-0008",
+          "title": "Financial Data Transparency Act Joint Data Standards",
+          "agency": "TREAS",
+          "date": "2024-08-22T04:00:00Z",
+          "commentCount": 45,
+          "matchedCommenters": 39,
+          "commenters": [
+            {
+              "org": "Object Management Group",
+              "entityId": "54b7360b-797e-4a68-aba1-56f542802c8c",
+              "date": "2024-10-23T04:00:00Z"
+            },
+            {
+              "org": "Object Management Group",
+              "entityId": "54b7360b-797e-4a68-aba1-56f542802c8c",
+              "date": "2024-10-23T04:00:00Z"
+            },
+            {
+              "org": "XBRL US",
+              "entityId": "1e3268fb-9330-4f3b-93cf-83f4a3debecd",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "Global Legal Entity Identifier Foundation (GLEIF)",
+              "entityId": "c7435648-9f0a-4bd3-b248-598ba82feec2",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "Global Legal Entity Identifier Foundation (GLEIF)",
+              "entityId": "c7435648-9f0a-4bd3-b248-598ba82feec2",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "Americas Focus Committee of the Association of Global Custodians",
+              "entityId": "6ef0f844-eee7-41f3-8471-dbec32fd6669",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "International Swaps and Derivatives Association, Inc. (ISDA)",
+              "entityId": "f74b3301-db58-4800-a873-5e3e742328c9",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "OpenCorporates Ltd",
+              "entityId": "8f5fa515-c885-45b1-b701-c40ef8143021",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "Governmental Accounting Standards Board (GASB)",
+              "entityId": "fef83f0d-1257-4dc2-8187-6ed938defacc",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "Depository Trust & Clearing Corporation (DTCC)",
+              "entityId": "c5dd8c14-1002-4717-8bf5-a463cdb9629d",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "Securities Industry and Financial Markets Association (SIFMA)",
+              "entityId": "132fef39-6e98-4136-84d5-6394c3610750",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "Bank Policy Institute",
+              "entityId": "8a96e401-f752-4558-a41e-02d4a97b784b",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "Options Clearing Corporation",
+              "entityId": "d4b60545-2da2-497b-aca4-7cac57cac721",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "America's Credit Unions",
+              "entityId": "c6fe9922-9f61-4b2f-aae2-209724263543",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "Bloomberg L.P.",
+              "entityId": "dd707771-bb30-4073-9dbc-e9c56d9f9b32",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "Derivatives Service Bureau",
+              "entityId": "7973fd6c-09a5-4a82-8a57-04e97ef7141c",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "DFM Data Corp., Inc.",
+              "entityId": "03798bbd-696e-4700-904a-64526cd55051",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "DIDO Solutions",
+              "entityId": "bad4c018-c5b9-42c1-96a8-7124bf22813a",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "Financial Information Forum",
+              "entityId": "b23e89cb-99e2-4c4a-b688-d33d70187723",
+              "date": "2024-10-22T04:00:00Z"
+            },
+            {
+              "org": "American Bankers Association",
+              "entityId": "bed44199-4290-45ba-92d9-c5472f78be7f",
+              "date": "2024-10-22T04:00:00Z"
+            }
+          ]
+        },
+        {
+          "docketId": "TREAS-DO-2024-0012",
+          "title": "U.S. Investments in Certain National Security Technologies and Products in Countries of Concern",
+          "agency": "TREAS",
+          "date": "2024-07-05T04:00:00Z",
+          "commentCount": 47,
+          "matchedCommenters": 34,
+          "commenters": [
+            {
+              "org": "German Marshall Fund of the United States",
+              "entityId": "c25705ee-bdc2-4c86-be0a-0117817f1bbd",
+              "date": "2024-09-03T04:00:00Z"
+            },
+            {
+              "org": "American Investment Council",
+              "entityId": "04bbda3b-22b3-4e75-9b06-faa8cf2adccc",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "Alternative Investment Management Association",
+              "entityId": "615c9db7-e3a6-4c64-967f-f16d29c61e20",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "Alliance for Automotive Innovation",
+              "entityId": "af014985-3b78-43c6-b696-de7bc318002f",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "Korea Chamber of Commerce and Industry",
+              "entityId": "51509596-6806-493e-95df-cba8ce3ef42f",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "Future Union",
+              "entityId": "c273d4e2-b022-4f0c-8711-02c48458db19",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "Future Union",
+              "entityId": "c273d4e2-b022-4f0c-8711-02c48458db19",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "National Foreign Trade Council",
+              "entityId": "f554150e-7a1b-4671-a49f-f18d95209402",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "Andreessen Horowitz",
+              "entityId": "81269e28-3ab1-4a93-a89b-3ca22e055963",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "Securities Industry & Financial Markets Association/Institute of International Bankers/Bank Policy Institute",
+              "entityId": "8a96e401-f752-4558-a41e-02d4a97b784b",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "Hong Kong Venture Capital and Private Equity Association",
+              "entityId": "360d291b-4943-4176-b3cb-4cee9858c51a",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "U.S. Chamber of Commerce",
+              "entityId": "45166f65-82f1-40b6-a933-30f8f28b6e86",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "National Foreign Trade Council",
+              "entityId": "f554150e-7a1b-4671-a49f-f18d95209402",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "Americans for Financial Reform Education Fund",
+              "entityId": "dc94113d-3fb0-4f1f-b30f-d1a58444b5c0",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "Advanced Medical Technology Association (AdvaMed)",
+              "entityId": "f7a2ca9d-7d1e-47e4-97cb-70e0fa4073d7",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "Investment Company Institute",
+              "entityId": "fa4e481c-e989-4832-9e48-382136c4641b",
+              "date": "2024-08-05T04:00:00Z"
+            },
+            {
+              "org": "National Venture Capital Association",
+              "entityId": "47a32680-f5be-4e01-acff-5ed9873150e8",
+              "date": "2024-08-02T04:00:00Z"
+            },
+            {
+              "org": "Semiconductor Industry Association",
+              "entityId": "cdd4d6fe-8f98-4ac0-9ee5-5d76149ff719",
+              "date": "2024-08-02T04:00:00Z"
+            },
+            {
+              "org": "Steptoe LLP",
+              "entityId": "133d46c0-d0af-4ab5-a23c-043ef29d1649",
+              "date": "2024-08-02T04:00:00Z"
+            },
+            {
+              "org": "Business Roundtable",
+              "entityId": "ed7851e5-b2a5-4e57-b1d9-7a5f7e2dd28d",
+              "date": "2024-08-02T04:00:00Z"
+            }
+          ]
+        },
+        {
+          "docketId": "TREAS-DO-2023-0009",
+          "title": "U.S. Investments in Certain National Security Technologies and Products in Countries of Concern",
+          "agency": "TREAS",
+          "date": "2023-08-14T04:00:00Z",
+          "commentCount": 61,
+          "matchedCommenters": 44,
+          "commenters": [
+            {
+              "org": "Squire Patton Boggs (US) LLP",
+              "entityId": "959a1098-5692-4d53-a223-728e0ae7f41d",
+              "date": "2023-09-29T04:00:00Z"
+            },
+            {
+              "org": "SRI International",
+              "entityId": "04774d8a-1233-49ba-bfc3-7810aadf1db6",
+              "date": "2023-09-29T04:00:00Z"
+            },
+            {
+              "org": "Semiconductor Industry Association",
+              "entityId": "cdd4d6fe-8f98-4ac0-9ee5-5d76149ff719",
+              "date": "2023-09-29T04:00:00Z"
+            },
+            {
+              "org": "Institutional Limited Partners Association (ILPA)",
+              "entityId": "e6b660ae-a263-48e6-bf7e-8691b194e8da",
+              "date": "2023-09-29T04:00:00Z"
+            },
+            {
+              "org": "Consumer Technology Association",
+              "entityId": "8685c3b3-f7a5-4df3-bd8c-9f4bda04efba",
+              "date": "2023-09-29T04:00:00Z"
+            },
+            {
+              "org": "American Investment Council",
+              "entityId": "04bbda3b-22b3-4e75-9b06-faa8cf2adccc",
+              "date": "2023-09-29T04:00:00Z"
+            },
+            {
+              "org": "Advanced Medical Technology Association (AdvaMed)",
+              "entityId": "f7a2ca9d-7d1e-47e4-97cb-70e0fa4073d7",
+              "date": "2023-09-29T04:00:00Z"
+            },
+            {
+              "org": "National Venture Capital Association",
+              "entityId": "47a32680-f5be-4e01-acff-5ed9873150e8",
+              "date": "2023-09-29T04:00:00Z"
+            },
+            {
+              "org": "Infleqtion",
+              "entityId": "c69e2356-bd23-4935-997c-e14a2a9949c5",
+              "date": "2023-09-28T04:00:00Z"
+            },
+            {
+              "org": "MEMA, The Vehicle Suppliers Association",
+              "entityId": "5d2a5eab-c73a-44b4-b611-067478c1f4a5",
+              "date": "2023-09-28T04:00:00Z"
+            },
+            {
+              "org": "VDMA America, Inc.",
+              "entityId": "c177598a-088f-4690-8f22-b86f02c55791",
+              "date": "2023-09-28T04:00:00Z"
+            },
+            {
+              "org": "BSA | The Software Alliance",
+              "entityId": "a21100b3-a7a5-426e-9eb6-ebda37f88e87",
+              "date": "2023-09-28T04:00:00Z"
+            },
+            {
+              "org": "SIFMA",
+              "entityId": "132fef39-6e98-4136-84d5-6394c3610750",
+              "date": "2023-09-28T04:00:00Z"
+            },
+            {
+              "org": "National Association of Manufacturers",
+              "entityId": "4b8c934c-68c5-4a59-a247-3e9ad0e4e8c5",
+              "date": "2023-09-28T04:00:00Z"
+            },
+            {
+              "org": "Hewlett Packard Enterprise",
+              "entityId": "e57fa059-e7bf-47eb-933f-7987f0030863",
+              "date": "2023-09-28T04:00:00Z"
+            },
+            {
+              "org": "Applied Physics Systems. Inc.",
+              "entityId": "a5bffcc0-af79-4251-9617-da1c66901bf9",
+              "date": "2023-09-28T04:00:00Z"
+            },
+            {
+              "org": "SEMI",
+              "entityId": "cdd4d6fe-8f98-4ac0-9ee5-5d76149ff719",
+              "date": "2023-09-28T04:00:00Z"
+            },
+            {
+              "org": "Eastern Michigan University",
+              "entityId": "d53136ca-1ff0-4cfc-8018-8be90510d4ed",
+              "date": "2023-09-28T04:00:00Z"
+            },
+            {
+              "org": "Business Roundtable",
+              "entityId": "ed7851e5-b2a5-4e57-b1d9-7a5f7e2dd28d",
+              "date": "2023-09-28T04:00:00Z"
+            },
+            {
+              "org": "Phenome Health",
+              "entityId": "a42451d2-9b1a-4271-8e72-907d5cc29fac",
+              "date": "2023-09-28T04:00:00Z"
+            }
+          ]
+        },
+        {
+          "docketId": "TREAS-DO-2019-0007",
+          "title": "Provisions Pertaining to Certain Transactions by Foreign Persons Involving Real Estate in the United States",
+          "agency": "TREAS",
+          "date": "2019-09-24T04:00:00Z",
+          "commentCount": 23,
+          "matchedCommenters": 10,
+          "commenters": [
+            {
+              "org": "Northwest Seaport Alliance",
+              "entityId": "2eeaaeb7-9b83-4cd6-a652-3c25d0ac0822",
+              "date": "2019-10-18T04:00:00Z"
+            },
+            {
+              "org": "The Real Estate Roundtable",
+              "entityId": "f73570f6-ee47-444e-bc38-b248fb3d53c8",
+              "date": "2019-10-18T04:00:00Z"
+            },
+            {
+              "org": "Canada Pension Plan Investment Board",
+              "entityId": "9a21bfcc-5a4d-41f5-9143-016138768180",
+              "date": "2019-10-18T04:00:00Z"
+            },
+            {
+              "org": "Alberta Investment Management Corp.",
+              "entityId": "5433e9d3-fb1e-4f9c-9235-de99c36ee1fd",
+              "date": "2019-10-17T04:00:00Z"
+            },
+            {
+              "org": "Airports Council International - North America",
+              "entityId": "59ce6668-0e3b-488d-88e4-af01528dcc7f",
+              "date": "2019-10-17T04:00:00Z"
+            },
+            {
+              "org": "International Air Transport Association",
+              "entityId": "66fa50d7-f35e-4457-b260-6a7e113e1531",
+              "date": "2019-10-17T04:00:00Z"
+            },
+            {
+              "org": "CRE Finance Council",
+              "entityId": "f06a9b77-7196-49c0-bd38-e0b9c448357f",
+              "date": "2019-10-17T04:00:00Z"
+            },
+            {
+              "org": "EDP Renewables North America LLC",
+              "entityId": "2217107c-ae8a-42eb-80f7-fcb5cbee4904",
+              "date": "2019-10-17T04:00:00Z"
+            },
+            {
+              "org": "PSP Investments",
+              "entityId": "2d0aaa04-b4c9-450f-9915-9a2a5fe5af38",
+              "date": "2019-10-17T04:00:00Z"
+            },
+            {
+              "org": "American Chemistry Council",
+              "entityId": "1ed5c016-37e3-4556-847d-0daaa0cae25a",
+              "date": "2019-09-30T04:00:00Z"
+            }
+          ]
+        },
+        {
+          "docketId": "TREAS-DO-2019-0007",
+          "title": "NPRM Part 802 Provisions Pertaining to Certain Transactions by Foreign Persons Involving Real Estate in the United States",
+          "agency": "TREAS",
+          "date": "2019-09-17T04:00:00Z",
+          "commentCount": 23,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "TREAS-DO-2015-0001",
+          "title": "Qualified Financial Contracts Recordkeeping Related to Orderly Liquidation Authority",
+          "agency": "TREAS",
+          "date": "2015-01-07T05:00:00Z",
+          "commentCount": 19,
+          "matchedCommenters": 16,
+          "commenters": [
+            {
+              "org": "ACLI",
+              "entityId": "f94db5f6-1c68-41f4-a782-c104a5a0c0aa",
+              "date": "2016-01-06T05:00:00Z"
+            },
+            {
+              "org": "SIFMA",
+              "entityId": "132fef39-6e98-4136-84d5-6394c3610750",
+              "date": "2016-01-06T05:00:00Z"
+            },
+            {
+              "org": "Multiple",
+              "entityId": "ea6166b2-3d5d-4ad3-aacd-138bb9de3eec",
+              "date": "2015-09-17T04:00:00Z"
+            },
+            {
+              "org": "CME Group",
+              "entityId": "6a0e201b-8fbd-4aeb-bb69-d3add85c8068",
+              "date": "2015-04-08T04:00:00Z"
+            },
+            {
+              "org": "New York Life Insurance Company, et al.",
+              "entityId": "914b457a-88ce-40ff-a146-388f192533c8",
+              "date": "2015-04-08T04:00:00Z"
+            },
+            {
+              "org": "The Options Clearing Corporation",
+              "entityId": "d4b60545-2da2-497b-aca4-7cac57cac721",
+              "date": "2015-04-08T04:00:00Z"
+            },
+            {
+              "org": "The Commercial Energy Working Group",
+              "entityId": "418a317d-aa12-41d9-9fa5-ace0049cec11",
+              "date": "2015-04-08T04:00:00Z"
+            },
+            {
+              "org": "Investment Company Institute",
+              "entityId": "fa4e481c-e989-4832-9e48-382136c4641b",
+              "date": "2015-04-08T04:00:00Z"
+            },
+            {
+              "org": "Institute of International Bankers",
+              "entityId": "9a3c5000-7d99-406c-9f87-349378bc1e82",
+              "date": "2015-04-08T04:00:00Z"
+            },
+            {
+              "org": "American Council of Life Insurers",
+              "entityId": "f94db5f6-1c68-41f4-a782-c104a5a0c0aa",
+              "date": "2015-04-08T04:00:00Z"
+            },
+            {
+              "org": "SIFMA AMG",
+              "entityId": "ef69e0e9-db73-4d9e-a9a7-c58430d9db92",
+              "date": "2015-04-08T04:00:00Z"
+            },
+            {
+              "org": "Multiple regional bank holding companies",
+              "entityId": "ea6166b2-3d5d-4ad3-aacd-138bb9de3eec",
+              "date": "2015-04-08T04:00:00Z"
+            },
+            {
+              "org": "TCH, SIFMA, ABA, FSR, ISDA",
+              "entityId": "e955fefd-2a79-4bc1-a627-0a1a10185781",
+              "date": "2015-04-07T04:00:00Z"
+            },
+            {
+              "org": "TIAA-CREF",
+              "entityId": "6c099180-ad61-406d-a01a-45eb25a26dd1",
+              "date": "2015-04-07T04:00:00Z"
+            },
+            {
+              "org": "The Depository Trust & Clearing Corporation",
+              "entityId": "c5dd8c14-1002-4717-8bf5-a463cdb9629d",
+              "date": "2015-04-07T04:00:00Z"
+            },
+            {
+              "org": "The Capital Group Companies",
+              "entityId": "aebf8864-c6f4-4040-aed3-df5920c84738",
+              "date": "2015-04-07T04:00:00Z"
+            }
+          ]
+        },
+        {
+          "docketId": "FINCEN-2024-0005",
+          "title": "Anti-Money Laundering Regulations for Residential Real Estate Transfers",
+          "agency": "FINCEN",
+          "date": "2024-02-16T05:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 36,
+          "commenters": [
+            {
+              "org": "Fidelity National Financial",
+              "entityId": "1b8a176c-cff8-4e8d-8f81-f8447052d1ec",
+              "date": "2024-05-07T04:00:00Z"
+            },
+            {
+              "org": "PolicyLink",
+              "entityId": "bc00e5a7-d053-46d6-b28a-f56f0edd2a8b",
+              "date": "2024-04-17T04:00:00Z"
+            },
+            {
+              "org": "Independence Title",
+              "entityId": "d993315d-a9ba-48a0-b39e-8795e601a702",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "Pennsylvania Land Title Association",
+              "entityId": "dae02097-01a0-4d55-b0f4-462cae795433",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "California Land Title Association",
+              "entityId": "dae02097-01a0-4d55-b0f4-462cae795433",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "American Escrow Association",
+              "entityId": "bed44199-4290-45ba-92d9-c5472f78be7f",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "National Association of REALTORS",
+              "entityId": "4b8c934c-68c5-4a59-a247-3e9ad0e4e8c5",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "New York State Land Title Association",
+              "entityId": "3499a40a-e14d-49a9-9731-e7483f9782ea",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "California Land Title Association",
+              "entityId": "dae02097-01a0-4d55-b0f4-462cae795433",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "National Academy of Elder Law Attorneys",
+              "entityId": "9364d982-c22c-402d-aca8-62a8199bb7f1",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "American Land Title Association",
+              "entityId": "dae02097-01a0-4d55-b0f4-462cae795433",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "Worldwide ERC, Inc. (WERC)",
+              "entityId": "fdccf491-0e3b-4457-91bf-edfbab54283a",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "American Bar Association, Section of Real Property, Trust and Estate Law",
+              "entityId": "9323fb77-094c-41e8-a225-7428551e23e8",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "LexCollective",
+              "entityId": "4cc75816-aab5-466c-8dcf-6147ecffa471",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "California Association of REALTORS",
+              "entityId": "0bd257d9-5159-436c-b426-80fab3895e33",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "Financial Transparency and Corporate Accountability Coalition (FACT Coalition)",
+              "entityId": "ccd046dc-5b30-48f9-a62f-5a9680a2fa9b",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "Escrow Institute of California and California Escrow Association",
+              "entityId": "e96e8916-9f3f-4767-86ef-05cb113b0c31",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "Americans for Financial Reform",
+              "entityId": "dc94113d-3fb0-4f1f-b30f-d1a58444b5c0",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "Patten Title",
+              "entityId": "67ad33a2-afd1-4667-acc3-40f9073b20da",
+              "date": "2024-04-16T04:00:00Z"
+            },
+            {
+              "org": "Florida Land Title Association",
+              "entityId": "dae02097-01a0-4d55-b0f4-462cae795433",
+              "date": "2024-04-16T04:00:00Z"
+            }
+          ]
+        },
+        {
+          "docketId": "FINCEN-2023-0016",
+          "title": "Proposal of Special Measure Regarding Convertible Virtual Currency Mixing, as a Class of Transactions of Primary Money Laundering Concern",
+          "agency": "FINCEN",
+          "date": "2023-10-23T04:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 20,
+          "commenters": [
+            {
+              "org": "Sun East Federal Credit Union",
+              "entityId": "e2e3a377-33b5-4543-99f1-b5b94d9edc93",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Paxos",
+              "entityId": "31f42144-f02a-432d-a156-7f5cd3567516",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Moonstone Research LLC",
+              "entityId": "1bef665c-4048-48d0-bd6b-78ef6276c019",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Coin Center",
+              "entityId": "70bd85e9-207e-472c-8cd8-e11e53218630",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "DeFi Education Fund",
+              "entityId": "47ff8e1f-7f11-4844-8599-0b2cc8947bd8",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Independent Community Bankers of America (ICBA)",
+              "entityId": "1b993ffd-413c-4b15-80e8-1bbb2d393021",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Chainalysis Inc.",
+              "entityId": "a8e8f0ae-583b-484c-889f-91bfd434e68a",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Samourai Wallet, Ten31, and others.",
+              "entityId": "ab167ed4-243f-499f-98c2-2c693a6cc96b",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Bitcoin Today Coalition",
+              "entityId": "c61d3388-9f79-4703-8635-6cdec74539ec",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Consensys Software Inc.",
+              "entityId": "6f1d2083-4261-4fce-8fe2-6a37700e11ec",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Paxos",
+              "entityId": "31f42144-f02a-432d-a156-7f5cd3567516",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Chamber of Digital Commerce",
+              "entityId": "9c9ad678-aaac-46ef-9335-af1ad90d9e77",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "TRM Labs",
+              "entityId": "b9ca95ab-2194-41c6-a129-b02a6ab9465c",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Coinbase Global, Inc.",
+              "entityId": "d2250faa-8d8e-4031-b4c9-a8ef68b88696",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Paradigm Operations LP",
+              "entityId": "c1a7080c-5320-4dc3-a680-f3d33aa18d62",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Andreessen Horowitz (a16z crypto)",
+              "entityId": "81269e28-3ab1-4a93-a89b-3ca22e055963",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Crypto Council for Innovation (CCI)",
+              "entityId": "af89d49c-5d7f-4cb7-8dc4-721faa6c3593",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Blockchain Association",
+              "entityId": "47ff8e1f-7f11-4844-8599-0b2cc8947bd8",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "AnChain.AI Inc.",
+              "entityId": "3130900c-ed2c-4c2a-b433-2688fcc43e3b",
+              "date": "2024-01-31T05:00:00Z"
+            },
+            {
+              "org": "Polygon Labs & DELV",
+              "entityId": "14ddecdc-430c-477f-a6a4-320b9205661c",
+              "date": "2024-01-31T05:00:00Z"
+            }
+          ]
+        },
+        {
+          "docketId": "FINCEN-2020-0020",
+          "title": "Requirements for Certain Transactions Involving Convertible Virtual Currency or Digital Assets",
+          "agency": "FINCEN",
+          "date": "2021-01-15T05:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 15,
+          "commenters": [
+            {
+              "org": "New Civil Liberties Alliance",
+              "entityId": "a745aad2-d0f1-4b4d-9563-a4dda17d2537",
+              "date": "2021-04-08T04:00:00Z"
+            },
+            {
+              "org": "Netki, Inc.",
+              "entityId": "de1ba651-2e3b-4d20-a5be-bb103c2ed581",
+              "date": "2021-04-08T04:00:00Z"
+            },
+            {
+              "org": "Stellar Development Foundation",
+              "entityId": "3b355a01-fe7f-43a0-b397-d7737783f80c",
+              "date": "2021-04-08T04:00:00Z"
+            },
+            {
+              "org": "Notabene, Inc.",
+              "entityId": "3ca4e6af-8be1-4301-8c5a-6afaed291d99",
+              "date": "2021-04-08T04:00:00Z"
+            },
+            {
+              "org": "The Blockchain Association",
+              "entityId": "9f41658e-50fc-4333-88c9-bbedd93e5308",
+              "date": "2021-04-08T04:00:00Z"
+            },
+            {
+              "org": "Square, Inc",
+              "entityId": "61b1bf6d-db8a-407a-81ab-f132854c7b59",
+              "date": "2021-04-07T04:00:00Z"
+            },
+            {
+              "org": "Andreessen Horowitz",
+              "entityId": "81269e28-3ab1-4a93-a89b-3ca22e055963",
+              "date": "2021-04-07T04:00:00Z"
+            },
+            {
+              "org": "Alternative Investment Management Association (AIMA)",
+              "entityId": "615c9db7-e3a6-4c64-967f-f16d29c61e20",
+              "date": "2021-04-07T04:00:00Z"
+            },
+            {
+              "org": "Competitive Enterprise Institute",
+              "entityId": "89299290-f358-44ec-abfb-3fc36758c108",
+              "date": "2021-04-07T04:00:00Z"
+            },
+            {
+              "org": "Payward, Inc. and Circle Internet Financial, LLC",
+              "entityId": "0ab11be7-739e-47b9-86e1-060eae9e4e6f",
+              "date": "2021-04-07T04:00:00Z"
+            },
+            {
+              "org": "Coinbase",
+              "entityId": "ae0d348d-dd7a-48ba-9559-2a37b699f495",
+              "date": "2021-04-07T04:00:00Z"
+            },
+            {
+              "org": "River Financial Inc.",
+              "entityId": "9fc74648-94b2-4011-a928-4e626cca6fcd",
+              "date": "2021-04-07T04:00:00Z"
+            },
+            {
+              "org": "Chainalysis, Inc.",
+              "entityId": "a8e8f0ae-583b-484c-889f-91bfd434e68a",
+              "date": "2021-04-07T04:00:00Z"
+            },
+            {
+              "org": "Dash Core Group, Inc.",
+              "entityId": "074b0a8b-3e52-4496-a523-fd7a61f2807b",
+              "date": "2021-04-07T04:00:00Z"
+            },
+            {
+              "org": "New York State Society of Certified Public Accountants (NYSSCPA)",
+              "entityId": "5a9ea861-088b-4fcb-80e8-395c1ca026fb",
+              "date": "2021-04-01T04:00:00Z"
+            }
+          ]
+        },
+        {
+          "docketId": "FINCEN-2020-0020",
+          "title": "Requirements for Certain Transactions Involving Convertible Virtual Currency or Digital Assets",
+          "agency": "FINCEN",
+          "date": "2020-12-23T05:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "FINCEN-2020-0002",
+          "title": "Threshold for the Requirement To Collect, Retain, and Transmit Information on Funds Transfers and Transmittals of Funds That Begin or End Outside the United States, etc.",
+          "agency": "FINCEN",
+          "date": "2020-10-27T04:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 1,
+          "commenters": [
+            {
+              "org": "GeoGuard",
+              "entityId": "df6ec7f2-6665-46a8-8397-7632cdfe8188",
+              "date": "2020-11-30T05:00:00Z"
+            }
+          ]
+        }
+      ]
     },
     {
       "sector": "energy_fossil_fuels",
       "label": "Energy / Fossil Fuels",
-      "documents": 0,
-      "comments": 0,
+      "documents": 165,
+      "comments": 1509,
       "matchedComments": 0,
       "topCommenters": {},
-      "dockets": []
+      "dockets": [
+        {
+          "docketId": "EPA-HQ-OAR-2003-0195",
+          "title": "Federal Register of March 27, 1997 [62 FR 14740] [FRL-5802-5]",
+          "agency": "EPA",
+          "date": "2024-11-20T05:00:00Z",
+          "commentCount": 40,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OW-2002-0021",
+          "title": "Announcement of Preliminary Regulatory Determinations for Priority Contaminants on the Drinking Water Contaminant Candidate List; Notice of preliminary regulatory determination [W-01-03-I-A-1]",
+          "agency": "EPA",
+          "date": "2024-11-14T05:00:00Z",
+          "commentCount": 15,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R09-OAR-2024-0339",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Arizona; Yuma 2015 8-Hour Ozone Nonattainment Area; Redesignation Request and Maintenance Plan",
+          "agency": "EPA",
+          "date": "2024-11-05T05:00:00Z",
+          "commentCount": 1,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R09-OAR-2024-0338",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: California; San Joaquin Valley; 2008 Ozone Standard",
+          "agency": "EPA",
+          "date": "2024-10-25T04:00:00Z",
+          "commentCount": 6,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OW-2001-0001",
+          "title": "National Primary Drinking Water Regulations; Arsenic and Clarifications to Compliance and New Source Contaminants Monitoring [W-99-16-VI-A-1]",
+          "agency": "EPA",
+          "date": "2024-10-16T04:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OW-2001-0001",
+          "title": "National Primary Drinking Water Regulations; Arsenic and Clarifications to Compliance and New Source Contaminants Monitoring [W-99-16-I-A-1]",
+          "agency": "EPA",
+          "date": "2024-10-16T00:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R06-OAR-2021-0539",
+          "title": "TX236.01 Air Quality State Implementation Plans; Approvals and Promulgations: Texas; Regional Haze; Partial Approval, Partial Disapproval and Promulgation, Proposed rule, 38 pages",
+          "agency": "EPA",
+          "date": "2024-10-15T04:00:00Z",
+          "commentCount": 39,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OW-1989-0001",
+          "title": "Announcement of Preliminary Regulatory Determinations for Priority Contaminants on the Drinking Water Contaminant Candidate List [W-01-14] [DWCCL I-A-1]",
+          "agency": "EPA",
+          "date": "2024-10-04T04:00:00Z",
+          "commentCount": 3,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R02-OAR-2024-0083",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Puerto Rico; Finding of Failure to Attain the Primary 2010 1-Hour Sulfur Dioxide Standard for the San Juan and Guayama-Salinas Nona",
+          "agency": "EPA",
+          "date": "2024-10-01T04:00:00Z",
+          "commentCount": 12,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R05-OAR-2020-0385",
+          "title": "Proposed approval of the Michigan SO2 Determination of Attainment by the Attainment Date for St. Clair County",
+          "agency": "EPA",
+          "date": "2024-09-26T04:00:00Z",
+          "commentCount": 5,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OAR-2024-0196",
+          "title": "Phasedown of Hydrofluorocarbons: Review and Renewal of Eligibility for Application-specific Allowances",
+          "agency": "EPA",
+          "date": "2024-09-16T04:00:00Z",
+          "commentCount": 26,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R06-OAR-2020-0434",
+          "title": "TX229.16 Air Quality State Implementation Plans; Approvals and Promulgations: Texas; Freestone-Anderson and Titus Counties; Determination of Attainment by the Attainment Date for the 2010 1-Hour Prima",
+          "agency": "EPA",
+          "date": "2024-09-03T04:00:00Z",
+          "commentCount": 5,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R06-OAR-2021-0029",
+          "title": "TX249.01 Air Quality State Implementation Plans; Air Plan Disapproval: Texas; Control of Air Pollution from Visible Emissions and Particulate Matter, Proposed rule, 13 pages",
+          "agency": "EPA",
+          "date": "2024-09-03T04:00:00Z",
+          "commentCount": 77,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R05-OAR-2021-0544",
+          "title": "Proposed approval of the Ohio Regional Haze SIP for the Second Implementation Period",
+          "agency": "EPA",
+          "date": "2024-08-30T04:00:00Z",
+          "commentCount": 12,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R06-OAR-2022-0311",
+          "title": "TX240.24 Air Quality State Implementation Plans; Approvals and Promulgations: Texas; Federal Implementation Plan for the Rusk-Panola Sulfur Dioxide Nonattainment Area, Proposed rule, 8 pages",
+          "agency": "EPA",
+          "date": "2024-08-26T04:00:00Z",
+          "commentCount": 11,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R04-OAR-2022-0786",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: North Carolina; Second Period Regional Haze Plan",
+          "agency": "EPA",
+          "date": "2024-08-20T04:00:00Z",
+          "commentCount": 8,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OPPT-2024-0074",
+          "title": "Significant New Use Rules on Certain Chemical Substances (24–1.5e)",
+          "agency": "EPA",
+          "date": "2024-08-20T04:00:00Z",
+          "commentCount": 8,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R08-OAR-2024-0389",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Utah; Regional Haze State Implementation Plan for the Second Implementation Period; Air Plan Disapproval; Interstate Transport of A",
+          "agency": "EPA",
+          "date": "2024-08-19T04:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OAR-2011-0135",
+          "title": "Spring 2024 Unified Agenda of Regulatory and Deregulatory Actions",
+          "agency": "EPA",
+          "date": "2024-08-16T04:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OAR-2024-0089",
+          "title": "Spring 2024 Unified Agenda of Regulatory and Deregulatory Actions",
+          "agency": "EPA",
+          "date": "2024-08-16T04:00:00Z",
+          "commentCount": 4,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R08-OAR-2023-0641",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: North Dakota; Approval of Air Quality Implementation Plans; Regional Haze State Implementation Plan; Regional Haze Five Year Progre",
+          "agency": "EPA",
+          "date": "2024-08-14T04:00:00Z",
+          "commentCount": 7,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R05-OAR-2021-0545",
+          "title": "Proposed approval of the Wisconsin Regional Haze SIP Revision for the Second Implementation Period",
+          "agency": "EPA",
+          "date": "2024-08-09T04:00:00Z",
+          "commentCount": 4,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OPPT-2020-0471",
+          "title": "1-Bromopropane (1–BP); Regulation Under the Toxic Substances Control Act (TSCA)",
+          "agency": "EPA",
+          "date": "2024-08-08T04:00:00Z",
+          "commentCount": 32,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R07-OAR-2021-0851",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Missouri; Interstate Transport of Air Pollution for the 2015 8-hour Ozone National Ambient Air Quality Standards",
+          "agency": "EPA",
+          "date": "2024-08-06T04:00:00Z",
+          "commentCount": 18,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R06-OAR-2022-0311",
+          "title": "TX240.01 Air Quality State Implementation Plans; Approvals and Promulgations: Texas; Attainment Plan for the Rusk and Panola Counties 2010 Sulfur Dioxide Primary National Ambient Air Quality Standard ",
+          "agency": "EPA",
+          "date": "2024-08-02T04:00:00Z",
+          "commentCount": 11,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R07-OAR-2024-0313",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Iowa; Regional Haze State Implementation Plan for the Second Implementation Period",
+          "agency": "EPA",
+          "date": "2024-08-02T04:00:00Z",
+          "commentCount": 6,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R07-OAR-2024-0224",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Nebraska; Regional Haze State Implementation Plan; Federal Implementation Plan for Regional Haze; Completion of Remand",
+          "agency": "EPA",
+          "date": "2024-08-01T04:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R08-OAR-2023-0489",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Wyoming; Regional Haze Plan for the Second Implementation Period",
+          "agency": "EPA",
+          "date": "2024-08-01T04:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R01-OAR-2023-0186",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Connecticut; Regional Haze State Implementation Plan for the Second Implementation Period",
+          "agency": "EPA",
+          "date": "2024-07-19T04:00:00Z",
+          "commentCount": 5,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R05-OAR-2022-0974",
+          "title": "Proposed approval of the Minnesota Regional Haze SIP Revision for the Second Implementation Period",
+          "agency": "EPA",
+          "date": "2024-07-11T04:00:00Z",
+          "commentCount": 6,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R08-OAR-2023-0495",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: North Dakota; Regional Haze State Implementation Plan for the Second Implementation Period",
+          "agency": "EPA",
+          "date": "2024-07-10T04:00:00Z",
+          "commentCount": 31,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R09-OAR-2024-0228",
+          "title": "Mojave Desert NNSR FIP NPRM 2024-14695",
+          "agency": "EPA",
+          "date": "2024-07-09T04:00:00Z",
+          "commentCount": 12,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R09-OAR-2024-0228",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Federal Implementation Plan for Nonattainment New Source Review Program; Mojave Desert Air Quality Management District, California",
+          "agency": "EPA",
+          "date": "2024-07-09T04:00:00Z",
+          "commentCount": 12,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R07-OAR-2024-0286",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Missouri; Regional Haze",
+          "agency": "EPA",
+          "date": "2024-07-03T04:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R06-OAR-2023-0648",
+          "title": "NM089.01 Air Quality State Implementation Plans; Approvals and Promulgations: New Mexico State; Periodic Emission Inventory State Implementation Plan for the Sunland Park Nonattainment Area for the 20",
+          "agency": "EPA",
+          "date": "2024-07-03T04:00:00Z",
+          "commentCount": 1,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R10-OAR-2023-0583",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Idaho; Revisions to Air Quality Regulations",
+          "agency": "EPA",
+          "date": "2024-06-24T04:00:00Z",
+          "commentCount": 2,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OAR-2023-0509",
+          "title": "Specified New Source Performance Standards and National Emission Standards for Hazardous Air Pollutants: Removal of Affirmative Defense Provisions",
+          "agency": "EPA",
+          "date": "2024-06-24T04:00:00Z",
+          "commentCount": 6,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OPPT-2020-0744",
+          "title": "Regulation under the Toxic Substances Control Act: n-Methylpyrrolidone",
+          "agency": "EPA",
+          "date": "2024-06-14T04:00:00Z",
+          "commentCount": 61,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OAR-1984-0046",
+          "title": "Federal Register of March 9, 1984 [48 FR 8947] [AMS-FRL 2483-4]\nEN-80-08-III-A-1",
+          "agency": "EPA",
+          "date": "2024-06-10T04:00:00Z",
+          "commentCount": 10,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R09-OAR-2024-0175",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: California Air Resources Board and Local California Air Districts; Crude Oil and Natural Gas Facilities",
+          "agency": "EPA",
+          "date": "2024-05-03T04:00:00Z",
+          "commentCount": 2,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-R08-OAR-2024-0001",
+          "title": "Air Quality State Implementation Plans; Approvals and Promulgations: Utah; Uinta Basin Marginal Nonattainment Area under the 2015 Ozone National Ambient Air Quality Standards",
+          "agency": "EPA",
+          "date": "2024-04-10T04:00:00Z",
+          "commentCount": 11,
+          "matchedCommenters": 0,
+          "commenters": []
+        },
+        {
+          "docketId": "EPA-HQ-OAR-2023-0434",
+          "title": "Waste Emissions Charge for Petroleum and Natural Gas Systems",
+          "agency": "EPA",
+          "date": "2024-01-26T05:00:00Z",
+          "commentCount": 125,
+          "matchedCommenters": 0,
+          "commenters": []
+        }
+      ]
     },
     {
       "sector": "pharmaceuticals",
       "label": "Pharmaceuticals",
-      "documents": 0,
+      "documents": 175,
       "comments": 0,
       "matchedComments": 0,
       "topCommenters": {},
@@ -35,7 +1276,7 @@
     {
       "sector": "defense",
       "label": "Defense / Military-Industrial",
-      "documents": 0,
+      "documents": 124,
       "comments": 0,
       "matchedComments": 0,
       "topCommenters": {},
@@ -44,7 +1285,7 @@
     {
       "sector": "tech_ai",
       "label": "Tech / AI",
-      "documents": 0,
+      "documents": 149,
       "comments": 0,
       "matchedComments": 0,
       "topCommenters": {},
@@ -53,7 +1294,7 @@
     {
       "sector": "finance_banking",
       "label": "Finance / Banking",
-      "documents": 0,
+      "documents": 250,
       "comments": 0,
       "matchedComments": 0,
       "topCommenters": {},
@@ -62,7 +1303,7 @@
     {
       "sector": "insurance",
       "label": "Insurance / Health Plans",
-      "documents": 0,
+      "documents": 107,
       "comments": 0,
       "matchedComments": 0,
       "topCommenters": {},
@@ -71,7 +1312,7 @@
     {
       "sector": "sugar",
       "label": "Sugar",
-      "documents": 0,
+      "documents": 5,
       "comments": 0,
       "matchedComments": 0,
       "topCommenters": {},
@@ -80,7 +1321,7 @@
     {
       "sector": "corn",
       "label": "Corn / Ethanol",
-      "documents": 0,
+      "documents": 96,
       "comments": 0,
       "matchedComments": 0,
       "topCommenters": {},
@@ -89,7 +1330,7 @@
     {
       "sector": "utilities",
       "label": "Electric Utilities",
-      "documents": 0,
+      "documents": 120,
       "comments": 0,
       "matchedComments": 0,
       "topCommenters": {},

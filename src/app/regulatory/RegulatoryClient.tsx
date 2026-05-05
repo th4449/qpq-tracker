@@ -267,6 +267,35 @@ export function RegulatoryClient({ agencies }: { agencies: AgencyData[] }) {
               </div>
             )}
 
+            {/* Public commenters from regulations.gov */}
+            {selected.commenters.length > 0 && (
+              <div>
+                <h3 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-2">
+                  Public comment activity
+                </h3>
+                <p className="text-[12px] text-[#64748B] mb-3">
+                  Organizations that submitted public comments on this agency&rsquo;s proposed rules via regulations.gov
+                </p>
+                <div className="space-y-1.5">
+                  {selected.commenters.map((c) => (
+                    <div key={c.id} className="flex items-start gap-2 text-[13px]">
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border text-green-700 bg-green-50 border-green-200 flex-shrink-0 mt-0.5">
+                        commented
+                      </span>
+                      <div className="min-w-0">
+                        <Link href={`/entity/${c.id}`} className="text-[#2563EB] hover:underline">
+                          {c.name}
+                        </Link>
+                        {c.description && (
+                          <p className="text-[11px] text-[#64748B] mt-0.5 truncate">{c.description}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Other actions */}
             {selected.otherActions.length > 0 && (
               <div>

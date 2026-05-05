@@ -5,9 +5,10 @@
 // country dropdown selector, summary stats, country detail view with
 // principals and agents, and a grid of all countries as clickable cards.
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import type { CountryData, FaraPrincipal } from "./page";
+import { WorldMap } from "@/components/graph/WorldMap";
 
 // Build a lookup from principal ID to principal name for agent detail display
 function buildPrincipalNameMap(
@@ -38,6 +39,15 @@ export function FaraClient({ countries }: { countries: CountryData[] }) {
     (n, c) => n + c.totalRegistrations,
     0
   );
+
+  // Build country → registration count map for the choropleth
+  const countryValues = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of countries) {
+      map.set(c.country, c.totalRegistrations);
+    }
+    return map;
+  }, [countries]);
 
   // Principal name map for the selected country
   const principalNameMap = selected
@@ -93,6 +103,24 @@ export function FaraClient({ countries }: { countries: CountryData[] }) {
             Active registrations
           </div>
         </div>
+      </div>
+
+      {/* World map choropleth */}
+      <div className="mb-8">
+        <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
+          Foreign influence by country
+        </h2>
+        <WorldMap
+          countryValues={countryValues}
+          selectedCountry={selectedCountry}
+          onCountryClick={(name) => {
+            setSelectedCountry(name);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        />
+        <p className="text-[11px] text-[#64748B] mt-2">
+          Click any country to see its FARA-registered foreign principals and agents. Darker shading indicates more active registrations.
+        </p>
       </div>
 
       {/* Country selector dropdown */}

@@ -21,6 +21,22 @@ const BASE = "https://api.regulations.gov/v4";
 // Polite delay between API calls (regulations.gov allows 1000/hr)
 const DELAY_MS = 500;
 
+// Max comment details to fetch per run (each is a separate API call).
+// Set to 0 for unlimited.  Default 2000 ≈ ~17 min at 500ms/call.
+const MAX_DETAIL_FETCHES = parseInt(process.env.MAX_DETAIL_FETCHES || "2000", 10);
+
+// Checkpoint file so long runs can resume
+const CHECKPOINT_PATH = require("path").resolve(__dirname, "../../docs/.regs-checkpoint.json");
+function loadCheckpoint() {
+  try {
+    return JSON.parse(require("fs").readFileSync(CHECKPOINT_PATH, "utf8"));
+  } catch { return { processedCommentIds: [] }; }
+}
+function saveCheckpoint(cp) {
+  require("fs").mkdirSync(require("path").dirname(CHECKPOINT_PATH), { recursive: true });
+  require("fs").writeFileSync(CHECKPOINT_PATH, JSON.stringify(cp));
+}
+
 // Retry wrapper for Supabase calls that may timeout
 async function withRetry(fn, label = "operation", retries = 3) {
   for (let attempt = 1; attempt <= retries; attempt++) {
@@ -226,6 +242,18 @@ async function getComments(docketId, maxPages = 5) {
   return allComments;
 }
 
+// Fetch full detail for a single comment (the list endpoint omits the
+// organization, firstName, and lastName fields).
+async function getCommentDetail(commentId) {
+  try {
+    const data = await regGov(`/comments/${commentId}`);
+    return data.data || null;
+  } catch (err) {
+    console.error(`    Error fetching detail for ${commentId}: ${err.message}`);
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Entity matching
 // ---------------------------------------------------------------------------
@@ -254,6 +282,22 @@ async function loadEntityCache() {
   return entityCache;
 }
 
+// Common abbreviations to expand for matching
+const ABBREVIATIONS = {
+  "assn": "association", "assoc": "association", "intl": "international",
+  "natl": "national", "corp": "corporation", "inc": "incorporated",
+  "co": "company", "dept": "department", "fed": "federal",
+  "comm": "commission", "ctr": "center", "inst": "institute",
+  "univ": "university", "svcs": "services", "svc": "service",
+  "mgmt": "management", "grp": "group", "sys": "systems",
+  "dev": "development", "tech": "technology", "env": "environmental",
+  "amer": "american", "mfg": "manufacturing", "indus": "industries",
+};
+
+function expandAbbreviations(name) {
+  return name.split(/\s+/).map(w => ABBREVIATIONS[w] || w).join(" ");
+}
+
 // Try to match a commenter organization name to an existing entity.
 // Returns the entity id or null.
 function matchCommenterToEntity(orgName, cache) {
@@ -261,18 +305,41 @@ function matchCommenterToEntity(orgName, cache) {
   const normalized = orgName.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
   if (!normalized || normalized.length < 3) return null;
 
-  // Exact match
-  const exact = cache.find((e) => e.normalizedName === normalized);
+  const expanded = expandAbbreviations(normalized);
+
+  // Exact match (original or expanded)
+  const exact = cache.find((e) =>
+    e.normalizedName === normalized || e.normalizedName === expanded
+  );
   if (exact) return exact.id;
 
   // Contains match (commenter name contains entity name or vice versa)
-  // Only match if the entity name is substantial (4+ chars) to avoid
+  // Only match if the entity name is substantial (6+ chars) to avoid
   // false positives on short names
   const contains = cache.find((e) =>
-    e.normalizedName.length >= 4 &&
-    (normalized.includes(e.normalizedName) || e.normalizedName.includes(normalized))
+    e.normalizedName.length >= 6 &&
+    (normalized.includes(e.normalizedName) || e.normalizedName.includes(normalized) ||
+     expanded.includes(e.normalizedName) || e.normalizedName.includes(expanded))
   );
   if (contains) return contains.id;
+
+  // Token overlap match: if 60%+ of tokens match and both have 3+ tokens
+  const normTokens = new Set(expanded.split(/\s+/).filter(w => w.length >= 3));
+  if (normTokens.size >= 3) {
+    let bestMatch = null;
+    let bestScore = 0;
+    for (const e of cache) {
+      const eTokens = new Set(expandAbbreviations(e.normalizedName).split(/\s+/).filter(w => w.length >= 3));
+      if (eTokens.size < 3) continue;
+      const overlap = [...normTokens].filter(t => eTokens.has(t)).length;
+      const score = overlap / Math.max(normTokens.size, eTokens.size);
+      if (score >= 0.6 && score > bestScore) {
+        bestScore = score;
+        bestMatch = e;
+      }
+    }
+    if (bestMatch) return bestMatch.id;
+  }
 
   return null;
 }
@@ -284,6 +351,9 @@ async function main() {
   console.log("=== Regulations.gov Comment Parser ===\n");
 
   const cache = await loadEntityCache();
+  const checkpoint = loadCheckpoint();
+  const processedIds = new Set(checkpoint.processedCommentIds || []);
+  let detailFetchCount = 0;
 
   // Track results for the summary report
   const report = {
@@ -328,6 +398,9 @@ async function main() {
 
     // Process each document: fetch comments and match to entities
     for (const doc of sectorDocs) {
+      // Stop processing if we've hit the detail-fetch limit
+      if (MAX_DETAIL_FETCHES > 0 && detailFetchCount >= MAX_DETAIL_FETCHES) break;
+
       const attrs = doc.attributes || {};
       const title = attrs.title || "Untitled";
       const docketId = attrs.docketId;
@@ -361,7 +434,30 @@ async function main() {
       const docketCommenters = [];
 
       for (const comment of comments) {
-        const cAttrs = comment.attributes || {};
+        const commentId = comment.id;
+
+        // Skip if already processed in a previous run
+        if (processedIds.has(commentId)) continue;
+
+        // The list endpoint does NOT return organization/firstName/lastName.
+        // We must fetch the individual comment detail to get those fields.
+        if (MAX_DETAIL_FETCHES > 0 && detailFetchCount >= MAX_DETAIL_FETCHES) {
+          console.log(`    Hit detail-fetch limit (${MAX_DETAIL_FETCHES}). Run again to continue.`);
+          break;
+        }
+
+        const detail = await getCommentDetail(commentId);
+        detailFetchCount++;
+        processedIds.add(commentId);
+
+        // Save checkpoint every 100 fetches
+        if (detailFetchCount % 100 === 0) {
+          saveCheckpoint({ processedCommentIds: Array.from(processedIds) });
+          console.log(`    [checkpoint] ${detailFetchCount} details fetched so far`);
+        }
+
+        if (!detail) continue;
+        const cAttrs = detail.attributes || {};
         const orgName = cAttrs.organization || "";
         const firstName = cAttrs.firstName || "";
         const lastName = cAttrs.lastName || "";
@@ -450,6 +546,9 @@ async function main() {
       });
     }
 
+    // Save checkpoint after each docket batch
+    saveCheckpoint({ processedCommentIds: Array.from(processedIds) });
+
     report.sectors.push(sectorReport);
 
     // Print sector summary
@@ -464,13 +563,20 @@ async function main() {
     }
   }
 
+  // Final checkpoint save
+  saveCheckpoint({ processedCommentIds: Array.from(processedIds) });
+
   // Print final summary
   console.log("\n\n=== FINAL SUMMARY ===");
   console.log(`Documents scanned: ${report.totalDocuments}`);
-  console.log(`Total comments: ${report.totalComments}`);
+  console.log(`Total comments listed: ${report.totalComments}`);
+  console.log(`Comment details fetched: ${detailFetchCount}`);
   console.log(`Matched to orgs: ${report.matchedComments}`);
   console.log(`New entities: ${report.newEntities}`);
   console.log(`New relationships: ${report.newRelationships}`);
+  if (MAX_DETAIL_FETCHES > 0 && detailFetchCount >= MAX_DETAIL_FETCHES) {
+    console.log(`\nHit detail-fetch limit of ${MAX_DETAIL_FETCHES}. Run again to continue processing.`);
+  }
 
   // Write report JSON for the document generator
   const fs = require("fs");

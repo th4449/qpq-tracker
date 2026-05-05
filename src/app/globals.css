@@ -57,13 +57,19 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-geist-sans), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-inter), var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
   h1, h2, h3, h4, h5, h6 {
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
+    font-family: var(--font-inter), var(--font-geist-sans), -apple-system, sans-serif;
+  }
+  /* Bloomberg-style monospace numbers in data contexts */
+  .font-data {
+    font-family: var(--font-mono), var(--font-geist-mono), "Menlo", monospace;
+    font-variant-numeric: tabular-nums;
   }
 }
 

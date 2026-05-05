@@ -13,6 +13,7 @@ import type {
   TrumpOutcome,
   TrumpPerson,
 } from "./page";
+import { EntityGraph } from "@/components/graph/EntityGraph";
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -68,8 +69,9 @@ export function TrumpIncClient({
   totalDonated,
 }: Props) {
   const [activeTab, setActiveTab] = useState<
-    "donors" | "outcomes" | "connections" | "people"
+    "donors" | "outcomes" | "connections" | "people" | "network"
   >("donors");
+  const [graphEntityId, setGraphEntityId] = useState(pacs[0]?.id ?? "");
   const [search, setSearch] = useState("");
 
   // Filter donors by search
@@ -173,7 +175,7 @@ export function TrumpIncClient({
       {/* Tab navigation */}
       <div className="border-b border-[#D9DEE4] mb-6">
         <div className="flex gap-6">
-          {(["donors", "outcomes", "connections", "people"] as const).map(
+          {(["donors", "outcomes", "connections", "people", "network"] as const).map(
             (tab) => (
               <button
                 key={tab}
@@ -190,7 +192,9 @@ export function TrumpIncClient({
                     ? "Policy Payoffs"
                     : tab === "connections"
                       ? "Quid Pro Quo"
-                      : "Key People"}
+                      : tab === "people"
+                        ? "Key People"
+                        : "Network"}
               </button>
             ),
           )}
@@ -401,6 +405,39 @@ export function TrumpIncClient({
               )}
             </Link>
           ))}
+        </div>
+      )}
+
+      {/* Network tab */}
+      {activeTab === "network" && (
+        <div>
+          <p className="text-[13px] text-[#64748B] mb-4">
+            Interactive network graph. Double-click any node to expand its
+            connections. Select a PAC to center the graph on.
+          </p>
+          {pacs.length > 1 && (
+            <div className="flex items-center gap-3 mb-4">
+              <span className="text-[12px] text-[#64748B]">Center on</span>
+              <select
+                value={graphEntityId}
+                onChange={(e) => setGraphEntityId(e.target.value)}
+                className="text-[13px] border border-[#D9DEE4] rounded-md px-3 py-1.5"
+              >
+                {pacs.map((pac) => (
+                  <option key={pac.id} value={pac.id}>
+                    {pac.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {graphEntityId && (
+            <EntityGraph
+              key={graphEntityId}
+              entityId={graphEntityId}
+              entityName={pacs.find((p) => p.id === graphEntityId)?.name ?? "Unknown"}
+            />
+          )}
         </div>
       )}
 

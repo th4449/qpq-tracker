@@ -7,6 +7,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { EntityGraph } from "@/components/graph/EntityGraph";
+import { computeQPQScore } from "@/lib/qpq-score";
 
 // Color mapping for entity type badges
 const TYPE_COLORS: Record<string, string> = {
@@ -223,6 +225,15 @@ export default async function EntityProfilePage({
   const meta = entity.metadata as Record<string, unknown> ?? {};
   const sectors = (entity.sectors as string[]) ?? [];
 
+  // Compute QPQ Score for person entities (legislators)
+  const isLegislator = entity.type === "person" && (votes?.length ?? 0) > 0;
+  const qpq = isLegislator ? await computeQPQScore(id) : null;
+
+  // Compute net flow direction
+  const netFlow = totalGiven - totalReceived;
+  const flowLabel = netFlow > 0 ? "Net donor" : netFlow < 0 ? "Net recipient" : "Neutral";
+  const flowColor = netFlow > 0 ? "text-green-700" : netFlow < 0 ? "text-blue-700" : "text-[#64748B]";
+
   return (
     <div className="max-w-4xl mx-auto">
       <Link
@@ -232,55 +243,180 @@ export default async function EntityProfilePage({
         &larr; Back to Influence Map
       </Link>
 
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#10132A]">{entity.name}</h1>
-          <span className={`text-[10px] px-2 py-0.5 rounded font-medium uppercase tracking-wide ${TYPE_COLORS[entity.type] || "bg-[#F5F7FA] text-[#10132A]"}`}>
-            {TYPE_LABELS[entity.type] || entity.type}
-          </span>
-        </div>
-        {entity.description && (
-          <p className="text-[#64748B] mb-3">{entity.description}</p>
-        )}
-        {sectors.length > 0 && (
-          <div className="flex gap-2 mb-3">
-            {sectors.map((s: string) => (
-              <span key={s} className="text-xs bg-[#F5F7FA] text-[#64748B] px-2 py-0.5 rounded">
-                {s}
-              </span>
-            ))}
+      {/* Dossier header */}
+      <div className="bg-white border border-[#D9DEE4] rounded-lg overflow-hidden mb-8">
+        <div className="bg-gradient-to-r from-[#1a1a2e] to-[#16213e] px-6 py-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[10px] text-white/50 uppercase tracking-widest">
+                  Entity Dossier
+                </span>
+                <span className={`text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium ${TYPE_COLORS[entity.type] || "bg-[#F5F7FA] text-[#10132A]"}`}>
+                  {TYPE_LABELS[entity.type] || entity.type}
+                </span>
+              </div>
+              <h1 className="text-[24px] font-normal tracking-[-0.02em] text-white mb-2">
+                {entity.name}
+              </h1>
+              {Boolean(meta.party || meta.state || meta.country) && (
+                <p className="text-[13px] text-white/60">
+                  {[meta.party as string, meta.state as string, meta.country as string].filter(Boolean).join(" \u00B7 ")}
+                </p>
+              )}
+            </div>
+            {/* Net flow indicator */}
+            {(totalGiven > 0 || totalReceived > 0) && (
+              <div className="text-right flex-shrink-0">
+                <p className="text-[10px] text-white/40 uppercase tracking-wide mb-0.5">
+                  {flowLabel}
+                </p>
+                <p className="text-[20px] font-mono text-white/90">
+                  {formatCurrency(Math.abs(netFlow))}
+                </p>
+              </div>
+            )}
           </div>
-        )}
-        {/* Metadata details */}
-        {(meta.party || meta.state || meta.country) && (
-          <p className="text-sm text-[#64748B]">
-            {[meta.party, meta.state, meta.country].filter(Boolean).join(" \u00B7 ")}
-          </p>
-        )}
+        </div>
+
+        <div className="px-6 py-4">
+          {entity.description && (
+            <p className="text-[13px] text-[#64748B] leading-relaxed mb-3">
+              {entity.description}
+            </p>
+          )}
+          {sectors.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-3">
+              {sectors.map((s: string) => (
+                <span key={s} className="text-[10px] bg-[#F5F7FA] text-[#64748B] px-2 py-0.5 rounded">
+                  {s.replace(/_/g, " ")}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Stats row */}
+          <div className={`grid grid-cols-2 ${qpq?.score != null ? "sm:grid-cols-5" : "sm:grid-cols-4"} gap-4 pt-3 border-t border-[#F0F2F4]`}>
+            <div>
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Given</p>
+              <p className="text-[16px] font-mono text-green-700">{formatCurrency(totalGiven)}</p>
+            </div>
+            <div>
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Received</p>
+              <p className="text-[16px] font-mono text-blue-700">{formatCurrency(totalReceived)}</p>
+            </div>
+            <div>
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Connections</p>
+              <p className="text-[16px] font-mono text-[#10132A]">{totalRelationships}</p>
+            </div>
+            <div>
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Votes</p>
+              <p className="text-[16px] font-mono text-purple-700">{votes?.length ?? 0}</p>
+            </div>
+            {qpq?.score != null && (
+              <div>
+                <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">
+                  QPQ Score
+                </p>
+                <p className={`text-[16px] font-mono ${
+                  qpq.score >= 0.8 ? "text-red-600" :
+                  qpq.score >= 0.6 ? "text-orange-600" :
+                  "text-[#10132A]"
+                }`}>
+                  {(qpq.score * 100).toFixed(0)}%
+                </p>
+                <p className="text-[9px] text-[#94A3B8]">
+                  {qpq.alignedVotes}/{qpq.totalTrackable} aligned
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* QPQ Score methodology note */}
+          {qpq?.score != null && (
+            <div className="mt-3 pt-3 border-t border-[#F0F2F4]">
+              <p className="text-[10px] text-[#94A3B8] leading-relaxed">
+                The QPQ Score measures how often this legislator voted in line with
+                their donors&apos; advocacy positions. {qpq.alignedVotes} of{" "}
+                {qpq.totalTrackable} trackable votes aligned with donor interests
+                across {qpq.donorCount} donors. This metric shows correlation, not
+                causation.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Stats cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
-          <p className="text-xs text-[#64748B] mb-1">Given</p>
-          <p className="text-lg font-semibold text-green-700">{formatCurrency(totalGiven)}</p>
-        </div>
-        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
-          <p className="text-xs text-[#64748B] mb-1">Received</p>
-          <p className="text-lg font-semibold text-blue-700">{formatCurrency(totalReceived)}</p>
-        </div>
-        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
-          <p className="text-xs text-[#64748B] mb-1">Connections</p>
-          <p className="text-lg font-semibold text-[#10132A]">{totalRelationships}</p>
-        </div>
-        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
-          <p className="text-xs text-[#64748B] mb-1">Votes</p>
-          <p className="text-lg font-semibold text-purple-700">{votes?.length ?? 0}</p>
-        </div>
+      {/* Connection Graph — click-to-expand traversal */}
+      <div className="mb-10">
+        <EntityGraph entityId={id} entityName={entity.name} />
       </div>
 
       <div className="space-y-10">
+        {/* QPQ Score Breakdown — shown when score exists with details */}
+        {qpq?.details && qpq.details.length > 0 && (
+          <section>
+            <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
+              QPQ Score Breakdown
+            </h2>
+            <p className="text-[12px] text-[#64748B] mb-3 leading-relaxed max-w-2xl">
+              Each row shows a vote where this legislator&apos;s donors had an advocacy
+              position. &ldquo;Aligned&rdquo; means the vote matched what donors wanted.
+            </p>
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+              <table className="w-full text-sm">
+                <thead className="bg-[#1A3656] text-left text-white/80">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Bill / Outcome</th>
+                    <th className="px-4 py-2.5 font-medium">Vote</th>
+                    <th className="px-4 py-2.5 font-medium">Donor Position</th>
+                    <th className="px-4 py-2.5 font-medium">Donor</th>
+                    <th className="px-4 py-2.5 font-medium">Aligned</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#D9DEE4]/50">
+                  {qpq.details.map((d, i) => (
+                    <tr key={i} className="hover:bg-[#F5F7FA]">
+                      <td className="px-4 py-2.5">
+                        <Link
+                          href={`/bill/${d.outcomeId}`}
+                          className="text-[#2563EB] hover:underline"
+                        >
+                          {d.outcomeTitle.length > 60
+                            ? d.outcomeTitle.slice(0, 58) + "..."
+                            : d.outcomeTitle}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                          d.votePosition === "yea"
+                            ? "text-green-700 bg-green-50"
+                            : "text-red-700 bg-red-50"
+                        }`}>
+                          {d.votePosition}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-[#64748B] capitalize">
+                        {d.donorAdvocacy === "for" ? "Advocated for" : "Advocated against"}
+                      </td>
+                      <td className="px-4 py-2.5 text-[#64748B] text-xs truncate max-w-[150px]">
+                        {d.donorName}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {d.aligned ? (
+                          <span className="text-xs text-red-600 font-medium">Yes</span>
+                        ) : (
+                          <span className="text-xs text-green-700 font-medium">No</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
         {/* Election Results — shown if this entity has election results */}
         {(electionResults?.length ?? 0) > 0 && (
           <section>

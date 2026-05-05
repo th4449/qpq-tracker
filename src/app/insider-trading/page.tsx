@@ -71,8 +71,66 @@ async function getTradeData() {
     totalValue += (t.amountLow + t.amountHigh) / 2;
   }
 
+  // Fetch news events related to insider trading sector or matching tickers
+  const tradeTickers = Array.from(new Set(enrichedTrades.map((t) => t.ticker).filter(Boolean)));
+  const newsEventsData: {
+    id: string;
+    headline: string;
+    description: string | null;
+    eventDate: string;
+    category: string;
+    significance: number;
+    tickers: string[];
+    url: string | null;
+  }[] = [];
+
+  try {
+    // First try sector-based fetch
+    const { data: sectorNews } = await supabase
+      .from("news_events")
+      .select("id, headline, description, event_date, category, significance, tickers, url")
+      .contains("sectors", ["insider_trading"])
+      .order("event_date", { ascending: false })
+      .limit(500);
+
+    // Then ticker-based fetch for any matching tickers
+    let tickerNews: typeof sectorNews = [];
+    if (tradeTickers.length > 0) {
+      const { data } = await supabase
+        .from("news_events")
+        .select("id, headline, description, event_date, category, significance, tickers, url")
+        .overlaps("tickers", tradeTickers)
+        .order("event_date", { ascending: false })
+        .limit(500);
+      tickerNews = data ?? [];
+    }
+
+    // Merge and deduplicate
+    const seenIds = new Set<string>();
+    const allNews = [...(sectorNews ?? []), ...(tickerNews ?? [])];
+    for (const n of allNews) {
+      if (!seenIds.has(n.id)) {
+        seenIds.add(n.id);
+        newsEventsData.push({
+          id: n.id,
+          headline: n.headline,
+          description: n.description,
+          eventDate: n.event_date,
+          category: n.category,
+          significance: n.significance,
+          tickers: (n.tickers as string[]) ?? [],
+          url: n.url,
+        });
+      }
+    }
+  } catch {
+    // news_events table might not exist yet — that's fine
+    console.log("news_events table not available yet, skipping");
+  }
+
   return {
     trades: enrichedTrades,
+    newsEvents: newsEventsData,
     stats: {
       totalTrades,
       totalBuys,
@@ -84,7 +142,7 @@ async function getTradeData() {
 }
 
 export default async function InsiderTradingPage() {
-  const { trades, stats } = await getTradeData();
+  const { trades, newsEvents, stats } = await getTradeData();
 
   const fmtDollar = (n: number) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -142,7 +200,7 @@ export default async function InsiderTradingPage() {
       {/* Main content — client component handles filtering and display */}
       <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "linear-gradient(180deg, #F0F2F5 0%, #F5F7FA 100%)" }}>
         <div className="max-w-[1200px] mx-auto">
-          <InsiderTradingClient trades={trades} />
+          <InsiderTradingClient trades={trades} newsEvents={newsEvents} />
         </div>
       </div>
     </div>

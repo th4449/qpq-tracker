@@ -7,6 +7,8 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import { TradingTimeline } from "@/components/timeline/TradingTimeline";
+import type { TimelineTrade, TimelineNewsEvent } from "@/components/timeline/TradingTimeline";
 
 type Trade = {
   id: string;
@@ -41,11 +43,28 @@ function daysBetween(a: string, b: string) {
   return Math.round(ms / (1000 * 60 * 60 * 24));
 }
 
-export function InsiderTradingClient({ trades }: { trades: Trade[] }) {
+type NewsEvent = {
+  id: string;
+  headline: string;
+  description: string | null;
+  eventDate: string;
+  category: string;
+  significance: number;
+  tickers: string[];
+  url: string | null;
+};
+
+export function InsiderTradingClient({
+  trades,
+  newsEvents = [],
+}: {
+  trades: Trade[];
+  newsEvents?: NewsEvent[];
+}) {
   const [filterMember, setFilterMember] = useState<string>("all");
   const [filterType, setFilterType] = useState<string>("all");
   const [filterChamber, setFilterChamber] = useState<string>("all");
-  const [view, setView] = useState<"table" | "timeline">("table");
+  const [view, setView] = useState<"table" | "timeline" | "trading-news">("table");
 
   // Distinct members for filter dropdown
   const members = useMemo(() => {
@@ -67,6 +86,37 @@ export function InsiderTradingClient({ trades }: { trades: Trade[] }) {
       return true;
     });
   }, [trades, filterMember, filterType, filterChamber]);
+
+  // Convert trades to TradingTimeline format
+  const timelineTrades: TimelineTrade[] = useMemo(
+    () =>
+      filtered.map((t) => ({
+        id: t.id,
+        date: t.transactionDate,
+        type: t.transactionType === "purchase" ? "buy" as const : "sell" as const,
+        amount: (t.amountLow + t.amountHigh) / 2,
+        label: `${t.memberName} — ${t.ticker}`,
+        sublabel: `${fmtDollar(t.amountLow)}–${fmtDollar(t.amountHigh)}`,
+        entityId: t.memberId,
+      })),
+    [filtered]
+  );
+
+  // Convert news events to TradingTimeline format
+  const timelineNewsEvents: TimelineNewsEvent[] = useMemo(
+    () =>
+      newsEvents.map((e) => ({
+        id: e.id,
+        date: e.eventDate,
+        headline: e.headline,
+        category: e.category,
+        significance: e.significance,
+        description: e.description ?? undefined,
+        url: e.url ?? undefined,
+        tickers: e.tickers,
+      })),
+    [newsEvents]
+  );
 
   return (
     <div>
@@ -120,6 +170,14 @@ export function InsiderTradingClient({ trades }: { trades: Trade[] }) {
           >
             Timeline
           </button>
+          <button
+            onClick={() => setView("trading-news")}
+            className={`px-3 py-1.5 text-[12px] font-medium rounded-md transition-colors ${
+              view === "trading-news" ? "bg-[#1A3656] text-white" : "text-[#64748B] hover:text-[#10132A]"
+            }`}
+          >
+            Trades vs News
+          </button>
         </div>
       </div>
 
@@ -129,8 +187,14 @@ export function InsiderTradingClient({ trades }: { trades: Trade[] }) {
 
       {view === "table" ? (
         <TradeTable trades={filtered} />
-      ) : (
+      ) : view === "timeline" ? (
         <TradeTimeline trades={filtered} />
+      ) : (
+        <TradingTimeline
+          trades={timelineTrades}
+          newsEvents={timelineNewsEvents}
+          title="Congressional trades vs public events"
+        />
       )}
     </div>
   );

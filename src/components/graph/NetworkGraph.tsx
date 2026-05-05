@@ -259,6 +259,10 @@ export function NetworkGraph({
   const [searchResults, setSearchResults] = useState<Node[]>([]);
   const [showFullGraph, setShowFullGraph] = useState(false);
   const [layoutMode, setLayoutMode] = useState<"force" | "radial">("force");
+  const [hiddenKinds, setHiddenKinds] = useState<Set<NodeKind>>(new Set());
+  const [minAmount, setMinAmount] = useState(0);
+  const hiddenKindsRef = useRef<Set<NodeKind>>(new Set());
+  const minAmountRef = useRef(0);
 
   const selectedIdRef = useRef<string | null>(null);
   const searchQueryRef = useRef("");
@@ -634,12 +638,20 @@ export function NetworkGraph({
         }
       }
 
+      // Filter refs (used by both edges and nodes drawing)
+      const kindFilter = hiddenKindsRef.current;
+      const amtFilter = minAmountRef.current;
+
       // Draw edges
       for (const link of links) {
         const s = link.source as SimNode;
         const t = link.target as SimNode;
         if (s.x == null || t.x == null || s.y == null || t.y == null) continue;
         if (!s.visible || !t.visible) continue;
+        // Kind filter — skip edges connected to hidden entity types
+        if (kindFilter.size > 0 && (kindFilter.has(s.kind) || kindFilter.has(t.kind))) continue;
+        // Amount filter — skip donation edges below threshold
+        if (amtFilter > 0 && link.type === "donation" && (link.amount ?? 0) < amtFilter) continue;
 
         // Viewport culling for edges
         const edgeInView = inViewport(s.x, s.y) || inViewport(t.x, t.y);
@@ -695,6 +707,7 @@ export function NetworkGraph({
       // Draw nodes
       for (const n of nodes) {
         if (!n.visible || n.x == null || n.y == null) continue;
+        if (kindFilter.size > 0 && kindFilter.has(n.kind)) continue;
         if (!inViewport(n.x, n.y)) continue;
 
         const r = n.computedRadius;
@@ -774,6 +787,7 @@ export function NetworkGraph({
         ctx.textBaseline = "middle";
         for (const n of nodes) {
           if (!n.visible || n.x == null || n.y == null) continue;
+          if (kindFilter.size > 0 && kindFilter.has(n.kind)) continue;
           if (!inViewport(n.x, n.y)) continue;
 
           const isFaded = (sel && !selNeighbors.has(n.id)) || (hasSearch && !searchIds.has(n.id));
@@ -811,8 +825,10 @@ export function NetworkGraph({
       const wy = (my - transform.y) / transform.k;
       let best: SimNode | null = null;
       let bestDist = Infinity;
+      const kindF = hiddenKindsRef.current;
       for (const n of nodes) {
         if (!n.visible || n.x == null || n.y == null) continue;
+        if (kindF.size > 0 && kindF.has(n.kind)) continue;
         const dx = n.x - wx;
         const dy = n.y - wy;
         const d = Math.hypot(dx, dy);
@@ -1094,23 +1110,80 @@ export function NetworkGraph({
         )}
       </div>
 
-      {/* Legend row */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm mb-2">
-        {Object.entries(KIND_LABEL).map(([k, label]) => (
-          <span key={k} className="inline-flex items-center gap-1.5 text-[#10132A]">
-            <span
-              className="inline-block w-2.5 h-2.5 rounded-full"
-              style={{ backgroundColor: COLOR_BY_KIND[k as NodeKind] }}
-            />
-            {label}
-          </span>
-        ))}
+      {/* Clickable type filter legend */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm mb-2">
+        {Object.entries(KIND_LABEL).map(([k, label]) => {
+          const kind = k as NodeKind;
+          const isHidden = hiddenKinds.has(kind);
+          return (
+            <button
+              key={k}
+              onClick={() => {
+                const next = new Set(hiddenKinds);
+                if (isHidden) next.delete(kind);
+                else next.add(kind);
+                setHiddenKinds(next);
+                hiddenKindsRef.current = next;
+                redrawRef.current?.();
+              }}
+              className={`inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded transition-opacity ${
+                isHidden ? "opacity-30 line-through" : "opacity-100"
+              } hover:bg-[#F5F7FA]`}
+              title={isHidden ? `Show ${label}` : `Hide ${label}`}
+            >
+              <span
+                className="inline-block w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: COLOR_BY_KIND[kind] }}
+              />
+              <span className="text-[#10132A]">{label}</span>
+            </button>
+          );
+        })}
+        {hiddenKinds.size > 0 && (
+          <button
+            onClick={() => {
+              setHiddenKinds(new Set());
+              hiddenKindsRef.current = new Set();
+              redrawRef.current?.();
+            }}
+            className="text-xs text-blue-600 hover:underline ml-1"
+          >
+            Show all
+          </button>
+        )}
         {data && (
           <span className="text-[#64748B] ml-auto">
             {showFullGraph ? totalCount : visibleCount} of {totalCount} nodes
             {!showFullGraph && totalCount > 200 && " (double-click to expand)"}
           </span>
         )}
+      </div>
+
+      {/* Donation amount filter */}
+      <div className="flex items-center gap-3 text-xs text-[#64748B] mb-2">
+        <label htmlFor="min-amount" className="flex-shrink-0">
+          Min donation
+        </label>
+        <input
+          id="min-amount"
+          type="range"
+          min={0}
+          max={1000000}
+          step={10000}
+          value={minAmount}
+          onChange={(e) => {
+            const val = Number(e.target.value);
+            setMinAmount(val);
+            minAmountRef.current = val;
+            redrawRef.current?.();
+          }}
+          className="w-32 accent-[#2563EB]"
+        />
+        <span className="font-mono text-[#10132A] w-20 text-right">
+          {minAmount === 0
+            ? "All"
+            : `$${(minAmount / 1000).toFixed(0)}K+`}
+        </span>
       </div>
 
       {/* Edge legend */}
