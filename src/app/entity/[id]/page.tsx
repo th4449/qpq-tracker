@@ -232,6 +232,7 @@ export default async function EntityProfilePage({
   // Compute net flow direction
   const netFlow = totalGiven - totalReceived;
   const flowLabel = netFlow > 0 ? "Net donor" : netFlow < 0 ? "Net recipient" : "Neutral";
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const flowColor = netFlow > 0 ? "text-green-700" : netFlow < 0 ? "text-blue-700" : "text-[#64748B]";
 
   return (

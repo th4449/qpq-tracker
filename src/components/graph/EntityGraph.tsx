@@ -187,9 +187,9 @@ export function EntityGraph({
         if (a.fx != null) continue;
         for (let j = i + 1; j < simNodes.length; j++) {
           const b = simNodes[j];
-          let dx = b.x - a.x;
-          let dy = b.y - a.y;
-          let dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.sqrt(dx * dx + dy * dy) || 1;
           if (dist > 500) continue;
           const strength = -300 * alpha / (dist * dist);
           const fx = dx / dist * strength;
@@ -204,9 +204,9 @@ export function EntityGraph({
       for (const link of simLinks) {
         const s = link.source as SimNode;
         const t = link.target as SimNode;
-        let dx = t.x - s.x;
-        let dy = t.y - s.y;
-        let dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        const dx = t.x - s.x;
+        const dy = t.y - s.y;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
         const targetDist = link.type === "donation" ? 100 : 130;
         const str = 0.3 * alpha;
         const force = (dist - targetDist) * str / dist;
@@ -223,9 +223,9 @@ export function EntityGraph({
         for (let j = i + 1; j < simNodes.length; j++) {
           const b = simNodes[j];
           const rB = nodeRadius(b);
-          let dx = b.x - a.x;
-          let dy = b.y - a.y;
-          let dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.sqrt(dx * dx + dy * dy) || 1;
           const minDist = rA + rB + 8;
           if (dist < minDist) {
             const overlap = (minDist - dist) / dist * 0.5;
@@ -644,6 +644,7 @@ export function EntityGraph({
 
   // Mouse up — end drag, maybe select
   const handleMouseUp = useCallback(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     (e: React.MouseEvent<HTMLCanvasElement>) => {
       const drag = dragRef.current;
       if (drag.node) {
