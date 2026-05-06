@@ -77,7 +77,7 @@ export function Sidebar() {
       <div className="px-4 py-4 border-b border-[#1A3656]/40">
         <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
           <Image
-            src="/purchasing_policy_logo_web.svg"
+            src="/purchasing_policy_logo_sidebar.svg"
             alt="PurchasingPolicy.org"
             width={36}
             height={36}
@@ -152,7 +152,7 @@ export function MobileTopBar() {
       <header className="lg:hidden bg-[#0F1923] text-white sticky top-0 z-50 border-b border-[#1A3656]/40">
         <div className="flex items-center justify-between px-4 h-12">
           <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
-            <Image src="/purchasing_policy_logo_web.svg" alt="PurchasingPolicy.org" width={28} height={28} />
+            <Image src="/purchasing_policy_logo_sidebar.svg" alt="PurchasingPolicy.org" width={28} height={28} />
             <span className="text-[13px] font-bold text-white">
               PURCHASING<span className="text-[#2E8B57]">POLICY</span>
               <span className="text-[9px] font-medium text-amber-400 align-super ml-1">BETA</span>
@@ -179,7 +179,7 @@ export function MobileTopBar() {
           <div className="fixed top-0 left-0 w-[260px] h-full bg-[#0F1923] z-50 lg:hidden overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between px-4 h-12 border-b border-[#1A3656]/40">
               <Link href="/" onClick={() => setIsOpen(false)} className="flex items-center gap-2">
-                <Image src="/purchasing_policy_logo_web.svg" alt="PurchasingPolicy.org" width={28} height={28} />
+                <Image src="/purchasing_policy_logo_sidebar.svg" alt="PurchasingPolicy.org" width={28} height={28} />
                 <span className="text-[13px] font-bold text-white">
                   PURCHASING<span className="text-[#2E8B57]">POLICY</span>
                   <span className="text-[9px] font-medium text-amber-400 align-super ml-1">BETA</span>

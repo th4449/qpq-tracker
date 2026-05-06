@@ -12,6 +12,7 @@ import { HomeClient } from "@/components/graph/HomeClient";
 import { HomeSearch } from "@/components/search/HomeSearch";
 import { SankeyView } from "@/components/graph/SankeyView";
 import { ElectionSankeyView } from "@/components/graph/ElectionSankeyView";
+import { GuidedFlowchart } from "@/components/graph/GuidedFlowchart";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -581,129 +582,9 @@ export default async function HomePage() {
       </div>
 
       {/* ================================================================== */}
-      {/* User Journey — clear "follow the money" narrative                  */}
+      {/* Interactive Flowchart — follow the money by sector                */}
       {/* ================================================================== */}
-      <div className="px-4 sm:px-6 lg:px-8 py-10" style={{ background: "white" }}>
-        <div className="max-w-[1200px] mx-auto">
-          <div className="text-[11px] text-[#C62828] uppercase tracking-[0.12em] font-semibold mb-2">
-            Follow the Money
-          </div>
-          <h2 className="text-[24px] sm:text-[28px] text-slate-900 font-normal tracking-[-0.02em] mb-3">
-            From donors to results — trace every step
-          </h2>
-          <p className="text-[14px] text-slate-500 leading-relaxed max-w-2xl mb-6">
-            Special interests spend money to get results. We track every step of that
-            pipeline — who gave, who received, and what happened next.
-          </p>
-
-          {/* Money pipeline visual — shows the user journey from source to outcome */}
-          <div className="flex flex-col lg:flex-row items-stretch gap-0 mb-8 max-w-4xl mx-auto">
-            {/* Source column */}
-            <div className="flex-1 bg-slate-50 rounded-l-xl p-5 border border-slate-200 border-r-0">
-              <div className="text-[10px] text-slate-400 uppercase tracking-[0.1em] mb-3">Where the money starts</div>
-              <div className="space-y-2">
-                <Link href="/explore" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Corporate donors and billionaires</Link>
-                <Link href="/explore" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Industry PACs and super PACs</Link>
-                <Link href="/fara" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Foreign governments and agents</Link>
-              </div>
-            </div>
-            {/* Arrow */}
-            <div className="flex items-center justify-center bg-slate-50 border-y border-slate-200 px-2">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" className="hidden lg:block"><path d="M5 12h14m-4-4l4 4-4 4" /></svg>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" className="lg:hidden"><path d="M12 5v14m-4-4l4 4 4-4" /></svg>
-            </div>
-            {/* Channels column */}
-            <div className="flex-1 bg-slate-50 p-5 border border-slate-200 border-x-0">
-              <div className="text-[10px] text-slate-400 uppercase tracking-[0.1em] mb-3">How it flows</div>
-              <div className="space-y-2">
-                <Link href="/elections" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Campaign donations and independent expenditures</Link>
-                <Link href="/explore" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Lobbying and direct advocacy</Link>
-                <Link href="/think-tanks" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Think tank research and policy papers</Link>
-              </div>
-            </div>
-            {/* Arrow */}
-            <div className="flex items-center justify-center bg-slate-50 border-y border-slate-200 px-2">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" className="hidden lg:block"><path d="M5 12h14m-4-4l4 4-4 4" /></svg>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" className="lg:hidden"><path d="M12 5v14m-4-4l4 4 4-4" /></svg>
-            </div>
-            {/* Results column */}
-            <div className="flex-1 bg-slate-50 rounded-r-xl p-5 border border-slate-200 border-l-0">
-              <div className="text-[10px] text-slate-400 uppercase tracking-[0.1em] mb-3">What they got</div>
-              <div className="space-y-2">
-                <Link href="/elections" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Elections won and lost</Link>
-                <Link href="/votes" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Legislation passed or killed</Link>
-                <Link href="/regulatory" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Regulations weakened or blocked</Link>
-                <Link href="/insider-trading" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Trades timed to insider knowledge</Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick navigation tiles */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-            {[
-              {
-                label: "Elections",
-                desc: "How special interests influenced elections",
-                href: "/elections",
-                color: "#2563EB",
-              },
-              {
-                label: "Legislation",
-                desc: "How donors shaped specific bills and votes",
-                href: "/votes",
-                color: "#8B5CF6",
-              },
-              {
-                label: "Regulations",
-                desc: "How industry weakened or blocked agency rules",
-                href: "/regulatory",
-                color: "#EF4444",
-              },
-              {
-                label: "Lobbying",
-                desc: "How lobbyists connected money to outcomes",
-                href: "/explore",
-                color: "#D97706",
-              },
-              {
-                label: "Insider Trading",
-                desc: "How trades lined up with policy decisions",
-                href: "/insider-trading",
-                color: "#059669",
-              },
-              {
-                label: "Foreign Influence",
-                desc: "How foreign agents lobbied U.S. officials",
-                href: "/fara",
-                color: "#DC2626",
-              },
-              {
-                label: "Think Tanks",
-                desc: "How corporate-funded research shaped policy",
-                href: "/think-tanks",
-                color: "#14B8A6",
-              },
-            ].map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="group bg-white border border-slate-200 rounded-xl p-4 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
-                style={{ borderTop: `3px solid ${item.color}` }}
-              >
-                <div
-                  className="text-[13px] font-semibold mb-1 group-hover:underline"
-                  style={{ color: item.color }}
-                >
-                  {item.label}
-                </div>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
-                  {item.desc}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
+      <GuidedFlowchart />
 
       {/* ================================================================== */}
       {/* Featured Investigations — editorial sector cards                    */}
