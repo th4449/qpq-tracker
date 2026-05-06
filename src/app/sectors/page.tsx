@@ -95,6 +95,16 @@ const SECTOR_DEFS: {
     icon: "🌐",
   },
   {
+    slug: "think_tanks",
+    name: "Think Tanks",
+    color: "text-teal-700",
+    bgColor: "bg-teal-50",
+    borderColor: "border-teal-200",
+    description:
+      "Policy research organizations funded by corporations and billionaires that produce research shaping legislation and regulation. Tracks the influence chain from donor to think tank to publication to policy outcome.",
+    icon: "🏛",
+  },
+  {
     slug: "tech_ai",
     name: "Tech / AI",
     color: "text-cyan-700",
@@ -219,7 +229,13 @@ export default async function SectorsPage() {
 
   // Fetch donation totals per entity for sector summaries
   const { data: donationSums } = await fetchAll(
-    supabase.from("donations").select("recipient_id, amount")
+    supabase
+      .from("donations")
+      .select("recipient_id, amount")
+      .not("metadata->>source", "eq", "usaspending")
+      .not("metadata->>type", "eq", "enforcement_fine")
+      .not("metadata->>type", "eq", "federal_subsidy")
+      .not("metadata->>type", "eq", "post_office_investment")
   );
 
   const donationsByEntity = new Map<string, number>();
@@ -351,20 +367,23 @@ export default async function SectorsPage() {
                       ))}
                   </div>
 
-                  {/* Top entities */}
+                  {/* Top entities — separated by type so people and companies aren't mixed */}
                   <p className="text-[11px] font-medium text-[#1A3656] uppercase tracking-wider mb-2">
                     Key players
                   </p>
                   <div className="space-y-1.5">
                     {sector.topEntities.map((entity) => (
                       <div key={entity.id} className="flex items-center gap-2">
+                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium flex-shrink-0 ${typeBadgeClass(entity.type)}`}>
+                          {typeLabel(entity.type).replace(/s$/, "")}
+                        </span>
                         <Link
                           href={`/entity/${entity.id}`}
                           className="text-[13px] text-[#2563EB] hover:text-[#1A3656] transition-colors truncate"
                         >
                           {entity.name}
                         </Link>
-                        <span className="text-[10px] text-[#64748B] whitespace-nowrap">
+                        <span className="text-[10px] text-[#64748B] whitespace-nowrap ml-auto">
                           {entity.degree} connections
                           {entity.totalDonations > 0 && (
                             <> &middot; {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(entity.totalDonations)}</>
@@ -435,13 +454,19 @@ export default async function SectorsPage() {
 
               {/* Browse link */}
               <div className="mt-4 pt-3 border-t border-[#D9DEE4]">
-                <Link
-                  href={`/search?sector=${sector.slug}`}
-                  className="text-[12px] text-[#2563EB] hover:text-[#1A3656] transition-colors"
-                >
-                  Browse all {sector.totalEntities} entities in{" "}
-                  {sector.name} →
-                </Link>
+                {sector.totalEntities > 0 ? (
+                  <Link
+                    href={`/search?sector=${sector.slug}`}
+                    className="text-[12px] text-[#2563EB] hover:text-[#1A3656] transition-colors"
+                  >
+                    Browse all {sector.totalEntities} entities in{" "}
+                    {sector.name} →
+                  </Link>
+                ) : (
+                  <span className="text-[12px] text-[#94A3B8] italic">
+                    Data collection in progress — check back soon
+                  </span>
+                )}
               </div>
             </div>
           </div>

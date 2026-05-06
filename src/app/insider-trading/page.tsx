@@ -10,6 +10,8 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { InsiderTradingClient } from "./InsiderTradingClient";
 import { BackLink } from "@/components/layout/BackLink";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Congressional Stock Trading | PurchasingPolicy.org",
   description: "Track stock trades by Members of Congress. Identify potential conflicts of interest between committee assignments and trading activity.",
@@ -71,7 +73,10 @@ async function getTradeData() {
     totalValue += (t.amountLow + t.amountHigh) / 2;
   }
 
-  // Fetch news events related to insider trading sector or matching tickers
+  // Build timeline events from multiple sources:
+  // 1. news_events table (news, regulatory actions, etc.)
+  // 2. votes table (congressional votes — connect to policy decisions)
+  // 3. policy_outcomes table (legislation, regulations)
   const tradeTickers = Array.from(new Set(enrichedTrades.map((t) => t.ticker).filter(Boolean)));
   const newsEventsData: {
     id: string;
@@ -84,8 +89,8 @@ async function getTradeData() {
     url: string | null;
   }[] = [];
 
+  // Source 1: news_events table
   try {
-    // First try sector-based fetch
     const { data: sectorNews } = await supabase
       .from("news_events")
       .select("id, headline, description, event_date, category, significance, tickers, url")
@@ -93,7 +98,6 @@ async function getTradeData() {
       .order("event_date", { ascending: false })
       .limit(500);
 
-    // Then ticker-based fetch for any matching tickers
     let tickerNews: typeof sectorNews = [];
     if (tradeTickers.length > 0) {
       const { data } = await supabase
@@ -105,7 +109,6 @@ async function getTradeData() {
       tickerNews = data ?? [];
     }
 
-    // Merge and deduplicate
     const seenIds = new Set<string>();
     const allNews = [...(sectorNews ?? []), ...(tickerNews ?? [])];
     for (const n of allNews) {
@@ -124,8 +127,89 @@ async function getTradeData() {
       }
     }
   } catch {
-    // news_events table might not exist yet — that's fine
     console.log("news_events table not available yet, skipping");
+  }
+
+  // Source 2: policy_outcomes (legislation, regulations) — these are the key
+  // events a user wants to compare trade timing against
+  try {
+    const { data: outcomes } = await supabase
+      .from("policy_outcomes")
+      .select("id, title, type, status, date, description")
+      .not("date", "is", null)
+      .order("date", { ascending: false })
+      .limit(200);
+
+    for (const o of outcomes ?? []) {
+      const cat = o.type === "regulation" ? "regulatory" : "legislation";
+      newsEventsData.push({
+        id: `outcome_${o.id}`,
+        headline: `${o.title}${o.status ? ` (${o.status})` : ""}`,
+        description: o.description,
+        eventDate: o.date,
+        category: cat,
+        significance: 4,
+        tickers: [],
+        url: null,
+      });
+    }
+  } catch {
+    console.log("policy_outcomes fetch failed, skipping");
+  }
+
+  // Source 3: votes — congressional votes are critical timing markers
+  try {
+    const tradingMemberIds = memberIds.slice(0, 100);
+    const { data: votesData } = await supabase
+      .from("votes")
+      .select("id, member_entity_id, outcome_id, vote_position, vote_date")
+      .in("member_entity_id", tradingMemberIds.length > 0 ? tradingMemberIds : ["__none__"])
+      .not("vote_date", "is", null)
+      .order("vote_date", { ascending: false })
+      .limit(500);
+
+    // Get outcome titles for the vote events
+    const outcomeIds = Array.from(new Set((votesData ?? []).map((v) => v.outcome_id)));
+    const { data: outcomeData } = await supabase
+      .from("policy_outcomes")
+      .select("id, title")
+      .in("id", outcomeIds.length > 0 ? outcomeIds : ["__none__"]);
+    const outcomeMap = new Map((outcomeData ?? []).map((o) => [o.id, o.title]));
+
+    // Group votes by outcome+date to avoid duplicates
+    const voteGroups = new Map<string, { date: string; title: string; count: number; positions: string[] }>();
+    for (const v of votesData ?? []) {
+      const key = `${v.outcome_id}_${v.vote_date}`;
+      const existing = voteGroups.get(key);
+      if (existing) {
+        existing.count++;
+        if (!existing.positions.includes(v.vote_position)) {
+          existing.positions.push(v.vote_position);
+        }
+      } else {
+        voteGroups.set(key, {
+          date: v.vote_date,
+          title: outcomeMap.get(v.outcome_id) || "Unknown bill",
+          count: 1,
+          positions: [v.vote_position],
+        });
+      }
+    }
+
+    for (const [key, group] of Array.from(voteGroups.entries())) {
+      newsEventsData.push({
+        id: `vote_${key}`,
+        headline: `Vote on ${group.title}`,
+        description: `${group.count} trading member(s) voted (${group.positions.join(", ")})`,
+        eventDate: group.date,
+        category: "legislation",
+        significance: 3,
+        tickers: [],
+        url: null,
+      });
+    }
+  } catch {
+    console.log("votes fetch failed, skipping");
   }
 
   return {
@@ -165,8 +249,9 @@ export default async function InsiderTradingPage() {
             Congressional Stock Trading
           </h1>
           <p className="text-[17px] text-white/60 max-w-2xl mb-8">
-            Members of Congress trade stocks in companies they regulate. Track each trade,
-            the committee overlap, and the delay between trading and disclosure.
+            Members of Congress trade stocks in companies they regulate. See how
+            the timing of their trades lines up with policy decisions, votes, and
+            regulatory actions — and how long they waited to disclose.
           </p>
 
           {/* Stats bar */}

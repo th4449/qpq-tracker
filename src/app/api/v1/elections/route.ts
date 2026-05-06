@@ -82,6 +82,10 @@ export async function GET(req: NextRequest) {
       .from("donations")
       .select("donor_id, recipient_id, amount, metadata")
       .in("recipient_id", candidateIds)
+      .not("metadata->>source", "eq", "usaspending")
+      .not("metadata->>type", "eq", "enforcement_fine")
+      .not("metadata->>type", "eq", "federal_subsidy")
+      .not("metadata->>type", "eq", "post_office_investment")
   );
 
   // 3. Fetch donor entities

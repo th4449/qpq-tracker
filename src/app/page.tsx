@@ -4,6 +4,7 @@
 // live search, Sankey money flow visualizations, and curated data panels.
 //
 // Server Component — all data fetching at the top level.
+// force-dynamic ensures fresh data on every request.
 
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -12,6 +13,8 @@ import { HomeSearch } from "@/components/search/HomeSearch";
 import { SankeyView } from "@/components/graph/SankeyView";
 import { ElectionSankeyView } from "@/components/graph/ElectionSankeyView";
 import Link from "next/link";
+
+export const dynamic = "force-dynamic";
 
 // =============================================================================
 // Types
@@ -40,42 +43,42 @@ const SECTOR_CONFIGS = [
   {
     sector: "crypto",
     sectorLabel: "Crypto Industry",
-    headline: "How crypto super PACs reshaped Congress",
+    headline: "Crypto super PACs spent $135M+ to reshape Congress",
     description:
-      "Fairshake and its affiliates poured unprecedented sums into congressional races, backing candidates who pledged to loosen digital asset regulation.",
-    flowSteps: ["Crypto Firms", "Super PACs", "Candidates", "Election Outcomes"],
+      "Fairshake and its affiliates poured unprecedented sums into congressional races, backing candidates who pledged to loosen digital asset regulation — and most of them won.",
+    flowSteps: ["Crypto firms", "Super PACs", "Candidates", "Looser regulation"],
     href: "/elections",
     accentColor: "#3B82F6",
   },
   {
+    sector: "israel_lobby",
+    sectorLabel: "Israel Lobby",
+    headline: "AIPAC set spending records to reshape the Democratic caucus",
+    description:
+      "Pro-Israel PACs, led by AIPAC's United Democracy Project, targeted primary challengers and spent record sums shaping which Democrats made it to Congress.",
+    flowSteps: ["Donors", "AIPAC / UDP", "Primary challengers", "Reshaped caucus"],
+    href: "/israel-lobby",
+    accentColor: "#8B5CF6",
+  },
+  {
     sector: "defense",
     sectorLabel: "Defense / Military-Industrial",
-    headline: "The Pentagon pipeline from contractors to Congress",
+    headline: "Defense contractors funded the lawmakers who approve their contracts",
     description:
-      "Defense giants funnel millions through PACs to the lawmakers who approve their contracts, creating a self-reinforcing cycle of spending and influence.",
-    flowSteps: ["Contractors", "PACs", "Armed Services Members", "Contract Approvals"],
+      "Defense giants funneled millions through PACs to Armed Services Committee members, creating a self-reinforcing cycle where campaign money led to contract approvals.",
+    flowSteps: ["Contractors", "PACs", "Armed Services members", "Contract approvals"],
     href: "/sectors",
     accentColor: "#EF4444",
   },
   {
-    sector: "pharmaceuticals",
-    sectorLabel: "Pharmaceuticals",
-    headline: "Big Pharma's campaign to block drug price reform",
+    sector: "think_tanks",
+    sectorLabel: "Think Tanks",
+    headline: "Corporate-funded research became the basis for legislation",
     description:
-      "PhRMA and its member companies spent aggressively to defeat candidates who supported Medicare drug price negotiation and generic competition.",
-    flowSteps: ["Drug Makers", "PhRMA PAC", "Key Lawmakers", "Pricing Votes"],
-    href: "/sectors",
-    accentColor: "#10B981",
-  },
-  {
-    sector: "israel_lobby",
-    sectorLabel: "Israel Lobby",
-    headline: "AIPAC's record-breaking election spending",
-    description:
-      "Pro-Israel PACs, led by AIPAC's United Democracy Project, set spending records targeting primary challengers and shaping the Democratic caucus.",
-    flowSteps: ["Donors", "AIPAC / UDP", "Candidates", "Election Outcomes"],
-    href: "/israel-lobby",
-    accentColor: "#8B5CF6",
+      "Corporations and billionaires funded think tanks that produced policy recommendations — which then became the laws and regulations those same donors wanted.",
+    flowSteps: ["Corporate donors", "Think tanks", "Policy papers", "Laws and regulations"],
+    href: "/think-tanks",
+    accentColor: "#14B8A6",
   },
 ];
 
@@ -106,7 +109,11 @@ async function getEntryPoints() {
 
   const { count: totalDonations } = await supabase
     .from("donations")
-    .select("id", { count: "exact", head: true });
+    .select("id", { count: "exact", head: true })
+    .not("metadata->>source", "eq", "usaspending")
+    .not("metadata->>type", "eq", "enforcement_fine")
+    .not("metadata->>type", "eq", "federal_subsidy")
+    .not("metadata->>type", "eq", "post_office_investment");
 
   const { count: totalVotes } = await supabase
     .from("votes")
@@ -253,6 +260,10 @@ async function getSectorInvestigationData(): Promise<SectorCardData[]> {
       .from("donations")
       .select("donor_id, recipient_id, amount")
       .in("donor_id", allDonorIds.length > 0 ? allDonorIds.slice(0, 2000) : ["__none__"])
+      .not("metadata->>source", "eq", "usaspending")
+      .not("metadata->>type", "eq", "enforcement_fine")
+      .not("metadata->>type", "eq", "federal_subsidy")
+      .not("metadata->>type", "eq", "post_office_investment")
   );
 
   // Build a map of donor_id → donations for quick lookup
@@ -363,10 +374,6 @@ function fmtDollar(n: number): string {
 // =============================================================================
 
 function InvestigationCard({ card }: { card: SectorCardData }) {
-  const winRate = card.wonCount + card.lostCount > 0
-    ? Math.round((card.wonCount / (card.wonCount + card.lostCount)) * 100)
-    : 0;
-
   return (
     <Link href={card.href} className="block group">
       <div
@@ -392,36 +399,8 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
             {card.description}
           </p>
 
-          {/* Stats row */}
-          <div className="grid grid-cols-3 gap-3 mb-4">
-            <div>
-              <div className="font-data text-[18px] text-slate-900 tracking-tight leading-none">
-                {card.totalAmount > 0 ? fmtDollar(card.totalAmount) : "N/A"}
-              </div>
-              <div className="text-[9px] text-slate-400 uppercase tracking-[0.08em] mt-1">
-                Total tracked
-              </div>
-            </div>
-            <div>
-              <div className="font-data text-[18px] text-slate-900 tracking-tight leading-none">
-                {card.candidateCount > 0 ? card.candidateCount.toLocaleString() : "N/A"}
-              </div>
-              <div className="text-[9px] text-slate-400 uppercase tracking-[0.08em] mt-1">
-                Candidates
-              </div>
-            </div>
-            <div>
-              <div className="font-data text-[18px] text-slate-900 tracking-tight leading-none">
-                {winRate > 0 ? `${winRate}%` : "N/A"}
-              </div>
-              <div className="text-[9px] text-slate-400 uppercase tracking-[0.08em] mt-1">
-                Win rate
-              </div>
-            </div>
-          </div>
-
-          {/* Mini money flow visualization */}
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 overflow-x-auto pb-1">
+          {/* Money trail visualization — always visible */}
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 overflow-x-auto pb-1 mb-4">
             {card.flowSteps.map((step, i) => (
               <span key={step} className="flex items-center gap-1.5 whitespace-nowrap">
                 <span
@@ -440,11 +419,45 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
             ))}
           </div>
 
+          {/* Stats row — show what we have, skip what we don't */}
+          <div className="flex flex-wrap gap-4 mb-3">
+            {card.totalAmount > 0 && (
+              <div>
+                <div className="font-data text-[18px] text-slate-900 tracking-tight leading-none">
+                  {fmtDollar(card.totalAmount)}
+                </div>
+                <div className="text-[9px] text-slate-400 uppercase tracking-[0.08em] mt-1">
+                  Tracked spending
+                </div>
+              </div>
+            )}
+            {card.candidateCount > 0 && (
+              <div>
+                <div className="font-data text-[18px] text-slate-900 tracking-tight leading-none">
+                  {card.candidateCount.toLocaleString()}
+                </div>
+                <div className="text-[9px] text-slate-400 uppercase tracking-[0.08em] mt-1">
+                  Recipients
+                </div>
+              </div>
+            )}
+            {card.wonCount + card.lostCount > 0 && (
+              <div>
+                <div className="font-data text-[18px] text-slate-900 tracking-tight leading-none">
+                  {card.wonCount} of {card.wonCount + card.lostCount} won
+                </div>
+                <div className="text-[9px] text-slate-400 uppercase tracking-[0.08em] mt-1">
+                  Backed candidates
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Top PACs */}
           {card.topPacs.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-slate-100">
+            <div className="pt-3 border-t border-slate-100">
               <div className="text-[9px] text-slate-400 uppercase tracking-[0.08em] mb-1">
-                Top PACs
+                Key players
               </div>
               <div className="text-[12px] text-slate-600 leading-relaxed">
                 {card.topPacs.join(" · ")}
@@ -502,8 +515,9 @@ export default async function HomePage() {
 
           {/* Tagline — editorial, not developer-speak */}
           <p className="text-[16px] text-slate-300/80 mb-8 max-w-lg mx-auto leading-relaxed">
-            Follow the money from special interests to policy outcomes.
-            Search any entity, donor, PAC, or bill.
+            See what special interests bought with their money —
+            the elections they won, the laws they passed, the regulations they killed,
+            and the trades they timed to insider knowledge.
           </p>
 
           {/* Live autocomplete search */}
@@ -554,6 +568,131 @@ export default async function HomePage() {
       </div>
 
       {/* ================================================================== */}
+      {/* User Journey — clear "follow the money" narrative                  */}
+      {/* ================================================================== */}
+      <div className="px-4 sm:px-6 lg:px-8 py-10" style={{ background: "white" }}>
+        <div className="max-w-[1200px] mx-auto">
+          <div className="text-[11px] text-[#C62828] uppercase tracking-[0.12em] font-semibold mb-2">
+            Follow the Money
+          </div>
+          <h2 className="text-[24px] sm:text-[28px] text-slate-900 font-normal tracking-[-0.02em] mb-3">
+            From donors to results — trace every step
+          </h2>
+          <p className="text-[14px] text-slate-500 leading-relaxed max-w-2xl mb-6">
+            Special interests spend money to get results. We track every step of that
+            pipeline — who gave, who received, and what happened next.
+          </p>
+
+          {/* Money pipeline visual — shows the user journey from source to outcome */}
+          <div className="flex flex-col lg:flex-row items-stretch gap-0 mb-8 max-w-4xl mx-auto">
+            {/* Source column */}
+            <div className="flex-1 bg-slate-50 rounded-l-xl p-5 border border-slate-200 border-r-0">
+              <div className="text-[10px] text-slate-400 uppercase tracking-[0.1em] mb-3">Where the money starts</div>
+              <div className="space-y-2">
+                <Link href="/explore" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Corporate donors and billionaires</Link>
+                <Link href="/explore" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Industry PACs and super PACs</Link>
+                <Link href="/fara" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Foreign governments and agents</Link>
+              </div>
+            </div>
+            {/* Arrow */}
+            <div className="flex items-center justify-center bg-slate-50 border-y border-slate-200 px-2">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" className="hidden lg:block"><path d="M5 12h14m-4-4l4 4-4 4" /></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" className="lg:hidden"><path d="M12 5v14m-4-4l4 4 4-4" /></svg>
+            </div>
+            {/* Channels column */}
+            <div className="flex-1 bg-slate-50 p-5 border border-slate-200 border-x-0">
+              <div className="text-[10px] text-slate-400 uppercase tracking-[0.1em] mb-3">How it flows</div>
+              <div className="space-y-2">
+                <Link href="/elections" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Campaign donations and independent expenditures</Link>
+                <Link href="/explore" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Lobbying and direct advocacy</Link>
+                <Link href="/think-tanks" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Think tank research and policy papers</Link>
+              </div>
+            </div>
+            {/* Arrow */}
+            <div className="flex items-center justify-center bg-slate-50 border-y border-slate-200 px-2">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" className="hidden lg:block"><path d="M5 12h14m-4-4l4 4-4 4" /></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" className="lg:hidden"><path d="M12 5v14m-4-4l4 4 4-4" /></svg>
+            </div>
+            {/* Results column */}
+            <div className="flex-1 bg-slate-50 rounded-r-xl p-5 border border-slate-200 border-l-0">
+              <div className="text-[10px] text-slate-400 uppercase tracking-[0.1em] mb-3">What they got</div>
+              <div className="space-y-2">
+                <Link href="/elections" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Elections won and lost</Link>
+                <Link href="/votes" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Legislation passed or killed</Link>
+                <Link href="/regulatory" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Regulations weakened or blocked</Link>
+                <Link href="/insider-trading" className="block text-[13px] text-slate-700 hover:text-blue-600 transition-colors">Trades timed to insider knowledge</Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick navigation tiles */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+            {[
+              {
+                label: "Elections",
+                desc: "How special interests influenced elections",
+                href: "/elections",
+                color: "#2563EB",
+              },
+              {
+                label: "Legislation",
+                desc: "How donors shaped specific bills and votes",
+                href: "/votes",
+                color: "#8B5CF6",
+              },
+              {
+                label: "Regulations",
+                desc: "How industry weakened or blocked agency rules",
+                href: "/regulatory",
+                color: "#EF4444",
+              },
+              {
+                label: "Lobbying",
+                desc: "How lobbyists connected money to outcomes",
+                href: "/explore",
+                color: "#D97706",
+              },
+              {
+                label: "Insider Trading",
+                desc: "How trades lined up with policy decisions",
+                href: "/insider-trading",
+                color: "#059669",
+              },
+              {
+                label: "Foreign Influence",
+                desc: "How foreign agents lobbied U.S. officials",
+                href: "/fara",
+                color: "#DC2626",
+              },
+              {
+                label: "Think Tanks",
+                desc: "How corporate-funded research shaped policy",
+                href: "/think-tanks",
+                color: "#14B8A6",
+              },
+            ].map((item) => (
+              <Link
+                key={item.label}
+                href={item.href}
+                className="group bg-white border border-slate-200 rounded-xl p-4 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+                style={{ borderTop: `3px solid ${item.color}` }}
+              >
+                <div
+                  className="text-[13px] font-semibold mb-1 group-hover:underline"
+                  style={{ color: item.color }}
+                >
+                  {item.label}
+                </div>
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  {item.desc}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ================================================================== */}
       {/* Featured Investigations — editorial sector cards                    */}
       {/* ================================================================== */}
       <div className="px-4 sm:px-6 lg:px-8 py-12" style={{ background: "#f8f9fb" }}>
@@ -564,12 +703,12 @@ export default async function HomePage() {
               Featured Investigations
             </div>
             <h2 className="text-[24px] sm:text-[28px] text-slate-900 font-normal tracking-[-0.02em] mb-2">
-              Where the money goes — and what it buys
+              The favors they got
             </h2>
             <p className="text-[14px] text-slate-500 leading-relaxed max-w-2xl">
               Each card traces a complete money trail from industry donors through
-              PACs to the candidates they backed — and whether those candidates won.
-              These numbers reflect only tracked donations from the selected sector.
+              PACs to the candidates they backed — and the policy outcomes those
+              donors received in return. Click any card to explore the full investigation.
             </p>
           </div>
 
@@ -604,12 +743,12 @@ export default async function HomePage() {
             Elections
           </div>
           <h2 className="text-[22px] sm:text-[26px] text-slate-900 font-normal mb-2 tracking-[-0.02em]">
-            Did special-interest money win elections?
+            How special interests influenced elections
           </h2>
           <p className="text-[14px] text-slate-500 mb-8 max-w-2xl leading-relaxed">
-            This visualization traces money from industry donors and PACs to individual
-            candidates, then shows whether each candidate won or lost their race.
-            Filter by industry, year, state, or office to find the pattern. Dollar
+            Money flowed from industry donors and PACs to individual
+            candidates — and most of those candidates won their races.
+            Filter by industry, year, state, or office to see the pattern. Dollar
             amounts reflect only tracked donations from the selected industry — not a
             candidate&apos;s full campaign total.
           </p>
@@ -627,12 +766,12 @@ export default async function HomePage() {
               Money Flow
             </div>
             <h2 className="text-[22px] sm:text-[26px] text-slate-900 font-normal mb-2 tracking-[-0.02em]">
-              From donors to policy outcomes
+              How donors purchased policy outcomes
             </h2>
             <p className="text-[14px] text-slate-500 mb-8 max-w-2xl leading-relaxed">
-              This chart maps the full chain of influence — from corporate donors
+              Follow the full chain of influence — from corporate donors
               and wealthy individuals through PACs and lobbyists to the policy outcomes
-              they sought. Click any node to explore its connections.
+              they secured. Click any node to explore its connections.
             </p>
           </div>
           <div className="max-w-[1200px] mx-auto">

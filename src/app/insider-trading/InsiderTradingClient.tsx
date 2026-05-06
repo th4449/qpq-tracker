@@ -64,7 +64,8 @@ export function InsiderTradingClient({
   const [filterMember, setFilterMember] = useState<string>("all");
   const [filterType, setFilterType] = useState<string>("all");
   const [filterChamber, setFilterChamber] = useState<string>("all");
-  const [view, setView] = useState<"table" | "timeline" | "trading-news">("table");
+  const [view, setView] = useState<"table" | "timeline" | "trading-news">("trading-news");
+  const [dateWindow, setDateWindow] = useState<string>("all");
 
   // Distinct members for filter dropdown
   const members = useMemo(() => {
@@ -77,15 +78,26 @@ export function InsiderTradingClient({
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [trades]);
 
+  // Compute date window cutoff
+  const dateCutoff = useMemo(() => {
+    if (dateWindow === "all") return null;
+    const now = new Date();
+    const months = dateWindow === "6m" ? 6 : dateWindow === "1y" ? 12 : dateWindow === "2y" ? 24 : 0;
+    if (months === 0) return null;
+    now.setMonth(now.getMonth() - months);
+    return now.toISOString().slice(0, 10);
+  }, [dateWindow]);
+
   // Filtered trades
   const filtered = useMemo(() => {
     return trades.filter((t) => {
       if (filterMember !== "all" && t.memberId !== filterMember) return false;
       if (filterType !== "all" && t.transactionType !== filterType) return false;
       if (filterChamber !== "all" && t.chamber !== filterChamber) return false;
+      if (dateCutoff && t.transactionDate < dateCutoff) return false;
       return true;
     });
-  }, [trades, filterMember, filterType, filterChamber]);
+  }, [trades, filterMember, filterType, filterChamber, dateCutoff]);
 
   // Convert trades to TradingTimeline format
   const timelineTrades: TimelineTrade[] = useMemo(
@@ -102,20 +114,22 @@ export function InsiderTradingClient({
     [filtered]
   );
 
-  // Convert news events to TradingTimeline format
+  // Convert news events to TradingTimeline format, respecting date window
   const timelineNewsEvents: TimelineNewsEvent[] = useMemo(
     () =>
-      newsEvents.map((e) => ({
-        id: e.id,
-        date: e.eventDate,
-        headline: e.headline,
-        category: e.category,
-        significance: e.significance,
-        description: e.description ?? undefined,
-        url: e.url ?? undefined,
-        tickers: e.tickers,
-      })),
-    [newsEvents]
+      newsEvents
+        .filter((e) => !dateCutoff || e.eventDate >= dateCutoff)
+        .map((e) => ({
+          id: e.id,
+          date: e.eventDate,
+          headline: e.headline,
+          category: e.category,
+          significance: e.significance,
+          description: e.description ?? undefined,
+          url: e.url ?? undefined,
+          tickers: e.tickers,
+        })),
+    [newsEvents, dateCutoff]
   );
 
   return (
@@ -153,7 +167,26 @@ export function InsiderTradingClient({
           <option value="house">House</option>
         </select>
 
+        <select
+          value={dateWindow}
+          onChange={(e) => setDateWindow(e.target.value)}
+          className="text-[13px] px-3 py-2 rounded-lg border border-[#D9DEE4] bg-white text-[#10132A]"
+        >
+          <option value="all">All dates</option>
+          <option value="6m">Last 6 months</option>
+          <option value="1y">Last year</option>
+          <option value="2y">Last 2 years</option>
+        </select>
+
         <div className="ml-auto flex gap-1 bg-white border border-[#D9DEE4] rounded-lg p-0.5">
+          <button
+            onClick={() => setView("trading-news")}
+            className={`px-3 py-1.5 text-[12px] font-medium rounded-md transition-colors ${
+              view === "trading-news" ? "bg-[#1A3656] text-white" : "text-[#64748B] hover:text-[#10132A]"
+            }`}
+          >
+            Trades vs Events
+          </button>
           <button
             onClick={() => setView("table")}
             className={`px-3 py-1.5 text-[12px] font-medium rounded-md transition-colors ${
@@ -168,15 +201,7 @@ export function InsiderTradingClient({
               view === "timeline" ? "bg-[#1A3656] text-white" : "text-[#64748B] hover:text-[#10132A]"
             }`}
           >
-            Timeline
-          </button>
-          <button
-            onClick={() => setView("trading-news")}
-            className={`px-3 py-1.5 text-[12px] font-medium rounded-md transition-colors ${
-              view === "trading-news" ? "bg-[#1A3656] text-white" : "text-[#64748B] hover:text-[#10132A]"
-            }`}
-          >
-            Trades vs News
+            Chronological
           </button>
         </div>
       </div>
@@ -193,7 +218,7 @@ export function InsiderTradingClient({
         <TradingTimeline
           trades={timelineTrades}
           newsEvents={timelineNewsEvents}
-          title="Congressional trades vs public events"
+          title="Congressional trades vs policy decisions, votes, and news"
         />
       )}
     </div>

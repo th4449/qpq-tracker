@@ -107,19 +107,27 @@ export default async function EntityProfilePage({
 
   if (!entity) notFound();
 
-  // Fetch donations given by this entity
+  // Fetch donations given by this entity (exclude non-political records)
   const { data: donationsGiven } = await supabase
     .from("donations")
     .select("id, amount, date, cycle, type, recipient_id")
     .eq("donor_id", id)
+    .not("metadata->>source", "eq", "usaspending")
+    .not("metadata->>type", "eq", "enforcement_fine")
+    .not("metadata->>type", "eq", "federal_subsidy")
+    .not("metadata->>type", "eq", "post_office_investment")
     .order("amount", { ascending: false })
     .limit(50);
 
-  // Fetch donations received by this entity
+  // Fetch donations received by this entity (exclude non-political records)
   const { data: donationsReceived } = await supabase
     .from("donations")
     .select("id, amount, date, cycle, type, donor_id")
     .eq("recipient_id", id)
+    .not("metadata->>source", "eq", "usaspending")
+    .not("metadata->>type", "eq", "enforcement_fine")
+    .not("metadata->>type", "eq", "federal_subsidy")
+    .not("metadata->>type", "eq", "post_office_investment")
     .order("amount", { ascending: false })
     .limit(50);
 

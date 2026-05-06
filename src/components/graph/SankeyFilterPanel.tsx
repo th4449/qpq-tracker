@@ -81,7 +81,7 @@ export function SankeyFilterPanel({
       energy_fossil_fuels: "Energy / Fossil Fuels",
       defense: "Defense / Military-Industrial",
       pharmaceuticals: "Pharmaceuticals",
-      insider_trading: "Stock Trading / Insider",
+      think_tanks: "Think Tanks",
       tech_ai: "Tech / AI",
       finance_banking: "Finance / Banking",
       sugar: "Sugar",
