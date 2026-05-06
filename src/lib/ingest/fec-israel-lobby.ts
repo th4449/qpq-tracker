@@ -8,6 +8,7 @@ import {
   upsertEntity,
   findEntityIdByKey,
   upsertRelationship,
+  classifyEntityByName,
 } from "./db";
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -101,7 +102,7 @@ export async function runFecIsraelLobby(
 
       const candidateId = await upsertEntity(sb, {
         name: agg.candidate_name,
-        type: "person",
+        type: classifyEntityByName(agg.candidate_name, "person"),
         internal_key: candidateKey,
         metadata: { fec_candidate_id: agg.candidate_id, office: agg.candidate_office },
       });

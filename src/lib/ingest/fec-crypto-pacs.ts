@@ -10,6 +10,7 @@ import {
   findEntityIdByKey,
   upsertSource,
   upsertRelationship,
+  classifyEntityByName,
 } from "./db";
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -242,7 +243,7 @@ export async function runFecCryptoPacs(sb: SupabaseClient, apiKey: string) {
           : `fec_candidate:${agg.candidate_name.toUpperCase().replace(/\s+/g, "_")}`;
         const candidateId = await upsertEntity(sb, {
           name: agg.candidate_name,
-          type: "person",
+          type: classifyEntityByName(agg.candidate_name, "person"),
           description: `Federal candidate, office ${agg.candidate_office || "?"}, state ${agg.candidate_state || "?"}`,
           internal_key: candidateKey,
           metadata: { fec_candidate_id: agg.candidate_id, office: agg.candidate_office },

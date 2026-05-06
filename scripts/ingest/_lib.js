@@ -47,20 +47,56 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+// Classify an entity type based on its name using common naming patterns.
+// Campaign committees, party organizations, and PACs follow predictable
+// naming conventions in FEC data.
+function classifyEntityByName(name, fallback = "person") {
+  const upper = (name || "").toUpperCase().trim();
+  const campaignPats = [
+    / FOR CONGRESS$/, / FOR SENATE$/, / FOR PRESIDENT$/, / FOR GOVERNOR$/,
+    / FOR AMERICA$/, / FOR \w+$/, /^FRIENDS OF /, /^CITIZENS FOR /,
+    /^CITIZENS TO ELECT /, /^COMMITTEE TO (ELECT|RE-ELECT) /, /^PEOPLE FOR /,
+    /^TEXANS FOR /, /^CALIFORNIANS FOR /, /^NEVADANS FOR /,
+    / CAMPAIGN COMMITTEE$/, / EXPLORATORY COMMITTEE$/,
+    / VICTORY FUND$/, / VICTORY COMMITTEE$/, / JOINT FUNDRAISING/,
+    / LEADERSHIP PAC$/, / LEADERSHIP FUND$/,
+  ];
+  const partyPats = [
+    /DEMOCRATIC PARTY/, /REPUBLICAN PARTY/, /DEMOCRAT(IC)?[\s-]FARMER[\s-]LABOR/,
+    /DEMOCRATIC NATIONAL COMMITTEE/, /REPUBLICAN NATIONAL COMMITTEE/,
+    /DEMOCRATIC SENATORIAL/, /REPUBLICAN SENATORIAL/,
+    /DEMOCRATIC CONGRESSIONAL/, /NATIONAL REPUBLICAN CONGRESSIONAL/,
+  ];
+  const orgPats = [
+    / INC\.?$/, / LLC$/, / LP$/, / CORP(ORATION)?\.?$/, / CO\.?$/,
+    / GROUP$/, / HOLDINGS$/, / ASSOCIATES$/, / PARTNERS$/,
+    / CONSULTING$/, / BANK$/, / INSURANCE$/, / FOUNDATION$/,
+  ];
+  for (const p of campaignPats) { if (p.test(upper)) return "pac"; }
+  for (const p of partyPats) { if (p.test(upper)) return "pac"; }
+  for (const p of orgPats) { if (p.test(upper)) return "organization"; }
+  if (/\bPAC\b/.test(upper) && !/ PAC(HECO|IFIC|KARD)/.test(upper)) return "pac";
+  if (upper.includes("ACTBLUE") || upper.includes("WINRED")) return "pac";
+  return fallback;
+}
+
 // Upsert an entity by its internal_key. Returns the entity id.
 // internal_key is stored in external_ids as the canonical de-dup key.
 async function upsertEntity({ name, type, description, internal_key, metadata = {}, external_ids = {}, sectors = [] }) {
   const ext = { ...external_ids, internal_key };
   const { data: existing, error: lookupErr } = await supabase
     .from("entities")
-    .select("id, sectors")
+    .select("id, type, sectors")
     .filter("external_ids->>internal_key", "eq", internal_key)
     .maybeSingle();
   if (lookupErr) throw lookupErr;
   if (existing) {
+    // Don't downgrade a specific entity type back to "person"
+    const resolvedType = (type === "person" && existing.type && existing.type !== "person")
+      ? existing.type : type;
     // Merge sectors (add new ones without removing existing)
     const merged = Array.from(new Set([...(existing.sectors || []), ...sectors]));
-    const updateFields = { name, type, description, external_ids: ext, metadata };
+    const updateFields = { name, type: resolvedType, description, external_ids: ext, metadata };
     if (sectors.length > 0) updateFields.sectors = merged;
     const { error: updateErr } = await supabase
       .from("entities")
@@ -234,4 +270,5 @@ module.exports = {
   upsertEntity, findEntityIdByKey, findOutcomeIdBySlug,
   upsertSource, upsertRelationship, upsertOutcome,
   upsertVote, upsertTransaction, upsertLobbyingFiling,
+  classifyEntityByName,
 };

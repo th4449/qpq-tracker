@@ -20,6 +20,7 @@
 
 const {
   supabase, sleep, requireEnv, upsertEntity,
+  classifyEntityByName,
 } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
@@ -110,7 +111,7 @@ async function findOrCreateCandidate(name, candidateId, party) {
   // Create new entity
   const entityId = await upsertEntity({
     name: name.split(",").reverse().join(" ").trim(), // Convert "LAST, FIRST" to "FIRST LAST"
-    type: "person",
+    type: classifyEntityByName(name, "person"),
     description: `Political candidate. FEC ID: ${candidateId || "unknown"}`,
     internal_key: candidateId ? `fec_candidate_${candidateId}` : `fec_candidate_${name.toLowerCase().replace(/[^a-z0-9]/g, "_")}`,
     metadata: {

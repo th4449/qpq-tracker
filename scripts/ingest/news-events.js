@@ -20,14 +20,15 @@
 //   SKIP_FDA=1        — skip FDA source
 //   SKIP_DEFENSE=1    — skip defense contracts source
 
-const { supabase, sleep, requireEnv } = require("./_lib");
+const { supabase, sleep } = require("./_lib");
 
-const CONGRESS_API_KEY = requireEnv("CONGRESS_API_KEY");
-const FMP_API_KEY = requireEnv("FMP_API_KEY");
+// These keys are optional — sources that need them will be skipped if missing.
+const CONGRESS_API_KEY = process.env.CONGRESS_API_KEY || "";
+const FMP_API_KEY = process.env.FMP_API_KEY || "";
 
-// Date range matching our financial_transactions data
+// Date range — extended through 2025 to capture recent events
 const START_DATE = "2023-01-01";
-const END_DATE = "2024-12-31";
+const END_DATE = "2025-12-31";
 
 // Tickers in our trades data, grouped by sector
 const TICKER_SECTORS = {
@@ -97,6 +98,7 @@ async function insertNewsEvent({ headline, description, url, event_date, categor
 // ---------------------------------------------------------------------------
 async function ingestCongressEvents() {
   if (process.env.SKIP_CONGRESS === "1") { console.log("Skipping Congress.gov"); return; }
+  if (!CONGRESS_API_KEY) { console.log("Skipping Congress.gov (no CONGRESS_API_KEY)"); return; }
   console.log("\n=== Congress.gov: Hearings & Votes ===");
 
   // Keywords that indicate relevance to our tracked sectors
@@ -125,10 +127,10 @@ async function ingestCongressEvents() {
     console.log(`  Found ${hearings.length} hearings`);
 
     for (const h of hearings) {
-      const title = h.title || h.number || "Untitled hearing";
+      const title = String(h.title || h.number || "Untitled hearing");
       const date = h.date || h.updateDate;
       if (!date) continue;
-      const eventDate = date.slice(0, 10);
+      const eventDate = String(date).slice(0, 10);
 
       // Figure out which sectors this hearing relates to
       const titleLower = title.toLowerCase();
@@ -180,7 +182,8 @@ async function ingestCongressEvents() {
   for (const chamber of ["house", "senate"]) {
     for (let congress = 118; congress >= 117; congress--) {
       try {
-        const voteUrl = `https://api.congress.gov/v3/${chamber === "house" ? "house" : "senate"}-vote?congress=${congress}&api_key=${CONGRESS_API_KEY}&format=json&limit=250`;
+        // Congress.gov API v3 uses /roll-call-vote for vote listings
+        const voteUrl = `https://api.congress.gov/v3/vote?congress=${congress}&chamber=${chamber}&api_key=${CONGRESS_API_KEY}&format=json&limit=250`;
         const resp = await fetch(voteUrl);
         if (!resp.ok) {
           console.error(`  Congress API ${chamber} votes error: ${resp.status}`);
@@ -287,6 +290,7 @@ async function ingestSECEvents() {
 
   // Instead of scraping EDGAR (rate-limited), use our FMP key to get SEC filings
   // FMP has an SEC filings endpoint
+  if (!FMP_API_KEY) { console.log("  Skipping FMP-based SEC filings (no FMP_API_KEY)"); return; }
   console.log("  Using FMP for SEC filing data...");
   for (const ticker of ALL_TICKERS) {
     const info = TICKER_SECTORS[ticker];
@@ -334,6 +338,7 @@ async function ingestSECEvents() {
 // ---------------------------------------------------------------------------
 async function ingestEarningsEvents() {
   if (process.env.SKIP_FMP === "1") { console.log("Skipping FMP earnings"); return; }
+  if (!FMP_API_KEY) { console.log("Skipping FMP earnings (no FMP_API_KEY)"); return; }
   console.log("\n=== FMP: Earnings Dates ===");
 
   for (const ticker of ALL_TICKERS) {
@@ -537,6 +542,7 @@ async function ingestDefenseContracts() {
 // ---------------------------------------------------------------------------
 async function ingestPriceMovers() {
   if (process.env.SKIP_PRICE === "1") { console.log("Skipping price movers"); return; }
+  if (!FMP_API_KEY) { console.log("Skipping price movers (no FMP_API_KEY)"); return; }
   console.log("\n=== FMP: Major Price Moves ===");
 
   for (const ticker of ALL_TICKERS) {
@@ -614,7 +620,7 @@ async function ingestWhiteHouseActions() {
   };
 
   // Presidential document types to fetch
-  const docTypes = ["presidential_order", "executive_order", "proclamation", "presidential_memorandum"];
+  const docTypes = ["presidential_order", "executive_order", "proclamation", "memorandum"];
 
   for (const docType of docTypes) {
     try {
@@ -732,6 +738,7 @@ async function ingestWhiteHouseActions() {
 // ---------------------------------------------------------------------------
 async function ingestBillActions() {
   if (process.env.SKIP_BILLS === "1") { console.log("Skipping bill actions"); return; }
+  if (!CONGRESS_API_KEY) { console.log("Skipping bill actions (no CONGRESS_API_KEY)"); return; }
   console.log("\n=== Congress.gov: Bill Actions ===");
 
   // High-profile bills to track individually — these are the ones

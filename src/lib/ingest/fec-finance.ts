@@ -8,6 +8,7 @@ import {
   upsertEntity,
   findEntityIdByKey,
   upsertRelationship,
+  classifyEntityByName,
 } from "./db";
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -104,7 +105,7 @@ export async function runFecFinance(
 
       const candidateId = await upsertEntity(sb, {
         name: agg.recipient_name,
-        type: "person",
+        type: classifyEntityByName(agg.recipient_name, "person"),
         internal_key: candidateKey,
         metadata: { fec_committee_id: agg.recipient_committee_id },
         sectors: ["finance_banking"],

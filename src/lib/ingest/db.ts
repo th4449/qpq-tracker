@@ -23,6 +23,125 @@ export function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+// Classify an entity type based on its name using common naming patterns.
+// Campaign committees, party organizations, and PACs follow predictable
+// naming conventions in FEC data. Returns a more specific type when a
+// pattern matches, or the provided fallback type otherwise.
+export function classifyEntityByName(
+  name: string,
+  fallback: string = "person",
+): string {
+  const upper = name.toUpperCase().trim();
+
+  // Campaign committee patterns — these are PACs, not people
+  const campaignPatterns = [
+    / FOR CONGRESS$/,
+    / FOR SENATE$/,
+    / FOR PRESIDENT$/,
+    / FOR GOVERNOR$/,
+    / FOR AMERICA$/,
+    / FOR FLORIDA$/,
+    / FOR TEXAS$/,
+    / FOR CALIFORNIA$/,
+    / FOR OHIO$/,
+    / FOR PENNSYLVANIA$/,
+    / FOR GEORGIA$/,
+    / FOR ARIZONA$/,
+    / FOR MICHIGAN$/,
+    / FOR WISCONSIN$/,
+    / FOR NEVADA$/,
+    / FOR VIRGINIA$/,
+    / FOR COLORADO$/,
+    / FOR CAROLINA$/,
+    / FOR IOWA$/,
+    / FOR TENNESSEE$/,
+    / FOR INDIANA$/,
+    / FOR MISSOURI$/,
+    / FOR KENTUCKY$/,
+    / FOR ALABAMA$/,
+    / FOR MINNESOTA$/,
+    / FOR MARYLAND$/,
+    / FOR MONTANA$/,
+    / FOR NEW YORK$/,
+    / FOR NEW JERSEY$/,
+    / FOR NEW MEXICO$/,
+    / FOR NEW HAMPSHIRE$/,
+    / FOR \w+$/,  // Generic "X FOR STATE/OFFICE" fallback
+    /^FRIENDS OF /,
+    /^CITIZENS FOR /,
+    /^CITIZENS TO ELECT /,
+    /^COMMITTEE TO (ELECT|RE-ELECT) /,
+    /^PEOPLE FOR /,
+    /^TEXANS FOR /,
+    /^CALIFORNIANS FOR /,
+    /^NEVADANS FOR /,
+    /^MONTANANS FOR /,
+    /^ARIZONANS FOR /,
+    /^OHIOANS FOR /,
+    /^GEORGIANS FOR /,
+    / CAMPAIGN COMMITTEE$/,
+    / EXPLORATORY COMMITTEE$/,
+    / VICTORY FUND$/,
+    / VICTORY COMMITTEE$/,
+    / JOINT FUNDRAISING/,
+    / LEADERSHIP PAC$/,
+    / LEADERSHIP FUND$/,
+  ];
+
+  // Party committee patterns
+  const partyPatterns = [
+    /DEMOCRATIC PARTY/,
+    /REPUBLICAN PARTY/,
+    /DEMOCRAT(IC)?[\s-]FARMER[\s-]LABOR/,
+    /^(STATE|NATIONAL) (DEMOCRATIC|REPUBLICAN)/,
+    /DEMOCRATIC NATIONAL COMMITTEE/,
+    /REPUBLICAN NATIONAL COMMITTEE/,
+    /^D[CS]CC$/,
+    /^NRCC$/,
+    /^NRSC$/,
+    /DEMOCRATIC SENATORIAL/,
+    /REPUBLICAN SENATORIAL/,
+    /DEMOCRATIC CONGRESSIONAL/,
+    /NATIONAL REPUBLICAN CONGRESSIONAL/,
+  ];
+
+  // Organization patterns
+  const orgPatterns = [
+    / INC\.?$/,
+    / LLC$/,
+    / LP$/,
+    / L\.?P\.?$/,
+    / CORP(ORATION)?\.?$/,
+    / CO\.?$/,
+    / GROUP$/,
+    / HOLDINGS$/,
+    / ASSOCIATES$/,
+    / PARTNERS$/,
+    / CONSULTING$/,
+    / BANK$/,
+    / INSURANCE$/,
+    / FOUNDATION$/,
+    /^THE .+ FOUNDATION$/,
+  ];
+
+  for (const pat of campaignPatterns) {
+    if (pat.test(upper)) return "pac";
+  }
+  for (const pat of partyPatterns) {
+    if (pat.test(upper)) return "pac";
+  }
+  for (const pat of orgPatterns) {
+    if (pat.test(upper)) return "organization";
+  }
+
+  // If the name contains "PAC" as a standalone word, it's a PAC
+  if (/\bPAC\b/.test(upper) && !/ PAC(HECO|IFIC|KARD)/.test(upper)) return "pac";
+  // "ACTBLUE" or "WINRED" are platforms/PACs
+  if (upper.includes("ACTBLUE") || upper.includes("WINRED")) return "pac";
+
+  return fallback;
+}
+
 // Upsert an entity by its internal_key. Returns the entity id.
 export async function upsertEntity(
   sb: SupabaseClient,
@@ -41,7 +160,7 @@ export async function upsertEntity(
   // when duplicate entities already exist in the database.
   const { data: rows, error: lookupErr } = await sb
     .from("entities")
-    .select("id, name, sectors")
+    .select("id, name, type, sectors")
     .filter("external_ids->>internal_key", "eq", opts.internal_key)
     .limit(1);
   if (lookupErr) throw lookupErr;
@@ -51,9 +170,17 @@ export async function upsertEntity(
     const merged = Array.from(
       new Set([...(existing.sectors || []), ...(opts.sectors || [])]),
     );
+    // Don't downgrade a specific entity type back to "person" — if the
+    // entity already has a non-person type, keep it unless the caller is
+    // providing a more specific type.
+    const existingType = (existing as { type?: string }).type;
+    const newType =
+      opts.type === "person" && existingType && existingType !== "person"
+        ? existingType
+        : opts.type;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateFields: Record<string, any> = {
-      type: opts.type,
+      type: newType,
       external_ids: ext,
       metadata: opts.metadata ?? {},
     };

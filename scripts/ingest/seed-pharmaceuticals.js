@@ -16,6 +16,7 @@ const {
   supabase, sleep, requireEnv,
   upsertEntity, findEntityIdByKey, upsertRelationship, upsertOutcome,
   upsertSource,
+  classifyEntityByName,
 } = require("./_lib");
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -452,7 +453,7 @@ async function main() {
 
       const candidateId = await upsertEntity({
         name: agg.recipient_name,
-        type: "person",
+        type: classifyEntityByName(agg.recipient_name, "person"),
         internal_key: candidateKey,
         metadata: { fec_committee_id: agg.recipient_committee_id },
         sectors: ["pharmaceuticals"],

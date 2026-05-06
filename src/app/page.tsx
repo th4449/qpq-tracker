@@ -13,6 +13,7 @@ import { HomeSearch } from "@/components/search/HomeSearch";
 import { SankeyView } from "@/components/graph/SankeyView";
 import { ElectionSankeyView } from "@/components/graph/ElectionSankeyView";
 import Link from "next/link";
+import Image from "next/image";
 
 export const dynamic = "force-dynamic";
 
@@ -500,6 +501,18 @@ export default async function HomePage() {
         }}
       >
         <div className="max-w-[1200px] mx-auto text-center">
+          {/* Logo */}
+          <div className="mb-5">
+            <Image
+              src="/purchasing_policy_logo_web.svg"
+              alt="PurchasingPolicy.org"
+              width={120}
+              height={75}
+              className="mx-auto"
+              priority
+            />
+          </div>
+
           {/* Project attribution */}
           <div className="text-[11px] text-amber-400 uppercase tracking-[0.15em] font-semibold mb-3">
             An Anti-Corruption Action Project
