@@ -140,19 +140,33 @@ function donationsTypeFromMetadata(metadata) {
 async function insertDonation(donorId, recipientId, amount, date, sourceUrl, metadata) {
   if (amount <= 0) return;
 
-  const { error } = await supabase.from("donations").insert({
-    donor_id: donorId,
-    recipient_id: recipientId,
-    amount,
-    date: date || null,
-    source_url: sourceUrl || "https://www.fec.gov",
-    type: donationsTypeFromMetadata(metadata),
-    metadata: { ...metadata, source: "fec_pac_disbursements" },
-  });
+  // Migration 019 added a partial unique index on
+  // (donor_id, recipient_id, amount, date) WHERE source='fec_pac_disbursements'.
+  // Use upsert + onConflict so reruns of this script silently no-op on
+  // rows that already exist instead of producing duplicates.
+  const { error } = await supabase
+    .from("donations")
+    .upsert(
+      {
+        donor_id: donorId,
+        recipient_id: recipientId,
+        amount,
+        date: date || null,
+        source_url: sourceUrl || "https://www.fec.gov",
+        type: donationsTypeFromMetadata(metadata),
+        metadata: { ...metadata, source: "fec_pac_disbursements" },
+      },
+      {
+        // Match the partial unique index columns exactly.
+        onConflict: "donor_id,recipient_id,amount,date",
+        ignoreDuplicates: true,
+      },
+    );
 
-  if (error && !error.message.includes("duplicate")) {
-    // Silently ignore duplicates
-    if (!error.message.includes("unique")) {
+  if (error) {
+    // The unique-violation case should be silently ignored by ignoreDuplicates,
+    // but log anything else.
+    if (!/duplicate|unique/i.test(error.message)) {
       console.error(`    Donation error: ${error.message}`);
     }
   }
