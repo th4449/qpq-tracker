@@ -222,9 +222,22 @@ export default async function EntityProfilePage({
     .eq("candidate_entity_id", id)
     .order("election_year", { ascending: false });
 
-  // Compute stats
+  // Compute stats. Break received money out by direct contributions vs
+  // independent expenditures, because they're legally and politically
+  // distinct categories. Direct contributions go straight to a candidate's
+  // campaign committee and are subject to FEC contribution limits;
+  // independent expenditures are spent by outside groups (super PACs)
+  // supporting or opposing a candidate without coordination, with no
+  // contribution limit. Conflating them inflates the donor relationship
+  // and misrepresents how the money flowed.
   const totalGiven = (donationsGiven ?? []).reduce((sum, d) => sum + Number(d.amount), 0);
-  const totalReceived = (donationsReceived ?? []).reduce((sum, d) => sum + Number(d.amount), 0);
+  const totalReceivedDirect = (donationsReceived ?? [])
+    .filter((d) => d.type !== "independent_expenditure")
+    .reduce((sum, d) => sum + Number(d.amount), 0);
+  const totalReceivedIE = (donationsReceived ?? [])
+    .filter((d) => d.type === "independent_expenditure")
+    .reduce((sum, d) => sum + Number(d.amount), 0);
+  const totalReceived = totalReceivedDirect + totalReceivedIE;
   const totalRelationships = (relsAsSource?.length ?? 0) + (relsAsTarget?.length ?? 0);
 
   // Metadata fields
@@ -302,16 +315,38 @@ export default async function EntityProfilePage({
             </div>
           )}
 
-          {/* Stats row */}
-          <div className={`grid grid-cols-2 ${qpq?.score != null ? "sm:grid-cols-5" : "sm:grid-cols-4"} gap-4 pt-3 border-t border-[#F0F2F4]`}>
+          {/* Stats row. When the entity has independent expenditure money
+              flowing in, break the Received tile into two tiles so users see
+              direct contributions and IE-supporting spending as separate
+              categories. */}
+          <div className={`grid grid-cols-2 ${
+            totalReceivedIE > 0
+              ? (qpq?.score != null ? "sm:grid-cols-6" : "sm:grid-cols-5")
+              : (qpq?.score != null ? "sm:grid-cols-5" : "sm:grid-cols-4")
+          } gap-4 pt-3 border-t border-[#F0F2F4]`}>
             <div>
               <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Given</p>
               <p className="text-[16px] font-mono text-green-700">{formatCurrency(totalGiven)}</p>
             </div>
-            <div>
-              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Received</p>
-              <p className="text-[16px] font-mono text-blue-700">{formatCurrency(totalReceived)}</p>
-            </div>
+            {totalReceivedIE > 0 ? (
+              <>
+                <div>
+                  <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Direct in</p>
+                  <p className="text-[16px] font-mono text-blue-700">{formatCurrency(totalReceivedDirect)}</p>
+                  <p className="text-[9px] text-[#94A3B8]">to campaign cmte.</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">IE supporting</p>
+                  <p className="text-[16px] font-mono text-orange-700">{formatCurrency(totalReceivedIE)}</p>
+                  <p className="text-[9px] text-[#94A3B8]">indep. expenditures</p>
+                </div>
+              </>
+            ) : (
+              <div>
+                <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Received</p>
+                <p className="text-[16px] font-mono text-blue-700">{formatCurrency(totalReceived)}</p>
+              </div>
+            )}
             <div>
               <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Connections</p>
               <p className="text-[16px] font-mono text-[#10132A]">{totalRelationships}</p>

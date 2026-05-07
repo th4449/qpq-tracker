@@ -124,7 +124,19 @@ async function findOrCreateCandidate(name, candidateId, party) {
   return entityId;
 }
 
-// Insert a donation from PAC to candidate
+// Insert a donation from PAC to candidate.
+// Always set the donations.type column from metadata.type so that
+// queries like WHERE type = 'independent_expenditure' don't undercount.
+// Mapping:
+//   metadata.type = 'independent_expenditure' -> donations.type = 'independent_expenditure'
+//   metadata.type = 'direct_contribution'     -> donations.type = 'pac'
+//   anything else                             -> donations.type = 'pac' (safest default for PAC disbursements)
+function donationsTypeFromMetadata(metadata) {
+  const mt = (metadata && metadata.type) || "";
+  if (mt === "independent_expenditure") return "independent_expenditure";
+  return "pac";
+}
+
 async function insertDonation(donorId, recipientId, amount, date, sourceUrl, metadata) {
   if (amount <= 0) return;
 
@@ -134,6 +146,7 @@ async function insertDonation(donorId, recipientId, amount, date, sourceUrl, met
     amount,
     date: date || null,
     source_url: sourceUrl || "https://www.fec.gov",
+    type: donationsTypeFromMetadata(metadata),
     metadata: { ...metadata, source: "fec_pac_disbursements" },
   });
 
