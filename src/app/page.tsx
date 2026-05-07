@@ -112,7 +112,6 @@ async function getEntryPoints() {
   const { count: totalDonations } = await supabase
     .from("donations")
     .select("id", { count: "exact", head: true })
-    .not("metadata->>source", "eq", "usaspending")
     .not("metadata->>type", "eq", "enforcement_fine")
     .not("metadata->>type", "eq", "federal_subsidy")
     .not("metadata->>type", "eq", "post_office_investment");
@@ -262,7 +261,6 @@ async function getSectorInvestigationData(): Promise<SectorCardData[]> {
       .from("donations")
       .select("donor_id, recipient_id, amount")
       .in("donor_id", allDonorIds.length > 0 ? allDonorIds.slice(0, 2000) : ["__none__"])
-      .not("metadata->>source", "eq", "usaspending")
       .not("metadata->>type", "eq", "enforcement_fine")
       .not("metadata->>type", "eq", "federal_subsidy")
       .not("metadata->>type", "eq", "post_office_investment")

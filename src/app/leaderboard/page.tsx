@@ -44,16 +44,16 @@ const TYPE_LABELS: Record<string, string> = {
 export default async function LeaderboardPage() {
   const supabase = await createClient();
 
-  // Top donors by total amount given
-  // Use fetchAll to paginate past Supabase's 1,000-row default limit
-  // Exclude government_contract records (USA Spending data) which are not
-  // political donations and would massively skew the leaderboard numbers.
+  // Top donors by total amount given.
+  // Use fetchAll to paginate past Supabase's 1,000-row default limit.
+  // Federal contracts now live in the government_contracts table and are no
+  // longer mixed in here. The remaining metadata-type filters strip out a
+  // handful of seed rows (enforcement fines, federal subsidies, etc.) that
+  // were not real political donations.
   const { data: allDonations } = await fetchAll(
     supabase
       .from("donations")
       .select("donor_id, recipient_id, amount")
-      .neq("type", "government_contract")
-      .not("metadata->>source", "eq", "usaspending")
       .not("metadata->>type", "eq", "enforcement_fine")
       .not("metadata->>type", "eq", "federal_subsidy")
       .not("metadata->>type", "eq", "post_office_investment")

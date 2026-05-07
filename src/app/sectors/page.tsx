@@ -232,7 +232,6 @@ export default async function SectorsPage() {
     supabase
       .from("donations")
       .select("recipient_id, amount")
-      .not("metadata->>source", "eq", "usaspending")
       .not("metadata->>type", "eq", "enforcement_fine")
       .not("metadata->>type", "eq", "federal_subsidy")
       .not("metadata->>type", "eq", "post_office_investment")

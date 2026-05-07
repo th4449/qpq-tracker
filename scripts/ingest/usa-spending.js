@@ -254,31 +254,41 @@ async function findOrCreateAgency(agencyName) {
   return entityId;
 }
 
-// Store an award as a donation record from agency to recipient
+// Store an award in the government_contracts table.
+// Federal contracts are NOT donations and live in their own table since
+// migration 013_government_contracts. Writing them to the donations table
+// will fail because donations.type CHECK no longer allows 'government_contract'.
 async function upsertAward(recipientEntityId, agencyEntityId, award) {
   const amount = Math.abs(Number(award["Award Amount"] || 0));
   if (amount <= 0) return;
 
-  const { error } = await supabase.from("donations").insert({
-    donor_id: agencyEntityId,
+  const description = (award["Description"] || "").slice(0, 500);
+  const sourceUrl = award["Award ID"]
+    ? `https://www.usaspending.gov/award/${encodeURIComponent(award["Award ID"])}`
+    : "https://www.usaspending.gov";
+
+  // Build the row. The unique index on award_id (where award_id is not null)
+  // dedupes naturally on re-runs.
+  const row = {
+    agency_id: agencyEntityId,
     recipient_id: recipientEntityId,
     amount,
-    date: award["Start Date"] || null,
-    source_url: award["Award ID"]
-      ? `https://www.usaspending.gov/award/${encodeURIComponent(award["Award ID"])}`
-      : "https://www.usaspending.gov",
+    award_date: award["Start Date"] || null,
+    end_date: award["End Date"] || null,
+    award_id: award["Award ID"] || null,
+    award_type: award["Award Type"] || null,
+    description,
+    funding_agency: award["Funding Agency"] || null,
+    source_url: sourceUrl,
     metadata: {
-      award_id: award["Award ID"],
-      award_type: award["Award Type"],
-      description: (award["Description"] || "").slice(0, 500),
-      end_date: award["End Date"],
-      funding_agency: award["Funding Agency"],
       source: "usaspending",
     },
-  });
+  };
+
+  const { error } = await supabase.from("government_contracts").insert(row);
 
   if (error && !error.message.includes("duplicate")) {
-    console.error(`  Donation insert error: ${error.message}`);
+    console.error(`  Contract insert error: ${error.message}`);
   }
 }
 

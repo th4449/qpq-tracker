@@ -78,7 +78,6 @@ export async function GET(request: NextRequest) {
       supabase
         .from("donations")
         .select("donor_id, recipient_id, amount, date, metadata")
-        .not("metadata->>source", "eq", "usaspending")
         .not("metadata->>type", "eq", "enforcement_fine")
         .not("metadata->>type", "eq", "federal_subsidy")
         .not("metadata->>type", "eq", "post_office_investment"),
