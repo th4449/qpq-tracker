@@ -34,3 +34,30 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# FUSE / mount artifacts
+**/.fuse_hidden*
+
+# Scraper state files (ephemeral progress, regenerated each run)
+docs/.regs-checkpoint.json
+docs/regulations-report.json
+
+# Loose .docx reports left at the repo root by ad-hoc analysis sessions.
+# Curated reports live under docs/reports/ and ARE checked in.
+/qpq-*.docx
+/QPQ-*.docx
+/Setup-Report.docx
+/Crypto-*.docx
+/FEC-*.docx
+/Graph-*.docx
+/Phase-*.docx
+/Shared-*.docx
+/Loaded-*.docx
+/Why-*.docx
+/Supabase-*.docx
+/How-*.docx
+/APIs-*.docx
+/Amounts-*.docx
+/data-quality-audit-*.docx
+/efd-trades-pipeline.docx
+/evidence-layer-status.docx
