@@ -18,6 +18,38 @@ const {
 const API_KEY = requireEnv("REGULATIONS_GOV_API_KEY");
 const BASE = "https://api.regulations.gov/v4";
 
+
+// ---------------------------------------------------------------------------
+// Sector whitelist patterns. Public commenters on regulations.gov
+// frequently are random orgs with no relationship to the regulation's
+// sector — environmental groups commenting on bank rules, citizen orgs
+// commenting on FDA approvals, etc. Tag the entity with a sector only if
+// its name actually matches the sector keyword pattern. Same playbook as
+// migration 014_sector_scrub.sql and lda-all-sectors.js.
+// ---------------------------------------------------------------------------
+const SECTOR_WHITELIST = {
+  crypto: /\b(crypto|bitcoin|blockchain|coinbase|binance|kraken|gemini|circle|ripple|tether|polygon|polymarket|solana|ethereum|FTX|paradigm|pantera|galaxy digital|marathon digital|riot blockchain|coin center|chainalysis|chamber of digital commerce|digital asset|web3|stablecoin|defi|uniswap|consensys|bitfury|HDR Global|world liberty|craft ventures|trump memecoin|defend american jobs|protect progress|andreessen|a16z|ah capital)\b/i,
+  defense: /\b(lockheed|raytheon|northrop|boeing|general dynamics|RTX|L3harris|huntington ingalls|booz allen|leidos|palantir|anduril|kratos|aerospace|defense|military|missile|fighter|nuclear weapons|weapons|munition|drone|tank|warship|submarine|stealth|combat|armament|TRW|grumman|sikorsky|pratt|whitney|safran|thales|BAE systems)\b/i,
+  pharmaceuticals: /\b(pfizer|merck|lilly|novartis|pharma|drug|biotech|abbvie|johnson \& johnson|J&J|GSK|glaxosmithkline|astrazeneca|bristol[ -]myers|sanofi|roche|moderna|biontech|amgen|gilead|regeneron|vertex|biogen|celgene|alnylam|takeda|teva|mallinckrodt|endo|allergan|bayer|novo nordisk|eli lilly|PhRMA|biopharm|vaccine|medicines|therapeutic)\b/i,
+  energy_fossil_fuels: /\b(exxon|chevron|BP|shell|oil|gas|petroleum|coal|fossil|fracking|pipeline|refinery|drilling|conocophillips|marathon petroleum|valero|phillips 66|occidental|anadarko|hess|halliburton|schlumberger|baker hughes|kinder morgan|williams cos|enbridge|TC energy|API|american petroleum|edison electric|peabody|arch coal|murray energy|continental resources|EQT|antero|range resources|cabot oil|cheniere|LNG|refining)\b/i,
+  tech_ai: /\b(google|alphabet|apple|meta|facebook|microsoft|amazon|adobe|nvidia|intel|AMD|oracle|salesforce|cisco|IBM|HP|dell|qualcomm|broadcom|netflix|tesla|spacex|openai|anthropic|deepmind|tiktok|bytedance|uber|lyft|airbnb|stripe|paypal|twitter|X corp|linkedin|reddit|snap|pinterest|spotify|yelp|ebay|samsung|sony|huawei|nokia|ericsson|VMware|softbank|paradigm|sequoia|kleiner|founders fund|techcrunch|software|semiconductor|tech industry|internet|chip)\b/i,
+  finance_banking: /\b(goldman|JPMorgan|JP morgan|chase|citi|citigroup|bank of america|wells fargo|morgan stanley|barclays|credit suisse|UBS|deutsche bank|HSBC|state street|northern trust|BNY mellon|capital one|US bancorp|truist|PNC|TD bank|charles schwab|fidelity|vanguard|blackrock|black rock|carlyle|KKR|blackstone|apollo|bain capital|silver lake|TPG|ares|warburg|millennium|citadel|two sigma|bridgewater|elliott|paulson|lone pine|tiger global|coatue|D\.E\. shaw|renaissance technologies|hedge fund|private equity|investment bank|securities|asset management|capital markets|brokerage|financial services|wall street|sifma|ICI|ABA|american bankers|FSR|financial roundtable|NAFCU|MBA|mortgage bankers|credit union|broker[- ]dealer)\b/i,
+  insurance: /\b(insurance|insurer|AIG|allstate|progressive|GEICO|metlife|state farm|aflac|travelers|prudential|chubb|hartford|farmers insurance|liberty mutual|nationwide|USAA|guardian|mass mutual|new york life|northwestern mutual|principal financial|lincoln financial|unum|CNA financial|berkshire|markel|cincinnati financial|american international|zurich|allianz|axa|swiss re|munich re|RGA|reinsurance|underwriter|actuarial|NAIC|americas health insurance|AHIP|NAIFA|IIABA)\b/i,
+  utilities: /\b(utility|utilities|electric|power|nextera|dominion energy|duke energy|southern company|NRG|exelon|american electric|AEP|xcel|consolidated edison|ConEd|sempra|PG&E|edison|entergy|first ?energy|alliant|ameren|CenterPoint|ETP|williams|TVA|tennessee valley|EEI|edison electric|natural gas distribution|pipeline operator|water utility|sewer|wastewater|grid|transmission|generation|nuclear power)\b/i,
+  sugar: /\b(sugar|cane|beet|fanjul|domino sugar|US sugar|florida crystals|imperial sugar|amalgamated sugar|western sugar|american sugar|sweetener|HFCS|corn syrup|ASCFA|sugar association|ASA|coca[- ]?cola|pepsico|nestle|hershey|mars inc|mondelez|general mills)\b/i,
+  corn: /\b(corn|ethanol|ADM|archer daniels|cargill|bunge|NCGA|national corn|growth energy|RFA|renewable fuels|POET|valero renewable|green plains|biofuel|RFS|renewable fuel standard|grain|elevator|farm bureau|monsanto|bayer|syngenta|pioneer hi[- ]bred|dekalb|john deere|deere & co|case IH|AGCO|farm credit)\b/i,
+};
+
+// Returns the sector array for an org commenting on a regulations.gov
+// proceeding. Returns [] when the name does not match the sector
+// whitelist; the relationship to the docket is still recorded but the
+// entity row stays clean.
+function sectorTagsForOrg(orgName, sectorKey) {
+  const pattern = SECTOR_WHITELIST[sectorKey];
+  if (!pattern) return [sectorKey];
+  return pattern.test(orgName || "") ? [sectorKey] : [];
+}
+
 // Polite delay between API calls (regulations.gov allows 1000/hr)
 const DELAY_MS = 500;
 
@@ -485,7 +517,7 @@ async function main() {
             type: "organization",
             description: `Organization identified through public comments on regulations.gov`,
             internal_key: `regs-org-${normalizedOrg.replace(/\s+/g, "-")}`,
-            sectors: [sectorConfig.sector],
+            sectors: sectorTagsForOrg(cleanOrg, sectorConfig.sector),
             metadata: { source: "regulations.gov", first_seen_docket: docketId },
           }), `entity ${cleanOrg}`);
           if (entityId) {

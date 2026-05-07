@@ -20,6 +20,40 @@ const {
 
 const BASE = "https://lda.senate.gov/api/v1";
 
+
+// ---------------------------------------------------------------------------
+// Sector whitelist patterns. An entity gets a sector tag only if its name
+// matches the pattern for that sector. This is the same playbook used in
+// migration 014_sector_scrub.sql and prevents the script from spam-tagging
+// multi-issue lobbying firms (Mercury Public Affairs, K&L Gates) and
+// trade associations (AARP, AFL-CIO) with sector tags that don't reflect
+// their actual industry. The lobbying_filings table still records the
+// filing with the sector context — only the entity sector tag is gated.
+// ---------------------------------------------------------------------------
+const SECTOR_WHITELIST = {
+  crypto: /\b(crypto|bitcoin|blockchain|coinbase|binance|kraken|gemini|circle|ripple|tether|polygon|polymarket|solana|ethereum|FTX|paradigm|pantera|galaxy digital|marathon digital|riot blockchain|coin center|chainalysis|chamber of digital commerce|digital asset|web3|stablecoin|defi|uniswap|consensys|bitfury|HDR Global|world liberty|craft ventures|trump memecoin|defend american jobs|protect progress|andreessen|a16z|ah capital)\b/i,
+  defense: /\b(lockheed|raytheon|northrop|boeing|general dynamics|RTX|L3harris|huntington ingalls|booz allen|leidos|palantir|anduril|kratos|aerospace|defense|military|missile|fighter|nuclear weapons|weapons|munition|drone|tank|warship|submarine|stealth|combat|armament|TRW|grumman|sikorsky|pratt|whitney|safran|thales|BAE systems)\b/i,
+  pharmaceuticals: /\b(pfizer|merck|lilly|novartis|pharma|drug|biotech|abbvie|johnson \& johnson|J&J|GSK|glaxosmithkline|astrazeneca|bristol[ -]myers|sanofi|roche|moderna|biontech|amgen|gilead|regeneron|vertex|biogen|celgene|alnylam|takeda|teva|mallinckrodt|endo|allergan|bayer|novo nordisk|eli lilly|PhRMA|biopharm|vaccine|medicines|therapeutic)\b/i,
+  energy_fossil_fuels: /\b(exxon|chevron|BP|shell|oil|gas|petroleum|coal|fossil|fracking|pipeline|refinery|drilling|conocophillips|marathon petroleum|valero|phillips 66|occidental|anadarko|hess|halliburton|schlumberger|baker hughes|kinder morgan|williams cos|enbridge|TC energy|API|american petroleum|edison electric|peabody|arch coal|murray energy|continental resources|EQT|antero|range resources|cabot oil|cheniere|LNG|refining)\b/i,
+  tech_ai: /\b(google|alphabet|apple|meta|facebook|microsoft|amazon|adobe|nvidia|intel|AMD|oracle|salesforce|cisco|IBM|HP|dell|qualcomm|broadcom|netflix|tesla|spacex|openai|anthropic|deepmind|tiktok|bytedance|uber|lyft|airbnb|stripe|paypal|twitter|X corp|linkedin|reddit|snap|pinterest|spotify|yelp|ebay|samsung|sony|huawei|nokia|ericsson|VMware|softbank|paradigm|sequoia|kleiner|founders fund|techcrunch|software|semiconductor|tech industry|internet|chip)\b/i,
+  finance_banking: /\b(goldman|JPMorgan|JP morgan|chase|citi|citigroup|bank of america|wells fargo|morgan stanley|barclays|credit suisse|UBS|deutsche bank|HSBC|state street|northern trust|BNY mellon|capital one|US bancorp|truist|PNC|TD bank|charles schwab|fidelity|vanguard|blackrock|black rock|carlyle|KKR|blackstone|apollo|bain capital|silver lake|TPG|ares|warburg|millennium|citadel|two sigma|bridgewater|elliott|paulson|lone pine|tiger global|coatue|D\.E\. shaw|renaissance technologies|hedge fund|private equity|investment bank|securities|asset management|capital markets|brokerage|financial services|wall street|sifma|ICI|ABA|american bankers|FSR|financial roundtable|NAFCU|MBA|mortgage bankers|credit union|broker[- ]dealer)\b/i,
+  insurance: /\b(insurance|insurer|AIG|allstate|progressive|GEICO|metlife|state farm|aflac|travelers|prudential|chubb|hartford|farmers insurance|liberty mutual|nationwide|USAA|guardian|mass mutual|new york life|northwestern mutual|principal financial|lincoln financial|unum|CNA financial|berkshire|markel|cincinnati financial|american international|zurich|allianz|axa|swiss re|munich re|RGA|reinsurance|underwriter|actuarial|NAIC|americas health insurance|AHIP|NAIFA|IIABA)\b/i,
+  utilities: /\b(utility|utilities|electric|power|nextera|dominion energy|duke energy|southern company|NRG|exelon|american electric|AEP|xcel|consolidated edison|ConEd|sempra|PG&E|edison|entergy|first ?energy|alliant|ameren|CenterPoint|ETP|williams|TVA|tennessee valley|EEI|edison electric|natural gas distribution|pipeline operator|water utility|sewer|wastewater|grid|transmission|generation|nuclear power)\b/i,
+  sugar: /\b(sugar|cane|beet|fanjul|domino sugar|US sugar|florida crystals|imperial sugar|amalgamated sugar|western sugar|american sugar|sweetener|HFCS|corn syrup|ASCFA|sugar association|ASA|coca[- ]?cola|pepsico|nestle|hershey|mars inc|mondelez|general mills)\b/i,
+  corn: /\b(corn|ethanol|ADM|archer daniels|cargill|bunge|NCGA|national corn|growth energy|RFA|renewable fuels|POET|valero renewable|green plains|biofuel|RFS|renewable fuel standard|grain|elevator|farm bureau|monsanto|bayer|syngenta|pioneer hi[- ]bred|dekalb|john deere|deere & co|case IH|AGCO|farm credit)\b/i,
+};
+
+// Returns the sector array to assign to a client entity. Returns [] (no
+// sector tag) when the client name does not match the sector whitelist,
+// which keeps the entity row clean while still recording the lobbying
+// activity in lobbying_filings.
+function sectorTagsForClient(clientName, sectorKey) {
+  const pattern = SECTOR_WHITELIST[sectorKey];
+  if (!pattern) return [sectorKey]; // no whitelist defined = allow
+  return pattern.test(clientName || "") ? [sectorKey] : [];
+}
+
+
 // ---------------------------------------------------------------------------
 // Sector configurations: bills and general issue keywords to search for
 // ---------------------------------------------------------------------------
@@ -251,13 +285,19 @@ async function processFiling(filing, sectorConfig, outcomeId, billInfo) {
   const registrant = filing.registrant?.name;
   if (!client) return null;
 
-  // Create/update the client entity
+  // Create/update the client entity. Sector tag is gated by the per-sector
+  // whitelist defined at the top of the file. Clients whose names don't
+  // match the sector keywords (e.g. AARP showing up in a crypto filing)
+  // still get an entity row, but without the misleading sector tag. The
+  // lobbying activity itself is preserved in the lobbying_filings table
+  // and via the lobbied_for relationship to the policy outcome.
+  const sectorKey = sectorConfig.sectors[0];
   const clientId = await upsertEntity({
     name: client,
     type: "organization",
     description: filing.client?.general_description || null,
     internal_key: `lda_client:${client.toUpperCase().replace(/\s+/g, "_")}`,
-    sectors: sectorConfig.sectors,
+    sectors: sectorTagsForClient(client, sectorKey),
     metadata: {
       country: filing.client?.country,
       state: filing.client?.state,
@@ -265,7 +305,10 @@ async function processFiling(filing, sectorConfig, outcomeId, billInfo) {
     },
   });
 
-  // Create/update the registrant (lobbying firm) entity
+  // Create/update the registrant (lobbying firm) entity. Lobbying firms
+  // act on behalf of clients across many sectors — they should NEVER carry
+  // a sector tag themselves. Their cross-sector relationships are captured
+  // by the employed_by relationship to each client.
   let registrantId = null;
   if (registrant && registrant !== client) {
     registrantId = await upsertEntity({
@@ -273,7 +316,7 @@ async function processFiling(filing, sectorConfig, outcomeId, billInfo) {
       type: "organization",
       description: "Lobbying firm or registrant",
       internal_key: `lda_registrant:${registrant.toUpperCase().replace(/\s+/g, "_")}`,
-      sectors: sectorConfig.sectors,
+      sectors: [],
       metadata: { lobbying_firm: true, source: "lda_senate" },
     });
   }
