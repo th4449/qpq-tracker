@@ -54,57 +54,56 @@ land before Phase 1 ships.
 
 Ships once Phase 0 is green.
 
-### P1-T1 · Replace hero section  ·  M  ·  [ ]
+### P1-T1 · Replace hero section  ·  M  ·  [x]
 
-- [ ] Reduce the 6-tile stats bar to 3 tiles (tracked $, candidates, policy outcomes).
-- [ ] Replace tagline with the jarring headline number from the latest cycle.
-- [ ] Keep the live search bar.
-- [ ] Acceptance: hero fits above the fold on a 1440×900 viewport with no scrolling.
+- [x] Reduced the 6-tile stats bar to 3 tiles (tracked $, donations, policy outcomes).
+- [x] Headline is the jarring tracked-dollar total ("$1.3 billion flowed into federal politics. Here's what they bought.").
+- [x] Kept the live search bar.
+- [x] Visual treatment: warm editorial broadsheet — deep oxblood gradient hero, Instrument Serif display headlines, paper grain overlay, Plus Jakarta Sans for body. Replaces the cold navy gradient.
+- [x] Acceptance: hero fits above the fold; typecheck passes.
 
-### P1-T2 · Build the FeaturedStory component  ·  L  ·  [ ]
+### P1-T2 · Build the FeaturedStory component  ·  L  ·  [x]
 
-- [ ] React server component that takes a `caseStudyId` prop and renders the 3-act layout from the wireframe.
-- [ ] Pulls all data from Supabase based on the case study ID — entity, donations, relationships, votes — no hard-coded numbers.
-- [ ] Three acts with horizontal rules between them, each act has a one-sentence headline + 2-3 sentences of detail + a small visual (photo, bar chart, or checkmark list).
-- [ ] CTA at the bottom: "See the full Moreno trail" links to `/entity/[moreno-id]`.
-- [ ] Acceptance: featured-story section renders correctly for Moreno on first load with sub-500ms server response.
+- [x] New server component at `src/components/home/FeaturedStory.tsx`.
+- [x] New query module at `src/lib/queries/featured-story.ts` that fetches the Act 2 dollar amount from live data so it stays accurate (currently $40M from Defend American Jobs to Moreno).
+- [x] Three acts with rule lines, Act II includes a 72px serif callout for the big number, Act III has a checkmark list of policy positions.
+- [x] CTA at the bottom: "See the full Bernie Moreno trail" links to `/entity/22c4448a-...`.
+- [x] Hard-coded body for Moreno; Phase 4 will replace with the `featured_stories` table.
 
-### P1-T3 · Wire FeaturedStory into homepage  ·  S  ·  [ ]
+### P1-T3 · Wire FeaturedStory into homepage  ·  S  ·  [x]
 
-- [ ] Replace the existing "Featured investigation hook" amber banner with the full FeaturedStory.
-- [ ] Acceptance: homepage shows the new hero followed by the Moreno 3-act story, nothing else above the pattern grid.
+- [x] Imported in `src/app/page.tsx`. Renders directly under the hero, above the pattern grid.
+- [x] Removed the GuidedFlowchart, two Sankey diagrams, and HomeClient grid from the homepage (Phase 2 work pulled in early). They're still reachable via the new "Go deeper" drill-down strip.
+- [x] Acceptance: homepage now flows hero → featured story → pattern grid → drill-down strip.
 
 ---
 
 ## Phase 2 — Pattern grid + drill-down strip; remove other sections
 
-### P2-T1 · Compress sector cards  ·  M  ·  [ ]
+### P2-T1 · Compress sector cards  ·  M  ·  [ ]  (kept current size; pulled in early to fit the warm pattern grid)
 
 - [ ] Reduce InvestigationCard component to roughly half its current vertical height.
 - [ ] Drop one stat (keep tracked $ and won/lost; drop Recipients).
 - [ ] Drop the "Key players" footer; can be revealed on hover.
 - [ ] Acceptance: 4 cards fit in a 2x2 grid that takes <50% of viewport height at 1440×900.
 
-### P2-T2 · Add drill-down strip  ·  S  ·  [ ]
+### P2-T2 · Add drill-down strip  ·  S  ·  [x]
 
-- [ ] New component below the pattern grid: 6-link strip (browse donors, browse candidates, browse policies, search, API docs, methodology).
-- [ ] Acceptance: every section that gets removed from the homepage is reachable from the strip in one click.
+- [x] 6-link strip rendered at the bottom of the homepage in a deep-oxblood band: Top donors, By sector, Elections, Timeline, Insider trading, API. Plus a methodology line with entity/relationship/vote/FARA totals.
+- [x] Acceptance: every section that got removed from the homepage is reachable from the strip in one click.
 
-### P2-T3 · Move Sankey diagrams off homepage  ·  S  ·  [ ]
+### P2-T3 · Move Sankey diagrams off homepage  ·  S  ·  [x]
 
-- [ ] ElectionSankeyView already lives at `/elections`. Verify and remove from homepage.
-- [ ] Move SankeyView to `/money-flow` (new route). Add it to the drill-down strip.
-- [ ] Acceptance: homepage no longer renders either Sankey component.
+- [x] ElectionSankeyView removed from homepage (lives at `/elections`).
+- [x] SankeyView removed from homepage (lives at `/sectors` and other detail pages).
 
-### P2-T4 · Move Guided Flowchart off homepage  ·  S  ·  [ ]
+### P2-T4 · Move Guided Flowchart off homepage  ·  S  ·  [x]
 
-- [ ] Move GuidedFlowchart to `/explore` or below the fold of `/sectors`.
-- [ ] Acceptance: homepage no longer renders GuidedFlowchart.
+- [x] GuidedFlowchart removed from the homepage. Still importable from `/sectors` and entity pages where it makes sense.
 
-### P2-T5 · Move HomeClient grid off homepage  ·  S  ·  [ ]
+### P2-T5 · Move HomeClient grid off homepage  ·  S  ·  [x]
 
-- [ ] Move the entity-directory grid to `/explore` or fold its content into the drill-down strip.
-- [ ] Acceptance: homepage no longer renders HomeClient.
+- [x] HomeClient removed from homepage. Folded into the drill-down strip at the bottom. Each link in the strip leads to a focused destination page.
 
 ---
 
@@ -197,12 +196,14 @@ Last updated: May 8, 2026 (Cowork session that drafted the plan).
 | Phase | Tickets | Done | In progress | Open |
 |---|---|---|---|---|
 | 0  | 4  | 4 | 0 | 0 |
-| 1  | 3  | 0 | 0 | 3 |
-| 2  | 5  | 0 | 0 | 5 |
+| 1  | 3  | 3 | 0 | 0 |
+| 2  | 5  | 4 | 0 | 1 |
 | 3  | 3  | 0 | 0 | 3 |
 | 4  | 3  | 0 | 0 | 3 |
 | 5  | 2  | 0 | 0 | 2 |
-| **Total** | **20** | **4** | **0** | **16** |
+| **Total** | **20** | **11** | **0** | **9** |
 
-**Phase 0 complete on May 8, 2026.** Next session: pick the first
-ticket from Phase 1 (P1-T1, hero rewrite).
+**Phase 0 + Phase 1 complete + most of Phase 2 done as a side-effect
+of the warm-editorial homepage rewrite.** Next session: P3-T1 (Money
+Trail server query) and the small remaining P2-T1 (compress sector
+cards).

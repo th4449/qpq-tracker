@@ -8,11 +8,9 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { HomeClient } from "@/components/graph/HomeClient";
 import { HomeSearch } from "@/components/search/HomeSearch";
-import { SankeyView } from "@/components/graph/SankeyView";
-import { ElectionSankeyView } from "@/components/graph/ElectionSankeyView";
-import { GuidedFlowchart } from "@/components/graph/GuidedFlowchart";
+import { FeaturedStory } from "@/components/home/FeaturedStory";
+import { getFeaturedStory } from "@/lib/queries/featured-story";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -116,6 +114,20 @@ async function getEntryPoints() {
     .not("metadata->>type", "eq", "federal_subsidy")
     .not("metadata->>type", "eq", "post_office_investment");
 
+  // Total dollars tracked — used in the new hero headline.
+  const { data: dollarRows } = await fetchAll(
+    supabase
+      .from("donations")
+      .select("amount")
+      .not("metadata->>type", "eq", "enforcement_fine")
+      .not("metadata->>type", "eq", "federal_subsidy")
+      .not("metadata->>type", "eq", "post_office_investment")
+  );
+  const totalTrackedDollars = (dollarRows ?? []).reduce(
+    (s: number, r: { amount: number | string }) => s + Number(r.amount),
+    0,
+  );
+
   const { count: totalVotes } = await supabase
     .from("votes")
     .select("id", { count: "exact", head: true });
@@ -218,6 +230,7 @@ async function getEntryPoints() {
     totalFara: totalFara ?? 0,
     totalRelationships: totalRelationships ?? 0,
     totalDonations: totalDonations ?? 0,
+    totalTrackedDollars,
     totalVotes: totalVotes ?? 0,
   };
 }
@@ -373,6 +386,24 @@ function fmtDollar(n: number): string {
 // Sub-components (named exports)
 // =============================================================================
 
+// Small editorial stat block used in the warm hero. Three of these
+// replace the six-tile color-coded grid the old hero had.
+function Stat({ n, label }: { n: string; label: string }) {
+  return (
+    <div>
+      <div
+        className="text-[26px] sm:text-[34px] leading-[1.0] tracking-[-0.01em] text-[#F5EFE6] tabular-nums"
+        style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+      >
+        {n}
+      </div>
+      <div className="mt-2 text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-[#F5EFE6]/45 font-medium leading-snug">
+        {label}
+      </div>
+    </div>
+  );
+}
+
 function InvestigationCard({ card }: { card: SectorCardData }) {
   return (
     <Link href={card.href} className="block group">
@@ -482,208 +513,214 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
 // =============================================================================
 
 export default async function HomePage() {
-  const [entryPoints, sectorCards] = await Promise.all([
+  const [entryPoints, sectorCards, featuredStory] = await Promise.all([
     getEntryPoints(),
     getSectorInvestigationData(),
+    getFeaturedStory(),
   ]);
+
+  // Format the headline number from total tracked dollars. Round to the
+  // nearest hundred million so the number stays jarring without false
+  // precision.
+  const totalBillions = entryPoints.totalTrackedDollars / 1_000_000_000;
+  const heroDollar =
+    totalBillions >= 1
+      ? `$${totalBillions.toFixed(1)} billion`
+      : `$${Math.round(entryPoints.totalTrackedDollars / 1_000_000)} million`;
 
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
 
       {/* ================================================================== */}
-      {/* Hero section — warm dark gradient, editorial tone                   */}
+      {/* Hero — warm editorial broadsheet                                    */}
       {/* ================================================================== */}
       <div
-        className="text-white px-4 sm:px-6 lg:px-8 pt-14 pb-12"
+        className="relative px-4 sm:px-6 lg:px-8 pt-14 pb-20 sm:pt-20 sm:pb-28"
         style={{
-          background: "linear-gradient(160deg, #1a1a2e 0%, #16213e 50%, #1a1a2e 100%)",
+          // Deep warm oxblood with a subtle vignette.
+          background:
+            "radial-gradient(ellipse at 50% 0%, #2A1A18 0%, #1F1410 60%, #160E0B 100%)",
         }}
       >
-        <div className="max-w-[1200px] mx-auto text-center">
-          {/* Logo */}
-          <div className="mb-5">
-            <Image
-              src="/purchasing_policy_logo_web.svg"
-              alt="PurchasingPolicy.org"
-              width={120}
-              height={75}
-              className="mx-auto"
-              priority
-            />
-          </div>
+        {/* Subtle paper grain via inline SVG noise. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.04] mix-blend-screen"
+          style={{
+            backgroundImage:
+              "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")",
+          }}
+        />
 
-          {/* Project attribution */}
-          <div className="text-[11px] text-amber-400 uppercase tracking-[0.15em] font-semibold mb-3">
-            An Anti-Corruption Action Project
-          </div>
-
-          {/* Title — no bold per user preference */}
-          <h1 className="text-[30px] sm:text-[42px] font-normal tracking-[-0.03em] leading-tight mb-3">
-            PurchasingPolicy.org{" "}
-            <span className="text-[16px] sm:text-[20px] font-medium text-amber-400 align-super">
-              BETA
-            </span>
-          </h1>
-
-          {/* Tagline — editorial, not developer-speak */}
-          <p className="text-[16px] text-slate-300/80 mb-8 max-w-lg mx-auto leading-relaxed">
-            See what special interests bought with their money —
-            the elections they won, the laws they passed, the regulations they killed,
-            and the trades they timed to insider knowledge.
-          </p>
-
-          {/* Live autocomplete search */}
-          <div className="mb-6">
-            <HomeSearch />
-          </div>
-
-          {/* Featured investigation hook */}
-          <div className="mb-10">
-            <div className="inline-block px-4 py-2 rounded-full border border-amber-400/20 bg-amber-400/5">
-              <span className="text-[12px] text-amber-400/90 tracking-wide">
-                Latest investigation — {" "}
+        <div className="relative max-w-[1100px] mx-auto">
+          {/* Top row — logo + project chip */}
+          <div className="flex items-center justify-between mb-12">
+            <div className="flex items-center gap-3">
+              <Image
+                src="/purchasing_policy_logo_web.svg"
+                alt="PurchasingPolicy.org"
+                width={44}
+                height={28}
+                priority
+              />
+              <span className="text-[13px] tracking-[-0.01em] text-[#F5EFE6]/80">
+                PurchasingPolicy.org
               </span>
-              <Link
-                href="/elections"
-                className="text-[12px] text-amber-300 hover:text-amber-200 underline underline-offset-2 decoration-amber-400/30 hover:decoration-amber-300/60 transition-colors"
-              >
-                Crypto super PACs spent over $135M on the 2024 elections. See who won.
-              </Link>
+              <span className="text-[9px] uppercase tracking-[0.16em] font-medium text-[#E0A458] px-1.5 py-0.5 rounded border border-[#E0A458]/25">
+                Beta
+              </span>
+            </div>
+            <div className="hidden sm:block text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/40 font-medium">
+              An Anti-Corruption Action project
             </div>
           </div>
 
-          {/* Stats bar — warm data-dense cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 max-w-4xl mx-auto">
-            {[
-              { n: entryPoints.totalEntities, label: "Tracked entities", color: "#3B82F6" },
-              { n: entryPoints.totalRelationships, label: "Connections", color: "#8B5CF6" },
-              { n: entryPoints.totalOutcomes, label: "Policy outcomes", color: "#EC4899" },
-              { n: entryPoints.totalDonations, label: "Donations", color: "#10B981" },
-              { n: entryPoints.totalVotes, label: "Recorded votes", color: "#F59E0B" },
-              { n: entryPoints.totalFara, label: "FARA filings", color: "#EF4444" },
-            ].map((s) => (
-              <div
-                key={s.label}
-                className="py-3.5 px-3 text-center rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-lg cursor-default"
-                style={{ background: "rgba(255,255,255,0.06)", borderTop: `2px solid ${s.color}40` }}
-              >
-                <div className="font-data text-[22px] tracking-tight text-white leading-none">
-                  {s.n.toLocaleString()}
-                </div>
-                <div className="text-[9px] text-white/50 mt-1.5 uppercase tracking-[0.1em] font-medium">
-                  {s.label}
-                </div>
-              </div>
-            ))}
+          {/* The jarring stat — serif display, paper cream */}
+          <h1
+            className="text-[44px] sm:text-[64px] md:text-[80px] leading-[0.98] tracking-[-0.025em] text-[#F5EFE6] mb-6"
+            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+          >
+            {heroDollar} flowed into{" "}
+            <span className="italic text-[#E0A458]">federal politics</span>.
+            <br className="hidden sm:block" />
+            Here&rsquo;s what they bought.
+          </h1>
+
+          <p className="text-[16px] sm:text-[18px] leading-[1.55] text-[#F5EFE6]/65 max-w-[640px] mb-10">
+            Donor by donor, dollar by dollar, vote by vote. PurchasingPolicy
+            traces the money from special interests through PACs to the
+            candidates they backed and the policy outcomes they bought.
+          </p>
+
+          {/* Search */}
+          <div className="mb-12 max-w-[640px]">
+            <HomeSearch />
+          </div>
+
+          {/* Three jarring stats — no more 6-tile clutter */}
+          <div className="grid grid-cols-3 gap-6 sm:gap-12 max-w-[720px] pt-10 border-t border-[#F5EFE6]/15">
+            <Stat
+              n={heroDollar}
+              label="tracked across donors, PACs, and committees"
+            />
+            <Stat
+              n={entryPoints.totalDonations.toLocaleString()}
+              label="donations recorded"
+            />
+            <Stat
+              n={entryPoints.totalOutcomes.toLocaleString()}
+              label="policy outcomes linked"
+            />
           </div>
         </div>
       </div>
 
       {/* ================================================================== */}
-      {/* Interactive Flowchart — follow the money by sector                */}
+      {/* Featured Story — Bernie Moreno told as 3 acts                      */}
       {/* ================================================================== */}
-      <GuidedFlowchart />
+      <FeaturedStory story={featuredStory} />
 
       {/* ================================================================== */}
-      {/* Featured Investigations — editorial sector cards                    */}
+      {/* Pattern grid — the same QPQ pattern repeats across sectors          */}
       {/* ================================================================== */}
-      <div className="px-4 sm:px-6 lg:px-8 py-12" style={{ background: "#f8f9fb" }}>
-        <div className="max-w-[1400px] mx-auto">
-          {/* Section header */}
-          <div className="max-w-[1200px] mx-auto mb-8">
-            <div className="text-[11px] text-amber-600 uppercase tracking-[0.12em] font-semibold mb-2">
-              Featured Investigations
+      <div className="px-4 sm:px-6 lg:px-8 py-16 sm:py-20" style={{ background: "#FBF7EF" }}>
+        <div className="max-w-[1100px] mx-auto">
+          <div className="mb-10 max-w-[720px]">
+            <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-3">
+              The pattern repeats
             </div>
-            <h2 className="text-[24px] sm:text-[28px] text-slate-900 font-normal tracking-[-0.02em] mb-2">
-              The favors they got
+            <h2
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17]"
+              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            >
+              Different industry. Same playbook.
             </h2>
-            <p className="text-[14px] text-slate-500 leading-relaxed max-w-2xl">
-              Each card traces a complete money trail from industry donors through
-              PACs to the candidates they backed — and the policy outcomes those
-              donors received in return. Click any card to explore the full investigation.
+            <p className="mt-4 text-[15px] leading-[1.6] text-[#3A3530]">
+              Crypto bought the Senate Banking subcommittee. Defense contractors
+              fund the members who approve their contracts. Israel-lobby PACs
+              reshape the Democratic caucus through primary spending. Each card
+              traces money in to the policy out.
             </p>
           </div>
 
-          {/* Investigation cards grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-[1200px] mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {sectorCards.map((card) => (
               <InvestigationCard key={card.sector} card={card} />
             ))}
           </div>
 
-          {/* Link to all sectors */}
-          <div className="text-center mt-8">
+          <div className="mt-10">
             <Link
               href="/sectors"
-              className="inline-flex items-center gap-1.5 text-[13px] text-slate-500 hover:text-slate-700 transition-colors underline underline-offset-2 decoration-slate-300 hover:decoration-slate-500"
+              className="inline-flex items-baseline gap-2 text-[14px] text-[#6B1A1A] hover:text-[#8B2D1B] transition-colors"
+              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
             >
-              View all tracked sectors
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <path d="M6 3l5 5-5 5" />
-              </svg>
+              <span className="text-[18px]">View all tracked sectors</span>
+              <span>→</span>
             </Link>
           </div>
         </div>
       </div>
 
       {/* ================================================================== */}
-      {/* Election Outcomes Sankey                                            */}
+      {/* Drill-down strip — entry points to the deeper data                  */}
       {/* ================================================================== */}
-      <div className="px-4 sm:px-6 lg:px-8 py-10" style={{ background: "white" }}>
-        <div className="max-w-[1400px] mx-auto">
-          <div className="text-[11px] text-[#D93025] uppercase tracking-[0.12em] font-semibold mb-2">
-            Elections
+      <div
+        className="px-4 sm:px-6 lg:px-8 py-12"
+        style={{ background: "#1F1410", color: "#F5EFE6" }}
+      >
+        <div className="max-w-[1100px] mx-auto">
+          <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#E0A458] mb-3">
+            Go deeper
           </div>
-          <h2 className="text-[22px] sm:text-[26px] text-slate-900 font-normal mb-2 tracking-[-0.02em]">
-            How special interests influenced elections
+          <h2
+            className="text-[24px] sm:text-[30px] leading-[1.15] tracking-[-0.015em] text-[#F5EFE6] mb-8 max-w-[720px]"
+            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+          >
+            Browse every donor, candidate, and policy outcome.
           </h2>
-          <p className="text-[14px] text-slate-500 mb-8 max-w-2xl leading-relaxed">
-            Money flowed from industry donors and PACs to individual
-            candidates — and most of those candidates won their races.
-            Filter by industry, year, state, or office to see the pattern. Dollar
-            amounts reflect only tracked donations from the selected industry — not a
-            candidate&apos;s full campaign total.
-          </p>
-          <ElectionSankeyView initialSector="crypto" />
-        </div>
-      </div>
 
-      {/* ================================================================== */}
-      {/* Money Flow Sankey                                                   */}
-      {/* ================================================================== */}
-      <div className="px-4 sm:px-6 lg:px-8 py-10" style={{ background: "#f8f9fb" }}>
-        <div className="max-w-[1400px] mx-auto">
-          <div className="max-w-[1200px] mx-auto">
-            <div className="text-[11px] text-amber-600 uppercase tracking-[0.12em] font-semibold mb-2">
-              Money Flow
-            </div>
-            <h2 className="text-[22px] sm:text-[26px] text-slate-900 font-normal mb-2 tracking-[-0.02em]">
-              How donors purchased policy outcomes
-            </h2>
-            <p className="text-[14px] text-slate-500 mb-8 max-w-2xl leading-relaxed">
-              Follow the full chain of influence — from corporate donors
-              and wealthy individuals through PACs and lobbyists to the policy outcomes
-              they secured. Click any node to explore its connections.
-            </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 sm:gap-6">
+            {[
+              { href: "/leaderboard", label: "Top donors" },
+              { href: "/sectors", label: "By sector" },
+              { href: "/elections", label: "Elections" },
+              { href: "/timeline", label: "Timeline" },
+              { href: "/insider-trading", label: "Insider trading" },
+              { href: "/api-docs", label: "API" },
+            ].map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="group block py-3 border-t border-[#F5EFE6]/15 hover:border-[#E0A458] transition-colors"
+              >
+                <div
+                  className="text-[18px] tracking-[-0.01em] text-[#F5EFE6] group-hover:text-[#E0A458] transition-colors"
+                  style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                >
+                  {link.label}
+                </div>
+                <div className="mt-1 text-[11px] uppercase tracking-[0.12em] text-[#F5EFE6]/40">
+                  Explore →
+                </div>
+              </Link>
+            ))}
           </div>
-          <div className="max-w-[1200px] mx-auto">
-            <SankeyView initialSector="all" />
-          </div>
-        </div>
-      </div>
 
-      {/* ================================================================== */}
-      {/* Data Panels — curated entry points                                  */}
-      {/* ================================================================== */}
-      <div className="px-4 sm:px-6 lg:px-8 py-10" style={{ background: "white" }}>
-        <div className="max-w-[1200px] mx-auto">
-          <div className="text-[11px] text-slate-400 uppercase tracking-[0.12em] font-semibold mb-2">
-            Explore the Database
+          {/* Methodology strip */}
+          <div className="mt-12 pt-8 border-t border-[#F5EFE6]/15 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-[12px] text-[#F5EFE6]/55">
+            <span>{entryPoints.totalEntities.toLocaleString()} entities</span>
+            <span>·</span>
+            <span>{entryPoints.totalRelationships.toLocaleString()} relationships</span>
+            <span>·</span>
+            <span>{entryPoints.totalVotes.toLocaleString()} votes</span>
+            <span>·</span>
+            <span>{entryPoints.totalFara.toLocaleString()} FARA filings</span>
+            <span>·</span>
+            <Link href="/about" className="hover:text-[#E0A458] transition-colors underline-offset-2">
+              Methodology
+            </Link>
           </div>
-          <h2 className="text-[22px] sm:text-[26px] text-slate-900 font-normal mb-6 tracking-[-0.02em]">
-            Key players, agencies, and legislation
-          </h2>
-          <HomeClient entryPoints={entryPoints} />
         </div>
       </div>
     </div>
