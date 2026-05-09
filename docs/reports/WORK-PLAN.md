@@ -139,21 +139,26 @@ Ships once Phase 0 is green.
 
 ## Phase 4 — Featured-story rotation
 
-### P4-T1 · Add `featured_stories` table  ·  S  ·  [ ]
+### P4-T1 · Add `featured_stories` table  ·  S  ·  [x]  migration 038
 
-- [ ] Migration creating `featured_stories(id uuid PK, slug text unique, case_study_entity_id uuid, headline_act1 text, headline_act2 text, headline_act3 text, body_act1/2/3 text, active_from date, active_until date, created_at, updated_at)`.
-- [ ] Acceptance: table exists with RLS allowing public read and service-role write.
+- [x] Migration 038 creates the table with all act 1/2/3 fields, active window, priority, optional live-Act-2 calculation fields.
+- [x] RLS public read, service-role write.
+- [x] Updated_at trigger.
 
-### P4-T2 · Seed Moreno + 2 more case studies  ·  M  ·  [ ]
+### P4-T2 · Seed Moreno + 2 more case studies  ·  M  ·  [x]  migration 039
 
-- [ ] Seed migration with Moreno (already implemented), Adelson + Israel, Koch + EPA rollback.
-- [ ] Acceptance: three rows in `featured_stories` with active dates configured.
+- [x] Migration 039 seeds three rows: Moreno (active May–Jun 2026), Adelson (Jun 16–Jul 31), Koch (Aug 1–Sep 30).
+- [x] Each row has full hero, three-act body, bullet list, and Act 2 dollar amount.
+- [x] Moreno's Act 2 amount is also wired up to compute live from donations against Defend American Jobs.
 
-### P4-T3 · Wire FeaturedStory to read from featured_stories  ·  S  ·  [ ]
+### P4-T3 · Wire FeaturedStory to read from featured_stories  ·  S  ·  [x]
 
-- [ ] Replace hard-coded `caseStudyId` with a query for the row whose `active_from <= now() <= active_until`.
-- [ ] Fall back to most-recent if nothing is currently active.
-- [ ] Acceptance: changing `featured_stories` swaps the homepage story without code changes.
+- [x] Rewrote `src/lib/queries/featured-story.ts` to query the new table.
+- [x] Picks the row whose `active_from <= today <= active_until`, lowest priority wins on ties.
+- [x] Falls back to most-recent row if nothing is active.
+- [x] Returns a placeholder row when the table is empty (defensive).
+- [x] Computes Act 2 number live when `act2_donor_entity_id` is set; otherwise uses the seeded `act2_big_number_amount`.
+- [x] Acceptance: typecheck and ESLint pass. Editing rows in `featured_stories` rotates the homepage without redeploy.
 
 ---
 
@@ -169,6 +174,56 @@ Ships once Phase 0 is green.
 
 - [ ] On `/bill/[id]` (or `/regulation/[id]` if that's a separate route), add a sidebar showing top commenters split into "supporting" and "opposing" buckets based on their advocated_for/opposed relationships.
 - [ ] Acceptance: viewing the EPA Power Plant Emissions Rule shows oil-industry commenters opposing and environmental-group commenters supporting.
+
+### P5-T3 · Federal Register API ingestion (rules + proposed rules)  ·  L  ·  [ ]
+
+We currently have only 84 regulations in `policy_outcomes`, 64 of them
+sourced from regulations.gov public comments. The Federal Register
+publishes the actual rule text and is the canonical source of truth
+for federal rulemaking. There should be hundreds — likely thousands —
+of relevant rules tracked. Free API at
+[federalregister.gov/developers/documentation/api/v1](https://www.federalregister.gov/developers/documentation/api/v1).
+
+- [ ] New `scripts/ingest/federal-register.js` that pulls documents from
+      `https://www.federalregister.gov/api/v1/documents` filtered by
+      type `RULE`, `PRORULE`, `PRESDOCU` and by date range / agency / topic.
+- [ ] Map each document into a `policy_outcomes` row with type
+      `regulation` (or `executive_order` for `PRESDOCU`), the document
+      number as a stable external_id, the agency as metadata, and the
+      official Federal Register URL as `official_url`.
+- [ ] Status mapping: `proposed` for PRORULE; `enacted` for RULE
+      published with a future `effective_on` past today; `pending` for
+      RULE not yet effective.
+- [ ] Sectors: assign sector tags using the same keyword-whitelist
+      approach we used for the LDA filter (so an EPA methane rule gets
+      `energy_fossil_fuels`, an SEC crypto custody rule gets `crypto`,
+      etc.).
+- [ ] Backfill cron entry; respect the API's polite rate limit.
+- [ ] Acceptance: at least 800 new regulations land in `policy_outcomes`
+      and the homepage Regulations Under Review section has plenty to
+      show. After the run, `/sectors/energy_fossil_fuels` and
+      `/sectors/pharmaceuticals` should each have at least 50 outcomes.
+
+### P5-T4 · Detect "rules lifted" — withdrawals and repeals  ·  M  ·  [ ]
+
+The deregulation pattern is a key QPQ story: industry pays to get an
+existing rule killed. We need to distinguish between rules being
+*added* and rules being *removed*.
+
+- [ ] Add a `rule_action` field to `policy_outcomes.metadata`
+      (`'finalized' | 'proposed' | 'withdrawn' | 'repealed' | 'amended'`).
+- [ ] In the Federal Register ingest, parse the document's `action`
+      field. Patterns to match:
+      - "Withdrawal of proposed rule" → withdrawn
+      - "Removal of regulation" / "Repeal of …" → repealed
+      - "Final rule, removal" → repealed
+      - Congressional Review Act (CRA) joint resolutions → repealed
+- [ ] On the regulation page, render a chip showing the action so a
+      visitor can see at a glance whether this is a new rule or a
+      rollback.
+- [ ] Acceptance: at least 25 `rule_action='repealed'` and 25
+      `rule_action='withdrawn'` rows. The homepage and sector pages
+      show "Rolled back this cycle" alongside "New rules under review".
 
 ---
 
@@ -262,14 +317,12 @@ Last updated: May 8, 2026 (Cowork session that drafted the plan).
 | 1  | 3  | 3 | 0 | 0 |
 | 2  | 5  | 4 | 0 | 1 |
 | 3  | 3  | 3 | 0 | 0 |
-| 4  | 3  | 0 | 0 | 3 |
-| 5  | 2  | 0 | 0 | 2 |
+| 4  | 3  | 3 | 0 | 0 |
+| 5  | 4  | 0 | 0 | 4 |
 | 6  | 7  | 0 | 0 | 7 |
-| **Total** | **27** | **14** | **0** | **13** |
+| **Total** | **29** | **17** | **0** | **12** |
 
-**Phases 0, 1, and 3 complete. Most of Phase 2 done.** Next session:
-remaining P2-T1 (compress sector cards) is small and optional, then
-Phase 4 (featured-story rotation table) and Phase 5
-(regulations.gov surfacing). After the redesign finishes, Phase 6
-(data cleanup + edge expansion) addresses the "Champ Titles only
-has 1 edge" problem.
+**Phases 0, 1, 3, and 4 complete. Most of Phase 2 done.** Next
+session: Phase 5 (regulations.gov surfacing + Federal Register API
+ingestion + rules-lifted detection — 4 tickets total). After the
+redesign finishes, Phase 6 (data cleanup + edge expansion).
