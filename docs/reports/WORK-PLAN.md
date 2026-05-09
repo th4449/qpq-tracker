@@ -80,7 +80,15 @@ Ships once Phase 0 is green.
 
 ## Phase 2 — Pattern grid + drill-down strip; remove other sections
 
-### P2-T1 · Compress sector cards  ·  M  ·  [ ]  (kept current size; pulled in early to fit the warm pattern grid)
+### P2-T1 · Compress sector cards  ·  M  ·  [x]
+
+- [x] Reduced InvestigationCard to roughly half its previous vertical height.
+- [x] Dropped the description paragraph (was redundant with the headline).
+- [x] Dropped the Recipients stat (still available on the linked sector page).
+- [x] Dropped the Key Players footer (same).
+- [x] Kept headline + compact one-line flow trail + the two facts that matter for QPQ: tracked spending and candidates-won-of-backed.
+- [x] Switched palette from white/slate to warm cream/oxblood to match the rest of the homepage. Headline now uses Instrument Serif. Stats use tabular-nums.
+- [x] Acceptance: 4 cards fit in a 2x2 grid that takes well under 50% of viewport at 1440x900. Typecheck and ESLint pass.
 
 - [ ] Reduce InvestigationCard component to roughly half its current vertical height.
 - [ ] Drop one stat (keep tracked $ and won/lost; drop Recipients).
@@ -315,14 +323,14 @@ Last updated: May 8, 2026 (Cowork session that drafted the plan).
 |---|---|---|---|---|
 | 0  | 4  | 4 | 0 | 0 |
 | 1  | 3  | 3 | 0 | 0 |
-| 2  | 5  | 4 | 0 | 1 |
+| 2  | 5  | 5 | 0 | 0 |
 | 3  | 3  | 3 | 0 | 0 |
 | 4  | 3  | 3 | 0 | 0 |
 | 5  | 4  | 0 | 0 | 4 |
 | 6  | 7  | 0 | 0 | 7 |
-| **Total** | **29** | **17** | **0** | **12** |
+| **Total** | **29** | **18** | **0** | **11** |
 
-**Phases 0, 1, 3, and 4 complete. Most of Phase 2 done.** Next
-session: Phase 5 (regulations.gov surfacing + Federal Register API
-ingestion + rules-lifted detection — 4 tickets total). After the
-redesign finishes, Phase 6 (data cleanup + edge expansion).
+**Phases 0, 1, 2, 3, and 4 complete.** Next session: Phase 5
+(regulations.gov surfacing + Federal Register API ingestion +
+rules-lifted detection — 4 tickets total). After the redesign
+finishes, Phase 6 (data cleanup + edge expansion).

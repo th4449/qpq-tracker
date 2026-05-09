@@ -404,102 +404,82 @@ function Stat({ n, label }: { n: string; label: string }) {
   );
 }
 
+// Compressed sector card (Phase 2 P2-T1). Roughly half the vertical
+// height of the original. Drops the description paragraph, the
+// Recipients stat, and the Key Players footer — the description was
+// redundant with the headline, and Recipients/Key Players are
+// available on the linked sector page. Keeps the headline, one
+// compact flow trail, and the two facts that matter for the QPQ
+// pattern: tracked spending and candidates-won-of-backed.
 function InvestigationCard({ card }: { card: SectorCardData }) {
+  const wonTotal = card.wonCount + card.lostCount;
   return (
     <Link href={card.href} className="block group">
       <div
-        className="relative bg-white rounded-2xl border border-slate-200/80 overflow-hidden transition-all duration-300 hover:shadow-lg hover:shadow-slate-200/50 hover:-translate-y-0.5"
-        style={{ borderLeft: `4px solid ${card.accentColor}` }}
+        className="relative h-full bg-[#FBF7EF] rounded-xl border border-[#8B2D1B]/12 overflow-hidden transition-all duration-300 hover:border-[#8B2D1B]/30 hover:-translate-y-0.5 hover:shadow-md"
+        style={{ borderLeft: `3px solid ${card.accentColor}` }}
       >
-        <div className="p-5 sm:p-6">
+        <div className="px-5 py-4 sm:px-6 sm:py-5">
           {/* Sector label */}
           <div
-            className="text-[10px] uppercase tracking-[0.14em] font-semibold mb-2"
+            className="text-[9px] uppercase tracking-[0.16em] font-semibold mb-1.5"
             style={{ color: card.accentColor }}
           >
             {card.sectorLabel}
           </div>
 
           {/* Headline */}
-          <h3 className="text-[17px] sm:text-[19px] text-slate-900 font-normal leading-snug mb-2 tracking-[-0.01em] group-hover:text-slate-700 transition-colors">
+          <h3
+            className="text-[18px] sm:text-[20px] leading-[1.2] tracking-[-0.015em] text-[#1F1A17] mb-3 pr-6 group-hover:text-[#6B1A1A] transition-colors"
+            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+          >
             {card.headline}
           </h3>
 
-          {/* Description */}
-          <p className="text-[13px] text-slate-500 leading-relaxed mb-4">
-            {card.description}
-          </p>
-
-          {/* Money trail visualization — always visible */}
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 overflow-x-auto pb-1 mb-4">
+          {/* Compact flow trail */}
+          <div className="flex items-center gap-1 text-[10px] text-[#8B2D1B]/50 mb-3 overflow-hidden whitespace-nowrap">
             {card.flowSteps.map((step, i) => (
-              <span key={step} className="flex items-center gap-1.5 whitespace-nowrap">
-                <span
-                  className="px-2 py-0.5 rounded-full text-[10px] font-medium"
-                  style={{
-                    background: `${card.accentColor}10`,
-                    color: card.accentColor,
-                  }}
-                >
-                  {step}
-                </span>
-                {i < card.flowSteps.length - 1 && (
-                  <span className="text-slate-300">→</span>
-                )}
+              <span key={step} className="flex items-center gap-1">
+                <span className="text-[#3A3530]">{step}</span>
+                {i < card.flowSteps.length - 1 && <span>→</span>}
               </span>
             ))}
           </div>
 
-          {/* Stats row — show what we have, skip what we don't */}
-          <div className="flex flex-wrap gap-4 mb-3">
+          {/* Two facts — tracked $ and won/lost */}
+          <div className="flex items-baseline gap-5 pt-3 border-t border-[#8B2D1B]/12">
             {card.totalAmount > 0 && (
               <div>
-                <div className="font-data text-[18px] text-slate-900 tracking-tight leading-none">
+                <div
+                  className="text-[20px] tabular-nums text-[#6B1A1A] leading-none"
+                  style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                >
                   {fmtDollar(card.totalAmount)}
                 </div>
-                <div className="text-[9px] text-slate-400 uppercase tracking-[0.08em] mt-1">
-                  Tracked spending
+                <div className="text-[9px] text-[#8B2D1B]/55 uppercase tracking-[0.12em] mt-1">
+                  Tracked
                 </div>
               </div>
             )}
-            {card.candidateCount > 0 && (
+            {wonTotal > 0 && (
               <div>
-                <div className="font-data text-[18px] text-slate-900 tracking-tight leading-none">
-                  {card.candidateCount.toLocaleString()}
+                <div
+                  className="text-[20px] tabular-nums text-[#6B1A1A] leading-none"
+                  style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                >
+                  {card.wonCount}/{wonTotal}
                 </div>
-                <div className="text-[9px] text-slate-400 uppercase tracking-[0.08em] mt-1">
-                  Recipients
-                </div>
-              </div>
-            )}
-            {card.wonCount + card.lostCount > 0 && (
-              <div>
-                <div className="font-data text-[18px] text-slate-900 tracking-tight leading-none">
-                  {card.wonCount} of {card.wonCount + card.lostCount} won
-                </div>
-                <div className="text-[9px] text-slate-400 uppercase tracking-[0.08em] mt-1">
-                  Backed candidates
+                <div className="text-[9px] text-[#8B2D1B]/55 uppercase tracking-[0.12em] mt-1">
+                  Won
                 </div>
               </div>
             )}
           </div>
-
-          {/* Top PACs */}
-          {card.topPacs.length > 0 && (
-            <div className="pt-3 border-t border-slate-100">
-              <div className="text-[9px] text-slate-400 uppercase tracking-[0.08em] mb-1">
-                Key players
-              </div>
-              <div className="text-[12px] text-slate-600 leading-relaxed">
-                {card.topPacs.join(" · ")}
-              </div>
-            </div>
-          )}
         </div>
 
-        {/* Hover indicator */}
-        <div className="absolute top-5 right-5 text-slate-300 group-hover:text-slate-500 transition-colors">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+        {/* Hover arrow */}
+        <div className="absolute top-4 right-4 text-[#8B2D1B]/35 group-hover:text-[#8B2D1B] group-hover:translate-x-0.5 transition-all">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M6 3l5 5-5 5" />
           </svg>
         </div>
