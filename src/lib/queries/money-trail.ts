@@ -1,0 +1,301 @@
+// src/lib/queries/money-trail.ts
+//
+// Server-side query that builds the Money Trail for a single entity.
+// The Money Trail is the entity-page replacement for the eight stat
+// tiles we used to render — instead of disconnected numbers, it tells
+// the QPQ story as a sequence of joined rows:
+//
+//   donor — gave $X — to recipient — who voted YES on outcome W
+//   (which donor advocated for) → ✓ aligned
+//
+// For the entity passed in, we look at three legs:
+//
+//   1. Donations involving the entity (as donor or recipient).
+//   2. For each counterparty, advocacy relationships pointing to a
+//      policy_outcome (what the counterparty was lobbying for or
+//      against).
+//   3. The counterparty's vote on that outcome, if a vote exists.
+//
+// Trail rows are scored by a strength heuristic and the top N are
+// returned. If the entity has no direct money flow (e.g. Champ Titles,
+// a private company that doesn't appear in any donation), the function
+// falls back to following one-hop relationships and showing the trail
+// of related entities (e.g. the founder's trail).
+
+import { createClient } from "@/lib/supabase/server";
+
+export type Direction = "given" | "received" | "via_relation";
+
+export type Alignment =
+  | "aligned"          // recipient vote matched donor's advocacy position
+  | "contradiction"    // recipient vote went against donor's advocacy
+  | "no-vote"          // donor advocated but recipient never voted
+  | "no-stated-position"; // donation exists but no advocacy/vote pair
+
+export type MoneyTrailRow = {
+  // The two entities in the donation leg.
+  donor: { id: string; name: string; type: string };
+  recipient: { id: string; name: string; type: string };
+  // Money leg.
+  amount: number;
+  donationDate: string | null;
+  donationType: string | null; // 'pac' | 'individual' | 'independent_expenditure' | 'party'
+  direction: Direction;        // relative to the entity passed in
+  // Outcome leg (optional).
+  outcome?: { id: string; title: string; type: string; status: string };
+  donorPosition?: "advocated_for" | "opposed" | null;
+  recipientVotePosition?: string | null; // "YES" | "NO" | "PRESENT" | "NOT_VOTING"
+  alignment: Alignment;
+  // For sorting.
+  trailStrength: number;
+};
+
+const ALIGNMENT_WEIGHT: Record<Alignment, number> = {
+  aligned: 1.0,
+  contradiction: 0.7,        // contradictions are interesting too
+  "no-vote": 0.3,
+  "no-stated-position": 0.0,
+};
+
+const STATUS_WEIGHT: Record<string, number> = {
+  enacted: 1.0,
+  passed: 0.85,
+  introduced: 0.5,
+  proposed: 0.4,
+  failed: 0.6,
+  dismissed: 0.4,
+  pending: 0.5,
+};
+
+// Normalise a vote position string from the votes table into
+// YES/NO/etc. The schema uses text and contributors have used a few
+// different conventions.
+function normaliseVote(v: string | null | undefined): string | null {
+  if (!v) return null;
+  const u = v.trim().toUpperCase();
+  if (u === "YEA" || u === "AYE" || u === "YES" || u === "Y") return "YES";
+  if (u === "NAY" || u === "NO" || u === "N") return "NO";
+  if (u === "PRESENT") return "PRESENT";
+  if (u.includes("NOT")) return "NOT_VOTING";
+  return u;
+}
+
+// Given a donor's advocacy position and a recipient's vote, return the
+// alignment classification.
+function classifyAlignment(
+  donorPosition: "advocated_for" | "opposed" | null,
+  recipientVote: string | null,
+): Alignment {
+  if (!donorPosition) return "no-stated-position";
+  if (!recipientVote) return "no-vote";
+  if (donorPosition === "advocated_for" && recipientVote === "YES") return "aligned";
+  if (donorPosition === "opposed" && recipientVote === "NO") return "aligned";
+  return "contradiction";
+}
+
+// Compute a 0-100 strength score that combines money, alignment, and
+// outcome status. Used to sort the top N rows.
+function computeStrength(row: Omit<MoneyTrailRow, "trailStrength">): number {
+  const moneyScore = Math.min(row.amount / 1_000_000, 50); // $50M caps to 50pts
+  const alignmentScore = ALIGNMENT_WEIGHT[row.alignment] * 30;
+  const statusScore = row.outcome
+    ? (STATUS_WEIGHT[row.outcome.status] ?? 0.4) * 20
+    : 0;
+  return moneyScore + alignmentScore + statusScore;
+}
+
+
+// Public API. Returns up to `limit` trail rows for the given entity.
+export async function getMoneyTrail(
+  entityId: string,
+  limit = 5,
+): Promise<MoneyTrailRow[]> {
+  const supabase = await createClient();
+
+  // Step 1 — pull every donation that touches the entity.
+  const { data: rawDonations } = await supabase
+    .from("donations")
+    .select("id, donor_id, recipient_id, amount, date, type")
+    .or(`donor_id.eq.${entityId},recipient_id.eq.${entityId}`)
+    .order("amount", { ascending: false })
+    .limit(150);
+
+  const donations = rawDonations ?? [];
+  if (donations.length === 0) {
+    // Fallback: this entity isn't in any donation. Try to follow one
+    // hop through relationships and show the related entity's trail
+    // in summary form. This is what makes Champ Titles' page useful
+    // even though Champ Titles itself never donated.
+    return getRelatedEntityTrail(entityId, limit);
+  }
+
+  // Build the set of counterparties so we can fetch their names + advocacy
+  // positions in one round-trip.
+  const counterpartyIds = new Set<string>();
+  for (const d of donations) {
+    counterpartyIds.add(d.donor_id);
+    counterpartyIds.add(d.recipient_id);
+  }
+  const counterpartyArr = Array.from(counterpartyIds);
+
+  const { data: entityRows } = await supabase
+    .from("entities")
+    .select("id, name, type")
+    .in("id", counterpartyArr);
+
+  const entityMap = new Map<string, { id: string; name: string; type: string }>();
+  for (const e of entityRows ?? []) entityMap.set(e.id, e);
+
+  // Step 2 — pull advocacy relationships for every counterparty.
+  // We care about source_entity_id IN counterparties AND
+  // target_outcome_id IS NOT NULL.
+  const { data: rawAdvocacy } = await supabase
+    .from("relationships")
+    .select("source_entity_id, target_outcome_id, relationship_type")
+    .in("source_entity_id", counterpartyArr)
+    .not("target_outcome_id", "is", null)
+    .in("relationship_type", ["advocated_for", "opposed", "lobbied_for", "advocated_against"]);
+
+  // Normalise to { source -> [(outcome_id, position)] }.
+  const advocacyMap = new Map<string, { outcomeId: string; position: "advocated_for" | "opposed" }[]>();
+  for (const r of rawAdvocacy ?? []) {
+    const pos: "advocated_for" | "opposed" =
+      r.relationship_type === "opposed" || r.relationship_type === "advocated_against"
+        ? "opposed"
+        : "advocated_for";
+    if (!advocacyMap.has(r.source_entity_id)) advocacyMap.set(r.source_entity_id, []);
+    advocacyMap.get(r.source_entity_id)!.push({ outcomeId: r.target_outcome_id, position: pos });
+  }
+
+  const allOutcomeIds = new Set<string>();
+  advocacyMap.forEach((list) => {
+    for (const a of list) allOutcomeIds.add(a.outcomeId);
+  });
+
+  // Step 3 — fetch outcomes (we need title + status).
+  const { data: rawOutcomes } = allOutcomeIds.size > 0
+    ? await supabase.from("policy_outcomes").select("id, title, type, status").in("id", Array.from(allOutcomeIds))
+    : { data: [] };
+  const outcomeMap = new Map<string, { id: string; title: string; type: string; status: string }>();
+  for (const o of rawOutcomes ?? []) outcomeMap.set(o.id, o);
+
+  // Step 4 — fetch votes by every counterparty on every outcome we
+  // care about. The votes table joins members (legislators) to outcomes.
+  const { data: rawVotes } = allOutcomeIds.size > 0
+    ? await supabase
+        .from("votes")
+        .select("member_entity_id, outcome_id, vote_position")
+        .in("member_entity_id", counterpartyArr)
+        .in("outcome_id", Array.from(allOutcomeIds))
+    : { data: [] };
+  const voteMap = new Map<string, string>();
+  for (const v of rawVotes ?? []) {
+    voteMap.set(`${v.member_entity_id}:${v.outcome_id}`, v.vote_position);
+  }
+
+  // Step 5 — assemble trail rows. For each donation, look up the donor's
+  // advocacy positions; for each advocacy outcome, look up the recipient's
+  // vote on it; emit one row per donation/outcome pair.
+  const rows: MoneyTrailRow[] = [];
+
+  for (const d of donations) {
+    const donor = entityMap.get(d.donor_id);
+    const recipient = entityMap.get(d.recipient_id);
+    if (!donor || !recipient) continue;
+
+    const direction: Direction =
+      d.donor_id === entityId ? "given" : "received";
+
+    const advocacyList = advocacyMap.get(d.donor_id) ?? [];
+
+    if (advocacyList.length === 0) {
+      // Donation exists but the donor has no recorded advocacy on any
+      // outcome. Emit one row with no outcome leg.
+      const base = {
+        donor,
+        recipient,
+        amount: Number(d.amount),
+        donationDate: d.date,
+        donationType: d.type,
+        direction,
+        donorPosition: null,
+        recipientVotePosition: null,
+        alignment: "no-stated-position" as Alignment,
+      };
+      rows.push({ ...base, trailStrength: computeStrength(base) });
+      continue;
+    }
+
+    for (const a of advocacyList) {
+      const outcome = outcomeMap.get(a.outcomeId);
+      if (!outcome) continue;
+      const recipientVote = normaliseVote(
+        voteMap.get(`${d.recipient_id}:${a.outcomeId}`) ?? null,
+      );
+      const alignment = classifyAlignment(a.position, recipientVote);
+      const base = {
+        donor,
+        recipient,
+        amount: Number(d.amount),
+        donationDate: d.date,
+        donationType: d.type,
+        direction,
+        outcome,
+        donorPosition: a.position,
+        recipientVotePosition: recipientVote,
+        alignment,
+      };
+      rows.push({ ...base, trailStrength: computeStrength(base) });
+    }
+  }
+
+  rows.sort((a, b) => b.trailStrength - a.trailStrength);
+  return rows.slice(0, limit);
+}
+
+
+// Fallback path for entities with no direct money flow. We follow one
+// hop through relationships (e.g. Champ Titles → founded_by → Bernie
+// Moreno) and return the related entity's trail. This makes profiles
+// like Champ Titles useful even though the company itself isn't a donor.
+async function getRelatedEntityTrail(
+  entityId: string,
+  limit: number,
+): Promise<MoneyTrailRow[]> {
+  const supabase = await createClient();
+
+  // Look at relationships in either direction. founded, employed_by,
+  // appointed, advocated_for — anything that connects this entity to a
+  // human or organisation that might have a money trail.
+  const { data: outRels } = await supabase
+    .from("relationships")
+    .select("target_entity_id, relationship_type")
+    .eq("source_entity_id", entityId)
+    .not("target_entity_id", "is", null)
+    .limit(20);
+
+  const { data: inRels } = await supabase
+    .from("relationships")
+    .select("source_entity_id, relationship_type")
+    .eq("target_entity_id", entityId)
+    .limit(20);
+
+  // Candidate related entity IDs.
+  const candidates = new Set<string>();
+  for (const r of outRels ?? []) if (r.target_entity_id) candidates.add(r.target_entity_id);
+  for (const r of inRels ?? []) if (r.source_entity_id) candidates.add(r.source_entity_id);
+  candidates.delete(entityId);
+
+  if (candidates.size === 0) return [];
+
+  // Compute money trails for each candidate and pick the strongest.
+  const results: MoneyTrailRow[] = [];
+  for (const candidateId of Array.from(candidates).slice(0, 5)) {
+    const trail = await getMoneyTrail(candidateId, 2);
+    results.push(...trail);
+    if (results.length >= limit) break;
+  }
+
+  results.sort((a, b) => b.trailStrength - a.trailStrength);
+  return results.slice(0, limit);
+}

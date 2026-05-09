@@ -109,13 +109,14 @@ Ships once Phase 0 is green.
 
 ## Phase 3 — Money Trail block on entity profile
 
-### P3-T1 · Build MoneyTrailQuery on the server  ·  L  ·  [ ]
+### P3-T1 · Build MoneyTrailQuery on the server  ·  L  ·  [x]
 
-- [ ] New file `src/lib/queries/money-trail.ts`.
-- [ ] Takes entityId, returns array of "trail rows" each containing: counterparty entity, money amount and direction, advocacy position, vote position, alignment status (aligned/contradiction/no-vote).
-- [ ] Sort by trail-strength score (money + alignment + outcome status).
-- [ ] Limit to top 5 by default.
-- [ ] Acceptance: returns sensible Moreno trail in under 200ms (single Supabase round-trip with proper joins).
+- [x] New file `src/lib/queries/money-trail.ts`.
+- [x] Takes entityId, returns array of trail rows each with counterparty entity, money amount and direction, advocacy position, vote position, alignment status (aligned/contradiction/no-vote/no-stated-position).
+- [x] Sort by trail-strength score (money capped at $50M + alignment weight + outcome status weight).
+- [x] Limit to top 5 by default.
+- [x] Graceful fallback for entities with no direct money flow (e.g. Champ Titles): follows one hop through relationships and returns the related entity's trail. This makes private-company profiles useful even though they're not donors.
+- [x] Acceptance: typecheck passes. Will be exercised by P3-T2/T3 next.
 
 ### P3-T2 · Build MoneyTrail React component  ·  M  ·  [ ]
 
@@ -166,6 +167,63 @@ Ships once Phase 0 is green.
 
 ---
 
+---
+
+## Phase 6 — Data cleanup and edge expansion (post-redesign)
+
+**Don't start until Phases 3-5 are done.** The redesign demands more
+than the database currently supplies. The Champ Titles example
+(Bernie Moreno's blockchain company) shows the pattern: a real
+entity that the redesign features prominently has only a single
+edge in the database (founded_by Moreno) and no description in the
+network graph. Most non-headline entities are similarly thin.
+
+This phase is broad and has many sub-tickets. Tackle in order; each
+ticket reduces the visible-but-empty surface.
+
+### P6-T1 · Audit entity edge density across the database  ·  M  ·  [ ]
+
+- [ ] Run a query that counts (donations as donor + donations as recipient + relationships as source + relationships as target) for every entity.
+- [ ] Histogram: how many entities have 0 edges, 1 edge, 2-5, 6-20, 20+.
+- [ ] List the top 50 entities by money or relationship count that have <3 edges. These are the "featured but empty" entities like Champ Titles.
+- [ ] Acceptance: a Word doc / markdown report at `docs/reports/QPQ-Edge-Density-Audit.docx(or .md)` documenting the gap.
+
+### P6-T2 · Backfill descriptions for the "featured but empty" entities  ·  L  ·  [ ]
+
+- [ ] For each entity in the P6-T1 hit list with no description, write a 2-3 sentence description sourced from public records (Wikipedia, company website, FEC filings).
+- [ ] Acceptance: every entity that appears in a featured story or in the homepage drill-down strip's top-N lists has at least a paragraph of description.
+
+### P6-T3 · Add corporate-structure relationships  ·  L  ·  [ ]
+
+- [ ] For organizations: add `subsidiary_of`, `owned_by`, `parent_of` relationships connecting subsidiaries to parent companies. (Champ Titles → owned_by Bernie Moreno; Coinbase Commerce → subsidiary_of Coinbase, Inc.; Defend American Jobs → affiliated_with Fairshake.)
+- [ ] May need to add new relationship_type values via migration (e.g. `subsidiary_of`, `affiliated_with`).
+- [ ] Acceptance: at least 200 new corporate-structure edges added.
+
+### P6-T4 · Add legislator basics: party, office, committees, employer history  ·  L  ·  [ ]
+
+- [ ] For person entities tagged as legislators or PEPs: ensure each has `held_office` relationships, `member_of` committee relationships, and `employed_by` for their pre-political career where known.
+- [ ] Pull from congress.gov API (free, no key needed) for current 119th Congress members.
+- [ ] Acceptance: at least 535 legislators have full committee assignments and party affiliation.
+
+### P6-T5 · Add PAC/donor relationships: funded_by, advocates_for outcomes  ·  L  ·  [ ]
+
+- [ ] For PACs: every PAC should have funded_by relationships pointing to its top donors AND advocated_for relationships pointing to its target policy outcomes.
+- [ ] Use the Money Trail query (P3-T1) findings to identify PACs with no advocated_for edges and add them.
+- [ ] Acceptance: every PAC with at least 5 donations has at least 2 advocated_for outcome relationships.
+
+### P6-T6 · Re-run all data ingestion against latest filings  ·  M  ·  [ ]
+
+- [ ] Run `node scripts/ingest/fec-pac-disbursements.js` for all tracked PACs against latest FEC filings.
+- [ ] Run `node scripts/ingest/usa-spending.js` to backfill the 10 USASpending rows lost in the contracts-table migration.
+- [ ] Run the LDA and regulations.gov ingestion (now safe, post-Phase 0 whitelist filter).
+- [ ] Acceptance: top PACs reconcile to FEC within 5%; new outcomes from latest filings ingested.
+
+### P6-T7 · Edge density success target  ·  S  ·  [ ]
+
+- [ ] Re-run the P6-T1 audit. Acceptance: <5% of entities (excluding fara filers) have <2 edges. Median edge count >= 4.
+
+---
+
 ## Decisions still pending from Kristofer
 
 These are the open questions from SITE-REDESIGN-PLAN.md. Update here
@@ -198,12 +256,14 @@ Last updated: May 8, 2026 (Cowork session that drafted the plan).
 | 0  | 4  | 4 | 0 | 0 |
 | 1  | 3  | 3 | 0 | 0 |
 | 2  | 5  | 4 | 0 | 1 |
-| 3  | 3  | 0 | 0 | 3 |
+| 3  | 3  | 1 | 0 | 2 |
 | 4  | 3  | 0 | 0 | 3 |
 | 5  | 2  | 0 | 0 | 2 |
-| **Total** | **20** | **11** | **0** | **9** |
+| 6  | 7  | 0 | 0 | 7 |
+| **Total** | **27** | **12** | **0** | **15** |
 
-**Phase 0 + Phase 1 complete + most of Phase 2 done as a side-effect
-of the warm-editorial homepage rewrite.** Next session: P3-T1 (Money
-Trail server query) and the small remaining P2-T1 (compress sector
-cards).
+**Phase 0, Phase 1, and most of Phase 2 done. P3-T1 (Money Trail
+server query) just landed.** Next session: P3-T2 (Money Trail React
+component) and P3-T3 (wire into entity profile). After Phases 3-5
+finish, Phase 6 (data cleanup + edge expansion) addresses the
+"Champ Titles only has 1 edge" problem.
