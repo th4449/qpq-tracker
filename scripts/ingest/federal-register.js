@@ -20,6 +20,15 @@
 //   - metadata.fr_effective_on: effective date when set
 //   - sectors: tagged using keyword whitelist on title + abstract
 //
+// PLUS the script now creates investigative edges:
+//   1. Agency entity (upsert by external_ids.fr_agency_slug, dedupes
+//      against existing CFTC/BIS/CFPB variants).
+//   2. Agency -> rule relationship (issued_rule | proposed_rule |
+//      shaped_policy depending on rule_action).
+//   3. Lobbying cross-link: any existing lobbying_filing whose
+//      bills_referenced array mentions this rule's RIN or FR citation
+//      gets a lobbied_for relationship from its client to the rule.
+//
 // Free API, no key required. Default fetch is the last 90 days; pass
 // --since YYYY-MM-DD or --year 2024 to scope. Rate-limited politely.
 //
@@ -29,6 +38,7 @@
 //   node scripts/ingest/federal-register.js --year 2024             # one calendar year
 //   node scripts/ingest/federal-register.js --max-pages 5           # cap pagination
 //   node scripts/ingest/federal-register.js --dry-run               # don't write
+//   node scripts/ingest/federal-register.js --no-edges              # skip agency/lobbying edges
 
 const { supabase, sleep } = require("./_lib");
 
@@ -130,6 +140,21 @@ function mapType(doc) {
 
 
 // ---------------------------------------------------------------------------
+// Map our internal rule_action to the relationship_type used for the
+// agency -> outcome edge. The CHECK constraint allows issued_rule,
+// proposed_rule, and shaped_policy. Withdrawals and repeals use
+// shaped_policy (closest fit) — the precise action is in metadata.
+// ---------------------------------------------------------------------------
+function relationshipTypeForRuleAction(ruleAction) {
+  if (ruleAction === "proposed") return "proposed_rule";
+  if (ruleAction === "withdrawn" || ruleAction === "repealed") return "shaped_policy";
+  // finalized | amended | executive_action all represent the agency
+  // shipping the rule.
+  return "issued_rule";
+}
+
+
+// ---------------------------------------------------------------------------
 // Federal Register API caller with pagination.
 // ---------------------------------------------------------------------------
 async function fetchPage(opts) {
@@ -141,16 +166,11 @@ async function fetchPage(opts) {
   for (const t of types) url.searchParams.append("conditions[type][]", t);
   if (since) url.searchParams.set("conditions[publication_date][gte]", since);
   if (until) url.searchParams.set("conditions[publication_date][lte]", until);
-  url.searchParams.set(
-    "fields[]",
-    "document_number,title,abstract,publication_date,effective_on,type,action,html_url,citation,agencies,regulation_id_numbers",
-  );
   // The fields[] array param is appended manually for each field.
   const fieldList = [
     "document_number","title","abstract","publication_date","effective_on",
     "type","action","html_url","citation","agencies","regulation_id_numbers",
   ];
-  url.searchParams.delete("fields[]");
   for (const f of fieldList) url.searchParams.append("fields[]", f);
 
   const r = await fetch(url, {
@@ -163,6 +183,274 @@ async function fetchPage(opts) {
   }
   await sleep(DELAY_MS);
   return r.json();
+}
+
+
+// ---------------------------------------------------------------------------
+// Agency entity upsert.
+//
+// The agency entity table is already a mess (CFTC has 12 dupes, BIS has 3,
+// "Centers for Medicare & Medicaid Services" exists alongside "Centers for
+// Medicare and Medicaid Services"). To stop making it worse:
+//
+//   1. Try to find an existing entity by external_ids.fr_agency_slug.
+//   2. If no match, fuzzy-match by name (stripping "Department of",
+//      "Office of", parens, ampersand vs "and", trailing commas).
+//      When a match is found, write the slug onto it so the next pass
+//      finds it in step 1.
+//   3. Only create a new entity when both lookups fail.
+//
+// Returns the entity id, or null on failure.
+// ---------------------------------------------------------------------------
+function normalizeAgencyName(name) {
+  if (!name) return "";
+  return String(name)
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/\bdepartment of\b/g, "")
+    .replace(/\boffice of\b/g, "")
+    .replace(/\(.*?\)/g, "")
+    .replace(/[,.;]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const _agencyCache = new Map(); // slug -> entity_id, normalizedName -> entity_id
+
+async function upsertAgency(agency, dryRun) {
+  if (!agency || !agency.name) return null;
+  const slug = agency.slug || null;
+  const name = agency.name;
+  const normName = normalizeAgencyName(agency.raw_name || name);
+
+  // 0. In-process cache.
+  if (slug && _agencyCache.has(`slug:${slug}`)) {
+    return _agencyCache.get(`slug:${slug}`);
+  }
+  if (_agencyCache.has(`name:${normName}`)) {
+    return _agencyCache.get(`name:${normName}`);
+  }
+
+  // 1. Slug lookup.
+  if (slug) {
+    const { data: bySlug } = await supabase
+      .from("entities")
+      .select("id")
+      .filter("external_ids->>fr_agency_slug", "eq", slug)
+      .limit(1)
+      .maybeSingle();
+    if (bySlug) {
+      _agencyCache.set(`slug:${slug}`, bySlug.id);
+      _agencyCache.set(`name:${normName}`, bySlug.id);
+      return bySlug.id;
+    }
+  }
+
+  // 2. Fuzzy name lookup. Pull a small set of government-body-like rows
+  //    matching on a stripped trigram and compare normalized names.
+  const fuzzyTerm = name.replace(/[^A-Za-z0-9 ]/g, "").slice(0, 60);
+  if (fuzzyTerm.length >= 3) {
+    const { data: candidates } = await supabase
+      .from("entities")
+      .select("id, name, external_ids, type")
+      .in("type", ["government_body", "legislative_body", "organization"])
+      .ilike("name", `%${fuzzyTerm.slice(0, 30)}%`)
+      .limit(25);
+    if (candidates && candidates.length > 0) {
+      for (const c of candidates) {
+        if (normalizeAgencyName(c.name) === normName) {
+          // Found a match. Write the slug onto it so future runs find
+          // it in step 1.
+          if (!dryRun && slug) {
+            const newExternal = { ...(c.external_ids || {}), fr_agency_slug: slug };
+            await supabase.from("entities")
+              .update({ external_ids: newExternal })
+              .eq("id", c.id);
+          }
+          _agencyCache.set(`name:${normName}`, c.id);
+          if (slug) _agencyCache.set(`slug:${slug}`, c.id);
+          return c.id;
+        }
+      }
+    }
+  }
+
+  // 3. Create new entity. Only happens when both lookups fail.
+  if (dryRun) {
+    return null;
+  }
+  const insertRow = {
+    name,
+    type: "government_body",
+    description: `Federal agency. Imported from federalregister.gov${slug ? ` (slug: ${slug})` : ""}.`,
+    external_ids: slug ? { fr_agency_slug: slug } : {},
+    metadata: { source: "federal_register", fr_agency_url: agency.url || null },
+  };
+  const { data: created, error } = await supabase
+    .from("entities")
+    .insert(insertRow)
+    .select("id")
+    .maybeSingle();
+  if (error) {
+    console.warn(`  agency insert error (${name}): ${error.message.slice(0, 120)}`);
+    return null;
+  }
+  if (created) {
+    if (slug) _agencyCache.set(`slug:${slug}`, created.id);
+    _agencyCache.set(`name:${normName}`, created.id);
+    return created.id;
+  }
+  return null;
+}
+
+
+// ---------------------------------------------------------------------------
+// Insert one agency -> outcome relationship if it doesn't already exist.
+// ---------------------------------------------------------------------------
+async function upsertAgencyEdge(agencyId, outcomeId, ruleAction, doc, dryRun) {
+  if (!agencyId || !outcomeId) return null;
+  const relType = relationshipTypeForRuleAction(ruleAction);
+
+  // Check for existing identical edge.
+  const { data: existing } = await supabase
+    .from("relationships")
+    .select("id")
+    .eq("source_entity_id", agencyId)
+    .eq("target_outcome_id", outcomeId)
+    .eq("relationship_type", relType)
+    .limit(1)
+    .maybeSingle();
+  if (existing) return { action: "exists", id: existing.id };
+
+  if (dryRun) return { action: "would-insert" };
+
+  const desc = ruleAction === "withdrawn"
+    ? "Withdrew the rulemaking before finalizing it."
+    : ruleAction === "repealed"
+    ? "Repealed or rescinded the rule."
+    : ruleAction === "proposed"
+    ? "Proposed the rule for public comment."
+    : ruleAction === "amended"
+    ? "Amended an existing rule."
+    : "Issued the rule.";
+
+  const { data: inserted, error } = await supabase
+    .from("relationships")
+    .insert({
+      source_entity_id: agencyId,
+      target_outcome_id: outcomeId,
+      relationship_type: relType,
+      description: desc,
+      date: doc.publication_date || null,
+      source_url: doc.html_url || null,
+      metadata: {
+        source: "federal_register",
+        fr_document_number: doc.document_number,
+        rule_action: ruleAction,
+      },
+    })
+    .select("id")
+    .maybeSingle();
+  if (error) {
+    console.warn(`  agency edge insert error: ${error.message.slice(0, 160)}`);
+    return null;
+  }
+  return inserted ? { action: "inserted", id: inserted.id } : null;
+}
+
+
+// ---------------------------------------------------------------------------
+// Cross-link existing lobbying filings to the rule.
+//
+// For each rule we look up lobbying_filings whose bills_referenced array
+// mentions the rule's RIN (e.g., "RIN 1234-AB56") or FR citation
+// (e.g., "89 FR 12345"). Each match generates a lobbied_for relationship
+// from the lobbying client entity to the rule. Skips duplicates.
+//
+// This is the single highest-leverage edge in the script. Hundreds of
+// LDA filings already in our DB explicitly reference rule numbers and
+// will start connecting to the right rules on first ingest.
+// ---------------------------------------------------------------------------
+function buildSearchTerms(doc) {
+  const terms = [];
+  const rins = doc.regulation_id_numbers || [];
+  for (const rin of rins) {
+    if (!rin) continue;
+    const r = String(rin).trim();
+    if (r.length >= 5) {
+      terms.push(r);
+      // LDA filings sometimes write RINs without the dash.
+      terms.push(r.replace(/-/g, ""));
+    }
+  }
+  if (doc.citation) {
+    terms.push(String(doc.citation).trim());
+  }
+  return Array.from(new Set(terms));
+}
+
+async function linkLobbyingFilings(outcomeId, doc, dryRun) {
+  const terms = buildSearchTerms(doc);
+  if (terms.length === 0) return { matched: 0, inserted: 0 };
+
+  // Build an OR query on bills_referenced array containment.
+  // Postgres array literal: {"RIN 1234-AB56"}
+  const matched = [];
+  for (const term of terms) {
+    // Use cs (contains) operator on text[] for exact element match.
+    const { data: filings, error } = await supabase
+      .from("lobbying_filings")
+      .select("id, client_entity_id, registrant_entity_id, bills_referenced, source_url, filing_year, specific_issues")
+      .contains("bills_referenced", [term])
+      .limit(500);
+    if (error) {
+      // Some filings may not have the term as an exact element; try ilike on text.
+      // Skip on error to avoid blowing up the run.
+      continue;
+    }
+    if (filings) matched.push(...filings);
+  }
+
+  // Dedupe by client entity (one lobbied_for per client per rule).
+  const byClient = new Map();
+  for (const f of matched) {
+    const cid = f.client_entity_id || f.registrant_entity_id;
+    if (!cid) continue;
+    if (!byClient.has(cid)) byClient.set(cid, f);
+  }
+
+  let inserted = 0;
+  for (const [clientId, f] of byClient.entries()) {
+    // Skip if already linked.
+    const { data: existing } = await supabase
+      .from("relationships")
+      .select("id")
+      .eq("source_entity_id", clientId)
+      .eq("target_outcome_id", outcomeId)
+      .eq("relationship_type", "lobbied_for")
+      .limit(1)
+      .maybeSingle();
+    if (existing) continue;
+    if (dryRun) { inserted++; continue; }
+
+    const { error } = await supabase.from("relationships").insert({
+      source_entity_id: clientId,
+      target_outcome_id: outcomeId,
+      relationship_type: "lobbied_for",
+      description: `Lobbied on rulemaking referenced as ${(f.bills_referenced || []).find((b) => terms.includes(b)) || terms[0]} in LDA filing.`,
+      date: doc.publication_date || null,
+      source_url: f.source_url || doc.html_url || null,
+      metadata: {
+        source: "federal_register_xref",
+        fr_document_number: doc.document_number,
+        lobbying_filing_id: f.id,
+        matched_term: (f.bills_referenced || []).find((b) => terms.includes(b)) || terms[0],
+      },
+    });
+    if (!error) inserted++;
+    else console.warn(`  lobbying edge insert error: ${error.message.slice(0, 160)}`);
+  }
+  return { matched: matched.length, inserted, clients: byClient.size };
 }
 
 
@@ -207,23 +495,20 @@ async function upsertOutcome(doc, dryRun) {
   };
 
   if (dryRun) {
-    return { action: existing ? "would-update" : "would-insert", title: doc.title.slice(0, 60), ruleAction, sectors };
+    return { action: existing ? "would-update" : "would-insert", id: existing ? existing.id : null, title: doc.title.slice(0, 60), ruleAction, sectors };
   }
 
   if (existing) {
     const { error } = await supabase.from("policy_outcomes")
       .update(row).eq("id", existing.id);
     if (error) console.warn(`  update error: ${error.message.slice(0, 120)}`);
-    // Note: policy_outcomes does not have a sectors column today; many
-    // outcomes use metadata sector tags via separate logic. We add
-    // sectors below if the column exists.
     if (sectors.length > 0) {
       await supabase.from("policy_outcomes")
         .update({ sectors })
         .eq("id", existing.id)
         .then(() => null, () => null);
     }
-    return { action: "updated", id: existing.id, title: row.title };
+    return { action: "updated", id: existing.id, title: row.title, ruleAction };
   } else {
     const insertRow = sectors.length > 0 ? { ...row, sectors } : row;
     const { data: inserted, error } = await supabase
@@ -237,13 +522,51 @@ async function upsertOutcome(doc, dryRun) {
         const { data: fb, error: e2 } = await supabase
           .from("policy_outcomes").insert(row).select("id").maybeSingle();
         if (e2) console.warn(`  insert error: ${e2.message.slice(0, 120)}`);
-        return fb ? { action: "inserted", id: fb.id, title: row.title } : null;
+        return fb ? { action: "inserted", id: fb.id, title: row.title, ruleAction } : null;
       }
       console.warn(`  insert error: ${error.message.slice(0, 120)}`);
       return null;
     }
-    return inserted ? { action: "inserted", id: inserted.id, title: row.title } : null;
+    return inserted ? { action: "inserted", id: inserted.id, title: row.title, ruleAction } : null;
   }
+}
+
+
+// ---------------------------------------------------------------------------
+// Process one Federal Register document end to end:
+//   - upsert outcome
+//   - upsert agency entities, link them to the outcome
+//   - cross-link existing lobbying filings to the outcome
+// ---------------------------------------------------------------------------
+async function processDocument(doc, dryRun, withEdges) {
+  const outcomeResult = await upsertOutcome(doc, dryRun);
+  if (!outcomeResult || !outcomeResult.id) {
+    return { outcomeResult, edges: { agency: 0, lobbying: 0 } };
+  }
+  const outcomeId = outcomeResult.id;
+  const ruleAction = outcomeResult.ruleAction || classifyRuleAction(doc);
+
+  let agencyEdges = 0;
+  let lobbyingEdges = 0;
+
+  if (withEdges) {
+    // Agency entities + edges.
+    const agencies = doc.agencies || [];
+    for (const agency of agencies) {
+      const agencyId = await upsertAgency(agency, dryRun);
+      if (!agencyId) continue;
+      const edge = await upsertAgencyEdge(agencyId, outcomeId, ruleAction, doc, dryRun);
+      if (edge && (edge.action === "inserted" || edge.action === "would-insert")) {
+        agencyEdges++;
+      }
+    }
+
+    // Lobbying cross-links.
+    const lobbyResult = await linkLobbyingFilings(outcomeId, doc, dryRun);
+    lobbyingEdges = lobbyResult.inserted || 0;
+  }
+
+  return { outcomeResult, edges: { agency: agencyEdges, lobbying: lobbyingEdges } };
 }
 
 
@@ -266,6 +589,7 @@ async function main() {
     return i >= 0 ? args[i + 1] : null;
   };
   const dryRun = args.includes("--dry-run");
+  const noEdges = args.includes("--no-edges");
   const sinceArg = argVal("--since");
   const untilArg = argVal("--until");
   const yearArg = argVal("--year");
@@ -289,11 +613,13 @@ async function main() {
   console.log(`  Window: ${since} -> ${until || "today"}`);
   console.log(`  Types:  ${DOC_TYPES.join(", ")}`);
   console.log(`  Max pages: ${maxPages}`);
-  console.log(`  Dry run: ${dryRun}\n`);
+  console.log(`  Dry run: ${dryRun}`);
+  console.log(`  Edges:   ${noEdges ? "DISABLED" : "agency + lobbying cross-link"}\n`);
 
   const counts = { inserted: 0, updated: 0, skipped: 0 };
   const ruleActionCounts = {};
   const sectorCounts = {};
+  const edgeCounts = { agency: 0, lobbying: 0 };
 
   let page = 1;
   while (page <= maxPages) {
@@ -312,14 +638,16 @@ async function main() {
     console.log(`Page ${page}: ${docs.length} documents`);
 
     for (const doc of docs) {
-      const result = await upsertOutcome(doc, dryRun);
-      if (!result) { counts.skipped++; continue; }
-      if (result.action === "inserted" || result.action === "would-insert") counts.inserted++;
-      else if (result.action === "updated" || result.action === "would-update") counts.updated++;
+      const { outcomeResult, edges } = await processDocument(doc, dryRun, !noEdges);
+      if (!outcomeResult) { counts.skipped++; continue; }
+      if (outcomeResult.action === "inserted" || outcomeResult.action === "would-insert") counts.inserted++;
+      else if (outcomeResult.action === "updated" || outcomeResult.action === "would-update") counts.updated++;
       const ra = classifyRuleAction(doc);
       if (ra) ruleActionCounts[ra] = (ruleActionCounts[ra] || 0) + 1;
       const sectors = classifySectors(`${doc.title} ${doc.abstract || ""}`);
       for (const s of sectors) sectorCounts[s] = (sectorCounts[s] || 0) + 1;
+      edgeCounts.agency += edges.agency;
+      edgeCounts.lobbying += edges.lobbying;
     }
 
     // Stop early if API said this was the last page.
@@ -328,14 +656,16 @@ async function main() {
   }
 
   console.log("\n=== SUMMARY ===");
-  console.log(`Inserted: ${counts.inserted}`);
-  console.log(`Updated:  ${counts.updated}`);
-  console.log(`Skipped:  ${counts.skipped}`);
+  console.log(`Outcomes inserted: ${counts.inserted}`);
+  console.log(`Outcomes updated:  ${counts.updated}`);
+  console.log(`Outcomes skipped:  ${counts.skipped}`);
+  console.log(`Agency edges:      ${edgeCounts.agency}`);
+  console.log(`Lobbying edges:    ${edgeCounts.lobbying}`);
   console.log(`Rule actions:`, ruleActionCounts);
   console.log(`Sectors:`, sectorCounts);
 
   if (!dryRun) {
-    await logRun(true, { ...counts, ruleActionCounts, sectorCounts, since, until });
+    await logRun(true, { ...counts, edgeCounts, ruleActionCounts, sectorCounts, since, until });
   }
 }
 
