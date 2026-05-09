@@ -118,11 +118,15 @@ Ships once Phase 0 is green.
 - [x] Graceful fallback for entities with no direct money flow (e.g. Champ Titles): follows one hop through relationships and returns the related entity's trail. This makes private-company profiles useful even though they're not donors.
 - [x] Acceptance: typecheck passes. Will be exercised by P3-T2/T3 next.
 
-### P3-T2 · Build MoneyTrail React component  ·  M  ·  [ ]
+### P3-T2 · Build MoneyTrail React component  ·  M  ·  [x]
 
-- [ ] Component that renders rows from MoneyTrailQuery in the wireframe format.
-- [ ] Each row has a number, a one-line summary, a date chip, an alignment indicator (✓ / ✗ / —), and a link to the underlying donation/vote.
-- [ ] Acceptance: matches the wireframe.
+- [x] New file `src/components/entity/MoneyTrail.tsx` (server component).
+- [x] Each row has a Roman numeral marker, a one-sentence story (with linked entity names and outcome titles), and a chip row underneath with date / donation type / outcome link / alignment indicator.
+- [x] Alignment chips are color-coded — green for aligned, amber for contradiction, neutral for no-vote, hidden for no-stated-position.
+- [x] Header shows "How money flowed [from|to] [Entity]" plus the total dollar amount as a 34px serif callout.
+- [x] Footer summarizes total $, distinct outcomes, aligned count, contradiction count.
+- [x] Visual treatment matches the warm-editorial palette from Phase 1: cream paper background, deep oxblood and aged-gold accents, Instrument Serif for display.
+- [x] Typecheck and ESLint pass.
 
 ### P3-T3 · Wire into entity profile  ·  M  ·  [ ]
 
@@ -256,11 +260,11 @@ Last updated: May 8, 2026 (Cowork session that drafted the plan).
 | 0  | 4  | 4 | 0 | 0 |
 | 1  | 3  | 3 | 0 | 0 |
 | 2  | 5  | 4 | 0 | 1 |
-| 3  | 3  | 1 | 0 | 2 |
+| 3  | 3  | 2 | 0 | 1 |
 | 4  | 3  | 0 | 0 | 3 |
 | 5  | 2  | 0 | 0 | 2 |
 | 6  | 7  | 0 | 0 | 7 |
-| **Total** | **27** | **12** | **0** | **15** |
+| **Total** | **27** | **13** | **0** | **14** |
 
 **Phase 0, Phase 1, and most of Phase 2 done. P3-T1 (Money Trail
 server query) just landed.** Next session: P3-T2 (Money Trail React
