@@ -268,13 +268,33 @@ export default async function EntityProfilePage({
         <div className="bg-gradient-to-r from-[#1a1a2e] to-[#16213e] px-6 py-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className="text-[10px] text-white/50 uppercase tracking-widest">
                   Entity Dossier
                 </span>
                 <span className={`text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium ${TYPE_COLORS[entity.type] || "bg-[#F5F7FA] text-[#10132A]"}`}>
                   {TYPE_LABELS[entity.type] || entity.type}
                 </span>
+                {/* FEC reconciliation badge — shows when our SUM(donations) compared
+                    to ReadTheDonation's FEC total has been computed (Phase 0 P0-T4).
+                    Verified within 5%: green check.
+                    Divergent more than 5%: yellow warning with the percentage. */}
+                {meta.fec_verified === true && (
+                  <span
+                    className="text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-green-500/15 text-green-200"
+                    title={`Reconciled to FEC within ${meta.fec_divergence_pct ?? 5}% via ReadTheDonation.com`}
+                  >
+                    FEC verified
+                  </span>
+                )}
+                {meta.fec_verified === false && meta.fec_divergence_pct != null && (
+                  <span
+                    className="text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-yellow-500/15 text-yellow-200"
+                    title={`Our database total differs from FEC by ${meta.fec_divergence_pct}% (via ReadTheDonation.com)`}
+                  >
+                    {`Differs from FEC by ${meta.fec_divergence_pct}%`}
+                  </span>
+                )}
               </div>
               <h1 className="text-[24px] font-normal tracking-[-0.02em] text-white mb-2">
                 {entity.name}
