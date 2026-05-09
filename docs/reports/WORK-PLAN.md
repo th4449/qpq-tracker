@@ -1,0 +1,203 @@
+# PurchasingPolicy.org — Work Plan
+
+The detailed ticket list backing
+[SITE-REDESIGN-PLAN.md](./SITE-REDESIGN-PLAN.md). This file is the
+canonical checklist. When a Cowork session ships work, it updates the
+boxes here and records the commit SHA next to the ticket.
+
+Format. Each ticket has an ID (P0-T1, P1-T1, etc.), a title, a list of
+acceptance criteria, a complexity tag (S/M/L), and a status. Status is
+one of `[ ]` open, `[~]` in progress, `[x]` done.
+
+---
+
+## Phase 0 — Data accuracy (prerequisite)
+
+The narrative is undercut if headline numbers are wrong. Phase 0 must
+land before Phase 1 ships.
+
+### P0-T1 · Audit Fairshake's 47 NULL-source incoming donations  ·  M  ·  [ ]
+
+- [ ] Pull all `donations` rows where `recipient_id = '3cdf9a85-...-fairshake'` and `metadata->>'source' IS NULL`.
+- [ ] For each row, attempt to match it against an FEC schedule A or schedule E record by amount + date + donor name.
+- [ ] Flag rows that have a real-world counterpart in FEC and rows that don't.
+- [ ] Decide per row: keep with metadata.source backfilled, dedupe against an existing FEC row, or delete (if amount/date is wrong).
+- [ ] Acceptance: Fairshake `total_received` reconciles to FEC's `total_raised` within 5% (currently $345M vs $260M, off by 33%).
+
+### P0-T2 · Apply same audit to other top-impact PACs  ·  L  ·  [ ]
+
+- [ ] Defend American Jobs (C00836221)
+- [ ] Protect Progress (C00848440)
+- [ ] United Democracy Project (C00799031)
+- [ ] AIPAC (no FEC committee — check entity records instead)
+- [ ] Pro-Israel America PAC
+- [ ] AMERIPAC (Hoyer's leadership PAC)
+- [ ] Acceptance: each PAC's database `total_received` reconciles to FEC within 5%.
+
+### P0-T3 · Add `metadata.fec_verified` boolean to entities  ·  S  ·  [ ]
+
+- [ ] Migration that adds `fec_verified BOOLEAN` semantics to entity metadata (already a JSON field; no schema change needed).
+- [ ] One-time fill: set `fec_verified = true` for entities whose database total reconciles to ReadTheDonation total within 5%.
+- [ ] Acceptance: ≥80% of entities with FEC IDs have the flag set.
+
+### P0-T4 · Surface "FEC verified" badge / fallback on entity pages  ·  S  ·  [ ]
+
+- [ ] On `/entity/[id]`, when `metadata.fec_verified === true`, render a small green "FEC verified" chip near the entity name.
+- [ ] When `false` or missing AND we have a `metadata.readthedonation` total, show the smaller of the two numbers with a footnote "differs from FEC by X%".
+- [ ] Acceptance: visiting `/entity/[fairshake-id]` shows the corrected total or a divergence note.
+
+---
+
+## Phase 1 — New homepage hero + featured story
+
+Ships once Phase 0 is green.
+
+### P1-T1 · Replace hero section  ·  M  ·  [ ]
+
+- [ ] Reduce the 6-tile stats bar to 3 tiles (tracked $, candidates, policy outcomes).
+- [ ] Replace tagline with the jarring headline number from the latest cycle.
+- [ ] Keep the live search bar.
+- [ ] Acceptance: hero fits above the fold on a 1440×900 viewport with no scrolling.
+
+### P1-T2 · Build the FeaturedStory component  ·  L  ·  [ ]
+
+- [ ] React server component that takes a `caseStudyId` prop and renders the 3-act layout from the wireframe.
+- [ ] Pulls all data from Supabase based on the case study ID — entity, donations, relationships, votes — no hard-coded numbers.
+- [ ] Three acts with horizontal rules between them, each act has a one-sentence headline + 2-3 sentences of detail + a small visual (photo, bar chart, or checkmark list).
+- [ ] CTA at the bottom: "See the full Moreno trail" links to `/entity/[moreno-id]`.
+- [ ] Acceptance: featured-story section renders correctly for Moreno on first load with sub-500ms server response.
+
+### P1-T3 · Wire FeaturedStory into homepage  ·  S  ·  [ ]
+
+- [ ] Replace the existing "Featured investigation hook" amber banner with the full FeaturedStory.
+- [ ] Acceptance: homepage shows the new hero followed by the Moreno 3-act story, nothing else above the pattern grid.
+
+---
+
+## Phase 2 — Pattern grid + drill-down strip; remove other sections
+
+### P2-T1 · Compress sector cards  ·  M  ·  [ ]
+
+- [ ] Reduce InvestigationCard component to roughly half its current vertical height.
+- [ ] Drop one stat (keep tracked $ and won/lost; drop Recipients).
+- [ ] Drop the "Key players" footer; can be revealed on hover.
+- [ ] Acceptance: 4 cards fit in a 2x2 grid that takes <50% of viewport height at 1440×900.
+
+### P2-T2 · Add drill-down strip  ·  S  ·  [ ]
+
+- [ ] New component below the pattern grid: 6-link strip (browse donors, browse candidates, browse policies, search, API docs, methodology).
+- [ ] Acceptance: every section that gets removed from the homepage is reachable from the strip in one click.
+
+### P2-T3 · Move Sankey diagrams off homepage  ·  S  ·  [ ]
+
+- [ ] ElectionSankeyView already lives at `/elections`. Verify and remove from homepage.
+- [ ] Move SankeyView to `/money-flow` (new route). Add it to the drill-down strip.
+- [ ] Acceptance: homepage no longer renders either Sankey component.
+
+### P2-T4 · Move Guided Flowchart off homepage  ·  S  ·  [ ]
+
+- [ ] Move GuidedFlowchart to `/explore` or below the fold of `/sectors`.
+- [ ] Acceptance: homepage no longer renders GuidedFlowchart.
+
+### P2-T5 · Move HomeClient grid off homepage  ·  S  ·  [ ]
+
+- [ ] Move the entity-directory grid to `/explore` or fold its content into the drill-down strip.
+- [ ] Acceptance: homepage no longer renders HomeClient.
+
+---
+
+## Phase 3 — Money Trail block on entity profile
+
+### P3-T1 · Build MoneyTrailQuery on the server  ·  L  ·  [ ]
+
+- [ ] New file `src/lib/queries/money-trail.ts`.
+- [ ] Takes entityId, returns array of "trail rows" each containing: counterparty entity, money amount and direction, advocacy position, vote position, alignment status (aligned/contradiction/no-vote).
+- [ ] Sort by trail-strength score (money + alignment + outcome status).
+- [ ] Limit to top 5 by default.
+- [ ] Acceptance: returns sensible Moreno trail in under 200ms (single Supabase round-trip with proper joins).
+
+### P3-T2 · Build MoneyTrail React component  ·  M  ·  [ ]
+
+- [ ] Component that renders rows from MoneyTrailQuery in the wireframe format.
+- [ ] Each row has a number, a one-line summary, a date chip, an alignment indicator (✓ / ✗ / —), and a link to the underlying donation/vote.
+- [ ] Acceptance: matches the wireframe.
+
+### P3-T3 · Wire into entity profile  ·  M  ·  [ ]
+
+- [ ] On `/entity/[id]`, replace the 8-tile dossier with: name + headline + MoneyTrail block + small collapsible stats row.
+- [ ] Show MoneyTrail only when the trail has ≥3 rows (otherwise fall back to current stats).
+- [ ] Acceptance: Moreno page shows the trail; less-connected entities show the current dossier.
+
+---
+
+## Phase 4 — Featured-story rotation
+
+### P4-T1 · Add `featured_stories` table  ·  S  ·  [ ]
+
+- [ ] Migration creating `featured_stories(id uuid PK, slug text unique, case_study_entity_id uuid, headline_act1 text, headline_act2 text, headline_act3 text, body_act1/2/3 text, active_from date, active_until date, created_at, updated_at)`.
+- [ ] Acceptance: table exists with RLS allowing public read and service-role write.
+
+### P4-T2 · Seed Moreno + 2 more case studies  ·  M  ·  [ ]
+
+- [ ] Seed migration with Moreno (already implemented), Adelson + Israel, Koch + EPA rollback.
+- [ ] Acceptance: three rows in `featured_stories` with active dates configured.
+
+### P4-T3 · Wire FeaturedStory to read from featured_stories  ·  S  ·  [ ]
+
+- [ ] Replace hard-coded `caseStudyId` with a query for the row whose `active_from <= now() <= active_until`.
+- [ ] Fall back to most-recent if nothing is currently active.
+- [ ] Acceptance: changing `featured_stories` swaps the homepage story without code changes.
+
+---
+
+## Phase 5 — Regulations.gov surfacing
+
+### P5-T1 · Build "Regulations under review" section for homepage  ·  M  ·  [ ]
+
+- [ ] New component listing 3-5 active proposed regulations with public-comment data ingested.
+- [ ] Each item shows the rule title, the agency, comment count, and top commenters with their position.
+- [ ] Acceptance: lands below the pattern grid; only shows regulations with `status = 'proposed'`.
+
+### P5-T2 · Add per-regulation page commenter sidebar  ·  M  ·  [ ]
+
+- [ ] On `/bill/[id]` (or `/regulation/[id]` if that's a separate route), add a sidebar showing top commenters split into "supporting" and "opposing" buckets based on their advocated_for/opposed relationships.
+- [ ] Acceptance: viewing the EPA Power Plant Emissions Rule shows oil-industry commenters opposing and environmental-group commenters supporting.
+
+---
+
+## Decisions still pending from Kristofer
+
+These are the open questions from SITE-REDESIGN-PLAN.md. Update here
+once Kristofer answers; then phases that depend on them can start.
+
+- [ ] **Featured-story sequence after Moreno.** Default proposed:
+      Moreno → Adelson + Israel → Koch + EPA → Sacks + crypto czar.
+- [ ] **Visual treatment.** Default: quiet editorial.
+- [ ] **Voice.** Default: cold-factual.
+- [ ] **Scroll animation.** Default: no animation.
+
+---
+
+## How to use this file in a Cowork session
+
+1. Open `docs/reports/WORK-PLAN.md` and `docs/reports/SITE-REDESIGN-PLAN.md` at the start of the session.
+2. Pick a ticket marked `[ ]` whose phase prerequisites are done.
+3. Mark it `[~]` and start work.
+4. When the work ships, mark it `[x]`, append the commit SHA to the ticket, and commit the updated WORK-PLAN.md alongside.
+5. Move on or hand off to the next session.
+
+---
+
+## Status snapshot
+
+Last updated: May 8, 2026 (Cowork session that drafted the plan).
+
+| Phase | Tickets | Done | In progress | Open |
+|---|---|---|---|---|
+| 0  | 4  | 0 | 0 | 4 |
+| 1  | 3  | 0 | 0 | 3 |
+| 2  | 5  | 0 | 0 | 5 |
+| 3  | 3  | 0 | 0 | 3 |
+| 4  | 3  | 0 | 0 | 3 |
+| 5  | 2  | 0 | 0 | 2 |
+| **Total** | **20** | **0** | **0** | **20** |

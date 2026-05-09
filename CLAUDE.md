@@ -1,5 +1,19 @@
 # CLAUDE.md — Quid Pro Quo Tracker
 
+## Active roadmap
+The current site redesign roadmap lives in
+[docs/reports/SITE-REDESIGN-PLAN.md](docs/reports/SITE-REDESIGN-PLAN.md).
+The detailed ticket list and progress checklist is in
+[docs/reports/WORK-PLAN.md](docs/reports/WORK-PLAN.md). At the start of
+each Cowork session, open both files. Pick an open ticket whose phase
+prerequisites are done, mark it `[~]` in WORK-PLAN.md while working,
+mark it `[x]` with the commit SHA when done, and commit the updated
+WORK-PLAN alongside.
+
+Phase 0 (data accuracy — Fairshake-style audit and reconcile to FEC)
+is the prerequisite for everything else. Do not start Phase 1 until
+all Phase 0 tickets are checked.
+
 ## Project Overview
 The Quid Pro Quo Tracker is a public-interest investigative database that connects donors, recipients, donations, policy outcomes, and enablers into a searchable, visual interface. A project of Anti-Corruption Action, a 501(c)(3) nonprofit. https://anticorruptionaction.org
 
