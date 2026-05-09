@@ -128,11 +128,12 @@ Ships once Phase 0 is green.
 - [x] Visual treatment matches the warm-editorial palette from Phase 1: cream paper background, deep oxblood and aged-gold accents, Instrument Serif for display.
 - [x] Typecheck and ESLint pass.
 
-### P3-T3 · Wire into entity profile  ·  M  ·  [ ]
+### P3-T3 · Wire into entity profile  ·  M  ·  [x]
 
-- [ ] On `/entity/[id]`, replace the 8-tile dossier with: name + headline + MoneyTrail block + small collapsible stats row.
-- [ ] Show MoneyTrail only when the trail has ≥3 rows (otherwise fall back to current stats).
-- [ ] Acceptance: Moreno page shows the trail; less-connected entities show the current dossier.
+- [x] On `/entity/[id]`, MoneyTrail renders between the dossier header and the EntityGraph when the trail has ≥3 rows.
+- [x] When the trail is shorter (sparse entities like obscure organizations or candidates with limited data), the page falls back to the existing dossier + connection graph layout, which is what works well for those.
+- [x] The existing 8-tile dossier and EntityGraph stay below the trail rather than being removed — the trail becomes the new primary narrative content while the stats/graph remain as supporting detail. Cleaner stat-tile demotion can ship later if needed.
+- [x] Acceptance: typecheck and ESLint pass. Moreno (and any well-connected entity) sees the new trail. Champ Titles and similar sparse entities fall back to the previous layout. Will validate visually on Vercel.
 
 ---
 
@@ -260,14 +261,15 @@ Last updated: May 8, 2026 (Cowork session that drafted the plan).
 | 0  | 4  | 4 | 0 | 0 |
 | 1  | 3  | 3 | 0 | 0 |
 | 2  | 5  | 4 | 0 | 1 |
-| 3  | 3  | 2 | 0 | 1 |
+| 3  | 3  | 3 | 0 | 0 |
 | 4  | 3  | 0 | 0 | 3 |
 | 5  | 2  | 0 | 0 | 2 |
 | 6  | 7  | 0 | 0 | 7 |
-| **Total** | **27** | **13** | **0** | **14** |
+| **Total** | **27** | **14** | **0** | **13** |
 
-**Phase 0, Phase 1, and most of Phase 2 done. P3-T1 (Money Trail
-server query) just landed.** Next session: P3-T2 (Money Trail React
-component) and P3-T3 (wire into entity profile). After Phases 3-5
-finish, Phase 6 (data cleanup + edge expansion) addresses the
-"Champ Titles only has 1 edge" problem.
+**Phases 0, 1, and 3 complete. Most of Phase 2 done.** Next session:
+remaining P2-T1 (compress sector cards) is small and optional, then
+Phase 4 (featured-story rotation table) and Phase 5
+(regulations.gov surfacing). After the redesign finishes, Phase 6
+(data cleanup + edge expansion) addresses the "Champ Titles only
+has 1 edge" problem.

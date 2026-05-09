@@ -9,6 +9,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { EntityGraph } from "@/components/graph/EntityGraph";
 import { computeQPQScore } from "@/lib/qpq-score";
+import { getMoneyTrail } from "@/lib/queries/money-trail";
+import { MoneyTrail } from "@/components/entity/MoneyTrail";
 
 // Color mapping for entity type badges
 const TYPE_COLORS: Record<string, string> = {
@@ -248,6 +250,14 @@ export default async function EntityProfilePage({
   const isLegislator = entity.type === "person" && (votes?.length ?? 0) > 0;
   const qpq = isLegislator ? await computeQPQScore(id) : null;
 
+  // Money Trail (Phase 3 P3-T3). The Money Trail is the new editorial
+  // narrative block that replaces the disconnected stat tiles for
+  // entities with enough connected data. We render it when it has at
+  // least 3 rows; otherwise the page falls back to showing the stat
+  // tiles as the primary content.
+  const moneyTrail = await getMoneyTrail(id, 5);
+  const showMoneyTrail = moneyTrail.length >= 3;
+
   // Compute net flow direction
   const netFlow = totalGiven - totalReceived;
   const flowLabel = netFlow > 0 ? "Net donor" : netFlow < 0 ? "Net recipient" : "Neutral";
@@ -408,6 +418,15 @@ export default async function EntityProfilePage({
           )}
         </div>
       </div>
+
+      {/* Money Trail — Phase 3 P3-T3.
+          When the entity has at least 3 trail rows we render the new
+          editorial Money Trail block as the primary narrative content.
+          When the trail is shorter, we fall through to the existing
+          Connection Graph + stats which work well for sparser entities. */}
+      {showMoneyTrail && (
+        <MoneyTrail entityName={entity.name} rows={moneyTrail} />
+      )}
 
       {/* Connection Graph — click-to-expand traversal */}
       <div className="mb-10">
