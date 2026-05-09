@@ -72,19 +72,45 @@ filings already in our database lobbying for or against the rule. The
 old script ingested rules in isolation, leaving the lobbying-side
 trail disconnected.
 
-**Mitigation now in the script:**
-- After inserting a rule, query `lobbying_filings` for filings whose
-  `bills_referenced` array contains text matching the rule's RIN or
-  Federal Register citation.
-- For each matched filing, insert a relationship from the lobbying
-  client entity to this outcome with `relationship_type = 'lobbied_for'`
-  and `description` referencing the filing.
-- Avoid duplicates: skip if the (source_entity_id, target_outcome_id,
-  relationship_type) already exists.
+**Mitigation now in the script:** After inserting a rule, query
+`lobbying_filings` whose `bills_referenced` array contains a curated
+topic term (`methane rule`, `Basel III`, `prior authorization`,
+`NDAA`, `CHIPS`, `AUKUS`, etc.) AND whose corresponding regex
+matches the rule's title or abstract. Insert a `lobbied_for`
+relationship from each matched lobbying client to this rule. Skip
+duplicates.
 
-This is the single change that will most improve edge density —
-hundreds of LDA filings already in the DB will start connecting to the
-right rules without any new lobbying ingestion.
+**What we tried first and why it failed.** v1 matched
+`bills_referenced` against the rule's RIN (`RIN 1234-AB56`) or
+Federal Register citation (`89 FR 12345`). After ingesting 18,664 FR
+rules across 2022–2024 the script produced *zero* lobbying edges.
+Empirical investigation: `bills_referenced` holds topical labels and
+bill numbers, not regulation identifiers. Top entries across the
+4,263 filings with refs are `march-in` (185), `H.R. 1` (173),
+`PBM` (168), `sugar program` (157), `grid reliability` (151),
+`methane rule` (151), `LNG export` (144), `NDAA` (143). Zero RINs,
+zero FR citations.
+
+**v2 fix (the current script).** A curated topic→regex map. Each
+match requires both the bills_referenced topic term AND a contextual
+word-boundary regex on title|abstract. Vague single-word topics
+(`sugar` alone, `corn`, `late fee`) were dropped after spotting false
+positives like "late fee" matching a phonorecord royalty rule and
+"sugar" matching a chlorpyrifos pesticide rule.
+
+**Backfill of historic FR data.** Migration
+`supabase/migrations/041_lobbying_to_fr_rule_topical_links.sql`
+applies the same matcher across all 18,664 FR outcomes already in
+the database. Result: 13,691 new `lobbied_for` relationships across
+744 distinct lobbying clients connected to 160 distinct FR rules,
+hitting on 14 active topics including NDAA, CHIPS, AUKUS, methane
+rule, prior authorization, PBM, march-in, section 1071, overdraft,
+renewable fuel standard, Basel III, TikTok, Vogtle, and Medicare
+Advantage.
+
+This was the single change that most improved edge density.
+Per-rule "who took a position" and per-entity "Money Trail" panels
+fill in immediately on the next deploy.
 
 ---
 

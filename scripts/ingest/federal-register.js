@@ -362,56 +362,93 @@ async function upsertAgencyEdge(agencyId, outcomeId, ruleAction, doc, dryRun) {
 // ---------------------------------------------------------------------------
 // Cross-link existing lobbying filings to the rule.
 //
-// For each rule we look up lobbying_filings whose bills_referenced array
-// mentions the rule's RIN (e.g., "RIN 1234-AB56") or FR citation
-// (e.g., "89 FR 12345"). Each match generates a lobbied_for relationship
-// from the lobbying client entity to the rule. Skips duplicates.
+// LDA filings store topic labels in `bills_referenced` rather than
+// regulation identifiers. Empirically: top values are "march-in",
+// "PBM", "sugar program", "methane rule", "Basel III", "NDAA",
+// "prior authorization", "renewable fuel standard", "CHIPS",
+// "AUKUS", etc. Zero filings contain a RIN or FR citation.
 //
-// This is the single highest-leverage edge in the script. Hundreds of
-// LDA filings already in our DB explicitly reference rule numbers and
-// will start connecting to the right rules on first ingest.
+// This matcher uses a curated topic -> contextual-keyword map and
+// only fires when both:
+//   (a) the lobbying filing's bills_referenced array contains the
+//       topic term (exact element match, case-insensitive)
+//   (b) the rule's title or abstract contains the contextual keyword
+//       — usually with word boundaries to prevent false positives
+//       like "sugar" matching a chlorpyrifos rule, or "late fee"
+//       matching a phonorecord royalty rule.
+//
+// Mirrors supabase/migrations/041_lobbying_to_fr_rule_topical_links.sql
+// which backfilled the existing 18,000+ FR outcomes. New ingest runs
+// just need to apply the same matching to whatever FR documents they
+// touch.
 // ---------------------------------------------------------------------------
-function buildSearchTerms(doc) {
-  const terms = [];
-  const rins = doc.regulation_id_numbers || [];
-  for (const rin of rins) {
-    if (!rin) continue;
-    const r = String(rin).trim();
-    if (r.length >= 5) {
-      terms.push(r);
-      // LDA filings sometimes write RINs without the dash.
-      terms.push(r.replace(/-/g, ""));
-    }
+
+// Each entry: [topicTerm in bills_referenced (lowercased), regex on title|abstract].
+// Keep this list tight — accuracy over recall, per the project rule
+// "be sure it will not connect to the incorrect PAC."
+const LOBBYING_TOPIC_MAP = [
+  ["ndaa", /\bNDAA\b/i],
+  ["aukus", /\bAUKUS\b/i],
+  ["methane rule", /\bmethane\b/i],
+  ["lng export", /\b(LNG|liquefied natural gas)\b/i],
+  ["basel iii", /\bBasel\s*(III|3)\b/i],
+  ["renewable fuel standard", /\b(RFS|renewable fuel standard)\b/i],
+  ["e15", /\bE15\b/i],
+  ["chips", /\bCHIPS\s+(Act|funding|program)?\b/i],
+  ["prior authorization", /prior authorization/i],
+  ["insulin", /\binsulin\b/i],
+  ["overdraft", /\boverdraft\b/i],
+  ["march-in", /\bmarch[- ]in\b/i],
+  ["1071", /section\s+1071/i],
+  ["star rating", /star rating/i],
+  ["tiktok", /\bTikTok\b/i],
+  ["vogtle", /\bVogtle\b/i],
+  ["pbm", /\b(PBM|pharmacy benefit manager)\b/i],
+  ["grid reliability", /\bgrid reliability\b/i],
+  ["grid modernization", /\bgrid modernization\b/i],
+  ["clean energy credit", /\bclean energy (tax )?credit\b/i],
+  ["sugar program", /\bsugar\s+(program|allocation|quota|import)\b/i],
+  ["sugar quota", /\bsugar\s+(program|allocation|quota|import)\b/i],
+  ["sugar import", /\bsugar\s+(program|allocation|quota|import)\b/i],
+  ["farm bill", /\b(farm bill|conservation reserve program)\b/i],
+  ["medicare advantage", /\bMedicare Advantage\b/i],
+];
+
+function topicsMatchingRule(doc) {
+  const haystack = `${doc.title || ""} ${doc.abstract || ""}`;
+  const matched = [];
+  for (const [topicTerm, regex] of LOBBYING_TOPIC_MAP) {
+    if (regex.test(haystack)) matched.push(topicTerm);
   }
-  if (doc.citation) {
-    terms.push(String(doc.citation).trim());
-  }
-  return Array.from(new Set(terms));
+  return matched;
 }
 
 async function linkLobbyingFilings(outcomeId, doc, dryRun) {
-  const terms = buildSearchTerms(doc);
-  if (terms.length === 0) return { matched: 0, inserted: 0 };
+  const topics = topicsMatchingRule(doc);
+  if (topics.length === 0) return { matched: 0, inserted: 0 };
 
-  // Build an OR query on bills_referenced array containment.
-  // Postgres array literal: {"RIN 1234-AB56"}
+  // Pull all filings whose bills_referenced overlaps with our matched
+  // topics. The Supabase JS client supports the array overlap operator
+  // via .overlaps(); we lowercase-compare in JS afterward to avoid
+  // case-sensitivity gaps in different filings.
   const matched = [];
-  for (const term of terms) {
-    // Use cs (contains) operator on text[] for exact element match.
+  for (const topic of topics) {
     const { data: filings, error } = await supabase
       .from("lobbying_filings")
-      .select("id, client_entity_id, registrant_entity_id, bills_referenced, source_url, filing_year, specific_issues")
-      .contains("bills_referenced", [term])
-      .limit(500);
-    if (error) {
-      // Some filings may not have the term as an exact element; try ilike on text.
-      // Skip on error to avoid blowing up the run.
-      continue;
+      .select("id, client_entity_id, registrant_entity_id, bills_referenced, source_url, filing_year")
+      .overlaps("bills_referenced", [topic, topic.toUpperCase(), topic[0].toUpperCase() + topic.slice(1)])
+      .limit(2000);
+    if (error) continue;
+    if (!filings) continue;
+    for (const f of filings) {
+      const refs = (f.bills_referenced || []).map((b) => String(b).toLowerCase());
+      if (refs.includes(topic)) {
+        matched.push({ ...f, _topic: topic });
+      }
     }
-    if (filings) matched.push(...filings);
   }
 
-  // Dedupe by client entity (one lobbied_for per client per rule).
+  // Dedupe by client entity — one lobbied_for per client per rule.
   const byClient = new Map();
   for (const f of matched) {
     const cid = f.client_entity_id || f.registrant_entity_id;
@@ -421,7 +458,6 @@ async function linkLobbyingFilings(outcomeId, doc, dryRun) {
 
   let inserted = 0;
   for (const [clientId, f] of byClient.entries()) {
-    // Skip if already linked.
     const { data: existing } = await supabase
       .from("relationships")
       .select("id")
@@ -437,14 +473,14 @@ async function linkLobbyingFilings(outcomeId, doc, dryRun) {
       source_entity_id: clientId,
       target_outcome_id: outcomeId,
       relationship_type: "lobbied_for",
-      description: `Lobbied on rulemaking referenced as ${(f.bills_referenced || []).find((b) => terms.includes(b)) || terms[0]} in LDA filing.`,
+      description: `Lobbied on ${f._topic} — matched LDA filing topic to Federal Register rule.`,
       date: doc.publication_date || null,
       source_url: f.source_url || doc.html_url || null,
       metadata: {
-        source: "federal_register_xref",
+        source: "federal_register_topical_xref",
         fr_document_number: doc.document_number,
         lobbying_filing_id: f.id,
-        matched_term: (f.bills_referenced || []).find((b) => terms.includes(b)) || terms[0],
+        topic_term: f._topic,
       },
     });
     if (!error) inserted++;
