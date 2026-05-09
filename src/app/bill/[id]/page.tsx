@@ -182,6 +182,48 @@ export default async function BillProfilePage({
   const otherVotes = (votes ?? []).filter((v) => v.vote_position !== "yea" && v.vote_position !== "nay");
   const totalDonorMoney = topDonors.reduce((sum, d) => sum + d.totalAmount, 0);
 
+  // ----------------------------------------------------------------------
+  // Phase 5 P5-T2: Commenter sidebar.
+  // For this bill, fetch every advocacy/comment relationship pointing at
+  // it, split by side (supporting vs opposing), and render the top
+  // entities in each bucket. This is the QPQ pattern at the rule level:
+  // who lobbied for it, who lobbied against it.
+  // ----------------------------------------------------------------------
+  const { data: positionRels } = await supabase
+    .from("relationships")
+    .select("source_entity_id, relationship_type, description")
+    .eq("target_outcome_id", id)
+    .in("relationship_type", ["advocated_for", "opposed", "lobbied_for", "advocated_against", "commented_on"]);
+
+  type Position = { entityId: string; relationshipType: string; description: string | null };
+  const supporting: Position[] = [];
+  const opposing: Position[] = [];
+  for (const r of positionRels ?? []) {
+    const item: Position = {
+      entityId: r.source_entity_id,
+      relationshipType: r.relationship_type,
+      description: r.description,
+    };
+    if (r.relationship_type === "opposed" || r.relationship_type === "advocated_against") {
+      opposing.push(item);
+    } else {
+      supporting.push(item);
+    }
+  }
+
+  // Look up entity names for everyone with a position.
+  const positionEntityIds = Array.from(new Set([...supporting, ...opposing].map((p) => p.entityId)));
+  const positionEntityMap = new Map<string, { name: string; type: string }>();
+  if (positionEntityIds.length > 0) {
+    const { data: entRows } = await supabase
+      .from("entities")
+      .select("id, name, type")
+      .in("id", positionEntityIds);
+    for (const e of entRows ?? []) positionEntityMap.set(e.id, { name: e.name, type: e.type });
+  }
+
+  // ruleAction chip is computed below after `meta` is set.
+
   // Status color
   const statusClass =
     bill.status && /passed|enacted/i.test(bill.status)
@@ -191,6 +233,10 @@ export default async function BillProfilePage({
       : "bg-[#F5F7FA] text-[#64748B]";
 
   const meta = bill.metadata as Record<string, unknown> ?? {};
+
+  // The rule action chip (proposed | finalized | withdrawn | repealed | amended)
+  // surfaces the deregulation pattern at a glance.
+  const ruleAction = (meta.rule_action as string | null) ?? null;
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -203,11 +249,22 @@ export default async function BillProfilePage({
 
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
+        <div className="flex items-center gap-3 mb-2 flex-wrap">
           <h1 className="text-[22px] font-semibold text-[#10132A]">{bill.title}</h1>
           {bill.status && (
             <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${statusClass}`}>
               {bill.status}
+            </span>
+          )}
+          {ruleAction && (
+            <span className={`text-[10px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded ${
+              ruleAction === "withdrawn" || ruleAction === "repealed"
+                ? "bg-amber-100 text-amber-900"
+                : ruleAction === "amended"
+                ? "bg-stone-100 text-stone-800"
+                : "bg-blue-100 text-blue-900"
+            }`}>
+              {ruleAction.replace("_", " ")}
             </span>
           )}
         </div>
@@ -222,6 +279,83 @@ export default async function BillProfilePage({
           </p>
         )}
       </div>
+
+      {/* Phase 5 P5-T2 \u2014 Positions sidebar (rendered inline above the
+          fold for now; can be moved to a true sidebar layout later). */}
+      {(supporting.length > 0 || opposing.length > 0) && (
+        <section
+          aria-label="Positions on this rule"
+          className="mb-10 rounded-xl overflow-hidden"
+          style={{ background: "#FBF7EF", border: "1px solid rgba(139, 45, 27, 0.12)" }}
+        >
+          <div className="px-5 py-4 sm:px-6 sm:py-5">
+            <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#8B2D1B] mb-3">
+              Who took a position
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div>
+                <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-emerald-800 mb-2">
+                  Supporting ({supporting.length})
+                </div>
+                <ul className="space-y-1.5">
+                  {supporting.slice(0, 12).map((p, i) => {
+                    const e = positionEntityMap.get(p.entityId);
+                    if (!e) return null;
+                    return (
+                      <li key={i}>
+                        <Link
+                          href={`/entity/${p.entityId}`}
+                          className="text-[13px] text-[#1F1A17] hover:text-[#6B1A1A] hover:underline decoration-[#8B2D1B]/30 underline-offset-2"
+                          title={p.description ?? undefined}
+                        >
+                          <span className="text-emerald-700 mr-1.5" aria-hidden>+</span>{e.name}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                  {supporting.length > 12 && (
+                    <li className="text-[11px] text-[#3A3530]/60 italic pt-1">
+                      and {supporting.length - 12} more
+                    </li>
+                  )}
+                </ul>
+              </div>
+              <div>
+                <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-amber-800 mb-2">
+                  Opposing ({opposing.length})
+                </div>
+                <ul className="space-y-1.5">
+                  {opposing.slice(0, 12).map((p, i) => {
+                    const e = positionEntityMap.get(p.entityId);
+                    if (!e) return null;
+                    return (
+                      <li key={i}>
+                        <Link
+                          href={`/entity/${p.entityId}`}
+                          className="text-[13px] text-[#1F1A17] hover:text-[#6B1A1A] hover:underline decoration-[#8B2D1B]/30 underline-offset-2"
+                          title={p.description ?? undefined}
+                        >
+                          <span className="text-amber-700 mr-1.5" aria-hidden>\u2212</span>{e.name}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                  {opposing.length === 0 && (
+                    <li className="text-[12px] text-[#3A3530]/55 italic">
+                      No opposing positions recorded.
+                    </li>
+                  )}
+                  {opposing.length > 12 && (
+                    <li className="text-[11px] text-[#3A3530]/60 italic pt-1">
+                      and {opposing.length - 12} more
+                    </li>
+                  )}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Stats cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">

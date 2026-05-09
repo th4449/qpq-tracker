@@ -11,6 +11,8 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { HomeSearch } from "@/components/search/HomeSearch";
 import { FeaturedStory } from "@/components/home/FeaturedStory";
 import { getFeaturedStory } from "@/lib/queries/featured-story";
+import { RegulationsUnderReview } from "@/components/home/RegulationsUnderReview";
+import { getRegulationsUnderReview } from "@/lib/queries/regulations-under-review";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -493,10 +495,11 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
 // =============================================================================
 
 export default async function HomePage() {
-  const [entryPoints, sectorCards, featuredStory] = await Promise.all([
+  const [entryPoints, sectorCards, featuredStory, regsUnderReview] = await Promise.all([
     getEntryPoints(),
     getSectorInvestigationData(),
     getFeaturedStory(),
+    getRegulationsUnderReview(),
   ]);
 
   // Format the headline number from total tracked dollars. Round to the
@@ -641,6 +644,11 @@ export default async function HomePage() {
           </div>
         </div>
       </div>
+
+      {/* ================================================================== */}
+      {/* Regulations Under Review — Phase 5 P5-T1                            */}
+      {/* ================================================================== */}
+      <RegulationsUnderReview data={regsUnderReview} />
 
       {/* ================================================================== */}
       {/* Drill-down strip — entry points to the deeper data                  */}

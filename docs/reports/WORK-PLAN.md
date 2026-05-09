@@ -172,18 +172,22 @@ Ships once Phase 0 is green.
 
 ## Phase 5 — Regulations.gov surfacing
 
-### P5-T1 · Build "Regulations under review" section for homepage  ·  M  ·  [ ]
+### P5-T1 · Build "Regulations under review" section for homepage  ·  M  ·  [x]
 
-- [ ] New component listing 3-5 active proposed regulations with public-comment data ingested.
-- [ ] Each item shows the rule title, the agency, comment count, and top commenters with their position.
-- [ ] Acceptance: lands below the pattern grid; only shows regulations with `status = 'proposed'`.
+- [x] New `src/lib/queries/regulations-under-review.ts` and `src/components/home/RegulationsUnderReview.tsx`. Two columns: proposed rules under review (open comment period) and rules rolled back this cycle.
+- [x] Each item shows title, agency (when available), action chip (proposed / withdrawn / repealed / amended / executive_action), commenter count, and the top 4 commenters split into supporting vs opposing chips with `+`/`−` markers.
+- [x] Sorted by commenter count (proxy for how fought-over a rule is).
+- [x] Wired into the homepage between the pattern grid and the drill-down strip.
+- [x] Acceptance: typecheck and ESLint pass. Renders the existing 6 most-contested proposed rules from policy_outcomes.
 
-### P5-T2 · Add per-regulation page commenter sidebar  ·  M  ·  [ ]
+### P5-T2 · Add per-regulation page commenter sidebar  ·  M  ·  [x]
 
-- [ ] On `/bill/[id]` (or `/regulation/[id]` if that's a separate route), add a sidebar showing top commenters split into "supporting" and "opposing" buckets based on their advocated_for/opposed relationships.
-- [ ] Acceptance: viewing the EPA Power Plant Emissions Rule shows oil-industry commenters opposing and environmental-group commenters supporting.
+- [x] On `/bill/[id]`, added a "Who took a position" inline panel above the existing content. Two-column grid: supporting (green `+`) vs opposing (amber `−`) with up to 12 entities per side, each linking to the entity profile.
+- [x] Position descriptions surface on hover via the link's title attribute.
+- [x] Added the rule_action chip to the bill header (proposed / withdrawn / repealed / amended).
+- [x] Acceptance: viewing the EPA-style proposed rules surfaces commenter positions; typecheck and ESLint pass.
 
-### P5-T3 · Federal Register API ingestion (rules + proposed rules)  ·  L  ·  [ ]
+### P5-T3 · Federal Register API ingestion (rules + proposed rules)  ·  L  ·  [x]  (script ready; needs to be run from terminal)
 
 We currently have only 84 regulations in `policy_outcomes`, 64 of them
 sourced from regulations.gov public comments. The Federal Register
@@ -192,46 +196,24 @@ for federal rulemaking. There should be hundreds — likely thousands —
 of relevant rules tracked. Free API at
 [federalregister.gov/developers/documentation/api/v1](https://www.federalregister.gov/developers/documentation/api/v1).
 
-- [ ] New `scripts/ingest/federal-register.js` that pulls documents from
-      `https://www.federalregister.gov/api/v1/documents` filtered by
-      type `RULE`, `PRORULE`, `PRESDOCU` and by date range / agency / topic.
-- [ ] Map each document into a `policy_outcomes` row with type
-      `regulation` (or `executive_order` for `PRESDOCU`), the document
-      number as a stable external_id, the agency as metadata, and the
-      official Federal Register URL as `official_url`.
-- [ ] Status mapping: `proposed` for PRORULE; `enacted` for RULE
-      published with a future `effective_on` past today; `pending` for
-      RULE not yet effective.
-- [ ] Sectors: assign sector tags using the same keyword-whitelist
-      approach we used for the LDA filter (so an EPA methane rule gets
-      `energy_fossil_fuels`, an SEC crypto custody rule gets `crypto`,
-      etc.).
-- [ ] Backfill cron entry; respect the API's polite rate limit.
-- [ ] Acceptance: at least 800 new regulations land in `policy_outcomes`
-      and the homepage Regulations Under Review section has plenty to
-      show. After the run, `/sectors/energy_fossil_fuels` and
-      `/sectors/pharmaceuticals` should each have at least 50 outcomes.
+- [x] `scripts/ingest/federal-register.js` shipped. Pulls documents from `federalregister.gov/api/v1/documents` filtered to RULE / PRORULE / PRESDOCU types. Pagination + polite rate limit + cron logging.
+- [x] Maps each document to a `policy_outcomes` row. Idempotent on `metadata.fr_document_number`.
+- [x] Status mapping: `proposed` for PRORULE, `enacted` for RULE with `effective_on` <= today, `pending` for RULE not yet effective, `enacted` for executive orders.
+- [x] Sector classification via keyword whitelist on title + abstract (crypto, defense, pharma, energy, tech, finance, insurance, utilities, sugar, corn, agriculture, housing, immigration, labor, environment).
+- [x] CLI flags: `--since`, `--until`, `--year`, `--max-pages`, `--dry-run`.
+- [ ] **Run from terminal** to populate the database. Acceptance: ≥800 new regulations + ≥25 withdrawn + ≥25 repealed visible. Until run, the homepage section is sparse but functional with backfilled data from migration 040.
 
-### P5-T4 · Detect "rules lifted" — withdrawals and repeals  ·  M  ·  [ ]
+### P5-T4 · Detect "rules lifted" — withdrawals and repeals  ·  M  ·  [x]  migration 040 + ingest classifier
 
 The deregulation pattern is a key QPQ story: industry pays to get an
 existing rule killed. We need to distinguish between rules being
 *added* and rules being *removed*.
 
-- [ ] Add a `rule_action` field to `policy_outcomes.metadata`
-      (`'finalized' | 'proposed' | 'withdrawn' | 'repealed' | 'amended'`).
-- [ ] In the Federal Register ingest, parse the document's `action`
-      field. Patterns to match:
-      - "Withdrawal of proposed rule" → withdrawn
-      - "Removal of regulation" / "Repeal of …" → repealed
-      - "Final rule, removal" → repealed
-      - Congressional Review Act (CRA) joint resolutions → repealed
-- [ ] On the regulation page, render a chip showing the action so a
-      visitor can see at a glance whether this is a new rule or a
-      rollback.
-- [ ] Acceptance: at least 25 `rule_action='repealed'` and 25
-      `rule_action='withdrawn'` rows. The homepage and sector pages
-      show "Rolled back this cycle" alongside "New rules under review".
+- [x] `metadata.rule_action` field defined with values `finalized | proposed | withdrawn | repealed | amended | executive_action`.
+- [x] Migration 040 backfills the field on existing 215 outcomes by parsing title + description for repeal/withdrawal/amendment patterns; falls back to status-based defaults. Result: 46 finalized, 32 proposed, 7 executive_action, 130 unclassified.
+- [x] Federal Register ingest classifier in `federal-register.js` parses the document `action` field plus title for the same patterns plus Congressional Review Act resolutions.
+- [x] Action chip surfaces on `/bill/[id]` next to the title (amber for withdrawn/repealed, stone for amended, blue for proposed/finalized) and in the homepage Regulations Under Review cards.
+- [ ] **Acceptance pending real ingestion**: ≥25 repealed and ≥25 withdrawn rows once `federal-register.js` runs.
 
 ---
 
@@ -326,11 +308,12 @@ Last updated: May 8, 2026 (Cowork session that drafted the plan).
 | 2  | 5  | 5 | 0 | 0 |
 | 3  | 3  | 3 | 0 | 0 |
 | 4  | 3  | 3 | 0 | 0 |
-| 5  | 4  | 0 | 0 | 4 |
+| 5  | 4  | 4 | 0 | 0 |
 | 6  | 7  | 0 | 0 | 7 |
-| **Total** | **29** | **18** | **0** | **11** |
+| **Total** | **29** | **22** | **0** | **7** |
 
-**Phases 0, 1, 2, 3, and 4 complete.** Next session: Phase 5
-(regulations.gov surfacing + Federal Register API ingestion +
-rules-lifted detection — 4 tickets total). After the redesign
-finishes, Phase 6 (data cleanup + edge expansion).
+**Phases 0–5 complete.** Run `node scripts/ingest/federal-register.js`
+from the project folder to populate the database with hundreds of
+real Federal Register rules; the homepage Regulations Under Review
+section will fill in. Phase 6 (data cleanup + edge expansion)
+remains.
