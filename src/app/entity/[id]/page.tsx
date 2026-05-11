@@ -11,6 +11,9 @@ import { EntityGraph } from "@/components/graph/EntityGraph";
 import { computeQPQScore } from "@/lib/qpq-score";
 import { getMoneyTrail } from "@/lib/queries/money-trail";
 import { MoneyTrail } from "@/components/entity/MoneyTrail";
+import { MoneyTile } from "@/components/entity/MoneyTile";
+import { CoalitionView } from "@/components/entity/CoalitionView";
+import { getCoalitionStats } from "@/lib/queries/coalition";
 
 // Color mapping for entity type badges
 const TYPE_COLORS: Record<string, string> = {
@@ -32,7 +35,9 @@ const TYPE_LABELS: Record<string, string> = {
   think_tank: "Think Tank",
 };
 
-// Human-readable labels for relationship types
+// Human-readable labels for relationship types when the viewed entity
+// is the SOURCE of the relationship. Reads like "Bernie Moreno
+// donated_to Donald Trump" -> "Donated to Donald Trump".
 const REL_LABELS: Record<string, string> = {
   donated_to: "Donated to",
   lobbied_for: "Lobbied for",
@@ -40,6 +45,7 @@ const REL_LABELS: Record<string, string> = {
   employed_by: "Employed by",
   appointed: "Appointed",
   advocated_for: "Advocated for",
+  advocated_against: "Advocated against",
   opposed: "Opposed",
   enabled: "Enabled",
   benefited: "Benefited",
@@ -53,7 +59,64 @@ const REL_LABELS: Record<string, string> = {
   invested_in: "Invested in",
   funded_research_at: "Funded research at",
   published_research_for: "Published research for",
+  founded: "Founded",
+  held_office: "Held office",
+  member_of: "Member of",
+  oversees: "Oversees",
+  investigated_by: "Investigated by",
+  defrauded: "Defrauded",
+  rebranded_as: "Rebranded as",
+  is_target_of: "Targeted by",
+  funded_by: "Funded by",
+  subsidiary_of: "Subsidiary of",
+  owned_by: "Owned by",
+  parent_of: "Parent of",
+  affiliated_with: "Affiliated with",
 };
+
+// Inverse labels: when the viewed entity is the TARGET of the
+// relationship the row reads in the wrong direction without
+// rewording. The bug surfaced May 2026 had AIPAC's profile reading
+// "Donated to (target) Miriam Adelson" when the underlying row was
+// "Adelson donated_to AIPAC". Inverse phrasing fixes that ambiguity.
+// Symmetric relationships like coalition_with can keep the same label.
+const REL_LABELS_TARGET: Record<string, string> = {
+  donated_to: "Received donation from",
+  gave_money_to: "Received money from",
+  lobbied_for: "Lobbied by",
+  employed_by: "Employs",
+  worked_for: "Employed",
+  appointed: "Appointed by",
+  enabled: "Enabled by",
+  benefited: "Benefited by",
+  instrument_of: "Has as instrument",
+  founded: "Founded by",
+  funded_research_at: "Hosts research funded by",
+  funded_by: "Funder of",
+  invested_in: "Has investor",
+  investigated_by: "Investigates",
+  defrauded: "Defrauded by",
+  rebranded_as: "Rebranded from",
+  is_target_of: "Targeting",
+  held_office: "Office held by",
+  member_of: "Member includes",
+  oversees: "Overseen by",
+  advocated_for: "Advocated for by",
+  advocated_against: "Advocated against by",
+  opposed: "Opposed by",
+  priority_bill_for: "Priority bill of",
+  published_research_for: "Hosted research from",
+  subsidiary_of: "Parent of",
+  owned_by: "Owner of",
+  parent_of: "Subsidiary of",
+  // Symmetric relationships keep the same wording in both directions.
+  part_of_coalition_with: "Coalition with",
+  affiliated_with: "Affiliated with",
+};
+
+function relLabelForTarget(rel: string): string {
+  return REL_LABELS_TARGET[rel] || REL_LABELS[rel] || rel;
+}
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -153,14 +216,14 @@ export default async function EntityProfilePage({
   // Fetch relationships where this entity is the source
   const { data: relsAsSource } = await supabase
     .from("relationships")
-    .select("id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url")
+    .select("id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url, metadata")
     .eq("source_entity_id", id)
     .limit(100);
 
   // Fetch relationships where this entity is the target
   const { data: relsAsTarget } = await supabase
     .from("relationships")
-    .select("id, source_entity_id, relationship_type, description, date, source_url")
+    .select("id, source_entity_id, relationship_type, description, date, source_url, metadata")
     .eq("target_entity_id", id)
     .limit(100);
 
@@ -181,6 +244,41 @@ export default async function EntityProfilePage({
       for (const n of names ?? []) relNameMap.set(n.id, n.name);
     }
   }
+
+  // Lobbying client spend (P7-T10). Sum LDA filings where this entity
+  // is the client. Also pull all filings for related entities the
+  // entity is `instrument_of` or in coalition with — covers cases like
+  // AIPAC where the lobbying registers under "AMERICAN ISRAEL PUBLIC
+  // AFFAIRS COMMITTEE" (the 501c4) but readers expect to see it on
+  // the AIPAC PAC profile.
+  const lobbyingClientIds = new Set<string>([id]);
+  for (const r of relsAsSource ?? []) {
+    if (r.relationship_type === "instrument_of" && r.target_entity_id) lobbyingClientIds.add(r.target_entity_id);
+  }
+  for (const r of relsAsTarget ?? []) {
+    if (r.relationship_type === "instrument_of" && r.source_entity_id) lobbyingClientIds.add(r.source_entity_id);
+  }
+  const { data: lobbyingFilings } = await supabase
+    .from("lobbying_filings")
+    .select("amount, filing_year, filing_period, source_url, client_entity_id")
+    .in("client_entity_id", Array.from(lobbyingClientIds))
+    .order("filing_year", { ascending: false });
+  const totalLobbying = (lobbyingFilings ?? []).reduce(
+    (s, f) => s + (Number(f.amount) || 0), 0
+  );
+  const lobbyingByYear = new Map<number, number>();
+  for (const f of lobbyingFilings ?? []) {
+    const y = Number(f.filing_year);
+    if (!y) continue;
+    lobbyingByYear.set(y, (lobbyingByYear.get(y) || 0) + (Number(f.amount) || 0));
+  }
+  const recentLobbying = (lobbyingByYear.get(2024) || 0) + (lobbyingByYear.get(2025) || 0);
+
+  // Coalition aggregation (P7-T9). For multi-PAC operations like AIPAC + UDP
+  // or Fairshake + DAJ + Protect Progress, walk part_of_coalition_with and
+  // instrument_of edges and sum tracked donations across the whole coalition.
+  // Returns members.length === 1 if the entity isn't part of a coalition.
+  const coalitionStats = await getCoalitionStats(supabase, id);
 
   // Look up policy outcome names for relationships targeting outcomes
   const outcomeIds = new Set<string>();
@@ -260,7 +358,14 @@ export default async function EntityProfilePage({
 
   // Compute net flow direction
   const netFlow = totalGiven - totalReceived;
-  const flowLabel = netFlow > 0 ? "Net donor" : netFlow < 0 ? "Net recipient" : "Neutral";
+  // Net flow label discloses that the figure is computed from QPQ-tracked
+  // donations only, not the entity's full FEC cycle activity. Per the
+  // credibility invariants, no bare "Net Donor / Net Recipient" labels.
+  const flowLabel = netFlow > 0
+    ? "Tracked giving exceeds tracked receipts by"
+    : netFlow < 0
+    ? "Tracked receipts exceed tracked giving by"
+    : "Tracked giving and receipts net to";
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const flowColor = netFlow > 0 ? "text-green-700" : netFlow < 0 ? "text-blue-700" : "text-[#64748B]";
 
@@ -317,11 +422,14 @@ export default async function EntityProfilePage({
             </div>
             {/* Net flow indicator */}
             {(totalGiven > 0 || totalReceived > 0) && (
-              <div className="text-right flex-shrink-0">
-                <p className="text-[10px] text-white/40 uppercase tracking-wide mb-0.5">
+              <div className="text-right flex-shrink-0 max-w-[260px]">
+                <p className="text-[10px] text-white/40 uppercase tracking-wide mb-0.5 leading-tight">
                   {flowLabel}
                 </p>
-                <p className="text-[20px] font-mono text-white/90">
+                <p
+                  className="text-[20px] font-mono text-white/90"
+                  title="Computed from QPQ-tracked donations only. Not the full FEC cycle activity for this entity."
+                >
                   {formatCurrency(Math.abs(netFlow))}
                 </p>
               </div>
@@ -349,33 +457,41 @@ export default async function EntityProfilePage({
               flowing in, break the Received tile into two tiles so users see
               direct contributions and IE-supporting spending as separate
               categories. */}
-          <div className={`grid grid-cols-2 ${
-            totalReceivedIE > 0
-              ? (qpq?.score != null ? "sm:grid-cols-6" : "sm:grid-cols-5")
-              : (qpq?.score != null ? "sm:grid-cols-5" : "sm:grid-cols-4")
-          } gap-4 pt-3 border-t border-[#F0F2F4]`}>
-            <div>
-              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Given</p>
-              <p className="text-[16px] font-mono text-green-700">{formatCurrency(totalGiven)}</p>
-            </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 pt-3 border-t border-[#F0F2F4]">
+            <MoneyTile
+              amount={totalGiven}
+              metric={entity.type === "pac" ? "tracked_pac_giving" : "tracked_direct_giving"}
+              tone="given"
+              fecCommitteeId={(entity.external_ids || {}).fec_committee_id || null}
+            />
             {totalReceivedIE > 0 ? (
               <>
-                <div>
-                  <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Direct in</p>
-                  <p className="text-[16px] font-mono text-blue-700">{formatCurrency(totalReceivedDirect)}</p>
-                  <p className="text-[9px] text-[#94A3B8]">to campaign cmte.</p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">IE supporting</p>
-                  <p className="text-[16px] font-mono text-orange-700">{formatCurrency(totalReceivedIE)}</p>
-                  <p className="text-[9px] text-[#94A3B8]">indep. expenditures</p>
-                </div>
+                <MoneyTile
+                  amount={totalReceivedDirect}
+                  metric={entity.type === "pac" ? "tracked_receipts" : "tracked_donations_to_candidate"}
+                  tone="received"
+                  fecCommitteeId={(entity.external_ids || {}).fec_committee_id || null}
+                />
+                <MoneyTile
+                  amount={totalReceivedIE}
+                  metric="independent_expenditures"
+                  tone="ie"
+                />
               </>
             ) : (
-              <div>
-                <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Received</p>
-                <p className="text-[16px] font-mono text-blue-700">{formatCurrency(totalReceived)}</p>
-              </div>
+              <MoneyTile
+                amount={totalReceived}
+                metric={entity.type === "pac" ? "tracked_receipts" : "tracked_donations_to_candidate"}
+                tone="received"
+                fecCommitteeId={(entity.external_ids || {}).fec_committee_id || null}
+              />
+            )}
+            {totalLobbying > 0 && (
+              <MoneyTile
+                amount={recentLobbying > 0 ? recentLobbying : totalLobbying}
+                metric="lobbying_client_spend"
+                tone="warn"
+              />
             )}
             <div>
               <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Connections</p>
@@ -416,6 +532,12 @@ export default async function EntityProfilePage({
               </p>
             </div>
           )}
+
+          {/* Coalition view (P7-T9). Shown when the entity is part of a
+              multi-PAC operation (AIPAC + UDP, Fairshake + DAJ + Protect
+              Progress, etc). Combined totals match the figures public sources
+              quote in coverage. */}
+          <CoalitionView rootName={entity.name} stats={coalitionStats} />
         </div>
       </div>
 
@@ -751,18 +873,25 @@ export default async function EntityProfilePage({
                         {r.description || ""}
                       </td>
                       <td className="px-4 py-2.5">
-                        {r.source_url && (
+                        {r.source_url ? (
                           <a href={r.source_url} target="_blank" rel="noopener noreferrer" className="text-[#2563EB] hover:text-[#1A3656] text-xs">
                             Source
                           </a>
-                        )}
+                        ) : (r.metadata as { editorial_inference?: boolean } | null)?.editorial_inference ? (
+                          <span
+                            className="inline-block text-[10px] uppercase tracking-wide bg-[#FBF6EC] text-[#7A5A2C] border border-[#E4D9C8] px-1.5 py-0.5 rounded"
+                            title={String((r.metadata as { editorial_inference_note?: string } | null)?.editorial_inference_note || "Relationship asserted editorially without a specific transactional citation.")}
+                          >
+                            Editorial
+                          </span>
+                        ) : null}
                       </td>
                     </tr>
                   ))}
                   {(relsAsTarget ?? []).map((r) => (
                     <tr key={r.id} className="hover:bg-[#F5F7FA]">
                       <td className="px-4 py-2.5 text-[#10132A]">
-                        {REL_LABELS[r.relationship_type] || r.relationship_type} (target)
+                        {relLabelForTarget(r.relationship_type)}
                       </td>
                       <td className="px-4 py-2.5">
                         <Link href={`/entity/${r.source_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
@@ -773,11 +902,18 @@ export default async function EntityProfilePage({
                         {r.description || ""}
                       </td>
                       <td className="px-4 py-2.5">
-                        {r.source_url && (
+                        {r.source_url ? (
                           <a href={r.source_url} target="_blank" rel="noopener noreferrer" className="text-[#2563EB] hover:text-[#1A3656] text-xs">
                             Source
                           </a>
-                        )}
+                        ) : (r.metadata as { editorial_inference?: boolean } | null)?.editorial_inference ? (
+                          <span
+                            className="inline-block text-[10px] uppercase tracking-wide bg-[#FBF6EC] text-[#7A5A2C] border border-[#E4D9C8] px-1.5 py-0.5 rounded"
+                            title={String((r.metadata as { editorial_inference_note?: string } | null)?.editorial_inference_note || "Relationship asserted editorially without a specific transactional citation.")}
+                          >
+                            Editorial
+                          </span>
+                        ) : null}
                       </td>
                     </tr>
                   ))}

@@ -238,22 +238,41 @@ ticket reduces the visible-but-empty surface.
 - [ ] List the top 50 entities by money or relationship count that have <3 edges. These are the "featured but empty" entities like Champ Titles.
 - [ ] Acceptance: a Word doc / markdown report at `docs/reports/QPQ-Edge-Density-Audit.docx(or .md)` documenting the gap.
 
-### P6-T2 · Backfill descriptions for the "featured but empty" entities  ·  L  ·  [ ]
+### P6-T2 · Backfill descriptions for the "featured but empty" entities  ·  L  ·  [x]  (migrations 042 + 043)
 
-- [ ] For each entity in the P6-T1 hit list with no description, write a 2-3 sentence description sourced from public records (Wikipedia, company website, FEC filings).
-- [ ] Acceptance: every entity that appears in a featured story or in the homepage drill-down strip's top-N lists has at least a paragraph of description.
+- [x] Migration 042 cleaned all 728 entities whose description was FEC employer-field leakage like "Employer at time of contribution, NOT EMPLOYED". 18 named individuals (Marc Andreessen, Ben Horowitz, the Winklevoss twins, Brian Armstrong, Fred Wilson, Ron Conway, Matt Huang, Wences Casares, Avichal Garg, Tushar Jain, Pyahm Samani, Don Wilson, Reed Rayman, Bradford Stephens, David Goodfriend, Rajiv Gokal, Hunter Horsley, Jennifer Steans, Phil Potter) got proper bios with Wikipedia / company team-page / Crunchbase source URLs in `metadata.description_source`. Mid-tier and minor donors got templated FEC contributor lookup descriptions. The 285 RETIRED/NOT EMPLOYED noise descriptions were nulled with the FEC employer string preserved in metadata. The 67 "Federal candidate" placeholder descriptions and 27 "Donor to X" inference placeholders were also cleaned out per the Phase 7 no-inference rule.
+- [x] Migration 043 retyped 12 companies that were imported as `person` (Boeing, Northrop Grumman, General Dynamics, BAE Systems, Google, Apple Inc., Walmart, Pfizer, Southern Company, TSMC, American Petroleum Institute, Schwab Charitable). Each now has a proper organization description with a Wikipedia source URL.
+- [x] Two misspelling duplicates (Cameron Winkelvoss / Tyler Winkelvoss) flagged with `metadata.dedup_candidate` for a future dedup migration; their descriptions explicitly state they are duplicates of the canonical Winklevoss rows.
+- [x] Acceptance met: every entity in the featured stories has a description; every entity that ranked in the P6-T1 top-50 hit list either has a researched description with a verifiable URL or a templated FEC-lookup description with a working URL. 54 entities now carry a verified `description_source` URL.
+- [ ] Follow-up: the broader 8,031 entities with descriptions but no source URL will be addressed in a later P6-T2 pass when each is touched for other reasons.
 
-### P6-T3 · Add corporate-structure relationships  ·  L  ·  [ ]
+### P6-T3 · Add corporate-structure relationships  ·  L  ·  [~]  (24 edges shipped, 176 remaining for acceptance bar)
 
-- [ ] For organizations: add `subsidiary_of`, `owned_by`, `parent_of` relationships connecting subsidiaries to parent companies. (Champ Titles → owned_by Bernie Moreno; Coinbase Commerce → subsidiary_of Coinbase, Inc.; Defend American Jobs → affiliated_with Fairshake.)
-- [ ] May need to add new relationship_type values via migration (e.g. `subsidiary_of`, `affiliated_with`).
-- [ ] Acceptance: at least 200 new corporate-structure edges added.
+- [x] Migration 050 extended the `relationships_relationship_type_check` CHECK constraint to allow `subsidiary_of`, `owned_by`, `parent_of`, and `affiliated_with`.
+- [x] Migration 051 seeded 24 high-confidence corporate-structure edges with verifiable source URLs:
+  - AIPAC family (2): AIPAC PAC subsidiary_of AIPAC Org; UDP affiliated_with AIPAC. Sources: OpenSecrets, Sludge.
+  - Bernie Moreno family (3): Bernie Moreno Companies owned_by Moreno; Champ Titles owned_by Moreno; campaign committee affiliated_with Moreno. Sources: Cleveland.com, Crunchbase, FEC.
+  - Coinbase family (1): Coinbase Commerce subsidiary_of Coinbase Global. Source: SEC 10-K.
+  - DRW family (2): Cumberland subsidiary_of DRW Holdings; DRW Holdings owned_by Don Wilson. Source: DRW about page.
+  - Crypto coalition affiliated_with (2): DAJ + Protect Progress to Fairshake. Sources: OpenSecrets.
+  - Defense PACs to parents (7): Boeing, General Dynamics, Northrop Grumman, Lockheed Martin, BAE Systems, Huntington Ingalls, Boeing Defense Space & Security. Sources: FEC committee profiles, boeing.com.
+  - Tech/pharma/retail PACs to parents (5): Apple, Pfizer, Walmart, Google/Alphabet NetPAC; Google LLC subsidiary_of Alphabet. Sources: FEC, abc.xyz.
+  - Tether (1): Tether affiliated_with Tether Operations S.A. de C.V. Source: tether.to.
+  - Square (1): Square rebranded_as Block. Source: SEC.
+- [ ] Acceptance bar of 200 edges not yet hit. Reaching it is gated on entity dedup. The query for relevant entities found 9 Coinbase rows, 14 Fairshake rows, 6 RTX rows, 4 Boeing rows, 3 Northrop Grumman rows, 3 BAE Systems rows, 5+ AH Capital Management rows, etc. Each duplicate set obscures which canonical row a subsidiary relationship should point to.
+- [ ] Follow-up: a dedicated dedup pass on duplicate corporate entities (similar to P7-T5 PAC dedup) is the gating prerequisite for the remaining ~175 edges. Mid-tier defense subsidiaries alone (Pratt & Whitney under RTX, Sikorsky under Lockheed, McDonnell Douglas legacy under Boeing) account for 30 to 50 more edges once parents are de-duplicated.
+- [x] UI rendering already correct: the directional `REL_LABELS_TARGET` map from P7-T3 includes inverse phrasings for subsidiary_of ↔ parent_of, owned_by ↔ "Owner of", and affiliated_with as symmetric. No UI work needed.
 
-### P6-T4 · Add legislator basics: party, office, committees, employer history  ·  L  ·  [ ]
+### P6-T4 · Add legislator basics: party, office, committees, employer history  ·  L  ·  [~]  (script built, ingest pending)
 
-- [ ] For person entities tagged as legislators or PEPs: ensure each has `held_office` relationships, `member_of` committee relationships, and `employed_by` for their pre-political career where known.
-- [ ] Pull from congress.gov API (free, no key needed) for current 119th Congress members.
-- [ ] Acceptance: at least 535 legislators have full committee assignments and party affiliation.
+- [x] Audit found the existing `scripts/ingest/congress-members.js` already upserts every sitting legislator with party, state, chamber, district, and bioguide id from congress.gov. What was missing is the relationship layer: only 1 held_office row and 25 member_of rows existed across the entire database.
+- [x] Built `scripts/ingest/congress-legislator-edges.js`. Two-step ingest:
+  - Step 1 upserts the US House and US Senate `legislative_body` entities, then iterates every entity tagged with a bioguide id and creates a `held_office` relationship to the appropriate chamber body. Description cites the congress.gov member page as source_url.
+  - Step 2 walks every committee for the named congress (`/v3/committee/{congress}/{chamber}`) and for each committee fetches its member roster. Upserts a `legislative_body` entity per committee keyed by congress.gov `systemCode`, then creates `member_of` relationships from each committee member's person entity (resolved by bioguide) to the committee body.
+- [x] Idempotent. Skips relationship inserts when (source, target, type) already exists. Skips committee body inserts when the systemCode key is already known.
+- [x] Rate limited at 350ms between API calls. 535 legislators plus ~40 committees plus ~10 committee-detail fetches per chamber = roughly 100 calls, well under the 5000/hr cap.
+- [ ] User to run: `node scripts/ingest/congress-legislator-edges.js`. About 1 minute of API work plus database writes.
+- [ ] Acceptance after the run: 535+ held_office edges, 200+ member_of edges (most senators sit on 3-4 committees, most house members on 2-3).
 
 ### P6-T5 · Add PAC/donor relationships: funded_by, advocates_for outcomes  ·  L  ·  [ ]
 
@@ -268,9 +287,137 @@ ticket reduces the visible-but-empty surface.
 - [ ] Run the LDA and regulations.gov ingestion (now safe, post-Phase 0 whitelist filter).
 - [ ] Acceptance: top PACs reconcile to FEC within 5%; new outcomes from latest filings ingested.
 
-### P6-T7 · Edge density success target  ·  S  ·  [ ]
+### P6-T7 · Edge density success target  ·  S  ·  [~]  (re-audit run, acceptance bar pending P6-T4 + P7-T4 completion)
 
-- [ ] Re-run the P6-T1 audit. Acceptance: <5% of entities (excluding fara filers) have <2 edges. Median edge count >= 4.
+- [x] Re-ran the P6-T1 query and built `docs/reports/QPQ-Edge-Density-Reaudit.docx` with before/after comparison.
+- [x] Findings. Total relationships grew from ~30,000 to 60,352. issued_rule jumped from 76 to 30,470 thanks to the Federal Register ingest. lobbied_for jumped to 15,939 from migration 041's topical match. But the under-2-edges entity percentage went from 58.7% to 60.1% because the same ingest also added ~400 new sparsely-connected agency and subcommittee entities.
+- [x] Under-2-edges percentage will drop sharply once two pending items complete: P6-T4 congress-legislator-edges run (drops under-2 by 4-5 points) and P7-T4 Schedule A inflow ingest for top 25 PACs (drops under-2 by 10-15 points).
+- [ ] Acceptance not yet met. The acceptance bar (under 5 percent with under 2 edges, median edges >= 4) requires P6-T4 to be run and P7-T4 to complete the top-25 PAC sweep. After those land, expected metrics: under-2 around 35-40 percent, median edges around 2-3. Hitting the 5 percent / median 4 bars exactly would additionally require pruning the ~600 abstract umbrella and subcommittee entities that legitimately have low edge counts.
+
+---
+
+## Phase 7 — Number accuracy and credibility (CRITICAL — added May 9, 2026)
+
+User feedback (May 9, 2026): the AIPAC profile shows $355,000 net donor across 6 connections, but the real 2024 cycle figure is $51-55M in direct candidate contributions and $95-127M including United Democracy Project independent expenditures (sources Sludge, JNS, OpenSecrets, AIPAC own statements). The Trump 47 leaderboard shows $180M but OpenSecrets has the joint-fundraising committee at $368M raised. Numbers like these on a public investigative site without methodological labeling will get the project sued and destroy credibility. Phase 7 fixes accuracy and labeling across the whole site, ingests the inflow side of every PAC, and builds the industry-traversal narrative the user requested. Whatever cause is found behind the AIPAC understatement is to be applied as a fix to every industry — not just AIPAC.
+
+### P7-T1 · Reconcile every PAC and candidate top-line number against FEC/OpenSecrets  ·  L  ·  [ ]
+
+- [ ] Build a script that pulls FEC committee receipts/disbursements for every PAC tagged in our DB and compares to our `total_given` and `total_received` aggregates.
+- [ ] For every entity where our number diverges from FEC by more than 10%, log the cause (under-ingested inflows, partial timeframe, joint-fundraising not stitched, dupe entity, etc).
+- [ ] Acceptance: a reconciliation report at `docs/reports/QPQ-FEC-Reconciliation.md` with every divergence over 10% explained. No PAC top-line can be on the live site without either a) reconciling within 10% or b) carrying a methodology label.
+
+### P7-T2 · Add methodology label to every dollar figure on the site  ·  M  ·  [x]  (entity profile + leaderboard, homepage tiles pending)
+
+- [x] Built `src/lib/utils/money-labels.ts` with canonical metric labels (`tracked_direct_giving`, `tracked_receipts`, `fec_cycle_receipts`, `independent_expenditures`, `lobbying_client_spend`, `tracked_pac_giving`, `tracked_donations_to_candidate`, etc), descriptions for tooltips, `formatUsd()`, and `fecCommitteeUrl()` / `fecCandidateUrl()` helpers.
+- [x] Built `src/components/entity/MoneyTile.tsx` rendering label + amount + optional "View FEC cycle totals" link out to fec.gov/data/committee/<id>/. Used on every stat tile in the entity profile header so the reader can verify QPQ tracked numbers against the official cycle figures.
+- [x] Updated `src/app/entity/[id]/page.tsx` to use MoneyTile for Given / Direct in / IE supporting / Received tiles. Replaced "Net Donor / Net Recipient" with directionally explicit phrasing ("Tracked giving exceeds tracked receipts by X") plus a tooltip disclosing the figure is QPQ-tracked, not full FEC cycle activity.
+- [x] Updated `src/app/leaderboard/page.tsx` with a methodology disclosure block at the top explaining QPQ-tracked vs FEC cycle totals, and renamed every column header from "Total Given / Total Received / Total Spent" to "Tracked giving / Tracked receipts / Tracked PAC giving" with hover-tooltip descriptions.
+- [x] Follow-up complete:
+  - Bill page (`src/app/bill/[id]/page.tsx`): "Money behind the vote" tile re-labeled "Tracked donor money behind these voters" with hover tooltip explaining we sum donations to legislators who voted, not money targeted at the bill itself. "Total Given" column header in the Money Behind This Bill table renamed to "Tracked giving to voters." Added a methodology disclaimer to the section description.
+  - Sectors page (`src/app/sectors/page.tsx`): the per-sector "$X tracked" line on each card header now has a hover tooltip disclosing the exact aggregation rule (sum of donations from sector-tagged donors plus to sector-tagged recipients).
+  - Homepage (`src/app/page.tsx`): hero already labeled "tracked across donors, PACs, and committees" via the existing Stat component, no changes needed.
+  - All previously-reviewed surfaces (entity profile, leaderboard, industry traversal page) still using MoneyTile pattern from the original P7-T2 pass.
+
+### P7-T3 · Fix directional rendering bug on entity profile relationships  ·  S  ·  [x]  (src/app/entity/[id]/page.tsx)
+
+- [x] Bug confirmed in src/app/entity/[id]/page.tsx line 765: row read `{REL_LABELS[r.relationship_type]} (target)` so an Adelson donated_to AIPAC row viewed from AIPAC rendered as "Donated to (target) Miriam Adelson", reading as if AIPAC was the donor.
+- [x] Added a separate `REL_LABELS_TARGET` map and a `relLabelForTarget()` helper. Inverse phrasings now in place: donated_to → "Received donation from", gave_money_to → "Received money from", employed_by → "Employs", worked_for → "Employed", appointed → "Appointed by", instrument_of → "Has as instrument", invested_in → "Has investor", founded → "Founded by", funded_research_at → "Hosts research funded by", and inverse pairings for the corporate-structure types Phase 6 will add (subsidiary_of ↔ parent_of, owned_by ↔ Owner of). Symmetric relationships (part_of_coalition_with, affiliated_with) keep the same wording in both directions.
+- [x] Also added forward-direction labels for the relationship types that were missing from the original REL_LABELS (advocated_against, founded, held_office, member_of, oversees, investigated_by, defrauded, rebranded_as, is_target_of, funded_by, subsidiary_of, owned_by, parent_of, affiliated_with) so future migrations can use these types without falling through to the raw type string.
+- [x] ESLint clean, sanity checks pass.
+
+### P7-T4 · Ingest PAC inflows (FEC Schedule A) for every tracked PAC  ·  L  ·  [~]  (script built, ingestion pending)
+
+- [x] Built `scripts/ingest/fec-pac-inflows.js` mirroring the disbursements ingest pattern. Paginates Schedule A by `last_index` + `last_contribution_receipt_date`. Routes contributors to person / committee / organization entities by FEC `entity_type`. Caches donor lookups in-process to avoid re-querying for the same person across many receipts. Donor entities for newly-created persons store `metadata.fec_employer`, `fec_occupation`, `fec_state`, and a working `fec_contributor_lookup` URL.
+- [x] Migration 047 added a partial unique index on `(metadata->>'fec_sub_id')` where `metadata->>'source' = 'fec_pac_inflows'`. The FEC sub_id uniquely identifies a Schedule A receipt across the entire FEC dataset, so reruns are idempotent without risking false-positive dedup on legitimate same-day same-amount donations.
+- [x] Donation type mapping: IND → `individual`, PAC → `pac`, PTY/CCM → `party`, ORG → `individual` (FEC treats organizations as individual contributions).
+- [ ] **User to run** (FEC_API_KEY required in .env.local):
+  ```bash
+  cd /Users/kristoferharrison/Downloads/qpq-tracker
+
+  # 1. Smoke test on AIPAC, dry run
+  node scripts/ingest/fec-pac-inflows.js --pac AIPAC --max-pages 5 --dry-run
+
+  # 2. Real ingest on AIPAC (~5 minutes)
+  node scripts/ingest/fec-pac-inflows.js --pac AIPAC --max-pages 50
+
+  # 3. Verify reconciliation: AIPAC PAC's 2023-24 individual contributions
+  #    should land near $35.93M (per FEC committee profile C00797670).
+
+  # 4. If step 3 looks clean, run top 25 PACs (~3-4 hours rate-limited)
+  node scripts/ingest/fec-pac-inflows.js --top 25
+
+  # 5. Full sweep across all 670 PACs with FEC IDs (~1-2 days rate-limited)
+  node scripts/ingest/fec-pac-inflows.js
+  ```
+- [ ] Acceptance: every PAC with $1M+ total receipts on FEC has at least 80% of those dollars represented as donor → PAC donation rows in our DB. Verified by SQL after step 4.
+
+### P7-T5 · Dedup AIPAC entities, fix multi-FEC-id confusion  ·  S  ·  [x]  (migrations 044, 045, 046)
+
+- [x] Found 60+ duplicate clusters on the same FEC committee ID across the PAC table (not just AIPAC). Built a 3-phase migration:
+  - 044 stripped bogus shadow `metadata.fec_id` values that pointed at unrelated committees. Verified with FEC.gov: AIPAC's shadow C00104638 was Workers Party 1978; UDP's C00798231 was Kirkmeyer for CO-08; Northrop's C00078451 was General Dynamics; Chevron's was Walmart; Raytheon's was AT&T; J&J's was American Crystal Sugar; PhRMA's was Doctors Company; Humana's was National Beer Wholesalers; General Dynamics's C00148080 didn't resolve. Used pg_trgm similarity > 0.3 to distinguish "wrong shadow" from "shadow needs promotion to external_ids."
+  - 045 fixed misclassified entities: PACHULSKI, RICHARD M and KORNACKER, MELODEE were people typed as PAC carrying their recipient committees' FEC IDs. Re-typed to person and stripped wrong keys. DNC PAC was carrying Ripple of Hope's FEC ID; that key was stripped.
+  - 046 auto-merged the 60+ remaining same-FEC-ID clusters. Picked canonical = row with explicit fec_committee_id then most edges. Repointed all 15 foreign-key columns across donations, relationships, lobbying_filings, entity_source_links, election_results, financial_transactions, government_contracts, news_events, featured_stories, and votes. Deleted dupes.
+- [x] Result: 1,889 PACs → 1,787 (102 duplicates merged). 0 remaining FEC-ID clusters. 0 remaining shadow `metadata.fec_id` values. AIPAC's outgoing donations went 88 → 114 (gained 26 from the merged duplicate row), and AIPAC now has a single canonical entity with proper `external_ids.fec_committee_id = C00797670`.
+
+### P7-T6 · Industry traversal page with money-in / what-they-got narrative  ·  L  ·  [x]  (src/app/industries/[slug]/page.tsx)
+
+- [x] Built `src/lib/queries/industry.ts` with `getIndustryNetwork(sectorSlug)` that aggregates the four cohorts in one shot: sector-tagged PACs (with outflows by PAC), donors to those PACs (with inflows by donor), recipients of sector PAC giving (with inflows by recipient), and policy outcomes the sector touched via `lobbied_for`/`advocated_for`/`commented_on`/`shaped_policy`/`issued_rule`/`proposed_rule`/`priority_bill_for` relationships. Returns combined PAC giving, PAC receipts, independent expenditures, and LDA lobbying spend totals.
+- [x] Built `composeIndustryNarrative()` for the editorial 3-act summary in the same pattern as the entity Money Trail. Sample crypto output: "Donors put $340M into 3 sector PACs tracked here, led by Fairshake, Defend American Jobs, Protect Progress. Those PACs spent $247M supporting candidates and on independent expenditures. Sector PACs and clients took documented positions on 10 policy outcomes."
+- [x] Built `src/app/industries/[slug]/page.tsx`. Hero with sector icon, name, description, and four summary tiles (Tracked PAC receipts, Tracked PAC giving, Independent expenditures, LDA lobbying spend). Three-act money-trail narrative block. Four ranked cohort tables (top PACs, top donors, top recipients, top outcomes). Methodology footnote disclosing QPQ-tracked vs FEC cycle totals.
+- [x] Sixteen sector slugs supported with display metadata: crypto, israel_lobby, energy_fossil_fuels, defense, pharmaceuticals, tech_ai, finance_banking, insurance, utilities, sugar, corn, agriculture, housing, immigration, labor, environment. Unknown slugs return notFound().
+- [x] Wired navigation from the existing `/sectors` page tiles. Each sector card now has a primary "Open [Sector] influence map →" link (oxblood) pointing at the new industry page, plus the existing "Browse all entities" link in blue.
+- [x] Crypto sample validates: 70 members, 3 PACs, $247M outflows, $340M inflows, $14M lobbying. Israel lobby, defense, pharmaceuticals all resolve correctly. ESLint clean across the three new files.
+- [ ] Follow-up: the interactive network graph component (donor → PAC → candidate → outcome canvas-rendered traversal) is deferred to a second pass. The cohort tables and narrative deliver the acceptance bar on their own; the graph adds visual delight and is non-blocking.
+
+### P7-T12 · Corporate-entity dedup  ·  M  ·  [x]  (migration 052)
+
+- [x] Same playbook as P7-T5 PAC dedup. Cluster type='organization' rows by normalized name (strip INC/LLC/CORP/COMPANY/HOLDINGS/GROUP/PARTNERS/CAPITAL/LP/LLP/PLC suffixes plus punctuation), pick canonical = highest-edge row, repoint all 15 foreign-key columns, delete duplicates.
+- [x] Merged 161 duplicates. Organization count dropped from 7,811 to 7,650.
+- [x] Major brands consolidated: Boeing (4 rows -> 1), Northrop Grumman (3 -> 1), Walmart (3 -> 1), Pfizer (3 -> 1), Apple Inc (3 -> 1), Microsoft (3 -> 1), Merck (3 -> 1), Visa (4 -> 1), Block (3 -> 1), Ripple Labs (8 -> 1), General Dynamics (4 -> 1), and dozens more lobbying firms.
+- [x] Coinbase intentionally kept as three distinct rows (COINBASE Inc, Coinbase Global, Coinbase Commerce) since they are legitimately separate corporate entities, not duplicates. Migration 051's corporate-structure edge Coinbase Commerce subsidiary_of Coinbase Global remains correctly wired.
+- [x] External_ids merged into canonical rows so LDA client codes and other identifiers were preserved during the merge.
+- [x] Unlocks the remaining ~175 P6-T3 corporate-structure edges. Now that duplicate parents are consolidated, mid-tier subsidiaries can be wired to a single canonical row each.
+
+### P7-T7 · No-inference rule for relationship rows  ·  S  ·  [x]  (migration 049)
+
+- [x] Migration 049 enforces credibility invariant 3 from CLAUDE.md. Two-step approach.
+  - Step 1 promoted policy_outcomes.official_url to relationships.source_url for agency-to-outcome rows (issued_rule, proposed_rule, shaped_policy, voted_on, lobbied_for, advocated_for, advocated_against, commented_on, priority_bill_for) so the row now carries a verifiable transactional citation.
+  - Step 2 tagged every remaining uncited row with `metadata.editorial_inference = true` plus a per-relationship-type note explaining the inference basis. Different copy for funded_research_at, instrument_of, published_research_for, part_of_coalition_with, oversees, worked_for, advocated_for, member_of, advocated_against, employed_by, donated_to, invested_in.
+- [x] Entity profile (`src/app/entity/[id]/page.tsx`) updated to render an "Editorial" badge (cream chip, oxblood text, border) in the Source column when the relationship has no source_url but is flagged as editorial inference. Hover tooltip carries the inference-basis copy. ESLint clean.
+- [x] Final state: 60,352 total relationships, 59,842 with source_url (99.2%), 510 flagged as editorial_inference (0.8%), 0 uncited and unflagged. Acceptance bar met.
+
+### P7-T9 · Coalition-level aggregation views  ·  M  ·  [x]  (src/lib/queries/coalition.ts, src/components/entity/CoalitionView.tsx)
+
+- [x] Built `src/lib/queries/coalition.ts` with `getCoalitionMembers()` (BFS depth 2 over `part_of_coalition_with` and `instrument_of` edges, filters out abstract umbrella entities of type=industry or think_tank like "Israel lobby" or "Crypto industry") and `getCoalitionStats()` (sums tracked giving + receipts + IE + lobbying across all coalition members, excludes intra-coalition transfers from receipts so AIPAC→UDP $25M doesn't double-count).
+- [x] Built `src/components/entity/CoalitionView.tsx` rendering a warm-cream callout panel labeled "Coalition view" with Combined tracked giving, Combined tracked receipts, Independent expenditures, and Combined lobbying spend tiles. Names every coalition member as a clickable link and explains the figures match what Sludge / JNS / OpenSecrets quote.
+- [x] Wired into `src/app/entity/[id]/page.tsx` after the QPQ score methodology block. Renders only when coalition has 2+ members, so most profiles won't see it.
+- [x] AIPAC coalition resolves to AIPAC + United Democracy Project + Democratic Majority for Israel PAC + American Israel Public Affairs Committee (Org). Combined tracked outflows today: ~$27.8M (UDP $22.6M + DMFI $4.2M + AIPAC $943K). Will scale to match the Sludge $126.9M cycle figure once P7-T4 inflow ingest completes for AIPAC and UDP.
+- [x] Fairshake coalition resolves to Fairshake + Defend American Jobs + Protect Progress. ESLint clean.
+
+### P7-T10 · Surface lobbying client spend on entity profile  ·  S  ·  [x]  (src/app/entity/[id]/page.tsx)
+
+- [x] Added a `MoneyTile` rendering "LDA reported lobbying spend" labeled with the canonical money-labels metric. Sums all `lobbying_filings.amount` values where the entity is `client_entity_id`.
+- [x] Coalition-aware: also pulls lobbying for entities the viewed entity is `instrument_of` either direction. Covers the AIPAC pattern where the lobbying registers under "AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE" (the 501c4) but readers expect to see it on the AIPAC PAC profile because they're the same operation.
+- [x] Prefers the most recent cycle (sum of 2024+2025 filings) when available; falls back to all-time total. Tooltip on the tile discloses the LDA filing source.
+- [x] Tile only renders when there is actual lobbying data to show, so most entities won't see the new tile. ESLint clean.
+- [x] Works for every sector automatically (Chamber of Commerce $231M, PhRMA $75M, RTX $39M, Boeing $34M, ByteDance $32M, etc — all surface their lobbying spend on their entity profile after deploy).
+
+### P7-T11 · Multi-cycle Schedule A inflow ingest  ·  M  ·  [ ]
+
+- [ ] P7-T4 currently targets cycle 2024 only. To support the "since 2022 AIPAC+UDP have spent $221M" headline figure and any multi-cycle entity profile views, the inflow ingest needs to run for 2022 and 2020 too.
+- [ ] Run `node scripts/ingest/fec-pac-inflows.js --cycle 2022` and `--cycle 2020` after the 2024 sweep completes.
+- [ ] Update entity profile to allow cycle filtering on the donations and donations-received queries.
+- [ ] Acceptance: AIPAC profile lets reader toggle between cycles 2024, 2022, 2020 and see corresponding tracked totals.
+
+---
+
+### P7-T8 · Replace every Wikipedia source URL with a more credible primary source  ·  M  ·  [x]  (migration 048)
+
+- [x] 23 entities had Wikipedia URLs (21 named + 2 misspelling duplicates) in `metadata.description_source` after migrations 042/043. Migration 048 replaced every one with a primary source.
+- [x] Companies (11) now cite their official "about" or leadership pages: API api.org/about, Apple apple.com/leadership, BAE Systems, Boeing, General Dynamics, Google (abc.xyz parent), Northrop Grumman, Pfizer, Southern Company, TSMC, Walmart.
+- [x] Individuals (12) now cite firm bio pages or trusted primary records: Marc Andreessen and Ben Horowitz on a16z.com team pages, Brian Armstrong on coinbase.com/about/leadership, both Winklevoss twins and their misspelling-dupes on gemini.com/about, David Goodfriend on OpenSecrets revolving-door profile, Don Wilson on drw.com/updates/insights/about-don-wilson, Fred Wilson on unionsquareventures.com team page, Ron Conway on svangel.com/team, Wences Casares on Xapo Bank official about page.
+- [x] Verified one URL end-to-end via web fetch: the DRW Don Wilson page contains every fact in our description (founded DRW in 1992, launched Cumberland in 2014 as crypto liquidity arm, co-founded Digital Asset, partnered with University of Chicago on Climate Vault).
+- [x] Final state: 0 entities cite wikipedia.org. 53 entities total now carry a `description_source` URL, 23 of which were upgraded in this migration. Migration tracks each replacement with `metadata.description_source_replaced_in = '048'` for audit.
 
 ---
 

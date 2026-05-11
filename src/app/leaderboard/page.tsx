@@ -194,9 +194,19 @@ export default async function LeaderboardPage() {
     <div>
       <div className="mb-10">
         <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[#10132A] mb-2">Leaderboards</h1>
-        <p className="text-[14px] text-[#64748B] max-w-2xl">
+        <p className="text-[14px] text-[#64748B] max-w-2xl mb-3">
           Rankings showing who spends the most, who receives the most, and where influence concentrates.
         </p>
+        <div className="border border-[#E4D9C8] bg-[#FBF6EC] rounded px-4 py-3 max-w-3xl text-[12px] text-[#5C4A2C] leading-relaxed">
+          <span className="font-medium text-[#3F2F18]">Methodology.</span>{" "}
+          The dollar figures below are <span className="font-medium">QPQ-tracked totals</span> &mdash;
+          sums of donations we have ingested from FEC, OpenSecrets, ReadTheDonation, and LDA filings.
+          They are not the same as a committee&apos;s full FEC cycle receipts or disbursements.
+          For an entity like the Trump 47 Committee whose joint-fundraising structure spans many
+          subsidiary committees, the official cycle total reported by the FEC may exceed our
+          tracked figure. Click any entity to see the per-PAC breakdown and a link to its FEC
+          committee profile for the official totals.
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -212,7 +222,7 @@ export default async function LeaderboardPage() {
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Total Given</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Sum of donations FROM this entity to recipients we track. May undercount the FEC cycle total.">Tracked giving</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
@@ -257,7 +267,7 @@ export default async function LeaderboardPage() {
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Total Received</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Sum of donations TO this entity from donors we track. May undercount the FEC cycle total if Schedule A inflows have not been ingested.">Tracked receipts</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
@@ -302,7 +312,7 @@ export default async function LeaderboardPage() {
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">PAC</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Total Spent</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Sum of donations FROM this PAC to candidates we track. Includes both direct contributions and independent expenditures.">Tracked PAC giving</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">

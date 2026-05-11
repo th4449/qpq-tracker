@@ -372,8 +372,13 @@ export default async function BillProfilePage({
           <p className="text-lg font-semibold text-red-700">{nayVotes.length}</p>
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
-          <p className="text-xs text-[#64748B] mb-1">Money behind the vote</p>
-          <p className="text-lg font-semibold text-orange-700">{formatCurrency(totalDonorMoney)}</p>
+          <p className="text-xs text-[#64748B] mb-1">Tracked donor money behind these voters</p>
+          <p
+            className="text-lg font-semibold text-orange-700"
+            title="Sum of donations from donors we track to legislators who voted on this bill. Counts the donor money flowing to the voters, not money targeted at this specific bill."
+          >
+            {formatCurrency(totalDonorMoney)}
+          </p>
         </div>
       </div>
 
@@ -383,7 +388,9 @@ export default async function BillProfilePage({
           <section>
             <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">Money Behind This Bill</h2>
             <p className="text-sm text-[#64748B] mb-3">
-              Donors who gave money to legislators who voted on this bill, ranked by total contributions
+              Donors who gave money to legislators who voted on this bill, ranked by total contributions we track. The
+              dollar figures below are QPQ-tracked totals across all of each donor&apos;s giving to these voters; they may
+              undercount the donor&apos;s full FEC cycle activity.
             </p>
             <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
@@ -391,7 +398,7 @@ export default async function BillProfilePage({
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Donor</th>
                     <th className="px-4 py-2.5 font-medium">Type</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Total Given</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Sum of donations from this donor to the legislators who voted on this bill. May undercount the donor's full FEC cycle activity.">Tracked giving to voters</th>
                     <th className="px-4 py-2.5 font-medium text-right">Voters Funded</th>
                     <th className="px-4 py-2.5 font-medium">Recipients</th>
                   </tr>

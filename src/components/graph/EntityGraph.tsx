@@ -405,6 +405,16 @@ export function EntityGraph({
         expandedIdsRef.current.add(entityId);
         setTrail([{ id: entityId, label: entityName }]);
 
+        // CRITICAL: size the canvas BEFORE mergeEgoData so new nodes spawn
+        // around the canvas center, not at (0, 0). The original ordering had
+        // mergeEgoData run while sizeRef.current was still {w:0, h:0} from
+        // useRef init, which caused all 67 nodes to spawn at the top-left
+        // corner of the canvas and never become visible without scrolling.
+        if (canvasRef.current) {
+          const rect = canvasRef.current.getBoundingClientRect();
+          sizeRef.current = { w: rect.width, h: rect.height };
+        }
+
         const { allNodes, allLinks } = mergeEgoData(data, true);
 
         // Mark root as expanded
@@ -413,7 +423,6 @@ export function EntityGraph({
 
         if (canvasRef.current) {
           const rect = canvasRef.current.getBoundingClientRect();
-          sizeRef.current = { w: rect.width, h: rect.height };
           simRef.current = createSimulation(allNodes, allLinks, rect.width, rect.height);
         }
       } catch {

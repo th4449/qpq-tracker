@@ -14,6 +14,65 @@ Phase 0 (data accuracy — Fairshake-style audit and reconcile to FEC)
 is the prerequisite for everything else. Do not start Phase 1 until
 all Phase 0 tickets are checked.
 
+## Credibility invariants (added May 9, 2026)
+
+This is a public-interest investigative site. Wrong numbers will get
+the project sued and ruin its credibility. The following are
+non-negotiable invariants for any work on the site.
+
+1. **No bare dollar figures.** Every dollar amount rendered to the
+   user must be either (a) reconciled within 10% to the official
+   FEC/OpenSecrets total, or (b) carry a label that discloses what
+   it measures (`tracked direct giving`, `independent expenditures`,
+   `lobbying client spend (LDA)`, etc). Never render an unlabeled
+   "Total Given" or "Net Donor" number that is actually a partial
+   slice. The Trump 47 leaderboard showing $180M when OpenSecrets
+   has $368M, or AIPAC showing $355K when the cycle total is
+   $51-127M, is the credibility-destroying pattern to avoid.
+
+2. **Numbers reconcile against FEC, OpenSecrets, ReadTheDonation, or
+   other primary sources before going live.** Where they don't
+   reconcile, attach a methodology disclaimer and a link to the
+   primary source. The reconciliation report lives in
+   `docs/reports/QPQ-FEC-Reconciliation.md`.
+
+3. **No inferred relationships without citations.** Every
+   `donated_to`, `lobbied_for`, `gave_money_to`, `funded_by` row
+   must have either a transactional source_url or an explicit
+   "editorial inference" tag. Descriptions like "Major donor to X"
+   are unacceptable on their own.
+
+4. **Directional rendering must be unambiguous.** When an entity is
+   the *target* of a directional relationship (donated_to,
+   employed_by, appointed, founded), the entity profile must
+   render the inverse phrasing (`Received donation from`,
+   `Employs`, `Appointed by`, `Founded by`) so a reader cannot
+   misread who gave to whom. The bug found in May 2026 had AIPAC's
+   profile reading "Donated to (target) Miriam Adelson" when the
+   underlying row was "Adelson donated_to AIPAC."
+
+5. **No PAC top-line without inflows.** Every PAC tagged in our DB
+   must have its FEC Schedule A inflows ingested before its
+   profile is shown to users. A PAC profile with $0 received and
+   $355K given is a misrepresentation when the real cycle receipts
+   are $57M.
+
+6. **Whatever cause is found behind one number error gets applied
+   as a fix to every industry.** Sector-pollution, dedup,
+   inflow-ingestion, methodology labeling — all are global
+   invariants, not single-entity patches.
+
+7. **Never cite Wikipedia as a source.** Wikipedia is editable by
+   anyone and inappropriate as a primary source on a public-interest
+   investigative site. Use SEC filings, FEC filings, government
+   records, established financial press (Bloomberg, Reuters, NYTimes,
+   WSJ, WaPo), investigative journalism (ProPublica, Sludge,
+   Politico, Axios), specialized data providers (OpenSecrets,
+   OpenCorporates, ReadTheDonation, CorporationWiki, CrunchBase),
+   or company official pages — in that order of preference.
+   Verify the URL actually resolves and contains the cited fact
+   before saving it as a `description_source`.
+
 ## Project Overview
 The Quid Pro Quo Tracker is a public-interest investigative database that connects donors, recipients, donations, policy outcomes, and enablers into a searchable, visual interface. A project of Anti-Corruption Action, a 501(c)(3) nonprofit. https://anticorruptionaction.org
 

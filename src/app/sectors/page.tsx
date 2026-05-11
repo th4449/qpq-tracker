@@ -333,7 +333,9 @@ export default async function SectorsPage() {
                     {sector.sectorDonationTotal > 0 && (
                       <>
                         {" "}&middot;{" "}
-                        {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(sector.sectorDonationTotal)} tracked
+                        <span title="Sum of donations from sector-tagged donors plus donations to sector-tagged recipients across all of QPQ-tracked data. May undercount the FEC cycle totals for individual sector PACs.">
+                          {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0, notation: "compact" }).format(sector.sectorDonationTotal)} tracked
+                        </span>
                       </>
                     )}
                   </p>
@@ -452,15 +454,22 @@ export default async function SectorsPage() {
               </div>
 
               {/* Browse link */}
-              <div className="mt-4 pt-3 border-t border-[#D9DEE4]">
+              <div className="mt-4 pt-3 border-t border-[#D9DEE4] flex items-center gap-4">
                 {sector.totalEntities > 0 ? (
-                  <Link
-                    href={`/search?sector=${sector.slug}`}
-                    className="text-[12px] text-[#2563EB] hover:text-[#1A3656] transition-colors"
-                  >
-                    Browse all {sector.totalEntities} entities in{" "}
-                    {sector.name} →
-                  </Link>
+                  <>
+                    <Link
+                      href={`/industries/${sector.slug}`}
+                      className="text-[12px] font-medium text-[#7A1D1D] hover:text-[#9C2424] transition-colors"
+                    >
+                      Open {sector.name} influence map →
+                    </Link>
+                    <Link
+                      href={`/search?sector=${sector.slug}`}
+                      className="text-[12px] text-[#2563EB] hover:text-[#1A3656] transition-colors"
+                    >
+                      Browse all {sector.totalEntities} entities
+                    </Link>
+                  </>
                 ) : (
                   <span className="text-[12px] text-[#94A3B8] italic">
                     Data collection in progress — check back soon
