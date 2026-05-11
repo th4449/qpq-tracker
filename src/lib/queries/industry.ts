@@ -150,10 +150,16 @@ export async function getIndustryNetwork(
     }
   }
 
-  // 6. Resolve donor and recipient entity names
+  // 6. Resolve donor and recipient entity names. Use Array.from on
+  //    the Map keys because the project's TS target rejects direct
+  //    MapIterator iteration without downlevelIteration.
   const externalIds = new Set<string>();
-  for (const id of donorOutflow.keys()) if (!allMembers.find((e) => e.id === id)) externalIds.add(id);
-  for (const id of recipientInflow.keys()) if (!allMembers.find((e) => e.id === id)) externalIds.add(id);
+  Array.from(donorOutflow.keys()).forEach((id) => {
+    if (!allMembers.find((e) => e.id === id)) externalIds.add(id);
+  });
+  Array.from(recipientInflow.keys()).forEach((id) => {
+    if (!allMembers.find((e) => e.id === id)) externalIds.add(id);
+  });
   const externalEntityMap = new Map<string, { name: string; type: string; description: string | null }>();
   if (externalIds.size > 0) {
     const ids = Array.from(externalIds);
