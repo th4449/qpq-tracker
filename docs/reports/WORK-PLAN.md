@@ -300,11 +300,19 @@ ticket reduces the visible-but-empty surface.
 
 User feedback (May 9, 2026): the AIPAC profile shows $355,000 net donor across 6 connections, but the real 2024 cycle figure is $51-55M in direct candidate contributions and $95-127M including United Democracy Project independent expenditures (sources Sludge, JNS, OpenSecrets, AIPAC own statements). The Trump 47 leaderboard shows $180M but OpenSecrets has the joint-fundraising committee at $368M raised. Numbers like these on a public investigative site without methodological labeling will get the project sued and destroy credibility. Phase 7 fixes accuracy and labeling across the whole site, ingests the inflow side of every PAC, and builds the industry-traversal narrative the user requested. Whatever cause is found behind the AIPAC understatement is to be applied as a fix to every industry — not just AIPAC.
 
-### P7-T1 · Reconcile every PAC and candidate top-line number against FEC/OpenSecrets  ·  L  ·  [ ]
+### P7-T1 · Reconcile every PAC and candidate top-line number against FEC/OpenSecrets  ·  L  ·  [~]  (script built, run pending)
 
-- [ ] Build a script that pulls FEC committee receipts/disbursements for every PAC tagged in our DB and compares to our `total_given` and `total_received` aggregates.
-- [ ] For every entity where our number diverges from FEC by more than 10%, log the cause (under-ingested inflows, partial timeframe, joint-fundraising not stitched, dupe entity, etc).
-- [ ] Acceptance: a reconciliation report at `docs/reports/QPQ-FEC-Reconciliation.md` with every divergence over 10% explained. No PAC top-line can be on the live site without either a) reconciling within 10% or b) carrying a methodology label.
+- [x] Migration 057 promoted 626 PACs' FEC IDs from internal_key form to the structured external_ids.fec_committee_id field. 698 PACs now carry a proper FEC ID and are eligible for reconciliation.
+- [x] Built `scripts/audit/fec-reconciliation.js`. For every PAC with a FEC committee ID it sums QPQ-tracked inflows + outflows from donations, fetches FEC cycle totals via /v1/committee/<id>/totals/?cycle=<cycle>, computes divergence percent on each side, flags as verified when both sides reconcile within 10%, and stamps metadata.fec_verified + metadata.fec_divergence_pct + metadata.fec_cycle_totals so the entity profile can render the verification badge plus a methodology callout.
+- [x] Emits `docs/reports/QPQ-FEC-Reconciliation.csv` (one row per PAC) and `docs/reports/QPQ-FEC-Reconciliation.md` (top 15 worst inflow divergences, top 15 worst outflow divergences, verified count, methodology section).
+- [x] Rate limited at 5 seconds between calls (well under FEC's 800/hr cap). 698 PACs takes about 60 minutes.
+- [ ] **User to run** (FEC_API_KEY required in .env.local):
+  ```bash
+  cd /Users/kristoferharrison/Downloads/qpq-tracker
+  node scripts/audit/fec-reconciliation.js --top 25 --dry-run    # smoke test
+  node scripts/audit/fec-reconciliation.js                       # full sweep, ~60 min
+  ```
+- [ ] After the run, the report file is committed to docs/reports/, the fec_verified badges light up on the live site, and the WORK-PLAN closes against the acceptance bar.
 
 ### P7-T2 · Add methodology label to every dollar figure on the site  ·  M  ·  [x]  (entity profile + leaderboard, homepage tiles pending)
 
