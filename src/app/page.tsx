@@ -109,26 +109,34 @@ async function getEntryPoints() {
     .from("relationships")
     .select("id", { count: "exact", head: true });
 
-  const { count: totalDonations } = await supabase
-    .from("donations")
-    .select("id", { count: "exact", head: true })
-    .not("metadata->>type", "eq", "enforcement_fine")
-    .not("metadata->>type", "eq", "federal_subsidy")
-    .not("metadata->>type", "eq", "post_office_investment");
+  // Non-political donation types we exclude from headline aggregates.
+  // Earlier attempts to filter these in PostgREST hit two bugs in
+  // sequence — `.not()` silently dropped the 99% of donations with
+  // null metadata.type, and `.or()` with JSON path operators
+  // confused the parser and returned zero rows. The robust answer
+  // is to fetch everything and filter in JavaScript.
+  const EXCLUDED_TYPES = new Set([
+    "enforcement_fine",
+    "federal_subsidy",
+    "post_office_investment",
+  ]);
+
+  // Total donation count — fetch metadata and filter in JS.
+  const { data: countRows } = await fetchAll<{ metadata: { type?: string } | null }>(
+    supabase.from("donations").select("metadata"),
+  );
+  const totalDonations = (countRows ?? []).filter(
+    (r) => !EXCLUDED_TYPES.has(r?.metadata?.type ?? ""),
+  ).length;
 
   // Total dollars tracked — used in the new hero headline.
-  const { data: dollarRows } = await fetchAll(
-    supabase
-      .from("donations")
-      .select("amount")
-      .not("metadata->>type", "eq", "enforcement_fine")
-      .not("metadata->>type", "eq", "federal_subsidy")
-      .not("metadata->>type", "eq", "post_office_investment")
-  );
-  const totalTrackedDollars = (dollarRows ?? []).reduce(
-    (s: number, r: { amount: number | string }) => s + Number(r.amount),
-    0,
-  );
+  const { data: dollarRows } = await fetchAll<{
+    amount: number | string;
+    metadata: { type?: string } | null;
+  }>(supabase.from("donations").select("amount, metadata"));
+  const totalTrackedDollars = (dollarRows ?? [])
+    .filter((r) => !EXCLUDED_TYPES.has(r?.metadata?.type ?? ""))
+    .reduce((s: number, r) => s + Number(r.amount), 0);
 
   const { count: totalVotes } = await supabase
     .from("votes")
@@ -270,20 +278,24 @@ async function getSectorInvestigationData(): Promise<SectorCardData[]> {
   // Fetch all independent expenditure donations from these entities
   const allDonorIds = (sectorEntities ?? []).map((e) => e.id);
 
-  // Fetch donations where donors are in our sectors
-  const { data: donations } = await fetchAll(
+  // Fetch donations where donors are in our sectors. Filter excluded
+  // types in JS instead of PostgREST for the reasons noted above.
+  const { data: donations } = await fetchAll<{
+    donor_id: string;
+    recipient_id: string;
+    amount: number | string;
+    metadata: { type?: string } | null;
+  }>(
     supabase
       .from("donations")
-      .select("donor_id, recipient_id, amount")
+      .select("donor_id, recipient_id, amount, metadata")
       .in("donor_id", allDonorIds.length > 0 ? allDonorIds.slice(0, 2000) : ["__none__"])
-      .not("metadata->>type", "eq", "enforcement_fine")
-      .not("metadata->>type", "eq", "federal_subsidy")
-      .not("metadata->>type", "eq", "post_office_investment")
   );
 
   // Build a map of donor_id → donations for quick lookup
   const donorDonationsMap = new Map<string, { recipient_id: string; amount: number }[]>();
-  for (const d of donations ?? []) {
+  for (const d of (donations ?? [])) {
+    if (EXCLUDED_TYPES.has(d?.metadata?.type ?? "")) continue;
     if (!donorDonationsMap.has(d.donor_id)) {
       donorDonationsMap.set(d.donor_id, []);
     }

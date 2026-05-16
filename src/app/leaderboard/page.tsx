@@ -53,15 +53,21 @@ export default async function LeaderboardPage() {
   const { data: allDonations } = await fetchAll(
     supabase
       .from("donations")
-      .select("donor_id, recipient_id, amount")
-      .not("metadata->>type", "eq", "enforcement_fine")
-      .not("metadata->>type", "eq", "federal_subsidy")
-      .not("metadata->>type", "eq", "post_office_investment")
+      .select("donor_id, recipient_id, amount, metadata")
   );
 
+  // Filter non-political types in JS (enforcement fines, federal
+  // subsidies, post office investments). PostgREST .not() drops null
+  // metadata.type rows and .or() with JSON paths is fragile.
+  const EXCLUDED_TYPES = new Set([
+    "enforcement_fine",
+    "federal_subsidy",
+    "post_office_investment",
+  ]);
   const donorTotals = new Map<string, number>();
   const recipientTotals = new Map<string, number>();
-  for (const d of allDonations ?? []) {
+  for (const d of (allDonations ?? [])) {
+    if (EXCLUDED_TYPES.has((d as { metadata?: { type?: string } | null })?.metadata?.type ?? "")) continue;
     donorTotals.set(d.donor_id, (donorTotals.get(d.donor_id) || 0) + Number(d.amount));
     recipientTotals.set(d.recipient_id, (recipientTotals.get(d.recipient_id) || 0) + Number(d.amount));
   }

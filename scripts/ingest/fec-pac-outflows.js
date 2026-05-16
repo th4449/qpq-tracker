@@ -1,0 +1,496 @@
+#!/usr/bin/env node
+
+// scripts/ingest/fec-pac-outflows.js
+//
+// Fetches FEC Schedule B disbursements (direct candidate contributions and
+// transfers) and Schedule E independent expenditures for tracked PACs, then
+// upserts each as a `donations` row pointing from the PAC to the recipient
+// entity. Mirrors the architecture of fec-pac-inflows.js but in the donor
+// direction.
+//
+// Why this exists. The P7-T1 reconciliation audit found that the median
+// PAC's outflow divergence against FEC is greater than 50% — meaning we
+// have ingested almost no PAC-to-candidate disbursements. WINRED at $0
+// tracked outflow vs $1.68B FEC, Senate Majority PAC at $0 vs $391M,
+// Congressional Leadership Fund at $0 vs $243M. The credibility-invariant
+// methodology label discloses "tracked direct giving" rather than
+// pretending these are totals, but the page is editorially incomplete
+// until this script runs.
+//
+// What it stamps. For each PAC committee_id:
+//   1. Schedule B disbursements where disbursement_purpose_category is
+//      'CONTRIBUTIONS' — i.e. direct candidate or committee contributions.
+//      Donation type = 'direct'.
+//   2. Schedule E independent expenditures — money spent for or against
+//      a named candidate. Donation type = 'independent_expenditure',
+//      metadata.support_oppose set to 'S' or 'O'.
+//
+// Recipient resolution. Each row carries either recipient_committee_id
+// or candidate_id (Schedule E uses candidate_id; Schedule B uses
+// recipient_name and recipient_committee_id). The script looks up an
+// existing entity by FEC committee id first, then by FEC candidate id,
+// then by normalized name. If none match, it creates a minimal entity
+// row keyed on the FEC id with a one-time stub description so the
+// downstream UI has something to render.
+//
+// Idempotency. The donations table has a partial unique index on
+// metadata->>'fec_sub_id' from migration 047. Reruns insert nothing.
+//
+// Usage:
+//   node scripts/ingest/fec-pac-outflows.js                       # all PACs with FEC ID, cycle 2024
+//   node scripts/ingest/fec-pac-outflows.js --committee C00835959 # one PAC
+//   node scripts/ingest/fec-pac-outflows.js --top 25              # top 25 by outflow gap from audit
+//   node scripts/ingest/fec-pac-outflows.js --cycle 2022          # different cycle
+//   node scripts/ingest/fec-pac-outflows.js --max-pages 50        # cap pagination, default 50
+//   node scripts/ingest/fec-pac-outflows.js --min-amount 200      # threshold per row
+//   node scripts/ingest/fec-pac-outflows.js --schedule b          # only Schedule B
+//   node scripts/ingest/fec-pac-outflows.js --schedule e          # only Schedule E
+//   node scripts/ingest/fec-pac-outflows.js --dry-run             # preview only
+//
+// Requires FEC_API_KEY in .env.local.
+
+const { supabase, sleep, requireEnv } = require("./_lib");
+
+const FEC_API_KEY = requireEnv("FEC_API_KEY");
+const FEC_BASE = "https://api.open.fec.gov/v1";
+const SLEEP_MS = 4000;   // 4s between calls keeps us under FEC's 1000/hr cap
+const PER_PAGE = 100;
+
+const args = process.argv.slice(2);
+const argVal = (flag) => {
+  const i = args.indexOf(flag);
+  return i >= 0 ? args[i + 1] : null;
+};
+
+const DRY_RUN = args.includes("--dry-run");
+const CYCLE = parseInt(argVal("--cycle") || "2024", 10);
+const MAX_PAGES = parseInt(argVal("--max-pages") || "50", 10);
+const MIN_AMOUNT = parseFloat(argVal("--min-amount") || "200");
+const TOP = argVal("--top") ? parseInt(argVal("--top"), 10) : null;
+const COMMITTEE_ARG = argVal("--committee");
+const SCHEDULE = (argVal("--schedule") || "both").toLowerCase();  // b | e | both
+
+const fmt = (n) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+
+
+// ---------------------------------------------------------------------------
+// Schedule B fetch (committee disbursements with purpose_category=CONTRIBUTIONS)
+// Paginated by sort=-disbursement_amount with cursor on last_index + last_disbursement_amount.
+// ---------------------------------------------------------------------------
+async function fetchScheduleBPage(committeeId, cycle, lastIndex, lastAmount) {
+  const url = new URL(`${FEC_BASE}/schedules/schedule_b/`);
+  url.searchParams.set("api_key", FEC_API_KEY);
+  url.searchParams.set("committee_id", committeeId);
+  url.searchParams.set("two_year_transaction_period", String(cycle));
+  url.searchParams.set("per_page", String(PER_PAGE));
+  url.searchParams.set("sort", "-disbursement_amount");
+  url.searchParams.set("disbursement_purpose_category", "CONTRIBUTIONS");
+  if (lastIndex) url.searchParams.set("last_index", lastIndex);
+  if (lastAmount !== null && lastAmount !== undefined) {
+    url.searchParams.set("last_disbursement_amount", String(lastAmount));
+  }
+  const r = await fetch(url, {
+    headers: { Accept: "application/json", "User-Agent": "qpq-tracker/1.0" },
+    signal: AbortSignal.timeout(90000),
+  });
+  if (!r.ok) {
+    const body = await r.text().catch(() => "");
+    throw new Error(`FEC ${r.status}: ${body.slice(0, 200)}`);
+  }
+  await sleep(SLEEP_MS);
+  return r.json();
+}
+
+
+// ---------------------------------------------------------------------------
+// Schedule E fetch (independent expenditures for or against a candidate)
+// ---------------------------------------------------------------------------
+async function fetchScheduleEPage(committeeId, cycle, lastIndex, lastAmount) {
+  const url = new URL(`${FEC_BASE}/schedules/schedule_e/`);
+  url.searchParams.set("api_key", FEC_API_KEY);
+  url.searchParams.set("committee_id", committeeId);
+  url.searchParams.set("cycle", String(cycle));
+  url.searchParams.set("per_page", String(PER_PAGE));
+  url.searchParams.set("sort", "-expenditure_amount");
+  if (lastIndex) url.searchParams.set("last_index", lastIndex);
+  if (lastAmount !== null && lastAmount !== undefined) {
+    url.searchParams.set("last_expenditure_amount", String(lastAmount));
+  }
+  const r = await fetch(url, {
+    headers: { Accept: "application/json", "User-Agent": "qpq-tracker/1.0" },
+    signal: AbortSignal.timeout(90000),
+  });
+  if (!r.ok) {
+    const body = await r.text().catch(() => "");
+    throw new Error(`FEC ${r.status}: ${body.slice(0, 200)}`);
+  }
+  await sleep(SLEEP_MS);
+  return r.json();
+}
+
+
+// ---------------------------------------------------------------------------
+// Recipient resolution. Tries FEC committee id, FEC candidate id, then name.
+// Creates a minimal stub entity when no match is found.
+// ---------------------------------------------------------------------------
+const _committeeCache = new Map(); // FEC committee_id -> entity_id
+const _candidateCache = new Map(); // FEC candidate_id -> entity_id
+const _nameCache = new Map();      // normalized name -> entity_id
+
+function normName(n) {
+  return (n || "").trim().toLowerCase().replace(/[.,]/g, "").replace(/\s+/g, " ");
+}
+
+async function findOrCreateRecipient(opts) {
+  const { fec_committee_id, fec_candidate_id, recipient_name, type_hint } = opts;
+
+  // 1. Try committee id
+  if (fec_committee_id) {
+    if (_committeeCache.has(fec_committee_id)) return _committeeCache.get(fec_committee_id);
+    const { data } = await supabase
+      .from("entities").select("id")
+      .filter("external_ids->>fec_committee_id", "eq", fec_committee_id)
+      .limit(1).maybeSingle();
+    if (data) {
+      _committeeCache.set(fec_committee_id, data.id);
+      return data.id;
+    }
+  }
+
+  // 2. Try candidate id (people)
+  if (fec_candidate_id) {
+    if (_candidateCache.has(fec_candidate_id)) return _candidateCache.get(fec_candidate_id);
+    const { data } = await supabase
+      .from("entities").select("id")
+      .filter("external_ids->>fec_candidate_id", "eq", fec_candidate_id)
+      .limit(1).maybeSingle();
+    if (data) {
+      _candidateCache.set(fec_candidate_id, data.id);
+      return data.id;
+    }
+  }
+
+  // 3. Try by name (case-insensitive)
+  if (recipient_name) {
+    const key = normName(recipient_name);
+    if (_nameCache.has(key)) return _nameCache.get(key);
+    const { data } = await supabase
+      .from("entities").select("id")
+      .ilike("name", recipient_name)
+      .limit(1).maybeSingle();
+    if (data) {
+      _nameCache.set(key, data.id);
+      return data.id;
+    }
+  }
+
+  // 4. Create a stub
+  if (!recipient_name) return null;
+  const insertRow = {
+    name: recipient_name,
+    type: type_hint || "person",
+    description: null,
+    external_ids: Object.fromEntries(
+      Object.entries({
+        fec_committee_id: fec_committee_id || null,
+        fec_candidate_id: fec_candidate_id || null,
+      }).filter(([, v]) => v != null),
+    ),
+    metadata: {
+      source: "fec_pac_outflows",
+      created_via: "outflow_recipient_stub",
+    },
+  };
+  const { data: created, error } = await supabase
+    .from("entities").insert(insertRow).select("id").maybeSingle();
+  if (error || !created) return null;
+  if (fec_committee_id) _committeeCache.set(fec_committee_id, created.id);
+  if (fec_candidate_id) _candidateCache.set(fec_candidate_id, created.id);
+  _nameCache.set(normName(recipient_name), created.id);
+  return created.id;
+}
+
+
+// ---------------------------------------------------------------------------
+// Donation type for Schedule B contributions. Default 'direct' for explicit
+// candidate contributions; transfers to affiliated party committees keep the
+// 'pac' type so downstream filters can distinguish.
+// ---------------------------------------------------------------------------
+function disbursementType(row) {
+  const entityType = (row.recipient_committee_entity_type || "").toUpperCase();
+  if (entityType === "PTY" || entityType === "CCM") return "party";
+  if (entityType === "PAC") return "pac";
+  return "direct";
+}
+
+
+// ---------------------------------------------------------------------------
+// Insert a Schedule B disbursement as a donation row (PAC -> recipient).
+// Idempotent on metadata.fec_sub_id.
+// ---------------------------------------------------------------------------
+async function insertDisbursement(row, pacId, recipientId) {
+  const amount = Math.abs(Number(row.disbursement_amount || 0));
+  if (amount < MIN_AMOUNT) return false;
+  const date = row.disbursement_date || null;
+  const subId = row.sub_id || null;
+  if (DRY_RUN) return true;
+  const { error } = await supabase.from("donations").insert({
+    donor_id: pacId,
+    recipient_id: recipientId,
+    amount,
+    date,
+    type: disbursementType(row),
+    source_url: `https://www.fec.gov/data/disbursements/?committee_id=${row.committee_id}&recipient_name=${encodeURIComponent(row.recipient_name || "")}`,
+    metadata: {
+      source: "fec_pac_outflows",
+      schedule: "B",
+      fec_sub_id: subId,
+      fec_image_number: row.image_number || null,
+      fec_transaction_id: row.transaction_id || null,
+      fec_disbursement_purpose: row.disbursement_purpose_category || null,
+      fec_disbursement_description: row.disbursement_description || null,
+      fec_recipient_committee_id: row.recipient_committee_id || null,
+      fec_recipient_state: row.recipient_state || null,
+    },
+  });
+  if (error) {
+    if (/duplicate|unique/i.test(error.message)) return true;
+    console.warn(`  Sched B insert error: ${error.message.slice(0, 160)}`);
+    return false;
+  }
+  return true;
+}
+
+
+// ---------------------------------------------------------------------------
+// Insert a Schedule E independent expenditure as a donation row
+// (PAC -> targeted candidate). type='independent_expenditure'.
+// ---------------------------------------------------------------------------
+async function insertIndependentExpenditure(row, pacId, recipientId) {
+  const amount = Math.abs(Number(row.expenditure_amount || 0));
+  if (amount < MIN_AMOUNT) return false;
+  const date = row.expenditure_date || null;
+  const subId = row.sub_id || null;
+  if (DRY_RUN) return true;
+  const { error } = await supabase.from("donations").insert({
+    donor_id: pacId,
+    recipient_id: recipientId,
+    amount,
+    date,
+    type: "independent_expenditure",
+    source_url: `https://www.fec.gov/data/independent-expenditures/?committee_id=${row.committee_id}&candidate_id=${row.candidate_id || ""}`,
+    metadata: {
+      source: "fec_pac_outflows",
+      schedule: "E",
+      fec_sub_id: subId,
+      fec_image_number: row.image_number || null,
+      fec_transaction_id: row.transaction_id || null,
+      support_oppose: row.support_oppose_indicator || null,
+      fec_candidate_id: row.candidate_id || null,
+      fec_payee_name: row.payee_name || null,
+      fec_office_sought: row.office_sought || null,
+      fec_purpose: row.expenditure_description || null,
+    },
+  });
+  if (error) {
+    if (/duplicate|unique/i.test(error.message)) return true;
+    console.warn(`  Sched E insert error: ${error.message.slice(0, 160)}`);
+    return false;
+  }
+  return true;
+}
+
+
+// ---------------------------------------------------------------------------
+// Walk Schedule B for one PAC.
+// ---------------------------------------------------------------------------
+async function processScheduleB(pac) {
+  let lastIndex = null;
+  let lastAmount = null;
+  let pageNum = 0;
+  let inserted = 0;
+  let total = 0;
+
+  while (pageNum < MAX_PAGES) {
+    pageNum++;
+    let payload;
+    try {
+      payload = await fetchScheduleBPage(pac.fec_id, CYCLE, lastIndex, lastAmount);
+    } catch (e) {
+      console.error(`  Sched B page ${pageNum} error: ${e.message?.slice(0, 120)}`);
+      break;
+    }
+    const results = payload.results || [];
+    if (results.length === 0) break;
+
+    for (const row of results) {
+      total += Math.abs(Number(row.disbursement_amount || 0));
+      const recipientId = await findOrCreateRecipient({
+        fec_committee_id: row.recipient_committee_id || null,
+        fec_candidate_id: null,
+        recipient_name: row.recipient_name || null,
+        type_hint: row.recipient_committee_entity_type === "CAN" ? "person" : "organization",
+      });
+      if (!recipientId) continue;
+      const ok = await insertDisbursement(row, pac.id, recipientId);
+      if (ok) inserted++;
+    }
+
+    const last = results[results.length - 1];
+    lastIndex = last.sub_id || last.transaction_id || null;
+    lastAmount = last.disbursement_amount;
+    if (results.length < PER_PAGE) break;
+  }
+  console.log(`  Schedule B: ${inserted} rows, ~${fmt(total)} processed across ${pageNum} pages`);
+  return inserted;
+}
+
+
+// ---------------------------------------------------------------------------
+// Walk Schedule E for one PAC.
+// ---------------------------------------------------------------------------
+async function processScheduleE(pac) {
+  let lastIndex = null;
+  let lastAmount = null;
+  let pageNum = 0;
+  let inserted = 0;
+  let total = 0;
+
+  while (pageNum < MAX_PAGES) {
+    pageNum++;
+    let payload;
+    try {
+      payload = await fetchScheduleEPage(pac.fec_id, CYCLE, lastIndex, lastAmount);
+    } catch (e) {
+      console.error(`  Sched E page ${pageNum} error: ${e.message?.slice(0, 120)}`);
+      break;
+    }
+    const results = payload.results || [];
+    if (results.length === 0) break;
+
+    for (const row of results) {
+      total += Math.abs(Number(row.expenditure_amount || 0));
+      const recipientId = await findOrCreateRecipient({
+        fec_committee_id: null,
+        fec_candidate_id: row.candidate_id || null,
+        recipient_name: row.candidate_name || null,
+        type_hint: "person",
+      });
+      if (!recipientId) continue;
+      const ok = await insertIndependentExpenditure(row, pac.id, recipientId);
+      if (ok) inserted++;
+    }
+
+    const last = results[results.length - 1];
+    lastIndex = last.sub_id || last.transaction_id || null;
+    lastAmount = last.expenditure_amount;
+    if (results.length < PER_PAGE) break;
+  }
+  console.log(`  Schedule E: ${inserted} rows, ~${fmt(total)} processed across ${pageNum} pages`);
+  return inserted;
+}
+
+
+// ---------------------------------------------------------------------------
+// PAC target selection. Defaults to all PACs with a structured FEC committee
+// id. --committee selects one. --top N selects the top N by missing
+// outflow dollars from the P7-T1 audit.
+// ---------------------------------------------------------------------------
+async function selectPacs() {
+  if (COMMITTEE_ARG) {
+    const { data } = await supabase
+      .from("entities")
+      .select("id, name, external_ids")
+      .eq("type", "pac")
+      .filter("external_ids->>fec_committee_id", "eq", COMMITTEE_ARG)
+      .limit(1).maybeSingle();
+    if (!data) {
+      console.error(`No PAC found with fec_committee_id=${COMMITTEE_ARG}`);
+      return [];
+    }
+    return [{ id: data.id, name: data.name, fec_id: COMMITTEE_ARG, missing: null }];
+  }
+
+  if (TOP) {
+    const { data } = await supabase
+      .from("entities")
+      .select("id, name, external_ids, metadata")
+      .eq("type", "pac")
+      .not("metadata->fec_divergence_pct->outflow", "is", null)
+      .limit(2000);
+    const scored = (data || [])
+      .map((e) => {
+        const fec_id = e.external_ids?.fec_committee_id;
+        const div = Number(e.metadata?.fec_divergence_pct?.outflow ?? 0);
+        const disbs = Number(e.metadata?.fec_cycle_totals?.disbursements ?? 0);
+        const missing = (disbs * div) / 100;
+        return { id: e.id, name: e.name, fec_id, missing };
+      })
+      .filter((p) => p.fec_id && p.missing > 0)
+      .sort((a, b) => b.missing - a.missing)
+      .slice(0, TOP);
+    return scored;
+  }
+
+  // default: all PACs with FEC committee id
+  const { data } = await supabase
+    .from("entities")
+    .select("id, name, external_ids")
+    .eq("type", "pac")
+    .filter("external_ids->>fec_committee_id", "neq", "")
+    .limit(2000);
+  return (data || [])
+    .map((e) => ({
+      id: e.id,
+      name: e.name,
+      fec_id: e.external_ids?.fec_committee_id,
+      missing: null,
+    }))
+    .filter((p) => p.fec_id);
+}
+
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+async function main() {
+  console.log("=== FEC PAC outflow ingest (Schedule B + E) ===");
+  console.log(`  Cycle: ${CYCLE}`);
+  console.log(`  Max pages: ${MAX_PAGES}`);
+  console.log(`  Min amount: ${fmt(MIN_AMOUNT)}`);
+  console.log(`  Schedule: ${SCHEDULE}`);
+  console.log(`  Dry run: ${DRY_RUN}\n`);
+
+  const pacs = await selectPacs();
+  if (pacs.length === 0) {
+    console.log("No target PACs.");
+    return;
+  }
+  console.log(`Targeting ${pacs.length} PACs.\n`);
+
+  let totalB = 0;
+  let totalE = 0;
+  for (let i = 0; i < pacs.length; i++) {
+    const pac = pacs[i];
+    const tag = pac.missing != null ? ` (missing ${fmt(pac.missing)})` : "";
+    console.log(`\n[${i + 1}/${pacs.length}] ${pac.name} (${pac.fec_id})${tag}`);
+    if (SCHEDULE === "b" || SCHEDULE === "both") {
+      totalB += await processScheduleB(pac);
+    }
+    if (SCHEDULE === "e" || SCHEDULE === "both") {
+      totalE += await processScheduleE(pac);
+    }
+  }
+
+  console.log("\n=== SUMMARY ===");
+  console.log(`  PACs processed: ${pacs.length}`);
+  console.log(`  Schedule B disbursement rows inserted: ${totalB}`);
+  console.log(`  Schedule E independent-expenditure rows inserted: ${totalE}`);
+  console.log("\nRe-run scripts/audit/fec-reconciliation.js to refresh divergence flags.");
+}
+
+main().catch((err) => {
+  console.error("Fatal:", err);
+  process.exit(1);
+});

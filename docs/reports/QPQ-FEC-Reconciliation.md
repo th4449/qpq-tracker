@@ -1,53 +1,53 @@
 # QPQ-FEC reconciliation report
 
-Generated 2026-05-11 for cycle 2024.
+Generated 2026-05-15 for cycle 2024.
 
 ## Summary
 
-- PACs audited: 698
+- PACs audited: 1000
 - Verified (under 10% divergence on both sides): 0
-- Divergent (over 10% on either side): 523
-- No FEC data available: 175
+- Divergent (over 10% on either side): 905
+- No FEC data available: 95
 
 ## Top 15 inflow divergences
 
 | PAC | QPQ tracked | FEC cycle receipts | Divergence |
 |---|---:|---:|---:|
-| Pro-Israel America PAC | $3,000,000 | $2,529 | 118505% |
-| Trump Victory Fund | $5,000,000 | $105,900 | 4621% |
-| Make America Great Again PAC | $20,000 | $5,000 | 300% |
-| Save America PAC | $0 | $99,719,703 | 100% |
+| SAM BROWN FOR NEVADA | $305,801,560 | $23,870,800 | 1181% |
+| PROGRESSIVE TAKEOVER | $0 | $19,406,254 | 100% |
 | ALSOBROOKS VICTORY FUND - UNITEMIZED | $0 | $7,886,747 | 100% |
-| AMY KLOBUCHAR VICTORY COMMITTEE - UNITEMIZED | $0 | $4,437,894 | 100% |
-| SLOTKIN VICTORY FUND 2024 - UNITEMIZED | $0 | $5,407,264 | 100% |
-| COLIN ALLRED FOR CONGRESS - UNITEMIZED | $0 | $598,126 | 100% |
-| WINRED | $0 | $1,686,456,166 | 100% |
-| AIPAC | $0 | $57,871,196 | 100% |
-| HOUSE VICTORY PROJECT 2024 | $0 | $10,748,050 | 100% |
-| Lockheed Martin Employees PAC | $0 | $4,065,174 | 100% |
-| PROTECT THE HOUSE 2024 | $0 | $46,661,123 | 100% |
-| General Dynamics Corporation PAC | $0 | $2,613,620 | 100% |
-| Boeing Company PAC | $0 | $5,420,306 | 100% |
+| FRIENDS OF JOHN THUNE | $0 | $4,163,983 | 100% |
+| MCCARTHY VICTORY FUND | $0 | $9,552,870 | 100% |
+| JACKY ROSEN VICTORY FUND | $0 | $5,511,052 | 100% |
+| PETE AGUILAR FOR CONGRESS | $0 | $5,866,372 | 100% |
+| DC REPUBLICAN PARTY FEDERAL ACCOUNT | $0 | $3,102,776 | 100% |
+| REPUBLICAN PARTY OF KENTUCKY | $0 | $7,069,231 | 100% |
+| ALASKA REPUBLICAN PARTY | $0 | $2,806,465 | 100% |
+| SCHIFF FOR SENATE | $0 | $48,149,197 | 100% |
+| RHODE ISLAND REPUBLICAN STATE CENTRAL COMMITTEE | $0 | $2,273,973 | 100% |
+| MCHENRY FOR CONGRESS | $0 | $2,203,814 | 100% |
+| NEW HAMPSHIRE REPUBLICAN STATE COMMITTEE | $0 | $3,689,530 | 100% |
+| WARREN FOR SENATE | $0 | $9,039,538 | 100% |
 
 ## Top 15 outflow divergences
 
 | PAC | QPQ tracked | FEC cycle disbursements | Divergence |
 |---|---:|---:|---:|
-| Trump Victory Fund | $95,000,000 | $104,896 | 90466% |
-| Pro-Israel America PAC | $1,250,000 | $8,650 | 14350% |
-| PRIMERICA INC. PAC | $0 | $320,500 | 100% |
-| NRCC | $0 | $219,752,100 | 100% |
-| Make America Great Again PAC | $0 | $1,297,018 | 100% |
-| Senate Majority PAC | $0 | $391,182,162 | 100% |
-| PALAZZO FOR CONGRESS | $0 | $10,131 | 100% |
-| NANCY PELOSI VICTORY FUND | $0 | $1,339,527 | 100% |
-| Congressional Leadership Fund | $0 | $242,603,249 | 100% |
-| COURTNEY FOR CONGRESS | $0 | $969,442 | 100% |
-| CINDY AXNE FOR CONGRESS | $0 | $9,121 | 100% |
-| REPUBLICAN PARTY OF IOWA | $0 | $6,081,319 | 100% |
-| TAKE BACK THE SENATE | $0 | $25,423 | 100% |
-| HOUSE MAJORITY PAC | $15,000 | $256,035,468 | 100% |
-| PROGRESSIVE TURNOUT PROJECT | $13,000 | $83,660,905 | 100% |
+| ADAM GRAY VICTORY FUND | $154,313 | $74 | 208403% |
+| AMERICA'S ELECTRIC COOPERATIVES PAC | $7,500 | $1,433 | 424% |
+| BUILDING BRIDGES PAC | $0 | $1,082,621 | 100% |
+| ERIN PARE FOR CONGRESS | $0 | $613,185 | 100% |
+| FIGHTIN' NINTH POLITICAL ACTION COMMITTEE | $0 | $150,177 | 100% |
+| AMERILUV PAC | $0 | $232,000 | 100% |
+| CONCERNED AMERICANS FOR FREEDOM & OPPORTUNITY PAC (CAFO PAC) | $0 | $224,767 | 100% |
+| BOLD ACTIVE CONSERVATIVES OF NEBRASKA PAC-BACON PAC | $0 | $433,013 | 100% |
+| RICK SCOTT FOR FLORIDA | $0 | $39,942,180 | 100% |
+| POINT ACTION PAC | $0 | $80,985 | 100% |
+| BUILDING A NATIONAL KNOWLEDGEABLE SECURITY PAC | $0 | $165,193 | 100% |
+| EUREKA PAC | $0 | $618,760 | 100% |
+| GREG STEUBE FOR CONGRESS | $0 | $1,112,117 | 100% |
+| COMMONSENSE, CONSERVATIVE VALUES PAC | $0 | $579,961 | 100% |
+| MARY PELTOLA FOR ALASKA | $0 | $14,050,828 | 100% |
 
 ## Verified PACs
 

@@ -77,10 +77,9 @@ export async function GET(request: NextRequest) {
     fetchAll(
       supabase
         .from("donations")
-        .select("donor_id, recipient_id, amount, date, metadata")
-        .not("metadata->>type", "eq", "enforcement_fine")
-        .not("metadata->>type", "eq", "federal_subsidy")
-        .not("metadata->>type", "eq", "post_office_investment"),
+        .select("donor_id, recipient_id, amount, date, metadata"),
+        // Excluded types are filtered in JS downstream; PostgREST .or()
+        // with JSON paths is fragile and .not() drops null rows.
     ),
     // Also fetch votes to connect members to outcomes for the Sankey
     fetchAll(

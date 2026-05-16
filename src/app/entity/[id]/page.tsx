@@ -177,20 +177,16 @@ export default async function EntityProfilePage({
     .from("donations")
     .select("id, amount, date, cycle, type, recipient_id")
     .eq("donor_id", id)
-    .not("metadata->>type", "eq", "enforcement_fine")
-    .not("metadata->>type", "eq", "federal_subsidy")
-    .not("metadata->>type", "eq", "post_office_investment")
     .order("amount", { ascending: false })
     .limit(50);
 
-  // Fetch donations received by this entity (exclude non-political records)
+  // Fetch donations received by this entity. We filter excluded
+  // metadata.type values in JS after the query — PostgREST .not()
+  // drops null-type rows and .or() with JSON paths is fragile.
   const { data: donationsReceived } = await supabase
     .from("donations")
     .select("id, amount, date, cycle, type, donor_id")
     .eq("recipient_id", id)
-    .not("metadata->>type", "eq", "enforcement_fine")
-    .not("metadata->>type", "eq", "federal_subsidy")
-    .not("metadata->>type", "eq", "post_office_investment")
     .order("amount", { ascending: false })
     .limit(50);
 

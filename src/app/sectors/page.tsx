@@ -228,17 +228,25 @@ export default async function SectorsPage() {
   }
 
   // Fetch donation totals per entity for sector summaries
-  const { data: donationSums } = await fetchAll(
+  const { data: donationSums } = await fetchAll<{
+    recipient_id: string;
+    amount: number;
+    metadata: { type?: string } | null;
+  }>(
     supabase
       .from("donations")
-      .select("recipient_id, amount")
-      .not("metadata->>type", "eq", "enforcement_fine")
-      .not("metadata->>type", "eq", "federal_subsidy")
-      .not("metadata->>type", "eq", "post_office_investment")
+      .select("recipient_id, amount, metadata"),
   );
 
+  // Filter non-political types in JS (see page.tsx for rationale).
+  const EXCLUDED_TYPES = new Set([
+    "enforcement_fine",
+    "federal_subsidy",
+    "post_office_investment",
+  ]);
   const donationsByEntity = new Map<string, number>();
-  for (const d of donationSums ?? []) {
+  for (const d of (donationSums ?? [])) {
+    if (EXCLUDED_TYPES.has(d?.metadata?.type ?? "")) continue;
     if (d.recipient_id && d.amount) {
       donationsByEntity.set(
         d.recipient_id,

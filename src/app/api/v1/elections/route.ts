@@ -76,15 +76,22 @@ export async function GET(req: NextRequest) {
   // Get unique candidate entity IDs
   const candidateIds = Array.from(new Set(elections.map((e) => e.candidate_entity_id)));
 
-  // 2. Fetch donations TO these candidates (include metadata for support/oppose)
-  const { data: donations } = await fetchAll(
+  // 2. Fetch donations TO these candidates (include metadata for support/oppose).
+  // Excluded types (enforcement_fine etc) filtered in JS — PostgREST .or()
+  // with JSON paths is fragile, .not() drops null rows.
+  const EXCLUDED_TYPES = new Set([
+    "enforcement_fine",
+    "federal_subsidy",
+    "post_office_investment",
+  ]);
+  const { data: donationsAll } = await fetchAll(
     supabase
       .from("donations")
       .select("donor_id, recipient_id, amount, metadata")
       .in("recipient_id", candidateIds)
-      .not("metadata->>type", "eq", "enforcement_fine")
-      .not("metadata->>type", "eq", "federal_subsidy")
-      .not("metadata->>type", "eq", "post_office_investment")
+  );
+  const donations = (donationsAll ?? []).filter(
+    (d) => !EXCLUDED_TYPES.has(((d as { metadata?: { type?: string } | null })?.metadata?.type) ?? ""),
   );
 
   // 3. Fetch donor entities
