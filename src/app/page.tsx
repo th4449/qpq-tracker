@@ -18,6 +18,18 @@ import Image from "next/image";
 
 export const dynamic = "force-dynamic";
 
+// Non-political donation types that get excluded from headline aggregates.
+// Earlier attempts to filter these in PostgREST hit two bugs in sequence —
+// `.not()` silently dropped the 99% of donations with null metadata.type,
+// and `.or()` with JSON path operators confused the parser and returned
+// zero rows. The robust answer is to fetch everything and filter in
+// JavaScript. Module-scoped so multiple data-fetching functions can use it.
+const EXCLUDED_TYPES = new Set([
+  "enforcement_fine",
+  "federal_subsidy",
+  "post_office_investment",
+]);
+
 // =============================================================================
 // Types
 // =============================================================================
@@ -114,12 +126,9 @@ async function getEntryPoints() {
   // sequence — `.not()` silently dropped the 99% of donations with
   // null metadata.type, and `.or()` with JSON path operators
   // confused the parser and returned zero rows. The robust answer
-  // is to fetch everything and filter in JavaScript.
-  const EXCLUDED_TYPES = new Set([
-    "enforcement_fine",
-    "federal_subsidy",
-    "post_office_investment",
-  ]);
+  // is to fetch everything and filter in JavaScript. EXCLUDED_TYPES
+  // is hoisted to module scope at the top of this file so multiple
+  // data-fetching functions can share it.
 
   // Total donation count — fetch metadata and filter in JS.
   const { data: countRows } = await fetchAll<{ metadata: { type?: string } | null }>(
