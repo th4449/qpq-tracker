@@ -375,8 +375,6 @@ export default async function EntityProfilePage({
   // to them — counting it as received would lie about the direction of
   // the dollar.
   const totalReceived = totalReceivedDirect + totalReceivedIESupport;
-  // Legacy single-IE bucket kept for the existing two-tile fallback layout.
-  const totalReceivedIE = totalReceivedIESupport + totalReceivedIEOppose;
   const totalRelationships = (relsAsSource?.length ?? 0) + (relsAsTarget?.length ?? 0);
 
   // Metadata fields
