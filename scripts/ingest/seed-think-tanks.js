@@ -9,6 +9,7 @@
 const {
   supabase, sleep,
   upsertEntity, upsertRelationship, upsertSource,
+  refreshHomepageStatsCache,
 } = require("./_lib");
 
 // ---------------------------------------------------------------------------
@@ -384,6 +385,8 @@ async function main() {
   console.log(`Donations: ${donationCount}`);
   console.log(`Publications: ${publicationCount}`);
   console.log(`Policy links: ${policyLinkCount}`);
+
+  await refreshHomepageStatsCache();
 }
 
 main().catch((err) => {

@@ -13,6 +13,7 @@
 const {
   supabase, sleep, requireEnv,
   upsertEntity, findEntityIdByKey, upsertSource, upsertRelationship,
+  refreshHomepageStatsCache,
 } = require("./_lib");
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -244,4 +245,6 @@ function contributorKey(c) {
   }
 
   console.log("\nFEC ingest complete.");
+
+  await refreshHomepageStatsCache();
 })().catch((err) => { console.error(err); process.exit(1); });

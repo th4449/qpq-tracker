@@ -18,6 +18,7 @@ const path = require("path");
 const {
   supabase, sleep, requireEnv,
   upsertEntity, findEntityIdByKey, upsertSource, upsertRelationship,
+  refreshHomepageStatsCache,
 } = require("./_lib");
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -266,4 +267,6 @@ function saveCursor(cursor) {
   console.log(`\nFEC all-candidates ingest complete.`);
   console.log(`  ${membersProcessed} members processed, ${totalDonations} new donations inserted`);
   console.log(`  Next run: node scripts/ingest/fec-all-candidates.js --resume ${RESUME_OFFSET + MEMBER_LIMIT}`);
+
+  await refreshHomepageStatsCache();
 })().catch((err) => { console.error(err); process.exit(1); });

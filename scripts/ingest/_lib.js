@@ -265,10 +265,29 @@ async function upsertLobbyingFiling({ registrant_entity_id, client_entity_id, fi
   return inserted.id;
 }
 
+// Refresh the homepage stats cache. The homepage's headline tracked-dollar
+// total is served from a one-row summary table populated by Postgres
+// (migration 072). Every ingest script that touches donations should call
+// this at the end of its run so the homepage reflects the new data without
+// waiting for the next scheduled refresh.
+async function refreshHomepageStatsCache() {
+  const { error } = await supabase.rpc("refresh_homepage_stats_cache");
+  if (error) {
+    console.warn(
+      "WARNING, refresh_homepage_stats_cache failed:",
+      error.message,
+    );
+    return false;
+  }
+  console.log("homepage_stats_cache refreshed");
+  return true;
+}
+
 module.exports = {
   supabase, sleep, requireEnv,
   upsertEntity, findEntityIdByKey, findOutcomeIdBySlug,
   upsertSource, upsertRelationship, upsertOutcome,
   upsertVote, upsertTransaction, upsertLobbyingFiling,
   classifyEntityByName,
+  refreshHomepageStatsCache,
 };

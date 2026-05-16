@@ -23,6 +23,7 @@
 
 const {
   supabase, sleep, upsertEntity, upsertRelationship,
+  refreshHomepageStatsCache,
 } = require("./_lib");
 
 const FEC_API_KEY = process.env.FEC_API_KEY || "";
@@ -464,6 +465,8 @@ async function main() {
   console.log(`  Donations: ${donationsCreated}`);
   console.log(`  Relationships: ${relsCreated}`);
   console.log("  Done!");
+
+  await refreshHomepageStatsCache();
 }
 
 main().catch((err) => {

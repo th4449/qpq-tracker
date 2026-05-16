@@ -49,7 +49,7 @@
 //
 // Requires FEC_API_KEY in .env.local.
 
-const { supabase, sleep, requireEnv } = require("./_lib");
+const { supabase, sleep, requireEnv, refreshHomepageStatsCache } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -488,6 +488,8 @@ async function main() {
   console.log(`  Schedule B disbursement rows inserted: ${totalB}`);
   console.log(`  Schedule E independent-expenditure rows inserted: ${totalE}`);
   console.log("\nRe-run scripts/audit/fec-reconciliation.js to refresh divergence flags.");
+
+  await refreshHomepageStatsCache();
 }
 
 main().catch((err) => {

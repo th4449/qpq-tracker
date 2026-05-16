@@ -13,7 +13,7 @@
 const {
   supabase, sleep, requireEnv,
   upsertEntity, findEntityIdByKey, upsertRelationship,
-  classifyEntityByName,
+  classifyEntityByName, refreshHomepageStatsCache,
 } = require("./_lib");
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -200,6 +200,8 @@ async function main() {
   }
 
   console.log("\n=== Fairshake expenditure ingestion complete ===");
+
+  await refreshHomepageStatsCache();
 }
 
 main().catch((err) => {

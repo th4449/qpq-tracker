@@ -26,7 +26,7 @@
 // Requires FEC_API_KEY in .env.local. Rate-limited to roughly 1000
 // requests per hour with the key, so we sleep 600ms between API calls.
 
-const { supabase, sleep, requireEnv, classifyEntityByName } = require("./_lib");
+const { supabase, sleep, requireEnv, classifyEntityByName, refreshHomepageStatsCache } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -480,6 +480,8 @@ async function main() {
       success: true,
       details: { cycle, pacs_processed: pacs.length, totalInserted, totalSkipped, totalAmount },
     }).then(() => null, () => null);
+
+    await refreshHomepageStatsCache();
   }
 }
 
