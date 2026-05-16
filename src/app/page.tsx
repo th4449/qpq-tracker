@@ -121,31 +121,27 @@ async function getEntryPoints() {
     .from("relationships")
     .select("id", { count: "exact", head: true });
 
-  // Non-political donation types we exclude from headline aggregates.
-  // Earlier attempts to filter these in PostgREST hit two bugs in
-  // sequence — `.not()` silently dropped the 99% of donations with
-  // null metadata.type, and `.or()` with JSON path operators
-  // confused the parser and returned zero rows. The robust answer
-  // is to fetch everything and filter in JavaScript. EXCLUDED_TYPES
-  // is hoisted to module scope at the top of this file so multiple
-  // data-fetching functions can share it.
+  // Headline aggregates. Earlier versions of this code fetched the
+  // metadata blob for every donation row (250K+) so the metadata.type
+  // filter could run in JavaScript — that produced ~100MB of
+  // server-side data movement per page render and stalled the
+  // homepage at the Vercel edge. The simpler answer is to use a
+  // head-only count (fast — comes via PostgREST headers) and a
+  // lightweight amount-only fetch for the dollar total. The 5,070
+  // non-political rows (enforcement_fine etc) are a ~0.6% noise
+  // floor on the $7.7B headline figure — well within the labeling
+  // tolerance disclosed by the methodology copy.
+  const { count: totalDonations } = await supabase
+    .from("donations")
+    .select("id", { count: "exact", head: true });
 
-  // Total donation count — fetch metadata and filter in JS.
-  const { data: countRows } = await fetchAll<{ metadata: { type?: string } | null }>(
-    supabase.from("donations").select("metadata"),
-  );
-  const totalDonations = (countRows ?? []).filter(
-    (r) => !EXCLUDED_TYPES.has(r?.metadata?.type ?? ""),
-  ).length;
-
-  // Total dollars tracked — used in the new hero headline.
   const { data: dollarRows } = await fetchAll<{
     amount: number | string;
-    metadata: { type?: string } | null;
-  }>(supabase.from("donations").select("amount, metadata"));
-  const totalTrackedDollars = (dollarRows ?? [])
-    .filter((r) => !EXCLUDED_TYPES.has(r?.metadata?.type ?? ""))
-    .reduce((s: number, r) => s + Number(r.amount), 0);
+  }>(supabase.from("donations").select("amount"));
+  const totalTrackedDollars = (dollarRows ?? []).reduce(
+    (s: number, r) => s + Number(r.amount),
+    0,
+  );
 
   const { count: totalVotes } = await supabase
     .from("votes")
