@@ -14,6 +14,8 @@ export type MoneyMetric =
   | "fec_cycle_receipts"
   | "fec_cycle_disbursements"
   | "independent_expenditures"
+  | "independent_expenditures_supporting"
+  | "independent_expenditures_opposing"
   | "lobbying_client_spend"
   | "joint_fundraising_total"
   | "tracked_pac_giving"
@@ -26,6 +28,8 @@ export const METRIC_LABELS: Record<MoneyMetric, string> = {
   fec_cycle_receipts: "FEC cycle receipts",
   fec_cycle_disbursements: "FEC cycle disbursements",
   independent_expenditures: "Independent expenditures",
+  independent_expenditures_supporting: "IE supporting this entity",
+  independent_expenditures_opposing: "IE opposing this entity",
   lobbying_client_spend: "LDA reported lobbying spend",
   joint_fundraising_total: "Joint fundraising total",
   tracked_pac_giving: "Tracked PAC giving",
@@ -44,6 +48,10 @@ export const METRIC_DESCRIPTIONS: Record<MoneyMetric, string> = {
     "Total disbursements reported on the FEC committee profile for the named cycle.",
   independent_expenditures:
     "Independent expenditures reported on FEC Schedule E by super PACs and other outside-spending committees. Excludes direct candidate contributions.",
+  independent_expenditures_supporting:
+    "Independent expenditures spent FOR this entity by super PACs. Money funded ads, mailers, and other outside spending supporting this candidate. The dollars did not flow into the candidate's committee — they paid third-party vendors directly.",
+  independent_expenditures_opposing:
+    "Independent expenditures spent AGAINST this entity by super PACs. This money funded attack ads and other spending opposing this candidate. The dollars never flowed to the candidate; they funded efforts to defeat them.",
   lobbying_client_spend:
     "Total amount this client paid registered lobbyists, as reported in Senate LDA quarterly filings.",
   joint_fundraising_total:

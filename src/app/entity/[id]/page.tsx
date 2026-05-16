@@ -185,10 +185,22 @@ export default async function EntityProfilePage({
   // drops null-type rows and .or() with JSON paths is fragile.
   const { data: donationsReceived } = await supabase
     .from("donations")
-    .select("id, amount, date, cycle, type, donor_id")
+    .select("id, amount, date, cycle, type, donor_id, metadata")
     .eq("recipient_id", id)
     .order("amount", { ascending: false })
     .limit(50);
+
+  // Aggregate query — sums every donation, not just the top 50 we display.
+  // Without this the stat tiles would silently understate any entity that
+  // has more than 50 donor rows.
+  const { data: receivedAgg } = await supabase
+    .from("donations")
+    .select("amount, type, metadata")
+    .eq("recipient_id", id);
+  const { data: givenAgg } = await supabase
+    .from("donations")
+    .select("amount, type, metadata")
+    .eq("donor_id", id);
 
   // Look up names for donation counterparts
   const counterpartIds = new Set<string>();
@@ -318,22 +330,53 @@ export default async function EntityProfilePage({
     .eq("candidate_entity_id", id)
     .order("election_year", { ascending: false });
 
-  // Compute stats. Break received money out by direct contributions vs
-  // independent expenditures, because they're legally and politically
-  // distinct categories. Direct contributions go straight to a candidate's
-  // campaign committee and are subject to FEC contribution limits;
-  // independent expenditures are spent by outside groups (super PACs)
-  // supporting or opposing a candidate without coordination, with no
-  // contribution limit. Conflating them inflates the donor relationship
-  // and misrepresents how the money flowed.
-  const totalGiven = (donationsGiven ?? []).reduce((sum, d) => sum + Number(d.amount), 0);
-  const totalReceivedDirect = (donationsReceived ?? [])
-    .filter((d) => d.type !== "independent_expenditure")
-    .reduce((sum, d) => sum + Number(d.amount), 0);
-  const totalReceivedIE = (donationsReceived ?? [])
-    .filter((d) => d.type === "independent_expenditure")
-    .reduce((sum, d) => sum + Number(d.amount), 0);
-  const totalReceived = totalReceivedDirect + totalReceivedIE;
+  // Compute stats from the AGGREGATE query (every donation row), not the
+  // top-50 display set. Without this the stat tiles silently understated
+  // any entity with more than 50 inflows.
+  //
+  // Break received money into three buckets because direct contributions
+  // and IE-supporting and IE-opposing are legally and politically distinct.
+  //   - Direct: dollars that flowed INTO the entity's committee.
+  //   - IE supporting: super-PAC dollars spent FOR this candidate on ads
+  //     and mailers. The money funded vendors, not the candidate.
+  //   - IE opposing: super-PAC dollars spent AGAINST this candidate. This
+  //     is not money received by the entity — it is money spent to defeat
+  //     them. Rendering it as inflow is a credibility bug that the May
+  //     2026 audit caught on 110 entity profiles (Sherrod Brown's profile
+  //     was showing ~$60M of crypto IEs that paid to defeat him as
+  //     "incoming donations").
+  type DonationAggRow = {
+    amount: number | string;
+    type: string | null;
+    metadata: { support_oppose?: string } | null;
+  };
+  const totalGiven = (givenAgg ?? []).reduce(
+    (sum: number, d: DonationAggRow) => sum + Number(d.amount),
+    0,
+  );
+  const totalReceivedDirect = (receivedAgg ?? [])
+    .filter((d: DonationAggRow) => d.type !== "independent_expenditure")
+    .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
+  const totalReceivedIESupport = (receivedAgg ?? [])
+    .filter(
+      (d: DonationAggRow) =>
+        d.type === "independent_expenditure" &&
+        (d.metadata?.support_oppose === "S" || d.metadata?.support_oppose == null),
+    )
+    .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
+  const totalReceivedIEOppose = (receivedAgg ?? [])
+    .filter(
+      (d: DonationAggRow) =>
+        d.type === "independent_expenditure" && d.metadata?.support_oppose === "O",
+    )
+    .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
+  // The "tracked received" line on the dossier uses direct + IE-supporting
+  // only. IE-opposing is money spent AGAINST the entity and does not flow
+  // to them — counting it as received would lie about the direction of
+  // the dollar.
+  const totalReceived = totalReceivedDirect + totalReceivedIESupport;
+  // Legacy single-IE bucket kept for the existing two-tile fallback layout.
+  const totalReceivedIE = totalReceivedIESupport + totalReceivedIEOppose;
   const totalRelationships = (relsAsSource?.length ?? 0) + (relsAsTarget?.length ?? 0);
 
   // Metadata fields
@@ -460,23 +503,38 @@ export default async function EntityProfilePage({
               tone="given"
               fecCommitteeId={(entity.external_ids || {}).fec_committee_id || null}
             />
-            {totalReceivedIE > 0 ? (
-              <>
-                <MoneyTile
-                  amount={totalReceivedDirect}
-                  metric={entity.type === "pac" ? "tracked_receipts" : "tracked_donations_to_candidate"}
-                  tone="received"
-                  fecCommitteeId={(entity.external_ids || {}).fec_committee_id || null}
-                />
-                <MoneyTile
-                  amount={totalReceivedIE}
-                  metric="independent_expenditures"
-                  tone="ie"
-                />
-              </>
-            ) : (
+            {/*
+              Three-bucket inflow rendering. We split independent expenditures
+              by support_oppose so a candidate's profile does not display
+              attack-ad money as if it were donations received. Each tile is
+              only rendered when its bucket is non-zero, so a simple direct-
+              contribution-only entity collapses to a single tile.
+            */}
+            {totalReceivedDirect > 0 && (
               <MoneyTile
-                amount={totalReceived}
+                amount={totalReceivedDirect}
+                metric={entity.type === "pac" ? "tracked_receipts" : "tracked_donations_to_candidate"}
+                tone="received"
+                fecCommitteeId={(entity.external_ids || {}).fec_committee_id || null}
+              />
+            )}
+            {totalReceivedIESupport > 0 && (
+              <MoneyTile
+                amount={totalReceivedIESupport}
+                metric="independent_expenditures_supporting"
+                tone="ie"
+              />
+            )}
+            {totalReceivedIEOppose > 0 && (
+              <MoneyTile
+                amount={totalReceivedIEOppose}
+                metric="independent_expenditures_opposing"
+                tone="ie_oppose"
+              />
+            )}
+            {totalReceivedDirect === 0 && totalReceivedIESupport === 0 && totalReceivedIEOppose === 0 && (
+              <MoneyTile
+                amount={0}
                 metric={entity.type === "pac" ? "tracked_receipts" : "tracked_donations_to_candidate"}
                 tone="received"
                 fecCommitteeId={(entity.external_ids || {}).fec_committee_id || null}

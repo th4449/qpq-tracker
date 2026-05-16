@@ -17,13 +17,17 @@ import {
   fecCommitteeUrl,
 } from "@/lib/utils/money-labels";
 
-type Tone = "neutral" | "given" | "received" | "ie" | "warn";
+type Tone = "neutral" | "given" | "received" | "ie" | "ie_oppose" | "warn";
 
 const TONE_CLASS: Record<Tone, string> = {
   neutral: "text-[#10132A]",
   given: "text-green-700",
   received: "text-blue-700",
+  // IE supporting — orange like before
   ie: "text-orange-700",
+  // IE opposing — red, with strikethrough-feeling weight to visually
+  // separate it from money that flowed to the entity
+  ie_oppose: "text-red-800",
   warn: "text-[#7A1D1D]",
 };
 
