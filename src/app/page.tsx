@@ -125,9 +125,12 @@ async function getEntryPoints() {
   // metadata blob for every donation row (250K+) so the metadata.type
   // filter could run in JavaScript — that produced ~100MB of
   // server-side data movement per page render and stalled the
-  // homepage at the Vercel edge. The simpler answer is to use a
-  // head-only count (fast — comes via PostgREST headers) and a
-  // lightweight amount-only fetch for the dollar total. The 5,070
+  // homepage at the Vercel edge. A subsequent amount-only fetch was
+  // still ~251 paginated requests and the page rendered an
+  // intermittent partial sum ($6.7B one second, $8.0B the next)
+  // depending on how many pages came back before the response
+  // streamed. The robust answer is a single Postgres SUM via RPC —
+  // see migration 071_p7t25_homepage_aggregate_fn.sql. The 5,070
   // non-political rows (enforcement_fine etc) are a ~0.6% noise
   // floor on the $7.7B headline figure — well within the labeling
   // tolerance disclosed by the methodology copy.
@@ -135,13 +138,10 @@ async function getEntryPoints() {
     .from("donations")
     .select("id", { count: "exact", head: true });
 
-  const { data: dollarRows } = await fetchAll<{
-    amount: number | string;
-  }>(supabase.from("donations").select("amount"));
-  const totalTrackedDollars = (dollarRows ?? []).reduce(
-    (s: number, r) => s + Number(r.amount),
-    0,
+  const { data: dollarTotalRpc } = await supabase.rpc(
+    "get_tracked_dollar_total",
   );
+  const totalTrackedDollars = Number(dollarTotalRpc ?? 0);
 
   const { count: totalVotes } = await supabase
     .from("votes")
