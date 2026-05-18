@@ -295,11 +295,12 @@ ticket reduces the visible-but-empty surface.
 - [ ] Follow-up needed: advocated_for outcome relationships for PACs. Use the Money Trail query (P3-T1) findings to identify PACs with no advocated_for edges and add them.
 - [ ] Acceptance: every PAC with at least 5 donations has at least 2 funded_by donor relationships and at least 2 advocated_for outcome relationships.
 
-### P6-T6 · Re-run all data ingestion against latest filings  ·  M  ·  [ ]
+### P6-T6 · Re-run all data ingestion against latest filings  ·  M  ·  [~]  (master runner script built)
 
-- [ ] Run `node scripts/ingest/fec-pac-disbursements.js` for all tracked PACs against latest FEC filings.
-- [ ] Run `node scripts/ingest/usa-spending.js` to backfill the 10 USASpending rows lost in the contracts-table migration.
-- [ ] Run the LDA and regulations.gov ingestion (now safe, post-Phase 0 whitelist filter).
+- [x] Built `scripts/run-all.sh` — master orchestrator that sequences all 28 ingestion and cleanup steps in dependency order. Supports `--from N` to resume after failure, `--step N` to run a single step, `--dry-run` to preview. Logs to `logs/run-all-YYYYMMDD-HHMMSS/` with per-step logs and a summary file.
+- [x] Steps sequenced across 8 phases: A (migrations), B (cleanup — no API), C (Congress.gov), D (FEC — rate-limited, longest), E (Federal Register + regulations.gov), F (lobbying + contracts + FARA), G (optional enrichment — paid APIs), H (audit + verification).
+- [x] Added `fec-pac-outflows.js` to the pipeline (P7-T1 reconciliation found median outflow divergence >50% — WINRED $0 tracked vs $1.68B FEC). Runs top 50 PACs before inflows so the outflow gap closes first.
+- [ ] **User to run**: `cd ~/Downloads/qpq-tracker && ./scripts/run-all.sh` (estimated 5-7 hours total, mostly rate-limited FEC steps).
 - [ ] Acceptance: top PACs reconcile to FEC within 5%; new outcomes from latest filings ingested.
 
 ### P6-T8 · Data quality cleanup scripts  ·  M  ·  [~]  (scripts built, running on user machine)
