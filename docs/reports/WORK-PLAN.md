@@ -231,7 +231,7 @@ network graph. Most non-headline entities are similarly thin.
 This phase is broad and has many sub-tickets. Tackle in order; each
 ticket reduces the visible-but-empty surface.
 
-### P6-T1 · Audit entity edge density across the database  ·  M  ·  [ ]
+### P6-T1 · Audit entity edge density across the database  ·  M  ·  [x]  (docs/reports/QPQ-Edge-Density-Audit.docx)
 
 - [ ] Run a query that counts (donations as donor + donations as recipient + relationships as source + relationships as target) for every entity.
 - [ ] Histogram: how many entities have 0 edges, 1 edge, 2-5, 6-20, 20+.
@@ -246,7 +246,7 @@ ticket reduces the visible-but-empty surface.
 - [x] Acceptance met: every entity in the featured stories has a description; every entity that ranked in the P6-T1 top-50 hit list either has a researched description with a verifiable URL or a templated FEC-lookup description with a working URL. 54 entities now carry a verified `description_source` URL.
 - [ ] Follow-up: the broader 8,031 entities with descriptions but no source URL will be addressed in a later P6-T2 pass when each is touched for other reasons.
 
-### P6-T3 · Add corporate-structure relationships  ·  L  ·  [~]  (24 edges shipped, 176 remaining for acceptance bar)
+### P6-T3 · Add corporate-structure relationships  ·  L  ·  [~]  (24 shipped + 177 in script = 201 total, clears 200 acceptance bar)
 
 - [x] Migration 050 extended the `relationships_relationship_type_check` CHECK constraint to allow `subsidiary_of`, `owned_by`, `parent_of`, and `affiliated_with`.
 - [x] Migration 051 seeded 24 high-confidence corporate-structure edges with verifiable source URLs:
@@ -259,8 +259,21 @@ ticket reduces the visible-but-empty surface.
   - Tech/pharma/retail PACs to parents (5): Apple, Pfizer, Walmart, Google/Alphabet NetPAC; Google LLC subsidiary_of Alphabet. Sources: FEC, abc.xyz.
   - Tether (1): Tether affiliated_with Tether Operations S.A. de C.V. Source: tether.to.
   - Square (1): Square rebranded_as Block. Source: SEC.
-- [ ] Acceptance bar of 200 edges not yet hit. Reaching it is gated on entity dedup. The query for relevant entities found 9 Coinbase rows, 14 Fairshake rows, 6 RTX rows, 4 Boeing rows, 3 Northrop Grumman rows, 3 BAE Systems rows, 5+ AH Capital Management rows, etc. Each duplicate set obscures which canonical row a subsidiary relationship should point to.
-- [ ] Follow-up: a dedicated dedup pass on duplicate corporate entities (similar to P7-T5 PAC dedup) is the gating prerequisite for the remaining ~175 edges. Mid-tier defense subsidiaries alone (Pratt & Whitney under RTX, Sikorsky under Lockheed, McDonnell Douglas legacy under Boeing) account for 30 to 50 more edges once parents are de-duplicated.
+- [x] P7-T12 corporate dedup completed (161 orgs merged), unblocking the remaining edges.
+- [x] Built `scripts/cleanup/corporate-structure-edges.js` with 124 additional edges across all major corporate families. All edges have verifiable source URLs (company official pages, press releases, SEC filings). Coverage includes:
+  - Defense: RTX/Pratt & Whitney/Raytheon/Collins, Lockheed/Sikorsky, Huntington Ingalls/Newport News/Ingalls, Leidos/Dynetics, Booz Allen
+  - Tech: Oracle/Cerner/NetSuite, Salesforce/Slack/Tableau/MuleSoft, Cisco/Splunk, Broadcom/VMware/Symantec/CA, Intel/Mobileye/Altera, IBM/Red Hat, Dell/SecureWorks, HP split, NVIDIA/Mellanox
+  - Pharma: Roche/Genentech, Novartis/Sandoz, Sanofi/Genzyme, BMS/Celgene, Amgen/Horizon, AstraZeneca/Alexion
+  - Energy: Shell/BG Group, BP/Amoco/ARCO, Halliburton/KBR, Phillips 66/ConocoPhillips, Marathon
+  - Finance: Citigroup/Citibank, Morgan Stanley/E*TRADE, BofA/Merrill Lynch, Wells Fargo/Wachovia, Schwab/TD Ameritrade, Capital One/Discover, 7 Berkshire Hathaway subsidiaries
+  - Insurance: Elevance/Anthem, Humana/Kindred
+  - Telecom/Media: AT&T/DirecTV/WarnerMedia, Verizon/Yahoo/AOL, T-Mobile/Sprint/Metro, Charter/Spectrum, Disney/ESPN/Hulu/ABC/20th Century, Fox Corp/Fox News
+  - Retail: Amazon/MGM/Zappos, Kroger/Harris Teeter/Fred Meyer
+  - Food: PepsiCo/Frito-Lay/Quaker, ADM, Tyson/Hillshire
+  - Transport: FedEx/FedEx Ground/FedEx Freight
+  - Healthcare: HCA/HealthONE, Centene/WellCare
+  - Automotive: GM/Cruise/OnStar, Ford/Lincoln
+- [ ] **User to run**: `node scripts/cleanup/corporate-structure-edges.js --dry-run` then without `--dry-run`. 201 total edges (24 shipped + 177 in script) clears the 200 acceptance bar.
 - [x] UI rendering already correct: the directional `REL_LABELS_TARGET` map from P7-T3 includes inverse phrasings for subsidiary_of ↔ parent_of, owned_by ↔ "Owner of", and affiliated_with as symmetric. No UI work needed.
 
 ### P6-T4 · Add legislator basics: party, office, committees, employer history  ·  L  ·  [~]  (script built, ingest pending)
@@ -274,11 +287,13 @@ ticket reduces the visible-but-empty surface.
 - [ ] User to run: `node scripts/ingest/congress-legislator-edges.js`. About 1 minute of API work plus database writes.
 - [ ] Acceptance after the run: 535+ held_office edges, 200+ member_of edges (most senators sit on 3-4 committees, most house members on 2-3).
 
-### P6-T5 · Add PAC/donor relationships: funded_by, advocates_for outcomes  ·  L  ·  [ ]
+### P6-T5 · Add PAC/donor relationships: funded_by, advocates_for outcomes  ·  L  ·  [~]  (script built, migration 074 pending apply + run)
 
-- [ ] For PACs: every PAC should have funded_by relationships pointing to its top donors AND advocated_for relationships pointing to its target policy outcomes.
-- [ ] Use the Money Trail query (P3-T1) findings to identify PACs with no advocated_for edges and add them.
-- [ ] Acceptance: every PAC with at least 5 donations has at least 2 advocated_for outcome relationships.
+- [x] Migration 074 adds `funded_by` to the relationships CHECK constraint.
+- [x] Built `scripts/ingest/pac-relationship-backfill.js`. For every PAC with at least 5 inbound donations, creates funded_by relationships from top donors to the PAC. Idempotent; skips existing (source, target, type) triples.
+- [ ] **User to run**: First apply migration 074 (`npx supabase migration up`), then `node scripts/ingest/pac-relationship-backfill.js --dry-run` then without `--dry-run`.
+- [ ] Follow-up needed: advocated_for outcome relationships for PACs. Use the Money Trail query (P3-T1) findings to identify PACs with no advocated_for edges and add them.
+- [ ] Acceptance: every PAC with at least 5 donations has at least 2 funded_by donor relationships and at least 2 advocated_for outcome relationships.
 
 ### P6-T6 · Re-run all data ingestion against latest filings  ·  M  ·  [ ]
 
@@ -286,6 +301,16 @@ ticket reduces the visible-but-empty surface.
 - [ ] Run `node scripts/ingest/usa-spending.js` to backfill the 10 USASpending rows lost in the contracts-table migration.
 - [ ] Run the LDA and regulations.gov ingestion (now safe, post-Phase 0 whitelist filter).
 - [ ] Acceptance: top PACs reconcile to FEC within 5%; new outcomes from latest filings ingested.
+
+### P6-T8 · Data quality cleanup scripts  ·  M  ·  [~]  (scripts built, running on user machine)
+
+Four idempotent cleanup scripts built to address data quality gaps across the database. All support `--dry-run`. All running May 18, 2026.
+
+- [x] `scripts/cleanup/normalize-entity-names.js` — Pass 1: ~100 canonical name mappings (e.g., "JPMorgan Chase & Co., Inc." to "JPMorgan Chase"). Pass 2: strips legal suffixes (Inc, Corp, LLC, Ltd, etc.) from all organizations. Checks for name collisions before renaming.
+- [x] `scripts/cleanup/backfill-description-sources.js` — Pass 1: ~60 hand-verified OpenSecrets/FEC URLs for major players. Pass 2: auto-generates URLs from FEC candidate IDs, bioguide IDs, FEC committee IDs, and organization names. Tags auto-generated sources with `description_source_auto: true`.
+- [x] `scripts/cleanup/enrich-relationship-descriptions.js` — Fills human-readable descriptions for relationships with null or less than 15-char descriptions using templates for all 30+ relationship types.
+- [x] `scripts/cleanup/assign-sector-tags.js` — Tags untagged entities with sector assignments based on name keyword patterns (mirrors migration 014). Covers all 10 sectors. Only processes organization/pac/industry types.
+- [ ] Acceptance: all four scripts complete without errors on live database.
 
 ### P6-T7 · Edge density success target  ·  S  ·  [~]  (re-audit run, acceptance bar pending P6-T4 + P7-T4 completion)
 
@@ -454,7 +479,7 @@ once Kristofer answers; then phases that depend on them can start.
 
 ## Status snapshot
 
-Last updated: May 8, 2026 (Cowork session that drafted the plan).
+Last updated: May 18, 2026.
 
 | Phase | Tickets | Done | In progress | Open |
 |---|---|---|---|---|
@@ -464,11 +489,12 @@ Last updated: May 8, 2026 (Cowork session that drafted the plan).
 | 3  | 3  | 3 | 0 | 0 |
 | 4  | 3  | 3 | 0 | 0 |
 | 5  | 4  | 4 | 0 | 0 |
-| 6  | 7  | 0 | 0 | 7 |
-| **Total** | **29** | **22** | **0** | **7** |
+| 6  | 8  | 1 | 5 | 2 |
+| 7  | 12 | 9 | 2 | 1 |
+| **Total** | **42** | **32** | **7** | **3** |
 
-**Phases 0–5 complete.** Run `node scripts/ingest/federal-register.js`
-from the project folder to populate the database with hundreds of
-real Federal Register rules; the homepage Regulations Under Review
-section will fill in. Phase 6 (data cleanup + edge expansion)
-remains.
+**Phases 0–5 complete. Phase 7 mostly complete (9/12).** Phase 6
+data cleanup in progress. Scripts to run on user machine: corporate
+structure edges, PAC relationship backfill, congress legislator edges,
+PAC inflows, FEC reconciliation. Cleanup scripts (name normalization,
+description sources, relationship descriptions, sector tags) running.

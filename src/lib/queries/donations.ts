@@ -36,10 +36,11 @@ export async function getDonationById(id: string): Promise<Donation | null> {
 // Fetch all donations where the given entity is the donor.
 // Joins the recipient entity name for display.
 export async function getDonationsByDonor(
-  entityId: string
+  entityId: string,
+  cycle?: number
 ): Promise<DonationWithEntities[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("donations")
     .select(`
       *,
@@ -49,6 +50,9 @@ export async function getDonationsByDonor(
     .eq("donor_id", entityId)
     .order("date", { ascending: false });
 
+  if (cycle) query = query.eq("cycle", cycle);
+
+  const { data, error } = await query;
   if (error) throw new Error(`Failed to fetch donations by donor: ${error.message}`);
   return data as DonationWithEntities[];
 }
@@ -56,10 +60,11 @@ export async function getDonationsByDonor(
 // Fetch all donations where the given entity is the recipient.
 // Joins the donor entity name for display.
 export async function getDonationsByRecipient(
-  entityId: string
+  entityId: string,
+  cycle?: number
 ): Promise<DonationWithEntities[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("donations")
     .select(`
       *,
@@ -69,6 +74,9 @@ export async function getDonationsByRecipient(
     .eq("recipient_id", entityId)
     .order("date", { ascending: false });
 
+  if (cycle) query = query.eq("cycle", cycle);
+
+  const { data, error } = await query;
   if (error) throw new Error(`Failed to fetch donations by recipient: ${error.message}`);
   return data as DonationWithEntities[];
 }
