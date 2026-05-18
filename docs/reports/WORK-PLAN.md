@@ -435,12 +435,13 @@ User feedback (May 9, 2026): the AIPAC profile shows $355,000 net donor across 6
 - [x] Tile only renders when there is actual lobbying data to show, so most entities won't see the new tile. ESLint clean.
 - [x] Works for every sector automatically (Chamber of Commerce $231M, PhRMA $75M, RTX $39M, Boeing $34M, ByteDance $32M, etc — all surface their lobbying spend on their entity profile after deploy).
 
-### P7-T11 · Multi-cycle Schedule A inflow ingest  ·  M  ·  [ ]
+### P7-T11 · Multi-cycle Schedule A inflow ingest  ·  M  ·  [~]
 
 - [ ] P7-T4 currently targets cycle 2024 only. To support the "since 2022 AIPAC+UDP have spent $221M" headline figure and any multi-cycle entity profile views, the inflow ingest needs to run for 2022 and 2020 too.
 - [ ] Run `node scripts/ingest/fec-pac-inflows.js --cycle 2022` and `--cycle 2020` after the 2024 sweep completes.
-- [ ] Update entity profile to allow cycle filtering on the donations and donations-received queries.
-- [ ] Acceptance: AIPAC profile lets reader toggle between cycles 2024, 2022, 2020 and see corresponding tracked totals.
+- [x] Updated entity profile to allow cycle filtering on the donations and donations-received queries. Added `CycleSelector` client component (URL search param `?cycle=2024`). All four donation queries (given, received, givenAgg, receivedAgg) filter by the selected cycle. Stat tiles and donation tables update accordingly. Only renders when the entity has data in 2+ distinct cycles.
+- [x] Added `getDonationsByDonor` and `getDonationsByRecipient` optional `cycle` parameter in `src/lib/queries/donations.ts`.
+- [ ] Acceptance: AIPAC profile lets reader toggle between cycles 2024, 2022, 2020 and see corresponding tracked totals. Requires multi-cycle ingest to complete first.
 
 ---
 

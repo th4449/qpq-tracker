@@ -13,6 +13,7 @@ import { getMoneyTrail } from "@/lib/queries/money-trail";
 import { MoneyTrail } from "@/components/entity/MoneyTrail";
 import { MoneyTile } from "@/components/entity/MoneyTile";
 import { CoalitionView } from "@/components/entity/CoalitionView";
+import { CycleSelector } from "@/components/entity/CycleSelector";
 import { getCoalitionStats } from "@/lib/queries/coalition";
 
 // Color mapping for entity type badges
@@ -157,11 +158,19 @@ export async function generateMetadata({
 
 export default async function EntityProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ cycle?: string }>;
 }) {
   const { id } = await params;
+  const sp = await searchParams;
   const supabase = await createClient();
+
+  // Parse the optional cycle filter from URL search params (e.g. ?cycle=2024).
+  // When set, donation queries and stat tiles scope to that election cycle.
+  const selectedCycle = sp.cycle ? parseInt(sp.cycle, 10) : null;
+  const validCycle = selectedCycle && !isNaN(selectedCycle) ? selectedCycle : null;
 
   // Fetch the entity
   const { data: entity } = await supabase
@@ -172,35 +181,62 @@ export default async function EntityProfilePage({
 
   if (!entity) notFound();
 
-  // Fetch donations given by this entity (exclude non-political records)
-  const { data: donationsGiven } = await supabase
+  // Discover which cycles this entity has donation data in (for the
+  // cycle selector UI). We query distinct cycle values from both given
+  // and received donations.
+  const { data: givenCycles } = await supabase
+    .from("donations")
+    .select("cycle")
+    .eq("donor_id", id)
+    .not("cycle", "is", null);
+  const { data: receivedCycles } = await supabase
+    .from("donations")
+    .select("cycle")
+    .eq("recipient_id", id)
+    .not("cycle", "is", null);
+  const cycleSet = new Set<number>();
+  for (const r of givenCycles ?? []) if (r.cycle) cycleSet.add(Number(r.cycle));
+  for (const r of receivedCycles ?? []) if (r.cycle) cycleSet.add(Number(r.cycle));
+  const availableCycles = Array.from(cycleSet).sort((a, b) => b - a);
+
+  // Build donation queries with optional cycle filter
+  let givenQuery = supabase
     .from("donations")
     .select("id, amount, date, cycle, type, recipient_id")
     .eq("donor_id", id)
     .order("amount", { ascending: false })
     .limit(50);
+  if (validCycle) givenQuery = givenQuery.eq("cycle", validCycle);
+  const { data: donationsGiven } = await givenQuery;
 
   // Fetch donations received by this entity. We filter excluded
   // metadata.type values in JS after the query — PostgREST .not()
   // drops null-type rows and .or() with JSON paths is fragile.
-  const { data: donationsReceived } = await supabase
+  let receivedQuery = supabase
     .from("donations")
     .select("id, amount, date, cycle, type, donor_id, metadata")
     .eq("recipient_id", id)
     .order("amount", { ascending: false })
     .limit(50);
+  if (validCycle) receivedQuery = receivedQuery.eq("cycle", validCycle);
+  const { data: donationsReceived } = await receivedQuery;
 
   // Aggregate query — sums every donation, not just the top 50 we display.
   // Without this the stat tiles would silently understate any entity that
   // has more than 50 donor rows.
-  const { data: receivedAgg } = await supabase
+  let receivedAggQuery = supabase
     .from("donations")
     .select("amount, type, metadata")
     .eq("recipient_id", id);
-  const { data: givenAgg } = await supabase
+  if (validCycle) receivedAggQuery = receivedAggQuery.eq("cycle", validCycle);
+  const { data: receivedAgg } = await receivedAggQuery;
+
+  let givenAggQuery = supabase
     .from("donations")
     .select("amount, type, metadata")
     .eq("donor_id", id);
+  if (validCycle) givenAggQuery = givenAggQuery.eq("cycle", validCycle);
+  const { data: givenAgg } = await givenAggQuery;
 
   // Look up names for donation counterparts
   const counterpartIds = new Set<string>();
@@ -490,11 +526,29 @@ export default async function EntityProfilePage({
             </div>
           )}
 
+          {/* Cycle selector — lets readers toggle between election cycles
+              (e.g. 2024, 2022, 2020) when multi-cycle data exists. Only
+              renders when there are 2+ distinct cycles in the entity's
+              donation data. */}
+          {availableCycles.length > 1 && (
+            <div className="pt-3 border-t border-[#F0F2F4] mb-3">
+              <CycleSelector
+                availableCycles={availableCycles}
+                activeCycle={validCycle}
+              />
+              {validCycle && (
+                <p className="text-[10px] text-[#94A3B8] mt-1.5">
+                  Showing {validCycle} election cycle only. Figures below reflect this cycle.
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Stats row. When the entity has independent expenditure money
               flowing in, break the Received tile into two tiles so users see
               direct contributions and IE-supporting spending as separate
               categories. */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 pt-3 border-t border-[#F0F2F4]">
+          <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 ${availableCycles.length <= 1 ? "pt-3 border-t border-[#F0F2F4]" : ""}`}>
             <MoneyTile
               amount={totalGiven}
               metric={entity.type === "pac" ? "tracked_pac_giving" : "tracked_direct_giving"}
