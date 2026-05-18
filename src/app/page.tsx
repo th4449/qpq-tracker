@@ -616,6 +616,135 @@ export default async function HomePage() {
       </div>
 
       {/* ================================================================== */}
+      {/* Graph Database CTA — the core differentiator                       */}
+      {/* ================================================================== */}
+      <div className="px-4 sm:px-6 lg:px-8 py-16 sm:py-20 bg-white">
+        <div className="max-w-[1100px] mx-auto">
+          {/* Section header */}
+          <div className="text-center mb-12 max-w-[720px] mx-auto">
+            <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-3">
+              Our investigative database
+            </div>
+            <h2
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-4"
+              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            >
+              {entryPoints.totalEntities.toLocaleString()} entities.{" "}
+              {entryPoints.totalRelationships.toLocaleString()} connections.{" "}
+              <span className="italic text-[#6B1A1A]">All explorable.</span>
+            </h2>
+            <p className="text-[15px] leading-[1.6] text-[#3A3530]">
+              PurchasingPolicy.org is built on a graph database that maps every
+              documented connection between donors, PACs, candidates, lobbyists,
+              and policy outcomes. Pick any entity and explore its web of
+              relationships — or start with one of these investigations.
+            </p>
+          </div>
+
+          {/* Curated investigation paths */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
+            {[
+              {
+                title: "Follow AIPAC’s money",
+                subtitle: "See how $100M+ flowed from donors through AIPAC’s PAC network to reshape Congressional primaries",
+                startEntity: "AIPAC",
+                steps: ["Donors", "AIPAC", "United Democracy Project", "Primary challengers", "Votes"],
+                href: "/explore?start=AIPAC",
+                icon: (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
+                    <circle cx="12" cy="5" r="3" /><circle cx="4" cy="19" r="3" /><circle cx="20" cy="19" r="3" />
+                    <path d="M12 8v3M8.5 14.5L5.5 16.5M15.5 14.5l3 2" />
+                  </svg>
+                ),
+              },
+              {
+                title: "Trace crypto to the Senate",
+                subtitle: "Fairshake and affiliates spent $135M+ backing crypto-friendly candidates — see who gave, who won, and what changed",
+                startEntity: "Fairshake",
+                steps: ["Crypto firms", "Fairshake PAC", "Senate candidates", "Legislation"],
+                href: "/explore?start=Fairshake",
+                icon: (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                  </svg>
+                ),
+              },
+              {
+                title: "Defense contractor loop",
+                subtitle: "Defense companies fund Armed Services Committee members who then approve their contracts — explore the loop",
+                startEntity: "Lockheed Martin",
+                steps: ["Lockheed Martin", "PACs", "Armed Services members", "Contracts"],
+                href: "/explore?start=Lockheed+Martin",
+                icon: (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
+                    <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
+                    <path d="M16.24 7.76l-4.24 4.24m0 0l-4.24 4.24m4.24-4.24l4.24 4.24m-4.24-4.24L7.76 7.76" />
+                  </svg>
+                ),
+              },
+            ].map((path) => (
+              <Link
+                key={path.title}
+                href={path.href}
+                className="group block bg-[#FBF7EF] rounded-xl border border-[#8B2D1B]/10 p-6 hover:border-[#8B2D1B]/30 hover:-translate-y-0.5 hover:shadow-md transition-all"
+              >
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="text-[#6B1A1A]">{path.icon}</div>
+                  <h3
+                    className="text-[18px] leading-[1.2] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors"
+                    style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                  >
+                    {path.title}
+                  </h3>
+                </div>
+                <p className="text-[13px] leading-[1.5] text-[#64748B] mb-4">
+                  {path.subtitle}
+                </p>
+                {/* Visual path trail */}
+                <div className="flex items-center gap-1 text-[10px] text-[#8B2D1B]/50 overflow-hidden whitespace-nowrap">
+                  {path.steps.map((step, i) => (
+                    <span key={step} className="flex items-center gap-1">
+                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#8B2D1B]/30" />
+                      <span className="text-[#3A3530]">{step}</span>
+                      {i < path.steps.length - 1 && (
+                        <span className="text-[#8B2D1B]/40">→</span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {/* CTA to explore */}
+          <div className="text-center">
+            <Link
+              href="/explore"
+              className="inline-flex items-center gap-3 px-8 py-3.5 rounded-lg text-white transition-all hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg"
+              style={{ background: "linear-gradient(135deg, #1F1410, #2A1A18)" }}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
+                <circle cx="12" cy="12" r="3" />
+                <circle cx="4" cy="6" r="2" /><circle cx="20" cy="6" r="2" />
+                <circle cx="4" cy="18" r="2" /><circle cx="20" cy="18" r="2" />
+                <path d="M6 7l4.5 3.5M14.5 10.5L18 7M6 17l4.5-3.5M14.5 13.5L18 17" />
+              </svg>
+              <span
+                className="text-[16px]"
+                style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              >
+                Explore the full connection graph
+              </span>
+              <span className="text-[#E0A458]">→</span>
+            </Link>
+            <p className="mt-3 text-[12px] text-[#64748B]">
+              Search any donor, candidate, PAC, or company and trace their connections
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ================================================================== */}
       {/* Featured Story — Bernie Moreno told as 3 acts                      */}
       {/* ================================================================== */}
       <FeaturedStory story={featuredStory} />
@@ -687,11 +816,11 @@ export default async function HomePage() {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 sm:gap-6">
             {[
+              { href: "/explore", label: "Explore connections" },
               { href: "/leaderboard", label: "Top donors" },
               { href: "/sectors", label: "By sector" },
               { href: "/elections", label: "Elections" },
               { href: "/timeline", label: "Timeline" },
-              { href: "/insider-trading", label: "Insider trading" },
               { href: "/api-docs", label: "API" },
             ].map((link) => (
               <Link

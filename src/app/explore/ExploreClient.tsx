@@ -8,6 +8,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 // Types for the ego-graph data returned by the API
@@ -86,6 +87,30 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
+// Tutorial steps — teaches users how to conduct their own investigations
+const TUTORIAL_STEPS = [
+  {
+    title: "Search for any entity",
+    body: "Type a name in the search bar — a politician, company, PAC, lobbyist, or policy. The database has thousands of entities drawn from FEC filings, congressional records, lobbying disclosures, and more.",
+    tip: "Try searching for \"AIPAC\", \"Pfizer\", \"Bernie Moreno\", or \"Fairshake\"",
+  },
+  {
+    title: "Read the connections",
+    body: "When you select an entity, the graph shows every documented connection — who gave them money, who they donated to, which policies they voted on, who lobbied for them. Each connection is sourced from public records.",
+    tip: "Donation edges are highlighted in gold. Hover over nodes to see their type.",
+  },
+  {
+    title: "Click to follow the trail",
+    body: "Click any node in the graph to re-center on it. This is how you trace money through the system — start at a donor, click through to their PAC, then to the candidate they backed, then to the votes that candidate cast.",
+    tip: "The path from donor to policy outcome is usually 2-4 clicks deep.",
+  },
+  {
+    title: "Investigate the pattern",
+    body: "The QPQ (quid pro quo) pattern repeats across every sector — donors give to PACs, PACs fund candidates, candidates vote or regulate in ways that benefit the original donors. Once you see it in one sector, you will recognize it everywhere.",
+    tip: "Click any entity name to visit its full profile page with dollar amounts, vote records, and source citations.",
+  },
+];
+
 export function ExploreClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
@@ -94,9 +119,13 @@ export function ExploreClient() {
   const [egoData, setEgoData] = useState<EgoData | null>(null);
   const [loadingEgo, setLoadingEgo] = useState(false);
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
+  const [tutorialStep, setTutorialStep] = useState(0);
+  const [showTutorial, setShowTutorial] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
   const nodePositionsRef = useRef<Map<string, { x: number; y: number; r: number }>>(new Map());
+  const searchParams = useSearchParams();
+  const startHandled = useRef(false);
 
   // Search as user types
   const handleSearch = useCallback((query: string) => {
@@ -136,6 +165,32 @@ export function ExploreClient() {
     }
     setLoadingEgo(false);
   }, []);
+
+  // Auto-search on load if ?start= is present (from homepage curated links)
+  useEffect(() => {
+    if (startHandled.current) return;
+    const startName = searchParams.get("start");
+    if (!startName) return;
+    startHandled.current = true;
+    setShowTutorial(false); // Hide tutorial when arriving from a curated path
+    setSearchQuery(startName);
+    // Search then auto-select the first result
+    (async () => {
+      try {
+        const res = await fetch(`/api/v1/search?q=${encodeURIComponent(startName)}&limit=5`);
+        if (res.ok) {
+          const data = await res.json();
+          const results = data.results || [];
+          if (results.length > 0) {
+            loadEgoGraph(results[0].id);
+            setSearchQuery(results[0].name);
+          }
+        }
+      } catch {
+        // Silent
+      }
+    })();
+  }, [searchParams, loadEgoGraph]);
 
   // Select an entity from search results
   const selectEntity = useCallback((entity: SearchResult) => {
@@ -300,8 +355,11 @@ export function ExploreClient() {
     <div className="max-w-6xl mx-auto">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">
-          Explore the Data
+        <h1
+          className="text-[26px] sm:text-[32px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-2"
+          style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+        >
+          Explore the Connection Graph
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl">
           Search for any entity — a politician, company, PAC, or policy — then
@@ -309,6 +367,52 @@ export function ExploreClient() {
           graph and follow the money trail.
         </p>
       </div>
+
+      {/* Tutorial panel — collapsible guide for first-time users */}
+      {showTutorial && !egoData && (
+        <div className="mb-6 bg-[#FBF7EF] border border-[#8B2D1B]/15 rounded-xl overflow-hidden">
+          <div className="px-5 py-3 border-b border-[#8B2D1B]/10 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#6B1A1A" strokeWidth="1.5" className="w-4 h-4">
+                <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+              <span className="text-[12px] font-semibold text-[#6B1A1A] uppercase tracking-[0.1em]">
+                How to investigate
+              </span>
+            </div>
+            <button
+              onClick={() => setShowTutorial(false)}
+              className="text-[11px] text-[#8B2D1B]/50 hover:text-[#8B2D1B] transition-colors"
+            >
+              Dismiss
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#8B2D1B]/10">
+            {TUTORIAL_STEPS.map((step, i) => (
+              <div
+                key={step.title}
+                className={`p-5 transition-colors ${tutorialStep === i ? "bg-white" : ""}`}
+                onMouseEnter={() => setTutorialStep(i)}
+              >
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#6B1A1A] text-white text-[10px] font-semibold">
+                    {i + 1}
+                  </span>
+                  <span className="text-[13px] font-medium text-[#1F1A17]">
+                    {step.title}
+                  </span>
+                </div>
+                <p className="text-[12px] leading-[1.5] text-[#64748B] mb-2">
+                  {step.body}
+                </p>
+                <p className="text-[11px] text-[#8B2D1B]/60 italic">
+                  {step.tip}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Search bar */}
       <div className="relative mb-6">
@@ -430,16 +534,54 @@ export function ExploreClient() {
         </div>
       )}
 
-      {/* Empty state — show when no entity selected */}
+      {/* Empty state — curated starting points when no entity selected */}
       {!egoData && !loadingEgo && (
-        <div className="bg-white border border-dashed border-[#D9DEE4] rounded-lg p-12 text-center">
-          <div className="text-[48px] mb-4 opacity-30">🔍</div>
-          <p className="text-[14px] text-[#64748B] mb-2">
-            Start by searching for an entity above
-          </p>
-          <p className="text-[12px] text-[#94A3B8]">
-            Try &ldquo;AIPAC&rdquo;, &ldquo;Elon Musk&rdquo;, &ldquo;Pfizer&rdquo;, or &ldquo;Nancy Pelosi&rdquo;
-          </p>
+        <div className="bg-white border border-[#D9DEE4] rounded-lg p-8">
+          <div className="text-center mb-6">
+            <svg viewBox="0 0 48 48" fill="none" stroke="#8B2D1B" strokeWidth="1.2" className="w-12 h-12 mx-auto mb-3 opacity-40">
+              <circle cx="24" cy="24" r="6" /><circle cx="8" cy="12" r="4" /><circle cx="40" cy="12" r="4" />
+              <circle cx="8" cy="36" r="4" /><circle cx="40" cy="36" r="4" />
+              <path d="M12 14l8 6M28 20l8-6M12 34l8-6M28 28l8 6" />
+            </svg>
+            <p className="text-[15px] text-[#1F1A17] mb-1" style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}>
+              Start an investigation
+            </p>
+            <p className="text-[13px] text-[#64748B]">
+              Search above, or pick a starting point below
+            </p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {[
+              { name: "AIPAC", type: "pac", desc: "Pro-Israel lobby" },
+              { name: "Fairshake", type: "pac", desc: "Crypto super PAC" },
+              { name: "Lockheed Martin", type: "organization", desc: "Defense contractor" },
+              { name: "Pfizer", type: "organization", desc: "Pharmaceutical giant" },
+              { name: "Charles Koch", type: "person", desc: "Koch Industries" },
+              { name: "Nancy Pelosi", type: "person", desc: "Former Speaker" },
+              { name: "Goldman Sachs", type: "organization", desc: "Wall Street bank" },
+              { name: "ExxonMobil", type: "organization", desc: "Oil and gas major" },
+            ].map((starter) => (
+              <button
+                key={starter.name}
+                onClick={() => {
+                  setSearchQuery(starter.name);
+                  handleSearch(starter.name);
+                }}
+                className="group text-left p-3 rounded-lg border border-[#D9DEE4] hover:border-[#8B2D1B]/30 hover:bg-[#FBF7EF] transition-all"
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <span
+                    className="w-2 h-2 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: NODE_COLORS[starter.type] || "#6B7280" }}
+                  />
+                  <span className="text-[13px] font-medium text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors">
+                    {starter.name}
+                  </span>
+                </div>
+                <span className="text-[11px] text-[#94A3B8]">{starter.desc}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -17,6 +17,7 @@ import { Menu, X, ChevronDown } from "lucide-react";
 // to campaign finance, lobbying, and influence data.
 const PRIMARY_LINKS = [
   { href: "/", label: "Influence Map" },
+  { href: "/explore", label: "Explore Connections", highlight: true },
   { href: "/search", label: "Search" },
   { href: "/leaderboard", label: "Leaderboards" },
   { href: "/sectors", label: "Industries" },
@@ -95,19 +96,28 @@ export function DesktopNav() {
 
   return (
     <nav className="hidden lg:flex items-center gap-1">
-      {PRIMARY_LINKS.map((link) => (
-        <Link
-          key={link.href}
-          href={link.href}
-          className={`px-2.5 py-1.5 text-[13px] rounded transition-colors ${
-            pathname === link.href
-              ? "text-white bg-white/10 font-medium"
-              : "text-slate-300 hover:text-white hover:bg-white/5"
-          }`}
-        >
-          {link.label}
-        </Link>
-      ))}
+      {PRIMARY_LINKS.map((link) => {
+        const isActive = pathname === link.href;
+        const isHighlight = "highlight" in link && link.highlight;
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            className={`px-2.5 py-1.5 text-[13px] rounded transition-colors ${
+              isHighlight && !isActive
+                ? "text-[#E0A458] hover:text-white hover:bg-white/5 font-medium"
+                : isActive
+                ? "text-white bg-white/10 font-medium"
+                : "text-slate-300 hover:text-white hover:bg-white/5"
+            }`}
+          >
+            {isHighlight && !isActive && (
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#E0A458] mr-1.5 align-middle" />
+            )}
+            {link.label}
+          </Link>
+        );
+      })}
 
       {/* "More" dropdown for secondary pages */}
       <div
