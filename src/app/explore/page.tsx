@@ -3,6 +3,7 @@
 // search for any entity and then visually explore its connections.
 // Combines a search bar, ego-graph canvas, and connection list.
 
+import { Suspense } from "react";
 import { ExploreClient } from "./ExploreClient";
 
 export const metadata = {
@@ -10,5 +11,9 @@ export const metadata = {
 };
 
 export default function ExplorePage() {
-  return <ExploreClient />;
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><p className="text-gray-500">Loading explorer...</p></div>}>
+      <ExploreClient />
+    </Suspense>
+  );
 }

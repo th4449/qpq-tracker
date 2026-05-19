@@ -74,7 +74,7 @@ export function Header() {
                 PurchasingPolicy.org
               </span>
               <span className="text-[9px] tracking-[0.15em] uppercase text-slate-400 leading-tight hidden sm:block">
-                Follow the Money
+                Trace every connection
               </span>
             </div>
           </Link>

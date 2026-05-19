@@ -130,8 +130,8 @@ echo ""
 #  PHASE A — Database migrations and structural setup
 # ═══════════════════════════════════════════════════════════════════════════
 
-run_step 1 "Apply pending Supabase migrations" \
-  npx supabase migration up
+run_step 1 "Apply pending Supabase migrations (remote)" \
+  npx supabase db push --linked
 
 # ═══════════════════════════════════════════════════════════════════════════
 #  PHASE B — Cleanup scripts (fast, no external API calls)

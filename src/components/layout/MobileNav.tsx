@@ -16,8 +16,8 @@ import { Menu, X, ChevronDown } from "lucide-react";
 // Organized by data type, mirroring how OpenSecrets structures access
 // to campaign finance, lobbying, and influence data.
 const PRIMARY_LINKS = [
-  { href: "/", label: "Influence Map" },
-  { href: "/explore", label: "Explore Connections", highlight: true },
+  { href: "/", label: "Home" },
+  { href: "/explore", label: "Connection Graph", highlight: true },
   { href: "/search", label: "Search" },
   { href: "/leaderboard", label: "Leaderboards" },
   { href: "/sectors", label: "Industries" },
@@ -99,21 +99,40 @@ export function DesktopNav() {
       {PRIMARY_LINKS.map((link) => {
         const isActive = pathname === link.href;
         const isHighlight = "highlight" in link && link.highlight;
+
+        // The Connection Graph link gets a distinct button treatment
+        if (isHighlight) {
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] rounded-md font-medium transition-all ${
+                isActive
+                  ? "bg-[#E0A458] text-[#1F1410]"
+                  : "bg-[#E0A458]/15 text-[#E0A458] hover:bg-[#E0A458]/25 border border-[#E0A458]/30"
+              }`}
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-3.5 h-3.5">
+                <circle cx="8" cy="8" r="2" />
+                <circle cx="3" cy="4" r="1.5" /><circle cx="13" cy="4" r="1.5" />
+                <circle cx="3" cy="12" r="1.5" /><circle cx="13" cy="12" r="1.5" />
+                <path d="M4.2 5l2.5 2M9.3 7L11.8 5M4.2 11l2.5-2M9.3 9l2.5 2" />
+              </svg>
+              {link.label}
+            </Link>
+          );
+        }
+
         return (
           <Link
             key={link.href}
             href={link.href}
             className={`px-2.5 py-1.5 text-[13px] rounded transition-colors ${
-              isHighlight && !isActive
-                ? "text-[#E0A458] hover:text-white hover:bg-white/5 font-medium"
-                : isActive
+              isActive
                 ? "text-white bg-white/10 font-medium"
                 : "text-slate-300 hover:text-white hover:bg-white/5"
             }`}
           >
-            {isHighlight && !isActive && (
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#E0A458] mr-1.5 align-middle" />
-            )}
             {link.label}
           </Link>
         );

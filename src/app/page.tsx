@@ -532,12 +532,11 @@ export default async function HomePage() {
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
 
       {/* ================================================================== */}
-      {/* Hero — warm editorial broadsheet                                    */}
+      {/* Hero — graph database is the lead story                             */}
       {/* ================================================================== */}
       <div
-        className="relative px-4 sm:px-6 lg:px-8 pt-14 pb-20 sm:pt-20 sm:pb-28"
+        className="relative px-4 sm:px-6 lg:px-8 pt-14 pb-16 sm:pt-20 sm:pb-24"
         style={{
-          // Deep warm oxblood with a subtle vignette.
           background:
             "radial-gradient(ellipse at 50% 0%, #2A1A18 0%, #1F1410 60%, #160E0B 100%)",
         }}
@@ -548,7 +547,7 @@ export default async function HomePage() {
           className="pointer-events-none absolute inset-0 opacity-[0.04] mix-blend-screen"
           style={{
             backgroundImage:
-              "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")",
+              "url(\"data:image/svg+xml;utf8,<svg xmlns=’http://www.w3.org/2000/svg’ width=’160’ height=’160’><filter id=’n’><feTurbulence type=’fractalNoise’ baseFrequency=’0.9’ numOctaves=’2’/></filter><rect width=’100%’ height=’100%’ filter=’url(%23n)’/></svg>\")",
           }}
         />
 
@@ -575,37 +574,61 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* The jarring stat — serif display, paper cream */}
+          {/* Lead with what the site IS — a graph you can explore */}
           <h1
-            className="text-[44px] sm:text-[64px] md:text-[80px] leading-[0.98] tracking-[-0.025em] text-[#F5EFE6] mb-6"
-            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            className="text-[40px] sm:text-[56px] md:text-[72px] leading-[0.98] tracking-[-0.025em] text-[#F5EFE6] mb-6"
+            style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
           >
-            {heroDollar} flowed into{" "}
-            <span className="italic text-[#E0A458]">federal politics</span>.
-            <br className="hidden sm:block" />
-            Here&rsquo;s what they bought.
+            Every connection between{" "}
+            <span className="italic text-[#E0A458]">money and power</span>,{" "}
+            mapped.
           </h1>
 
-          <p className="text-[16px] sm:text-[18px] leading-[1.55] text-[#F5EFE6]/65 max-w-[640px] mb-10">
-            Donor by donor, dollar by dollar, vote by vote. PurchasingPolicy
-            traces the money from special interests through PACs to the
-            candidates they backed and the policy outcomes they bought.
+          <p className="text-[16px] sm:text-[18px] leading-[1.55] text-[#F5EFE6]/65 max-w-[640px] mb-8">
+            An open investigative tool
+            with {entryPoints.totalEntities.toLocaleString()} donors,
+            PACs, candidates, lobbyists, and government agencies — linked
+            by {entryPoints.totalRelationships.toLocaleString()} documented connections.
+            Search any name. Click any node. Follow the money yourself.
           </p>
 
-          {/* Search */}
-          <div className="mb-12 max-w-[640px]">
-            <HomeSearch />
+          {/* Primary CTA — explore the graph */}
+          <div className="flex flex-col sm:flex-row items-start gap-4 mb-12">
+            <Link
+              href="/explore"
+              className="group inline-flex items-center gap-3 px-8 py-4 rounded-lg text-white text-[17px] transition-all hover:-translate-y-0.5 hover:shadow-xl"
+              style={{
+                background: "linear-gradient(135deg, #E0A458, #C4873A)",
+                fontFamily: "’Instrument Serif’, Georgia, serif",
+              }}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-6 h-6">
+                <circle cx="12" cy="12" r="3" />
+                <circle cx="4" cy="6" r="2" /><circle cx="20" cy="6" r="2" />
+                <circle cx="4" cy="18" r="2" /><circle cx="20" cy="18" r="2" />
+                <path d="M6 7l4.5 3.5M14.5 10.5L18 7M6 17l4.5-3.5M14.5 13.5L18 17" />
+              </svg>
+              Explore the connection graph
+              <span className="group-hover:translate-x-1 transition-transform">→</span>
+            </Link>
+            <div className="max-w-[420px]">
+              <HomeSearch />
+            </div>
           </div>
 
-          {/* Three jarring stats — no more 6-tile clutter */}
-          <div className="grid grid-cols-3 gap-6 sm:gap-12 max-w-[720px] pt-10 border-t border-[#F5EFE6]/15">
+          {/* Four stats — the data underneath the graph */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10 pt-10 border-t border-[#F5EFE6]/15">
             <Stat
-              n={heroDollar}
-              label="tracked across donors, PACs, and committees"
+              n={entryPoints.totalEntities.toLocaleString()}
+              label="entities mapped in the graph"
+            />
+            <Stat
+              n={entryPoints.totalRelationships.toLocaleString()}
+              label="connections documented"
             />
             <Stat
               n={entryPoints.totalDonations.toLocaleString()}
-              label="donations recorded"
+              label="donations traced"
             />
             <Stat
               n={entryPoints.totalOutcomes.toLocaleString()}
@@ -616,28 +639,25 @@ export default async function HomePage() {
       </div>
 
       {/* ================================================================== */}
-      {/* Graph Database CTA — the core differentiator                       */}
+      {/* Investigation paths — show the graph in action                     */}
       {/* ================================================================== */}
-      <div className="px-4 sm:px-6 lg:px-8 py-16 sm:py-20 bg-white">
+      <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18 bg-white">
         <div className="max-w-[1100px] mx-auto">
-          {/* Section header */}
-          <div className="text-center mb-12 max-w-[720px] mx-auto">
+          <div className="mb-10 max-w-[720px]">
             <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-3">
-              Our investigative database
+              Start your investigation
             </div>
             <h2
-              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-4"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3"
+              style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
             >
-              {entryPoints.totalEntities.toLocaleString()} entities.{" "}
-              {entryPoints.totalRelationships.toLocaleString()} connections.{" "}
-              <span className="italic text-[#6B1A1A]">All explorable.</span>
+              Pick a thread. Pull it.
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
-              PurchasingPolicy.org is built on a graph database that maps every
-              documented connection between donors, PACs, candidates, lobbyists,
-              and policy outcomes. Pick any entity and explore its web of
-              relationships — or start with one of these investigations.
+              Not sure where to start? These investigations drop you into the
+              graph at a key entity. Click any node to expand its connections —
+              donors reveal their PACs, PACs reveal their candidates, candidates
+              reveal their votes. Go wherever the data takes you.
             </p>
           </div>
 
@@ -647,7 +667,6 @@ export default async function HomePage() {
               {
                 title: "Follow AIPAC’s money",
                 subtitle: "See how $100M+ flowed from donors through AIPAC’s PAC network to reshape Congressional primaries",
-                startEntity: "AIPAC",
                 steps: ["Donors", "AIPAC", "United Democracy Project", "Primary challengers", "Votes"],
                 href: "/explore?start=AIPAC",
                 icon: (
@@ -660,7 +679,6 @@ export default async function HomePage() {
               {
                 title: "Trace crypto to the Senate",
                 subtitle: "Fairshake and affiliates spent $135M+ backing crypto-friendly candidates — see who gave, who won, and what changed",
-                startEntity: "Fairshake",
                 steps: ["Crypto firms", "Fairshake PAC", "Senate candidates", "Legislation"],
                 href: "/explore?start=Fairshake",
                 icon: (
@@ -672,7 +690,6 @@ export default async function HomePage() {
               {
                 title: "Defense contractor loop",
                 subtitle: "Defense companies fund Armed Services Committee members who then approve their contracts — explore the loop",
-                startEntity: "Lockheed Martin",
                 steps: ["Lockheed Martin", "PACs", "Armed Services members", "Contracts"],
                 href: "/explore?start=Lockheed+Martin",
                 icon: (
@@ -689,10 +706,10 @@ export default async function HomePage() {
                 className="group block bg-[#FBF7EF] rounded-xl border border-[#8B2D1B]/10 p-6 hover:border-[#8B2D1B]/30 hover:-translate-y-0.5 hover:shadow-md transition-all"
               >
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="text-[#6B1A1A]">{path.icon}</div>
+                  <div className="w-10 h-10 rounded-lg bg-[#1F1410] flex items-center justify-center text-[#E0A458]">{path.icon}</div>
                   <h3
                     className="text-[18px] leading-[1.2] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors"
-                    style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                    style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
                   >
                     {path.title}
                   </h3>
@@ -716,30 +733,51 @@ export default async function HomePage() {
             ))}
           </div>
 
-          {/* CTA to explore */}
-          <div className="text-center">
-            <Link
-              href="/explore"
-              className="inline-flex items-center gap-3 px-8 py-3.5 rounded-lg text-white transition-all hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg"
-              style={{ background: "linear-gradient(135deg, #1F1410, #2A1A18)" }}
+          {/* How it works — explain the graph in three steps */}
+          <div className="mt-14 pt-12 border-t border-[#8B2D1B]/10">
+            <h3
+              className="text-[22px] sm:text-[26px] text-center text-[#1F1A17] mb-10"
+              style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
-                <circle cx="12" cy="12" r="3" />
-                <circle cx="4" cy="6" r="2" /><circle cx="20" cy="6" r="2" />
-                <circle cx="4" cy="18" r="2" /><circle cx="20" cy="18" r="2" />
-                <path d="M6 7l4.5 3.5M14.5 10.5L18 7M6 17l4.5-3.5M14.5 13.5L18 17" />
-              </svg>
-              <span
-                className="text-[16px]"
-                style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
-              >
-                Explore the full connection graph
-              </span>
-              <span className="text-[#E0A458]">→</span>
-            </Link>
-            <p className="mt-3 text-[12px] text-[#64748B]">
-              Search any donor, candidate, PAC, or company and trace their connections
-            </p>
+              Your investigation. Our data.
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+              {[
+                {
+                  step: "1",
+                  title: "Search any name",
+                  body: "Type a donor, PAC, candidate, company, or agency you want to investigate. The graph loads every documented connection to that entity.",
+                },
+                {
+                  step: "2",
+                  title: "Click any node to dig deeper",
+                  body: "Every node is a doorway. Click a PAC to see who funds it. Click a candidate to see their donors and how they voted. You decide where to go next.",
+                },
+                {
+                  step: "3",
+                  title: "Follow the chain wherever it leads",
+                  body: "Trace money from corporate donor to PAC to candidate to policy outcome. Every link cites FEC filings, Congressional records, or lobbying disclosures so you can verify it yourself.",
+                },
+              ].map((item) => (
+                <div key={item.step} className="text-center px-4">
+                  <div
+                    className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#1F1410] text-[#E0A458] text-[18px] mb-4"
+                    style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
+                  >
+                    {item.step}
+                  </div>
+                  <h4
+                    className="text-[17px] text-[#1F1A17] mb-2"
+                    style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
+                  >
+                    {item.title}
+                  </h4>
+                  <p className="text-[13px] leading-[1.6] text-[#64748B]">
+                    {item.body}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -811,12 +849,12 @@ export default async function HomePage() {
             className="text-[24px] sm:text-[30px] leading-[1.15] tracking-[-0.015em] text-[#F5EFE6] mb-8 max-w-[720px]"
             style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
           >
-            Browse every donor, candidate, and policy outcome.
+            {entryPoints.totalEntities.toLocaleString()} entities. {entryPoints.totalRelationships.toLocaleString()} connections. Start anywhere.
           </h2>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 sm:gap-6">
             {[
-              { href: "/explore", label: "Explore connections" },
+              { href: "/explore", label: "Connection graph" },
               { href: "/leaderboard", label: "Top donors" },
               { href: "/sectors", label: "By sector" },
               { href: "/elections", label: "Elections" },
