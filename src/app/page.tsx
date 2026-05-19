@@ -519,15 +519,6 @@ export default async function HomePage() {
     getRegulationsUnderReview(),
   ]);
 
-  // Format the headline number from total tracked dollars. Round to the
-  // nearest hundred million so the number stays jarring without false
-  // precision.
-  const totalBillions = entryPoints.totalTrackedDollars / 1_000_000_000;
-  const heroDollar =
-    totalBillions >= 1
-      ? `$${totalBillions.toFixed(1)} billion`
-      : `$${Math.round(entryPoints.totalTrackedDollars / 1_000_000)} million`;
-
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
 
