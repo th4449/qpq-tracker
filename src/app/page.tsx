@@ -147,6 +147,10 @@ async function getEntryPoints() {
     .from("votes")
     .select("id", { count: "exact", head: true });
 
+  const { count: totalContracts } = await supabase
+    .from("government_contracts")
+    .select("id", { count: "exact", head: true });
+
   // Most-connected entities
   const { data: relationships } = await fetchAll(
     supabase.from("relationships").select("source_entity_id, target_entity_id")
@@ -247,6 +251,7 @@ async function getEntryPoints() {
     totalDonations: totalDonations ?? 0,
     totalTrackedDollars,
     totalVotes: totalVotes ?? 0,
+    totalContracts: totalContracts ?? 0,
   };
 }
 
@@ -576,11 +581,15 @@ export default async function HomePage() {
           </h1>
 
           <p className="text-[16px] sm:text-[18px] leading-[1.55] text-[#F5EFE6]/65 max-w-[640px] mb-8">
-            An open investigative tool
-            with {entryPoints.totalEntities.toLocaleString()} donors,
-            PACs, candidates, lobbyists, and government agencies — linked
-            by {entryPoints.totalRelationships.toLocaleString()} documented connections.
-            Search any name. Click any node. Follow the money yourself.
+            Trace donations from corporate donors through PACs to candidates,
+            then on to the federal contracts and policy outcomes they
+            shape. {entryPoints.totalEntities.toLocaleString()} entities — donors,
+            PACs, candidates, agencies, and
+            contractors — linked
+            by {entryPoints.totalRelationships.toLocaleString()} documented
+            connections built from FEC filings, USASpending.gov contract
+            records, OpenCorporates corporate data, and Congressional
+            voting records.
           </p>
 
           {/* Primary CTA — explore the graph */}
@@ -622,8 +631,8 @@ export default async function HomePage() {
               label="donations traced"
             />
             <Stat
-              n={entryPoints.totalOutcomes.toLocaleString()}
-              label="policy outcomes linked"
+              n={entryPoints.totalContracts.toLocaleString()}
+              label="federal contracts tracked"
             />
           </div>
         </div>
@@ -648,7 +657,8 @@ export default async function HomePage() {
               Not sure where to start? These investigations drop you into the
               graph at a key entity. Click any node to expand its connections —
               donors reveal their PACs, PACs reveal their candidates, candidates
-              reveal their votes. Go wherever the data takes you.
+              reveal their votes and the government contracts they steer. Pull
+              corporate records on any donor. Go wherever the data takes you.
             </p>
           </div>
 
@@ -680,8 +690,8 @@ export default async function HomePage() {
               },
               {
                 title: "Defense contractor loop",
-                subtitle: "Defense companies fund Armed Services Committee members who then approve their contracts — explore the loop",
-                steps: ["Lockheed Martin", "PACs", "Armed Services members", "Contracts"],
+                subtitle: "Defense companies donate to Armed Services Committee members who approve their contracts — trace the donations and pull the USASpending.gov contract data",
+                steps: ["Lockheed Martin", "PACs", "Armed Services members", "Federal contracts"],
                 href: "/explore?start=Lockheed+Martin",
                 icon: (
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
@@ -730,24 +740,24 @@ export default async function HomePage() {
               className="text-[22px] sm:text-[26px] text-center text-[#1F1A17] mb-10"
               style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
             >
-              Your investigation. Our data.
+              Your investigation. The government's data. We organized it and built the tool so you can explore it.
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
               {[
                 {
                   step: "1",
                   title: "Search any name",
-                  body: "Type a donor, PAC, candidate, company, or agency you want to investigate. The graph loads every documented connection to that entity.",
+                  body: "Type a donor, PAC, candidate, company, or agency. The graph loads every documented connection — donations, federal contracts, corporate filings, and voting records.",
                 },
                 {
                   step: "2",
                   title: "Click any node to dig deeper",
-                  body: "Every node is a doorway. Click a PAC to see who funds it. Click a candidate to see their donors and how they voted. You decide where to go next.",
+                  body: "Every node is a doorway. Click a PAC to see who funds it. Click a candidate to see their donors, their votes, and the government contracts awarded to their backers.",
                 },
                 {
                   step: "3",
                   title: "Follow the chain wherever it leads",
-                  body: "Trace money from corporate donor to PAC to candidate to policy outcome. Every link cites FEC filings, Congressional records, or lobbying disclosures so you can verify it yourself.",
+                  body: "Trace money from corporate donor to PAC to candidate to federal contract. Pull corporate records from OpenCorporates. Every link cites FEC filings, USASpending.gov, Congressional records, or lobbying disclosures.",
                 },
               ].map((item) => (
                 <div key={item.step} className="text-center px-4">
@@ -795,9 +805,11 @@ export default async function HomePage() {
             </h2>
             <p className="mt-4 text-[15px] leading-[1.6] text-[#3A3530]">
               Crypto bought the Senate Banking subcommittee. Defense contractors
-              fund the members who approve their contracts. Israel-lobby PACs
-              reshape the Democratic caucus through primary spending. Each card
-              traces money in to the policy out.
+              fund the members who approve their contracts — and we track both
+              the donations and the federal contracts via USASpending.gov.
+              Israel-lobby PACs reshape the Democratic caucus through primary
+              spending. Each card traces money in to the policy out, with
+              corporate records from OpenCorporates on every donor.
             </p>
           </div>
 

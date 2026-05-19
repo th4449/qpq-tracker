@@ -356,5 +356,31 @@ jobs:
             echo "WARNING: FEC Insurance returned $HTTP_CODE (continuing)"
           fi
 
+      - name: USASpending Federal Awards (batch 1)
+        run: |
+          echo "Running USASpending federal awards pipeline..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/usa-spending")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: USASpending returned $HTTP_CODE (continuing)"
+          fi
+
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: USASpending Federal Awards (batch 2)
+        run: |
+          echo "Running USASpending federal awards pipeline (second batch)..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/usa-spending")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+
       - name: Summary
         run: echo "All pipelines complete."
