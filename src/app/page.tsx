@@ -740,7 +740,7 @@ export default async function HomePage() {
               className="text-[22px] sm:text-[26px] text-center text-[#1F1A17] mb-10"
               style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
             >
-              Your investigation. The government's data. We organized it and built the tool so you can explore it.
+              Your investigation. The government&apos;s data. We organized it and built the tool so you can explore it.
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
               {[
