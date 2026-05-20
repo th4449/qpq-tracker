@@ -44,7 +44,7 @@ as $$
     coalesce((select count(*) from government_contracts), 0),
     coalesce((select count(*) from votes), 0),
     coalesce((select count(*) from policy_outcomes), 0),
-    coalesce((select count(*) from entities where sectors @> '["fara"]'), 0),
+    coalesce((select count(*) from entities where 'fara' = ANY(sectors)), 0),
     now()
   )
   on conflict (id) do update set
