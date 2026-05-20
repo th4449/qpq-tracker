@@ -1,0 +1,1891 @@
+=== Regulations.gov Comment Parser ===
+
+Loading entity cache from database...
+  Loaded 1000 entities for matching
+
+--- Crypto / Digital Assets (crypto) ---
+  Searching SEC for "digital assets"...
+  Searching SEC for "cryptocurrency"...
+  Searching CFTC for "digital assets"...
+  Searching CFTC for "cryptocurrency"...
+  Searching TREAS for "cryptocurrency"...
+  Searching TREAS for "digital assets"...
+  Searching FINCEN for "cryptocurrency"...
+  Found 101 unique proposed rules
+
+  Processing: Semiannual Agenda...
+    Docket: TREAS_FRDOC_0001 | Agency: TREAS | Posted: 2024-08-16T04:00:00Z
+    9 comments found
+
+  Processing: Semiannual Agenda...
+    Docket: TREAS_FRDOC_0001 | Agency: TREAS | Posted: 2024-02-09T05:00:00Z
+    9 comments found
+
+  Processing: Semiannual Agenda...
+    Docket: TREAS_FRDOC_0001 | Agency: TREAS | Posted: 2023-07-27T04:00:00Z
+    9 comments found
+
+  Processing: Financial Data Transparency Act Joint Data Standards...
+    Docket: TREAS-DO-2024-0008 | Agency: TREAS | Posted: 2024-08-22T04:00:00Z
+    45 comments found
+
+  Processing: U.S. Investments in Certain National Security Technologies and Products in Count...
+    Docket: TREAS-DO-2024-0012 | Agency: TREAS | Posted: 2024-07-05T04:00:00Z
+    47 comments found
+
+  Processing: U.S. Investments in Certain National Security Technologies and Products in Count...
+    Docket: TREAS-DO-2023-0009 | Agency: TREAS | Posted: 2023-08-14T04:00:00Z
+    61 comments found
+
+  Processing: Provisions Pertaining to Certain Transactions by Foreign Persons Involving Real ...
+    Docket: TREAS-DO-2019-0007 | Agency: TREAS | Posted: 2019-09-24T04:00:00Z
+    23 comments found
+
+  Processing: NPRM Part 802 Provisions Pertaining to Certain Transactions by Foreign Persons I...
+    Docket: TREAS-DO-2019-0007 | Agency: TREAS | Posted: 2019-09-17T04:00:00Z
+    23 comments found
+
+  Processing: Modernized Drawback - Submit comments to  docket USCBP-2018-0029...
+    Docket: TREAS-DO-2018-0019 | Agency: TREAS | Posted: 2018-08-02T04:00:00Z
+    0 comments found
+
+  Processing: Qualified Financial Contracts Recordkeeping Related to Orderly Liquidation Autho...
+    Docket: TREAS-DO-2015-0001 | Agency: TREAS | Posted: 2015-01-07T05:00:00Z
+    19 comments found
+
+  Processing: Anti-Money Laundering Regulations for Residential Real Estate Transfers...
+    Docket: FINCEN-2024-0005 | Agency: FINCEN | Posted: 2024-02-16T05:00:00Z
+    125 comments found
+
+  Processing: Proposal of Special Measure Regarding Convertible Virtual Currency Mixing, as a ...
+    Docket: FINCEN-2023-0016 | Agency: FINCEN | Posted: 2023-10-23T04:00:00Z
+    125 comments found
+
+  Processing: Requirements for Certain Transactions Involving Convertible Virtual Currency or ...
+    Docket: FINCEN-2020-0020 | Agency: FINCEN | Posted: 2021-01-15T05:00:00Z
+    125 comments found
+
+  Processing: Requirements for Certain Transactions Involving Convertible Virtual Currency or ...
+    Docket: FINCEN-2020-0020 | Agency: FINCEN | Posted: 2020-12-23T05:00:00Z
+    125 comments found
+
+  Processing: Threshold for the Requirement To Collect, Retain, and Transmit Information on Fu...
+    Docket: FINCEN-2020-0002 | Agency: FINCEN | Posted: 2020-10-27T04:00:00Z
+    125 comments found
+
+--- Energy / Fossil Fuels (energy_fossil_fuels) ---
+  Searching EPA for "emissions power plant"...
+  Searching EPA for "methane oil gas"...
+  Searching DOE for "fossil fuel"...
+  Searching DOE for "LNG export"...
+  Searching FERC for "natural gas pipeline"...
+  Searching DOI for "oil gas lease"...
+  Found 165 unique proposed rules
+
+  Processing: Federal Register of March 27, 1997 [62 FR 14740] [FRL-5802-5]...
+    Docket: EPA-HQ-OAR-2003-0195 | Agency: EPA | Posted: 2024-11-20T05:00:00Z
+    40 comments found
+
+  Processing: Announcement of Preliminary Regulatory Determinations for Priority Contaminants ...
+    Docket: EPA-HQ-OW-2002-0021 | Agency: EPA | Posted: 2024-11-14T05:00:00Z
+    15 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Washington;...
+    Docket: EPA-R10-OAR-2024-0433 | Agency: EPA | Posted: 2024-11-14T05:00:00Z
+    0 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Arizona; Yu...
+    Docket: EPA-R09-OAR-2024-0339 | Agency: EPA | Posted: 2024-11-05T05:00:00Z
+    1 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: California;...
+    Docket: EPA-R09-OAR-2024-0338 | Agency: EPA | Posted: 2024-10-25T04:00:00Z
+    6 comments found
+
+  Processing: National Primary Drinking Water Regulations; Arsenic and Clarifications to Compl...
+    Docket: EPA-HQ-OW-2001-0001 | Agency: EPA | Posted: 2024-10-16T04:00:00Z
+    125 comments found
+
+  Processing: National Primary Drinking Water Regulations; Arsenic and Clarifications to Compl...
+    Docket: EPA-HQ-OW-2001-0001 | Agency: EPA | Posted: 2024-10-16T00:00:00Z
+    125 comments found
+
+  Processing: TX236.01 Air Quality State Implementation Plans; Approvals and Promulgations: Te...
+    Docket: EPA-R06-OAR-2021-0539 | Agency: EPA | Posted: 2024-10-15T04:00:00Z
+    39 comments found
+
+  Processing: Proposed approval of the Illinois Alton Township 2010 SO2 Redesignation and Main...
+    Docket: EPA-R05-OAR-2023-0498 | Agency: EPA | Posted: 2024-10-08T04:00:00Z
+    0 comments found
+
+  Processing: Announcement of Preliminary Regulatory Determinations for Priority Contaminants ...
+    Docket: EPA-HQ-OW-1989-0001 | Agency: EPA | Posted: 2024-10-04T04:00:00Z
+    3 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Puerto Rico...
+    Docket: EPA-R02-OAR-2024-0083 | Agency: EPA | Posted: 2024-10-01T04:00:00Z
+    12 comments found
+
+  Processing: Proposed approval of the Michigan SO2 Determination of Attainment by the Attainm...
+    Docket: EPA-R05-OAR-2020-0385 | Agency: EPA | Posted: 2024-09-26T04:00:00Z
+    5 comments found
+
+  Processing: Phasedown of Hydrofluorocarbons: Review and Renewal of Eligibility for Applicati...
+    Docket: EPA-HQ-OAR-2024-0196 | Agency: EPA | Posted: 2024-09-16T04:00:00Z
+    26 comments found
+
+  Processing: Water Pollution Control; National Primary Drinking Water Regulations; Radionucli...
+    Docket: EPA-HQ-OW-1986-0161 | Agency: EPA | Posted: 2024-09-13T04:00:00Z
+    0 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Maryland; D...
+    Docket: EPA-R03-OAR-2024-0152 | Agency: EPA | Posted: 2024-09-06T04:00:00Z
+    0 comments found
+
+  Processing: LA070.01 Air Quality State Implementation Plans; Approvals and Promulgations: Lo...
+    Docket: EPA-R06-OAR-2024-0380 | Agency: EPA | Posted: 2024-09-04T04:00:00Z
+    0 comments found
+
+  Processing: TX229.16 Air Quality State Implementation Plans; Approvals and Promulgations: Te...
+    Docket: EPA-R06-OAR-2020-0434 | Agency: EPA | Posted: 2024-09-03T04:00:00Z
+    5 comments found
+
+  Processing: TX249.01 Air Quality State Implementation Plans; Air Plan Disapproval: Texas; Co...
+    Docket: EPA-R06-OAR-2021-0029 | Agency: EPA | Posted: 2024-09-03T04:00:00Z
+    77 comments found
+
+  Processing: Proposed approval of the Ohio Regional Haze SIP for the Second Implementation Pe...
+    Docket: EPA-R05-OAR-2021-0544 | Agency: EPA | Posted: 2024-08-30T04:00:00Z
+    12 comments found
+
+  Processing: TX240.24 Air Quality State Implementation Plans; Approvals and Promulgations: Te...
+    Docket: EPA-R06-OAR-2022-0311 | Agency: EPA | Posted: 2024-08-26T04:00:00Z
+    11 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: North Carol...
+    Docket: EPA-R04-OAR-2022-0786 | Agency: EPA | Posted: 2024-08-20T04:00:00Z
+    8 comments found
+
+  Processing: Significant New Use Rules on Certain Chemical Substances (24–1.5e)...
+    Docket: EPA-HQ-OPPT-2024-0074 | Agency: EPA | Posted: 2024-08-20T04:00:00Z
+    8 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Utah; Regio...
+    Docket: EPA-R08-OAR-2024-0389 | Agency: EPA | Posted: 2024-08-19T04:00:00Z
+    125 comments found
+
+  Processing: Spring 2024 Unified Agenda of Regulatory and Deregulatory Actions...
+    Docket: EPA-HQ-OAR-2011-0135 | Agency: EPA | Posted: 2024-08-16T04:00:00Z
+    125 comments found
+
+  Processing: Air Plan Approval: West Virginia; Revision to the State Operating Permits Progra...
+    Docket: EPA-R03-OAR-2023-0026 | Agency: EPA | Posted: 2024-08-16T04:00:00Z
+    0 comments found
+
+  Processing: Spring 2024 Unified Agenda of Regulatory and Deregulatory Actions...
+    Docket: EPA-HQ-OAR-2024-0089 | Agency: EPA | Posted: 2024-08-16T04:00:00Z
+    4 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: North Dakot...
+    Docket: EPA-R08-OAR-2023-0641 | Agency: EPA | Posted: 2024-08-14T04:00:00Z
+    7 comments found
+
+  Processing: Proposed approval of the Wisconsin Regional Haze SIP Revision for the Second Imp...
+    Docket: EPA-R05-OAR-2021-0545 | Agency: EPA | Posted: 2024-08-09T04:00:00Z
+    4 comments found
+
+  Processing: 1-Bromopropane (1–BP); Regulation Under the Toxic Substances Control Act (TSCA)...
+    Docket: EPA-HQ-OPPT-2020-0471 | Agency: EPA | Posted: 2024-08-08T04:00:00Z
+    32 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Missouri; I...
+    Docket: EPA-R07-OAR-2021-0851 | Agency: EPA | Posted: 2024-08-06T04:00:00Z
+    18 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Missouri; I...
+    Docket: EPA-HQ-OAR-2021-0663 | Agency: EPA | Posted: 2024-08-06T04:00:00Z
+    0 comments found
+
+  Processing: TX240.01 Air Quality State Implementation Plans; Approvals and Promulgations: Te...
+    Docket: EPA-R06-OAR-2022-0311 | Agency: EPA | Posted: 2024-08-02T04:00:00Z
+    11 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Iowa; Regio...
+    Docket: EPA-R07-OAR-2024-0313 | Agency: EPA | Posted: 2024-08-02T04:00:00Z
+    6 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Nebraska; R...
+    Docket: EPA-R07-OAR-2024-0224 | Agency: EPA | Posted: 2024-08-01T04:00:00Z
+    125 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Wyoming; Re...
+    Docket: EPA-R08-OAR-2023-0489 | Agency: EPA | Posted: 2024-08-01T04:00:00Z
+    125 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Connecticut...
+    Docket: EPA-R01-OAR-2023-0186 | Agency: EPA | Posted: 2024-07-19T04:00:00Z
+    5 comments found
+
+  Processing: Proposed approval of the Wisconsin Revisions to NR 428 NOx Rule...
+    Docket: EPA-R05-OAR-2024-0184 | Agency: EPA | Posted: 2024-07-17T04:00:00Z
+    0 comments found
+
+  Processing: Proposed approval of the Minnesota Regional Haze SIP Revision for the Second Imp...
+    Docket: EPA-R05-OAR-2022-0974 | Agency: EPA | Posted: 2024-07-11T04:00:00Z
+    6 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: North Dakot...
+    Docket: EPA-R08-OAR-2023-0495 | Agency: EPA | Posted: 2024-07-10T04:00:00Z
+    31 comments found
+
+  Processing: Mojave Desert NNSR FIP NPRM 2024-14695...
+    Docket: EPA-R09-OAR-2024-0228 | Agency: EPA | Posted: 2024-07-09T04:00:00Z
+    12 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Federal Imp...
+    Docket: EPA-R09-OAR-2024-0228 | Agency: EPA | Posted: 2024-07-09T04:00:00Z
+    12 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Missouri; R...
+    Docket: EPA-R07-OAR-2024-0286 | Agency: EPA | Posted: 2024-07-03T04:00:00Z
+    125 comments found
+
+  Processing: NM089.01 Air Quality State Implementation Plans; Approvals and Promulgations: Ne...
+    Docket: EPA-R06-OAR-2023-0648 | Agency: EPA | Posted: 2024-07-03T04:00:00Z
+    1 comments found
+
+  Processing: Air Plan Revisions; California; Sacramento Metropolitan Air Quality Management D...
+    Docket: EPA-R09-OAR-2024-0197 | Agency: EPA | Posted: 2024-07-02T04:00:00Z
+    0 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: New Jersey;...
+    Docket: EPA-R02-OAR-2023-0468 | Agency: EPA | Posted: 2024-07-01T04:00:00Z
+    0 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Idaho; Revi...
+    Docket: EPA-R10-OAR-2023-0583 | Agency: EPA | Posted: 2024-06-24T04:00:00Z
+    2 comments found
+
+  Processing: Specified New Source Performance Standards and National Emission Standards for H...
+    Docket: EPA-HQ-OAR-2023-0509 | Agency: EPA | Posted: 2024-06-24T04:00:00Z
+    6 comments found
+
+  Processing: Regulation under the Toxic Substances Control Act: n-Methylpyrrolidone...
+    Docket: EPA-HQ-OPPT-2020-0744 | Agency: EPA | Posted: 2024-06-14T04:00:00Z
+    61 comments found
+
+  Processing: Federal Register of April 16, 1992 [57 FR 13498] [FRL-4120-2]
+A-95-10-III-A-1...
+    Docket: EPA-HQ-OAR-1992-0110 | Agency: EPA | Posted: 2024-06-11T04:00:00Z
+    0 comments found
+
+  Processing: Federal Register of March 9, 1984 [48 FR 8947] [AMS-FRL 2483-4]
+EN-80-08-III-A-1...
+    Docket: EPA-HQ-OAR-1984-0046 | Agency: EPA | Posted: 2024-06-10T04:00:00Z
+    10 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: California ...
+    Docket: EPA-R09-OAR-2024-0175 | Agency: EPA | Posted: 2024-05-03T04:00:00Z
+    2 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: Utah; Uinta...
+    Docket: EPA-R08-OAR-2024-0001 | Agency: EPA | Posted: 2024-04-10T04:00:00Z
+    12 comments found
+
+  Processing: Waste Emissions Charge for Petroleum and Natural Gas Systems...
+    Docket: EPA-HQ-OAR-2023-0434 | Agency: EPA | Posted: 2024-01-26T05:00:00Z
+    125 comments found
+
+  Processing: Clean Water Act Effluent Limitations Guidelines and Standards for the Meat and P...
+    Docket: EPA-HQ-OW-2021-0736 | Agency: EPA | Posted: 2024-01-23T05:00:00Z
+    125 comments found
+
+  Processing: National Emission Standards for Hazardous Air Pollutants: Rubber Tire Manufactur...
+    Docket: EPA-HQ-OAR-2019-0392 | Agency: EPA | Posted: 2023-12-22T05:00:00Z
+    16 comments found
+
+  Processing: Phasedown of Hydrofluorocarbons: Management of Certain Hydrofluorocarbons and Su...
+    Docket: EPA-HQ-OAR-2022-0606 | Agency: EPA | Posted: 2023-10-19T04:00:00Z
+    125 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: New Jersey;...
+    Docket: EPA-R02-OAR-2023-0252 | Agency: EPA | Posted: 2023-09-28T04:00:00Z
+    0 comments found
+
+  Processing: National Emission Standards for Hazardous Air Pollutants for Coke Ovens: Pushing...
+    Docket: EPA-HQ-OAR-2003-0051 | Agency: EPA | Posted: 2023-08-16T04:00:00Z
+    125 comments found
+
+  Processing: National Emission Standards for Hazardous Air Pollutants for Coke Ovens: Pushing...
+    Docket: EPA-HQ-OAR-2002-0085 | Agency: EPA | Posted: 2023-08-16T04:00:00Z
+    125 comments found
+
+  Processing: Air Emissions Reporting Requirements...
+    Docket: EPA-HQ-OAR-2004-0489 | Agency: EPA | Posted: 2023-08-09T04:00:00Z
+    125 comments found
+
+  Processing: Greenhouse Gas Reporting Rule: Revisions and Confidentiality Determinations for ...
+    Docket: EPA-HQ-OAR-2023-0234 | Agency: EPA | Posted: 2023-08-01T04:00:00Z
+    125 comments found
+
+  Processing: New Source Performance Standards for Greenhouse Gas Emissions from New, Modified...
+    Docket: EPA-HQ-OAR-2023-0072 | Agency: EPA | Posted: 2023-05-23T04:00:00Z
+    125 comments found
+
+  Processing: Revisions and Confidentiality Determinations for Data Elements Under the Greenho...
+    Docket: EPA-HQ-OAR-2019-0424 | Agency: EPA | Posted: 2023-05-22T04:00:00Z
+    125 comments found
+
+  Processing: National Emission Standards for Hazardous Air Pollutants: Plywood and Composite ...
+    Docket: EPA-HQ-OAR-2016-0243 | Agency: EPA | Posted: 2023-05-18T04:00:00Z
+    45 comments found
+
+  Processing: Multi-Pollutant Emissions Standards for Model Years 2027 and Later Light-Duty an...
+    Docket: EPA-HQ-OAR-2022-0829 | Agency: EPA | Posted: 2023-05-05T04:00:00Z
+    125 comments found
+
+  Processing: TX187.201 Air Quality State Implementation Plans; Approvals and Promulgations: T...
+    Docket: EPA-R06-OAR-2016-0611 | Agency: EPA | Posted: 2023-05-04T04:00:00Z
+    88 comments found
+
+  Processing: Revision and Promulgation of Air Quality Implementation Plans; Texas; Regional H...
+    Docket: EPA-HQ-OAR-2016-0598 | Agency: EPA | Posted: 2023-05-04T04:00:00Z
+    13 comments found
+
+  Processing: Greenhouse Gas Emissions Standards for Heavy-Duty Vehicles - Phase 3...
+    Docket: EPA-HQ-OAR-2022-0985 | Agency: EPA | Posted: 2023-04-27T04:00:00Z
+    125 comments found
+
+  Processing: New Source Performance Standards: Synthetic Organic Chemical Manufacturing Indus...
+    Docket: EPA-HQ-OAR-2022-0730 | Agency: EPA | Posted: 2023-04-25T04:00:00Z
+    125 comments found
+
+  Processing: National Emission Standards for Hazardous Air Pollutants: Coal- and Oil-Fired El...
+    Docket: EPA-HQ-OAR-2018-0794 | Agency: EPA | Posted: 2023-04-24T04:00:00Z
+    125 comments found
+
+  Processing: Effluent Limitations Guidelines and Standards: Steam Electric Power Generating P...
+    Docket: EPA-HQ-OW-2009-0819 | Agency: EPA | Posted: 2023-03-29T04:00:00Z
+    125 comments found
+
+  Processing: National Ambient Air Quality Standards for Ozone: Proposed Decision...
+    Docket: EPA-HQ-OAR-1996-0111 | Agency: EPA | Posted: 2023-03-17T04:00:00Z
+    0 comments found
+
+  Processing: Clean Water Act Methods Update Rule for the Analysis of Effluent...
+    Docket: EPA-HQ-OW-2022-0901 | Agency: EPA | Posted: 2023-02-21T05:00:00Z
+    21 comments found
+
+  Processing: National Emission Standards for Hazardous Air Pollutants: Engine Test Cells/Stan...
+    Docket: EPA-HQ-OAR-2002-0040 | Agency: EPA | Posted: 2023-02-02T05:00:00Z
+    29 comments found
+
+  Processing: Reconsideration of the National Ambient Air Quality Standards for Particulate Ma...
+    Docket: EPA-HQ-OAR-2015-0072 | Agency: EPA | Posted: 2023-01-27T05:00:00Z
+    125 comments found
+
+  Processing: Renewable Fuel Standard Program: Standardsfor 2023-2025 and Other Changes...
+    Docket: EPA-HQ-OAR-2021-0427 | Agency: EPA | Posted: 2022-12-30T00:00:00Z
+    125 comments found
+
+  Processing: Adoption and Submittal of State Plans for Designated Facilities: Implementing Re...
+    Docket: EPA-HQ-OAR-2021-0527 | Agency: EPA | Posted: 2022-12-23T05:00:00Z
+    56 comments found
+
+  Processing: Phasedown of Hydrofluorocarbons: Restrictions on the Use of Certain Hydrofluoroc...
+    Docket: EPA-HQ-OAR-2021-0643 | Agency: EPA | Posted: 2022-12-15T05:00:00Z
+    125 comments found
+
+  Processing: Standards of Performance for New, Reconstructed, and Modified Sources and Emissi...
+    Docket: EPA-HQ-OAR-2021-0317 | Agency: EPA | Posted: 2022-12-06T05:00:00Z
+    125 comments found
+
+  Processing: Federal Implementation Plans Under the Clean Air Act for  Indian Reservations in...
+    Docket: EPA-R10-OAR-2020-0361 | Agency: EPA | Posted: 2022-10-12T04:00:00Z
+    30 comments found
+
+  Processing: Toxic Substances Control Act (TSCA) Section 21 Petition for Rulemaking Under TSC...
+    Docket: EPA-HQ-OPPT-2022-0593 | Agency: EPA | Posted: 2022-09-21T04:00:00Z
+    89 comments found
+
+  Processing: National Emission Standards for Hazardous Air Pollutants; Benzene Emissions From...
+    Docket: EPA-HQ-OAR-2004-0272 | Agency: EPA | Posted: 2022-08-25T04:00:00Z
+    125 comments found
+
+  Processing: Acid Rain Program; Continuous Emission Monitoring Rule Revisions...
+    Docket: EPA-HQ-OAR-1997-0070 | Agency: EPA | Posted: 2022-08-19T04:00:00Z
+    125 comments found
+
+  Processing: Approval and Promulgation of Implementation Plans; California - Ozone...
+    Docket: EPA-HQ-OAR-1996-0097 | Agency: EPA | Posted: 2022-07-22T04:00:00Z
+    0 comments found
+
+  Processing: Revisions and Confidentiality Determinations for Data Elements under the Greenho...
+    Docket: EPA-HQ-OAR-2019-0424 | Agency: EPA | Posted: 2022-06-21T04:00:00Z
+    125 comments found
+
+  Processing: Approval and Promulgation of Implementation Plans: New York; Oil and Natural Gas...
+    Docket: EPA-R02-OAR-2022-0450 | Agency: EPA | Posted: 2022-06-15T04:00:00Z
+    1 comments found
+
+  Processing: Air Quality State Implementation Plans; Approvals and Promulgations: California;...
+    Docket: EPA-R09-OAR-2022-0416 | Agency: EPA | Posted: 2022-05-12T04:00:00Z
+    1 comments found
+
+  Processing: Renewable Fuel Standard Program: Canola Oil Pathways to Renewable Diesel, Jet Fu...
+    Docket: EPA-HQ-OAR-2021-0845 | Agency: EPA | Posted: 2022-04-18T04:00:00Z
+    34 comments found
+
+  Processing: Federal Implementation Plan Addressing Regional Ozone Transport for the 2015 Ozo...
+    Docket: EPA-HQ-OAR-2021-0668 | Agency: EPA | Posted: 2022-04-06T04:00:00Z
+    125 comments found
+
+  Processing: Control of Air Pollution from New Motor Vehicles: Heavy-Duty Engine and Vehicle ...
+    Docket: EPA-HQ-OAR-2019-0055 | Agency: EPA | Posted: 2022-03-28T04:00:00Z
+    125 comments found
+
+  Processing: Automobile and Light-Duty Truck Surface Coating Operations; Standards of Perform...
+    Docket: EPA-HQ-OAR-2021-0664 | Agency: EPA | Posted: 2022-03-16T04:00:00Z
+    125 comments found
+
+  Processing: Regulation of Fuel and Fuel Additives: Standards for Reformulated Gasoline...
+    Docket: EPA-HQ-OAR-1992-0096 | Agency: EPA | Posted: 2022-03-02T05:00:00Z
+    125 comments found
+
+  Processing: National Emission Standards for Hazardous Air Pollutants for Source Categories: ...
+    Docket: EPA-HQ-OAR-1992-0097 | Agency: EPA | Posted: 2022-02-23T05:00:00Z
+    125 comments found
+
+  Processing: National Emission Standards for Hazardous Air Pollutants: Coal- and Oil-Fired El...
+    Docket: EPA-HQ-OAR-2018-0794 | Agency: EPA | Posted: 2022-02-09T05:00:00Z
+    125 comments found
+
+  Processing: Petition to Revise the Non-Hazardous Secondary Material Standard: Proposed Respo...
+    Docket: EPA-HQ-OLEM-2020-0550 | Agency: EPA | Posted: 2022-01-28T05:00:00Z
+    7 comments found
+
+  Processing: Renewable Fuel Standard Program: Renewable Fuel Standard Annual Rules...
+    Docket: EPA-HQ-OAR-2021-0324 | Agency: EPA | Posted: 2021-12-21T05:00:00Z
+    125 comments found
+
+  Processing: Fuel Economy Test Procedures; Alternative-Fueled Automobile CAFE Incentives and ...
+    Docket: EPA-HQ-OAR-1991-0087 | Agency: EPA | Posted: 2021-12-07T05:00:00Z
+    11 comments found
+
+  Processing: Standards of Performance for New, Reconstructed, and Modified Sources and Emissi...
+    Docket: EPA-HQ-OAR-2021-0317 | Agency: EPA | Posted: 2021-11-15T05:00:00Z
+    125 comments found
+
+  Processing: Coordination of Federal Authorizations for Electric Transmission Facilities...
+    Docket: DOE-HQ-2023-0050 | Agency: DOE | Posted: 2023-08-16T04:00:00Z
+    51 comments found
+
+  Processing: Acquisition of Petroleum for the Strategic Petroleum Reserve...
+    Docket: DOE-HQ-2022-0022 | Agency: DOE | Posted: 2022-08-04T04:00:00Z
+    5 comments found
+
+  Processing: Extending Natural Gas Export Authorizations to Non-Free Trade Agreement Countrie...
+    Docket: DOE-HQ-2020-0015 | Agency: DOE | Posted: 2020-02-11T05:00:00Z
+    0 comments found
+
+  Processing: SPR Standard Sales Provisions...
+    Docket: DOE-HQ-2018-0028 | Agency: DOE | Posted: 2018-07-26T04:00:00Z
+    1 comments found
+
+  Processing: Small-Scale Natural Gas Exports...
+    Docket: DOE-HQ-2017-0018 | Agency: DOE | Posted: 2017-09-01T04:00:00Z
+    88 comments found
+
+  Processing: Energy Conservation Programs for Consumer Products: Test Procedures for Resident...
+    Docket: DOE-HQ-2011-0001 | Agency: DOE | Posted: 2011-09-13T04:00:00Z
+    1 comments found
+
+  Processing: Energy Conservation Program for Consumer Products and Certain Commercial and Ind...
+    Docket: DOE-HQ-2011-0001 | Agency: DOE | Posted: 2011-08-18T04:00:00Z
+    1 comments found
+
+  Processing: National Environmental Policy Act Implementing Procedures...
+    Docket: DOE-HQ-2010-0002 | Agency: DOE | Posted: 2011-01-03T05:00:00Z
+    40 comments found
+
+  Processing: 2010-05-28  Energy Efficiency and Sustainable Design Standards for New Federal B...
+    Docket: DOE-EERE-OT-2010-0007 | Agency: DOE | Posted: 2010-05-28T04:00:00Z
+    72 comments found
+
+  Processing: Loan Guarantees for Projects that Employ Innovative Technologies...
+    Docket: DOE-2007-0002 | Agency: DOE | Posted: 2007-05-16T04:00:00Z
+    125 comments found
+
+  Processing: Procedures for the Acquisition of Petroleum for the Strategic Petroleum Reserve...
+    Docket: DOE-2006-0001 | Agency: DOE | Posted: 2006-04-24T14:34:25Z
+    3 comments found
+
+  Processing: National Environmental Policy Act Implementing Procedures...
+    Docket: DOE-HQ-2020-0017 | Agency: DOE | Posted: 2020-05-01T04:00:00Z
+    16 comments found
+
+  Processing: Filing of Contracts and Purchase Agreements Associated With the Export of Natura...
+    Docket: DOE-HQ-2019-0007 | Agency: DOE | Posted: 2018-12-19T05:00:00Z
+    0 comments found
+
+  Processing: Semiannual Regulatory Agenda...
+    Docket: DOI-2025-0001 | Agency: DOI | Posted: 2024-08-16T04:00:00Z
+    0 comments found
+
+  Processing: Semiannual Regulatory Agenda...
+    Docket: DOI-2024-0002 | Agency: DOI | Posted: 2024-02-09T05:00:00Z
+    0 comments found
+
+  Processing: Regulatory Reform - Request for comments....
+    Docket: DOI-2017-0003 | Agency: DOI | Posted: 2017-06-22T04:00:00Z
+    125 comments found
+
+  Processing: Indian Oil Valuation Amendments...
+    Docket: DOI-2014-0004 | Agency: DOI | Posted: 2014-06-19T04:00:00Z
+    0 comments found
+
+--- Pharmaceuticals (pharmaceuticals) ---
+  Searching FDA for "drug approval"...
+  Searching FDA for "generic drug"...
+  Searching CMS for "drug pricing"...
+  Searching CMS for "Medicare Part D"...
+  Searching HHS for "pharmaceutical"...
+  Found 175 unique proposed rules
+
+  Processing: Medical Devices; Radiology Devices; Classification of Blood Irradiators...
+    Docket: FDA-2025-N-5996 | Agency: FDA | Posted: 2026-03-18T04:00:00Z
+    2 comments found
+
+  Processing: Environmental Defense Fund, et al.; Response to Objections and Requests for a Pu...
+    Docket: FDA-2016-F-1253 | Agency: FDA | Posted: 2024-10-30T04:00:00Z
+    125 comments found
+
+  Processing: Microbiology Devices; Reclassification of Antigen, Antibody, and Nucleic Acid-Ba...
+    Docket: FDA-2024-N-3533 | Agency: FDA | Posted: 2024-09-25T04:00:00Z
+    30 comments found
+
+  Processing: Regulatory Hearing Before the Food and Drug Administration; General Provisions; ...
+    Docket: FDA-2024-N-3654 | Agency: FDA | Posted: 2024-09-20T04:00:00Z
+    10 comments found
+
+  Processing: Submission of Food and Drug Administration Import Data in the Automated Commerci...
+    Docket: FDA-2024-N-1111 | Agency: FDA | Posted: 2024-08-16T04:00:00Z
+    40 comments found
+
+  Processing: Food and Drug Administration Enforcement Policy for Association of American Feed...
+    Docket: FDA-2024-D-2977 | Agency: FDA | Posted: 2024-08-09T04:00:00Z
+    125 comments found
+
+  Processing: Requirements for Additional Traceability Records for Certain Foods; Proposed Exe...
+    Docket: FDA-2024-N-1939 | Agency: FDA | Posted: 2024-06-17T04:00:00Z
+    12 comments found
+
+  Processing: Labeling Requirements for Approved or Conditionally Approved New Animal Drugs; E...
+    Docket: FDA-2023-N-5160 | Agency: FDA | Posted: 2024-05-22T04:00:00Z
+    26 comments found
+
+  Processing: Enforcement Policy for Certain In Vitro Diagnostic Devices for Immediate
+Public ...
+    Docket: FDA-2024-D-0083 | Agency: FDA | Posted: 2024-05-06T04:00:00Z
+    15 comments found
+
+  Processing: Banned Devices; Proposal To Ban Electrical Stimulation Devices for Self- Injurio...
+    Docket: FDA-2023-N-3902 | Agency: FDA | Posted: 2024-03-26T04:00:00Z
+    125 comments found
+
+  Processing: Drug Products or Categories of Drug Products That Present Demonstrable Difficult...
+    Docket: FDA-2023-N-0061 | Agency: FDA | Posted: 2024-03-20T04:00:00Z
+    30 comments found
+
+  Processing: Labeling Requirements for Approved or Conditionally Approved New Animal Drugs...
+    Docket: FDA-2023-N-5160 | Agency: FDA | Posted: 2024-03-12T04:00:00Z
+    26 comments found
+
+  Processing: Key Information and Facilitating Understanding in Informed Consent; Draft Guidan...
+    Docket: FDA-2022-D-2997 | Agency: FDA | Posted: 2024-03-01T05:00:00Z
+    72 comments found
+
+  Processing: Hazard Analysis and Risk-Based Preventive Controls for Human Food; Draft Guidanc...
+    Docket: FDA-2016-D-2343 | Agency: FDA | Posted: 2024-02-02T05:00:00Z
+    125 comments found
+
+  Processing: Menu Labeling: Supplemental Guidance for Industry (Edition 2); Draft Guidance fo...
+    Docket: FDA-2011-F-0172 | Agency: FDA | Posted: 2023-12-14T05:00:00Z
+    125 comments found
+
+  Processing: Medical Devices; General and Plastic Surgery Devices; Classification of Certain ...
+    Docket: FDA-2023-N-3392 | Agency: FDA | Posted: 2023-11-30T05:00:00Z
+    77 comments found
+
+  Processing: Effective Date of Requirement for Premarket Approval Applications for Certain So...
+    Docket: FDA-2023-N-3275 | Agency: FDA | Posted: 2023-11-30T05:00:00Z
+    9 comments found
+
+  Processing: Revocation of Authorization for Use of Brominated Vegetable Oil in Food...
+    Docket: FDA-2023-N-0937 | Agency: FDA | Posted: 2023-11-03T04:00:00Z
+    41 comments found
+
+  Processing: Prior Notice: Adding Requirement to Submit Mail Tracking Number for Articles of ...
+    Docket: FDA-2011-N-0179 | Agency: FDA | Posted: 2023-11-01T04:00:00Z
+    24 comments found
+
+  Processing: Medical Devices; Laboratory Developed Tests...
+    Docket: FDA-2023-N-2177 | Agency: FDA | Posted: 2023-10-03T04:00:00Z
+    125 comments found
+
+  Processing: Fish and Shellfish; Canned Tuna Standard of Identity and Standard of Fill of Con...
+    Docket: FDA-2016-P-0147 | Agency: FDA | Posted: 2023-08-25T04:00:00Z
+    17 comments found
+
+  Processing: Revocation of Uses of Partially Hydrogenated Oils in Foods; Companion Document t...
+    Docket: FDA-2019-N-4750 | Agency: FDA | Posted: 2023-08-09T04:00:00Z
+    13 comments found
+
+  Processing: Medication Guides: Patient Medication Information...
+    Docket: FDA-2019-N-5959 | Agency: FDA | Posted: 2023-05-31T04:00:00Z
+    125 comments found
+
+  Processing: Use of Salt Substitutes To Reduce the Sodium Content in Standardized Foods...
+    Docket: FDA-2022-N-2226 | Agency: FDA | Posted: 2023-04-10T04:00:00Z
+    121 comments found
+
+  Processing: Requirements for Tobacco Product Manufacturing Practice...
+    Docket: FDA-2013-N-0227 | Agency: FDA | Posted: 2023-03-10T05:00:00Z
+    125 comments found
+
+  Processing: Investigational New Drug Applications; Exemptions for Clinical Investigations
+To...
+    Docket: FDA-2019-N-2650 | Agency: FDA | Posted: 2022-12-09T05:00:00Z
+    21 comments found
+
+  Processing: Investigational New Drug Application Annual Reporting...
+    Docket: FDA-2020-N-0258 | Agency: FDA | Posted: 2022-12-09T05:00:00Z
+    16 comments found
+
+  Processing: Protection of Human Subjects and Institutional Review Boards, and
+Institutional ...
+    Docket: FDA-2019-N-2175 | Agency: FDA | Posted: 2022-11-14T05:00:00Z
+    37 comments found
+
+  Processing: Protection of Human Subjects and Institutional Review Boards, and
+Institutional ...
+    Docket: FDA-2021-N-0286 | Agency: FDA | Posted: 2022-11-14T05:00:00Z
+    29 comments found
+
+  Processing: Administrative Destruction...
+    Docket: FDA-2021-N-1348 | Agency: FDA | Posted: 2022-10-07T04:00:00Z
+    10 comments found
+
+  Processing: Food Labeling: Nutrient Content Claims; Definition of Term ‘‘Healthy’’...
+    Docket: FDA-2016-D-2335 | Agency: FDA | Posted: 2022-09-29T04:00:00Z
+    125 comments found
+
+  Processing: Institutional Review Boards; Cooperative Research...
+    Docket: FDA-2019-N-2175 | Agency: FDA | Posted: 2022-09-28T04:00:00Z
+    37 comments found
+
+  Processing: Protection of Human Subjects and Institutional Review Boards...
+    Docket: FDA-2021-N-0286 | Agency: FDA | Posted: 2022-09-28T04:00:00Z
+    29 comments found
+
+  Processing: Defining Small Number of Animals for Minor Use Determination; Periodic Reassessm...
+    Docket: FDA-2022-N-1128 | Agency: FDA | Posted: 2022-09-15T04:00:00Z
+    6 comments found
+
+  Processing: Revising the National Drug Code Format and Drug Label Barcode Requirements...
+    Docket: FDA-2021-N-1351 | Agency: FDA | Posted: 2022-07-25T04:00:00Z
+    49 comments found
+
+  Processing: Revocation of Methods of Analysis Regulation...
+    Docket: FDA-2020-N-1383 | Agency: FDA | Posted: 2022-07-15T04:00:00Z
+    39 comments found
+
+  Processing: General and Plastic Surgery Devices; Reclassification of Optical Diagnostic Devi...
+    Docket: FDA-2022-N-0794 | Agency: FDA | Posted: 2022-06-30T04:00:00Z
+    19 comments found
+
+  Processing: Nonprescription Drug Product With an Additional Condition for Nonprescription Us...
+    Docket: FDA-2021-N-0862 | Agency: FDA | Posted: 2022-06-28T04:00:00Z
+    125 comments found
+
+  Processing: Compliance Policy Regarding Blood and Blood Component Donation Suitability, Dono...
+    Docket: FDA-2022-D-0588 | Agency: FDA | Posted: 2022-05-24T04:00:00Z
+    9 comments found
+
+  Processing: Current Good Manufacturing Practice, Certification, Postmarketing Safety Reporti...
+    Docket: FDA-2021-N-1333 | Agency: FDA | Posted: 2022-05-23T04:00:00Z
+    4 comments found
+
+  Processing: Natural Resources Defense Council, et al.; Denial of Food Additive Petition; Den...
+    Docket: FDA-2016-F-1253 | Agency: FDA | Posted: 2022-05-20T04:00:00Z
+    125 comments found
+
+  Processing: Tobacco Product Standard for Menthol in Cigarettes...
+    Docket: FDA-2021-N-1349 | Agency: FDA | Posted: 2022-05-04T04:00:00Z
+    125 comments found
+
+  Processing: Tobacco Product Standard for Characterizing Flavors in Cigars...
+    Docket: FDA-2021-N-1309 | Agency: FDA | Posted: 2022-05-04T04:00:00Z
+    125 comments found
+
+  Processing: Medical Devices; Quality System Regulation Amendments...
+    Docket: FDA-2021-N-0507 | Agency: FDA | Posted: 2022-02-23T05:00:00Z
+    69 comments found
+
+  Processing: Certain Requirements Regarding Prescription Drug Marketing...
+    Docket: FDA-2020-N-1819 | Agency: FDA | Posted: 2022-02-04T05:00:00Z
+    6 comments found
+
+  Processing: National Standards for the Licensure of Wholesale Drug Distributors and Third-Pa...
+    Docket: FDA-2020-N-1663 | Agency: FDA | Posted: 2022-02-04T05:00:00Z
+    87 comments found
+
+  Processing: Food Additives: Food Contact Substance Notification That Is No Longer Effective...
+    Docket: FDA-2021-N-0403 | Agency: FDA | Posted: 2022-01-26T05:00:00Z
+    15 comments found
+
+  Processing: Medical Devices; Immunology and Microbiology Devices; Classification of Human Le...
+    Docket: FDA-2021-N-0851 | Agency: FDA | Posted: 2022-01-21T05:00:00Z
+    50 comments found
+
+  Processing: Scientific Data and Information Related to the Residue of Carcinogenic Concern f...
+    Docket: FDA-2021-N-1326 | Agency: FDA | Posted: 2022-01-13T05:00:00Z
+    125 comments found
+
+  Processing: Effective Date of Requirement for
+Premarket Approval Applications for
+Spinal Sph...
+    Docket: FDA-2021-N-0309 | Agency: FDA | Posted: 2021-12-15T05:00:00Z
+    5 comments found
+
+  Processing: DSM Biomedical; Filing of Color Additive Petition...
+    Docket: FDA-2024-C-4339 | Agency: FDA | Posted: 2024-09-23T04:00:00Z
+    0 comments found
+
+  Processing: Revocation of Regulations Regarding the Mutual Recognition of Pharmaceutical Goo...
+    Docket: FDA-2024-N-4016 | Agency: FDA | Posted: 2024-09-20T04:00:00Z
+    8 comments found
+
+  Processing: GNT USA, LLC; Filing of Color Additive Petition...
+    Docket: FDA-2024-C-3384 | Agency: FDA | Posted: 2024-08-05T04:00:00Z
+    6 comments found
+
+  Processing: Phytolon Ltd.; Filing of Color Additive Petition...
+    Docket: FDA-2024-C-3229 | Agency: FDA | Posted: 2024-07-18T04:00:00Z
+    0 comments found
+
+  Processing: Color Additive Certification; Increase in Fees for Certification Services; Reope...
+    Docket: FDA-2022-N-1635 | Agency: FDA | Posted: 2024-04-26T04:00:00Z
+    10 comments found
+
+  Processing: Filing of Color Additive Petition From Phytolon Ltd....
+    Docket: FDA-2024-C-1085 | Agency: FDA | Posted: 2024-03-12T04:00:00Z
+    125 comments found
+
+  Processing: Food Standards of Identity Modernization; Pasteurized Orange Juice; Request for ...
+    Docket: FDA-2023-N-2632 | Agency: FDA | Posted: 2023-08-16T04:00:00Z
+    12 comments found
+
+  Processing: Filing of Color Additive Petition From Center for Science in the Public Interest...
+    Docket: FDA-2023-N-0437 | Agency: FDA | Posted: 2023-03-30T04:00:00Z
+    125 comments found
+
+  Processing: Proposed Requirements for Tobacco Products Manufacturing Practice; Tobacco Produ...
+    Docket: FDA-2013-N-0227 | Agency: FDA | Posted: 2023-03-10T05:00:00Z
+    125 comments found
+
+  Processing: Food Standards; General Principles and Food Standards Modernization; Withdrawal ...
+    Docket: FDA-1995-N-0062 | Agency: FDA | Posted: 2023-03-01T05:00:00Z
+    125 comments found
+
+  Processing: Action Levels for Lead in Food Intended for Babies and Young Children; Draft Gui...
+    Docket: FDA-2022-D-0278 | Agency: FDA | Posted: 2023-01-25T05:00:00Z
+    56 comments found
+
+  Processing: Color Additive Certification; Increase in Fees for Certification Services...
+    Docket: FDA-2022-N-1635 | Agency: FDA | Posted: 2022-11-02T04:00:00Z
+    10 comments found
+
+  Processing: Environmental Defense Fund, Maricel Maffini, Breast Cancer Prevention Partners, ...
+    Docket: FDA-2022-F-1108 | Agency: FDA | Posted: 2022-07-11T04:00:00Z
+    7 comments found
+
+  Processing: Global Benchmark for Efficient Drug Pricing Model...
+    Docket: CMS-2025-1889 | Agency: CMS | Posted: 2025-12-23T05:00:00Z
+    125 comments found
+
+  Processing: Medicare and Medicaid Programs: Hospital Outpatient Prospective Payment and Ambu...
+    Docket: CMS-2024-0199 | Agency: CMS | Posted: 2024-11-01T04:00:00Z
+    125 comments found
+
+  Processing: Patient Protection and Affordable Care Act: Notice of Benefit and Payment Parame...
+    Docket: CMS-2024-0311 | Agency: CMS | Posted: 2024-10-10T04:00:00Z
+    125 comments found
+
+  Processing: Medicare and Medicaid Programs: Calendar Year 2025 Payment Policies Under the Ph...
+    Docket: CMS-2024-0256 | Agency: CMS | Posted: 2024-07-31T04:00:00Z
+    125 comments found
+
+  Processing: Medicare and Medicaid Programs: Hospital Outpatient Prospective Payment and Ambu...
+    Docket: CMS-2024-0199 | Agency: CMS | Posted: 2024-07-22T04:00:00Z
+    125 comments found
+
+  Processing: Medicare and Medicaid Programs; CY 2025 Payment Policies under the Physician Fee...
+    Docket: CMS-2024-0256 | Agency: CMS | Posted: 2024-07-10T04:00:00Z
+    125 comments found
+
+  Processing: CY 2025 Hospital Outpatient PPS Policy Changes and Payment Rates and Ambulatory ...
+    Docket: CMS-2024-0199 | Agency: CMS | Posted: 2024-07-10T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: End-Stage Renal Disease Prospective Payment System, Payment fo...
+    Docket: CMS-2024-0189 | Agency: CMS | Posted: 2024-07-05T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Calendar Year 2025 Home Health Prospective Payment System Rate...
+    Docket: CMS-2024-0190 | Agency: CMS | Posted: 2024-07-03T04:00:00Z
+    125 comments found
+
+  Processing: CY 2025 Changes to the End-Stage Renal Disease(ESRD) Prospective Payment System ...
+    Docket: CMS-2024-0189 | Agency: CMS | Posted: 2024-06-27T04:00:00Z
+    125 comments found
+
+  Processing: CY 2025 Home Health Prospective Payment System Rate Update and Home Infusion The...
+    Docket: CMS-2024-0190 | Agency: CMS | Posted: 2024-06-26T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Alternative Payment Model Updates and the Increasing Organ Tra...
+    Docket: CMS-2024-0157 | Agency: CMS | Posted: 2024-05-17T04:00:00Z
+    125 comments found
+
+  Processing: Alternative Pymt and Increasing Organ Transplant Access Models (CMS-5535-P)...
+    Docket: CMS-2024-0157 | Agency: CMS | Posted: 2024-05-15T04:00:00Z
+    125 comments found
+
+  Processing: Medicare and Medicaid Programs and the Children's Health Insurance Program: Hosp...
+    Docket: CMS-2024-0131 | Agency: CMS | Posted: 2024-05-02T04:00:00Z
+    125 comments found
+
+  Processing: CMS-1808-P...
+    Docket: CMS-2024-0131 | Agency: CMS | Posted: 2024-04-10T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Prospective Payment System and Consolidated Billing for Skille...
+    Docket: CMS-2024-0116 | Agency: CMS | Posted: 2024-04-03T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: FY 2025 Inpatient Psychiatric Facilities Prospective Payment S...
+    Docket: CMS-2024-0119 | Agency: CMS | Posted: 2024-04-03T04:00:00Z
+    69 comments found
+
+  Processing: FY 2025 Inpatient Psychiatric Facilities Prospective Payment System – Rate Updat...
+    Docket: CMS-2024-0119 | Agency: CMS | Posted: 2024-03-28T04:00:00Z
+    69 comments found
+
+  Processing: Medicare Program; Prospective Payment System and Consolidated Billing for Skille...
+    Docket: CMS-2024-0116 | Agency: CMS | Posted: 2024-03-28T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Inpatient Rehabilitation Facility Prospective Payment System f...
+    Docket: CMS-2024-0111 | Agency: CMS | Posted: 2024-03-27T04:00:00Z
+    44 comments found
+
+  Processing: Patient Protection and Affordable Care Act, Notice of Benefit and Payment Parame...
+    Docket: CMS-2023-0191 | Agency: CMS | Posted: 2023-11-24T05:00:00Z
+    125 comments found
+
+  Processing: Patient Protection and Affordable Care Act, Notice of Benefit and Payment Parame...
+    Docket: CMS-2023-0191 | Agency: CMS | Posted: 2023-11-16T05:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Contract Year 2025 Policy and Technical Changes to the Medicar...
+    Docket: CMS-2023-0187 | Agency: CMS | Posted: 2023-11-15T05:00:00Z
+    125 comments found
+
+  Processing: Medicare Program; Contract Year 2025 Policy and Technical Changes to the Medicar...
+    Docket: CMS-2023-0187 | Agency: CMS | Posted: 2023-11-08T05:00:00Z
+    125 comments found
+
+  Processing: Request for Information: Coverage of Over-the-Counter Preventive Services...
+    Docket: CMS-2023-0162 | Agency: CMS | Posted: 2023-10-04T04:00:00Z
+    0 comments found
+
+  Processing: Medicare and Medicaid Programs: CY 2024 Payment Policies under the Physician Fee...
+    Docket: CMS-2023-0121 | Agency: CMS | Posted: 2023-08-07T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Hospital Outpatient Prospective Payment and Ambulatory Surgica...
+    Docket: CMS-2023-0120 | Agency: CMS | Posted: 2023-07-31T04:00:00Z
+    125 comments found
+
+  Processing: Request for Information: Episode-based Payment Model...
+    Docket: CMS-2023-0127 | Agency: CMS | Posted: 2023-07-18T04:00:00Z
+    119 comments found
+
+  Processing: Medicare and Medicaid Programs; CY 2024 Payment Policies under the Physician Fee...
+    Docket: CMS-2023-0121 | Agency: CMS | Posted: 2023-07-13T04:00:00Z
+    125 comments found
+
+  Processing: CY 2024 Hospital Outpatient PPS Policy Changes and Payment Rates and Ambulatory ...
+    Docket: CMS-2023-0120 | Agency: CMS | Posted: 2023-07-13T04:00:00Z
+    125 comments found
+
+  Processing: Short-Term, Limited-Duration Insurance; Independent, Noncoordinated Excepted Ben...
+    Docket: CMS-2023-0116 | Agency: CMS | Posted: 2023-07-12T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Hospital Outpatient Prospective Payment System: Remedy for the...
+    Docket: CMS-2023-0115 | Agency: CMS | Posted: 2023-07-11T04:00:00Z
+    125 comments found
+
+  Processing: Calendar Year (CY) 2024 Home Health Prospective Payment System Rate Update; Home...
+    Docket: CMS-2023-0113 | Agency: CMS | Posted: 2023-07-10T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Hospital Outpatient Prospective Payment System: Remedy for the...
+    Docket: CMS-2023-0115 | Agency: CMS | Posted: 2023-07-07T04:00:00Z
+    125 comments found
+
+  Processing: Calendar Year (CY) 2024 Home Health Prospective Payment System Rate Update; Home...
+    Docket: CMS-2023-0113 | Agency: CMS | Posted: 2023-07-03T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: End-Stage Renal Disease Prospective Payment System, Payment fo...
+    Docket: CMS-2023-0110 | Agency: CMS | Posted: 2023-06-30T04:00:00Z
+    125 comments found
+
+  Processing: CY 2024 Changes to the End-Stage Renal Disease(ESRD) Prospective Payment System ...
+    Docket: CMS-2023-0110 | Agency: CMS | Posted: 2023-06-26T04:00:00Z
+    125 comments found
+
+  Processing: Medicaid Program: Misclassification of Drugs, Program Administration and Program...
+    Docket: CMS-2023-0092 | Agency: CMS | Posted: 2023-05-26T04:00:00Z
+    125 comments found
+
+  Processing: Medicaid Program: Ensuring Access to Medicaid Services (CMS-2442-P)...
+    Docket: CMS-2023-0070 | Agency: CMS | Posted: 2023-05-03T04:00:00Z
+    125 comments found
+
+  Processing: Medicaid Program: Medicaid and Children's Health Insurance Program Managed Care ...
+    Docket: CMS-2023-0071 | Agency: CMS | Posted: 2023-05-03T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Proposed Hospital Inpatient Prospective Payment Systems for Ac...
+    Docket: CMS-2023-0057 | Agency: CMS | Posted: 2023-05-01T04:00:00Z
+    125 comments found
+
+  Processing: FY 2024 IPPS/LTCH PPS Proposed Rule (Display version)...
+    Docket: CMS-2023-0057 | Agency: CMS | Posted: 2023-04-25T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: FY 2024 Inpatient Psychiatric Facilities Prospective Payment S...
+    Docket: CMS-2023-0053 | Agency: CMS | Posted: 2023-04-10T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Prospective Payment System and Consolidated Billing for Skille...
+    Docket: CMS-2023-0048 | Agency: CMS | Posted: 2023-04-10T04:00:00Z
+    81 comments found
+
+  Processing: Medicare Program: Inpatient Rehabilitation Facility Prospective Payment System f...
+    Docket: CMS-2023-0047 | Agency: CMS | Posted: 2023-04-07T04:00:00Z
+    45 comments found
+
+  Processing: CMS-1779-P...
+    Docket: CMS-2023-0048 | Agency: CMS | Posted: 2023-04-04T04:00:00Z
+    81 comments found
+
+  Processing: FY 2024 Inpatient Psychiatric Facilities Prospective Payment System – Rate Updat...
+    Docket: CMS-2023-0053 | Agency: CMS | Posted: 2023-04-04T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Fiscal Year 2024 Hospice Wage Index and Payment Rate Update, H...
+    Docket: CMS-2023-0051 | Agency: CMS | Posted: 2023-04-04T04:00:00Z
+    76 comments found
+
+  Processing: Medicare Program; Inpatient Rehabilitation Facility Prospective Payment System f...
+    Docket: CMS-2023-0047 | Agency: CMS | Posted: 2023-04-03T04:00:00Z
+    45 comments found
+
+  Processing: FY 2024 Hospice Wage Index and Payment Rate Update, Hospice Conditions of Partic...
+    Docket: CMS-2023-0051 | Agency: CMS | Posted: 2023-03-31T04:00:00Z
+    76 comments found
+
+  Processing: Medicare Program: Mitigating the Impact of Significant, Anomalous, and Highly Su...
+    Docket: CMS-2024-0194 | Agency: CMS | Posted: 2024-07-03T04:00:00Z
+    39 comments found
+
+  Processing: Medicare Program: Mitigating the Impact of Significant, Anomalous, and Highly Su...
+    Docket: CMS-2024-0194 | Agency: CMS | Posted: 2024-06-28T04:00:00Z
+    39 comments found
+
+  Processing: Medicare and Medicaid Programs and the Children's Health Insurance Program: Hosp...
+    Docket: CMS-2024-0131 | Agency: CMS | Posted: 2024-06-04T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Fiscal Year 2025 Hospice Wage Index and Payment Rate, Hospice ...
+    Docket: CMS-2024-0118 | Agency: CMS | Posted: 2024-04-04T04:00:00Z
+    96 comments found
+
+  Processing: Medicare Program: Inpatient Rehabilitation Facility Prospective Payment System f...
+    Docket: CMS-2024-0111 | Agency: CMS | Posted: 2024-03-29T04:00:00Z
+    44 comments found
+
+  Processing: FY 2025 Hospice Wage Index and Payment Rate Update and Hospice Quality Reporting...
+    Docket: CMS-2024-0118 | Agency: CMS | Posted: 2024-03-28T04:00:00Z
+    96 comments found
+
+  Processing: Medicare Program: Strengthening Oversight of Accrediting Organizations and Preve...
+    Docket: CMS-2024-0016 | Agency: CMS | Posted: 2024-02-15T05:00:00Z
+    58 comments found
+
+  Processing: Medicare Program: Appeal Rights for Certain Changes in Patient Status...
+    Docket: CMS-2023-0215 | Agency: CMS | Posted: 2023-12-27T05:00:00Z
+    51 comments found
+
+  Processing: CMS-2447-IFC  Medicaid: Enforcement of State Compliance with Reporting and Feder...
+    Docket: CMS-2023-0201 | Agency: CMS | Posted: 2023-12-04T05:00:00Z
+    28 comments found
+
+  Processing: Federal Independent Dispute Resolution Process...
+    Docket: CMS-2023-0176 | Agency: CMS | Posted: 2023-11-03T04:00:00Z
+    119 comments found
+
+  Processing: Federal Independent Dispute Resolution Process Administrative Fee and Certified ...
+    Docket: CMS-2023-0157 | Agency: CMS | Posted: 2023-09-26T04:00:00Z
+    45 comments found
+
+  Processing: Medicare and Medicaid Programs: Minimum Staffing Standards for Long-Term Care Fa...
+    Docket: CMS-2023-0144 | Agency: CMS | Posted: 2023-09-06T04:00:00Z
+    125 comments found
+
+  Processing: Enhancing Coverage of Preventive Services under the Affordable Care Act...
+    Docket: HHS-OS-2024-0002 | Agency: HHS | Posted: 2024-10-28T04:00:00Z
+    0 comments found
+
+  Processing: Regulatory Agenda...
+    Docket: HHS-OS-2024-0002 | Agency: HHS | Posted: 2024-08-16T04:00:00Z
+    0 comments found
+
+  Processing: Medicare and Medicaid Programs: Hospital Outpatient Prospective Payment and Ambu...
+    Docket: HHS-OS-2024-0002 | Agency: HHS | Posted: 2024-07-22T04:00:00Z
+    0 comments found
+
+  Processing: Regulatory Agenda...
+    Docket: HHS-OS-2024-0002 | Agency: HHS | Posted: 2024-02-09T05:00:00Z
+    0 comments found
+
+  Processing: Patient Protection and Affordable Care Act, Notice of Benefit and Payment Parame...
+    Docket: HHS-OS-2024-0001 | Agency: HHS | Posted: 2023-11-24T05:00:00Z
+    0 comments found
+
+  Processing: Medicare Program: Contract Year 2025 Policy and Technical Changes to the Medicar...
+    Docket: HHS-OS-2024-0001 | Agency: HHS | Posted: 2023-11-15T05:00:00Z
+    0 comments found
+
+  Processing: Discrimination on the Basis of Disability in Health and Human Service Programs o...
+    Docket: HHS-OCR-2023-0013 | Agency: HHS | Posted: 2023-09-14T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Hospital Outpatient Prospective Payment and Ambulatory Surgica...
+    Docket: HHS-OS-2024-0001 | Agency: HHS | Posted: 2023-07-31T04:00:00Z
+    0 comments found
+
+  Processing: Regulatory Agenda...
+    Docket: HHS-OS-2024-0001 | Agency: HHS | Posted: 2023-07-27T04:00:00Z
+    0 comments found
+
+  Processing: Health Data, Technology, and Interoperability: Certification Program Updates, Al...
+    Docket: HHS-ONC-2023-0007 | Agency: HHS | Posted: 2023-04-18T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: Contract Year 2024 Policy and Technical Changes to the Medicar...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2022-12-27T05:00:00Z
+    0 comments found
+
+  Processing: Nondiscrimination in Health Programs and Activities...
+    Docket: HHS-OS-2022-0012 | Agency: HHS | Posted: 2022-08-04T04:00:00Z
+    125 comments found
+
+  Processing: Medicare Program: End-Stage Renal Disease Prospective Payment System, Payment fo...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2022-06-28T04:00:00Z
+    0 comments found
+
+  Processing: Medicare Program: Hospital Outpatient Prospective Payment and Ambulatory Surgica...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2021-08-04T04:00:00Z
+    0 comments found
+
+  Processing: Establishment of Safeguards and Program Integrity Requirements for Health and Hu...
+    Docket: HHS-OS-2021-0009 | Agency: HHS | Posted: 2021-01-13T05:00:00Z
+    14 comments found
+
+  Processing: Implementation of Executive Order 13937, "Executive Order on Access to Affordabl...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2020-09-28T04:00:00Z
+    0 comments found
+
+  Processing: Benefit and Payment Parameters; Notice Requirement for Non-Federal Governmental ...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2020-02-06T05:00:00Z
+    0 comments found
+
+  Processing: UA: Reg Flex Agenda...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2019-12-26T05:00:00Z
+    0 comments found
+
+  Processing: Medicare Program: Proposed Changes to Hospital Outpatient Prospective Payment an...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2019-08-09T04:00:00Z
+    0 comments found
+
+  Processing: Nondiscrimination in Health and Health Education Programs or Activities...
+    Docket: HHS-OCR-2019-0007 | Agency: HHS | Posted: 2019-06-14T04:00:00Z
+    125 comments found
+
+  Processing: National Vaccine Injury Compensation Program: Statement of Reasons for Not Condu...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2019-03-27T04:00:00Z
+    0 comments found
+
+  Processing: 21st Century Cures Act: Interoperability, Information Blocking, and the ONC Heal...
+    Docket: HHS-ONC-2019-0002 | Agency: HHS | Posted: 2019-03-04T05:00:00Z
+    125 comments found
+
+  Processing: Patient Protection and Affordable Care Act; HHS Notice of Benefit and Payment Pa...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2019-01-24T05:00:00Z
+    0 comments found
+
+  Processing: 340B Drug Pricing Program Ceiling Price and Manufacturer Civil Monetary Penaltie...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2018-11-02T04:00:00Z
+    0 comments found
+
+  Processing: Administrative Dispute Resolutions: 340B Drug Pricing Program...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2016-08-12T04:00:00Z
+    0 comments found
+
+  Processing: 340B Drug Pricing Program Ceiling Price and Manufacturer Civil Monetary Penaltie...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2015-06-17T04:00:00Z
+    0 comments found
+
+  Processing: Medicare Program: Hospital Inpatient Prospective Payment Systems for Acute Care ...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2015-04-30T04:00:00Z
+    0 comments found
+
+  Processing: Health Information Technology Certification Criteria, Base Electronic Health Rec...
+    Docket: HHS-OS-2015-0005 | Agency: HHS | Posted: 2015-03-30T04:00:00Z
+    125 comments found
+
+  Processing: Patient Protection and Affordable Care Act: HHS Notice of Benefit and Payment Pa...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2014-11-26T05:00:00Z
+    0 comments found
+
+  Processing: Clinical Trials Registration and Results Submission...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2014-11-21T05:00:00Z
+    0 comments found
+
+  Processing: Voluntary 2015 Edition Electronic Health Record Certification Criteria: Interope...
+    Docket: HHS-OS-2014-0002 | Agency: HHS | Posted: 2014-02-26T05:00:00Z
+    125 comments found
+
+  Processing: Patient Protection and Affordable Care Act: HHS Benefit and Payment Parameters f...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2013-12-02T05:00:00Z
+    0 comments found
+
+  Processing: Medicaid, Children's Health Insurance Programs, and Exchanges: Essential Health ...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2013-01-22T05:00:00Z
+    0 comments found
+
+  Processing: Acquisition Regulations...
+    Docket: HHS-ASPE-2013-0001 | Agency: HHS | Posted: 2013-01-10T05:00:00Z
+    0 comments found
+
+  Processing: REGULATORY AGENDA Semiannual Regulatory Agenda...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2013-01-08T05:00:00Z
+    0 comments found
+
+  Processing: Nationwide Health Information Network: Conditions for Trusted Exchange...
+    Docket: HHS-OS-2012-0006 | Agency: HHS | Posted: 2012-05-15T04:00:00Z
+    125 comments found
+
+  Processing: National Practitioner Data Bank...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2012-02-15T05:00:00Z
+    0 comments found
+
+  Processing: REGULATORY AGENDA Semiannual Regulatory Agenda...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2012-02-13T05:00:00Z
+    0 comments found
+
+  Processing: Foreign Quarantines: Etiological Agents, Hosts, and Vectors...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2011-10-14T04:00:00Z
+    0 comments found
+
+  Processing: Patient Protection and Affordable Care Act: Standards Related to Reinsurance, Ri...
+    Docket: HHS-OS-2011-0022 | Agency: HHS | Posted: 2011-09-28T04:00:00Z
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+    125 comments found
+
+  Processing: Patient Protection and Affordable Care Act: Establishment of Exchanges and Quali...
+    Docket: HHS-OS-2011-0020 | Agency: HHS | Posted: 2011-07-15T04:00:00Z
+    125 comments found
+
+  Processing: World Trade Center Health Program Requirements: Addition of New WTC-Related Heal...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2011-07-01T04:00:00Z
+    0 comments found
+
+  Processing: Exclusion of Orphan Drugs for Certain Covered Entities under 340B Program...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2011-05-20T04:00:00Z
+    0 comments found
+
+  Processing: Responsibility of Applicants for Promoting Objectivity in Research for which Pub...
+    Docket: HHS-OS-2022-0008 | Agency: HHS | Posted: 2010-05-21T04:00:00Z
+    0 comments found
+
+  Processing: Opioid Drugs in Maintenance and Detoxification Treatment of Opiate Addiction; Bu...
+    Docket: HHS-OS-2009-0007 | Agency: HHS | Posted: 2009-06-19T04:00:00Z
+    14 comments found
+
+  Processing: Quality Assurance Requirements for Respirators; Notice of Proposed Rulemaking...
+    Docket: HHS-OS-2009-0025 | Agency: HHS | Posted: 2008-12-10T05:00:00Z
+    15 comments found
+
+  Processing: Office of Global Health Affairs; Regulation on the Organizational Integrity of E...
+    Docket: HHS-OS-2008-0007 | Agency: HHS | Posted: 2008-04-17T04:00:00Z
+    2 comments found
+
+  Processing: Semi-annual agenda...
+    Docket: HHS-2007-0114 | Agency: HHS | Posted: 2007-04-30T04:00:00Z
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+    0 comments found
+
+  Processing: Semi-annual agenda...
+    Docket: HHS-2006-0258 | Agency: HHS | Posted: 2006-12-11T05:00:00Z
+    0 comments found
+
+  Processing: Semi-annual agenda...
+    Docket: HHS-2006-0077 | Agency: HHS | Posted: 2006-04-24T04:00:00Z
+    0 comments found
+
+--- Defense / Military-Industrial (defense) ---
+  Searching DOD for "defense acquisition"...
+  Searching DOD for "contractor"...
+  Searching DOS for "arms export"...
+  Found 124 unique proposed rules
+
+  Processing: Transactions Other Than Contracts, Grants, or Cooperative Agreements for Prototy...
+    Docket: DOD-2024-OS-0099 | Agency: DOD | Posted: 2024-09-24T04:00:00Z
+    10 comments found
+
+  Processing: Transactions Other Than Contracts, Grants, or Cooperative Agreements for Prototy...
+    Docket: DOD-2024-OS-0099 | Agency: DOD | Posted: 2024-09-20T04:00:00Z
+    10 comments found
+
+  Processing: Improving Government Regulations; Unified Agenda of Federal Regulatory and Dereg...
+    Docket: DOD-2024-OS-0001 | Agency: DOD | Posted: 2024-08-16T04:00:00Z
+    0 comments found
+
+  Processing: Improving Government Regulations; Unified Agenda of Federal Regulatory and Dereg...
+    Docket: DOD-2024-OS-0001 | Agency: DOD | Posted: 2024-02-09T05:00:00Z
+    0 comments found
+
+  Processing: Semiannual Regulatory Agenda...
+    Docket: DOD-2024-OS-0001 | Agency: DOD | Posted: 2024-02-09T05:00:00Z
+    0 comments found
+
+  Processing: Cybersecurity Maturity Model Certification Program...
+    Docket: DOD-2023-OS-0063 | Agency: DOD | Posted: 2023-12-26T05:00:00Z
+    125 comments found
+
+  Processing: Improving Government Regulations; Unified Agenda of Federal Regulatory and Dereg...
+    Docket: DOD-2023-OS-0001 | Agency: DOD | Posted: 2023-07-27T04:00:00Z
+    0 comments found
+
+  Processing: Defense Industrial Base Cybersecurity Activities...
+    Docket: DOD-2019-OS-0112 | Agency: DOD | Posted: 2023-05-03T04:00:00Z
+    4 comments found
+
+  Processing: Privacy Act; Implementation...
+    Docket: DOD-2022-OS-0066 | Agency: DOD | Posted: 2022-06-24T04:00:00Z
+    0 comments found
+
+  Processing: Cybersecurity Maturity Model Certification 2.0 Updates and Way Forward...
+    Docket: DOD-2021-OS-0001 | Agency: DOD | Posted: 2021-11-17T05:00:00Z
+    0 comments found
+
+  Processing: Private Security Contractors Operating in Contingency Operations, Humanitarian o...
+    Docket: DOD-2020-OS-0016 | Agency: DOD | Posted: 2021-05-25T04:00:00Z
+    2 comments found
+
+  Processing: Release of Official Information in Litigation and Presentation of Witness Testim...
+    Docket: DOD-2018-OS-0103 | Agency: DOD | Posted: 2021-05-14T04:00:00Z
+    0 comments found
+
+  Processing: Operational Contract Support Outside the United States...
+    Docket: DOD-2020-OS-0015 | Agency: DOD | Posted: 2021-01-07T05:00:00Z
+    9 comments found
+
+  Processing: Nondiscrimination on the Basis of Disability in Programs or Activities Assisted ...
+    Docket: DOD-2016-OS-0115 | Agency: DOD | Posted: 2020-07-16T04:00:00Z
+    3 comments found
+
+  Processing: Federal Acquisition Regulations: Construction Contract Administration...
+    Docket: DOD-2020-OS-0002 | Agency: DOD | Posted: 2020-04-01T04:00:00Z
+    0 comments found
+
+  Processing: Federal Acquisition Regulation: Standards in Information and Communication Techn...
+    Docket: DOD-2020-OS-0002 | Agency: DOD | Posted: 2020-03-31T04:00:00Z
+    0 comments found
+
+  Processing: UA: Reg Flex Agenda...
+    Docket: DOD-2019-OS-0002 | Agency: DOD | Posted: 2019-12-26T05:00:00Z
+    1 comments found
+
+  Processing: TRICARE; Reimbursement of Ambulatory Surgery Centers and Outpatient Services Pro...
+    Docket: DOD-2019-HA-0056 | Agency: DOD | Posted: 2019-11-29T05:00:00Z
+    11 comments found
+
+  Processing: DoD Regulatory Reform Task Force, Review of Existing DoD Regulations...
+    Docket: DOD-2017-OS-0059 | Agency: DOD | Posted: 2017-10-23T04:00:00Z
+  Rate limited, waiting 60s...
+    58 comments found
+
+  Processing: Cost-Type Awards to Nonprofit and Governmental Entities...
+    Docket: DOD-2016-OS-0054 | Agency: DOD | Posted: 2016-11-07T05:00:00Z
+    1 comments found
+
+  Processing: Definitions for DoD Grant and Agreement Regulations in Subchapters A through F...
+    Docket: DOD-2016-OS-0051 | Agency: DOD | Posted: 2016-11-07T05:00:00Z
+    0 comments found
+
+  Processing: National Policy Requirements: General Award Terms and Conditions...
+    Docket: DOD-2016-OS-0053 | Agency: DOD | Posted: 2016-11-07T05:00:00Z
+    1 comments found
+
+  Processing: DoD Grant and Agreement Regulations...
+    Docket: DOD-2016-OS-0055 | Agency: DOD | Posted: 2016-11-07T05:00:00Z
+    0 comments found
+
+  Processing: Withholding of Unclassified Technical Data and Technology from Public Disclosure...
+    Docket: DOD-2015-OS-0126 | Agency: DOD | Posted: 2016-10-31T04:00:00Z
+    19 comments found
+
+  Processing: Improving Government Regulations; Unified Agenda of Federal Regulatory and Dereg...
+    Docket: DOD-2016-OS-0088 | Agency: DOD | Posted: 2016-06-09T04:00:00Z
+    0 comments found
+
+  Processing: Semiannual Regulatory Agenda...
+    Docket: DOD-2016-OS-0088 | Agency: DOD | Posted: 2016-06-09T04:00:00Z
+    0 comments found
+
+  Processing: TRICARE: Mental Health and Substance Use Disorder Treatment...
+    Docket: DOD-2015-HA-0109 | Agency: DOD | Posted: 2016-02-01T05:00:00Z
+  Rate limited, waiting 60s...
+    125 comments found
+
+  Processing: Exceptional Family Member Program,...
+    Docket: DOD-2011-OS-0127 | Agency: DOD | Posted: 2015-12-11T05:00:00Z
+  Rate limited, waiting 60s...
+    99 comments found
+
+  Processing: National Security Education Program and Service Agreement...
+    Docket: DOD-2013-OS-0021 | Agency: DOD | Posted: 2015-11-09T05:00:00Z
+    0 comments found
+
+  Processing: Environmental Laboratory Accreditation Program...
+    Docket: DOD-2013-OS-0230 | Agency: DOD | Posted: 2015-10-15T04:00:00Z
+    0 comments found
+
+  Processing: Transporter Proof of Delivery...
+    Docket: DOD-2008-DARS-0006 | Agency: DOD | Posted: 2015-05-29T04:00:00Z
+  Rate limited, waiting 60s...
+    11 comments found
+
+  Processing: Background Checks on Individuals in DoD Child Care Services Programs...
+    Docket: DOD-2014-OS-0009 | Agency: DOD | Posted: 2014-10-01T04:00:00Z
+    22 comments found
+
+  Processing: Freedom of Information Act Program...
+    Docket: DOD-2007-OS-0086 | Agency: DOD | Posted: 2014-09-03T04:00:00Z
+    12 comments found
+
+  Processing: Improving Government Regulations; Unified Agenda of Federal Regulatory and Dereg...
+    Docket: DOD-2014-OS-0083 | Agency: DOD | Posted: 2014-06-13T04:00:00Z
+    0 comments found
+
+  Processing: Ratemaking Procedures for Civil Reserve Air Fleet Contracts...
+    Docket: DOD-2013-OS-0130 | Agency: DOD | Posted: 2014-05-14T04:00:00Z
+    0 comments found
+
+  Processing: Improving Government Regulations; Unified Agenda of Federal Regulatory and Dereg...
+    Docket: DOD-2013-OS-0224 | Agency: DOD | Posted: 2014-01-07T05:00:00Z
+    0 comments found
+
+  Processing: Provision of Early Intervention and Special Education Services to Eligible DoD D...
+    Docket: DOD-2011-OS-0095 | Agency: DOD | Posted: 2013-12-13T05:00:00Z
+    9 comments found
+
+  Processing: Privacy Program...
+    Docket: DOD-2013-OS-0023 | Agency: DOD | Posted: 2013-08-22T04:00:00Z
+    4 comments found
+
+  Processing: National Guard Bureau Privacy Program...
+    Docket: DOD-2012-OS-0161 | Agency: DOD | Posted: 2013-04-24T04:00:00Z
+    0 comments found
+
+  Processing: REGULATORY AGENDA Semiannual Regulatory Agenda...
+    Docket: DOD-2012-OS-0169 | Agency: DOD | Posted: 2013-01-08T05:00:00Z
+    0 comments found
+
+  Processing: Reduction of Use of Social Security Numbers in the Department of Defense...
+    Docket: DOD-2008-OS-0075 | Agency: DOD | Posted: 2012-12-06T05:00:00Z
+    7 comments found
+
+  Processing: Defense Logistics Agency Freedom of Information Act Program...
+    Docket: DOD-2012-OS-0019 | Agency: DOD | Posted: 2012-10-15T04:00:00Z
+    19 comments found
+
+  Processing: Defense Logistics Agency Privacy Program...
+    Docket: DOD-2012-OS-0018 | Agency: DOD | Posted: 2012-08-06T00:00:00Z
+    0 comments found
+
+  Processing: REGULATORY AGENDA Semiannual Regulatory Agenda...
+    Docket: DOD-2012-OS-0009 | Agency: DOD | Posted: 2012-02-13T05:00:00Z
+    0 comments found
+
+  Processing: Recoupment of Nonrecurring Costs on Sales of U.S. Items...
+    Docket: DOD-2009-OS-0030 | Agency: DOD | Posted: 2011-11-04T04:00:00Z
+    0 comments found
+
+  Processing: Unclassified Controlled Nuclear Information...
+    Docket: DOD-2010-OS-0109 | Agency: DOD | Posted: 2011-04-25T04:00:00Z
+    2 comments found
+
+  Processing: Personnel Security Program...
+    Docket: DOD-2008-OS-0160 | Agency: DOD | Posted: 2011-02-02T05:00:00Z
+    1 comments found
+
+  Processing: Defense Support of Civilian Law Enforcement Agencies...
+    Docket: DOD-2009-OS-0038 | Agency: DOD | Posted: 2010-12-28T05:00:00Z
+    2 comments found
+
+  Processing: Revitalizing Base Closure Communities and Addressing Impacts of Realignment...
+    Docket: DOD-2010-OS-0135 | Agency: DOD | Posted: 2010-12-17T05:00:00Z
+    4 comments found
+
+  Processing: Defense Support to Special Events...
+    Docket: DOD-2009-OS-0039 | Agency: DOD | Posted: 2010-11-26T05:00:00Z
+    1 comments found
+
+  Processing: Privacy Act; Implementation...
+    Docket: DOD-2024-OS-0112 | Agency: DOD | Posted: 2024-10-29T04:00:00Z
+    5 comments found
+
+  Processing: Privacy Act; Implementation...
+    Docket: DOD-2024-OS-0049 | Agency: DOD | Posted: 2024-05-15T04:00:00Z
+    2 comments found
+
+  Processing: Stars and Stripes Media Organization...
+    Docket: DOD-2023-OS-0058 | Agency: DOD | Posted: 2024-04-23T04:00:00Z
+    88 comments found
+
+  Processing: Informational Video: Cybersecurity Maturity Model Certification Program...
+    Docket: DOD-2023-OS-0063 | Agency: DOD | Posted: 2024-02-21T05:00:00Z
+    125 comments found
+
+  Processing: National Industrial Security Program Operating Manual; Amendment...
+    Docket: DOD-2023-OS-0061 | Agency: DOD | Posted: 2023-12-13T05:00:00Z
+    16 comments found
+
+  Processing: Privacy Act; Implementation...
+    Docket: DOD-2023-OS-0098 | Agency: DOD | Posted: 2023-10-25T04:00:00Z
+    2 comments found
+
+  Processing: Privacy Act; Implementation...
+    Docket: DOD-2023-OS-0060 | Agency: DOD | Posted: 2023-09-01T04:00:00Z
+    0 comments found
+
+  Processing: Privacy Act; Implementation...
+    Docket: DOD-2022-OS-0142 | Agency: DOD | Posted: 2023-02-03T05:00:00Z
+    1 comments found
+
+  Processing: Privacy Act; Implementation...
+    Docket: DOD-2022-OS-0082 | Agency: DOD | Posted: 2022-07-20T04:00:00Z
+    1 comments found
+
+  Processing: Supplemental Standards of Ethical Conduct for Employees of the Department of Def...
+    Docket: DOD-2021-OS-0032 | Agency: DOD | Posted: 2022-06-10T04:00:00Z
+    1 comments found
+
+  Processing: Privacy Act; Implementation...
+    Docket: DOD-2020-OS-0094 | Agency: DOD | Posted: 2020-12-28T05:00:00Z
+    0 comments found
+
+  Processing: TRICARE: Reserve and Guard Family Member Benefits; Early Eligibility TRICARE and...
+    Docket: DOD-2019-HA-0090 | Agency: DOD | Posted: 2019-09-26T04:00:00Z
+    1 comments found
+
+  Processing: Civil Money Penalties and Assessments Under the Military Health Care Fraud and A...
+    Docket: DOD-2018-HA-0059 | Agency: DOD | Posted: 2019-05-01T04:00:00Z
+    3 comments found
+
+  Processing: TRICARE: Prescribing of Physical Therapy, Occupational Therapy, and Speech Thera...
+    Docket: DOD-2017-HA-0058 | Agency: DOD | Posted: 2019-04-08T04:00:00Z
+    22 comments found
+
+  Processing: Privacy Act; Implementation...
+    Docket: DOD-2018-OS-0055 | Agency: DOD | Posted: 2018-08-21T04:00:00Z
+  Rate limited, waiting 60s...
+    0 comments found
+
+  Processing: TRICARE: Extended Care Health Option (ECHO) Respite Care...
+    Docket: DOD-2016-HA-0112 | Agency: DOD | Posted: 2018-08-17T04:00:00Z
+  Rate limited, waiting 60s...
+    31 comments found
+
+  Processing: Production of Official Records or Disclosure of Official Information in Proceedi...
+    Docket: DOD-2016-OS-0079 | Agency: DOD | Posted: 2016-11-25T05:00:00Z
+    0 comments found
+
+  Processing: Personal Commercial Solicitation on DoD Installations...
+    Docket: DOD-2015-OS-0075 | Agency: DOD | Posted: 2016-09-02T04:00:00Z
+  Rate limited, waiting 60s...
+    2 comments found
+
+  Processing: Privacy Act; Implementations...
+    Docket: DOD-2016-OS-0059 | Agency: DOD | Posted: 2016-05-19T04:00:00Z
+    8 comments found
+
+  Processing: Federal Policy for the Protection of Human Subjects...
+    Docket: DOD-2015-OS-0140 | Agency: DOD | Posted: 2015-09-08T04:00:00Z
+    0 comments found
+
+  Processing: Victim and Witness Assistance...
+    Docket: DOD-2014-OS-0131 | Agency: DOD | Posted: 2015-05-22T04:00:00Z
+  Rate limited, waiting 60s...
+    3 comments found
+
+  Processing: National Language Service Corps...
+    Docket: DOD-2014-OS-0058 | Agency: DOD | Posted: 2015-02-24T05:00:00Z
+    4 comments found
+
+  Processing: TRICARE Dental Program: Revision of Nonparticipating Providers Reimbursement Rat...
+    Docket: DOD-2014-HA-0133 | Agency: DOD | Posted: 2014-12-30T05:00:00Z
+    1 comments found
+
+  Processing: Background Checks on Individuals in DoD Child Care Services Programs...
+    Docket: DOD-2014-OS-0009 | Agency: DOD | Posted: 2014-10-08T04:00:00Z
+    22 comments found
+
+  Processing: International Traffic in Arms Regulations: U.S. Munitions List Categories IV and...
+    Docket: DOS-2024-0035 | Agency: DOS | Posted: 2024-10-23T00:00:00Z
+    125 comments found
+
+  Processing: International Traffic in Arms: Definition and Controls Related to Defense Servic...
+    Docket: DOS-2024-0023 | Agency: DOS | Posted: 2024-09-25T00:00:00Z
+    20 comments found
+
+  Processing: International Traffic in Arms Regulations: Revisions to Definition and Controls ...
+    Docket: DOS-2024-0023 | Agency: DOS | Posted: 2024-07-29T00:00:00Z
+    20 comments found
+
+  Processing: International Traffic in Arms Regulations: Exemption for Defense Trade and Coope...
+    Docket: DOS-2024-0013 | Agency: DOS | Posted: 2024-05-01T00:00:00Z
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+    28 comments found
+
+  Processing: International Traffic in Arms Regulations: Registration Fees...
+    Docket: DOS-2023-0034 | Agency: DOS | Posted: 2024-04-24T00:00:00Z
+    18 comments found
+
+  Processing: International Traffic in Arms Regulations: Definition of Activities that Are Not...
+    Docket: DOS-2022-0031 | Agency: DOS | Posted: 2022-12-16T00:00:00Z
+    5 comments found
+
+  Processing: International Traffic in Arms: Export and Reexport; Canadian Exemptions; Intra-C...
+    Docket: DOS-2021-0031 | Agency: DOS | Posted: 2022-02-02T00:00:00Z
+    0 comments found
+
+  Processing: International Traffic in Arms Regulations: Regular Employee...
+    Docket: DOS-2021-0009 | Agency: DOS | Posted: 2021-05-27T00:00:00Z
+    4 comments found
+
+  Processing: Consolidation of Exemptions in the International Traffic in Arms Regulations...
+    Docket: DOS-2019-0022 | Agency: DOS | Posted: 2019-07-26T00:00:00Z
+    5 comments found
+
+  Processing: Review of United States Munitions List Categories IV and XV...
+    Docket: DOS-2018-0048 | Agency: DOS | Posted: 2019-03-08T00:00:00Z
+    19 comments found
+
+  Processing: International Traffic in Arms Regulations: U.S. Munitions List Categories I, II,...
+    Docket: DOS-2017-0046 | Agency: DOS | Posted: 2018-05-24T00:00:00Z
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+    125 comments found
+
+  Processing: Review of United States Munitions List Categories V, X, and XI...
+    Docket: DOS-2017-0017 | Agency: DOS | Posted: 2018-02-12T00:00:00Z
+  Rate limited, waiting 60s...
+    16 comments found
+
+  Processing: U.S. Munitions List Category XII...
+    Docket: DOS-2017-0002 | Agency: DOS | Posted: 2017-01-13T00:00:00Z
+    5 comments found
+
+  Processing: International Traffic in Arms Regulations: U.S. Munitions List Category XII...
+    Docket: DOS-2016-0011 | Agency: DOS | Posted: 2016-02-19T00:00:00Z
+    8 comments found
+
+  Processing: Amendments to the International Traffic in Arms Regulations: U.S. Munitions List...
+    Docket: DOS-2015-0073 | Agency: DOS | Posted: 2016-02-09T00:00:00Z
+    5 comments found
+
+  Processing: Review of United States Munitions List Categories VI, VII, XIII and XX...
+    Docket: DOS-2015-0054 | Agency: DOS | Posted: 2015-10-09T00:00:00Z
+    1 comments found
+
+  Processing: International Traffic in Arms: U.S. Munitions List Categories XIV and XVIII...
+    Docket: DOS-2015-0052 | Agency: DOS | Posted: 2015-06-17T00:00:00Z
+    0 comments found
+
+  Processing: International Traffic in Arms: Definitions of Defense Services, Technical Data, ...
+    Docket: DOS-2015-0023 | Agency: DOS | Posted: 2015-06-03T00:00:00Z
+    125 comments found
+
+  Processing: International Traffic in Arms: Registration and Licensing of U.S. Persons Employ...
+    Docket: DOS-2015-0037 | Agency: DOS | Posted: 2015-05-26T00:00:00Z
+    4 comments found
+
+  Processing: International Traffic in Arms: Exports and Temporary Imports Made to or on Behal...
+    Docket: DOS-2015-0029 | Agency: DOS | Posted: 2015-05-22T00:00:00Z
+    6 comments found
+
+  Processing: International Traffic in Arms: U.S. Munitions List Category XII; Revision...
+    Docket: DOS-2015-0027 | Agency: DOS | Posted: 2015-05-05T00:00:00Z
+    34 comments found
+
+  Processing: Review of United States Munitions List Categories VIII and XIX...
+    Docket: DOS-2014-0030 | Agency: DOS | Posted: 2015-03-02T00:00:00Z
+    1 comments found
+
+  Processing: International Traffic in Arms Regulations: Revision of U.S. Munitions List Categ...
+    Docket: DOS-2013-0016 | Agency: DOS | Posted: 2013-07-25T00:00:00Z
+    8 comments found
+
+  Processing: International Traffic in Arms: Revision of U.S. Munitions List Category XV and D...
+    Docket: DOS-2013-0015 | Agency: DOS | Posted: 2013-05-24T00:00:00Z
+    27 comments found
+
+  Processing: International Traffic in Arms: Revision of U.S. Munitions List Category IV...
+    Docket: DOS-2013-0003 | Agency: DOS | Posted: 2013-01-31T00:00:00Z
+    2 comments found
+
+  Processing: International Traffic in Arms Regulations: Munitions List; Category XVI; Amendme...
+    Docket: DOS-2013-0004 | Agency: DOS | Posted: 2013-01-30T00:00:00Z
+    2 comments found
+
+  Processing: Amendment to the International Traffic in Arms Regulations: Revision of U.S. Mun...
+    Docket: DOS-2012-0059 | Agency: DOS | Posted: 2012-11-28T00:00:00Z
+    7 comments found
+
+  Processing: Defense Trade Export Control Reform Transition Plan...
+    Docket: DOS-2012-0020 | Agency: DOS | Posted: 2012-06-21T00:00:00Z
+    4 comments found
+
+  Processing: International Traffic in Arms Regulations: Definition for "Specially Designed"...
+    Docket: DOS-2012-0043 | Agency: DOS | Posted: 2012-06-19T00:00:00Z
+    12 comments found
+
+  Processing: International Traffic in Arms Regulations: Revision of U.S. Munitions List Categ...
+    Docket: DOS-2012-0041 | Agency: DOS | Posted: 2012-06-13T00:00:00Z
+    1 comments found
+
+  Processing: International Traffic in Arms Regulations: Revision of U.S. Munitions List Categ...
+    Docket: DOS-2012-0039 | Agency: DOS | Posted: 2012-06-07T00:00:00Z
+    1 comments found
+
+  Processing: Amendments to International Traffic in Arms Regulations: Revision of U.S. Muniti...
+    Docket: DOS-2012-0036 | Agency: DOS | Posted: 2012-05-18T00:00:00Z
+    2 comments found
+
+  Processing: International Traffic in Arms Regulations: Revision of U.S. Munitions List Categ...
+    Docket: DOS-2012-0031 | Agency: DOS | Posted: 2012-05-02T00:00:00Z
+    2 comments found
+
+  Processing: Amendments to the International Traffic in Arms Regulations: Revision of U.S. Mu...
+    Docket: DOS-2011-0147 | Agency: DOS | Posted: 2011-12-23T00:00:00Z
+    2 comments found
+
+  Processing: Amendments to the International Traffic in Arms Regulations: Revision of U.S. Mu...
+    Docket: DOS-2011-0148 | Agency: DOS | Posted: 2011-12-23T00:00:00Z
+    2 comments found
+
+  Processing: International Traffic in Arms Regulations: Registration and Licensing of Brokers...
+    Docket: DOS-2011-0146 | Agency: DOS | Posted: 2011-12-19T00:00:00Z
+    6 comments found
+
+  Processing: International Traffic in Arms Regulations; Amendments: Establishment of U.S. Mun...
+    Docket: DOS-2011-0140 | Agency: DOS | Posted: 2011-12-06T00:00:00Z
+    2 comments found
+
+  Processing: International Traffic in Arms Regulations; Amendments: Revision of U.S. Munition...
+    Docket: DOS-2011-0142 | Agency: DOS | Posted: 2011-12-06T00:00:00Z
+    1 comments found
+
+  Processing: Implementation of Defense Trade Cooperation Treaties...
+    Docket: DOS-2011-0139 | Agency: DOS | Posted: 2011-11-22T00:00:00Z
+    1 comments found
+
+  Processing: International Traffic in Arms Regulations: U.S. Munitions List Category VIII...
+    Docket: DOS-2011-0129 | Agency: DOS | Posted: 2011-11-07T00:00:00Z
+    8 comments found
+
+  Processing: International Traffic in Arms Regulations: International Import Certificate...
+    Docket: DOS_FRDOC_0001 | Agency: DOS | Posted: 2011-07-14T04:00:00Z
+    7 comments found
+
+  Processing: International Traffic in Arms Regulations: Filing, Retention, and Return of Expo...
+    Docket: DOS_FRDOC_0001 | Agency: DOS | Posted: 2011-07-14T04:00:00Z
+    7 comments found
+
+  Processing: International Traffic in Arms Regulations; Defense Services...
+    Docket: DOS-2011-0078 | Agency: DOS | Posted: 2011-04-13T00:00:00Z
+    5 comments found
+
+  Processing: Amendment to the International Traffic in Arms Regulations: Exemption for Tempor...
+    Docket: DOS-2011-0063 | Agency: DOS | Posted: 2011-03-23T00:00:00Z
+    1 comments found
+
+  Processing: Amendment to the International Traffic in Arms Regulations: Replacement Parts/Co...
+    Docket: DOS-2011-0062 | Agency: DOS | Posted: 2011-03-15T00:00:00Z
+    3 comments found
+
+  Processing: Amendment to the International Traffic in Arms Regulations: Electronic Payment o...
+    Docket: DOS-2011-0053 | Agency: DOS | Posted: 2011-02-24T00:00:00Z
+    0 comments found
+
+  Processing: Revisions to United States Munitions List...
+    Docket: DOS-2010-0485 | Agency: DOS | Posted: 2010-12-10T00:00:00Z
+    2 comments found
+
+  Processing: Amendments to International Traffic in Arms Regulations: Revision of U.S. Muniti...
+    Docket: DOS-2010-0484 | Agency: DOS | Posted: 2010-12-10T00:00:00Z
+    2 comments found
+
+  Processing: Passports...
+    Docket: DOS-2007-0003 | Agency: DOS | Posted: 2007-03-07T00:00:00Z
+    10 comments found
+
+  Processing: Deaths and Estates...
+    Docket: DOS-2006-0340 | Agency: DOS | Posted: 2006-10-24T00:00:00Z
+    0 comments found
+
+--- Tech / AI (tech_ai) ---
+  Searching FTC for "artificial intelligence"...
+  Searching FCC for "broadband"...
+  Searching FCC for "net neutrality"...
+  Searching NIST for "artificial intelligence"...
+  Searching FTC for "data privacy"...
+  Found 149 unique proposed rules
+
+  Processing: FTC Seek Comment for Trade Regulation Rule on Impersonation of Government and Bu...
+    Docket: FTC-2023-0030 | Agency: FTC | Posted: 2024-03-01T05:00:00Z
+    92 comments found
+
+  Processing: Trade Regulation Rule on the Use of Consumer Reviews and Testimonials...
+    Docket: FTC-2023-0047 | Agency: FTC | Posted: 2023-07-31T04:00:00Z
+    105 comments found
+
+  Processing: Health Breach Notification Rule...
+    Docket: FTC-2023-0037 | Agency: FTC | Posted: 2023-06-09T04:00:00Z
+    117 comments found
+
+  Processing: Trade Regulation Rule on Commercial Surveillance and Data Security...
+    Docket: FTC-2022-0053 | Agency: FTC | Posted: 2022-08-22T04:00:00Z
+    125 comments found
+
+  Processing: Premerger Notification; Reporting and Waiting Period Requirements...
+    Docket: FTC-2020-0085 | Agency: FTC | Posted: 2020-12-01T05:00:00Z
+    35 comments found
+
+  Processing: Public Workshop Examining Information Security for Financial Institutions and In...
+    Docket: FTC-2020-0022 | Agency: FTC | Posted: 2020-03-06T05:00:00Z
+    2 comments found
+
+  Processing: Energy Labeling Rule...
+    Docket: FTC-2024-0008 | Agency: FTC | Posted: 2024-08-20T04:00:00Z
+    29 comments found
+
+  Processing: Telemarketing Sales Rule...
+    Docket: FTC-2024-0026 | Agency: FTC | Posted: 2024-04-16T04:00:00Z
+    25 comments found
+
+  Processing: Trade Regulation Rule on Unfair or Deceptive Fees...
+    Docket: FTC-2023-0064 | Agency: FTC | Posted: 2024-03-27T04:00:00Z
+    125 comments found
+
+  Processing: Horseracing Integrity and Safety Authority Oversight...
+    Docket: FTC-2024-0012 | Agency: FTC | Posted: 2024-02-08T05:00:00Z
+    10 comments found
+
+  Processing: Energy Labeling Rule...
+    Docket: FTC-2024-0008 | Agency: FTC | Posted: 2024-02-02T05:00:00Z
+  Rate limited, waiting 60s...
+    29 comments found
+
+  Processing: Rule on the Use of Consumer Reviews and Testimonials...
+    Docket: FTC-2024-0004 | Agency: FTC | Posted: 2024-01-15T06:00:00Z
+    7 comments found
+  Rate limited, waiting 60s...
+
+  Processing: Children’s Online Privacy Protection Rule...
+    Docket: FTC-2024-0003 | Agency: FTC | Posted: 2024-01-11T05:00:00Z
+    125 comments found
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+  Rate limited, waiting 60s...
+Fatal error: {
+  code: 'PGRST116',
+  details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}

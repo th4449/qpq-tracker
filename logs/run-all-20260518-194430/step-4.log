@@ -1,0 +1,20 @@
+=== Relationship Description Enrichment ===
+  ... processed 5000 relationships (0 updated so far)
+  ... processed 10000 relationships (0 updated so far)
+  ... processed 15000 relationships (0 updated so far)
+  ... processed 20000 relationships (0 updated so far)
+  ... processed 25000 relationships (0 updated so far)
+  ... processed 30000 relationships (0 updated so far)
+  ... processed 35000 relationships (0 updated so far)
+  ... processed 40000 relationships (0 updated so far)
+  ... processed 45000 relationships (0 updated so far)
+  ... processed 50000 relationships (0 updated so far)
+  ... processed 55000 relationships (0 updated so far)
+  ... processed 60000 relationships (0 updated so far)
+
+=== SUMMARY ===
+  Total processed: 61848
+  Descriptions enriched: 0
+  Already adequate: 61848
+  No template for type: 0
+  Errors: 0

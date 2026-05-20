@@ -656,6 +656,7 @@ async function findAgencyEntity(agencyAcronym) {
     .select("id")
     .eq("type", "government_body")
     .ilike("name", `%${fullName}%`)
+    .limit(1)
     .maybeSingle();
 
   if (data) return data.id;
@@ -666,6 +667,7 @@ async function findAgencyEntity(agencyAcronym) {
     .select("id")
     .eq("type", "government_body")
     .ilike("name", `%${agencyAcronym}%`)
+    .limit(1)
     .maybeSingle();
 
   return byAcronym?.id ?? null;

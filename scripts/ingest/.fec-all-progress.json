@@ -717,6 +717,15 @@
     },
     "F000470": {
       "status": "no_match"
+    },
+    "S308": {
+      "status": "done",
+      "candidateId": "S6MD03177",
+      "committeeId": "C00411587",
+      "contributions": 8
+    },
+    "S309": {
+      "status": "no_match"
     }
   }
 }

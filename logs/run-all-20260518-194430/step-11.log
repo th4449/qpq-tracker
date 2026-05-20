@@ -1,0 +1,370 @@
+=== PAC Relationship Backfill (P6-T5) ===
+Step 1: funded_by relationships (top donors -> PAC)...
+
+  Found 1000 PAC entities
+
+    ERROR creating funded_by for 1199 SERVICE EMPLYEES INT'L UNION FEDERAL POLITICAL ACTION FUND <- Donna Rey: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for 1199 SERVICE EMPLYEES INT'L UNION FEDERAL POLITICAL ACTION FUND <- Stacey Millman: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for 1199 SERVICE EMPLYEES INT'L UNION FEDERAL POLITICAL ACTION FUND <- Ciox Health: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for 1199 SERVICE EMPLYEES INT'L UNION FEDERAL POLITICAL ACTION FUND <- Richmond University Medical Center: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for 1199 SERVICE EMPLYEES INT'L UNION FEDERAL POLITICAL ACTION FUND <- Cedarbridge Financial Services: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for 1199 SERVICE EMPLYEES INT'L UNION FEDERAL POLITICAL ACTION FUND <- Montefiore Health System/Medical Center: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for 1199 SERVICE EMPLYEES INT'L UNION FEDERAL POLITICAL ACTION FUND <- The Bridge: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for 1199 SERVICE EMPLYEES INT'L UNION FEDERAL POLITICAL ACTION FUND <- Marybell Ortiz: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for 1199 SERVICE EMPLYEES INT'L UNION FEDERAL POLITICAL ACTION FUND <- Stacey A Millman: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for 1199 SERVICE EMPLYEES INT'L UNION FEDERAL POLITICAL ACTION FUND <- VALLADARES ROVELO, EUNICE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  1199 SERVICE EMPLYEES INT'L UNION FEDERAL POLITICAL ACTION FUND: linked 10 top donors (67 total donations)
+    ERROR creating funded_by for AGUILAR HOUSE MAJORITY FUND <- ACTBLUE TECHNICAL SERVICES: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AGUILAR HOUSE MAJORITY FUND <- Twenty-Nine Palms Band Of Mission Indians: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AGUILAR HOUSE MAJORITY FUND <- Agua Caliente Band Of Cahuilla Indians: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AGUILAR HOUSE MAJORITY FUND <- MUNGER, PHILIP R.: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AGUILAR HOUSE MAJORITY FUND <- San Manuel Band Of Mission Indians: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AGUILAR HOUSE MAJORITY FUND <- ENGLISH, STEPHEN: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AGUILAR HOUSE MAJORITY FUND <- HUVANE, KEVIN: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AGUILAR HOUSE MAJORITY FUND <- GARCIA, DOMINGO: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AGUILAR HOUSE MAJORITY FUND <- WIENER, DAVID: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AGUILAR HOUSE MAJORITY FUND <- HOFFMAN, REID: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  AGUILAR HOUSE MAJORITY FUND: linked 10 top donors (18 total donations)
+    ERROR creating funded_by for ALL TOGETHER COLORADO <- NATIONAL ASSOCIATION OF MUTUAL INSURANCE COMPANIES PAC (NAMIC PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALL TOGETHER COLORADO <- Amazon PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALL TOGETHER COLORADO <- PHARMACEUTICAL RESEARCH & MANUFACTURERS OF AMERICA BETTER GOVERNMENT COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALL TOGETHER COLORADO <- Bank of America PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALL TOGETHER COLORADO <- Citigroup PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALL TOGETHER COLORADO <- BIOTECHNOLOGY INNOVATION ORGANIZATION PAC (BIO PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  ALL TOGETHER COLORADO: linked 6 top donors (6 total donations)
+    ERROR creating funded_by for ALMA ADAMS FOR CONGRESS <- JEFFRIES FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALMA ADAMS FOR CONGRESS <- PETE AGUILAR FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALMA ADAMS FOR CONGRESS <- BLUE DOG POLITICAL ACTION COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALMA ADAMS FOR CONGRESS <- Lockheed Martin Employees PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALMA ADAMS FOR CONGRESS <- NEW DEMOCRAT COALITION POLITICAL ACTION COMMITTEE AKA NDC PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALMA ADAMS FOR CONGRESS <- MAINSTREAM PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALMA ADAMS FOR CONGRESS <- BLUE HEN FEDERAL PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALMA ADAMS FOR CONGRESS <- ANDURIL INDUSTRIES, INC. POLITICAL ACTION COMMITTEE (ANDURIL PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALMA ADAMS FOR CONGRESS <- VICTORY IN NOVEMBER ELECTION (VINE) PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ALMA ADAMS FOR CONGRESS <- JIM COSTA FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  ALMA ADAMS FOR CONGRESS: linked 10 top donors (19 total donations)
+    ERROR creating funded_by for AMERICAN ASSOCIATION FOR JUSTICE POLITICAL ACTION COMMITTEE (AAJ PAC) <- Cibc Bank: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ASSOCIATION FOR JUSTICE POLITICAL ACTION COMMITTEE (AAJ PAC) <- Steven E. Esq. Fineman: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ASSOCIATION FOR JUSTICE POLITICAL ACTION COMMITTEE (AAJ PAC) <- Kleinpeter Schwartzberg Boutwell: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ASSOCIATION FOR JUSTICE POLITICAL ACTION COMMITTEE (AAJ PAC) <- Prince Law Firm: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ASSOCIATION FOR JUSTICE POLITICAL ACTION COMMITTEE (AAJ PAC) <- Leo V. Mr. Esq. Boyle: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ASSOCIATION FOR JUSTICE POLITICAL ACTION COMMITTEE (AAJ PAC) <- Michael E. Esq. Duffy: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ASSOCIATION FOR JUSTICE POLITICAL ACTION COMMITTEE (AAJ PAC) <- Lisa J.d., Ph.d Blue: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ASSOCIATION FOR JUSTICE POLITICAL ACTION COMMITTEE (AAJ PAC) <- Steven Esq. Kazan: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ASSOCIATION FOR JUSTICE POLITICAL ACTION COMMITTEE (AAJ PAC) <- Howard Hamilton Mr. Esq. Ankin: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ASSOCIATION FOR JUSTICE POLITICAL ACTION COMMITTEE (AAJ PAC) <- John P. Mr. Esq. Feroleto: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  AMERICAN ASSOCIATION FOR JUSTICE POLITICAL ACTION COMMITTEE (AAJ PAC): linked 10 top donors (1800 total donations)
+    ERROR creating funded_by for American Farm Bureau Federation PAC <- Archer-Daniels-Midland (ADM): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for American Farm Bureau Federation PAC <- Cargill: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for American Farm Bureau Federation PAC <- Deere &: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for American Farm Bureau Federation PAC <- Tyson Foods: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  American Farm Bureau Federation PAC: linked 4 top donors (6 total donations)
+    ERROR creating funded_by for AMERICAN FEDERATION OF GOVT. EMPL. POLITICAL ACTION COMMITTEE <- General Dynamics Corporation PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF GOVT. EMPL. POLITICAL ACTION COMMITTEE <- American Bankers Association PAC (BANKPAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF GOVT. EMPL. POLITICAL ACTION COMMITTEE <- Merck & Co. Inc. PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF GOVT. EMPL. POLITICAL ACTION COMMITTEE <- Boeing Company PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF GOVT. EMPL. POLITICAL ACTION COMMITTEE <- Lockheed Martin Employees PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  AMERICAN FEDERATION OF GOVT. EMPL. POLITICAL ACTION COMMITTEE: linked 5 top donors (8 total donations)
+    ERROR creating funded_by for AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES  P E O P L E <- Amalgamated Bank Loans: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES  P E O P L E <- DISTRICT COUNCIL 37 AFSCME PUBLIC EMPLOYEES ORGANIZED FOR POL & LEG EQUALITY (DC37PEOPLE): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES  P E O P L E <- Univision Management: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES  P E O P L E <- Amalgamated Bank Of New York: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES  P E O P L E <- The Colibri Collective: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES  P E O P L E <- Calif Unac Local 1199 Pct: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES  P E O P L E <- Waterfront Strategies: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES  P E O P L E <- New Haven Housing Authority: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES  P E O P L E <- MALONEY FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES  P E O P L E <- Mark A Bernard: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES  P E O P L E: linked 10 top donors (320 total donations)
+    ERROR creating funded_by for AMERICAN FEDERATION OF TEACHERS, AFL-CIO COMMITTEE ON POLITICAL EDUCATION <- General Dynamics Corporation PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF TEACHERS, AFL-CIO COMMITTEE ON POLITICAL EDUCATION <- Amazon PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF TEACHERS, AFL-CIO COMMITTEE ON POLITICAL EDUCATION <- SCALISE FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF TEACHERS, AFL-CIO COMMITTEE ON POLITICAL EDUCATION <- FIRST IN FREEDOM PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF TEACHERS, AFL-CIO COMMITTEE ON POLITICAL EDUCATION <- Lockheed Martin Employees PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF TEACHERS, AFL-CIO COMMITTEE ON POLITICAL EDUCATION <- Boeing Company PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF TEACHERS, AFL-CIO COMMITTEE ON POLITICAL EDUCATION <- Merck & Co. Inc. PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF TEACHERS, AFL-CIO COMMITTEE ON POLITICAL EDUCATION <- Google/Alphabet NetPAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN FEDERATION OF TEACHERS, AFL-CIO COMMITTEE ON POLITICAL EDUCATION <- FOOD MARKETPLACE INC. POLITICAL ACTION COMMITTEE FMI FOODPAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  AMERICAN FEDERATION OF TEACHERS, AFL-CIO COMMITTEE ON POLITICAL EDUCATION: linked 9 top donors (9 total donations)
+    ERROR creating funded_by for AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC <- David Messer: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC <- Louis Kaplow: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC <- Kendal Elyse Agins: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC <- Ron Zeff: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC <- Philip Darivoff: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC <- Gary Rosenthal: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC <- Rodger Krouse: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC <- Joseph Weinberg: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC <- Oren Zeev: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC <- Josh Harris: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC: linked 10 top donors (2000 total donations)
+    ERROR creating funded_by for ANDY KIM - SUE ALTMAN VICTORY FUND <- SHORE PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM - SUE ALTMAN VICTORY FUND <- ELECT DEMOCRATIC WOMEN PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM - SUE ALTMAN VICTORY FUND <- JULIA BROWNLEY FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM - SUE ALTMAN VICTORY FUND <- DELBENE FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM - SUE ALTMAN VICTORY FUND <- VICTORY IN NOVEMBER ELECTION (VINE) PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM - SUE ALTMAN VICTORY FUND <- DEBORAH ROSS FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  ANDY KIM - SUE ALTMAN VICTORY FUND: linked 6 top donors (7 total donations)
+    ERROR creating funded_by for ANDY KIM FOR CONGRESS <- ANDY KIM VICTORY FUND: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM FOR CONGRESS <- Actblue: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM FOR CONGRESS <- JUSTICE 2024 - UNITEMIZED: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM FOR CONGRESS <- BLUE SENATE 2024: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM FOR CONGRESS <- ANDY KIM - SUE ALTMAN VICTORY FUND: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM FOR CONGRESS <- NEW GENERATION VICTORY FUND: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM FOR CONGRESS <- THOMAS, CATHERINE VICTORIA W: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM FOR CONGRESS <- Sander Cohen: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM FOR CONGRESS <- PA NJ VICTORY FUND: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANDY KIM FOR CONGRESS <- Putnam Partners: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  ANDY KIM FOR CONGRESS: linked 10 top donors (4989 total donations)
+    ERROR creating funded_by for ANGIE CRAIG FOR CONGRESS <- NEW DEMOCRAT COALITION POLITICAL ACTION COMMITTEE AKA NDC PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANGIE CRAIG FOR CONGRESS <- LOBO PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANGIE CRAIG FOR CONGRESS <- AMERIPAC: THE FUND FOR A GREATER AMERICA: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANGIE CRAIG FOR CONGRESS <- SHORE PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANGIE CRAIG FOR CONGRESS <- BETTY PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANGIE CRAIG FOR CONGRESS <- ACROSS THE AISLE PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANGIE CRAIG FOR CONGRESS <- WEXTON FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANGIE CRAIG FOR CONGRESS <- SHARICE FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANGIE CRAIG FOR CONGRESS <- DEBORAH ROSS FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for ANGIE CRAIG FOR CONGRESS <- DEBBIE DINGELL FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  ANGIE CRAIG FOR CONGRESS: linked 10 top donors (18 total donations)
+    ERROR creating funded_by for AT&T PAC - NEW YORK <- JEFFRIES FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AT&T PAC - NEW YORK <- PALLONE FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AT&T PAC - NEW YORK <- NEW DEMOCRAT COALITION POLITICAL ACTION COMMITTEE AKA NDC PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AT&T PAC - NEW YORK <- MAGGIE FOR NH: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AT&T PAC - NEW YORK <- JERSEY VALUES PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AT&T PAC - NEW YORK <- BIOTECHNOLOGY INNOVATION ORGANIZATION PAC (BIO PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AT&T PAC - NEW YORK <- Nikema For Congress, Inc: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AT&T PAC - NEW YORK <- PEOPLE'S VOICE PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AT&T PAC - NEW YORK <- CA LUV PAC (CALIFORNIA LEADERSHIP UNITED FOR VICTORY PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for AT&T PAC - NEW YORK <- LOBO PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  AT&T PAC - NEW YORK: linked 10 top donors (20 total donations)
+    ERROR creating funded_by for BERNIE MORENO FOR SENATE <- WINRED: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BERNIE MORENO FOR SENATE <- TEAM MORENO: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BERNIE MORENO FOR SENATE <- MORENO, BERNIE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BERNIE MORENO FOR SENATE <- SENATE CONSERVATIVES FUND EARMARKS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BERNIE MORENO FOR SENATE <- MORENO FOR OH SENATE REPUBLICAN NOMINEE FUND 2024: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BERNIE MORENO FOR SENATE <- RECLAIM THE MAJORITY: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BERNIE MORENO FOR SENATE <- Cornyn Victory Committee: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BERNIE MORENO FOR SENATE <- ADVANCE THE SENATE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BERNIE MORENO FOR SENATE <- 2024 Republican Senate Victory: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BERNIE MORENO FOR SENATE <- BRITT SENATE VICTORY: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  BERNIE MORENO FOR SENATE: linked 10 top donors (4925 total donations)
+    ERROR creating funded_by for BIG IDEAS CREATE EXCELLENCE - BICE PAC <- BIOTECHNOLOGY INNOVATION ORGANIZATION PAC (BIO PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BIG IDEAS CREATE EXCELLENCE - BICE PAC <- Citigroup PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BIG IDEAS CREATE EXCELLENCE - BICE PAC <- NATIONAL ASSOCIATION OF MUTUAL INSURANCE COMPANIES PAC (NAMIC PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BIG IDEAS CREATE EXCELLENCE - BICE PAC <- Amazon PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BIG IDEAS CREATE EXCELLENCE - BICE PAC <- BAE Systems PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BIG IDEAS CREATE EXCELLENCE - BICE PAC <- FRIENDS FOR CHRIS STEWART, INC.: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BIG IDEAS CREATE EXCELLENCE - BICE PAC <- DAKOTA LEADERSHIP PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BIG IDEAS CREATE EXCELLENCE - BICE PAC <- FEENSTRA FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BIG IDEAS CREATE EXCELLENCE - BICE PAC <- RAZOR PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  BIG IDEAS CREATE EXCELLENCE - BICE PAC: linked 9 top donors (9 total donations)
+    ERROR creating funded_by for BLAKE MOORE FOR CONGRESS <- MIKE THOMPSON FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLAKE MOORE FOR CONGRESS <- RETAIL INDUSTRY LEADERS ASSOCIATION POLITICAL ACTION COMMITTEE AKA RETAIL LEADERS PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLAKE MOORE FOR CONGRESS <- JASON SMITH FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLAKE MOORE FOR CONGRESS <- TechNet PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  BLAKE MOORE FOR CONGRESS: linked 4 top donors (5 total donations)
+    ERROR creating funded_by for BLUE TO THE FUTURE 2024 <- WINTER, DAVID S.: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLUE TO THE FUTURE 2024 <- LARSEN, CHRISTIAN: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLUE TO THE FUTURE 2024 <- HANAUER, NICOLAS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLUE TO THE FUTURE 2024 <- THOMAS, CATHERINE VICTORIA W: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLUE TO THE FUTURE 2024 <- STEINGLASS, JOYCE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  BLUE TO THE FUTURE 2024: linked 5 top donors (7 total donations)
+    ERROR creating funded_by for BLUEGRASS COMMITTEE <- Merck & Co. Inc. PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLUEGRASS COMMITTEE <- Wells Fargo PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLUEGRASS COMMITTEE <- American Bankers Association PAC (BANKPAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLUEGRASS COMMITTEE <- Boeing Company PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLUEGRASS COMMITTEE <- BAE Systems PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLUEGRASS COMMITTEE <- PHARMACEUTICAL RESEARCH & MANUFACTURERS OF AMERICA BETTER GOVERNMENT COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BLUEGRASS COMMITTEE <- BIOTECHNOLOGY INNOVATION ORGANIZATION PAC (BIO PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  BLUEGRASS COMMITTEE: linked 7 top donors (8 total donations)
+    ERROR creating funded_by for BUILDING RELATIONSHIPS IN DIVERSE GEOGRAPHIC ENVIRONMENTS PAC (BRIDGE PAC) <- Bank of America PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BUILDING RELATIONSHIPS IN DIVERSE GEOGRAPHIC ENVIRONMENTS PAC (BRIDGE PAC) <- Wells Fargo PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BUILDING RELATIONSHIPS IN DIVERSE GEOGRAPHIC ENVIRONMENTS PAC (BRIDGE PAC) <- BAE Systems PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BUILDING RELATIONSHIPS IN DIVERSE GEOGRAPHIC ENVIRONMENTS PAC (BRIDGE PAC) <- National Cattlemen's Beef Association PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for BUILDING RELATIONSHIPS IN DIVERSE GEOGRAPHIC ENVIRONMENTS PAC (BRIDGE PAC) <- Citigroup PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  BUILDING RELATIONSHIPS IN DIVERSE GEOGRAPHIC ENVIRONMENTS PAC (BRIDGE PAC): linked 5 top donors (11 total donations)
+    ERROR creating funded_by for CALIFORNIA DEMOCRATIC PARTY FEDERAL <- DEMOCRATIC CONGRESSIONAL CAMPAIGN COMM. - BLDG FUND: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIA DEMOCRATIC PARTY FEDERAL <- HARRIS VICTORY FUND: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIA DEMOCRATIC PARTY FEDERAL <- Whitesides Victory Fund: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIA DEMOCRATIC PARTY FEDERAL <- NANCY PELOSI FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIA DEMOCRATIC PARTY FEDERAL <- Rollins Victory Fund: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIA DEMOCRATIC PARTY FEDERAL <- KAREN BASS FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIA DEMOCRATIC PARTY FEDERAL <- SCHIFF FOR SENATE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIA DEMOCRATIC PARTY FEDERAL <- DNC SERVICES CORPORATION/DEMOCRATIC NATIONAL COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIA DEMOCRATIC PARTY FEDERAL <- Derek Tran For Congress: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIA DEMOCRATIC PARTY FEDERAL <- Levin Victory Fund 2024: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  CALIFORNIA DEMOCRATIC PARTY FEDERAL: linked 10 top donors (4996 total donations)
+    ERROR creating funded_by for CALIFORNIANS FOR JOBS AND A STRONG ECONOMY <- KEN CALVERT FOR CONGRESS COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIANS FOR JOBS AND A STRONG ECONOMY <- YOUNG KIM FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIANS FOR JOBS AND A STRONG ECONOMY <- SCALISE FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIANS FOR JOBS AND A STRONG ECONOMY <- Bank of America PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIANS FOR JOBS AND A STRONG ECONOMY <- General Dynamics Corporation PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIANS FOR JOBS AND A STRONG ECONOMY <- CA LUV PAC (CALIFORNIA LEADERSHIP UNITED FOR VICTORY PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIANS FOR JOBS AND A STRONG ECONOMY <- LOFGREN FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIANS FOR JOBS AND A STRONG ECONOMY <- Google/Alphabet NetPAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIANS FOR JOBS AND A STRONG ECONOMY <- Citigroup PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CALIFORNIANS FOR JOBS AND A STRONG ECONOMY <- VARGAS FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  CALIFORNIANS FOR JOBS AND A STRONG ECONOMY: linked 10 top donors (26 total donations)
+    ERROR creating funded_by for CARAVEO VICTORY FUND - UNITEMIZED <- JEFFRIES FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARAVEO VICTORY FUND - UNITEMIZED <- KATHERINE CLARK FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARAVEO VICTORY FUND - UNITEMIZED <- PETE AGUILAR FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARAVEO VICTORY FUND - UNITEMIZED <- JOBS, EDUCATION, & FAMILIES FIRST - JEFF PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARAVEO VICTORY FUND - UNITEMIZED <- LOBO PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARAVEO VICTORY FUND - UNITEMIZED <- NIKKI FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARAVEO VICTORY FUND - UNITEMIZED <- AMERIPAC: THE FUND FOR A GREATER AMERICA: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARAVEO VICTORY FUND - UNITEMIZED <- CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARAVEO VICTORY FUND - UNITEMIZED <- SHORE PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARAVEO VICTORY FUND - UNITEMIZED <- BETTY PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  CARAVEO VICTORY FUND - UNITEMIZED: linked 10 top donors (23 total donations)
+    ERROR creating funded_by for CARTWRIGHT FOR CONGRESS <- PETE AGUILAR FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARTWRIGHT FOR CONGRESS <- KATHERINE CLARK FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARTWRIGHT FOR CONGRESS <- BLUE HEN FEDERAL PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARTWRIGHT FOR CONGRESS <- MADISON PAC; THE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARTWRIGHT FOR CONGRESS <- L3Harris Technologies PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARTWRIGHT FOR CONGRESS <- SHORE PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARTWRIGHT FOR CONGRESS <- SYNERGY PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARTWRIGHT FOR CONGRESS <- BETTY PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARTWRIGHT FOR CONGRESS <- DEBORAH ROSS FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CARTWRIGHT FOR CONGRESS <- JULIA BROWNLEY FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  CARTWRIGHT FOR CONGRESS: linked 10 top donors (15 total donations)
+    ERROR creating funded_by for CASTEN FOR CONGRESS <- THOMAS, CATHERINE VICTORIA W: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CASTEN FOR CONGRESS <- BRADDOCK ROAD STRATEGIES: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CASTEN FOR CONGRESS <- Actblue: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CASTEN FOR CONGRESS <- MACHINISTS NON PARTISAN POLITICAL LEAGUE OF THE INTERNATIONAL ASSOCIATION OF MACHINISTS AND AEROSPACE WORKERS (IAMAW): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CASTEN FOR CONGRESS <- LABORER'S INTERNATIONAL UNION OF NORTH AMERICA (LIUNA) PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CASTEN FOR CONGRESS <- CARPENTERS LEGISLATIVE IMPROVEMENT COMMITTEE - UNITED BROTHERHOOD OF CARPENTERS AND JOINERS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CASTEN FOR CONGRESS <- NATIONAL ASSOCIATION OF INSURANCE AND FINANCIAL ADVISORS POLITICAL ACTION COMM: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CASTEN FOR CONGRESS <- BMO FINANCIAL CORP GOOD GOVERNANCE FUND: FEDERAL (BMO PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CASTEN FOR CONGRESS <- LOCAL 881 UNITED FOOD & COMMERCIAL WORKERS POLITICAL ACTION FUND: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CASTEN FOR CONGRESS <- UA UNION PLUMBERS & PIPEFITTERS VOTE! PAC (UNITED ASSOCIATION OF JOURNEYMEN AND APPRENTICES OF THE PLUMBING & PIPEFITTING INDUSTRY OF THE UNITED STATES AND CANADA): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  CASTEN FOR CONGRESS: linked 10 top donors (3274 total donations)
+    ERROR creating funded_by for CATHY MCMORRIS RODGERS FOR CONGRESS <- Deere & Company PAC (John Deere PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CATHY MCMORRIS RODGERS FOR CONGRESS <- Pfizer Inc. PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CATHY MCMORRIS RODGERS FOR CONGRESS <- PHARMACEUTICAL RESEARCH & MANUFACTURERS OF AMERICA BETTER GOVERNMENT COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CATHY MCMORRIS RODGERS FOR CONGRESS <- INNOVATION POLITICAL ACTION COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CATHY MCMORRIS RODGERS FOR CONGRESS <- RETAIL INDUSTRY LEADERS ASSOCIATION POLITICAL ACTION COMMITTEE AKA RETAIL LEADERS PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CATHY MCMORRIS RODGERS FOR CONGRESS <- TechNet PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  CATHY MCMORRIS RODGERS FOR CONGRESS: linked 6 top donors (6 total donations)
+    ERROR creating funded_by for CITIZENS FOR TURNER <- BOOZ ALLEN HAMILTON INC. PAC (BOOZ ALLEN PAC): new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CITIZENS FOR TURNER <- General Dynamics Corporation PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CITIZENS FOR TURNER <- PEOPLE'S VOICE PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CITIZENS FOR TURNER <- BETTY PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CITIZENS FOR TURNER <- ABRAHAM LINCOLN PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CITIZENS FOR TURNER <- FUTURE FORUM PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CITIZENS FOR TURNER <- DELBENE FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CITIZENS FOR TURNER <- DEBORAH ROSS FOR CONGRESS: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CITIZENS FOR TURNER <- L3Harris Technologies PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CITIZENS FOR TURNER <- VICTORY IN NOVEMBER ELECTION (VINE) PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  CITIZENS FOR TURNER: linked 10 top donors (14 total donations)
+    ERROR creating funded_by for CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC) <- ELECT DIVERSE DEMOCRATS PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC) <- BLUE VICTORY FUND PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC) <- Amalgamated Bank: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC) <- Fairmont Hotels & Resorts: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC) <- NEW YORK LIFE INSURANCE COMPANY POLITICAL ACTION COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC) <- DEFEND THE VOTE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC) <- HUMAN RIGHTS CAMPAIGN PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC) <- PROGRESSIVE MAJORITY PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC) <- Citigroup PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC) <- ENTERPRISE HOLDINGS, INC. PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  CMTE. FOR HISPANIC CAUSES/BUILDING OUR LEADERSHIP DIVERSITY PAC (BOLD PAC): linked 10 top donors (2641 total donations)
+    ERROR creating funded_by for COLIN ALLRED VICTORY FUND <- THOMAS, CATHERINE VICTORIA W: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for COLIN ALLRED VICTORY FUND <- Lillie Robertson: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for COLIN ALLRED VICTORY FUND <- Robert H. Bourgeois: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for COLIN ALLRED VICTORY FUND <- Anthony Salewski: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for COLIN ALLRED VICTORY FUND <- Paul F. Simon: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for COLIN ALLRED VICTORY FUND <- Denton Watumull: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for COLIN ALLRED VICTORY FUND <- Chris Larsen: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for COLIN ALLRED VICTORY FUND <- Rogelio Sosa: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for COLIN ALLRED VICTORY FUND <- Bryan Lourd: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for COLIN ALLRED VICTORY FUND <- Todd Lewden: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  COLIN ALLRED VICTORY FUND: linked 10 top donors (5007 total donations)
+    ERROR creating funded_by for CONGRESSIONAL BLACK CAUCUS POLITICAL ACTION COMMITTEE <- ACTBLUE TECHNICAL SERVICES: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CONGRESSIONAL BLACK CAUCUS POLITICAL ACTION COMMITTEE <- Metropolitan Strategy: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CONGRESSIONAL BLACK CAUCUS POLITICAL ACTION COMMITTEE <- DNC SERVICES CORPORATION/DEMOCRATIC NATIONAL COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CONGRESSIONAL BLACK CAUCUS POLITICAL ACTION COMMITTEE <- PACIFIC LIFE INSURANCE COMPANY POLITICAL ACTION COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CONGRESSIONAL BLACK CAUCUS POLITICAL ACTION COMMITTEE <- INDEPENDENT COMMUNITY BANKERS OF AMERICA POLITICAL ACTION COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CONGRESSIONAL BLACK CAUCUS POLITICAL ACTION COMMITTEE <- AMERICAN GAS ASSOCIATION POLITICAL ACTION COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CONGRESSIONAL BLACK CAUCUS POLITICAL ACTION COMMITTEE <- UNITEDHEALTH GROUP PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CONGRESSIONAL BLACK CAUCUS POLITICAL ACTION COMMITTEE <- NATIONAL PORK PRODUCERS COUNCIL PORK PAC: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CONGRESSIONAL BLACK CAUCUS POLITICAL ACTION COMMITTEE <- SOUTHWEST AIRLINES CO. FREEDOM FUND: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for CONGRESSIONAL BLACK CAUCUS POLITICAL ACTION COMMITTEE <- CARGILL, INCORPORATED POLITICAL ACTION COMMITTEE: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  CONGRESSIONAL BLACK CAUCUS POLITICAL ACTION COMMITTEE: linked 10 top donors (4666 total donations)
+    ERROR creating funded_by for Congressional Leadership Fund <- American Action Network: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for Congressional Leadership Fund <- Kenneth C. Griffin: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for Congressional Leadership Fund <- Paul E. Singer: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for Congressional Leadership Fund <- Timothy Mellon: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for Congressional Leadership Fund <- Jeff Mr Yass: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for Congressional Leadership Fund <- Miriam Dr. Adelson: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for Congressional Leadership Fund <- Timothy M. Dunn: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for Congressional Leadership Fund <- Shirley W. Mrs. Ryan: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for Congressional Leadership Fund <- Patrick G. Ryan: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for Congressional Leadership Fund <- Craig J. Duchossois: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  Congressional Leadership Fund: linked 10 top donors (2354 total donations)
+    ERROR creating funded_by for D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS) <- United Parcel Service: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS) <- Sims Metal: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS) <- Teamsters Local Union No. 986: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS) <- Bunzl Distribution: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS) <- International Brotherhood Of Teamsters: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS) <- Supervalu: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS) <- Teamsters Local Union 769: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS) <- Lopez Foods: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS) <- Thomas N Conelias: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+    ERROR creating funded_by for D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS) <- Windigo Logistics: new row for relation "relationships" violates check constraint "relationships_relationship_type_check"
+  D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS): linked 10 top donors (135 total donations)
+
+  funded_by: 0 created, 0 already existed
+
+Step 2: advocated_for relationships (PAC -> policy outcomes)...
+
+  A WHOLE LOT OF PEOPLE FOR GRIJALVA CONGRESSIONAL COMMITTEE: linked to 2 policy outcomes
+  ABBOTT LABORATORIES EMPLOYEE POLITICAL ACTION COMMITTEE: linked to 1 policy outcomes
+  AbbVie PAC: linked to 1 policy outcomes
+  ACADEMY OF NUTRITION AND DIETETICS POLITICAL ACTION COMMITTEE: linked to 6 policy outcomes
+  ADVANCED MEDICAL TECHNOLOGY ASSOCIATION PAC: linked to 1 policy outcomes
+  AHORA PAC: linked to 2 policy outcomes
+  ALTRIA GROUP, INC. POLITICAL ACTION COMMITTEE (ALTRIAPAC): linked to 1 policy outcomes
+  AMERICAN ACADEMY OF NEUROLOGY BRAINPAC: linked to 1 policy outcomes
+  AMERICAN AMBULANCE ASSOCIATION FEDERAL PAC (AKA AMBU-PAC): linked to 6 policy outcomes
+  AMERICAN ASSOCIATION OF CHILD & ADOLESCENT PSYCHIATRY PAC (AACAP-PAC): linked to 2 policy outcomes
+  AMERICAN ASSOCIATION OF NURSE PRACTITIONERS PAC: linked to 4 policy outcomes
+  AMERICAN CHEMISTRY COUNCIL PAC: linked to 2 policy outcomes
+  AMERICAN FINANCIAL SERVICES ASSOCIATION PAC: linked to 1 policy outcomes
+  AMERICAN GAMING ASSOCIATION PAC: linked to 1 policy outcomes
+  AMERICAN GAS ASSOCIATION POLITICAL ACTION COMMITTEE: linked to 1 policy outcomes
+  AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC: linked to 2 policy outcomes
+  American Petroleum Institute PAC: linked to 1 policy outcomes
+  AMERICAN PROPERTY CASUALTY INSURANCE ASSOCIATION POLITICAL ACTION COMMITTEE (INSURING AMERICA PAC): linked to 1 policy outcomes
+  AMERICAN SOCIETY OF ASSOCIATION EXECUTIVES (ASAE) APAC: linked to 2 policy outcomes
+  AMERISOURCEBERGEN CORPORATION ASSOCIATES PAC (AB ASSOCIATES PAC): linked to 1 policy outcomes
+  AMGEN INC. POLITICAL ACTION COMMITTEE: linked to 1 policy outcomes
+  ANYWHERE REAL ESTATE INC. PAC (ANYWHERE REAL ESTATE PAC): linked to 2 policy outcomes
+  ASSOCIATION FOR ACCESSIBLE MEDICINES POLITICAL ACTION COMMITTEE: linked to 2 policy outcomes
+  ASTELLAS US LLC PAC (ASTELLAS PAC): linked to 1 policy outcomes
+  AVANGRID POLITICAL ACTION COMMITTEE: linked to 5 policy outcomes
+  BARNES & THORNBURG POLITICAL ACTION COMMITTEE: linked to 2 policy outcomes
+  BARRAGAN FOR CONGRESS: linked to 2 policy outcomes
+  BASF CORPORATION EMPLOYEES POLITICAL ACTION COMMITTEE: linked to 2 policy outcomes
+  BAYER U.S. LLC POLITICAL ACTION COMMITTEE: linked to 2 policy outcomes
+  BECTON DICKINSON AND COMPANY PAC: linked to 2 policy outcomes
+  BERKSHIRE HATHAWAY ENERGY COMPANY PAC: linked to 1 policy outcomes
+  BGR PAC: linked to 1 policy outcomes
+  BIOTECHNOLOGY INNOVATION ORGANIZATION PAC (BIO PAC): linked to 2 policy outcomes
+  BLUE MOMENTUM PAC: linked to 2 policy outcomes
+  BLUE VICTORY FUND PAC: linked to 2 policy outcomes
+  BMI POLITICAL ACTION COMMITTEE (BMI PAC): linked to 2 policy outcomes
+  BOEHRINGER INGELHEIM USA CORPORATION POLITICAL ACTION COMMITTEE: linked to 2 policy outcomes
+  BOSTON SCIENTIFIC CORPORATION POLITICAL ACTION COMMITTEE ('BSC PAC'): linked to 1 policy outcomes
+  BRISTOL-MYERS SQUIBB COMPANY POLITICAL ACTION COMMITTEE (BMS PAC): linked to 1 policy outcomes
+  CALPINE PAC: linked to 2 policy outcomes
+  CAMBIA HEALTH SOLUTIONS INC. PAC: linked to 5 policy outcomes
+  Cap-PAC Separate Segregated Fund Of National Community Action Foundations, Inc.: linked to 9 policy outcomes
+  CAREFIRST BLUECROSS BLUESHIELD ASSOCIATES FEDERAL PAC: linked to 2 policy outcomes
+  CHARTER COMMUNICATIONS INC. POLITICAL ACTION COMMITTEE: linked to 1 policy outcomes
+  CIM (DELAWARE) INC PAC (AKA CARLYLE PAC): linked to 2 policy outcomes
+  CITYPAC: linked to 2 policy outcomes
+
+  advocated_for: 97 created, 0 already existed
+
+=== SUMMARY ===
+  funded_by relationships: 0 created, 0 skipped
+  advocated_for relationships: 97 created, 0 skipped

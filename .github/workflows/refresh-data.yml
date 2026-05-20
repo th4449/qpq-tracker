@@ -382,5 +382,21 @@ jobs:
           BODY=$(echo "$RESPONSE" | sed '$d')
           echo "$BODY"
 
+      - name: Wait between pipelines
+        run: sleep 5
+
+      - name: Refresh Homepage Stats Cache
+        run: |
+          echo "Refreshing homepage stats cache..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DEPLOY_URL }}/api/cron/refresh-stats")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$BODY"
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "WARNING: Refresh Stats returned $HTTP_CODE (continuing)"
+          fi
+
       - name: Summary
         run: echo "All pipelines complete."

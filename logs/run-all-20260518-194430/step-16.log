@@ -1,0 +1,27 @@
+=== Election Results Ingestion ===
+
+  Fetching all results for 2020 from FEC ...
+  FEC /elections/ returned 422: {"message":{"query":{"office":["Must be one of: house, senate, president."]}},"status":422}
+
+    S: 0 candidates
+  FEC /elections/ returned 422: {"message":{"query":{"office":["Must be one of: house, senate, president."]}},"status":422}
+
+    H: 0 candidates
+  Fetching all results for 2022 from FEC ...
+  FEC /elections/ returned 422: {"message":{"query":{"office":["Must be one of: house, senate, president."]}},"status":422}
+
+    S: 0 candidates
+  FEC /elections/ returned 422: {"message":{"query":{"office":["Must be one of: house, senate, president."]}},"status":422}
+
+    H: 0 candidates
+  Fetching all results for 2024 from FEC ...
+  FEC /elections/ returned 422: {"message":{"query":{"office":["Must be one of: house, senate, president."]}},"status":422}
+
+    S: 0 candidates
+  FEC /elections/ returned 422: {"message":{"query":{"office":["Must be one of: house, senate, president."]}},"status":422}
+
+    H: 0 candidates
+
+No election results fetched.
+Try: node scripts/ingest/election-results.js --seed
+Or set FEC_API_KEY in .env.local for API-based ingestion.

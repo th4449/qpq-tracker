@@ -1,0 +1,61 @@
+FEC all-candidates ingest starting ...
+  cycle=2024, min_amount=1000, limit=50
+  50 members to process (offset 0)
+
+  Adam Schiff — already processed, skipping
+  Adams — already processed, skipping
+  Aguilar — already processed, skipping
+  Alex Padilla — already processed, skipping
+  Allen — already processed, skipping
+  Allred — already processed, skipping
+  Alsobrooks, Angela D. — already processed, skipping
+  Amo — already processed, skipping
+  Amy Klobuchar — already processed, skipping
+  Andy Kim — already processed, skipping
+  Angela Alsobrooks — already processed, skipping
+  Angus King — already processed, skipping
+  Ansari — already processed, skipping
+  Armstrong, Alan — already processed, skipping
+  Ashley Moody — already processed, skipping
+  Auchincloss — already processed, skipping
+  Baldwin, Tammy — already processed, skipping
+  Balint — already processed, skipping
+  Barragan — already processed, skipping
+  Barrasso, John — already processed, skipping
+  Barrett — already processed, skipping
+  Beatty — already processed, skipping
+  Bell — already processed, skipping
+  Ben Cardin (S308) ...
+    8 contributions over $1,000
+  Ben Lujan — already processed, skipping
+  Bennet, Michael F. — already processed, skipping
+  Bera — already processed, skipping
+  Bernie Moreno — already processed, skipping
+  Bernie Sanders — already processed, skipping
+  Beyer — already processed, skipping
+  Biggs (SC) — already processed, skipping
+  Bill Cassidy — already processed, skipping
+  Bill Hagerty — already processed, skipping
+  Bishop — already processed, skipping
+  Blackburn, Marsha — already processed, skipping
+  Blumenauer — already processed, skipping
+  Blumenthal, Richard — already processed, skipping
+  Blunt Rochester — already processed, skipping
+  Bob Casey (S309) ...
+    no FEC candidate match found
+  Boebert — already processed, skipping
+  Bonamici — already processed, skipping
+  Booker, Cory A. — already processed, skipping
+  Boozman, John — already processed, skipping
+  Bowman — already processed, skipping
+  Boyle (PA) — already processed, skipping
+  Brian Schatz — already processed, skipping
+  Britt, Katie Boyd — already processed, skipping
+  Brown — already processed, skipping
+  Brownley — already processed, skipping
+  Buchanan — already processed, skipping
+
+FEC all-candidates ingest complete.
+  1 members processed, 0 new donations inserted
+  Next run: node scripts/ingest/fec-all-candidates.js --resume 50
+homepage_stats_cache refreshed

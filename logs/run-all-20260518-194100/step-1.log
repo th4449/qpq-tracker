@@ -1,0 +1,20 @@
+Need to install the following packages:
+supabase@2.100.0
+Ok to proceed? (y) Connecting to local database...
+github.com/supabase/cli/pkg@v1.0.0/pgxv5/connect.go:33 (0x10090bb78)
+github.com/supabase/cli/internal/utils/connect.go:169 (0x100f12b00)
+github.com/supabase/cli/internal/utils/connect.go:149 (0x100f12988)
+github.com/supabase/cli/internal/utils/connect.go:208 (0x100f13088)
+github.com/supabase/cli/internal/utils/connect.go:227 (0x100f282fc)
+github.com/supabase/cli/internal/migration/up/up.go:18 (0x100f28295)
+github.com/supabase/cli/cmd/migration.go:81 (0x1025e0cfc)
+github.com/spf13/cobra@v1.10.2/command.go:1015 (0x100465fd4)
+github.com/spf13/cobra@v1.10.2/command.go:1148 (0x100466750)
+github.com/supabase/cli/cmd/root.go:173 (0x1025ed7a8)
+github.com/supabase/cli/main.go:11 (0x1025f215c)
+internal/runtime/atomic/types.go:194 (0x1002b3168)
+runtime/asm_arm64.s:1268 (0x1002eed14)
+
+failed to connect to postgres: failed to connect to `host=127.0.0.1 user=postgres database=postgres`: dial error (dial tcp 127.0.0.1:54322: connect: connection refused)
+Make sure your local IP is allowed in Network Restrictions and Network Bans.
+https://supabase.com/dashboard/project/_/database/settings

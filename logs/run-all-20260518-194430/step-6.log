@@ -1,0 +1,157 @@
+=== Corporate Structure Edges (P6-T3) ===
+  SKIP: "Pratt & Whitney" not found in database
+  SKIP: "Collins Aerospace" not found in database
+  SKIP: "Sikorsky" not found in database
+  SKIP: "Gulfstream" not found in database
+  SKIP: "Bath Iron Works" not found in database
+  SKIP: "NASSCO" not found in database
+  SKIP: "Electric Boat" not found in database
+  SKIP: "Orbital ATK" not found in database
+  SKIP: "McDonnell Douglas" not found in database
+  SKIP: "YouTube" not found in database
+  SKIP: "DeepMind" not found in database
+  SKIP: "Instagram" not found in database
+  SKIP: "WhatsApp" not found in database
+  REPUBLICANS OFFERING SOLUTIONS FOR EVERYONE PAC subsidiary_of Amazon
+  SKIP: "GitHub" not found in database
+  SKIP: "Activision Blizzard" not found in database
+  SKIP: "Janssen" not found in database
+  SKIP: "Allergan" not found in database
+  SKIP: "XTO Energy" not found in database
+  SKIP: "Imperial Oil" not found in database
+  SKIP: "Texaco" not found in database
+  LHC Group, Inc. an Affiliate of Optum Health subsidiary_of UnitedHealth Group
+  SKIP: "Sam's Club" not found in database
+  SKIP: "Newport News Shipbuilding" not found in database
+  SKIP: "Ingalls Shipbuilding" not found in database
+  SKIP: "Dynetics" not found in database
+  Booz Allen Hamilton affiliated_with Booz Allen Hamilton
+  Cerner subsidiary_of Oracle
+  SKIP: "NetSuite" not found in database
+  SKIP: "Slack Technologies" not found in database
+  SKIP: "Tableau" not found in database
+  SKIP: "MuleSoft" not found in database
+  SKIP: "Splunk" not found in database
+  SKIP: "Broadcom" not found in database
+  SKIP: "Symantec" not found in database
+  SKIP: "CA Technologies" not found in database
+  SKIP: "Mobileye" not found in database
+  Altera Digital Health subsidiary_of Secretaria de Inteligencia de Estado de la Republica Argentina
+  SKIP: "Red Hat" not found in database
+  SKIP: "SecureWorks" not found in database
+  SKIP: "Hewlett-Packard" not found in database
+  SKIP: "Hewlett-Packard" not found in database
+  SKIP: "Mellanox" not found in database
+  Genentech subsidiary_of LISA BLUNT ROCHESTER FOR SENATE
+  Sandoz affiliated_with Tiber Creek Health Strategies, Inc. (On Behalf Of Novartis)
+  Sanofi US Services Inc (Formerly Known As Genzyme Corporation) subsidiary_of Sanofi US Services
+  SKIP: "Celgene" not found in database
+  Horizon Therapeutics USA, Inc. (Formerly Horizon Pharma USA, Inc.) subsidiary_of AMGEN INC. POLITICAL ACTION COMMITTEE
+  Alexion, AstraZeneca Rare Disease subsidiary_of AstraZeneca US Government Affairs PAC
+  SKIP: "BG Group" not found in database
+  SKIP: "Amoco" not found in database
+  Marco Rubio subsidiary_of Open Joint Stock Company Belarusian Potash Company (OJSC BPC)
+  SKIP: "Kellogg Brown & Root" not found in database
+  Baker Hughes affiliated_with Ah Capital Management
+  Phillips 66 affiliated_with ConocoPhillips Company PAC
+  Marathon Oil affiliated_with Marathon Petroleum
+  SKIP: "Speedway" not found in database
+  Citibank subsidiary_of Citigroup
+  SKIP: "Smith Barney" not found in database
+  Bureau of Foreign Trade, Ministry of Economic  Affairs, Government of the Republic of China (BOFT) subsidiary_of Morgan Stanley PAC
+  SKIP: "Merrill Lynch" not found in database
+  Jeanne Merrill Consulting subsidiary_of Bank of America
+  SKIP: "Wachovia" not found in database
+  SKIP: "TD Ameritrade" not found in database
+  Discover Financial Services affiliated_with Capital One Financial
+  SKIP: "Blackstone Real Estate" not found in database
+  SKIP: "Dairy Queen" not found in database
+  SKIP: "Duracell" not found in database
+  Fruit of the Loom subsidiary_of Berkshire Hathaway Energy
+  SKIP: "See's Candies" not found in database
+  SKIP: "Burlington Northern Santa Fe" not found in database
+  SKIP: "Precision Castparts" not found in database
+  SKIP: "General Re" not found in database
+  Anthem affiliated_with Elevance Health (formerly Anthem/Blue Cross)
+  SKIP: "Carelon" not found in database
+  Kindred Healthcare Operating affiliated_with Humana PAC
+  SKIP: "DirecTV" not found in database
+  AT&T INC./WARNERMEDIA LLC FEDERAL POLITICAL ACTION COMMITTEE (AT&T/WARNERMEDIA FEDERAL PAC affiliated_with At&T Services Inc And Its Affiliates
+  Yahoo Inc. And Var. Subs/Affiliates affiliated_with Verizon Wireless
+  PAOLINO, JOSEPH R JR affiliated_with Verizon Wireless
+  Alan Sprintz For Hospital Board subsidiary_of T-Mobile
+  SKIP: "Metro by T-Mobile" not found in database
+  Spectrum Photonics subsidiary_of CHARTER COMMUNICATIONS INC. PAC (CHARTERPAC)
+  SKIP: "ESPN" not found in database
+  SKIP: "Hulu" not found in database
+  SKIP: "20th Century Studios" not found in database
+  LabCorp subsidiary_of Walt Disney
+  Fox News subsidiary_of FOX CORPORATION POLITICAL ACTION COMMITTEE (FOX PAC)
+  SKIP: "Fox Business" not found in database
+  Healthcare Business & Management Assoc (Fka Healthcare Billing & Mgmt) subsidiary_of Amazon
+  SKIP: "Zappos" not found in database
+  SKIP: "Harris Teeter" not found in database
+  SKIP: "Fred Meyer" not found in database
+  SKIP: "Frito-Lay" not found in database
+  SKIP: "Quaker Oats" not found in database
+  COCA-COLA BOTTLING COMPANY UNITED INC COMITTEE FOR GOOD GOVT affiliated_with COCA-COLA COMPANY NONPARTISAN COMMITTEE FOR GOOD GOVT
+  Ulugbek Shadmanov affiliated_with ARCHER DANIELS MIDLAND COMPANY-ADM PAC
+  SKIP: "Hillshire Brands" not found in database
+  SKIP: "FedEx Ground" not found in database
+  SKIP: "FedEx Freight" not found in database
+  SKIP: "HealthONE" not found in database
+  WellCare Health Plans subsidiary_of Centene
+  Cruise Lines International Association subsidiary_of General Motors
+  SKIP: "OnStar" not found in database
+  Lincoln Land Health Information Exchange subsidiary_of Doug Ford
+  The Hilton Hotel Milwaukee invested_in Blackstone Dilworth JR
+  SKIP: "Refinitiv" not found in database
+  SKIP: "KKR" not found in database
+  SKIP: "Academy Sports" not found in database
+  SKIP: "Carlyle Group" not found in database
+  SKIP: "Carlyle Group" not found in database
+  SKIP: "Apollo Global Management" not found in database
+  SKIP: "CNBC" not found in database
+  SKIP: "MSNBC" not found in database
+  SKIP: "Universal Pictures" not found in database
+  Blue Cross Blue Shield Association PAC (BCBSA PAC) subsidiary_of Paramount Strategies
+  SKIP: "Paramount Pictures" not found in database
+  SKIP: "Showtime" not found in database
+  Alphabet subsidiary_of Paramount Strategies
+  SKIP: "Wall Street Journal" not found in database
+  SKIP: "Dow Jones" not found in database
+  SKIP: "HarperCollins" not found in database
+  SKIP: "YouTube" not found in database
+  SKIP: "DeepMind" not found in database
+  ENGINEERING AND SOFTWARE SOLUTIONS (ES3) PAC subsidiary_of Amazon
+  Laws, Frank Adrien subsidiary_of Amazon
+  SKIP: "Instagram" not found in database
+  SKIP: "WhatsApp" not found in database
+  SKIP: "GitHub" not found in database
+  SKIP: "Activision Blizzard" not found in database
+  SKIP: "Janssen" not found in database
+  SKIP: "Kenvue" not found in database
+  Monsanto (Bayer) subsidiary_of Bayern Tourismus Marketing GmbH
+  Abbvie affiliated_with TEXANS FOR GREG ABBOTT
+  SKIP: "Caremark" not found in database
+  State Street Global Advisors subsidiary_of State Street Bank And Trust
+  Pershing subsidiary_of POLITICAL ACTION COMMITTEE/THE BANK OF NEW YORK MELLON CORPORATION-FEDERAL (BNY MELLON-FED)
+  SKIP: "Florida Power & Light" not found in database
+  SKIP: "Dominion Energy Virginia" not found in database
+  SKIP: "Georgia Power" not found in database
+  SKIP: "Alabama Power" not found in database
+  SKIP: "Mississippi Power" not found in database
+  Bell Pottinger Sans Frontieres on behalf of Yemen subsidiary_of Textron
+  SKIP: "Textron Aviation" not found in database
+  SKIP: "Textron Systems" not found in database
+  SKIP: "Unison Technologies" not found in database
+  SKIP: "GE Aerospace" not found in database
+  GE VERNOVA INC. POLITICAL ACTION COMMITTEE subsidiary_of Portland General Electric
+  SKIP: "Solventum" not found in database
+  SKIP: "Honeywell Aerospace" not found in database
+
+=== SUMMARY ===
+  Created: 45
+  Skipped (already exist): 27
+  Not found in DB: 105
+  Errors: 0

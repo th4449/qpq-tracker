@@ -1,0 +1,22 @@
+=== Congress legislator edges ===
+  Congress: 119
+  Dry run: false
+
+Step 1: Held-office edges for sitting legislators ...
+  699 legislators tagged with bioguide_id
+  Added 46 held_office edges
+
+Step 2: Member-of edges for committee assignments ...
+
+Fetching House committees ...
+  135 House committees found
+
+Fetching Senate committees ...
+  91 Senate committees found
+
+=== SUMMARY ===
+  Held-office edges added: 46
+  House committees processed: 135
+  House member_of edges added: 0
+  Senate committees processed: 91
+  Senate member_of edges added: 0

@@ -150,6 +150,7 @@ export function EntityGraph({
   }>({ node: null, startX: 0, startY: 0, dragging: false });
   const transformRef = useRef({ x: 0, y: 0, k: 1 });
   const sizeRef = useRef({ w: 0, h: 0 });
+  const hoveredNodeRef = useRef<SimNode | null>(null);
 
   // ---------------------------------------------------------------------------
   // D3 force simulation (inline, no import needed — we use a simple verlet)
@@ -180,6 +181,13 @@ export function EntityGraph({
         n.vy += (cy - n.y) * 0.002 * alpha;
       }
 
+      // Adaptive repulsion — spread nodes further apart in dense graphs
+      // so labels have room. Scale repulsion strength and cutoff distance
+      // based on the number of nodes in the simulation.
+      const nodeCount = simNodes.length;
+      const repulsionStrength = nodeCount > 40 ? -600 : nodeCount > 20 ? -450 : -300;
+      const repulsionCutoff = nodeCount > 40 ? 800 : nodeCount > 20 ? 650 : 500;
+
       // Many-body repulsion (Barnes-Hut would be better, but quadratic is
       // fine for < 300 nodes which is our typical expanded-ego size)
       for (let i = 0; i < simNodes.length; i++) {
@@ -190,8 +198,8 @@ export function EntityGraph({
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-          if (dist > 500) continue;
-          const strength = -300 * alpha / (dist * dist);
+          if (dist > repulsionCutoff) continue;
+          const strength = repulsionStrength * alpha / (dist * dist);
           const fx = dx / dist * strength;
           const fy = dy / dist * strength;
           a.vx += fx;
@@ -200,14 +208,15 @@ export function EntityGraph({
         }
       }
 
-      // Link spring force
+      // Link spring force — longer rest length for dense graphs
+      const baseLinkDist = nodeCount > 40 ? 1.6 : nodeCount > 20 ? 1.3 : 1.0;
       for (const link of simLinks) {
         const s = link.source as SimNode;
         const t = link.target as SimNode;
         const dx = t.x - s.x;
         const dy = t.y - s.y;
         const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        const targetDist = link.type === "donation" ? 100 : 130;
+        const targetDist = (link.type === "donation" ? 100 : 130) * baseLinkDist;
         const str = 0.3 * alpha;
         const force = (dist - targetDist) * str / dist;
         const fx = dx * force;
@@ -226,7 +235,9 @@ export function EntityGraph({
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-          const minDist = rA + rB + 8;
+          // Wider collision padding for dense graphs so nodes don't pile up
+          const collisionPad = nodeCount > 40 ? 20 : nodeCount > 20 ? 14 : 8;
+          const minDist = rA + rB + collisionPad;
           if (dist < minDist) {
             const overlap = (minDist - dist) / dist * 0.5;
             if (a.fx == null) { a.x -= dx * overlap; a.y -= dy * overlap; }
@@ -485,8 +496,14 @@ export function EntityGraph({
             : "rgba(100, 116, 139, 0.18)";
         ctx.stroke();
 
-        // Amount label on money edges
-        if (link.amount && link.amount > 1000 && k > 0.7) {
+        // Amount label on money edges — suppress in dense graphs to
+        // reduce visual noise and overlap
+        const denseGraph = simNodes.length > 30;
+        if (
+          link.amount &&
+          link.amount > 1000 &&
+          k > (denseGraph ? 1.2 : 0.7)
+        ) {
           const mx = (s.x + t.x) / 2;
           const my = (s.y + t.y) / 2;
           ctx.font = `${9 / k}px system-ui`;
@@ -496,7 +513,8 @@ export function EntityGraph({
         }
       }
 
-      // Draw nodes
+      // Draw nodes (circles first, labels in a second pass with
+      // collision detection so important labels are always readable)
       for (const node of simNodes) {
         const r = nodeRadius(node);
         const color = NODE_COLORS[node.kind] || "#6B7280";
@@ -539,18 +557,91 @@ export function EntityGraph({
           ctx.fillStyle = "#EF4444";
           ctx.fill();
         }
+      }
 
-        // Label
-        if (k > 0.5) {
-          const maxChars = k > 0.8 ? 22 : 14;
-          const label =
-            node.label.length > maxChars
-              ? node.label.slice(0, maxChars - 2) + "…"
-              : node.label;
-          ctx.font = `${(node.isRoot ? 11 : 10) / k}px system-ui`;
-          ctx.fillStyle = "#10132A";
+      // ---------------------------------------------------------------
+      // Label pass — collision-aware, priority-ordered
+      // ---------------------------------------------------------------
+      // Sort nodes so important ones get labels first. Any label that
+      // would overlap a previously placed label is skipped. The hovered
+      // node always gets a label (drawn last, on top of everything).
+      // ---------------------------------------------------------------
+      if (k > 0.35) {
+        const hovered = hoveredNodeRef.current;
+        const labelFontSize = (node: SimNode) => (node.isRoot ? 11 : 10) / k;
+        const maxChars = k > 0.8 ? 22 : 14;
+        const labelText = (node: SimNode) =>
+          node.label.length > maxChars
+            ? node.label.slice(0, maxChars - 2) + "…"
+            : node.label;
+
+        // Determine how many labels to allow based on density and zoom.
+        // At default zoom with 60+ nodes we cap at ~20 labels so the
+        // most important ones stay readable.
+        const maxLabels = Math.max(
+          6,
+          Math.floor((k > 1 ? simNodes.length : Math.min(simNodes.length, 12 + k * 20)))
+        );
+
+        // Priority order: root (0), selected (1), hovered (2),
+        // high-degree (3), expanded (4), rest (5)
+        const priority = (n: SimNode): number => {
+          if (n.isRoot) return 0;
+          if (selectedNode && n.id === selectedNode.id) return 1;
+          if (hovered && n.id === hovered.id) return 2;
+          if (n.degree >= 6) return 3;
+          if (n.expanded) return 4;
+          return 5;
+        };
+
+        const sorted = [...simNodes].sort((a, b) => priority(a) - priority(b));
+
+        // Placed label bounding boxes for collision detection (in world coords)
+        const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
+        let labelCount = 0;
+
+        for (const node of sorted) {
+          if (labelCount >= maxLabels && priority(node) > 2) break;
+
+          const r = nodeRadius(node);
+          const fontSize = labelFontSize(node);
+          const text = labelText(node);
+          const textWidth = text.length * fontSize * 0.55; // approximate
+          const lx = node.x - textWidth / 2;
+          const ly = node.y + r + 4 / k;
+          const lx2 = node.x + textWidth / 2;
+          const ly2 = ly + fontSize;
+
+          // Check overlap with already-placed labels (skip for root/selected/hovered)
+          const pri = priority(node);
+          if (pri > 2) {
+            let overlaps = false;
+            for (const box of placed) {
+              if (lx < box.x2 && lx2 > box.x1 && ly < box.y2 && ly2 > box.y1) {
+                overlaps = true;
+                break;
+              }
+            }
+            if (overlaps) continue;
+          }
+
+          // Draw label
+          ctx.font = `${fontSize}px system-ui`;
           ctx.textAlign = "center";
-          ctx.fillText(label, node.x, node.y + r + 12 / k);
+
+          // High-priority labels (root, selected, hovered) get a subtle
+          // background pill so they pop above overlapping edges
+          if (pri <= 2) {
+            ctx.fillStyle = "rgba(255,255,255,0.85)";
+            const pad = 2 / k;
+            ctx.fillRect(lx - pad, ly - pad, (lx2 - lx) + pad * 2, (ly2 - ly) + pad * 2);
+          }
+
+          ctx.fillStyle = pri <= 1 ? "#0F172A" : "#10132A";
+          ctx.fillText(text, node.x, node.y + r + 12 / k);
+
+          placed.push({ x1: lx, y1: ly, x2: lx2, y2: ly2 });
+          labelCount++;
         }
       }
 
@@ -619,9 +710,10 @@ export function EntityGraph({
       const drag = dragRef.current;
 
       if (e.buttons === 0) {
-        // Hover — change cursor
+        // Hover — change cursor and track hovered node for label reveal
         const { x: wx, y: wy } = screenToWorld(sx, sy);
         const node = findNodeAt(wx, wy);
+        hoveredNodeRef.current = node;
         if (canvasRef.current) {
           canvasRef.current.style.cursor = node ? "pointer" : "grab";
         }
@@ -755,7 +847,7 @@ export function EntityGraph({
             {nodes.length} nodes &middot; {links.length} edges
           </span>
           <span className="text-[10px] text-[#94A3B8]">
-            Double-click to expand
+            Hover for labels &middot; Double-click to expand
           </span>
         </div>
       </div>
@@ -781,6 +873,7 @@ export function EntityGraph({
               const drag = dragRef.current;
               if (drag.node) { drag.node.fx = null; drag.node.fy = null; }
               dragRef.current = { node: null, startX: 0, startY: 0, dragging: false };
+              hoveredNodeRef.current = null;
             }}
           />
           {/* Legend */}

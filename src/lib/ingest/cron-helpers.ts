@@ -40,5 +40,19 @@ export function unauthorizedResponse() {
   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 }
 
+// Refresh the homepage_stats_cache so the homepage shows up-to-date
+// counts. Call this after any pipeline that changes row counts in
+// entities, donations, relationships, or government_contracts.
+export async function refreshStatsCache(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  sb: any,
+) {
+  try {
+    await sb.rpc("refresh_homepage_stats_cache");
+  } catch {
+    // Non-critical; skip if function or table is missing.
+  }
+}
+
 // Re-export createIngestClient for convenience.
 export { createIngestClient };

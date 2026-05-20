@@ -1,0 +1,18 @@
+2 Normalize entity names PASS Mon May 18 19:45:03 EDT 2026
+3 Backfill description sources PASS Mon May 18 19:45:14 EDT 2026
+4 Enrich relationship descriptions PASS Mon May 18 19:45:30 EDT 2026
+5 Assign sector tags to untagged entities PASS Mon May 18 19:45:33 EDT 2026
+6 Add corporate structure edges (subsidiary, parent, owned_by) PASS Mon May 18 19:46:02 EDT 2026
+7 Refresh Congress member roster PASS Mon May 18 19:47:12 EDT 2026
+8 Add legislator held_office and committee membership edges PASS Mon May 18 19:50:15 EDT 2026
+9 Refresh Congressional votes PASS Mon May 18 20:10:56 EDT 2026
+10 Refresh Congressional bills PASS Mon May 18 20:12:22 EDT 2026
+11 PAC relationship backfill (funded_by edges from top donors) PASS Mon May 18 20:16:30 EDT 2026
+12 FEC PAC disbursements (Schedule B + E outflows) — top 50 PASS Mon May 18 21:11:21 EDT 2026
+13 FEC PAC inflows (Schedule A receipts) — AIPAC smoke test PASS Mon May 18 21:20:12 EDT 2026
+14 FEC PAC inflows — top 25 PACs by outflow (3-4 hours) PASS Mon May 18 22:31:30 EDT 2026
+15 FEC all-candidates donation refresh PASS Mon May 18 22:31:40 EDT 2026
+16 Election results refresh PASS Mon May 18 22:31:46 EDT 2026
+17 Federal Register rules and proposed rules PASS Mon May 18 22:48:23 EDT 2026
+18 Federal Register 2023 backfill PASS Mon May 18 23:07:48 EDT 2026
+19 Regulations.gov public comments FAIL Tue May 19 00:30:35 EDT 2026

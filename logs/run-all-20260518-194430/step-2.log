@@ -1,0 +1,17 @@
+=== Entity Name Normalization ===
+Pass 1: Canonical name mappings...
+
+  "L3harris Technologies" -> "L3Harris Technologies"
+  "Amazon.com Services" -> "Amazon"
+  "Johnson & Johnson Services" -> "Johnson & Johnson"
+
+  Canonical renames: 3
+
+Pass 2: Suffix normalization for organizations...
+
+
+=== SUMMARY ===
+  Canonical renames: 3
+  Suffix normalizations: 19
+  Skipped (collision): 167
+  Errors: 0

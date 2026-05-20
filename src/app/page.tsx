@@ -103,53 +103,28 @@ const SECTOR_CONFIGS = [
 async function getEntryPoints() {
   const supabase = await createClient();
 
-  // Get real total counts
-  const { count: totalEntities } = await supabase
-    .from("entities")
-    .select("id", { count: "exact", head: true });
+  // Read all headline counts from the pre-computed cache table.
+  // The anon role on Supabase free tier has a 3-second statement_timeout.
+  // Live count(*) on the 250K+ donations and relationships tables
+  // exceeds that limit and silently returns null (rendering as 0).
+  // Migration 072 introduced the cache for dollar totals; migration 076
+  // expanded it to cover every homepage stat. The cache is refreshed
+  // by refresh_homepage_stats_cache() — called by ingest scripts after
+  // each load, and by the migration itself on first deploy.
+  const { data: statsRow } = await supabase
+    .from("homepage_stats_cache")
+    .select("*")
+    .eq("id", 1)
+    .single();
 
-  const { count: totalOutcomes } = await supabase
-    .from("policy_outcomes")
-    .select("id", { count: "exact", head: true });
-
-  const { count: totalFara } = await supabase
-    .from("entities")
-    .select("id", { count: "exact", head: true })
-    .contains("sectors", ["fara"]);
-
-  const { count: totalRelationships } = await supabase
-    .from("relationships")
-    .select("id", { count: "exact", head: true });
-
-  // Headline aggregates. Earlier versions of this code fetched the
-  // metadata blob for every donation row (250K+) so the metadata.type
-  // filter could run in JavaScript — that produced ~100MB of
-  // server-side data movement per page render and stalled the
-  // homepage at the Vercel edge. A subsequent amount-only fetch was
-  // still ~251 paginated requests and the page rendered an
-  // intermittent partial sum ($6.7B one second, $8.0B the next)
-  // depending on how many pages came back before the response
-  // streamed. The robust answer is a single Postgres SUM via RPC —
-  // see migration 071_p7t25_homepage_aggregate_fn.sql. The 5,070
-  // non-political rows (enforcement_fine etc) are a ~0.6% noise
-  // floor on the $7.7B headline figure — well within the labeling
-  // tolerance disclosed by the methodology copy.
-  const { count: totalDonations } = await supabase
-    .from("donations")
-    .select("id", { count: "exact", head: true });
-
-  const { data: dollarTotalRpc } = await supabase.rpc(
-    "get_tracked_dollar_total",
-  );
-  const totalTrackedDollars = Number(dollarTotalRpc ?? 0);
-
-  const { count: totalVotes } = await supabase
-    .from("votes")
-    .select("id", { count: "exact", head: true });
-
-  const { count: totalContracts } = await supabase
-    .from("government_contracts")
-    .select("id", { count: "exact", head: true });
+  const totalEntities = Number(statsRow?.total_entities ?? 0);
+  const totalOutcomes = Number(statsRow?.total_outcomes ?? 0);
+  const totalFara = Number(statsRow?.total_fara ?? 0);
+  const totalRelationships = Number(statsRow?.total_relationships ?? 0);
+  const totalDonations = Number(statsRow?.total_donations ?? 0);
+  const totalTrackedDollars = Number(statsRow?.total_tracked_dollars ?? 0);
+  const totalVotes = Number(statsRow?.total_votes ?? 0);
+  const totalContracts = Number(statsRow?.total_contracts ?? 0);
 
   // Most-connected entities
   const { data: relationships } = await fetchAll(
@@ -244,14 +219,14 @@ async function getEntryPoints() {
     billsWithVotes,
     topCountries,
     unknownFaraCount: unknownCount,
-    totalEntities: totalEntities ?? 0,
-    totalOutcomes: totalOutcomes ?? 0,
-    totalFara: totalFara ?? 0,
-    totalRelationships: totalRelationships ?? 0,
-    totalDonations: totalDonations ?? 0,
+    totalEntities,
+    totalOutcomes,
+    totalFara,
+    totalRelationships,
+    totalDonations,
     totalTrackedDollars,
-    totalVotes: totalVotes ?? 0,
-    totalContracts: totalContracts ?? 0,
+    totalVotes,
+    totalContracts,
   };
 }
 

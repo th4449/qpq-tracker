@@ -1,0 +1,68 @@
+=== FEC PAC Inflows (Schedule A) ===
+  Cycle: 2024
+  Max pages per PAC: 50
+  Min itemization: $200
+  Dry run: false
+  Targeting 1 PACs
+
+
+AIPAC (C00797670) 
+  page 1: 100 inserted so far ($1,412,088)
+  page 2: 200 inserted so far ($2,072,088)
+  page 3: 300 inserted so far ($2,732,088)
+  page 4: 400 inserted so far ($3,392,088)
+  page 5: 500 inserted so far ($4,052,088)
+  page 6: 600 inserted so far ($4,712,088)
+  page 7: 700 inserted so far ($5,372,088)
+  page 8: 800 inserted so far ($6,032,088)
+  page 9: 900 inserted so far ($6,692,088)
+  page 10: 1000 inserted so far ($7,321,538)
+  page 11: 1100 inserted so far ($7,823,035)
+  page 12: 1200 inserted so far ($8,323,035)
+  page 13: 1300 inserted so far ($8,823,035)
+  page 14: 1400 inserted so far ($9,323,035)
+  page 15: 1500 inserted so far ($9,823,035)
+  page 16: 1600 inserted so far ($10,323,035)
+  page 17: 1700 inserted so far ($10,823,035)
+  page 18: 1800 inserted so far ($11,323,035)
+  page 19: 1900 inserted so far ($11,792,185)
+  page 20: 2000 inserted so far ($12,148,923)
+  page 21: 2100 inserted so far ($12,478,923)
+  page 22: 2200 inserted so far ($12,808,923)
+  page 23: 2300 inserted so far ($13,138,923)
+  page 24: 2400 inserted so far ($13,468,923)
+  page 25: 2500 inserted so far ($13,798,923)
+  page 26: 2600 inserted so far ($14,128,923)
+  page 27: 2700 inserted so far ($14,458,923)
+  page 28: 2800 inserted so far ($14,788,923)
+  page 29: 2900 inserted so far ($15,118,923)
+  page 30: 3000 inserted so far ($15,448,923)
+  page 31: 3100 inserted so far ($15,778,923)
+  page 32: 3200 inserted so far ($16,108,923)
+  page 33: 3300 inserted so far ($16,438,923)
+  page 34: 3400 inserted so far ($16,768,923)
+  page 35: 3500 inserted so far ($17,098,923)
+  page 36: 3600 inserted so far ($17,428,923)
+  page 37: 3700 inserted so far ($17,758,923)
+  page 38: 3800 inserted so far ($18,088,923)
+  page 39: 3900 inserted so far ($18,418,923)
+  page 40: 4000 inserted so far ($18,748,923)
+  page 41: 4100 inserted so far ($19,078,923)
+  page 42: 4200 inserted so far ($19,408,923)
+  page 43: 4300 inserted so far ($19,738,923)
+  page 44: 4400 inserted so far ($20,068,923)
+  page 45: 4500 inserted so far ($20,398,923)
+  page 46: 4600 inserted so far ($20,728,923)
+  page 47: 4700 inserted so far ($21,058,923)
+  page 48: 4800 inserted so far ($21,380,132)
+  page 49: 4900 inserted so far ($21,680,132)
+  page 50: 5000 inserted so far ($21,980,132)
+
+  done: 5000 inserted, 0 skipped, $21,980,132 total
+
+=== SUMMARY ===
+  PACs processed:     1
+  Receipts inserted:  5000
+  Receipts skipped:   0
+  Total amount:       $21,980,132
+homepage_stats_cache refreshed

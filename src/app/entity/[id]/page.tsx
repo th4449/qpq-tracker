@@ -15,6 +15,8 @@ import { MoneyTile } from "@/components/entity/MoneyTile";
 import { CoalitionView } from "@/components/entity/CoalitionView";
 import { CycleSelector } from "@/components/entity/CycleSelector";
 import { getCoalitionStats } from "@/lib/queries/coalition";
+import { getDirectContracts, getConnectedCompanyContracts } from "@/lib/queries/government-contracts";
+import { GovernmentContractsSection } from "@/components/entity/ContractHoverCard";
 
 // Color mapping for entity type badges
 const TYPE_COLORS: Record<string, string> = {
@@ -73,6 +75,8 @@ const REL_LABELS: Record<string, string> = {
   owned_by: "Owned by",
   parent_of: "Parent of",
   affiliated_with: "Affiliated with",
+  owns_stock_in: "Owns stock in",
+  contracted_with: "Contracted with",
 };
 
 // Inverse labels: when the viewed entity is the TARGET of the
@@ -110,6 +114,8 @@ const REL_LABELS_TARGET: Record<string, string> = {
   subsidiary_of: "Parent of",
   owned_by: "Owner of",
   parent_of: "Subsidiary of",
+  owns_stock_in: "Stock held by",
+  contracted_with: "Contracted by",
   // Symmetric relationships keep the same wording in both directions.
   part_of_coalition_with: "Coalition with",
   affiliated_with: "Affiliated with",
@@ -429,6 +435,13 @@ export default async function EntityProfilePage({
   const moneyTrail = await getMoneyTrail(id, 5);
   const showMoneyTrail = moneyTrail.length >= 3;
 
+  // Government contracts — for company profiles, fetch contracts received
+  // directly; for politician profiles, traverse stock holdings, donations,
+  // and employment to find connected companies and their contracts.
+  const isCompanyProfile = entity.type === "organization";
+  const directContracts = isCompanyProfile ? await getDirectContracts(id) : [];
+  const connectedContractBundles = !isCompanyProfile ? await getConnectedCompanyContracts(id) : [];
+
   // Compute net flow direction
   const netFlow = totalGiven - totalReceived;
   // Net flow label discloses that the figure is computed from QPQ-tracked
@@ -654,6 +667,20 @@ export default async function EntityProfilePage({
           Connection Graph + stats which work well for sparser entities. */}
       {showMoneyTrail && (
         <MoneyTrail entityName={entity.name} rows={moneyTrail} />
+      )}
+
+      {/* Government Contracts — shows direct contracts for companies,
+          or connected-company contracts for politicians via stock
+          holdings, donations, and employment relationships. */}
+      {(directContracts.length > 0 || connectedContractBundles.length > 0) && (
+        <div className="mb-10">
+          <GovernmentContractsSection
+            bundles={connectedContractBundles}
+            entityName={entity.name}
+            isCompanyProfile={isCompanyProfile}
+            directContracts={directContracts}
+          />
+        </div>
       )}
 
       {/* Connection Graph — click-to-expand traversal */}
