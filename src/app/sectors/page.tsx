@@ -5,7 +5,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const metadata: Metadata = {
@@ -195,7 +195,7 @@ function typeBadgeClass(type: string): string {
 }
 
 export default async function SectorsPage() {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Fetch entity counts by sector and type
   // Use fetchAll to paginate past Supabase's 1,000-row default limit

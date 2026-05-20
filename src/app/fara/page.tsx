@@ -4,7 +4,7 @@
 // principals by country, and passes aggregated data to the client.
 
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { FaraClient } from "./FaraClient";
 
@@ -37,7 +37,7 @@ export type CountryData = {
 };
 
 async function getFaraData(): Promise<CountryData[]> {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Fetch all FARA-sector entities (3,400+ rows — must paginate)
   const { data: faraEntities } = await fetchAll(

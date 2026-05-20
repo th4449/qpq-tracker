@@ -5,7 +5,7 @@
 // Editorial transparency aesthetic — clean tables, data-forward.
 
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import type { Metadata } from "next";
@@ -42,7 +42,7 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 export default async function LeaderboardPage() {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Top donors by total amount given.
   // Use fetchAll to paginate past Supabase's 1,000-row default limit.

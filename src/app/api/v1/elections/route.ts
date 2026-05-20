@@ -7,7 +7,7 @@
 // Also returns summary statistics for the overview cards.
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +30,7 @@ type SankeyLink = {
 };
 
 export async function GET(req: NextRequest) {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
   const params = req.nextUrl.searchParams;
   const year = params.get("year") ? parseInt(params.get("year")!, 10) : null;
   const state = params.get("state");

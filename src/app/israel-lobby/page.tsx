@@ -4,7 +4,7 @@
 // passes aggregated results to the client.
 
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { IsraelLobbyClient } from "./IsraelLobbyClient";
 
@@ -57,7 +57,7 @@ export type LobbyOrg = {
 };
 
 async function getIsraelLobbyData() {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Fetch all Israel lobby entities
   const { data: entities } = await fetchAll(

@@ -4,7 +4,7 @@
 // (revolving door), dismissed enforcement actions, and lobbying pressure.
 
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { RegulatoryClient } from "./RegulatoryClient";
 
 export const metadata: Metadata = {
@@ -54,7 +54,7 @@ export type AgencyData = {
 };
 
 async function getRegulatoryData(): Promise<AgencyData[]> {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // All government body entities (exclude Virginia SCC which is state-level)
   const { data: agencies } = await supabase
@@ -150,6 +150,59 @@ async function getRegulatoryData(): Promise<AgencyData[]> {
     }
   }
 
+  // Fetch dismissed enforcement actions from policy_outcomes
+  // These are enforcement actions with status "dismissed" linked to agencies
+  // via relationships (target_outcome_id) or by matching sector tags
+  const { data: dismissedOutcomes } = await supabase
+    .from("policy_outcomes")
+    .select("id, title, type, status, description, sectors")
+    .eq("type", "enforcement")
+    .eq("status", "dismissed");
+
+  // Also fetch all enforcement outcomes (fines, penalties) linked to agencies
+  // via outbound relationships that point to policy_outcomes
+  const { data: allEnforcement } = await supabase
+    .from("policy_outcomes")
+    .select("id, title, type, status, description, sectors")
+    .eq("type", "enforcement");
+
+  // Build maps of enforcement outcomes by agency sector overlap
+  const enforcementByAgency = new Map<string, { name: string; description: string | null }[]>();
+  for (const outcome of dismissedOutcomes ?? []) {
+    const outcomeSectors = (outcome.sectors as string[]) ?? [];
+    for (const agency of agencyList) {
+      const agencySectors = (agency.sectors as string[]) ?? [];
+      const overlap = agencySectors.some((s) => outcomeSectors.includes(s));
+      if (overlap) {
+        const list = enforcementByAgency.get(agency.id) ?? [];
+        list.push({ name: outcome.title, description: outcome.description });
+        enforcementByAgency.set(agency.id, list);
+      }
+    }
+  }
+
+  // Also check outbound relationships that target policy_outcomes
+  const outboundOutcomeRels = (outbound ?? []).filter(
+    (r) => r.target_outcome_id && r.relationship_type === "enabled"
+  );
+  const dismissedOutcomeIds = new Set((dismissedOutcomes ?? []).map((o) => o.id));
+  const allEnforcementMap = new Map<string, { title: string; description: string | null }>();
+  for (const e of allEnforcement ?? []) allEnforcementMap.set(e.id, { title: e.title, description: e.description });
+
+  for (const rel of outboundOutcomeRels) {
+    if (rel.target_outcome_id && dismissedOutcomeIds.has(rel.target_outcome_id)) {
+      const outcome = allEnforcementMap.get(rel.target_outcome_id);
+      if (outcome) {
+        const list = enforcementByAgency.get(rel.source_entity_id) ?? [];
+        // Avoid duplicates
+        if (!list.some((d) => d.name === outcome.title)) {
+          list.push({ name: outcome.title, description: outcome.description ?? rel.description });
+          enforcementByAgency.set(rel.source_entity_id, list);
+        }
+      }
+    }
+  }
+
   // Fetch names for outbound targets
   const outTargetIds = new Set<string>();
   const outOutcomeIds = new Set<string>();
@@ -188,13 +241,20 @@ async function getRegulatoryData(): Promise<AgencyData[]> {
       };
     });
 
-    // Dismissed enforcement actions
-    const dismissed = (outbound ?? [])
+    // Dismissed enforcement actions — from both relationships and policy_outcomes
+    const dismissedFromRels = (outbound ?? [])
       .filter((r) => r.source_entity_id === agency.id && r.relationship_type === "enabled")
       .map((r) => ({
         name: r.target_entity_id ? (outNameMap.get(r.target_entity_id) ?? "Unknown") : (r.target_outcome_id ? (outOutcomeNameMap.get(r.target_outcome_id) ?? "Unknown") : (r.description ?? "Unknown")),
         description: r.description,
       }));
+    const dismissedFromOutcomes = enforcementByAgency.get(agency.id) ?? [];
+    // Merge and deduplicate
+    const seenNames = new Set(dismissedFromRels.map((d) => d.name));
+    const dismissed = [
+      ...dismissedFromRels,
+      ...dismissedFromOutcomes.filter((d) => !seenNames.has(d.name)),
+    ];
 
     // Lobbyists (non-comment relationships)
     const agencyLobbyists = nonLeaderInbound

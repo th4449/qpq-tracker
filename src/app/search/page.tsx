@@ -4,7 +4,7 @@
 // Search query comes from URL params so results are server-rendered.
 
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { SearchInput } from "@/components/search/SearchInput";
 
 const TYPE_COLORS: Record<string, string> = {
@@ -50,7 +50,7 @@ export default async function SearchPage({
   const { q, sector } = await searchParams;
   const query = (q ?? "").trim();
   const sectorFilter = sector && SECTOR_LABELS[sector] ? sector : null;
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let entities: any[] = [];

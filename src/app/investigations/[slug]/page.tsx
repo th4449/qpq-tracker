@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getInvestigation, getAllInvestigations } from "@/lib/investigations";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { InvestigationSteps } from "./InvestigationSteps";
 
 // Color mapping for entity type badges
@@ -101,7 +101,7 @@ export default async function InvestigationPage({
   const investigation = getInvestigation(slug);
   if (!investigation) notFound();
 
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Enrich stops with real entity data from the database
   const entityIds = investigation.stops.map((s) => s.entityId);

@@ -9,7 +9,7 @@
 // Also returns a list of available sectors for the dropdown.
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
 type NodeKind =
@@ -46,7 +46,7 @@ type Edge = {
 };
 
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
   const sector = request.nextUrl.searchParams.get("sector") || "all";
   const party = request.nextUrl.searchParams.get("party"); // "D", "R", or null
   const strict = request.nextUrl.searchParams.get("strict") === "true"; // skip one-hop expansion

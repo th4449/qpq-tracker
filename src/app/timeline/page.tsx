@@ -4,7 +4,7 @@
 // and sector via URL search params. Data is fetched server-side.
 
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { TimelineFilters } from "@/components/timeline/TimelineFilters";
 import type { Metadata } from "next";
 
@@ -51,7 +51,7 @@ export default async function TimelinePage({
   searchParams: Promise<{ type?: string; sector?: string }>;
 }) {
   const { type: typeFilter, sector: sectorFilter } = await searchParams;
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   const events: TimelineEvent[] = [];
 

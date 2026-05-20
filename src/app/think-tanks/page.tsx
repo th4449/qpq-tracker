@@ -6,7 +6,7 @@
 //   Donor → Think Tank → Research/Publication → Policy Outcome
 
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { ThinkTanksClient } from "./ThinkTanksClient";
 
@@ -68,7 +68,7 @@ export type ThinkTankInfluenceChain = {
 };
 
 async function getThinkTankData() {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // 1. Fetch all think tank entities (type = organization, sectors contains think_tanks)
   const { data: thinkTankEntities } = await fetchAll(

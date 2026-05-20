@@ -7,7 +7,7 @@
 //   limit: max results (default 10, max 50)
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams.get("q") || "";
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ results: [] });
   }
 
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   const { data: entities } = await supabase
     .from("entities")

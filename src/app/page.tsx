@@ -6,7 +6,7 @@
 // Server Component — all data fetching at the top level.
 // force-dynamic ensures fresh data on every request.
 
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { HomeSearch } from "@/components/search/HomeSearch";
 import { FeaturedStory } from "@/components/home/FeaturedStory";
@@ -101,7 +101,7 @@ const SECTOR_CONFIGS = [
 // =============================================================================
 
 async function getEntryPoints() {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Read all headline counts from the pre-computed cache table.
   // The anon role on Supabase free tier has a 3-second statement_timeout.
@@ -235,7 +235,7 @@ async function getEntryPoints() {
 // =============================================================================
 
 async function getSectorInvestigationData(): Promise<SectorCardData[]> {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
   const sectorSlugs = SECTOR_CONFIGS.map((s) => s.sector);
 
   // Fetch all entities that belong to our target sectors

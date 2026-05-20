@@ -5,7 +5,7 @@
 // Uses a table-based visualization instead of Sankey, because insider trading
 // data is transactional (member + ticker + date + amount) not a flow.
 
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { InsiderTradingClient } from "./InsiderTradingClient";
 import { BackLink } from "@/components/layout/BackLink";
@@ -18,7 +18,7 @@ export const metadata = {
 };
 
 async function getTradeData() {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   const { data: trades } = await fetchAll(
     supabase

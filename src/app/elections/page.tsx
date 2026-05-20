@@ -5,7 +5,7 @@
 // Server component fetches summary data, ElectionSankeyView handles
 // interactive filtering and visualization.
 
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { ElectionSankeyView } from "@/components/graph/ElectionSankeyView";
 import Link from "next/link";
 import { BackLink } from "@/components/layout/BackLink";
@@ -16,7 +16,7 @@ export const metadata = {
 };
 
 async function getElectionSummary() {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   const { count: totalResults } = await supabase
     .from("election_results")

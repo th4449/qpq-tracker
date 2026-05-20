@@ -4,7 +4,7 @@
 // from Supabase and passes aggregated data to the client component.
 
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { TrumpIncClient } from "./TrumpIncClient";
 
@@ -60,7 +60,7 @@ export type TrumpRelationship = {
 };
 
 async function getTrumpIncData() {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Fetch all trump_inc sector entities
   const { data: entities } = await fetchAll(

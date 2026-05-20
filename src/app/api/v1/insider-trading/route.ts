@@ -3,13 +3,13 @@
 // Supports filtering by chamber, ticker, and date range.
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
   const params = req.nextUrl.searchParams;
   const chamber = params.get("chamber"); // "senate" or "house"
   const ticker = params.get("ticker");

@@ -7,7 +7,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import {
   getIndustryNetwork,
   composeIndustryNarrative,
@@ -142,7 +142,7 @@ export default async function IndustryPage({
   const def = SECTOR_DEFS[slug];
   if (!def) notFound();
 
-  const supabase = await createClient();
+  const supabase = createServiceClient();
   const network = await getIndustryNetwork(supabase, slug);
   const narrative = composeIndustryNarrative(network);
 

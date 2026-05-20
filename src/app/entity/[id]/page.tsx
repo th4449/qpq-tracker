@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { EntityGraph } from "@/components/graph/EntityGraph";
 import { computeQPQScore } from "@/lib/qpq-score";
 import { getMoneyTrail } from "@/lib/queries/money-trail";
@@ -148,7 +148,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const supabase = await createClient();
+  const supabase = createServiceClient();
   const { data } = await supabase
     .from("entities")
     .select("name, type")
@@ -171,7 +171,7 @@ export default async function EntityProfilePage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Parse the optional cycle filter from URL search params (e.g. ?cycle=2024).
   // When set, donation queries and stat tiles scope to that election cycle.
