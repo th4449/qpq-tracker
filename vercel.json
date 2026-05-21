@@ -7,6 +7,14 @@
     {
       "path": "/api/cron/regulations-gov",
       "schedule": "0 8 * * 3"
+    },
+    {
+      "path": "/api/cron/news-gdelt",
+      "schedule": "0 */6 * * *"
+    },
+    {
+      "path": "/api/cron/anomaly-detection",
+      "schedule": "0 3 * * *"
     }
   ]
 }

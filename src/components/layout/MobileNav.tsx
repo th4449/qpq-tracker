@@ -22,6 +22,9 @@ const PRIMARY_LINKS = [
   { href: "/leaderboard", label: "Leaderboards" },
   { href: "/sectors", label: "Industries" },
   { href: "/money-flow", label: "Money Flow" },
+  { href: "/compare", label: "Compare" },
+  { href: "/committees", label: "Committees" },
+  { href: "/geography", label: "Geography" },
   { href: "/timeline", label: "Timeline" },
 ];
 
@@ -35,6 +38,7 @@ const MORE_LINKS = [
   { href: "/trump-inc", label: "Trump Inc" },
   { href: "/regulatory", label: "Regulatory Capture" },
   { href: "/fara", label: "Foreign Influence" },
+  { href: "/admin/anomalies", label: "Anomalies" },
   { href: "/about", label: "About" },
   { href: "/api-docs", label: "API" },
 ];

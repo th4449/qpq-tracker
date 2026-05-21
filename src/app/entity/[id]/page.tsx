@@ -17,6 +17,7 @@ import { CycleSelector } from "@/components/entity/CycleSelector";
 import { getCoalitionStats } from "@/lib/queries/coalition";
 import { getDirectContracts, getConnectedCompanyContracts } from "@/lib/queries/government-contracts";
 import { GovernmentContractsSection } from "@/components/entity/ContractHoverCard";
+import { getEntityNews } from "@/lib/queries/entity-news";
 
 // Color mapping for entity type badges
 const TYPE_COLORS: Record<string, string> = {
@@ -442,6 +443,10 @@ export default async function EntityProfilePage({
   const directContracts = isCompanyProfile ? await getDirectContracts(id) : [];
   const connectedContractBundles = !isCompanyProfile ? await getConnectedCompanyContracts(id) : [];
 
+  // Recent news articles linked to this entity via the news_articles table.
+  // Uses the get_entity_news() Postgres function (migration 078).
+  const newsArticles = await getEntityNews(id, 5);
+
   // Compute net flow direction
   const netFlow = totalGiven - totalReceived;
   // Net flow label discloses that the figure is computed from QPQ-tracked
@@ -680,6 +685,71 @@ export default async function EntityProfilePage({
             isCompanyProfile={isCompanyProfile}
             directContracts={directContracts}
           />
+        </div>
+      )}
+
+      {/* Recent News — articles from GDELT / MediaCloud linked to this
+          entity via the news_articles table (migration 078). Only renders
+          when at least one article exists. */}
+      {newsArticles.length > 0 && (
+        <div className="mb-10">
+          <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
+            Recent News
+          </h2>
+          <div className="space-y-3">
+            {newsArticles.map((article) => {
+              const pubDate = new Date(article.published_at);
+              const dateStr = pubDate.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              });
+              // Tone score from GDELT ranges roughly -10 (negative) to +10
+              // (positive). We show a subtle indicator when available.
+              const toneLabel =
+                article.tone_score !== null
+                  ? article.tone_score > 2
+                    ? "Positive"
+                    : article.tone_score < -2
+                    ? "Negative"
+                    : "Neutral"
+                  : null;
+              const toneColor =
+                toneLabel === "Positive"
+                  ? "text-green-600"
+                  : toneLabel === "Negative"
+                  ? "text-red-600"
+                  : "text-[#64748B]";
+
+              return (
+                <a
+                  key={article.id}
+                  href={article.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg border border-[#E2E8F0] bg-white p-4 hover:border-[#2563EB] hover:shadow-sm transition-all"
+                >
+                  <p className="text-[13px] text-[#1A3656] leading-snug mb-1">
+                    {article.title}
+                  </p>
+                  <div className="flex items-center gap-3 text-[11px] text-[#64748B]">
+                    <span>{article.source_domain}</span>
+                    <span>·</span>
+                    <span>{dateStr}</span>
+                    {toneLabel && (
+                      <>
+                        <span>·</span>
+                        <span className={toneColor}>{toneLabel} tone</span>
+                      </>
+                    )}
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+          <p className="text-[10px] text-[#94A3B8] mt-2">
+            News articles sourced from GDELT Project. Tone analysis is automated and approximate.
+          </p>
         </div>
       )}
 

@@ -28,6 +28,10 @@ import {
   Star,
   TrendingUp,
   Building,
+  GitCompare,
+  Users,
+  MapPin,
+  AlertTriangle,
 } from "lucide-react";
 
 // All navigation links — no overflow, no "More" menu.
@@ -41,6 +45,9 @@ const NAV_SECTIONS = [
       { href: "/leaderboard", label: "Leaderboards", icon: Trophy },
       { href: "/sectors", label: "Industries", icon: Factory },
       { href: "/money-flow", label: "Money Flow", icon: ArrowRightLeft },
+      { href: "/compare", label: "Compare", icon: GitCompare },
+      { href: "/committees", label: "Committees", icon: Users },
+      { href: "/geography", label: "Geography", icon: MapPin },
       { href: "/timeline", label: "Timeline", icon: Clock },
     ],
   },
@@ -56,6 +63,7 @@ const NAV_SECTIONS = [
       { href: "/think-tanks", label: "Think Tanks", icon: Building },
       { href: "/regulatory", label: "Regulatory Capture", icon: Landmark },
       { href: "/fara", label: "Foreign Influence", icon: Globe },
+      { href: "/admin/anomalies", label: "Anomalies", icon: AlertTriangle },
     ],
   },
   {
