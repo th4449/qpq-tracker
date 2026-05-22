@@ -10,6 +10,10 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import type { Metadata } from "next";
 
+// Force dynamic rendering — full-table aggregations exceed Vercel's
+// 60-second static generation timeout as the database grows.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Leaderboard",
   description: "Rankings of top political donors, recipients, PAC spenders, and most connected entities.",

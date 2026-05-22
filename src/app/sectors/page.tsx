@@ -8,6 +8,10 @@ import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
+// Force dynamic rendering — full-table aggregations exceed Vercel's
+// 60-second static generation timeout as the database grows.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Sectors",
   description:
