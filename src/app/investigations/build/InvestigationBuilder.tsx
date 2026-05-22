@@ -10,10 +10,7 @@ import Link from "next/link";
 import type {
   InvestigationData,
   InvestigationEntity,
-  InvestigationDonation,
-  InvestigationRelationship,
   InvestigationOutcome,
-  InvestigationNewsArticle,
 } from "@/lib/queries/investigations";
 
 // Entity type badges
