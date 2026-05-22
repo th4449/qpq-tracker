@@ -9,18 +9,26 @@ import { useState } from "react";
 import Link from "next/link";
 import type { EnrichedStop } from "./page";
 
+// Currency formatter — defined inside the client component so it doesn't
+// need to be serialized across the server/client boundary.
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
 export function InvestigationSteps({
   stops,
   accentColor,
   typeColors,
   typeLabels,
-  formatCurrency,
 }: {
   stops: EnrichedStop[];
   accentColor: string;
   typeColors: Record<string, string>;
   typeLabels: Record<string, string>;
-  formatCurrency: (value: number) => string;
 }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [viewMode, setViewMode] = useState<"step" | "all">("step");

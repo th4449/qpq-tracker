@@ -1,14 +1,23 @@
 // src/app/investigations/[slug]/page.tsx
-// Step-by-step investigation viewer. Shows a curated narrative path
-// through the influence network, with entity cards and a mini-graph
-// at each stop showing connections to the next entity in the chain.
+// Unified investigation viewer. Handles both curated (from code) and
+// database-driven (from investigation_drafts table) investigations.
+// Curated investigations use the step-by-step viewer.
+// Database-driven investigations use the data engine to build a dynamic
+// Sankey, timeline, and relationship explorer.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getInvestigation, getAllInvestigations } from "@/lib/investigations";
 import { createServiceClient } from "@/lib/supabase/server";
+import {
+  getInvestigationDraftBySlug,
+  getInvestigationData,
+} from "@/lib/queries/investigations";
 import { InvestigationSteps } from "./InvestigationSteps";
+import { DynamicInvestigation } from "./DynamicInvestigation";
+
+export const dynamic = "force-dynamic";
 
 // Color mapping for entity type badges
 const TYPE_COLORS: Record<string, string> = {
@@ -56,15 +65,26 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const investigation = getInvestigation(slug);
-  if (!investigation) return { title: "Investigation Not Found" };
-  return {
-    title: investigation.title,
-    description: investigation.description,
-  };
+
+  // Try curated first
+  const curated = getInvestigation(slug);
+  if (curated) {
+    return { title: curated.title, description: curated.description };
+  }
+
+  // Try database
+  const draft = await getInvestigationDraftBySlug(slug);
+  if (draft) {
+    return {
+      title: draft.title,
+      description: draft.summary || "An investigation by PurchasingPolicy.org",
+    };
+  }
+
+  return { title: "Investigation Not Found" };
 }
 
-// Pre-generate routes for all known investigations
+// Pre-generate routes for curated investigations
 export async function generateStaticParams() {
   return getAllInvestigations().map((inv) => ({ slug: inv.slug }));
 }
@@ -82,7 +102,6 @@ export type EnrichedStop = {
     type: string;
     description: string | null;
   } | null;
-  // For policy outcomes
   outcome: {
     id: string;
     title: string;
@@ -98,39 +117,114 @@ export default async function InvestigationPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const investigation = getInvestigation(slug);
-  if (!investigation) notFound();
 
-  const supabase = createServiceClient();
+  // ------------------------------------------------------------------
+  // Route 1 — Curated investigation (from code)
+  // ------------------------------------------------------------------
+  const curated = getInvestigation(slug);
+  if (curated) {
+    const supabase = createServiceClient();
+    const entityIds = curated.stops.map((s) => s.entityId);
+    const [{ data: entities }, { data: outcomes }] = await Promise.all([
+      supabase
+        .from("entities")
+        .select("id, name, type, description")
+        .in("id", entityIds),
+      supabase
+        .from("policy_outcomes")
+        .select("id, title, type, status, description")
+        .in("id", entityIds),
+    ]);
 
-  // Enrich stops with real entity data from the database
-  const entityIds = investigation.stops.map((s) => s.entityId);
-  const [{ data: entities }, { data: outcomes }] = await Promise.all([
-    supabase
-      .from("entities")
-      .select("id, name, type, description")
-      .in("id", entityIds),
-    supabase
-      .from("policy_outcomes")
-      .select("id, title, type, status, description")
-      .in("id", entityIds),
-  ]);
+    const entityMap = new Map((entities ?? []).map((e) => [e.id, e]));
+    const outcomeMap = new Map((outcomes ?? []).map((o) => [o.id, o]));
 
-  const entityMap = new Map(
-    (entities ?? []).map((e) => [e.id, e])
-  );
-  const outcomeMap = new Map(
-    (outcomes ?? []).map((o) => [o.id, o])
-  );
+    const enrichedStops: EnrichedStop[] = curated.stops.map((stop) => ({
+      ...stop,
+      entity: entityMap.get(stop.entityId) ?? null,
+      outcome: outcomeMap.get(stop.entityId) ?? null,
+    }));
 
-  const enrichedStops: EnrichedStop[] = investigation.stops.map((stop) => ({
-    ...stop,
-    entity: entityMap.get(stop.entityId) ?? null,
-    outcome: outcomeMap.get(stop.entityId) ?? null,
-  }));
+    return (
+      <div className="max-w-3xl mx-auto">
+        <Link
+          href="/investigations"
+          className="text-[12px] text-[#64748B] hover:text-[#2563EB] mb-6 inline-block transition-colors"
+        >
+          &larr; All Investigations
+        </Link>
+
+        <div className="mb-8">
+          <div className="flex items-center gap-2 mb-3">
+            <span
+              className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wide font-medium"
+              style={{
+                backgroundColor: `${curated.accentColor}18`,
+                color: curated.accentColor,
+              }}
+            >
+              {SECTOR_LABELS[curated.sector] || curated.sector}
+            </span>
+            <span className="text-[10px] text-[#94A3B8]">
+              {curated.stops.length} stops
+            </span>
+          </div>
+          <h1 className="text-[26px] font-normal tracking-[-0.02em] text-[#10132A] mb-2">
+            {curated.title}
+          </h1>
+          <p className="text-[14px] text-[#64748B] mb-1">{curated.subtitle}</p>
+          <p className="text-[13px] text-[#94A3B8] leading-relaxed max-w-2xl mt-3">
+            {curated.description}
+          </p>
+        </div>
+
+        <InvestigationSteps
+          stops={enrichedStops}
+          accentColor={curated.accentColor}
+          typeColors={TYPE_COLORS}
+          typeLabels={TYPE_LABELS}
+        />
+
+        {curated.sources.length > 0 && (
+          <div className="mt-10 pt-6 border-t border-[#D9DEE4]">
+            <h2 className="text-[11px] text-[#64748B] uppercase tracking-wide mb-3">
+              Sources
+            </h2>
+            <div className="space-y-1.5">
+              {curated.sources.map((source, i) => (
+                <a
+                  key={i}
+                  href={source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block text-[12px] text-[#2563EB] hover:underline"
+                >
+                  {source.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // Route 2 — Database-driven investigation (from investigation_drafts)
+  // ------------------------------------------------------------------
+  const draft = await getInvestigationDraftBySlug(slug);
+  if (!draft) notFound();
+
+  // Only show published or legal_review drafts to public
+  if (draft.status !== "published" && draft.status !== "legal_review") {
+    notFound();
+  }
+
+  // Use the data engine to assemble all connections
+  const investigationData = await getInvestigationData(draft.entity_ids || []);
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-5xl mx-auto">
       <Link
         href="/investigations"
         className="text-[12px] text-[#64748B] hover:text-[#2563EB] mb-6 inline-block transition-colors"
@@ -141,60 +235,83 @@ export default async function InvestigationPage({
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-3">
-          <span
-            className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wide font-medium"
-            style={{
-              backgroundColor: `${investigation.accentColor}18`,
-              color: investigation.accentColor,
-            }}
-          >
-            {SECTOR_LABELS[investigation.sector] || investigation.sector}
+          <span className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-indigo-100 text-indigo-700">
+            {draft.anomaly_ids && draft.anomaly_ids.length > 0
+              ? "Anomaly-Detected"
+              : "Investigation"}
           </span>
           <span className="text-[10px] text-[#94A3B8]">
-            {investigation.stops.length} stops
+            {investigationData.entities.length} entities
           </span>
         </div>
         <h1 className="text-[26px] font-normal tracking-[-0.02em] text-[#10132A] mb-2">
-          {investigation.title}
+          {draft.title}
         </h1>
-        <p className="text-[14px] text-[#64748B] mb-1">
-          {investigation.subtitle}
-        </p>
-        <p className="text-[13px] text-[#94A3B8] leading-relaxed max-w-2xl mt-3">
-          {investigation.description}
-        </p>
+        {draft.summary && (
+          <p className="text-[13px] text-[#64748B] leading-relaxed max-w-3xl mt-2">
+            {draft.summary}
+          </p>
+        )}
       </div>
 
-      {/* Interactive step-by-step viewer */}
-      <InvestigationSteps
-        stops={enrichedStops}
-        accentColor={investigation.accentColor}
+      {/* Stats overview */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-3">
+          <p className="text-[10px] text-[#94A3B8] uppercase">Entities</p>
+          <p className="text-[18px] text-[#1A3656] mt-1">
+            {investigationData.entities.length}
+          </p>
+        </div>
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-3">
+          <p className="text-[10px] text-[#94A3B8] uppercase">
+            Tracked Donations
+          </p>
+          <p className="text-[18px] text-[#1A3656] mt-1">
+            {formatCurrency(investigationData.totalDonationAmount)}
+          </p>
+        </div>
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-3">
+          <p className="text-[10px] text-[#94A3B8] uppercase">Relationships</p>
+          <p className="text-[18px] text-[#1A3656] mt-1">
+            {investigationData.relationshipCount}
+          </p>
+        </div>
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-3">
+          <p className="text-[10px] text-[#94A3B8] uppercase">
+            Policy Outcomes
+          </p>
+          <p className="text-[18px] text-[#1A3656] mt-1">
+            {investigationData.outcomeCount}
+          </p>
+        </div>
+      </div>
+
+      {/* Dynamic investigation viewer (client component) */}
+      <DynamicInvestigation
+        entities={investigationData.entities}
+        donations={investigationData.donations}
+        relationships={investigationData.relationships}
+        outcomes={investigationData.outcomes}
+        news={investigationData.news}
         typeColors={TYPE_COLORS}
         typeLabels={TYPE_LABELS}
-        formatCurrency={formatCurrency}
       />
 
-      {/* Sources */}
-      {investigation.sources.length > 0 && (
-        <div className="mt-10 pt-6 border-t border-[#D9DEE4]">
-          <h2 className="text-[11px] text-[#64748B] uppercase tracking-wide mb-3">
-            Sources
-          </h2>
-          <div className="space-y-1.5">
-            {investigation.sources.map((source, i) => (
-              <a
-                key={i}
-                href={source.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block text-[12px] text-[#2563EB] hover:underline"
-              >
-                {source.label}
-              </a>
-            ))}
-          </div>
+      {/* Methodology disclaimer */}
+      <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+        <p className="text-[11px] text-[#64748B] uppercase tracking-wider mb-2">
+          Methodology
+        </p>
+        <div className="text-[10px] text-[#94A3B8] leading-relaxed space-y-2">
+          {draft.methodology && <p>{draft.methodology}</p>}
+          <p>
+            Dollar figures represent QPQ-tracked donations only, not full FEC
+            cycle totals. Relationships shown are based on public records and
+            do not imply wrongdoing. All findings require independent
+            verification against primary sources.
+          </p>
         </div>
-      )}
+      </div>
     </div>
   );
 }
