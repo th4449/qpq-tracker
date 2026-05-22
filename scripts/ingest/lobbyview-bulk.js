@@ -5,93 +5,148 @@
 // the most comprehensive publicly available dataset of US federal lobbying
 // activity, covering 1999 to present.
 //
-// This script:
-//   1. Downloads all 6 CSV datasets from LobbyView
-//   2. Parses and validates each file
-//   3. Loads data into the lobbyview_* tables
-//   4. Cross-references clients with existing QPQ entities
+// Actual LobbyView CSV structure (as of 2025):
+//   reports.csv          — report_uuid, lob_id, registrant_id, registrant_name,
+//                          filing_year, filing_period_code, amount, ...
+//   clients.csv          — lob_id, gvkey, bvdid, naics, client_name
+//   bills.csv            — bill_id, bill_chamber, bill_type, bill_number,
+//                          congress_number, ...
+//   issues.csv           — report_uuid, general_issue_code, issue_ordinal_position,
+//                          government_entity_ids
+//   issue_text.csv       — report_uuid, general_issue_code, issue_ordinal_position,
+//                          bill_id_agg, issue_text
+//   government_entity_mapping.csv — government_entity_id, government_entity_name
 //
 // Prerequisites:
-//   - npm install papaparse
 //   - .env.local with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
 //   - Migration 077_lobbyview_tables.sql applied
 //
-// Run:
-//   node scripts/ingest/lobbyview-bulk.js
+// Run (needs extra memory for large CSVs):
+//   node --max-old-space-size=4096 scripts/ingest/lobbyview-bulk.js
 //
 // Optional — run a single dataset:
-//   node scripts/ingest/lobbyview-bulk.js reports
-//   node scripts/ingest/lobbyview-bulk.js bills
-//   node scripts/ingest/lobbyview-bulk.js lobbyists
-//   node scripts/ingest/lobbyview-bulk.js issues
+//   node --max-old-space-size=4096 scripts/ingest/lobbyview-bulk.js reports
+//   node --max-old-space-size=4096 scripts/ingest/lobbyview-bulk.js bills
+//   node --max-old-space-size=4096 scripts/ingest/lobbyview-bulk.js issues
 
 const fs = require("fs");
 const path = require("path");
-const https = require("https");
-const http = require("http");
+const readline = require("readline");
 const { supabase, sleep } = require("./_lib");
-
-// We'll use a simple CSV parser since papaparse may not be installed
-// Falls back to line-by-line parsing if papaparse unavailable
-let Papa;
-try {
-  Papa = require("papaparse");
-} catch {
-  Papa = null;
-}
 
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
 const DATA_DIR = path.resolve(__dirname, "..", "..", "data", "lobbyview");
-const BATCH_SIZE = 500;
-const MAX_RETRIES = 3;
+const BATCH_SIZE = 200; // each row is inserted individually now, batch is just a progress-reporting chunk
 
-// LobbyView dataset URLs — these are the bulk CSV download links.
-// NOTE: LobbyView requires manual download from their data download page
-// at https://www.lobbyview.org/data-download/datasets because they use
-// authenticated/session-based download links. The script expects CSV files
-// to be placed in data/lobbyview/ manually or via a browser automation step.
-//
-// Expected filenames:
 const DATASETS = {
-  reports:   "dataset____report_level.csv",
-  clients:   "dataset____client_level.csv",
-  bills:     "dataset____bill_level.csv",
-  issues:    "dataset____issue_level.csv",
-  network:   "dataset____network_data.csv",
-  text:      "dataset____text_data.csv",
+  reports:      "reports.csv",
+  clients:      "clients.csv",
+  bills:        "bills.csv",
+  issues:       "issues.csv",
+  issue_text:   "issue_text.csv",
+  gov_entities: "government_entity_mapping.csv",
 };
 
 // ---------------------------------------------------------------------------
-// CSV Parsing
+// CSV Helpers
 // ---------------------------------------------------------------------------
 
-function parseCSV(filePath) {
-  const content = fs.readFileSync(filePath, "utf-8");
-
-  if (Papa) {
-    const result = Papa.parse(content, {
-      header: true,
-      skipEmptyLines: true,
-      dynamicTyping: true,
-    });
-    if (result.errors.length > 0) {
-      console.warn(`  CSV parse warnings for ${path.basename(filePath)}:`);
-      result.errors.slice(0, 5).forEach(e =>
-        console.warn(`    Row ${e.row}: ${e.message}`)
-      );
+function parseCSVLine(line) {
+  const fields = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      fields.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
     }
-    return result.data;
   }
+  fields.push(current.trim());
+  return fields;
+}
 
-  // Fallback: simple line-by-line CSV parser
+/**
+ * Stream a CSV file, collecting rows into batches and calling
+ * processBatch(rows) when each batch is full. processBatch is awaited
+ * so we get proper backpressure.
+ */
+async function streamCSVBatched(filePath, batchSize, transformRow, processBatch) {
+  return new Promise((resolve, reject) => {
+    const input = fs.createReadStream(filePath, { encoding: "utf-8" });
+    const rl = readline.createInterface({ input, crlfDelay: Infinity });
+    let headers = null;
+    let batch = [];
+    let totalRows = 0;
+    let paused = false;
+
+    rl.on("line", (line) => {
+      if (!line.trim()) return;
+      if (!headers) {
+        headers = parseCSVLine(line);
+        return;
+      }
+
+      const values = parseCSVLine(line);
+      const row = {};
+      headers.forEach((h, idx) => { row[h] = values[idx] || null; });
+
+      const transformed = transformRow(row);
+      if (transformed) {
+        if (Array.isArray(transformed)) {
+          batch.push(...transformed);
+        } else {
+          batch.push(transformed);
+        }
+      }
+      totalRows++;
+
+      if (batch.length >= batchSize && !paused) {
+        paused = true;
+        rl.pause();
+        const toFlush = batch.splice(0, batch.length);
+        processBatch(toFlush, totalRows).then(() => {
+          paused = false;
+          rl.resume();
+        }).catch(reject);
+      }
+    });
+
+    rl.on("close", () => {
+      // Flush remaining
+      if (batch.length > 0) {
+        processBatch(batch, totalRows).then(() => resolve(totalRows)).catch(reject);
+      } else {
+        resolve(totalRows);
+      }
+    });
+
+    rl.on("error", reject);
+  });
+}
+
+/**
+ * Load a small CSV entirely into memory.
+ */
+function loadSmallCSV(filePath) {
+  const content = fs.readFileSync(filePath, "utf-8");
   const lines = content.split("\n").filter(l => l.trim());
   if (lines.length === 0) return [];
-  const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
+  const headers = parseCSVLine(lines[0]);
   const rows = [];
   for (let i = 1; i < lines.length; i++) {
-    const values = lines[i].split(",").map(v => v.trim().replace(/^"|"$/g, ""));
+    const values = parseCSVLine(lines[i]);
     const row = {};
     headers.forEach((h, idx) => { row[h] = values[idx] || null; });
     rows.push(row);
@@ -99,171 +154,289 @@ function parseCSV(filePath) {
   return rows;
 }
 
+/**
+ * Build a Map from streaming a CSV. Reads entire file into a Map.
+ */
+async function buildLookupFromCSV(filePath, keyFn, valueFn) {
+  const map = new Map();
+  await streamCSVBatched(filePath, 5000, (row) => {
+    const key = keyFn(row);
+    if (key) map.set(key, valueFn(row));
+    return null; // don't accumulate rows
+  }, async () => {}); // no-op batch processor
+  return map;
+}
+
 // ---------------------------------------------------------------------------
-// Data Loading Functions
+// Batch upserter
 // ---------------------------------------------------------------------------
 
-async function loadReports(rows) {
-  console.log(`  Loading ${rows.length} reports...`);
-  let loaded = 0, skipped = 0, errors = 0;
+async function upsertBatch(table, rows, options = {}) {
+  if (rows.length === 0) return 0;
 
-  for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-    const batch = rows.slice(i, i + BATCH_SIZE).map(r => ({
-      report_uuid:     r.report_uuid || r.report_id || r.uuid,
-      registrant_name: r.registrant_name || r.registrant || "",
-      registrant_id:   r.registrant_id || null,
-      client_name:     r.client_name || r.client || "",
-      client_id:       r.client_id || null,
-      income:          parseFloat(r.income) || null,
-      expenses:        parseFloat(r.expenses) || null,
-      filing_year:     parseInt(r.filing_year || r.year) || 0,
-      filing_period:   r.filing_period || r.period || null,
-      is_amendment:    r.is_amendment === "true" || r.is_amendment === true || r.is_amendment === "1",
-      filing_type:     r.filing_type || null,
-    })).filter(r => r.report_uuid && r.filing_year > 0);
+  // Strategy: insert one row at a time to avoid batch-level timeouts.
+  // On re-runs most rows already exist — single-row inserts that hit a
+  // unique constraint return instantly (23505), while batch upserts
+  // trigger expensive ON CONFLICT resolution that exceeds Supabase's
+  // free-tier statement timeout.
+  let inserted = 0;
+  for (const row of rows) {
+    const MAX_RETRIES = 3;
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+      const result = await supabase.from(table).insert(row);
 
-    if (batch.length === 0) continue;
+      if (!result.error) { inserted++; break; }
 
-    const { error } = await supabase
-      .from("lobbyview_reports")
-      .upsert(batch, { onConflict: "report_uuid", ignoreDuplicates: true });
+      // Duplicate — already exists, skip silently
+      if (result.error.code === "23505") break;
 
-    if (error) {
-      console.error(`    Batch error at row ${i}: ${error.message}`);
-      errors += batch.length;
-    } else {
-      loaded += batch.length;
+      // FK violation — parent row doesn't exist yet
+      if (result.error.code === "23503") break;
+
+      const msg = result.error.message || "";
+      const retryable = msg.includes("fetch failed")
+        || msg.includes("statement timeout")
+        || msg.includes("too many connections")
+        || msg.includes("ECONNRESET")
+        || msg.includes("upstream request timeout");
+
+      if (retryable && attempt < MAX_RETRIES) {
+        const backoff = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+        if (attempt >= 2) {
+          console.log(`  [retry ${attempt + 1}/${MAX_RETRIES}] ${table}: ${msg.slice(0, 60)}... waiting ${(backoff / 1000).toFixed(1)}s`);
+        }
+        await sleep(backoff);
+        continue;
+      }
+
+      // Non-retryable or exhausted retries — skip this row
+      console.warn(`  ${table} row error (skipped): ${msg.slice(0, 100)}`);
+      break;
     }
-
-    if (i % 5000 === 0 && i > 0) {
-      console.log(`    ... ${loaded} loaded, ${errors} errors`);
-    }
-    await sleep(100);
   }
-
-  console.log(`  Reports: ${loaded} loaded, ${skipped} skipped, ${errors} errors`);
-  return { loaded, skipped, errors };
+  return inserted;
 }
 
-async function loadBills(rows) {
-  console.log(`  Loading ${rows.length} bill records...`);
-  let loaded = 0, errors = 0;
+// ---------------------------------------------------------------------------
+// Step 1: Load Reports (joined with clients via lob_id)
+// ---------------------------------------------------------------------------
 
-  for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-    const batch = rows.slice(i, i + BATCH_SIZE).map(r => ({
-      report_uuid:     r.report_uuid || r.report_id,
-      bill_number:     r.bill_number || r.bill_id || "",
-      congress_number: parseInt(r.congress_number || r.congress) || 0,
-      client_name:     r.client_name || null,
-      registrant_name: r.registrant_name || null,
-    })).filter(r => r.report_uuid && r.bill_number && r.congress_number > 0);
+async function loadReports() {
+  const reportFile = path.join(DATA_DIR, DATASETS.reports);
+  const clientFile = path.join(DATA_DIR, DATASETS.clients);
 
-    if (batch.length === 0) continue;
-
-    const { error } = await supabase
-      .from("lobbyview_bills")
-      .insert(batch);
-
-    if (error) {
-      if (error.message.includes("duplicate") || error.code === "23505") {
-        // Expected on re-runs — skip duplicates
-      } else {
-        console.error(`    Batch error at row ${i}: ${error.message}`);
-        errors += batch.length;
-      }
-    } else {
-      loaded += batch.length;
-    }
-
-    if (i % 5000 === 0 && i > 0) {
-      console.log(`    ... ${loaded} loaded`);
-    }
-    await sleep(100);
+  if (!fs.existsSync(reportFile)) {
+    console.log("  Skipping reports — file not found");
+    return null;
   }
 
-  console.log(`  Bills: ${loaded} loaded, ${errors} errors`);
-  return { loaded, errors };
+  // Load clients into memory (3.2MB — tiny)
+  const clientMap = new Map();
+  if (fs.existsSync(clientFile)) {
+    console.log(`  Loading ${DATASETS.clients} into memory...`);
+    const clientRows = loadSmallCSV(clientFile);
+    for (const c of clientRows) {
+      const lobId = String(c.lob_id || "").trim();
+      if (lobId) clientMap.set(lobId, String(c.client_name || "").trim());
+    }
+    console.log(`  Client lookup: ${clientMap.size} entries`);
+  }
+
+  console.log(`  Streaming ${DATASETS.reports}...`);
+  let loaded = 0, errors = 0;
+
+  const totalRows = await streamCSVBatched(
+    reportFile,
+    BATCH_SIZE,
+    // Transform each CSV row into a DB row
+    (r) => {
+      const reportUuid = String(r.report_uuid || "").trim();
+      const filingYear = parseInt(r.filing_year) || 0;
+      if (!reportUuid || filingYear <= 0) return null;
+
+      const lobId = String(r.lob_id || "").trim();
+      return {
+        report_uuid:     reportUuid,
+        registrant_name: String(r.registrant_name || "").trim(),
+        registrant_id:   r.registrant_id ? String(r.registrant_id).trim() : null,
+        client_name:     clientMap.get(lobId) || "",
+        client_id:       lobId || null,
+        income:          parseFloat(r.amount) || null,
+        expenses:        null,
+        filing_year:     filingYear,
+        filing_period:   r.filing_period_code ? String(r.filing_period_code).trim() : null,
+        is_amendment:    r.is_amendment === "true" || r.is_amendment === true,
+        filing_type:     null,
+      };
+    },
+    // Process each batch
+    async (batch, processed) => {
+      let n = 0;
+      try {
+        n = await upsertBatch("lobbyview_reports", batch, { onConflict: "report_uuid" });
+        loaded += n;
+      } catch (e) {
+        console.error(`    ${e.message}`);
+        errors += batch.length;
+      }
+      errors += (batch.length - n);
+      if (processed % 5000 < BATCH_SIZE) {
+        console.log(`    ... ${loaded} new, ${errors} skipped/existing (${processed} rows read)`);
+      }
+      await sleep(50);
+    }
+  );
+
+  console.log(`  Reports complete: ${loaded} new, ${errors} skipped (${totalRows} rows read)`);
+  return { loaded, errors, total: totalRows };
 }
 
-async function loadLobbyists(rows) {
-  console.log(`  Loading ${rows.length} lobbyist records...`);
-  let loaded = 0, errors = 0;
+// ---------------------------------------------------------------------------
+// Step 2: Load Issues (joined with issue_text for specific_issue)
+// ---------------------------------------------------------------------------
 
-  for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-    const batch = rows.slice(i, i + BATCH_SIZE).map(r => ({
-      lobbyist_id:       r.lobbyist_id || null,
-      lobbyist_name:     r.lobbyist_name || r.lobbyist || "",
-      report_uuid:       r.report_uuid || r.report_id || null,
-      registrant_id:     r.registrant_id || null,
-      registrant_name:   r.registrant_name || null,
-      government_entity: r.government_entity || r.gov_entity || null,
-      covered_position:  r.covered_position || r.position || null,
-      is_former_official: r.is_former_official === "true" || r.is_former_official === true || r.is_former_official === "1" || r.former_gov_employee === "1",
-    })).filter(r => r.lobbyist_name);
-
-    if (batch.length === 0) continue;
-
-    const { error } = await supabase
-      .from("lobbyview_lobbyists")
-      .insert(batch);
-
-    if (error) {
-      if (error.code === "23505") {
-        // skip duplicates
-      } else {
-        console.error(`    Batch error at row ${i}: ${error.message}`);
-        errors += batch.length;
-      }
-    } else {
-      loaded += batch.length;
-    }
-
-    if (i % 5000 === 0 && i > 0) {
-      console.log(`    ... ${loaded} loaded`);
-    }
-    await sleep(100);
+async function loadIssues() {
+  const issueFile = path.join(DATA_DIR, DATASETS.issues);
+  if (!fs.existsSync(issueFile)) {
+    console.log("  Skipping issues — file not found");
+    return null;
   }
 
-  console.log(`  Lobbyists: ${loaded} loaded, ${errors} errors`);
-  return { loaded, errors };
+  // Build issue_text lookup (752MB — stream into a Map)
+  const issueTextFile = path.join(DATA_DIR, DATASETS.issue_text);
+  const textMap = new Map();
+  if (fs.existsSync(issueTextFile)) {
+    console.log(`  Building issue text lookup from ${DATASETS.issue_text} (752MB, may take a minute)...`);
+    let textCount = 0;
+    await streamCSVBatched(issueTextFile, 5000, (t) => {
+      const key = `${t.report_uuid}|${t.general_issue_code}|${t.issue_ordinal_position}`;
+      // Cap text length to avoid exceeding Supabase row size limits
+      textMap.set(key, String(t.issue_text || "").substring(0, 5000));
+      textCount++;
+      if (textCount % 500000 === 0) console.log(`    ... ${textCount} text entries loaded`);
+      return null;
+    }, async () => {});
+    console.log(`  Issue text lookup: ${textMap.size} entries`);
+  }
+
+  console.log(`  Streaming ${DATASETS.issues}...`);
+  let loaded = 0, errors = 0;
+
+  const totalRows = await streamCSVBatched(
+    issueFile,
+    BATCH_SIZE,
+    (r) => {
+      const reportUuid = String(r.report_uuid || "").trim();
+      const issueCode = String(r.general_issue_code || "").trim();
+      if (!reportUuid || !issueCode) return null;
+
+      const ordinal = String(r.issue_ordinal_position || "").trim();
+      const key = `${reportUuid}|${issueCode}|${ordinal}`;
+
+      return {
+        report_uuid:        reportUuid,
+        general_issue_code: issueCode,
+        specific_issue:     textMap.get(key) || null,
+      };
+    },
+    async (batch, processed) => {
+      const n = await upsertBatch("lobbyview_issues", batch);
+      loaded += n;
+      errors += (batch.length - n);
+      if (processed % 5000 < BATCH_SIZE) {
+        console.log(`    ... ${loaded} new, ${errors} skipped/existing (${processed} rows read)`);
+      }
+      await sleep(50);
+    }
+  );
+
+  textMap.clear(); // free memory
+  console.log(`  Issues complete: ${loaded} new, ${errors} skipped (${totalRows} rows read)`);
+  return { loaded, errors, total: totalRows };
 }
 
-async function loadIssues(rows) {
-  console.log(`  Loading ${rows.length} issue records...`);
-  let loaded = 0, errors = 0;
+// ---------------------------------------------------------------------------
+// Step 3: Load Bills (from issue_text.csv bill_id_agg)
+// ---------------------------------------------------------------------------
 
-  for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-    const batch = rows.slice(i, i + BATCH_SIZE).map(r => ({
-      report_uuid:        r.report_uuid || r.report_id,
-      general_issue_code: r.general_issue_code || r.issue_code || "",
-      specific_issue:     r.specific_issue || r.issue_text || null,
-    })).filter(r => r.report_uuid && r.general_issue_code);
-
-    if (batch.length === 0) continue;
-
-    const { error } = await supabase
-      .from("lobbyview_issues")
-      .insert(batch);
-
-    if (error) {
-      if (error.code === "23505") {
-        // skip duplicates
-      } else {
-        console.error(`    Batch error at row ${i}: ${error.message}`);
-        errors += batch.length;
-      }
-    } else {
-      loaded += batch.length;
-    }
-
-    if (i % 5000 === 0 && i > 0) {
-      console.log(`    ... ${loaded} loaded`);
-    }
-    await sleep(100);
+async function loadBills() {
+  const issueTextFile = path.join(DATA_DIR, DATASETS.issue_text);
+  if (!fs.existsSync(issueTextFile)) {
+    console.log("  Skipping bills — issue_text.csv not found");
+    return null;
   }
 
-  console.log(`  Issues: ${loaded} loaded, ${errors} errors`);
-  return { loaded, errors };
+  // Build bill_id -> congress_number lookup from bills.csv (404MB)
+  const billsFile = path.join(DATA_DIR, DATASETS.bills);
+  const billCongressMap = new Map();
+  if (fs.existsSync(billsFile)) {
+    console.log(`  Building bill congress lookup from ${DATASETS.bills} (404MB)...`);
+    await streamCSVBatched(billsFile, 5000, (b) => {
+      const billId = String(b.bill_id || "").trim();
+      const congress = parseInt(b.congress_number) || 0;
+      if (billId && congress > 0) billCongressMap.set(billId, congress);
+      return null;
+    }, async () => {});
+    console.log(`  Bill congress lookup: ${billCongressMap.size} entries`);
+  }
+
+  console.log(`  Extracting bill-report links from ${DATASETS.issue_text}...`);
+  let loaded = 0, errors = 0, linkCount = 0;
+
+  const totalRows = await streamCSVBatched(
+    issueTextFile,
+    BATCH_SIZE,
+    (row) => {
+      const reportUuid = String(row.report_uuid || "").trim();
+      if (!reportUuid) return null;
+
+      let billAgg = String(row.bill_id_agg || "").trim();
+      if (!billAgg || billAgg === "{}" || billAgg === "null") return null;
+
+      billAgg = billAgg.replace(/^\{|\}$/g, "");
+      const billIds = billAgg.split(",").map(s => s.trim()).filter(Boolean);
+      const results = [];
+
+      for (const billId of billIds) {
+        const parts = billId.split("-");
+        let congress = 0;
+        if (parts.length >= 2) {
+          congress = parseInt(parts[parts.length - 1]) || 0;
+        }
+        if (congress === 0) congress = billCongressMap.get(billId) || 0;
+
+        const billNumber = parts.length >= 2
+          ? parts.slice(0, -1).join("-")
+          : billId;
+
+        if (billNumber && congress > 0) {
+          results.push({
+            report_uuid:     reportUuid,
+            bill_number:     billNumber,
+            congress_number: congress,
+            client_name:     null,
+            registrant_name: null,
+          });
+          linkCount++;
+        }
+      }
+
+      return results.length > 0 ? results : null;
+    },
+    async (batch, processed) => {
+      const n = await upsertBatch("lobbyview_bills", batch);
+      loaded += n;
+      errors += (batch.length - n);
+      if (processed % 10000 < BATCH_SIZE) {
+        console.log(`    ... ${loaded} new, ${errors} skipped/existing (${linkCount} links found)`);
+      }
+      await sleep(50);
+    }
+  );
+
+  billCongressMap.clear();
+  console.log(`  Bills complete: ${loaded} new, ${errors} skipped (${linkCount} links from ${totalRows} rows)`);
+  return { loaded, errors, total: linkCount };
 }
 
 // ---------------------------------------------------------------------------
@@ -273,10 +446,11 @@ async function loadIssues(rows) {
 async function crossReferenceEntities() {
   console.log("\nCross-referencing LobbyView clients with QPQ entities...");
 
-  // Get unique client names from lobbyview_reports
   const { data: clients, error: clientErr } = await supabase
     .from("lobbyview_reports")
     .select("client_name, client_id")
+    .not("client_name", "is", null)
+    .not("client_name", "eq", "")
     .order("client_name")
     .limit(10000);
 
@@ -285,7 +459,6 @@ async function crossReferenceEntities() {
     return;
   }
 
-  // Deduplicate by client_id
   const uniqueClients = new Map();
   for (const c of clients || []) {
     if (c.client_id && !uniqueClients.has(c.client_id)) {
@@ -293,16 +466,16 @@ async function crossReferenceEntities() {
     }
   }
 
-  console.log(`  Found ${uniqueClients.size} unique LobbyView clients`);
-
+  console.log(`  ${uniqueClients.size} unique clients to match`);
   let matched = 0;
-  for (const [clientId, clientName] of uniqueClients) {
-    // Use pg_trgm fuzzy matching to find QPQ entities
+
+  for (const [clientId, clientName] of Array.from(uniqueClients)) {
+    // Try fuzzy match RPC first
     const { data: matches } = await supabase
       .rpc("match_entity_name", { search_name: clientName, threshold: 0.7 });
 
-    // If rpc doesn't exist, fall back to exact match
     if (!matches) {
+      // RPC doesn't exist — fall back to exact match
       const { data: exact } = await supabase
         .from("entities")
         .select("id, name, external_ids")
@@ -313,35 +486,24 @@ async function crossReferenceEntities() {
         const entity = exact[0];
         const extIds = entity.external_ids || {};
         extIds.lobbyview_client_id = clientId;
-
-        await supabase
-          .from("entities")
-          .update({ external_ids: extIds })
-          .eq("id", entity.id);
-
+        await supabase.from("entities").update({ external_ids: extIds }).eq("id", entity.id);
         matched++;
       }
     } else if (matches.length > 0) {
       const entity = matches[0];
       const extIds = entity.external_ids || {};
       extIds.lobbyview_client_id = clientId;
-
-      await supabase
-        .from("entities")
-        .update({ external_ids: extIds })
-        .eq("id", entity.id);
-
+      await supabase.from("entities").update({ external_ids: extIds }).eq("id", entity.id);
       matched++;
     }
 
-    // Rate limit
     if (matched % 50 === 0 && matched > 0) {
-      console.log(`  ... ${matched} entities matched`);
+      console.log(`  ... ${matched} matched`);
       await sleep(200);
     }
   }
 
-  console.log(`  Cross-referencing complete: ${matched} entities matched to LobbyView clients`);
+  console.log(`  Cross-reference done: ${matched} entities matched`);
 }
 
 // ---------------------------------------------------------------------------
@@ -351,92 +513,69 @@ async function crossReferenceEntities() {
 async function main() {
   console.log("=== LobbyView Bulk Ingestion ===");
   console.log(`Data directory: ${DATA_DIR}`);
+  console.log(`Memory: ${Math.round(process.memoryUsage().heapTotal / 1024 / 1024)}MB heap`);
   console.log();
 
-  // Ensure data directory exists
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     console.log(`Created ${DATA_DIR}`);
     console.log();
-    console.log("NEXT STEPS:");
-    console.log("  1. Go to https://www.lobbyview.org/data-download/datasets");
-    console.log("  2. Download all 6 CSV datasets");
-    console.log("  3. Place them in data/lobbyview/ with these filenames:");
-    Object.entries(DATASETS).forEach(([key, filename]) => {
-      console.log(`     - ${filename}`);
+    console.log("Place these CSV files in data/lobbyview/ then re-run:");
+    Object.entries(DATASETS).forEach(([, filename]) => {
+      console.log(`  - ${filename}`);
     });
-    console.log("  4. Re-run this script");
-    console.log();
-    console.log("Alternatively, run a single dataset:");
-    console.log("  node scripts/ingest/lobbyview-bulk.js reports");
+    console.log("\nRun: node --max-old-space-size=4096 scripts/ingest/lobbyview-bulk.js");
     return;
   }
 
-  const target = process.argv[2]; // optional: "reports", "bills", "lobbyists", "issues"
+  // List available files
+  for (const [key, filename] of Object.entries(DATASETS)) {
+    const fp = path.join(DATA_DIR, filename);
+    if (fs.existsSync(fp)) {
+      const stat = fs.statSync(fp);
+      console.log(`  Found: ${filename} (${(stat.size / 1024 / 1024).toFixed(1)}MB)`);
+    } else {
+      console.log(`  Missing: ${filename}`);
+    }
+  }
+
+  const target = process.argv[2];
   const summary = {};
 
-  // Process reports (required first — other tables reference report_uuid)
   if (!target || target === "reports") {
-    const reportFile = path.join(DATA_DIR, DATASETS.reports);
-    if (fs.existsSync(reportFile)) {
-      console.log(`\nParsing ${DATASETS.reports}...`);
-      const rows = parseCSV(reportFile);
-      console.log(`  Parsed ${rows.length} rows`);
-      summary.reports = await loadReports(rows);
-    } else {
-      console.log(`  Skipping reports — file not found: ${DATASETS.reports}`);
-    }
+    console.log("\n=== Step 1: Reports ===");
+    const result = await loadReports();
+    if (result) summary.reports = result;
   }
 
-  // Process bills
-  if (!target || target === "bills") {
-    const billFile = path.join(DATA_DIR, DATASETS.bills);
-    if (fs.existsSync(billFile)) {
-      console.log(`\nParsing ${DATASETS.bills}...`);
-      const rows = parseCSV(billFile);
-      console.log(`  Parsed ${rows.length} rows`);
-      summary.bills = await loadBills(rows);
-    } else {
-      console.log(`  Skipping bills — file not found: ${DATASETS.bills}`);
-    }
-  }
-
-  // Process lobbyists (from network_data)
-  if (!target || target === "lobbyists") {
-    const networkFile = path.join(DATA_DIR, DATASETS.network);
-    if (fs.existsSync(networkFile)) {
-      console.log(`\nParsing ${DATASETS.network}...`);
-      const rows = parseCSV(networkFile);
-      console.log(`  Parsed ${rows.length} rows`);
-      summary.lobbyists = await loadLobbyists(rows);
-    } else {
-      console.log(`  Skipping lobbyists — file not found: ${DATASETS.network}`);
-    }
-  }
-
-  // Process issues
   if (!target || target === "issues") {
-    const issueFile = path.join(DATA_DIR, DATASETS.issues);
-    if (fs.existsSync(issueFile)) {
-      console.log(`\nParsing ${DATASETS.issues}...`);
-      const rows = parseCSV(issueFile);
-      console.log(`  Parsed ${rows.length} rows`);
-      summary.issues = await loadIssues(rows);
-    } else {
-      console.log(`  Skipping issues — file not found: ${DATASETS.issues}`);
-    }
+    console.log("\n=== Step 2: Issues ===");
+    const result = await loadIssues();
+    if (result) summary.issues = result;
   }
 
-  // Cross-reference entities
+  if (!target || target === "bills") {
+    console.log("\n=== Step 3: Bills ===");
+    const result = await loadBills();
+    if (result) summary.bills = result;
+  }
+
   if (!target) {
+    console.log("\n=== Note: Lobbyists ===");
+    console.log("  LobbyView bulk CSVs do not include lobbyist-level data.");
+    console.log("  The lobbyview_lobbyists table will remain empty.");
+  }
+
+  if (!target) {
+    console.log("\n=== Step 4: Entity Cross-Reference ===");
     await crossReferenceEntities();
   }
 
-  // Summary
-  console.log("\n=== Summary ===");
-  Object.entries(summary).forEach(([key, stats]) => {
-    console.log(`  ${key}: ${stats.loaded} loaded, ${stats.errors || 0} errors`);
-  });
+  console.log("\n=== Final Summary ===");
+  for (const [key, stats] of Object.entries(summary)) {
+    console.log(`  ${key}: ${stats.loaded} loaded, ${stats.errors} errors`);
+  }
+  console.log(`  Memory: ${Math.round(process.memoryUsage().heapUsed / 1024 / 1024)}MB used`);
   console.log("\nDone.");
 }
 
