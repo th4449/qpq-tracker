@@ -32,6 +32,10 @@ import {
   Users,
   MapPin,
   AlertTriangle,
+  Wrench,
+  FileSearch,
+  Briefcase,
+  DoorOpen,
 } from "lucide-react";
 
 // All navigation links — no overflow, no "More" menu.
@@ -55,15 +59,19 @@ const NAV_SECTIONS = [
     title: "Investigations",
     links: [
       { href: "/investigations", label: "Guided Paths", icon: BookOpen },
+      { href: "/investigations/build", label: "Build Investigation", icon: FileSearch },
       { href: "/elections", label: "Elections", icon: BarChart3 },
       { href: "/votes", label: "Votes", icon: Vote },
       { href: "/israel-lobby", label: "Israel Lobby", icon: Star },
       { href: "/trump-inc", label: "Trump Inc", icon: Shield },
       { href: "/insider-trading", label: "Insider Trading", icon: TrendingUp },
       { href: "/think-tanks", label: "Think Tanks", icon: Building },
+      { href: "/lobbying", label: "Lobbying", icon: Briefcase },
+      { href: "/lobbying/revolving-door", label: "Revolving Door", icon: DoorOpen },
       { href: "/regulatory", label: "Regulatory Capture", icon: Landmark },
       { href: "/fara", label: "Foreign Influence", icon: Globe },
       { href: "/admin/anomalies", label: "Anomalies", icon: AlertTriangle },
+      { href: "/admin/investigations", label: "Editorial Dashboard", icon: Wrench },
     ],
   },
   {

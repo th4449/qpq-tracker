@@ -61,3 +61,12 @@ docs/regulations-report.json
 /data-quality-audit-*.docx
 /efd-trades-pipeline.docx
 /evidence-layer-status.docx
+
+# LobbyView bulk CSV data (too large for git — download from lobbyview.org)
+data/lobbyview/*.csv
+data/lobbyview/*.pdf
+data/lobbyview/citations/
+
+# Loose codebook/PDF files copied to repo root by accident
+/*.pdf
+/reports.csv

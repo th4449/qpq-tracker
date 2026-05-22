@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/anomaly-detection",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/lobbyview-refresh",
+      "schedule": "0 6 1 */3 *"
     }
   ]
 }

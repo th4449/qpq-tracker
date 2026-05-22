@@ -18,6 +18,7 @@ import { getCoalitionStats } from "@/lib/queries/coalition";
 import { getDirectContracts, getConnectedCompanyContracts } from "@/lib/queries/government-contracts";
 import { GovernmentContractsSection } from "@/components/entity/ContractHoverCard";
 import { getEntityNews } from "@/lib/queries/entity-news";
+import { getEntityLobbyingProfile } from "@/lib/queries/lobbying";
 
 // Color mapping for entity type badges
 const TYPE_COLORS: Record<string, string> = {
@@ -447,6 +448,10 @@ export default async function EntityProfilePage({
   // Uses the get_entity_news() Postgres function (migration 078).
   const newsArticles = await getEntityNews(id, 5);
 
+  // Detailed lobbying profile — issue breakdown, lobbyist roster, bills
+  // lobbied. Only populated when entity has lobbying_filings as client.
+  const lobbyingProfile = await getEntityLobbyingProfile(id);
+
   // Compute net flow direction
   const netFlow = totalGiven - totalReceived;
   // Net flow label discloses that the figure is computed from QPQ-tracked
@@ -749,6 +754,161 @@ export default async function EntityProfilePage({
           </div>
           <p className="text-[10px] text-[#94A3B8] mt-2">
             News articles sourced from GDELT Project. Tone analysis is automated and approximate.
+          </p>
+        </div>
+      )}
+
+      {/* Lobbying Activity Detail — issues, lobbyists, bills */}
+      {lobbyingProfile && (
+        <div className="mb-10">
+          <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
+            Lobbying Activity Detail
+          </h2>
+          <p className="text-[12px] text-[#64748B] mb-4 leading-relaxed max-w-2xl">
+            Disclosed lobbying expenditures from LDA filings where this entity is
+            the client. Dollar amounts represent what was reported to the Senate
+            Office of Public Records.
+          </p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Issue breakdown */}
+            {lobbyingProfile.top_issues.length > 0 && (
+              <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
+                <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-3">
+                  Top Lobbying Issues
+                </p>
+                <div className="space-y-2">
+                  {lobbyingProfile.top_issues.map((issue) => {
+                    const maxAmt = lobbyingProfile.top_issues[0]?.amount || 1;
+                    const pct = (issue.amount / maxAmt) * 100;
+                    return (
+                      <div key={issue.code}>
+                        <div className="flex items-center justify-between mb-0.5">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#EEF2FF] text-[#6366F1] font-mono">
+                              {issue.code}
+                            </span>
+                            <span className="text-[12px] text-[#10132A]">
+                              {issue.label}
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-[#64748B]">
+                            {issue.amount >= 1_000_000
+                              ? `$${(issue.amount / 1_000_000).toFixed(1)}M`
+                              : issue.amount >= 1_000
+                              ? `$${(issue.amount / 1_000).toFixed(0)}K`
+                              : `$${issue.amount.toFixed(0)}`}
+                          </span>
+                        </div>
+                        <div className="h-1.5 bg-[#F1F5F9] rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-[#A855F7] rounded-full"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Lobbying firms used */}
+            {lobbyingProfile.registrants.length > 0 && (
+              <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
+                <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-3">
+                  Lobbying Firms Retained
+                </p>
+                <div className="space-y-2">
+                  {lobbyingProfile.registrants.map((reg) => (
+                    <div
+                      key={reg.name}
+                      className="flex items-center justify-between"
+                    >
+                      <span className="text-[12px] text-[#10132A]">
+                        {reg.name}
+                      </span>
+                      <span className="text-[11px] text-[#64748B]">
+                        {reg.amount >= 1_000_000
+                          ? `$${(reg.amount / 1_000_000).toFixed(1)}M`
+                          : reg.amount >= 1_000
+                          ? `$${(reg.amount / 1_000).toFixed(0)}K`
+                          : `$${reg.amount.toFixed(0)}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Lobbyist roster */}
+          {lobbyingProfile.lobbyists.length > 0 && (
+            <div className="mt-4 rounded-lg border border-[#E2E8F0] bg-white p-4">
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-3">
+                Registered Lobbyists
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {lobbyingProfile.lobbyists.map((lob) => (
+                  <span
+                    key={lob.name}
+                    className={`text-[11px] px-2 py-1 rounded ${
+                      lob.is_former_official
+                        ? "bg-red-50 text-red-700"
+                        : "bg-[#F1F5F9] text-[#64748B]"
+                    }`}
+                  >
+                    {lob.name}
+                    {lob.is_former_official && (
+                      <span className="text-[9px] ml-1 text-red-500">
+                        former govt
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </div>
+              {lobbyingProfile.lobbyists.some((l) => l.is_former_official) && (
+                <p className="text-[9px] text-[#94A3B8] mt-2">
+                  Red badges indicate lobbyists who previously held covered
+                  government positions (revolving door).
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Bills lobbied */}
+          {lobbyingProfile.bills_lobbied.length > 0 && (
+            <div className="mt-4 rounded-lg border border-[#E2E8F0] bg-white p-4">
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-3">
+                Bills Referenced in Lobbying Filings
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {lobbyingProfile.bills_lobbied.map((b) => (
+                  <span
+                    key={`${b.bill}_${b.congress}`}
+                    className="text-[10px] px-2 py-0.5 rounded bg-[#F1F5F9] text-[#64748B] font-mono"
+                  >
+                    {b.bill}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Methodology */}
+          <p className="text-[9px] text-[#94A3B8] mt-3 max-w-2xl">
+            Lobbying data from Senate LDA filings and the{" "}
+            <a
+              href="https://www.lobbyview.org/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#2563EB] hover:underline"
+            >
+              LobbyView
+            </a>{" "}
+            dataset (MIT/NSF, CC-BY-4.0). Dollar figures represent disclosed
+            expenditures only and may not capture all influence activity. Issue
+            codes follow the LDA general issue classification.
           </p>
         </div>
       )}

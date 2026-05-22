@@ -428,11 +428,22 @@ async function main() {
       }));
   } else {
     // Top by outflow_total or all
-    const { data } = await supabase
+    const { data, error: pacErr } = await supabase
       .from("entities")
       .select("id, name, external_ids")
-      .eq("type", "pac");
-    const candidates = (data || [])
+      .eq("type", "pac")
+      .not("external_ids->>fec_committee_id", "is", null);
+    if (pacErr) {
+      console.error(`  ERROR querying PAC entities: ${pacErr.message}`);
+      console.error(`  The database may be overloaded. Wait for other ingestion scripts to finish, then retry.`);
+      process.exit(1);
+    }
+    if (!data) {
+      console.error(`  ERROR: PAC query returned null (likely a connection timeout).`);
+      console.error(`  The database may be overloaded. Wait for other ingestion scripts to finish, then retry.`);
+      process.exit(1);
+    }
+    const candidates = data
       .filter((p) => p.external_ids && p.external_ids.fec_committee_id);
 
     // Compute outflow_total per PAC for ordering
