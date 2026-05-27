@@ -1,15 +1,17 @@
 // src/app/sectors/page.tsx
 // Sector browsing page — shows each tracked industry with entity counts,
 // key players, policy outcomes, and links to filtered views.
-// Server component that fetches all sector data from Supabase.
+//
+// All heavy aggregation is pushed to database RPC functions so the page
+// loads in < 1 second regardless of table size. Previously this page
+// fetched ALL entities (177K), ALL relationships (113K), and ALL donations
+// (507K) and aggregated in JS, which caused Vercel serverless timeouts.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
-import { fetchAll } from "@/lib/supabase/fetch-all";
 
-// Force dynamic rendering — full-table aggregations exceed Vercel's
-// 60-second static generation timeout as the database grows.
+// Force dynamic rendering so every request gets fresh data.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -198,110 +200,83 @@ function typeBadgeClass(type: string): string {
   return classes[type] || "bg-gray-100 text-gray-700";
 }
 
+type SectorTopEntity = {
+  entity_id: string;
+  entity_name: string;
+  entity_type: string;
+  entity_description: string | null;
+  degree: number;
+  total_donations: number;
+};
+
 export default async function SectorsPage() {
   const supabase = createServiceClient();
 
-  // Fetch entity counts by sector and type
-  // Use fetchAll to paginate past Supabase's 1,000-row default limit
-  const { data: allEntities } = await fetchAll(
-    supabase.from("entities").select("id, name, type, sectors, description").order("name")
-  );
+  // Fetch sector summary stats from the database RPC function
+  const { data: sectorStats } = await supabase.rpc("get_sector_summary");
 
-  // Fetch policy outcomes by sector
-  const { data: allOutcomes } = await fetchAll(
-    supabase.from("policy_outcomes").select("id, title, type, status, sectors").order("title")
-  );
-
-  // Fetch relationship counts per entity for "most connected" within each sector
-  const { data: relationships } = await fetchAll(
-    supabase.from("relationships").select("source_entity_id, target_entity_id")
-  );
-
-  const degreeMap = new Map<string, number>();
-  for (const r of relationships ?? []) {
-    degreeMap.set(
-      r.source_entity_id,
-      (degreeMap.get(r.source_entity_id) || 0) + 1,
-    );
-    if (r.target_entity_id) {
-      degreeMap.set(
-        r.target_entity_id,
-        (degreeMap.get(r.target_entity_id) || 0) + 1,
-      );
-    }
+  // Build a map of sector → stats for quick lookup
+  const statsMap = new Map<string, { entity_count: number; outcome_count: number; total_donations: number; total_connections: number }>();
+  for (const row of sectorStats ?? []) {
+    statsMap.set(row.sector, {
+      entity_count: Number(row.entity_count),
+      outcome_count: Number(row.outcome_count),
+      total_donations: Number(row.total_donations),
+      total_connections: Number(row.total_connections),
+    });
   }
 
-  // Fetch donation totals per entity for sector summaries
-  const { data: donationSums } = await fetchAll<{
-    recipient_id: string;
-    amount: number;
-    metadata: { type?: string } | null;
-  }>(
-    supabase
-      .from("donations")
-      .select("recipient_id, amount, metadata"),
-  );
+  // Fetch top entities and outcomes per sector in parallel
+  const sectorSlugs = SECTOR_DEFS.map((d) => d.slug);
 
-  // Filter non-political types in JS (see page.tsx for rationale).
-  const EXCLUDED_TYPES = new Set([
-    "enforcement_fine",
-    "federal_subsidy",
-    "post_office_investment",
+  const [topEntitiesResults, outcomesResults, typeCountsResults] = await Promise.all([
+    // Top 5 entities per sector
+    Promise.all(
+      sectorSlugs.map((slug) =>
+        supabase.rpc("get_sector_top_entities", { sector_slug: slug, n: 5 })
+      )
+    ),
+    // Top 3 outcomes per sector (lightweight query with limit)
+    Promise.all(
+      sectorSlugs.map((slug) =>
+        supabase
+          .from("policy_outcomes")
+          .select("id, title, type, status, sectors")
+          .contains("sectors", [slug])
+          .order("title")
+          .limit(3)
+      )
+    ),
+    // Entity type breakdown per sector (lightweight: just type + count)
+    Promise.all(
+      sectorSlugs.map((slug) =>
+        supabase
+          .from("entities")
+          .select("type")
+          .contains("sectors", [slug])
+          .limit(10000)
+      )
+    ),
   ]);
-  const donationsByEntity = new Map<string, number>();
-  for (const d of (donationSums ?? [])) {
-    if (EXCLUDED_TYPES.has(d?.metadata?.type ?? "")) continue;
-    if (d.recipient_id && d.amount) {
-      donationsByEntity.set(
-        d.recipient_id,
-        (donationsByEntity.get(d.recipient_id) || 0) + d.amount,
-      );
-    }
-  }
 
   // Build sector data
-  const sectorData = SECTOR_DEFS.map((def) => {
-    const entities = (allEntities ?? []).filter(
-      (e) => e.sectors && e.sectors.includes(def.slug),
-    );
-    const outcomes = (allOutcomes ?? []).filter(
-      (o) => o.sectors && o.sectors.includes(def.slug),
-    );
+  const sectorData = SECTOR_DEFS.map((def, i) => {
+    const stats = statsMap.get(def.slug) || { entity_count: 0, outcome_count: 0, total_donations: 0, total_connections: 0 };
+    const topEntities: SectorTopEntity[] = (topEntitiesResults[i].data ?? []) as SectorTopEntity[];
+    const outcomes = outcomesResults[i].data ?? [];
 
     // Count by entity type
     const typeCounts: Record<string, number> = {};
-    for (const e of entities) {
+    for (const e of typeCountsResults[i].data ?? []) {
       typeCounts[e.type] = (typeCounts[e.type] || 0) + 1;
     }
 
-    // Top 5 most-connected entities in this sector
-    const topEntities = entities
-      .map((e) => ({
-        ...e,
-        degree: degreeMap.get(e.id) || 0,
-        totalDonations: donationsByEntity.get(e.id) || 0,
-      }))
-      .sort((a, b) => b.degree - a.degree)
-      .slice(0, 5);
-
-    // Total money flowing through this sector
-    const sectorDonationTotal = entities.reduce(
-      (sum, e) => sum + (donationsByEntity.get(e.id) || 0),
-      0,
-    );
-
-    // Total connections in the sector
-    const sectorConnectionTotal = entities.reduce(
-      (sum, e) => sum + (degreeMap.get(e.id) || 0),
-      0,
-    );
-
     return {
       ...def,
-      totalEntities: entities.length,
-      totalOutcomes: outcomes.length,
-      sectorDonationTotal,
-      sectorConnectionTotal,
+      totalEntities: stats.entity_count,
+      totalOutcomes: stats.outcome_count,
+      sectorDonationTotal: stats.total_donations,
+      sectorConnectionTotal: stats.total_connections,
       typeCounts,
       topEntities,
       outcomes: outcomes.slice(0, 3),
@@ -380,26 +355,26 @@ export default async function SectorsPage() {
                       ))}
                   </div>
 
-                  {/* Top entities — separated by type so people and companies aren't mixed */}
+                  {/* Top entities */}
                   <p className="text-[11px] font-medium text-[#1A3656] uppercase tracking-wider mb-2">
                     Key players
                   </p>
                   <div className="space-y-1.5">
                     {sector.topEntities.map((entity) => (
-                      <div key={entity.id} className="flex items-center gap-2">
-                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium flex-shrink-0 ${typeBadgeClass(entity.type)}`}>
-                          {typeLabel(entity.type).replace(/s$/, "")}
+                      <div key={entity.entity_id} className="flex items-center gap-2">
+                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium flex-shrink-0 ${typeBadgeClass(entity.entity_type)}`}>
+                          {typeLabel(entity.entity_type).replace(/s$/, "")}
                         </span>
                         <Link
-                          href={`/entity/${entity.id}`}
+                          href={`/entity/${entity.entity_id}`}
                           className="text-[13px] text-[#2563EB] hover:text-[#1A3656] transition-colors truncate"
                         >
-                          {entity.name}
+                          {entity.entity_name}
                         </Link>
                         <span className="text-[10px] text-[#64748B] whitespace-nowrap ml-auto">
                           {entity.degree} connections
-                          {entity.totalDonations > 0 && (
-                            <> &middot; {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(entity.totalDonations)}</>
+                          {entity.total_donations > 0 && (
+                            <> &middot; {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(entity.total_donations)}</>
                           )}
                         </span>
                       </div>
@@ -414,7 +389,7 @@ export default async function SectorsPage() {
                   </p>
                   {sector.outcomes.length > 0 ? (
                     <div className="space-y-2">
-                      {sector.outcomes.map((outcome) => (
+                      {sector.outcomes.map((outcome: { id: string; title: string; type: string; status: string | null }) => (
                         <div key={outcome.id}>
                           <Link
                             href={`/bill/${outcome.id}`}

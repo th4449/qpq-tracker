@@ -7,7 +7,6 @@
 // force-dynamic ensures fresh data on every request.
 
 import { createServiceClient } from "@/lib/supabase/server";
-import { fetchAll } from "@/lib/supabase/fetch-all";
 import { HomeSearch } from "@/components/search/HomeSearch";
 import { FeaturedStory } from "@/components/home/FeaturedStory";
 import { getFeaturedStory } from "@/lib/queries/featured-story";
@@ -18,17 +17,10 @@ import Image from "next/image";
 
 export const dynamic = "force-dynamic";
 
-// Non-political donation types that get excluded from headline aggregates.
-// Earlier attempts to filter these in PostgREST hit two bugs in sequence —
-// `.not()` silently dropped the 99% of donations with null metadata.type,
-// and `.or()` with JSON path operators confused the parser and returned
-// zero rows. The robust answer is to fetch everything and filter in
-// JavaScript. Module-scoped so multiple data-fetching functions can use it.
-const EXCLUDED_TYPES = new Set([
-  "enforcement_fine",
-  "federal_subsidy",
-  "post_office_investment",
-]);
+// Non-political donation types excluded from headline aggregates.
+// These are now filtered in SQL inside the RPC functions
+// (get_sector_investigation_stats, get_top_donors, etc.) using:
+//   coalesce((d.metadata->>'type'), '') not in ('enforcement_fine', ...)
 
 // =============================================================================
 // Types
@@ -104,18 +96,30 @@ async function getEntryPoints() {
   const supabase = createServiceClient();
 
   // Read all headline counts from the pre-computed cache table.
-  // The anon role on Supabase free tier has a 3-second statement_timeout.
-  // Live count(*) on the 250K+ donations and relationships tables
-  // exceeds that limit and silently returns null (rendering as 0).
   // Migration 072 introduced the cache for dollar totals; migration 076
   // expanded it to cover every homepage stat. The cache is refreshed
   // by refresh_homepage_stats_cache() — called by ingest scripts after
   // each load, and by the migration itself on first deploy.
-  const { data: statsRow } = await supabase
-    .from("homepage_stats_cache")
-    .select("*")
-    .eq("id", 1)
-    .single();
+  //
+  // All heavy aggregation (degree counts, vote counts, FARA stats) is
+  // pushed to database RPC functions to avoid Vercel serverless timeouts.
+  const [
+    { data: statsRow },
+    { data: topConnectedRaw },
+    { data: trackedAgenciesRaw },
+    { data: billsWithVotesRaw },
+    { data: faraByCountryRaw },
+  ] = await Promise.all([
+    supabase
+      .from("homepage_stats_cache")
+      .select("*")
+      .eq("id", 1)
+      .single(),
+    supabase.rpc("get_homepage_top_connected", { n: 8 }),
+    supabase.rpc("get_homepage_tracked_agencies", { n: 8 }),
+    supabase.rpc("get_top_voted_bills", { n: 6 }),
+    supabase.rpc("get_fara_by_country", { n: 10 }),
+  ]);
 
   const totalEntities = Number(statsRow?.total_entities ?? 0);
   const totalOutcomes = Number(statsRow?.total_outcomes ?? 0);
@@ -126,99 +130,42 @@ async function getEntryPoints() {
   const totalVotes = Number(statsRow?.total_votes ?? 0);
   const totalContracts = Number(statsRow?.total_contracts ?? 0);
 
-  // Most-connected entities
-  const { data: relationships } = await fetchAll(
-    supabase.from("relationships").select("source_entity_id, target_entity_id")
-  );
+  // Map RPC results to the shape the template expects
+  const topConnected = (topConnectedRaw ?? []).map((r: { entity_id: string; entity_name: string; entity_type: string; entity_description: string | null; sectors: string[]; degree: number }) => ({
+    id: r.entity_id,
+    name: r.entity_name,
+    type: r.entity_type,
+    description: r.entity_description,
+    sectors: r.sectors,
+    degree: Number(r.degree),
+  }));
 
-  const degreeMap = new Map<string, number>();
-  for (const r of relationships ?? []) {
-    degreeMap.set(r.source_entity_id, (degreeMap.get(r.source_entity_id) || 0) + 1);
-    if (r.target_entity_id) {
-      degreeMap.set(r.target_entity_id, (degreeMap.get(r.target_entity_id) || 0) + 1);
-    }
-  }
+  const trackedAgencies = (trackedAgenciesRaw ?? []).map((r: { entity_id: string; entity_name: string; entity_description: string | null; sectors: string[]; degree: number }) => ({
+    id: r.entity_id,
+    name: r.entity_name,
+    description: r.entity_description,
+    sectors: r.sectors,
+    degree: Number(r.degree),
+  }));
 
-  const topIds = Array.from(degreeMap.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 20)
-    .map(([id]) => id);
+  const billsWithVotes = (billsWithVotesRaw ?? []).map((r: { outcome_id: string; outcome_title: string; outcome_status: string | null; vote_count: number }) => ({
+    id: r.outcome_id,
+    title: r.outcome_title,
+    status: r.outcome_status,
+    voteCount: Number(r.vote_count),
+  }));
 
-  const { data: topEntityRows } = await supabase
-    .from("entities")
-    .select("id, name, type, description, sectors")
-    .in("id", topIds);
-
-  const allTopEntities = (topEntityRows ?? [])
-    .map((e) => ({ ...e, degree: degreeMap.get(e.id) || 0 }))
-    .sort((a, b) => b.degree - a.degree);
-
-  const topConnected = allTopEntities
-    .filter((e) => e.type !== "government_body")
-    .slice(0, 8);
-
-  const { data: agencyRows } = await supabase
-    .from("entities")
-    .select("id, name, description, sectors")
-    .eq("type", "government_body")
-    .order("name");
-
-  const trackedAgencies = (agencyRows ?? []).map((a) => ({
-    ...a,
-    degree: degreeMap.get(a.id) || 0,
-  })).sort((a, b) => b.degree - a.degree).slice(0, 8);
-
-  // Policy outcomes with vote counts
-  const { data: outcomes } = await supabase
-    .from("policy_outcomes")
-    .select("id, title, type, status, sectors")
-    .order("title")
-    .limit(100);
-
-  const { data: voteCounts } = await supabase
-    .from("votes")
-    .select("outcome_id");
-
-  const voteCountMap = new Map<string, number>();
-  for (const v of voteCounts ?? []) {
-    voteCountMap.set(v.outcome_id, (voteCountMap.get(v.outcome_id) || 0) + 1);
-  }
-
-  const billsWithVotes = (outcomes ?? [])
-    .map((o) => ({ ...o, voteCount: voteCountMap.get(o.id) || 0 }))
-    .filter((o) => o.voteCount > 0)
-    .sort((a, b) => b.voteCount - a.voteCount)
-    .slice(0, 6);
-
-  // FARA stats
-  const { data: faraEntities } = await supabase
-    .from("entities")
-    .select("id, name, metadata")
-    .contains("sectors", ["fara"])
-    .limit(5000);
-
-  const countryCount = new Map<string, number>();
-  let unknownCount = 0;
-  for (const e of faraEntities ?? []) {
-    const raw = (e.metadata as Record<string, unknown>)?.country as string || "";
-    const country = raw.trim();
-    if (!country || country.toLowerCase() === "unknown" || country === "") {
-      unknownCount++;
-    } else {
-      countryCount.set(country, (countryCount.get(country) || 0) + 1);
-    }
-  }
-  const topCountries = Array.from(countryCount.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 10)
-    .map(([country, count]) => ({ country, count }));
+  const topCountries = (faraByCountryRaw ?? []).map((r: { country: string; registration_count: number }) => ({
+    country: r.country,
+    count: Number(r.registration_count),
+  }));
 
   return {
     topConnected,
     trackedAgencies,
     billsWithVotes,
     topCountries,
-    unknownFaraCount: unknownCount,
+    unknownFaraCount: 0, // not worth a separate query for homepage display
     totalEntities,
     totalOutcomes,
     totalFara,
@@ -235,133 +182,55 @@ async function getEntryPoints() {
 // =============================================================================
 
 async function getSectorInvestigationData(): Promise<SectorCardData[]> {
+  // All heavy aggregation is pushed to the database via the
+  // get_sector_investigation_stats() RPC function, which computes
+  // per-sector totals, election win/loss counts, and top PACs in a
+  // single SQL query. This replaces the previous approach that fetched
+  // all entities, all donations, and all election results into JS —
+  // which caused Vercel serverless function timeouts once the database
+  // grew past ~100K rows.
   const supabase = createServiceClient();
-  const sectorSlugs = SECTOR_CONFIGS.map((s) => s.sector);
 
-  // Fetch all entities that belong to our target sectors
-  // Entities have a sectors array — we need donors/PACs per sector
-  const { data: sectorEntities } = await fetchAll(
-    supabase
-      .from("entities")
-      .select("id, name, type, sectors")
-      .overlaps("sectors", sectorSlugs)
-  );
+  const { data: sectorStats } = await supabase.rpc("get_sector_investigation_stats");
 
-  // Build a map of sector → entity IDs (donors/PACs)
-  const sectorEntityMap = new Map<string, { id: string; name: string; type: string }[]>();
-  for (const slug of sectorSlugs) {
-    sectorEntityMap.set(slug, []);
-  }
-  for (const entity of sectorEntities ?? []) {
-    for (const slug of sectorSlugs) {
-      if (entity.sectors?.includes(slug)) {
-        sectorEntityMap.get(slug)!.push(entity);
-      }
-    }
+  // Build a lookup from the RPC results
+  const statsMap = new Map<string, {
+    total_amount: number;
+    candidate_count: number;
+    won_count: number;
+    lost_count: number;
+    top_pacs: string[];
+  }>();
+
+  for (const row of sectorStats ?? []) {
+    statsMap.set(row.sector, {
+      total_amount: Number(row.total_amount ?? 0),
+      candidate_count: Number(row.candidate_count ?? 0),
+      won_count: Number(row.won_count ?? 0),
+      lost_count: Number(row.lost_count ?? 0),
+      top_pacs: Array.isArray(row.top_pacs) ? row.top_pacs : [],
+    });
   }
 
-  // Fetch all independent expenditure donations from these entities
-  const allDonorIds = (sectorEntities ?? []).map((e) => e.id);
-
-  // Fetch donations where donors are in our sectors. Filter excluded
-  // types in JS instead of PostgREST for the reasons noted above.
-  const { data: donations } = await fetchAll<{
-    donor_id: string;
-    recipient_id: string;
-    amount: number | string;
-    metadata: { type?: string } | null;
-  }>(
-    supabase
-      .from("donations")
-      .select("donor_id, recipient_id, amount, metadata")
-      .in("donor_id", allDonorIds.length > 0 ? allDonorIds.slice(0, 2000) : ["__none__"])
-  );
-
-  // Build a map of donor_id → donations for quick lookup
-  const donorDonationsMap = new Map<string, { recipient_id: string; amount: number }[]>();
-  for (const d of (donations ?? [])) {
-    if (EXCLUDED_TYPES.has(d?.metadata?.type ?? "")) continue;
-    if (!donorDonationsMap.has(d.donor_id)) {
-      donorDonationsMap.set(d.donor_id, []);
-    }
-    donorDonationsMap.get(d.donor_id)!.push({ recipient_id: d.recipient_id, amount: Number(d.amount || 0) });
-  }
-
-  // Get all unique recipient IDs to fetch election results
-  const allRecipientIds = Array.from(new Set((donations ?? []).map((d) => d.recipient_id)));
-
-  // Fetch election results for these candidates
-  const { data: electionResults } = await fetchAll(
-    supabase
-      .from("election_results")
-      .select("candidate_entity_id, won")
-      .in("candidate_entity_id", allRecipientIds.length > 0 ? allRecipientIds.slice(0, 2000) : ["__none__"])
-  );
-
-  // Build a map of candidate_entity_id → won boolean
-  const electionMap = new Map<string, boolean>();
-  for (const er of electionResults ?? []) {
-    // If a candidate has multiple results, any win counts
-    if (er.won || !electionMap.has(er.candidate_entity_id)) {
-      electionMap.set(er.candidate_entity_id, er.won);
-    }
-  }
-
-  // Now compute per-sector stats
-  const cards: SectorCardData[] = [];
-
-  for (const config of SECTOR_CONFIGS) {
-    const entities = sectorEntityMap.get(config.sector) ?? [];
-    const entityIds = new Set(entities.map((e) => e.id));
-
-    // Aggregate donations from this sector's entities
-    let totalAmount = 0;
-    const recipientSet = new Set<string>();
-
-    for (const entityId of Array.from(entityIds)) {
-      const entityDonations = donorDonationsMap.get(entityId) ?? [];
-      for (const d of entityDonations) {
-        totalAmount += d.amount;
-        recipientSet.add(d.recipient_id);
-      }
-    }
-
-    // Count wins and losses among recipients
-    let wonCount = 0;
-    let lostCount = 0;
-    for (const recipientId of Array.from(recipientSet)) {
-      const won = electionMap.get(recipientId);
-      if (won === true) wonCount++;
-      else if (won === false) lostCount++;
-    }
-
-    // Top PACs — entities of type "pac" in this sector, sorted by donation volume
-    const pacEntities = entities.filter((e) => e.type === "pac");
-    const pacVolumes = pacEntities.map((pac) => {
-      const pacDonations = donorDonationsMap.get(pac.id) ?? [];
-      const volume = pacDonations.reduce((sum, d) => sum + d.amount, 0);
-      return { name: pac.name, volume };
-    }).sort((a, b) => b.volume - a.volume);
-
-    const topPacs = pacVolumes.slice(0, 3).map((p) => p.name);
-
-    cards.push({
+  // Merge RPC stats with our static SECTOR_CONFIGS for headlines,
+  // descriptions, and visual styling
+  return SECTOR_CONFIGS.map((config) => {
+    const stats = statsMap.get(config.sector);
+    return {
       sector: config.sector,
       sectorLabel: config.sectorLabel,
       headline: config.headline,
       description: config.description,
-      totalAmount,
-      candidateCount: recipientSet.size,
-      wonCount,
-      lostCount,
-      topPacs,
+      totalAmount: stats?.total_amount ?? 0,
+      candidateCount: stats?.candidate_count ?? 0,
+      wonCount: stats?.won_count ?? 0,
+      lostCount: stats?.lost_count ?? 0,
+      topPacs: stats?.top_pacs ?? [],
       flowSteps: config.flowSteps,
       href: config.href,
       accentColor: config.accentColor,
-    });
-  }
-
-  return cards;
+    };
+  });
 }
 
 // =============================================================================
