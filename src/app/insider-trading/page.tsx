@@ -2,11 +2,9 @@
 // Congressional stock trading tracker — shows members' trades with
 // conflict-of-interest indicators (trading stocks of companies they regulate).
 //
-// Uses a table-based visualization instead of Sankey, because insider trading
-// data is transactional (member + ticker + date + amount) not a flow.
+// All aggregation pushed to get_insider_trading_data() RPC.
 
 import { createServiceClient } from "@/lib/supabase/server";
-import { fetchAll } from "@/lib/supabase/fetch-all";
 import { InsiderTradingClient } from "./InsiderTradingClient";
 import { BackLink } from "@/components/layout/BackLink";
 
@@ -17,68 +15,32 @@ export const metadata = {
   description: "Track stock trades by Members of Congress. Identify potential conflicts of interest between committee assignments and trading activity.",
 };
 
-async function getTradeData() {
-  const supabase = createServiceClient();
-
-  const { data: trades } = await fetchAll(
-    supabase
-      .from("financial_transactions")
-      .select("*")
-      .order("transaction_date", { ascending: false })
-  );
-
-  // Get member entities
-  const memberIds = Array.from(new Set((trades || []).map((t) => t.member_entity_id)));
-  const { data: members } = await supabase
-    .from("entities")
-    .select("id, name, metadata")
-    .in("id", memberIds.slice(0, 100));
-
-  const memberMap = new Map(
-    (members || []).map((m) => [m.id, {
-      name: m.name,
-      party: (m.metadata as Record<string, unknown>)?.party as string | null,
-      state: (m.metadata as Record<string, unknown>)?.state as string | null,
-      chamber: (m.metadata as Record<string, unknown>)?.chamber as string | null,
-    }])
-  );
-
-  // Shape trades with member info
-  const enrichedTrades = (trades || []).map((t) => {
-    const member = memberMap.get(t.member_entity_id);
-    return {
-      id: t.id,
-      memberId: t.member_entity_id,
-      memberName: member?.name || "Unknown",
-      party: member?.party || null,
-      state: member?.state || null,
-      chamber: t.chamber,
-      ticker: t.ticker,
-      assetName: t.asset_name,
-      transactionType: t.transaction_type,
-      amountLow: Number(t.amount_range_low || 0),
-      amountHigh: Number(t.amount_range_high || 0),
-      transactionDate: t.transaction_date,
-      disclosureDate: t.disclosure_date,
-      committee: (t.metadata as Record<string, unknown>)?.committee as string | null,
-      note: (t.metadata as Record<string, unknown>)?.note as string | null,
-    };
-  });
-
-  // Summary stats
-  const totalTrades = enrichedTrades.length;
-  const totalBuys = enrichedTrades.filter((t) => t.transactionType === "purchase").length;
-  let totalValue = 0;
-  for (const t of enrichedTrades) {
-    totalValue += (t.amountLow + t.amountHigh) / 2;
-  }
-
-  // Build timeline events from multiple sources:
-  // 1. news_events table (news, regulatory actions, etc.)
-  // 2. votes table (congressional votes — connect to policy decisions)
-  // 3. policy_outcomes table (legislation, regulations)
-  const tradeTickers = Array.from(new Set(enrichedTrades.map((t) => t.ticker).filter(Boolean)));
-  const newsEventsData: {
+type InsiderTradingRpc = {
+  trades: {
+    id: string;
+    memberId: string;
+    memberName: string;
+    party: string | null;
+    state: string | null;
+    chamber: string | null;
+    ticker: string | null;
+    assetName: string | null;
+    transactionType: string;
+    amountLow: number;
+    amountHigh: number;
+    transactionDate: string | null;
+    disclosureDate: string | null;
+    committee: string | null;
+    note: string | null;
+  }[];
+  stats: {
+    totalTrades: number;
+    totalBuys: number;
+    totalSells: number;
+    totalMembers: number;
+    totalEstimatedValue: number;
+  };
+  newsEvents: {
     id: string;
     headline: string;
     description: string | null;
@@ -87,146 +49,41 @@ async function getTradeData() {
     significance: number;
     tickers: string[];
     url: string | null;
-  }[] = [];
-
-  // Source 1: news_events table
-  try {
-    const { data: sectorNews } = await supabase
-      .from("news_events")
-      .select("id, headline, description, event_date, category, significance, tickers, url")
-      .contains("sectors", ["insider_trading"])
-      .order("event_date", { ascending: false })
-      .limit(500);
-
-    let tickerNews: typeof sectorNews = [];
-    if (tradeTickers.length > 0) {
-      const { data } = await supabase
-        .from("news_events")
-        .select("id, headline, description, event_date, category, significance, tickers, url")
-        .overlaps("tickers", tradeTickers)
-        .order("event_date", { ascending: false })
-        .limit(500);
-      tickerNews = data ?? [];
-    }
-
-    const seenIds = new Set<string>();
-    const allNews = [...(sectorNews ?? []), ...(tickerNews ?? [])];
-    for (const n of allNews) {
-      if (!seenIds.has(n.id)) {
-        seenIds.add(n.id);
-        newsEventsData.push({
-          id: n.id,
-          headline: n.headline,
-          description: n.description,
-          eventDate: n.event_date,
-          category: n.category,
-          significance: n.significance,
-          tickers: (n.tickers as string[]) ?? [],
-          url: n.url,
-        });
-      }
-    }
-  } catch {
-    console.log("news_events table not available yet, skipping");
-  }
-
-  // Source 2: policy_outcomes (legislation, regulations) — these are the key
-  // events a user wants to compare trade timing against
-  try {
-    const { data: outcomes } = await supabase
-      .from("policy_outcomes")
-      .select("id, title, type, status, date, description")
-      .not("date", "is", null)
-      .order("date", { ascending: false })
-      .limit(200);
-
-    for (const o of outcomes ?? []) {
-      const cat = o.type === "regulation" ? "regulatory" : "legislation";
-      newsEventsData.push({
-        id: `outcome_${o.id}`,
-        headline: `${o.title}${o.status ? ` (${o.status})` : ""}`,
-        description: o.description,
-        eventDate: o.date,
-        category: cat,
-        significance: 4,
-        tickers: [],
-        url: null,
-      });
-    }
-  } catch {
-    console.log("policy_outcomes fetch failed, skipping");
-  }
-
-  // Source 3: votes — congressional votes are critical timing markers
-  try {
-    const tradingMemberIds = memberIds.slice(0, 100);
-    const { data: votesData } = await supabase
-      .from("votes")
-      .select("id, member_entity_id, outcome_id, vote_position, vote_date")
-      .in("member_entity_id", tradingMemberIds.length > 0 ? tradingMemberIds : ["__none__"])
-      .not("vote_date", "is", null)
-      .order("vote_date", { ascending: false })
-      .limit(500);
-
-    // Get outcome titles for the vote events
-    const outcomeIds = Array.from(new Set((votesData ?? []).map((v) => v.outcome_id)));
-    const { data: outcomeData } = await supabase
-      .from("policy_outcomes")
-      .select("id, title")
-      .in("id", outcomeIds.length > 0 ? outcomeIds : ["__none__"]);
-    const outcomeMap = new Map((outcomeData ?? []).map((o) => [o.id, o.title]));
-
-    // Group votes by outcome+date to avoid duplicates
-    const voteGroups = new Map<string, { date: string; title: string; count: number; positions: string[] }>();
-    for (const v of votesData ?? []) {
-      const key = `${v.outcome_id}_${v.vote_date}`;
-      const existing = voteGroups.get(key);
-      if (existing) {
-        existing.count++;
-        if (!existing.positions.includes(v.vote_position)) {
-          existing.positions.push(v.vote_position);
-        }
-      } else {
-        voteGroups.set(key, {
-          date: v.vote_date,
-          title: outcomeMap.get(v.outcome_id) || "Unknown bill",
-          count: 1,
-          positions: [v.vote_position],
-        });
-      }
-    }
-
-    for (const [key, group] of Array.from(voteGroups.entries())) {
-      newsEventsData.push({
-        id: `vote_${key}`,
-        headline: `Vote on ${group.title}`,
-        description: `${group.count} trading member(s) voted (${group.positions.join(", ")})`,
-        eventDate: group.date,
-        category: "legislation",
-        significance: 3,
-        tickers: [],
-        url: null,
-      });
-    }
-  } catch {
-    console.log("votes fetch failed, skipping");
-  }
-
-  return {
-    trades: enrichedTrades,
-    newsEvents: newsEventsData,
-    stats: {
-      totalTrades,
-      totalBuys,
-      totalSells: totalTrades - totalBuys,
-      totalMembers: memberIds.length,
-      totalEstimatedValue: totalValue,
-    },
-  };
-}
+  }[];
+};
 
 export default async function InsiderTradingPage() {
-  const { trades, newsEvents, stats } = await getTradeData();
+  const supabase = createServiceClient();
+
+  const { data, error } = await supabase.rpc("get_insider_trading_data");
+
+  if (error) {
+    console.error("get_insider_trading_data RPC error:", error);
+  }
+
+  const rpc = (data ?? { trades: [], stats: { totalTrades: 0, totalBuys: 0, totalSells: 0, totalMembers: 0, totalEstimatedValue: 0 }, newsEvents: [] }) as InsiderTradingRpc;
+
+  // Ensure numeric types from jsonb and coerce nulls for client type
+  const trades = rpc.trades.map((t) => ({
+    ...t,
+    chamber: t.chamber ?? "",
+    ticker: t.ticker ?? "",
+    assetName: t.assetName ?? "",
+    transactionDate: t.transactionDate ?? "",
+    disclosureDate: t.disclosureDate ?? "",
+    amountLow: Number(t.amountLow || 0),
+    amountHigh: Number(t.amountHigh || 0),
+  }));
+
+  const stats = {
+    totalTrades: Number(rpc.stats.totalTrades),
+    totalBuys: Number(rpc.stats.totalBuys),
+    totalSells: Number(rpc.stats.totalSells),
+    totalMembers: Number(rpc.stats.totalMembers),
+    totalEstimatedValue: Number(rpc.stats.totalEstimatedValue),
+  };
+
+  const newsEvents = rpc.newsEvents;
 
   const fmtDollar = (n: number) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);

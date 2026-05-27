@@ -1,12 +1,12 @@
 // src/app/sector/[slug]/page.tsx
 // Individual sector dashboard — deep view into a single industry's
-// influence network. Shows top donors, top recipients, total flow,
-// key legislation, and entity breakdown.
+// influence network. All aggregation pushed to get_sector_dashboard() RPC.
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
-import { fetchAll } from "@/lib/supabase/fetch-all";
+
+export const dynamic = "force-dynamic";
 
 // Entity type badge colors
 const TYPE_COLORS: Record<string, string> = {
@@ -27,129 +27,43 @@ function fmtCurrency(amount: number): string {
   }).format(amount);
 }
 
+type SectorDashboard = {
+  entityCount: number;
+  typeCounts: Record<string, number>;
+  topDonors: { id: string; name: string; type: string; total: number }[];
+  topRecipients: { id: string; name: string; type: string; total: number }[];
+  totalFlow: number;
+  relationshipCount: number;
+  outcomes: {
+    id: string;
+    title: string;
+    type: string | null;
+    status: string | null;
+    date: string | null;
+    officialUrl: string | null;
+  }[];
+  entities: { id: string; name: string; type: string }[];
+};
+
 export default async function SectorDashboardPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const sectorName = slug.replace(/_/g, " ");
   const supabase = createServiceClient();
 
-  // Fetch all entities in this sector using the text[] column
-  const { data: entities } = await fetchAll(
-    supabase
-      .from("entities")
-      .select("id, name, type, description, sectors")
-      .contains("sectors", [slug])
-      .order("name")
-  );
+  const { data, error } = await supabase.rpc("get_sector_dashboard", {
+    p_sector: slug,
+  });
 
-  // Also try with spaces (some sectors stored as "israel lobby" not "israel_lobby")
-  if (entities.length === 0) {
-    const { data: entitiesAlt } = await fetchAll(
-      supabase
-        .from("entities")
-        .select("id, name, type, description, sectors")
-        .contains("sectors", [sectorName])
-        .order("name")
-    );
-    if (entitiesAlt.length === 0) return notFound();
-    entities.push(...entitiesAlt);
+  if (error) {
+    console.error("get_sector_dashboard RPC error:", error);
+    return notFound();
   }
 
-  const entityIds = entities.map((e) => e.id);
-
-  // Count by type
-  const typeCounts: Record<string, number> = {};
-  for (const e of entities) {
-    typeCounts[e.type] = (typeCounts[e.type] || 0) + 1;
-  }
-
-  // Fetch donations where donor OR recipient is in this sector
-  const { data: donations } = await fetchAll(
-    supabase
-      .from("donations")
-      .select("donor_id, recipient_id, amount, date, donor:entities!donor_id(id, name, type), recipient:entities!recipient_id(id, name, type)")
-      .or(`donor_id.in.(${entityIds.join(",")}),recipient_id.in.(${entityIds.join(",")})`)
-      .order("amount", { ascending: false })
-  );
-
-  const totalFlow = donations.reduce(
-    (sum, d) => sum + (d.amount || 0),
-    0
-  );
-
-  // Top donors (by total given)
-  const donorTotals = new Map<string, { name: string; id: string; type: string; total: number }>();
-  for (const d of donations) {
-    const donor = d.donor as unknown as { id: string; name: string; type: string } | null;
-    if (!donor) continue;
-    const existing = donorTotals.get(donor.id);
-    if (existing) {
-      existing.total += d.amount || 0;
-    } else {
-      donorTotals.set(donor.id, {
-        id: donor.id,
-        name: donor.name,
-        type: donor.type,
-        total: d.amount || 0,
-      });
-    }
-  }
-  const topDonors = Array.from(donorTotals.values())
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 15);
-
-  // Top recipients (by total received)
-  const recipTotals = new Map<string, { name: string; id: string; type: string; total: number }>();
-  for (const d of donations) {
-    const recipient = d.recipient as unknown as { id: string; name: string; type: string } | null;
-    if (!recipient) continue;
-    const existing = recipTotals.get(recipient.id);
-    if (existing) {
-      existing.total += d.amount || 0;
-    } else {
-      recipTotals.set(recipient.id, {
-        id: recipient.id,
-        name: recipient.name,
-        type: recipient.type,
-        total: d.amount || 0,
-      });
-    }
-  }
-  const topRecipients = Array.from(recipTotals.values())
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 15);
-
-  // Fetch policy outcomes linked to this sector
-  const { data: outcomes } = await fetchAll(
-    supabase
-      .from("policy_outcomes")
-      .select("id, title, type, status, date, official_url, sectors")
-      .contains("sectors", [slug])
-      .order("date", { ascending: false })
-  );
-
-  // Also check with space variant
-  if (outcomes.length === 0) {
-    const { data: outAlt } = await fetchAll(
-      supabase
-        .from("policy_outcomes")
-        .select("id, title, type, status, date, official_url, sectors")
-        .contains("sectors", [sectorName])
-        .order("date", { ascending: false })
-    );
-    outcomes.push(...outAlt);
-  }
-
-  // Fetch relationships involving sector entities
-  const { count: relCount } = await supabase
-    .from("relationships")
-    .select("*", { count: "exact", head: true })
-    .or(
-      `source_entity_id.in.(${entityIds.join(",")}),target_entity_id.in.(${entityIds.join(",")})`
-    );
+  const rpc = data as SectorDashboard;
+  if (!rpc || rpc.entityCount === 0) return notFound();
 
   const displayName = slug
     .split("_")
@@ -182,25 +96,25 @@ export default async function SectorDashboardPage({
           <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
             Entities
           </p>
-          <p className="text-[18px] text-[#1A3656]">{entities.length}</p>
+          <p className="text-[18px] text-[#1A3656]">{rpc.entityCount}</p>
         </div>
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
           <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
             Total Tracked Flow
           </p>
-          <p className="text-[18px] text-[#1A3656]">{fmtCurrency(totalFlow)}</p>
+          <p className="text-[18px] text-[#1A3656]">{fmtCurrency(Number(rpc.totalFlow))}</p>
         </div>
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
           <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
             Relationships
           </p>
-          <p className="text-[18px] text-[#1A3656]">{relCount || 0}</p>
+          <p className="text-[18px] text-[#1A3656]">{rpc.relationshipCount}</p>
         </div>
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
           <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
             Policy Outcomes
           </p>
-          <p className="text-[18px] text-[#1A3656]">{outcomes.length}</p>
+          <p className="text-[18px] text-[#1A3656]">{rpc.outcomes.length}</p>
         </div>
       </div>
 
@@ -210,8 +124,8 @@ export default async function SectorDashboardPage({
           Entity Breakdown
         </h2>
         <div className="flex flex-wrap gap-2 mb-4">
-          {Object.entries(typeCounts)
-            .sort((a, b) => b[1] - a[1])
+          {Object.entries(rpc.typeCounts)
+            .sort((a, b) => Number(b[1]) - Number(a[1]))
             .map(([type, count]) => (
               <span
                 key={type}
@@ -232,10 +146,10 @@ export default async function SectorDashboardPage({
             Top Donors
           </h2>
           <div className="rounded-lg border border-[#E2E8F0] bg-white divide-y divide-[#F1F5F9]">
-            {topDonors.length === 0 ? (
+            {rpc.topDonors.length === 0 ? (
               <p className="p-4 text-[11px] text-[#94A3B8]">No tracked donations</p>
             ) : (
-              topDonors.map((d, i) => (
+              rpc.topDonors.map((d, i) => (
                 <div key={d.id} className="flex items-center gap-3 px-4 py-2">
                   <span className="text-[10px] text-[#94A3B8] w-5 text-right">
                     {i + 1}.
@@ -254,7 +168,7 @@ export default async function SectorDashboardPage({
                     {d.type.replace("_", " ")}
                   </span>
                   <span className="text-[11px] text-[#64748B] w-24 text-right">
-                    {fmtCurrency(d.total)}
+                    {fmtCurrency(Number(d.total))}
                   </span>
                 </div>
               ))
@@ -268,10 +182,10 @@ export default async function SectorDashboardPage({
             Top Recipients
           </h2>
           <div className="rounded-lg border border-[#E2E8F0] bg-white divide-y divide-[#F1F5F9]">
-            {topRecipients.length === 0 ? (
+            {rpc.topRecipients.length === 0 ? (
               <p className="p-4 text-[11px] text-[#94A3B8]">No tracked donations</p>
             ) : (
-              topRecipients.map((r, i) => (
+              rpc.topRecipients.map((r, i) => (
                 <div key={r.id} className="flex items-center gap-3 px-4 py-2">
                   <span className="text-[10px] text-[#94A3B8] w-5 text-right">
                     {i + 1}.
@@ -290,7 +204,7 @@ export default async function SectorDashboardPage({
                     {r.type.replace("_", " ")}
                   </span>
                   <span className="text-[11px] text-[#64748B] w-24 text-right">
-                    {fmtCurrency(r.total)}
+                    {fmtCurrency(Number(r.total))}
                   </span>
                 </div>
               ))
@@ -300,13 +214,13 @@ export default async function SectorDashboardPage({
       </div>
 
       {/* Policy outcomes */}
-      {outcomes.length > 0 && (
+      {rpc.outcomes.length > 0 && (
         <section className="mb-8">
           <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
             Related Policy Outcomes
           </h2>
           <div className="rounded-lg border border-[#E2E8F0] bg-white divide-y divide-[#F1F5F9]">
-            {outcomes.slice(0, 20).map((o) => (
+            {rpc.outcomes.slice(0, 20).map((o) => (
               <div key={o.id} className="px-4 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1">
@@ -340,9 +254,9 @@ export default async function SectorDashboardPage({
                       )}
                     </div>
                   </div>
-                  {o.official_url && (
+                  {o.officialUrl && (
                     <a
-                      href={o.official_url}
+                      href={o.officialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[10px] text-[#2563EB] hover:underline whitespace-nowrap"
@@ -360,10 +274,10 @@ export default async function SectorDashboardPage({
       {/* All entities in sector */}
       <section className="mb-8">
         <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-          All Entities ({entities.length})
+          All Entities ({rpc.entityCount})
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-          {entities.map((e) => (
+          {rpc.entities.map((e) => (
             <Link
               key={e.id}
               href={`/entity/${e.id}`}

@@ -661,6 +661,13 @@ shares the 1,000/hr budget). Must run one at a time going forward.
 - Net result: ~600 lines of JS aggregation replaced by database-side SQL; pages now return compact pre-aggregated results
 - Remaining sector pages (think-tanks, israel-lobby, fara, trump-inc, insider-trading, sector/[slug]) still use fetchAll but with filtered/limited queries that are less likely to timeout
 
+**Completed May 27 — fetchAll elimination (all sector pages):**
+- Created 5 additional SQL RPC functions: get_sector_dashboard (075), get_insider_trading_data (076), get_think_tank_data (077), get_israel_lobby_data (078), get_fara_data (079)
+- Rewrote all 5 remaining fetchAll page components to single RPC calls: sector/[slug], insider-trading, think-tanks, israel-lobby, fara
+- trump-inc was already converted in the May 26 session
+- No fetchAll imports remain in any page component — only in 2 API route handlers (elections, insider-trading API) which handle smaller result sets
+- TypeScript compiles clean with zero errors
+
 **Completed May 25-26 session (individual scripts):**
 - FARA filings: 16,947 records, 33,894 entities, 16,947 relationships (completed on 3rd attempt after two network timeouts)
 - Election results --seed: 122 results (FEC API rejected office query param; --seed flag uses built-in data)

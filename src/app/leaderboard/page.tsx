@@ -51,13 +51,13 @@ export default async function LeaderboardPage() {
 
   // All aggregation happens in database RPC functions — no fetchAll needed.
   const [
-    { data: topDonors },
-    { data: topRecipients },
-    { data: topPacSpenders },
-    { data: topConnected },
-    { data: topVotedBills },
-    { data: topConnectedBills },
-    { data: faraByCountry },
+    donorsRes,
+    recipientsRes,
+    pacSpendersRes,
+    connectedRes,
+    votedBillsRes,
+    connectedBillsRes,
+    faraRes,
   ] = await Promise.all([
     supabase.rpc("get_top_donors", { n: 15 }),
     supabase.rpc("get_top_recipients", { n: 15 }),
@@ -67,6 +67,23 @@ export default async function LeaderboardPage() {
     supabase.rpc("get_top_connected_bills", { n: 10 }),
     supabase.rpc("get_fara_by_country", { n: 20 }),
   ]);
+
+  // Log any RPC errors so they show up in Vercel function logs
+  if (donorsRes.error) console.error("get_top_donors error:", donorsRes.error);
+  if (recipientsRes.error) console.error("get_top_recipients error:", recipientsRes.error);
+  if (pacSpendersRes.error) console.error("get_top_pac_spenders error:", pacSpendersRes.error);
+  if (connectedRes.error) console.error("get_top_connected error:", connectedRes.error);
+  if (votedBillsRes.error) console.error("get_top_voted_bills error:", votedBillsRes.error);
+  if (connectedBillsRes.error) console.error("get_top_connected_bills error:", connectedBillsRes.error);
+  if (faraRes.error) console.error("get_fara_by_country error:", faraRes.error);
+
+  const topDonors = donorsRes.data;
+  const topRecipients = recipientsRes.data;
+  const topPacSpenders = pacSpendersRes.data;
+  const topConnected = connectedRes.data;
+  const topVotedBills = votedBillsRes.data;
+  const topConnectedBills = connectedBillsRes.data;
+  const faraByCountry = faraRes.data;
 
   // Helper to render a status badge
   function StatusBadge({ status }: { status: string | null }) {
