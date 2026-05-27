@@ -84,12 +84,16 @@ function classifyEntityByName(name, fallback = "person") {
 // internal_key is stored in external_ids as the canonical de-dup key.
 async function upsertEntity({ name, type, description, internal_key, metadata = {}, external_ids = {}, sectors = [] }) {
   const ext = { ...external_ids, internal_key };
-  const { data: existing, error: lookupErr } = await supabase
+  // Use .limit(1) instead of .maybeSingle() to handle pre-existing duplicates
+  // gracefully. If duplicates exist, we update the first match and return its id
+  // rather than throwing "multiple rows returned".
+  const { data: rows, error: lookupErr } = await supabase
     .from("entities")
     .select("id, type, sectors")
     .filter("external_ids->>internal_key", "eq", internal_key)
-    .maybeSingle();
+    .limit(1);
   if (lookupErr) throw lookupErr;
+  const existing = rows && rows.length > 0 ? rows[0] : null;
   if (existing) {
     // Don't downgrade a specific entity type back to "person"
     const resolvedType = (type === "person" && existing.type && existing.type !== "person")
@@ -112,7 +116,22 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
     .insert(insertFields)
     .select("id")
     .single();
-  if (insErr) throw insErr;
+  if (insErr) {
+    // Handle unique constraint violation (23505) from entities_name_type_unique.
+    // Another row with the same (lower(name), type) already exists but has a
+    // different internal_key, so the lookup above missed it. Find that existing
+    // row and return its id instead of crashing.
+    if (insErr.code === "23505") {
+      const { data: dup } = await supabase
+        .from("entities")
+        .select("id")
+        .ilike("name", name)
+        .eq("type", type)
+        .limit(1);
+      if (dup && dup.length > 0) return dup[0].id;
+    }
+    throw insErr;
+  }
   return inserted.id;
 }
 
@@ -122,9 +141,9 @@ async function findEntityIdByKey(internal_key) {
     .from("entities")
     .select("id")
     .filter("external_ids->>internal_key", "eq", internal_key)
-    .maybeSingle();
+    .limit(1);
   if (error) throw error;
-  return data?.id ?? null;
+  return data && data.length > 0 ? data[0].id : null;
 }
 
 // Look up an existing policy_outcome by metadata bill_slug.
@@ -133,17 +152,17 @@ async function findOutcomeIdBySlug(slug) {
     .from("policy_outcomes")
     .select("id")
     .filter("metadata->>bill_slug", "eq", slug)
-    .maybeSingle();
+    .limit(1);
   if (error) throw error;
-  return data?.id ?? null;
+  return data && data.length > 0 ? data[0].id : null;
 }
 
 // Insert a source row, idempotent by URL (sources.url is UNIQUE).
 async function upsertSource({ title, url, publication, date, type }) {
-  const { data: existing, error: lookupErr } = await supabase
-    .from("sources").select("id").eq("url", url).maybeSingle();
+  const { data: srcRows, error: lookupErr } = await supabase
+    .from("sources").select("id").eq("url", url).limit(1);
   if (lookupErr) throw lookupErr;
-  if (existing) return existing.id;
+  if (srcRows && srcRows.length > 0) return srcRows[0].id;
   const { data: inserted, error: insErr } = await supabase
     .from("sources")
     .insert({ title, url, publication, date, type })
@@ -167,9 +186,9 @@ async function upsertRelationship({
     .eq("relationship_type", relationship_type);
   if (target_entity_id) q = q.eq("target_entity_id", target_entity_id);
   if (target_outcome_id) q = q.eq("target_outcome_id", target_outcome_id);
-  const { data: existing, error: lookupErr } = await q.maybeSingle();
+  const { data: rows, error: lookupErr } = await q.limit(1);
   if (lookupErr) throw lookupErr;
-  if (existing) return existing.id;
+  if (rows && rows.length > 0) return rows[0].id;
   const row = {
     source_entity_id, relationship_type, description, date, source_url,
     ...(target_entity_id ? { target_entity_id } : {}),
@@ -185,19 +204,19 @@ async function upsertRelationship({
 // Upsert a policy outcome by metadata bill_slug. Returns the outcome id.
 async function upsertOutcome({ title, description, type, date, status, official_url, bill_slug, metadata = {} }) {
   const meta = { ...metadata, bill_slug };
-  const { data: existing, error: lookupErr } = await supabase
+  const { data: outcomeRows, error: lookupErr } = await supabase
     .from("policy_outcomes")
     .select("id")
     .filter("metadata->>bill_slug", "eq", bill_slug)
-    .maybeSingle();
+    .limit(1);
   if (lookupErr) throw lookupErr;
-  if (existing) {
+  if (outcomeRows && outcomeRows.length > 0) {
     const { error: updateErr } = await supabase
       .from("policy_outcomes")
       .update({ title, description, type, date, status, official_url, metadata: meta })
-      .eq("id", existing.id);
+      .eq("id", outcomeRows[0].id);
     if (updateErr) throw updateErr;
-    return existing.id;
+    return outcomeRows[0].id;
   }
   const { data: inserted, error: insErr } = await supabase
     .from("policy_outcomes")
@@ -210,15 +229,15 @@ async function upsertOutcome({ title, description, type, date, status, official_
 
 // Insert a vote record if it does not already exist. Returns the vote id.
 async function upsertVote({ member_entity_id, outcome_id, chamber, congress, session, roll_number, vote_position, vote_date, source_url }) {
-  const { data: existing, error: lookupErr } = await supabase
+  const { data: voteRows, error: lookupErr } = await supabase
     .from("votes")
     .select("id")
     .eq("member_entity_id", member_entity_id)
     .eq("outcome_id", outcome_id)
     .eq("roll_number", roll_number)
-    .maybeSingle();
+    .limit(1);
   if (lookupErr) throw lookupErr;
-  if (existing) return existing.id;
+  if (voteRows && voteRows.length > 0) return voteRows[0].id;
   const { data: inserted, error: insErr } = await supabase
     .from("votes")
     .insert({ member_entity_id, outcome_id, chamber, congress, session, roll_number, vote_position, vote_date, source_url })
@@ -236,9 +255,9 @@ async function upsertTransaction({ member_entity_id, ticker, asset_name, transac
     .eq("asset_name", asset_name)
     .eq("transaction_type", transaction_type);
   if (transaction_date) q = q.eq("transaction_date", transaction_date);
-  const { data: existing, error: lookupErr } = await q.maybeSingle();
+  const { data: rows, error: lookupErr } = await q.limit(1);
   if (lookupErr) throw lookupErr;
-  if (existing) return existing.id;
+  if (rows && rows.length > 0) return rows[0].id;
   const { data: inserted, error: insErr } = await supabase
     .from("financial_transactions")
     .insert({ member_entity_id, ticker, asset_name, transaction_type, amount_range_low, amount_range_high, transaction_date, disclosure_date, chamber, source_url, metadata })
@@ -251,10 +270,10 @@ async function upsertTransaction({ member_entity_id, ticker, asset_name, transac
 // Insert a lobbying filing record. Returns the filing id.
 async function upsertLobbyingFiling({ registrant_entity_id, client_entity_id, filing_type, filing_year, filing_period, amount, issue_area_codes, specific_issues, bills_referenced, lobbyists, source_url, filing_uuid, metadata = {} }) {
   if (filing_uuid) {
-    const { data: existing, error: lookupErr } = await supabase
-      .from("lobbying_filings").select("id").eq("filing_uuid", filing_uuid).maybeSingle();
+    const { data: lobbyRows, error: lookupErr } = await supabase
+      .from("lobbying_filings").select("id").eq("filing_uuid", filing_uuid).limit(1);
     if (lookupErr) throw lookupErr;
-    if (existing) return existing.id;
+    if (lobbyRows && lobbyRows.length > 0) return lobbyRows[0].id;
   }
   const { data: inserted, error: insErr } = await supabase
     .from("lobbying_filings")

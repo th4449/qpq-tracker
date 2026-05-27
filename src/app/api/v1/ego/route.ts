@@ -1,14 +1,18 @@
 // src/app/api/v1/ego/route.ts
 // Returns the ego-graph (immediate neighborhood) for a given entity.
-// Used by the Explore page to render the interactive graph traversal.
+// Used by the Explore page and entity profile to render the interactive
+// graph traversal.
 //
 // Query params:
-//   id: entity UUID (required)
+//   id:    entity UUID (required)
+//   limit: max neighbor nodes to return (default 25, max 100)
 //
 // Returns:
-//   center: the focal entity node
-//   nodes: all connected entities (1-hop neighbors)
-//   edges: all edges connecting center to neighbors
+//   center:     the focal entity node
+//   nodes:      connected entity nodes (up to `limit`)
+//   edges:      all edges between returned nodes and center
+//   totalEdges: total edge count before limit was applied (so the
+//               client can show "25 of 70 connections")
 
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -34,6 +38,14 @@ export async function GET(request: NextRequest) {
   if (!id) {
     return NextResponse.json({ error: "Missing id parameter" }, { status: 400 });
   }
+
+  // Configurable neighbor limit — default 25 for readable graphs,
+  // client can request up to 100 when the user clicks "show all"
+  const rawLimit = request.nextUrl.searchParams.get("limit");
+  const neighborLimit = Math.min(
+    Math.max(parseInt(rawLimit || "25", 10) || 25, 1),
+    100
+  );
 
   const supabase = createServiceClient();
 
@@ -71,45 +83,63 @@ export async function GET(request: NextRequest) {
     };
   }
 
-  // Fetch relationships where this entity is source or target
+  // Fetch ALL relationships and donations (with generous limits) so we
+  // can rank by importance and then trim to `neighborLimit`. Sorting
+  // donations by amount DESC means the biggest money flows survive the cut.
   const [relAsSource, relAsTarget, donationsOut, donationsIn, votesOut] = await Promise.all([
     supabase
       .from("relationships")
       .select("source_entity_id, target_entity_id, target_outcome_id, relationship_type, description")
       .eq("source_entity_id", id)
-      .limit(50),
+      .limit(200),
     supabase
       .from("relationships")
       .select("source_entity_id, target_entity_id, target_outcome_id, relationship_type, description")
       .or(`target_entity_id.eq.${id},target_outcome_id.eq.${id}`)
-      .limit(50),
+      .limit(200),
     supabase
       .from("donations")
       .select("donor_id, recipient_id, amount")
       .eq("donor_id", id)
-      .limit(30),
+      .order("amount", { ascending: false })
+      .limit(200),
     supabase
       .from("donations")
       .select("donor_id, recipient_id, amount")
       .eq("recipient_id", id)
-      .limit(30),
+      .order("amount", { ascending: false })
+      .limit(200),
     supabase
       .from("votes")
       .select("member_entity_id, outcome_id, vote_position")
       .eq("member_entity_id", id)
-      .limit(20),
+      .limit(50),
   ]);
 
-  // Collect all connected entity IDs
-  const connectedIds = new Set<string>();
-  const edges: EgoEdge[] = [];
+  // -------------------------------------------------------------------
+  // Build a scored neighbor map. Each neighbor gets a relevance score
+  // based on the total dollar amount flowing through them and the number
+  // of non-money edges they share with the center.
+  // -------------------------------------------------------------------
+  type NeighborScore = { id: string; dollarTotal: number; relCount: number };
+  const neighborScores = new Map<string, NeighborScore>();
+
+  function ensureNeighbor(nid: string): NeighborScore {
+    if (!neighborScores.has(nid)) {
+      neighborScores.set(nid, { id: nid, dollarTotal: 0, relCount: 0 });
+    }
+    return neighborScores.get(nid)!;
+  }
+
+  // All raw edges (before filtering to top neighbors)
+  const allEdges: EgoEdge[] = [];
 
   // Relationships where center is source
   for (const r of relAsSource.data ?? []) {
     const targetId = (r.target_entity_id ?? r.target_outcome_id) as string;
     if (targetId && targetId !== id) {
-      connectedIds.add(targetId);
-      edges.push({
+      ensureNeighbor(targetId).relCount += 1;
+      allEdges.push({
         source: id,
         target: targetId,
         type: r.relationship_type,
@@ -121,8 +151,8 @@ export async function GET(request: NextRequest) {
   // Relationships where center is target
   for (const r of relAsTarget.data ?? []) {
     if (r.source_entity_id && r.source_entity_id !== id) {
-      connectedIds.add(r.source_entity_id);
-      edges.push({
+      ensureNeighbor(r.source_entity_id).relCount += 1;
+      allEdges.push({
         source: r.source_entity_id,
         target: id,
         type: r.relationship_type,
@@ -135,40 +165,59 @@ export async function GET(request: NextRequest) {
   const donOutAgg = new Map<string, number>();
   for (const d of donationsOut.data ?? []) {
     if (d.recipient_id && d.recipient_id !== id) {
-      connectedIds.add(d.recipient_id);
-      donOutAgg.set(d.recipient_id, (donOutAgg.get(d.recipient_id) || 0) + Number(d.amount || 0));
+      const amt = Number(d.amount || 0);
+      donOutAgg.set(d.recipient_id, (donOutAgg.get(d.recipient_id) || 0) + amt);
+      ensureNeighbor(d.recipient_id).dollarTotal += amt;
     }
   }
   Array.from(donOutAgg.entries()).forEach(([recipientId, amount]) => {
-    edges.push({ source: id, target: recipientId, type: "donation", amount });
+    allEdges.push({ source: id, target: recipientId, type: "donation", amount });
   });
 
   // Donations incoming — aggregate by donor
   const donInAgg = new Map<string, number>();
   for (const d of donationsIn.data ?? []) {
     if (d.donor_id && d.donor_id !== id) {
-      connectedIds.add(d.donor_id);
-      donInAgg.set(d.donor_id, (donInAgg.get(d.donor_id) || 0) + Number(d.amount || 0));
+      const amt = Number(d.amount || 0);
+      donInAgg.set(d.donor_id, (donInAgg.get(d.donor_id) || 0) + amt);
+      ensureNeighbor(d.donor_id).dollarTotal += amt;
     }
   }
   Array.from(donInAgg.entries()).forEach(([donorId, amount]) => {
-    edges.push({ source: donorId, target: id, type: "donation", amount });
+    allEdges.push({ source: donorId, target: id, type: "donation", amount });
   });
 
   // Votes — connect to outcomes
   for (const v of votesOut.data ?? []) {
     if (v.outcome_id) {
-      connectedIds.add(v.outcome_id);
-      edges.push({ source: id, target: v.outcome_id, type: "voted_on" });
+      ensureNeighbor(v.outcome_id).relCount += 1;
+      allEdges.push({ source: id, target: v.outcome_id, type: "voted_on" });
     }
   }
 
-  // Fetch all connected entities
-  const connectedIdArray = Array.from(connectedIds);
+  // -------------------------------------------------------------------
+  // Rank neighbors and keep the top `neighborLimit`
+  // Score = dollar total + 50,000 per relationship edge (so entities
+  // with only non-money connections still rank above zero)
+  // -------------------------------------------------------------------
+  const totalEdgeCount = allEdges.length;
+  const rankedNeighbors = Array.from(neighborScores.values())
+    .sort((a, b) => {
+      const scoreA = a.dollarTotal + a.relCount * 50_000;
+      const scoreB = b.dollarTotal + b.relCount * 50_000;
+      return scoreB - scoreA;
+    })
+    .slice(0, neighborLimit);
+
+  const keptIds = new Set(rankedNeighbors.map((n) => n.id));
+
+  // -------------------------------------------------------------------
+  // Fetch entity details for the kept neighbors
+  // -------------------------------------------------------------------
+  const connectedIdArray = Array.from(keptIds);
   const nodes: EgoNode[] = [centerNode];
 
   if (connectedIdArray.length > 0) {
-    // Fetch from entities table
     const { data: connectedEntities } = await supabase
       .from("entities")
       .select("id, name, type, description")
@@ -207,10 +256,10 @@ export async function GET(request: NextRequest) {
 
   // Only keep edges where both endpoints are in the node set
   const nodeIdSet = new Set(nodes.map((n) => n.id));
-  const validEdges = edges.filter((e) => nodeIdSet.has(e.source) && nodeIdSet.has(e.target));
+  const validEdges = allEdges.filter((e) => nodeIdSet.has(e.source) && nodeIdSet.has(e.target));
 
   return NextResponse.json(
-    { center: centerNode, nodes, edges: validEdges },
+    { center: centerNode, nodes, edges: validEdges, totalEdges: totalEdgeCount },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

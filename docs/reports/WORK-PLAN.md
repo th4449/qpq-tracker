@@ -636,6 +636,24 @@ ingested ~98K additional inflow receipts (~$2.9B) and 1,679 Schedule E
 IEs before both hit FEC rate limits (running two scripts simultaneously
 shares the 1,000/hr budget). Must run one at a time going forward.
 
+**Completed May 26 — Graph readability for high-connection entities:**
+- Root cause: ego API returned up to 180 neighbors with no priority ordering, producing unreadable hairball for entities like Fairshake (70+ connections)
+- Added relevance scoring to /api/v1/ego: each neighbor scored by dollar total + 50K per relationship edge, sorted descending, trimmed to configurable limit (default 25, max 100)
+- API now returns totalEdges count alongside the trimmed set so UI can show "25 of 70 connections"
+- Added "Show all connections" button in EntityGraph header bar that re-fetches with limit=100
+- Donations now fetched sorted by amount DESC so highest-value flows survive the cut
+- Backward compatible: existing callers without limit param get the new 25-node default
+
+**Completed May 26 — Entity deduplication:**
+- Identified 1,040 duplicate groups (1,683 extra rows) created by ingestion scripts on May 25
+- Built entity_dedup_map table mapping dupes to canonical (oldest entity per lower(name)+type group)
+- Remapped all 18 foreign key columns across 12 tables (donations, relationships, election_results, votes, stock_holdings, news_watchlist, entity_source_links, news_events, financial_transactions, government_contracts, lobbying_filings, featured_stories) using DO blocks with exception handling for unique constraint conflicts
+- Merged metadata (description, external_ids, metadata jsonb, image_url, sectors) from dupes into canonical entities
+- Manually merged cross-type duplicate (FAIRSHAKE organization → Fairshake PAC)
+- Deleted 1,683 duplicate entities; entity count now 192,344 (was ~194K)
+- Added unique index entities_name_type_unique ON entities (lower(name), type) to prevent future duplicates
+- Cleaned up all 6 temporary dedup tables
+
 **Completed May 26 — Vercel timeout fix (8fad28f):**
 - Root cause: database grew from ~4.5K to 177K entities / 507K donations; fetchAll() on full tables exceeded Vercel serverless timeout
 - Created 13 SQL RPC functions (get_top_donors, get_top_recipients, get_sector_summary, get_sankey_graph, get_sector_investigation_stats, etc.) via Supabase migration

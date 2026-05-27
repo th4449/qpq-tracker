@@ -35,6 +35,7 @@ type EgoData = {
   center: EgoNode;
   nodes: EgoNode[];
   edges: EgoEdge[];
+  totalEdges?: number;
 };
 
 // Simulation node extends EgoNode with D3 position data
@@ -133,6 +134,13 @@ export function EntityGraph({
   const [loading, setLoading] = useState(true);
   const [expandingId, setExpandingId] = useState<string | null>(null);
   const [trail, setTrail] = useState<{ id: string; label: string }[]>([]);
+  // Tracks whether the initial load was truncated and how many total
+  // edges exist so we can show "25 of 70 connections" and offer a
+  // "Show all" button.
+  const [truncationInfo, setTruncationInfo] = useState<{
+    shown: number;
+    total: number;
+  } | null>(null);
 
   // Refs
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -405,13 +413,20 @@ export function EntityGraph({
   useEffect(() => {
     let cancelled = false;
 
-    async function load() {
+    async function load(limit = 25) {
       setLoading(true);
       try {
-        const res = await fetch(`/api/v1/ego?id=${entityId}`);
+        const res = await fetch(`/api/v1/ego?id=${entityId}&limit=${limit}`);
         if (!res.ok || cancelled) return;
         const data: EgoData = await res.json();
         if (cancelled) return;
+
+        // Track whether the API trimmed the graph
+        if (data.totalEdges && data.totalEdges > data.edges.length) {
+          setTruncationInfo({ shown: data.edges.length, total: data.totalEdges });
+        } else {
+          setTruncationInfo(null);
+        }
 
         expandedIdsRef.current.add(entityId);
         setTrail([{ id: entityId, label: entityName }]);
@@ -844,8 +859,55 @@ export function EntityGraph({
         </div>
         <div className="flex items-center gap-3 flex-shrink-0">
           <span className="text-[10px] text-[#94A3B8]">
-            {nodes.length} nodes &middot; {links.length} edges
+            {nodes.length} nodes &middot; {links.length}{truncationInfo ? ` of ${truncationInfo.total}` : ""} edges
           </span>
+          {truncationInfo && (
+            <button
+              onClick={() => {
+                // Reset graph state and reload with full limit
+                nodesRef.current = [];
+                linksRef.current = [];
+                nodeMapRef.current = new Map();
+                expandedIdsRef.current = new Set();
+                setNodes([]);
+                setLinks([]);
+                setSelectedNode(null);
+                setTruncationInfo(null);
+                // Re-trigger load with limit=100
+                let cancelled = false;
+                (async () => {
+                  setLoading(true);
+                  try {
+                    const res = await fetch(`/api/v1/ego?id=${entityId}&limit=100`);
+                    if (!res.ok || cancelled) return;
+                    const data: EgoData = await res.json();
+                    if (cancelled) return;
+                    if (data.totalEdges && data.totalEdges > data.edges.length) {
+                      setTruncationInfo({ shown: data.edges.length, total: data.totalEdges });
+                    }
+                    expandedIdsRef.current.add(entityId);
+                    setTrail([{ id: entityId, label: entityName }]);
+                    if (canvasRef.current) {
+                      const rect = canvasRef.current.getBoundingClientRect();
+                      sizeRef.current = { w: rect.width, h: rect.height };
+                    }
+                    const { allNodes, allLinks } = mergeEgoData(data, true);
+                    const root = nodeMapRef.current.get(entityId);
+                    if (root) root.expanded = true;
+                    if (canvasRef.current) {
+                      const rect = canvasRef.current.getBoundingClientRect();
+                      simRef.current = createSimulation(allNodes, allLinks, rect.width, rect.height);
+                    }
+                  } catch { /* silent */ } finally {
+                    if (!cancelled) setLoading(false);
+                  }
+                })();
+              }}
+              className="text-[10px] text-[#2563EB] hover:underline"
+            >
+              Show all connections
+            </button>
+          )}
           <span className="text-[10px] text-[#94A3B8]">
             Hover for labels &middot; Double-click to expand
           </span>
