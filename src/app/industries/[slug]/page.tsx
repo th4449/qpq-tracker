@@ -4,6 +4,8 @@
 // PAC → candidate → outcome chain plus an editorial money-trail
 // narrative. The user can click any entity to drill in.
 
+export const dynamic = "force-dynamic";
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,9 +13,11 @@ import { createServiceClient } from "@/lib/supabase/server";
 import {
   getIndustryNetwork,
   composeIndustryNarrative,
+  getIndustryGraphData,
   type IndustryMember,
   type IndustryOutcome,
 } from "@/lib/queries/industry";
+import { IndustryGraph } from "./IndustryGraph";
 import { formatUsd, METRIC_DESCRIPTIONS } from "@/lib/utils/money-labels";
 
 // Same SECTOR_DEFS shape as /sectors page. Keep them aligned so naming
@@ -145,6 +149,7 @@ export default async function IndustryPage({
   const supabase = createServiceClient();
   const network = await getIndustryNetwork(supabase, slug);
   const narrative = composeIndustryNarrative(network);
+  const graphData = await getIndustryGraphData(supabase, network);
 
   if (network.member_count === 0) notFound();
 
@@ -222,6 +227,9 @@ export default async function IndustryPage({
           </p>
         </div>
       </section>
+
+      {/* Interactive network graph */}
+      <IndustryGraph data={graphData} />
 
       {/* Four ranked cohort tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">

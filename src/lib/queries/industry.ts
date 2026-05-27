@@ -237,6 +237,129 @@ export async function getIndustryNetwork(
   };
 }
 
+// ---------------------------------------------------------------------------
+// Graph data for the force-directed network graph on industry pages.
+// Returns nodes + edges suitable for D3 force simulation.
+// ---------------------------------------------------------------------------
+
+export type GraphNode = {
+  id: string;
+  label: string;
+  kind: string;        // person, pac, organization, outcome, etc.
+  cohort: string;       // "pac" | "donor" | "recipient" | "outcome"
+  dollars: number;      // tracked_dollars or position_count for outcomes
+};
+
+export type GraphEdge = {
+  source: string;
+  target: string;
+  amount: number;
+  type: string;         // donated_to, funded, influenced
+};
+
+export type IndustryGraphData = {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+};
+
+/**
+ * Build graph-shaped data from an IndustryNetwork.
+ * Queries actual donation edges between the entities in the network.
+ */
+export async function getIndustryGraphData(
+  supabase: SupabaseClient,
+  network: IndustryNetwork,
+): Promise<IndustryGraphData> {
+  const nodes: GraphNode[] = [];
+  const nodeIds = new Set<string>();
+
+  // Add PAC nodes
+  for (const p of network.pacs) {
+    if (nodeIds.has(p.id)) continue;
+    nodeIds.add(p.id);
+    nodes.push({ id: p.id, label: p.name, kind: p.type, cohort: "pac", dollars: p.tracked_dollars });
+  }
+
+  // Add donor nodes
+  for (const d of network.top_donors) {
+    if (nodeIds.has(d.id)) continue;
+    nodeIds.add(d.id);
+    nodes.push({ id: d.id, label: d.name, kind: d.type, cohort: "donor", dollars: d.tracked_dollars });
+  }
+
+  // Add recipient nodes
+  for (const r of network.top_recipients) {
+    if (nodeIds.has(r.id)) continue;
+    nodeIds.add(r.id);
+    nodes.push({ id: r.id, label: r.name, kind: r.type, cohort: "recipient", dollars: r.tracked_dollars });
+  }
+
+  // Add outcome nodes
+  for (const o of network.top_outcomes) {
+    if (nodeIds.has(o.id)) continue;
+    nodeIds.add(o.id);
+    nodes.push({ id: o.id, label: o.title.slice(0, 60), kind: "outcome", cohort: "outcome", dollars: o.position_count });
+  }
+
+  // Query actual donation edges between the entities in our node set
+  const ids = Array.from(nodeIds);
+  const edges: GraphEdge[] = [];
+
+  if (ids.length > 1) {
+    // Donations where both donor and recipient are in our node set
+    const { data: donations } = await supabase
+      .from("donations")
+      .select("donor_id, recipient_id, amount, type")
+      .in("donor_id", ids)
+      .in("recipient_id", ids);
+
+    // Aggregate donations by donor→recipient pair
+    const edgeMap = new Map<string, { amount: number; type: string }>();
+    for (const d of donations || []) {
+      if (!nodeIds.has(d.donor_id) || !nodeIds.has(d.recipient_id)) continue;
+      const key = `${d.donor_id}→${d.recipient_id}`;
+      const prev = edgeMap.get(key);
+      if (prev) {
+        prev.amount += Number(d.amount) || 0;
+      } else {
+        edgeMap.set(key, {
+          amount: Number(d.amount) || 0,
+          type: d.type === "independent_expenditure" ? "ie" : "donated_to",
+        });
+      }
+    }
+
+    for (const [key, val] of Array.from(edgeMap.entries())) {
+      const [source, target] = key.split("→");
+      edges.push({ source, target, amount: val.amount, type: val.type });
+    }
+
+    // Relationships linking entities to outcomes
+    const outcomeIds = network.top_outcomes.map((o) => o.id);
+    if (outcomeIds.length > 0) {
+      const { data: rels } = await supabase
+        .from("relationships")
+        .select("source_entity_id, target_outcome_id")
+        .in("source_entity_id", ids)
+        .in("target_outcome_id", outcomeIds)
+        .in("relationship_type", [
+          "lobbied_for", "advocated_for", "commented_on", "shaped_policy",
+          "priority_bill_for",
+        ]);
+      const relSet = new Set<string>();
+      for (const r of rels || []) {
+        if (!r.source_entity_id || !r.target_outcome_id) continue;
+        const key = `${r.source_entity_id}→${r.target_outcome_id}`;
+        if (relSet.has(key)) continue;
+        relSet.add(key);
+        edges.push({ source: r.source_entity_id, target: r.target_outcome_id, amount: 0, type: "influenced" });
+      }
+    }
+  }
+
+  return { nodes, edges };
+}
+
 // Compose a money-trail-style narrative for the industry. Three acts:
 // (1) Donors gave $X to sector PACs.
 // (2) Those PACs spent $Y on Z candidates and IE.

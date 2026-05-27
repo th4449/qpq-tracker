@@ -2,6 +2,10 @@
 -- Creates 7 functions that the leaderboard page calls via supabase.rpc().
 -- These were previously missing from the migration set, causing the page
 -- to show "No donation data yet" for every section.
+--
+-- Performance note: get_top_donors and get_top_recipients aggregate in a
+-- subquery BEFORE joining to entities for names. Joining during the GROUP BY
+-- caused statement timeouts on 560K+ donation rows.
 
 -- =============================================================================
 -- 1. get_top_donors(n) — entities who gave the most money (as donors)
@@ -10,16 +14,17 @@ CREATE OR REPLACE FUNCTION get_top_donors(n integer DEFAULT 15)
 RETURNS TABLE(entity_id uuid, entity_name text, entity_type text, total_amount numeric)
 LANGUAGE sql STABLE
 AS $$
-  SELECT
-    e.id AS entity_id,
-    e.name AS entity_name,
-    e.type AS entity_type,
-    sum(d.amount) AS total_amount
-  FROM donations d
-  JOIN entities e ON e.id = d.donor_id
-  GROUP BY e.id, e.name, e.type
-  ORDER BY total_amount DESC
-  LIMIT n;
+  WITH agg AS (
+    SELECT donor_id, sum(amount) AS total
+    FROM donations
+    GROUP BY donor_id
+    ORDER BY total DESC
+    LIMIT n
+  )
+  SELECT a.donor_id, e.name, e.type, a.total
+  FROM agg a
+  JOIN entities e ON e.id = a.donor_id
+  ORDER BY a.total DESC;
 $$;
 
 GRANT EXECUTE ON FUNCTION get_top_donors(integer) TO anon, authenticated, service_role;
@@ -31,16 +36,17 @@ CREATE OR REPLACE FUNCTION get_top_recipients(n integer DEFAULT 15)
 RETURNS TABLE(entity_id uuid, entity_name text, entity_type text, total_amount numeric)
 LANGUAGE sql STABLE
 AS $$
-  SELECT
-    e.id AS entity_id,
-    e.name AS entity_name,
-    e.type AS entity_type,
-    sum(d.amount) AS total_amount
-  FROM donations d
-  JOIN entities e ON e.id = d.recipient_id
-  GROUP BY e.id, e.name, e.type
-  ORDER BY total_amount DESC
-  LIMIT n;
+  WITH agg AS (
+    SELECT recipient_id, sum(amount) AS total
+    FROM donations
+    GROUP BY recipient_id
+    ORDER BY total DESC
+    LIMIT n
+  )
+  SELECT a.recipient_id, e.name, e.type, a.total
+  FROM agg a
+  JOIN entities e ON e.id = a.recipient_id
+  ORDER BY a.total DESC;
 $$;
 
 GRANT EXECUTE ON FUNCTION get_top_recipients(integer) TO anon, authenticated, service_role;
@@ -69,8 +75,11 @@ GRANT EXECUTE ON FUNCTION get_top_pac_spenders(integer) TO anon, authenticated, 
 -- =============================================================================
 -- 4. get_top_connected(n) — entities with the most relationship edges
 --    Counts both directions: where entity is source OR target.
---    Filters out junk entries (names < 4 chars, or names that look like
---    single first names without a last name for person-type entities).
+--    Filters out junk entries:
+--      - names < 4 chars
+--      - person-type without a space (single first names)
+--      - all-caps names (FEC filing artifacts)
+--      - LASTNAME, FIRSTNAME patterns (misclassified persons)
 -- =============================================================================
 CREATE OR REPLACE FUNCTION get_top_connected(n integer DEFAULT 15)
 RETURNS TABLE(entity_id uuid, entity_name text, entity_type text, degree bigint)
@@ -94,12 +103,14 @@ AS $$
   FROM edge_counts ec
   JOIN entities e ON e.id = ec.entity_id
   WHERE
-    -- Filter out junk: names must be at least 4 characters
+    -- Names must be at least 4 characters
     length(trim(e.name)) >= 4
     -- For persons, require a space (first + last name)
     AND (e.type <> 'person' OR e.name LIKE '% %')
-    -- Filter out all-caps single-word names (likely data artifacts)
-    AND NOT (e.name !~ '[a-z]' AND e.name !~ ' ')
+    -- Filter out all-caps names (likely data artifacts from FEC filings)
+    AND e.name ~ '[a-z]'
+    -- Filter out LASTNAME, FIRSTNAME patterns (misclassified persons)
+    AND e.name !~ '^[A-Z]+, [A-Z]+'
   ORDER BY ec.degree DESC
   LIMIT n;
 $$;
