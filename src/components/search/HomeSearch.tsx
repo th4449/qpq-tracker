@@ -187,6 +187,7 @@ export function HomeSearch() {
           aria-label="Search entities"
           aria-expanded={showDropdown}
           aria-haspopup="listbox"
+          aria-controls="search-results-listbox"
           role="combobox"
           autoComplete="off"
         />
@@ -204,6 +205,7 @@ export function HomeSearch() {
         <div
           className="absolute z-50 w-full mt-2 bg-[#0F1923]/95 backdrop-blur-xl border border-white/15 rounded-lg shadow-2xl max-h-[400px] overflow-y-auto"
           role="listbox"
+          id="search-results-listbox"
         >
           {Object.entries(groupedResults).map(([type, items]) => (
             <div key={type}>

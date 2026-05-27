@@ -6,7 +6,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import * as d3 from "d3";
 import * as topojson from "topojson-client";
 
@@ -106,8 +106,8 @@ export function GeoMap() {
       });
   }, []);
 
-  // Build state lookup
-  const stateMap = new Map(stateData.map((s) => [s.state, s]));
+  // Build state lookup (memoized to satisfy hook dependency rules)
+  const stateMap = useMemo(() => new Map(stateData.map((s) => [s.state, s])), [stateData]);
 
   // Render map
   const renderMap = useCallback(() => {

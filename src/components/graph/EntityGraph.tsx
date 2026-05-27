@@ -403,6 +403,7 @@ export function EntityGraph({
         setExpandingId(null);
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [mergeEgoData]
   );
 
@@ -874,7 +875,7 @@ export function EntityGraph({
                 setSelectedNode(null);
                 setTruncationInfo(null);
                 // Re-trigger load with limit=100
-                let cancelled = false;
+                const cancelled = false;
                 (async () => {
                   setLoading(true);
                   try {
