@@ -181,20 +181,23 @@ export function EntityGraph({
 
       const cx = width / 2;
       const cy = height / 2;
+      const nodeCount = simNodes.length;
 
-      // Center gravity
+      // Center gravity — weaker for dense graphs so nodes have room
+      const gravityStrength = nodeCount > 15 ? 0.0008 : 0.002;
       for (const n of simNodes) {
         if (n.fx != null) { n.x = n.fx; n.y = n.fy!; continue; }
-        n.vx += (cx - n.x) * 0.002 * alpha;
-        n.vy += (cy - n.y) * 0.002 * alpha;
+        n.vx += (cx - n.x) * gravityStrength * alpha;
+        n.vy += (cy - n.y) * gravityStrength * alpha;
       }
 
       // Adaptive repulsion — spread nodes further apart in dense graphs
       // so labels have room. Scale repulsion strength and cutoff distance
       // based on the number of nodes in the simulation.
-      const nodeCount = simNodes.length;
-      const repulsionStrength = nodeCount > 40 ? -600 : nodeCount > 20 ? -450 : -300;
-      const repulsionCutoff = nodeCount > 40 ? 800 : nodeCount > 20 ? 650 : 500;
+      // Significantly stronger repulsion for 15+ node graphs to prevent
+      // the overlapping-label problem seen on entities like Fairshake.
+      const repulsionStrength = nodeCount > 40 ? -900 : nodeCount > 15 ? -700 : -350;
+      const repulsionCutoff = nodeCount > 40 ? 1200 : nodeCount > 15 ? 1000 : 600;
 
       // Many-body repulsion (Barnes-Hut would be better, but quadratic is
       // fine for < 300 nodes which is our typical expanded-ego size)
@@ -217,15 +220,15 @@ export function EntityGraph({
       }
 
       // Link spring force — longer rest length for dense graphs
-      const baseLinkDist = nodeCount > 40 ? 1.6 : nodeCount > 20 ? 1.3 : 1.0;
+      const baseLinkDist = nodeCount > 40 ? 2.2 : nodeCount > 15 ? 1.8 : 1.0;
       for (const link of simLinks) {
         const s = link.source as SimNode;
         const t = link.target as SimNode;
         const dx = t.x - s.x;
         const dy = t.y - s.y;
         const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        const targetDist = (link.type === "donation" ? 100 : 130) * baseLinkDist;
-        const str = 0.3 * alpha;
+        const targetDist = (link.type === "donation" ? 120 : 150) * baseLinkDist;
+        const str = 0.25 * alpha;
         const force = (dist - targetDist) * str / dist;
         const fx = dx * force;
         const fy = dy * force;
@@ -244,7 +247,7 @@ export function EntityGraph({
           const dy = b.y - a.y;
           const dist = Math.sqrt(dx * dx + dy * dy) || 1;
           // Wider collision padding for dense graphs so nodes don't pile up
-          const collisionPad = nodeCount > 40 ? 20 : nodeCount > 20 ? 14 : 8;
+          const collisionPad = nodeCount > 40 ? 35 : nodeCount > 15 ? 25 : 10;
           const minDist = rA + rB + collisionPad;
           if (dist < minDist) {
             const overlap = (minDist - dist) / dist * 0.5;
@@ -497,8 +500,9 @@ export function EntityGraph({
       const simNodes = nodesRef.current;
       const simLinks = linksRef.current;
 
-      // Draw edges
-      ctx.lineWidth = 1 / k;
+      // Draw edges — thinner and more transparent for dense graphs
+      const isDense = simNodes.length > 15;
+      ctx.lineWidth = (isDense ? 0.7 : 1) / k;
       for (const link of simLinks) {
         const s = link.source as SimNode;
         const t = link.target as SimNode;
@@ -508,17 +512,19 @@ export function EntityGraph({
         ctx.lineTo(t.x, t.y);
         ctx.strokeStyle =
           link.type === "donation"
-            ? "rgba(245, 158, 11, 0.35)"
-            : "rgba(100, 116, 139, 0.18)";
+            ? isDense ? "rgba(245, 158, 11, 0.22)" : "rgba(245, 158, 11, 0.35)"
+            : isDense ? "rgba(100, 116, 139, 0.12)" : "rgba(100, 116, 139, 0.18)";
         ctx.stroke();
 
         // Amount label on money edges — suppress in dense graphs to
-        // reduce visual noise and overlap
-        const denseGraph = simNodes.length > 30;
+        // reduce visual noise and overlap. With 15+ nodes the dollar
+        // labels are the main source of clutter; only show them when
+        // zoomed in. The amounts are always visible in the detail panel.
+        const denseGraph = simNodes.length > 15;
         if (
           link.amount &&
           link.amount > 1000 &&
-          k > (denseGraph ? 1.2 : 0.7)
+          k > (denseGraph ? 1.6 : 0.7)
         ) {
           const mx = (s.x + t.x) / 2;
           const my = (s.y + t.y) / 2;
@@ -592,12 +598,16 @@ export function EntityGraph({
             : node.label;
 
         // Determine how many labels to allow based on density and zoom.
-        // At default zoom with 60+ nodes we cap at ~20 labels so the
-        // most important ones stay readable.
-        const maxLabels = Math.max(
-          6,
-          Math.floor((k > 1 ? simNodes.length : Math.min(simNodes.length, 12 + k * 20)))
-        );
+        // For 15-40 node graphs at default zoom, show only ~8 labels
+        // (root + top-degree nodes) so the graph stays legible. Users
+        // can hover any node to see its label, or click to see detail.
+        const maxLabels = k > 1.2
+          ? simNodes.length               // zoomed in: show all
+          : simNodes.length > 30
+            ? Math.max(5, Math.floor(6 + k * 8))
+            : simNodes.length > 15
+              ? Math.max(6, Math.floor(8 + k * 10))
+              : Math.max(8, Math.floor(12 + k * 20));
 
         // Priority order: root (0), selected (1), hovered (2),
         // high-degree (3), expanded (4), rest (5)
@@ -628,12 +638,20 @@ export function EntityGraph({
           const lx2 = node.x + textWidth / 2;
           const ly2 = ly + fontSize;
 
-          // Check overlap with already-placed labels (skip for root/selected/hovered)
+          // Check overlap with already-placed labels (skip for root/selected/hovered).
+          // Add padding around each placed label so near-misses don't read as
+          // overlapping text at the pixel level.
+          const labelPad = 4 / k;
           const pri = priority(node);
           if (pri > 2) {
             let overlaps = false;
             for (const box of placed) {
-              if (lx < box.x2 && lx2 > box.x1 && ly < box.y2 && ly2 > box.y1) {
+              if (
+                lx - labelPad < box.x2 &&
+                lx2 + labelPad > box.x1 &&
+                ly - labelPad < box.y2 &&
+                ly2 + labelPad > box.y1
+              ) {
                 overlaps = true;
                 break;
               }
@@ -926,7 +944,7 @@ export function EntityGraph({
           )}
           <canvas
             ref={canvasRef}
-            className="w-full h-[480px]"
+            className="w-full h-[600px]"
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
@@ -954,7 +972,7 @@ export function EntityGraph({
         </div>
 
         {/* Detail panel */}
-        <div className="lg:col-span-2 border-l border-[#D9DEE4] bg-white overflow-y-auto max-h-[480px]">
+        <div className="lg:col-span-2 border-l border-[#D9DEE4] bg-white overflow-y-auto max-h-[600px]">
           {selectedNode ? (
             <div>
               <div className="px-4 py-3 border-b border-[#D9DEE4] bg-[#F8F9FA]">
