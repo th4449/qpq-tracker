@@ -364,10 +364,10 @@ export default async function BillProfilePage({
         </section>
       )}
 
-      {/* Stats cards — only shown for legislation with congressional votes.
-          Regulatory proceedings, executive orders, enforcement actions, etc.
-          never have Yea/Nay vote tallies so showing zeros is misleading. */}
-      {(isLegislation || hasVotes) && (
+      {/* Stats cards — only shown when actual vote records exist.
+          Even legislation pages should hide these until votes are ingested,
+          because showing "Total votes: 0, Yea: 0, Nay: 0" is misleading. */}
+      {hasVotes && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
           <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
             <p className="text-xs text-[#64748B] mb-1">Total votes</p>
