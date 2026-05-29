@@ -51,10 +51,16 @@ export function MoneyTrail({ entityName, rows }: Props) {
               className="text-[22px] sm:text-[28px] tracking-[-0.015em] text-[#1F1A17]"
               style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
             >
-              How money flowed{" "}
-              {rows[0].direction === "given" ? "from" : "to"}{" "}
-              {entityName}
+              {rows[0].direction === "via_relation"
+                ? <>Money connected to {entityName}</>
+                : <>How money flowed {rows[0].direction === "given" ? "from" : "to"} {entityName}</>
+              }
             </h2>
+            {rows[0].direction === "via_relation" && (
+              <p className="text-[12px] text-[#3A3530]/70 mt-1">
+                These trails are from entities directly connected to {entityName} through ownership, employment, or organizational ties.
+              </p>
+            )}
           </div>
           {totalDollars > 0 && (
             <div className="text-right">

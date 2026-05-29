@@ -249,8 +249,21 @@ export async function getMoneyTrail(
     }
   }
 
-  rows.sort((a, b) => b.trailStrength - a.trailStrength);
-  return rows.slice(0, limit);
+  // Deduplicate rows that share the same donor, recipient, amount, and
+  // outcome. This happens when the same donation appears in multiple
+  // advocacy records or when the same entity pair has overlapping
+  // relationship paths. Without dedup, the UI shows identical trails
+  // (e.g. trails I and III both showing Lockheed Martin → Cornerstone).
+  const seen = new Set<string>();
+  const deduped = rows.filter((r) => {
+    const key = `${r.donor.id}:${r.recipient.id}:${r.amount}:${r.outcome?.id ?? "none"}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  deduped.sort((a, b) => b.trailStrength - a.trailStrength);
+  return deduped.slice(0, limit);
 }
 
 
@@ -258,27 +271,48 @@ export async function getMoneyTrail(
 // hop through relationships (e.g. Champ Titles → founded_by → Bernie
 // Moreno) and return the related entity's trail. This makes profiles
 // like Champ Titles useful even though the company itself isn't a donor.
+//
+// We restrict candidates to "strong" relationship types that indicate a
+// genuine organisational or personal connection (founded, employed_by,
+// subsidiary_of, etc.) rather than loose advocacy links that produce
+// irrelevant trails (e.g. A16Z showing defense PAC money because a
+// lobbying firm they share also lobbied for Boeing).
 async function getRelatedEntityTrail(
   entityId: string,
   limit: number,
 ): Promise<MoneyTrailRow[]> {
   const supabase = await createClient();
 
-  // Look at relationships in either direction. founded, employed_by,
-  // appointed, advocated_for — anything that connects this entity to a
-  // human or organisation that might have a money trail.
+  // Only follow strong ownership / employment / structural links, not
+  // loose advocacy connections that produce misleading results.
+  const strongRelTypes = [
+    "founded",
+    "co_founded",
+    "employed_by",
+    "subsidiary_of",
+    "parent_of",
+    "acquired",
+    "merged_with",
+    "board_member",
+    "appointed",
+    "controls",
+    "affiliated_with",
+  ];
+
   const { data: outRels } = await supabase
     .from("relationships")
     .select("target_entity_id, relationship_type")
     .eq("source_entity_id", entityId)
     .not("target_entity_id", "is", null)
-    .limit(20);
+    .in("relationship_type", strongRelTypes)
+    .limit(10);
 
   const { data: inRels } = await supabase
     .from("relationships")
     .select("source_entity_id, relationship_type")
     .eq("target_entity_id", entityId)
-    .limit(20);
+    .in("relationship_type", strongRelTypes)
+    .limit(10);
 
   // Candidate related entity IDs.
   const candidates = new Set<string>();
@@ -289,13 +323,28 @@ async function getRelatedEntityTrail(
   if (candidates.size === 0) return [];
 
   // Compute money trails for each candidate and pick the strongest.
+  // Mark them as via_relation so the UI can label them as indirect.
   const results: MoneyTrailRow[] = [];
   for (const candidateId of Array.from(candidates).slice(0, 5)) {
     const trail = await getMoneyTrail(candidateId, 2);
+    // Mark direction as via_relation so the component knows these are
+    // indirect trails reached through a relationship hop.
+    for (const row of trail) {
+      row.direction = "via_relation";
+    }
     results.push(...trail);
     if (results.length >= limit) break;
   }
 
-  results.sort((a, b) => b.trailStrength - a.trailStrength);
-  return results.slice(0, limit);
+  // Deduplicate indirect trails too.
+  const seen = new Set<string>();
+  const deduped = results.filter((r) => {
+    const key = `${r.donor.id}:${r.recipient.id}:${r.amount}:${r.outcome?.id ?? "none"}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  deduped.sort((a, b) => b.trailStrength - a.trailStrength);
+  return deduped.slice(0, limit);
 }

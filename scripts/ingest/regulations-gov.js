@@ -512,14 +512,37 @@ async function main() {
         ]);
         const normalizedOrg = cleanOrg.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
         if (!entityId && !skipNames.has(normalizedOrg) && cleanOrg.length >= 5) {
-          entityId = await withRetry(() => upsertEntity({
-            name: cleanOrg,
-            type: "organization",
-            description: `Organization identified through public comments on regulations.gov`,
-            internal_key: `regs-org-${normalizedOrg.replace(/\s+/g, "-")}`,
-            sectors: sectorTagsForOrg(cleanOrg, sectorConfig.sector),
-            metadata: { source: "regulations.gov", first_seen_docket: docketId },
-          }), `entity ${cleanOrg}`);
+          try {
+            entityId = await withRetry(() => upsertEntity({
+              name: cleanOrg,
+              type: "organization",
+              description: `Organization identified through public comments on regulations.gov`,
+              internal_key: `regs-org-${normalizedOrg.replace(/\s+/g, "-")}`,
+              sectors: sectorTagsForOrg(cleanOrg, sectorConfig.sector),
+              metadata: { source: "regulations.gov", first_seen_docket: docketId },
+            }), `entity ${cleanOrg}`);
+          } catch (dupErr) {
+            // Handle duplicate key constraint (23505) that _lib's handler
+            // may miss when the existing entity has a different internal_key
+            // and the ilike fallback doesn't match exactly.
+            if (dupErr && dupErr.code === "23505") {
+              const { data: dup } = await supabase
+                .from("entities")
+                .select("id")
+                .eq("type", "organization")
+                .ilike("name", cleanOrg.replace(/%/g, "\\%"))
+                .limit(1);
+              if (dup && dup.length > 0) {
+                entityId = dup[0].id;
+              } else {
+                console.log(`    SKIP duplicate but unfindable: ${cleanOrg}`);
+                continue;
+              }
+            } else {
+              console.error(`    Error creating entity ${cleanOrg}: ${(dupErr && dupErr.message) || dupErr}`);
+              continue;
+            }
+          }
           if (entityId) {
             // Add to cache for future matching
             cache.push({

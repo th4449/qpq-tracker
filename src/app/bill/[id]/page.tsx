@@ -238,6 +238,13 @@ export default async function BillProfilePage({
   // surfaces the deregulation pattern at a glance.
   const ruleAction = (meta.rule_action as string | null) ?? null;
 
+  // Determine whether this outcome is a piece of legislation (has
+  // congressional votes) vs a regulation, enforcement action, executive
+  // order, appointment, or court ruling (never has votes). We use this
+  // to conditionally hide the vote stats cards and vote tables.
+  const isLegislation = bill.type === "legislation";
+  const hasVotes = (votes?.length ?? 0) > 0;
+
   return (
     <div className="max-w-5xl mx-auto">
       <Link
@@ -335,7 +342,7 @@ export default async function BillProfilePage({
                           className="text-[13px] text-[#1F1A17] hover:text-[#6B1A1A] hover:underline decoration-[#8B2D1B]/30 underline-offset-2"
                           title={p.description ?? undefined}
                         >
-                          <span className="text-amber-700 mr-1.5" aria-hidden>\u2212</span>{e.name}
+                          <span className="text-amber-700 mr-1.5" aria-hidden>{"\u2212"}</span>{e.name}
                         </Link>
                       </li>
                     );
@@ -357,30 +364,34 @@ export default async function BillProfilePage({
         </section>
       )}
 
-      {/* Stats cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
-          <p className="text-xs text-[#64748B] mb-1">Total votes</p>
-          <p className="text-lg font-semibold text-[#10132A]">{votes?.length ?? 0}</p>
+      {/* Stats cards — only shown for legislation with congressional votes.
+          Regulatory proceedings, executive orders, enforcement actions, etc.
+          never have Yea/Nay vote tallies so showing zeros is misleading. */}
+      {(isLegislation || hasVotes) && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+          <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+            <p className="text-xs text-[#64748B] mb-1">Total votes</p>
+            <p className="text-lg font-semibold text-[#10132A]">{votes?.length ?? 0}</p>
+          </div>
+          <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+            <p className="text-xs text-[#64748B] mb-1">Yea</p>
+            <p className="text-lg font-semibold text-green-700">{yeaVotes.length}</p>
+          </div>
+          <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+            <p className="text-xs text-[#64748B] mb-1">Nay</p>
+            <p className="text-lg font-semibold text-red-700">{nayVotes.length}</p>
+          </div>
+          <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+            <p className="text-xs text-[#64748B] mb-1">Tracked donor money behind these voters</p>
+            <p
+              className="text-lg font-semibold text-orange-700"
+              title="Sum of donations from donors we track to legislators who voted on this bill. Counts the donor money flowing to the voters, not money targeted at this specific bill."
+            >
+              {formatCurrency(totalDonorMoney)}
+            </p>
+          </div>
         </div>
-        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
-          <p className="text-xs text-[#64748B] mb-1">Yea</p>
-          <p className="text-lg font-semibold text-green-700">{yeaVotes.length}</p>
-        </div>
-        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
-          <p className="text-xs text-[#64748B] mb-1">Nay</p>
-          <p className="text-lg font-semibold text-red-700">{nayVotes.length}</p>
-        </div>
-        <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
-          <p className="text-xs text-[#64748B] mb-1">Tracked donor money behind these voters</p>
-          <p
-            className="text-lg font-semibold text-orange-700"
-            title="Sum of donations from donors we track to legislators who voted on this bill. Counts the donor money flowing to the voters, not money targeted at this specific bill."
-          >
-            {formatCurrency(totalDonorMoney)}
-          </p>
-        </div>
-      </div>
+      )}
 
       <div className="space-y-10">
         {/* Money Map: Top donors to voters on this bill */}
@@ -550,11 +561,22 @@ export default async function BillProfilePage({
           </section>
         )}
 
-        {/* Empty state */}
-        {(votes?.length ?? 0) === 0 && topDonors.length === 0 && (
+        {/* Empty state — context-appropriate for legislation vs regulations */}
+        {(votes?.length ?? 0) === 0 && topDonors.length === 0 && supporting.length === 0 && opposing.length === 0 && (
           <div className="text-center py-12 text-[#64748B] border border-dashed border-[#D9DEE4] rounded bg-white">
-            <p>No votes or financial data recorded for this bill yet.</p>
-            <p className="text-xs mt-2">Run the ingestion pipelines to populate data.</p>
+            {isLegislation ? (
+              <>
+                <p>No votes or financial data recorded for this bill yet.</p>
+                <p className="text-xs mt-2">Data may be added as ingestion pipelines process this legislation.</p>
+              </>
+            ) : (
+              <>
+                <p>No lobbying positions or financial data recorded for this {bill.type ?? "proceeding"} yet.</p>
+                <p className="text-xs mt-2">
+                  Public comment data and advocacy positions are added as they become available.
+                </p>
+              </>
+            )}
           </div>
         )}
       </div>
