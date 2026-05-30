@@ -1,17 +1,22 @@
 // src/components/entity/MoneyTrail.tsx
 //
-// Editorial Money Trail block for entity profiles (Phase 3 P3-T2).
-// Replaces the eight disconnected stat tiles with a single numbered
-// narrative that tells this entity's QPQ story:
+// Editorial Money Trail block for entity profiles.
+// Renders the QPQ money story as flowing prose paragraphs rather
+// than a numbered list of individual transactions. Each paragraph
+// covers one counterparty relationship, aggregating all donations
+// between the pair into a single narrative sentence.
 //
-//   ① Donor X gave $Y to Recipient Z [Aug 2024]
-//   ② Z voted YES on Outcome W [Mar 2025] ✓ aligned with X's position
-//   …
+// Example output:
+//   "WinRed directed $6.4M to Trump Save America across
+//    5 contributions between January and October 2024."
 //
-// Rendered as a Server Component on /entity/[id]. Designed to match
-// the warm editorial palette introduced in Phase 1: cream paper
-// backgrounds, deep oxblood and aged-gold accents, Instrument Serif
-// for display, Plus Jakarta Sans for the small caps and body.
+//   "AIPAC gave $943K to candidates including Sen. Fetterman,
+//    who voted YES on the Israel-Hamas Ceasefire Resolution —
+//    a position aligned with AIPAC's advocacy."
+//
+// Rendered as a Server Component on /entity/[id]. Matches the warm
+// editorial palette: cream paper backgrounds, deep oxblood and
+// aged-gold accents, Instrument Serif for display.
 
 import Link from "next/link";
 import type { MoneyTrailRow, Alignment } from "@/lib/queries/money-trail";
@@ -21,28 +26,67 @@ type Props = {
   rows: MoneyTrailRow[];
 };
 
+// A counterparty group aggregates all donation rows between the
+// same donor-recipient pair into one narrative unit.
+type CounterpartyGroup = {
+  counterparty: { id: string; name: string; type: string };
+  direction: "given" | "received" | "via_relation";
+  totalAmount: number;
+  transactionCount: number;
+  earliestDate: string | null;
+  latestDate: string | null;
+  donationTypes: Set<string>;
+  // Best outcome/alignment pair (highest strength).
+  bestOutcome: MoneyTrailRow["outcome"] | undefined;
+  bestDonorPosition: MoneyTrailRow["donorPosition"];
+  bestRecipientVote: string | null;
+  bestAlignment: Alignment;
+  // Aggregate alignment stats.
+  alignedCount: number;
+  contradictionCount: number;
+  // The original entity on the other side of the direction.
+  donor: { id: string; name: string; type: string };
+  recipient: { id: string; name: string; type: string };
+};
+
+
 export function MoneyTrail({ entityName, rows }: Props) {
   if (rows.length === 0) return null;
 
-  // Aggregate stats for the summary footer.
-  const totalDollars = rows.reduce((s, r) => s + r.amount, 0);
-  const distinctOutcomes = new Set(rows.map((r) => r.outcome?.id).filter(Boolean));
-  const alignedCount = rows.filter((r) => r.alignment === "aligned").length;
-  const contradictionCount = rows.filter((r) => r.alignment === "contradiction").length;
+  const groups = aggregateByCounterparty(rows);
+  if (groups.length === 0) return null;
+
+  const totalDollars = groups.reduce((s, g) => s + g.totalAmount, 0);
+  const totalTransactions = groups.reduce((s, g) => s + g.transactionCount, 0);
+  const distinctOutcomes = new Set(
+    rows.map((r) => r.outcome?.id).filter(Boolean),
+  );
+  const alignedTotal = groups.reduce((s, g) => s + g.alignedCount, 0);
+  const contradictionTotal = groups.reduce(
+    (s, g) => s + g.contradictionCount,
+    0,
+  );
+
+  // Show top groups as individual paragraphs (up to 5),
+  // then collapse any remainder into a summary line.
+  const featured = groups.slice(0, 5);
+  const remainder = groups.slice(5);
+  const remainderTotal = remainder.reduce((s, g) => s + g.totalAmount, 0);
+
+  const direction = rows[0].direction;
 
   return (
     <section
       aria-label="The Money Trail"
       className="relative rounded-xl overflow-hidden mb-10"
       style={{
-        background:
-          "linear-gradient(180deg, #FBF7EF 0%, #F5EFE6 100%)",
+        background: "linear-gradient(180deg, #FBF7EF 0%, #F5EFE6 100%)",
         border: "1px solid rgba(139, 45, 27, 0.12)",
       }}
     >
       <div className="px-6 sm:px-8 py-7 sm:py-9">
         {/* Header */}
-        <div className="flex items-baseline justify-between mb-7 flex-wrap gap-3">
+        <div className="flex items-baseline justify-between mb-6 flex-wrap gap-3">
           <div>
             <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-1">
               The Money Trail
@@ -51,14 +95,15 @@ export function MoneyTrail({ entityName, rows }: Props) {
               className="text-[22px] sm:text-[28px] tracking-[-0.015em] text-[#1F1A17]"
               style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
             >
-              {rows[0].direction === "via_relation"
+              {direction === "via_relation"
                 ? <>Money connected to {entityName}</>
-                : <>How money flowed {rows[0].direction === "given" ? "from" : "to"} {entityName}</>
-              }
+                : <>How money flowed {direction === "given" ? "from" : "to"} {entityName}</>}
             </h2>
-            {rows[0].direction === "via_relation" && (
+            {direction === "via_relation" && (
               <p className="text-[12px] text-[#3A3530]/70 mt-1">
-                These trails are from entities directly connected to {entityName} through ownership, employment, or organizational ties.
+                These trails are from entities directly connected to{" "}
+                {entityName} through ownership, employment, or
+                organizational ties.
               </p>
             )}
           </div>
@@ -71,41 +116,68 @@ export function MoneyTrail({ entityName, rows }: Props) {
                 {fmtDollar(totalDollars)}
               </div>
               <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">
-                across {rows.length} trail{rows.length === 1 ? "" : "s"}
+                {totalTransactions} transaction
+                {totalTransactions === 1 ? "" : "s"} across{" "}
+                {groups.length} counterpart
+                {groups.length === 1 ? "y" : "ies"}
               </div>
             </div>
           )}
         </div>
 
-        {/* Numbered rows */}
-        <ol className="space-y-5 sm:space-y-6">
-          {rows.map((row, i) => (
-            <TrailRow key={i} row={row} index={i} />
+        {/* Narrative paragraphs */}
+        <div className="space-y-5">
+          {featured.map((group, i) => (
+            <NarrativeParagraph key={i} group={group} />
           ))}
-        </ol>
+
+          {remainder.length > 0 && (
+            <p className="text-[14px] leading-[1.55] text-[#3A3530]/80 pl-4 border-l-2 border-[#8B2D1B]/15">
+              {entityName} also{" "}
+              {direction === "given"
+                ? "gave to"
+                : direction === "received"
+                ? "received from"
+                : "is connected to"}{" "}
+              {remainder.length} other{" "}
+              {remainder.length === 1 ? "entity" : "entities"} totaling{" "}
+              <span className="tabular-nums text-[#6B1A1A]">
+                {fmtDollar(remainderTotal)}
+              </span>
+              .
+            </p>
+          )}
+        </div>
 
         {/* Summary footer */}
         <div className="mt-7 pt-5 border-t border-[#8B2D1B]/15 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[12px] text-[#3A3530]">
-          <span>{fmtDollar(totalDollars)} on this page</span>
+          <span>
+            {fmtDollar(totalDollars)} tracked across{" "}
+            {groups.length} counterpart{groups.length === 1 ? "y" : "ies"}
+          </span>
           {distinctOutcomes.size > 0 && (
             <>
-              <span className="text-[#8B2D1B]/30">·</span>
-              <span>{distinctOutcomes.size} policy outcome{distinctOutcomes.size === 1 ? "" : "s"}</span>
-            </>
-          )}
-          {alignedCount > 0 && (
-            <>
-              <span className="text-[#8B2D1B]/30">·</span>
-              <span className="text-emerald-700">
-                {alignedCount} aligned
+              <span className="text-[#8B2D1B]/30">&middot;</span>
+              <span>
+                {distinctOutcomes.size} policy outcome
+                {distinctOutcomes.size === 1 ? "" : "s"}
               </span>
             </>
           )}
-          {contradictionCount > 0 && (
+          {alignedTotal > 0 && (
             <>
-              <span className="text-[#8B2D1B]/30">·</span>
+              <span className="text-[#8B2D1B]/30">&middot;</span>
+              <span className="text-emerald-700">
+                {alignedTotal} aligned
+              </span>
+            </>
+          )}
+          {contradictionTotal > 0 && (
+            <>
+              <span className="text-[#8B2D1B]/30">&middot;</span>
               <span className="text-amber-700">
-                {contradictionCount} contradiction{contradictionCount === 1 ? "" : "s"}
+                {contradictionTotal} contradiction
+                {contradictionTotal === 1 ? "" : "s"}
               </span>
             </>
           )}
@@ -116,56 +188,149 @@ export function MoneyTrail({ entityName, rows }: Props) {
 }
 
 
-// One row in the trail. Numbered marker + a one-sentence story +
-// a small chip row underneath with date, donation type, and alignment.
-function TrailRow({ row, index }: { row: MoneyTrailRow; index: number }) {
-  const numeral = numerals[index] ?? `${index + 1}`;
-  const sentence = composeSentence(row);
-
+// One prose paragraph about a single counterparty relationship.
+function NarrativeParagraph({
+  group,
+}: {
+  group: CounterpartyGroup;
+}) {
   return (
-    <li className="flex gap-4 sm:gap-5">
-      {/* Numbered marker */}
-      <div
-        className="flex-shrink-0 text-[24px] sm:text-[28px] leading-[1] text-[#8B2D1B]/50 tabular-nums w-8 sm:w-10 text-right"
-        style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
-        aria-hidden="true"
-      >
-        {numeral}
-      </div>
+    <div className="py-3 px-4 rounded-lg bg-white/50">
+      <p className="text-[15px] sm:text-[17px] leading-[1.6] text-[#1F1A17]">
+        <NarrativeSentence group={group} />
+      </p>
 
-      {/* Story */}
-      <div className="flex-1 min-w-0">
-        <p className="text-[15px] sm:text-[17px] leading-[1.55] text-[#1F1A17]">
-          {sentence}
-        </p>
-
-        {/* Chip row */}
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
-          {row.donationDate && (
-            <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B] tracking-wide">
-              {fmtDate(row.donationDate)}
-            </span>
-          )}
-          {row.donationType && (
-            <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B] uppercase tracking-[0.08em]">
-              {row.donationType.replace(/_/g, " ")}
-            </span>
-          )}
-          {row.outcome && (
-            <Link
-              href={`/bill/${row.outcome.id}`}
-              className="px-2 py-0.5 rounded bg-[#1F1410]/85 text-[#F5EFE6] hover:bg-[#1F1410] transition-colors"
-            >
-              → {row.outcome.title.length > 50
-                ? row.outcome.title.slice(0, 50) + "…"
-                : row.outcome.title}
-            </Link>
-          )}
-          <AlignmentChip alignment={row.alignment} />
-        </div>
+      {/* Inline alignment + outcome chips */}
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+        {group.earliestDate && (
+          <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B] tracking-wide">
+            {group.earliestDate === group.latestDate
+              ? fmtDate(group.earliestDate)
+              : `${fmtDate(group.earliestDate)} – ${fmtDate(group.latestDate!)}`}
+          </span>
+        )}
+        {group.donationTypes.size > 0 && (
+          <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B] uppercase tracking-[0.08em]">
+            {Array.from(group.donationTypes)
+              .map((t) => t.replace(/_/g, " "))
+              .join(", ")}
+          </span>
+        )}
+        {group.bestOutcome && (
+          <Link
+            href={`/bill/${group.bestOutcome.id}`}
+            className="px-2 py-0.5 rounded bg-[#1F1410]/85 text-[#F5EFE6] hover:bg-[#1F1410] transition-colors"
+          >
+            &rarr;{" "}
+            {group.bestOutcome.title.length > 50
+              ? group.bestOutcome.title.slice(0, 50) + "…"
+              : group.bestOutcome.title}
+          </Link>
+        )}
+        <AlignmentChip alignment={group.bestAlignment} />
       </div>
-    </li>
+    </div>
   );
+}
+
+
+// Compose the prose sentence for a counterparty group.
+function NarrativeSentence({
+  group,
+}: {
+  group: CounterpartyGroup;
+}) {
+  const donorLink = (
+    <Link
+      href={`/entity/${group.donor.id}`}
+      className="underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
+    >
+      {group.donor.name}
+    </Link>
+  );
+  const recipientLink = (
+    <Link
+      href={`/entity/${group.recipient.id}`}
+      className="underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
+    >
+      {group.recipient.name}
+    </Link>
+  );
+  const moneyText = (
+    <span className="tabular-nums text-[#6B1A1A] font-medium">
+      {fmtDollar(group.totalAmount)}
+    </span>
+  );
+
+  // Pick the right verb based on donation types.
+  const hasIE = group.donationTypes.has("independent_expenditure");
+  const verb = hasIE ? "spent" : "directed";
+  const preposition = hasIE ? " supporting " : " to ";
+
+  // Transaction count clause.
+  const countClause =
+    group.transactionCount > 1
+      ? ` across ${group.transactionCount} contributions`
+      : "";
+
+  // Date range clause.
+  let dateClause = "";
+  if (group.earliestDate && group.latestDate && group.earliestDate !== group.latestDate) {
+    dateClause = ` between ${fmtDateShort(group.earliestDate)} and ${fmtDateShort(group.latestDate)}`;
+  }
+
+  // Base money clause.
+  const baseClause = (
+    <>
+      {donorLink} {verb} {moneyText}
+      {preposition}
+      {recipientLink}
+      {countClause}
+      {dateClause}
+    </>
+  );
+
+  // If there is an outcome with alignment, add the QPQ leg.
+  if (group.bestOutcome && group.bestDonorPosition) {
+    const positionVerb =
+      group.bestDonorPosition === "advocated_for"
+        ? "advocates for"
+        : "opposes";
+
+    if (group.bestRecipientVote) {
+      return (
+        <>
+          {baseClause}. {group.recipient.name} voted{" "}
+          <span className="font-medium">{group.bestRecipientVote}</span> on{" "}
+          <Link
+            href={`/bill/${group.bestOutcome.id}`}
+            className="italic underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
+          >
+            {group.bestOutcome.title}
+          </Link>
+          {" "}&mdash; which {group.donor.name} {positionVerb}.
+        </>
+      );
+    }
+
+    return (
+      <>
+        {baseClause}.{" "}
+        <span className="text-[#3A3530]/80">
+          {group.donor.name} {positionVerb}{" "}
+          <Link
+            href={`/bill/${group.bestOutcome.id}`}
+            className="italic underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
+          >
+            {group.bestOutcome.title}
+          </Link>
+          .
+        </span>
+      </>
+    );
+  }
+
+  return <>{baseClause}.</>;
 }
 
 
@@ -174,19 +339,19 @@ function AlignmentChip({ alignment }: { alignment: Alignment }) {
     case "aligned":
       return (
         <span className="px-2 py-0.5 rounded bg-emerald-700/12 text-emerald-800 inline-flex items-center gap-1">
-          <span aria-hidden>✓</span> aligned with donor
+          <span aria-hidden>&#10003;</span> aligned with donor
         </span>
       );
     case "contradiction":
       return (
         <span className="px-2 py-0.5 rounded bg-amber-700/12 text-amber-800 inline-flex items-center gap-1">
-          <span aria-hidden>⚠</span> against donor&apos;s position
+          <span aria-hidden>&#9888;</span> against donor&apos;s position
         </span>
       );
     case "no-vote":
       return (
         <span className="px-2 py-0.5 rounded bg-stone-700/8 text-stone-700 inline-flex items-center gap-1">
-          <span aria-hidden>—</span> no recorded vote
+          <span aria-hidden>&mdash;</span> no recorded vote
         </span>
       );
     case "no-stated-position":
@@ -195,97 +360,85 @@ function AlignmentChip({ alignment }: { alignment: Alignment }) {
 }
 
 
-// Build the one-sentence story from a trail row. We render it as inline
-// React children so entity names can be links.
-function composeSentence(row: MoneyTrailRow): React.ReactNode {
-  const donorLink = (
-    <Link
-      href={`/entity/${row.donor.id}`}
-      className="underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
-    >
-      {row.donor.name}
-    </Link>
-  );
-  const recipientLink = (
-    <Link
-      href={`/entity/${row.recipient.id}`}
-      className="underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
-    >
-      {row.recipient.name}
-    </Link>
-  );
-  const moneyText = (
-    <span className="tabular-nums text-[#6B1A1A] font-medium">
-      {fmtDollar(row.amount)}
-    </span>
-  );
+// Group individual donation rows by the counterparty on the other side
+// of the entity being viewed. All donations between the same
+// donor-recipient pair get merged into one narrative group.
+function aggregateByCounterparty(rows: MoneyTrailRow[]): CounterpartyGroup[] {
+  const map = new Map<string, CounterpartyGroup>();
 
-  // Pick a verb based on donation type.
-  const verb =
-    row.donationType === "independent_expenditure"
-      ? "spent"
-      : "gave";
-  const supportingOrTo =
-    row.donationType === "independent_expenditure"
-      ? " supporting "
-      : " to ";
+  for (const row of rows) {
+    // Key by the counterparty pair (donor+recipient), not just the
+    // counterparty, so we preserve directionality.
+    const key = `${row.donor.id}:${row.recipient.id}`;
 
-  // Base sentence.
-  const moneyClause = (
-    <>
-      {donorLink} {verb} {moneyText}
-      {supportingOrTo}
-      {recipientLink}
-    </>
-  );
-
-  // If we have an outcome leg, append it.
-  if (row.outcome && row.donorPosition) {
-    const positionVerb =
-      row.donorPosition === "advocated_for" ? "advocates for" : "opposes";
-
-    if (row.recipientVotePosition) {
-      return (
-        <>
-          {moneyClause}, who voted{" "}
-          <span className="font-medium">
-            {row.recipientVotePosition}
-          </span>{" "}
-          on{" "}
-          <Link
-            href={`/bill/${row.outcome.id}`}
-            className="italic underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
-          >
-            {row.outcome.title}
-          </Link>{" "}
-          — which {row.donor.name} {positionVerb}.
-        </>
-      );
+    if (!map.has(key)) {
+      map.set(key, {
+        counterparty:
+          row.direction === "given" ? row.recipient : row.donor,
+        direction: row.direction,
+        totalAmount: 0,
+        transactionCount: 0,
+        earliestDate: null,
+        latestDate: null,
+        donationTypes: new Set(),
+        bestOutcome: undefined,
+        bestDonorPosition: null,
+        bestRecipientVote: null,
+        bestAlignment: "no-stated-position",
+        alignedCount: 0,
+        contradictionCount: 0,
+        donor: row.donor,
+        recipient: row.recipient,
+      });
     }
 
-    return (
-      <>
-        {moneyClause}.{" "}
-        <span className="text-[#3A3530]/80">
-          {row.donor.name} {positionVerb}{" "}
-        </span>
-        <Link
-          href={`/bill/${row.outcome.id}`}
-          className="italic text-[#3A3530]/80 underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
-        >
-          {row.outcome.title}
-        </Link>
-        <span className="text-[#3A3530]/80">.</span>
-      </>
-    );
+    const group = map.get(key)!;
+    group.totalAmount += row.amount;
+    group.transactionCount += 1;
+
+    if (row.donationType) {
+      group.donationTypes.add(row.donationType);
+    }
+
+    // Track date range.
+    if (row.donationDate) {
+      if (!group.earliestDate || row.donationDate < group.earliestDate) {
+        group.earliestDate = row.donationDate;
+      }
+      if (!group.latestDate || row.donationDate > group.latestDate) {
+        group.latestDate = row.donationDate;
+      }
+    }
+
+    // Track alignment stats.
+    if (row.alignment === "aligned") group.alignedCount += 1;
+    if (row.alignment === "contradiction") group.contradictionCount += 1;
+
+    // Keep the best (most interesting) outcome/alignment pair.
+    // Prefer aligned > contradiction > no-vote > no-stated-position.
+    const ALIGNMENT_RANK: Record<Alignment, number> = {
+      aligned: 4,
+      contradiction: 3,
+      "no-vote": 2,
+      "no-stated-position": 1,
+    };
+    if (
+      row.outcome &&
+      ALIGNMENT_RANK[row.alignment] >
+        ALIGNMENT_RANK[group.bestAlignment]
+    ) {
+      group.bestOutcome = row.outcome;
+      group.bestDonorPosition = row.donorPosition;
+      group.bestRecipientVote = row.recipientVotePosition ?? null;
+      group.bestAlignment = row.alignment;
+    }
   }
 
-  return <>{moneyClause}.</>;
+  // Sort by total amount descending.
+  return Array.from(map.values()).sort(
+    (a, b) => b.totalAmount - a.totalAmount,
+  );
 }
-
-
-// Roman numeral markers for the first ten rows; falls back to decimals after.
-const numerals = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
 
 function fmtDollar(n: number): string {
@@ -296,10 +449,25 @@ function fmtDollar(n: number): string {
 }
 
 
+// "Mon YYYY" format for chip display.
 function fmtDate(d: string): string {
-  // Expecting YYYY-MM-DD. Render as "Mon YYYY".
   const m = d.match(/^(\d{4})-(\d{2})/);
   if (!m) return d;
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const months = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  ];
+  return `${months[parseInt(m[2], 10) - 1]} ${m[1]}`;
+}
+
+
+// Shorter "Month YYYY" for inline prose.
+function fmtDateShort(d: string): string {
+  const m = d.match(/^(\d{4})-(\d{2})/);
+  if (!m) return d;
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
   return `${months[parseInt(m[2], 10) - 1]} ${m[1]}`;
 }

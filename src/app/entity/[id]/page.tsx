@@ -434,7 +434,7 @@ export default async function EntityProfilePage({
   // entities with enough connected data. We render it when it has at
   // least 3 rows; otherwise the page falls back to showing the stat
   // tiles as the primary content.
-  const moneyTrail = await getMoneyTrail(id, 5);
+  const moneyTrail = await getMoneyTrail(id, 30);
   const showMoneyTrail = moneyTrail.length >= 3;
 
   // Government contracts — for company profiles, fetch contracts received
