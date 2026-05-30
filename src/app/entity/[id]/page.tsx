@@ -434,7 +434,21 @@ export default async function EntityProfilePage({
   // entities with enough connected data. We render it when it has at
   // least 3 rows; otherwise the page falls back to showing the stat
   // tiles as the primary content.
-  const moneyTrail = await getMoneyTrail(id, 30);
+  // Fetch money trail with a timeout guard so a slow Supabase response
+  // doesn't 504 the entire page. 15 rows is enough data for narrative
+  // aggregation (typically 3-5 counterparty paragraphs).
+  let moneyTrail: Awaited<ReturnType<typeof getMoneyTrail>> = [];
+  try {
+    moneyTrail = await Promise.race([
+      getMoneyTrail(id, 15),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("money-trail-timeout")), 4000),
+      ),
+    ]);
+  } catch {
+    // If the money trail query times out, skip it — the page still
+    // renders with dossier, graph, and other sections.
+  }
   const showMoneyTrail = moneyTrail.length >= 3;
 
   // Government contracts — for company profiles, fetch contracts received
