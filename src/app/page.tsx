@@ -73,7 +73,7 @@ const SECTOR_CONFIGS = [
     description:
       "Defense giants funneled millions through PACs to Armed Services Committee members, creating a self-reinforcing cycle where campaign money led to contract approvals.",
     flowSteps: ["Contractors", "PACs", "Armed Services members", "Contract approvals"],
-    href: "/sectors",
+    href: "/industries/defense",
     accentColor: "#EF4444",
   },
   {

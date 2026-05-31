@@ -507,19 +507,34 @@ export default async function EntityProfilePage({
                 {meta.fec_verified === true && (
                   <span
                     className="text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-green-500/15 text-green-200"
-                    title={`Reconciled to FEC within ${meta.fec_divergence_pct ?? 5}% via ReadTheDonation.com`}
+                    title={`Reconciled to FEC within ${
+                      typeof meta.fec_divergence_pct === "object" && meta.fec_divergence_pct !== null
+                        ? Math.round(Math.min(
+                            (meta.fec_divergence_pct as Record<string, number>).inflow ?? 100,
+                            (meta.fec_divergence_pct as Record<string, number>).outflow ?? 100
+                          ))
+                        : meta.fec_divergence_pct ?? 5
+                    }% via ReadTheDonation.com`}
                   >
                     FEC verified
                   </span>
                 )}
-                {meta.fec_verified === false && meta.fec_divergence_pct != null && (
-                  <span
-                    className="text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-yellow-500/15 text-yellow-200"
-                    title={`Our database total differs from FEC by ${meta.fec_divergence_pct}% (via ReadTheDonation.com)`}
-                  >
-                    {`Differs from FEC by ${meta.fec_divergence_pct}%`}
-                  </span>
-                )}
+                {meta.fec_verified === false && meta.fec_divergence_pct != null && (() => {
+                  const divPct = typeof meta.fec_divergence_pct === "object" && meta.fec_divergence_pct !== null
+                    ? Math.round(Math.max(
+                        (meta.fec_divergence_pct as Record<string, number>).inflow ?? 0,
+                        (meta.fec_divergence_pct as Record<string, number>).outflow ?? 0
+                      ))
+                    : Number(meta.fec_divergence_pct) || 0;
+                  return (
+                    <span
+                      className="text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-yellow-500/15 text-yellow-200"
+                      title={`Our database total differs from FEC by ${divPct}% (via ReadTheDonation.com)`}
+                    >
+                      {`Differs from FEC by ${divPct}%`}
+                    </span>
+                  );
+                })()}
               </div>
               <h1 className="text-[24px] font-normal tracking-[-0.02em] text-white mb-2">
                 {entity.name}
@@ -640,10 +655,12 @@ export default async function EntityProfilePage({
               <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Connections</p>
               <p className="text-[16px] font-mono text-[#10132A]">{totalRelationships}</p>
             </div>
+            {(votes?.length ?? 0) > 0 && (
             <div>
               <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Votes</p>
               <p className="text-[16px] font-mono text-purple-700">{votes?.length ?? 0}</p>
             </div>
+            )}
             {qpq?.score != null && (
               <div>
                 <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">
