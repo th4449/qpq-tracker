@@ -198,6 +198,10 @@ export default async function BillProfilePage({
   type Position = { entityId: string; relationshipType: string; description: string | null };
   const supporting: Position[] = [];
   const opposing: Position[] = [];
+  // Direction-neutral positions: LDA lobbying filings and regulations.gov
+  // comments do not indicate whether the entity supports or opposes the
+  // rule — they only indicate that the entity engaged with the rulemaking.
+  const engaged: Position[] = [];
   for (const r of positionRels ?? []) {
     const item: Position = {
       entityId: r.source_entity_id,
@@ -206,13 +210,16 @@ export default async function BillProfilePage({
     };
     if (r.relationship_type === "opposed" || r.relationship_type === "advocated_against") {
       opposing.push(item);
-    } else {
+    } else if (r.relationship_type === "advocated_for") {
       supporting.push(item);
+    } else {
+      // lobbied_for, commented_on — direction unknown
+      engaged.push(item);
     }
   }
 
   // Look up entity names for everyone with a position.
-  const positionEntityIds = Array.from(new Set([...supporting, ...opposing].map((p) => p.entityId)));
+  const positionEntityIds = Array.from(new Set([...supporting, ...opposing, ...engaged].map((p) => p.entityId)));
   const positionEntityMap = new Map<string, { name: string; type: string }>();
   if (positionEntityIds.length > 0) {
     const { data: entRows } = await supabase
@@ -289,7 +296,7 @@ export default async function BillProfilePage({
 
       {/* Phase 5 P5-T2 \u2014 Positions sidebar (rendered inline above the
           fold for now; can be moved to a true sidebar layout later). */}
-      {(supporting.length > 0 || opposing.length > 0) && (
+      {(supporting.length > 0 || opposing.length > 0 || engaged.length > 0) && (
         <section
           aria-label="Positions on this rule"
           className="mb-10 rounded-xl overflow-hidden"
@@ -299,7 +306,39 @@ export default async function BillProfilePage({
             <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#8B2D1B] mb-3">
               Who took a position
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className={`grid grid-cols-1 ${supporting.length > 0 || opposing.length > 0 ? "sm:grid-cols-2 lg:grid-cols-3" : ""} gap-6`}>
+              {/* Lobbied on / commented on — direction unknown */}
+              {engaged.length > 0 && (
+              <div>
+                <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[#8B2D1B] mb-2">
+                  Lobbied on ({engaged.length})
+                </div>
+                <ul className="space-y-1.5">
+                  {engaged.slice(0, 12).map((p, i) => {
+                    const e = positionEntityMap.get(p.entityId);
+                    if (!e) return null;
+                    return (
+                      <li key={i}>
+                        <Link
+                          href={`/entity/${p.entityId}`}
+                          className="text-[13px] text-[#1F1A17] hover:text-[#6B1A1A] hover:underline decoration-[#8B2D1B]/30 underline-offset-2"
+                          title={p.description ?? undefined}
+                        >
+                          <span className="text-[#8B2D1B] mr-1.5" aria-hidden>&bull;</span>{e.name}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                  {engaged.length > 12 && (
+                    <li className="text-[11px] text-[#3A3530]/60 italic pt-1">
+                      and {engaged.length - 12} more
+                    </li>
+                  )}
+                </ul>
+              </div>
+              )}
+              {/* Explicitly supporting */}
+              {supporting.length > 0 && (
               <div>
                 <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-emerald-800 mb-2">
                   Supporting ({supporting.length})
@@ -327,6 +366,7 @@ export default async function BillProfilePage({
                   )}
                 </ul>
               </div>
+              )}
               <div>
                 <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-amber-800 mb-2">
                   Opposing ({opposing.length})
@@ -562,7 +602,7 @@ export default async function BillProfilePage({
         )}
 
         {/* Empty state — context-appropriate for legislation vs regulations */}
-        {(votes?.length ?? 0) === 0 && topDonors.length === 0 && supporting.length === 0 && opposing.length === 0 && (
+        {(votes?.length ?? 0) === 0 && topDonors.length === 0 && supporting.length === 0 && opposing.length === 0 && engaged.length === 0 && (
           <div className="text-center py-12 text-[#64748B] border border-dashed border-[#D9DEE4] rounded bg-white">
             {isLegislation ? (
               <>
