@@ -111,17 +111,24 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
   }
   const insertFields = { name, type, description, external_ids: ext, metadata };
   if (sectors.length > 0) insertFields.sectors = sectors;
-  const { data: inserted, error: insErr } = await supabase
-    .from("entities")
-    .insert(insertFields)
-    .select("id")
-    .single();
+  let inserted, insErr;
+  try {
+    const result = await supabase
+      .from("entities")
+      .insert(insertFields)
+      .select("id")
+      .single();
+    inserted = result.data;
+    insErr = result.error;
+  } catch (thrown) {
+    // Supabase .single() can throw on insert failure instead of
+    // returning { error }. Treat the thrown object as the error.
+    insErr = thrown;
+  }
   if (insErr) {
-    // Handle unique constraint violation (23505) from entities_name_type_unique.
-    // Another row with the same (lower(name), type) already exists but has a
-    // different internal_key, so the lookup above missed it. Find that existing
-    // row and return its id instead of crashing.
-    if (insErr.code === "23505") {
+    const code = insErr.code || insErr?.details?.code || "";
+    const msg = insErr.message || insErr.details || "";
+    if (code === "23505" || /duplicate|unique/i.test(String(msg))) {
       // First attempt — immediate lookup.
       const { data: dup } = await supabase
         .from("entities")
@@ -130,8 +137,7 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
         .eq("type", type)
         .limit(1);
       if (dup && dup.length > 0) return dup[0].id;
-      // Second attempt — wait 500ms for read-replica lag, then try a
-      // broader search using lower() to match the unique constraint.
+      // Second attempt — wait 500ms for read-replica lag.
       await sleep(500);
       const { data: dup2 } = await supabase
         .from("entities")
@@ -140,8 +146,7 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
         .ilike("name", name)
         .limit(1);
       if (dup2 && dup2.length > 0) return dup2[0].id;
-      // Last resort — log a warning and return null instead of crashing
-      // the entire ingestion run.
+      // Last resort — return null instead of crashing.
       console.warn(`  upsertEntity 23505 fallback: could not resolve "${name}" (type=${type}) — skipping`);
       return null;
     }
