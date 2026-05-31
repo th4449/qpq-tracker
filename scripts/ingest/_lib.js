@@ -122,6 +122,7 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
     // different internal_key, so the lookup above missed it. Find that existing
     // row and return its id instead of crashing.
     if (insErr.code === "23505") {
+      // First attempt — immediate lookup.
       const { data: dup } = await supabase
         .from("entities")
         .select("id")
@@ -129,6 +130,20 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
         .eq("type", type)
         .limit(1);
       if (dup && dup.length > 0) return dup[0].id;
+      // Second attempt — wait 500ms for read-replica lag, then try a
+      // broader search using lower() to match the unique constraint.
+      await sleep(500);
+      const { data: dup2 } = await supabase
+        .from("entities")
+        .select("id")
+        .eq("type", type)
+        .ilike("name", name)
+        .limit(1);
+      if (dup2 && dup2.length > 0) return dup2[0].id;
+      // Last resort — log a warning and return null instead of crashing
+      // the entire ingestion run.
+      console.warn(`  upsertEntity 23505 fallback: could not resolve "${name}" (type=${type}) — skipping`);
+      return null;
     }
     throw insErr;
   }

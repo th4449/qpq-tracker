@@ -327,64 +327,35 @@ function cleanupTmp() {
       continue;
     }
 
-    // Upsert foreign principal — wrapped in try/catch to handle
-    // duplicate key errors (23505) when the entity already exists
-    // under a slightly different internal_key but the same name+type.
-    let principalId;
-    try {
-      principalId = await upsertEntity({
-        name: principalName,
-        type: "organization",
-        description: `Foreign principal${country ? `, ${country}` : ""}`,
-        internal_key: `fara_principal:${principalName.toUpperCase().replace(/\s+/g, "_")}`,
-        metadata: {
-          country,
-          fara_registration_number: regNumber,
-          is_foreign_principal: true,
-        },
-        sectors: ["fara"],
-      });
-    } catch (e) {
-      if (e?.code === "23505" || /duplicate|unique/i.test(e?.message || "")) {
-        const { data } = await supabase
-          .from("entities")
-          .select("id")
-          .ilike("name", principalName)
-          .eq("type", "organization")
-          .limit(1)
-          .single();
-        principalId = data?.id;
-        if (!principalId) { skipped++; continue; }
-      } else { throw e; }
-    }
+    // Upsert foreign principal. upsertEntity handles 23505 duplicate
+    // key errors internally (returns null if unresolvable).
+    const principalId = await upsertEntity({
+      name: principalName,
+      type: "organization",
+      description: `Foreign principal${country ? `, ${country}` : ""}`,
+      internal_key: `fara_principal:${principalName.toUpperCase().replace(/\s+/g, "_")}`,
+      metadata: {
+        country,
+        fara_registration_number: regNumber,
+        is_foreign_principal: true,
+      },
+      sectors: ["fara"],
+    });
+    if (!principalId) { skipped++; continue; }
 
     // Upsert registrant/agent
-    let agentId;
-    try {
-      agentId = await upsertEntity({
-        name: registrantName,
-        type: "organization",
-        description: "FARA-registered agent",
-        internal_key: `fara_registrant:${registrantName.toUpperCase().replace(/\s+/g, "_")}`,
-        metadata: {
-          fara_registration_number: regNumber,
-          is_fara_registrant: true,
-        },
-        sectors: ["fara"],
-      });
-    } catch (e) {
-      if (e?.code === "23505" || /duplicate|unique/i.test(e?.message || "")) {
-        const { data } = await supabase
-          .from("entities")
-          .select("id")
-          .ilike("name", registrantName)
-          .eq("type", "organization")
-          .limit(1)
-          .single();
-        agentId = data?.id;
-        if (!agentId) { skipped++; continue; }
-      } else { throw e; }
-    }
+    const agentId = await upsertEntity({
+      name: registrantName,
+      type: "organization",
+      description: "FARA-registered agent",
+      internal_key: `fara_registrant:${registrantName.toUpperCase().replace(/\s+/g, "_")}`,
+      metadata: {
+        fara_registration_number: regNumber,
+        is_fara_registrant: true,
+      },
+      sectors: ["fara"],
+    });
+    if (!agentId) { skipped++; continue; }
 
     entitiesCreated += 2;
 
