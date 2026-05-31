@@ -33,10 +33,8 @@ const PER_PAGE = 100;
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes("--dry-run");
 const SIGNIFICANT_ONLY = args.includes("--significant-only");
-const MAX_PAGES = parseInt(
-  args[args.indexOf("--max-pages") + 1] || "100",
-  10
-);
+const maxPagesIdx = args.indexOf("--max-pages");
+const MAX_PAGES = maxPagesIdx >= 0 ? parseInt(args[maxPagesIdx + 1], 10) : 100;
 
 // Parse dollar amounts from abstract text. Looks for patterns like
 // "$100 million", "$1.2 billion", "$500,000", etc.
