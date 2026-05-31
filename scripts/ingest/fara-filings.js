@@ -398,4 +398,9 @@ function cleanupTmp() {
   console.log(`  ${skipped} records skipped (missing or corrupted data)`);
   console.log(`\nNote: For a complete FARA view, also run the FEC pipeline to`);
   console.log(`connect FARA agents to their political donations.`);
-})().catch((err) => { console.error(err); process.exit(1); });
+})().catch((err) => {
+  console.error("FATAL ERROR:");
+  console.error(err);
+  if (err?.stack) console.error("STACK:", err.stack);
+  process.exit(1);
+});

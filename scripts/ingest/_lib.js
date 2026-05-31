@@ -106,7 +106,17 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
       .from("entities")
       .update(updateFields)
       .eq("id", existing.id);
-    if (updateErr) throw updateErr;
+    if (updateErr) {
+      // If the update fails because the name conflicts with another
+      // entity's (lower(name), type) pair, just return the existing id
+      // without updating the name. This happens when two ingestion
+      // sources know the same entity under different internal_keys.
+      if (updateErr.code === "23505") {
+        console.warn(`  upsertEntity update conflict: "${name}" (type=${type}) — keeping existing id`);
+        return existing.id;
+      }
+      throw updateErr;
+    }
     return existing.id;
   }
   const insertFields = { name, type, description, external_ids: ext, metadata };
