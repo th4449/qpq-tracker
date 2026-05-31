@@ -548,7 +548,7 @@ export function NetworkGraph({
     // Scale link distance by visible node count so star-topology graphs
     // (one hub with many spokes) spread labels instead of overlapping.
     const vCount = visibleNodes().length;
-    const linkDistanceScale = vCount > 40 ? 1.0 : vCount > 20 ? 1.4 : vCount > 10 ? 1.8 : 1.2;
+    const linkDistanceScale = vCount > 40 ? 1.0 : vCount > 20 ? 1.3 : vCount > 10 ? 1.5 : 1.2;
 
     // For large graphs (>500 nodes), use a simplified force model for performance
     const chargeStrength = isLargeGraph
@@ -596,6 +596,13 @@ export function NetworkGraph({
       .velocityDecay(0.35)
       .on("tick", () => {
         tickCount++;
+        // Clamp node positions to viewport bounds so nodes never
+        // drift off-canvas, even with strong charge repulsion.
+        const pad = 50;
+        for (const n of visibleNodes()) {
+          if (n.x != null) n.x = Math.max(pad, Math.min(width - pad, n.x));
+          if (n.y != null) n.y = Math.max(pad, Math.min(height - pad, n.y));
+        }
         // Auto-stop after stabilization
         if (tickCount > maxTicks && !simulationStopped) {
           sim.stop();
