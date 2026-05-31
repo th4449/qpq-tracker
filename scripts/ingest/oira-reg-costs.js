@@ -139,9 +139,10 @@ async function main() {
         "agencies",
         "significant",
         "executive_order_notes",
-      ].join(",");
+      ];
+      const fieldsParam = fields.map(f => `fields[]=${f}`).join("&");
 
-      const url = `${FR_BASE}/documents.json?conditions[type][]=${docType}&fields[]=${fields}&per_page=${PER_PAGE}&page=${page}&order=newest`;
+      const url = `${FR_BASE}/documents.json?conditions[type][]=${docType}&${fieldsParam}&per_page=${PER_PAGE}&page=${page}&order=newest`;
 
       let response;
       try {
