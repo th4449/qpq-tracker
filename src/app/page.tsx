@@ -704,9 +704,9 @@ export default async function HomePage() {
               { href: "/explore", label: "Connection graph" },
               { href: "/leaderboard", label: "Top donors" },
               { href: "/sectors", label: "By sector" },
+              { href: "/regulations", label: "Regulation costs" },
               { href: "/elections", label: "Elections" },
               { href: "/timeline", label: "Timeline" },
-              { href: "/api-docs", label: "API" },
             ].map((link) => (
               <Link
                 key={link.href}
