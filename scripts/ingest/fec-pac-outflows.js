@@ -220,8 +220,10 @@ async function findOrCreateRecipient(opts) {
 function disbursementType(row) {
   const entityType = (row.recipient_committee_entity_type || "").toUpperCase();
   if (entityType === "PTY" || entityType === "CCM") return "party";
-  if (entityType === "PAC") return "pac";
-  return "direct";
+  // All PAC disbursements use the 'pac' type, including direct candidate
+  // contributions. The donations_type_check constraint only allows
+  // 'individual', 'pac', 'party', and 'independent_expenditure'.
+  return "pac";
 }
 
 
