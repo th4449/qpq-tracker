@@ -545,10 +545,21 @@ export function NetworkGraph({
     };
     const DEFAULT_LINK_DISTANCE = 130;
 
+    // Scale link distance by visible node count so star-topology graphs
+    // (one hub with many spokes) spread labels instead of overlapping.
+    const vCount = visibleNodes().length;
+    const linkDistanceScale = vCount > 40 ? 1.0 : vCount > 20 ? 1.4 : vCount > 10 ? 1.8 : 1.2;
+
     // For large graphs (>500 nodes), use a simplified force model for performance
     const chargeStrength = isLargeGraph
       ? (d: SimNode) => -200 - d.degree * 4
-      : (d: SimNode) => -300 - d.degree * 10;
+      : (d: SimNode) => {
+          // Stronger repulsion for medium graphs (10-50 nodes) to break
+          // the perfect-circle pattern where all spokes settle at the
+          // same radius from a hub node.
+          const base = vCount > 10 && vCount <= 50 ? -500 : -300;
+          return base - d.degree * 15;
+        };
     const alphaDecayRate = isLargeGraph ? 0.035 : 0.02;
     const maxTicks = isLargeGraph ? 200 : 350;
 
@@ -559,26 +570,28 @@ export function NetworkGraph({
         "link",
         d3.forceLink<SimNode, SimLink>(links)
           .id((d) => d.id)
-          .distance((d) => LINK_DISTANCE_BY_TYPE[d.type] ?? DEFAULT_LINK_DISTANCE)
+          .distance((d) => (LINK_DISTANCE_BY_TYPE[d.type] ?? DEFAULT_LINK_DISTANCE) * linkDistanceScale)
           .strength((d) => {
-            // Stronger links for money flows (they should stay close),
-            // weaker for voted_on (allow more separation)
+            // Weaker link strength for star-topology graphs (many nodes
+            // connected to one hub) so charge repulsion can spread them
+            // out instead of pulling them into a tight circle.
             const type = d.type;
-            if (type === "donation" || type === "donated_to" || type === "gave_money_to") return 0.6;
-            if (type === "voted_on" || type === "priority_bill_for") return 0.2;
-            return 0.35;
+            const starDampen = vCount > 10 && vCount <= 50 ? 0.6 : 1.0;
+            if (type === "donation" || type === "donated_to" || type === "gave_money_to") return 0.6 * starDampen;
+            if (type === "voted_on" || type === "priority_bill_for") return 0.2 * starDampen;
+            return 0.35 * starDampen;
           })
       )
       // Increased charge repulsion so nodes spread across the viewport
-      .force("charge", d3.forceManyBody<SimNode>().strength(chargeStrength).distanceMax(isLargeGraph ? 600 : 1000))
+      .force("charge", d3.forceManyBody<SimNode>().strength(chargeStrength).distanceMax(isLargeGraph ? 600 : 1200))
       // Use a mild centering force so the graph does not drift off-screen
       .force("center", d3.forceCenter(width / 2, height / 2).strength(0.05))
       // Keep nodes within the viewport bounds with forceX/forceY gravity
       .force("x", d3.forceX<SimNode>(width / 2).strength(0.03))
       .force("y", d3.forceY<SimNode>(height / 2).strength(0.03))
-      // Collision detection: prevent node overlap with generous padding
-      // so labels have room and clusters do not collapse into blobs
-      .force("collide", d3.forceCollide<SimNode>((d) => d.computedRadius + 18).iterations(isLargeGraph ? 1 : 2).strength(0.8))
+      // Collision detection: generous padding accounts for label width
+      // (not just node radius) so text does not overlap on adjacent nodes
+      .force("collide", d3.forceCollide<SimNode>((d) => d.computedRadius + 40).iterations(isLargeGraph ? 1 : 3).strength(0.9))
       .alphaDecay(alphaDecayRate)
       .velocityDecay(0.35)
       .on("tick", () => {
