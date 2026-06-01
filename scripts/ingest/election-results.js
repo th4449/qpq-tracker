@@ -163,6 +163,15 @@ async function resolveCandidateEntity(name, state, party, fecCandidateId) {
 // FEC-based ingestion
 // ---------------------------------------------------------------------------
 
+// US state and territory codes for iterating FEC election lookups.
+// The /elections/ endpoint requires a state parameter.
+const US_STATES = [
+  "AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN",
+  "IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV",
+  "NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN",
+  "TX","UT","VT","VA","WA","WV","WI","WY","DC","AS","GU","MP","PR","VI",
+];
+
 async function fetchElectionResultsFromFEC(year, office) {
   const key = process.env.FEC_API_KEY;
   if (!key || key.startsWith("your-")) {
@@ -173,51 +182,87 @@ async function fetchElectionResultsFromFEC(year, office) {
   console.log(`  Fetching ${office || "all"} results for ${year} from FEC ...`);
   const results = [];
 
-  // FEC election results endpoint
+  // FEC /elections/ endpoint requires office as full word and a state param.
+  // office must be "senate" or "house" (not "S" or "H").
   const offices = office
-    ? [office === "senate" ? "S" : "H"]
-    : ["S", "H"];
+    ? [office === "house" ? "house" : "senate"]
+    : ["senate", "house"];
 
-  for (const officeCode of offices) {
-    const endpoint = "/elections/";
-    const params = {
-      cycle: year,
-      office: officeCode,
-      sort_null_only: "false",
-      sort: "-total_receipts",
-      election_full: "true",
-    };
+  for (const officeWord of offices) {
+    let totalCandidates = 0;
 
-    const candidates = await fecFetchAll(endpoint, params);
+    // Iterate over states because the FEC /elections/ endpoint
+    // requires a state parameter — omitting it returns 422.
+    for (const state of US_STATES) {
+      // Territories don't have Senate seats
+      if (officeWord === "senate" && ["AS","GU","MP","PR","VI"].includes(state)) continue;
 
-    for (const c of candidates) {
-      results.push({
-        name: c.candidate_name || "",
-        fec_candidate_id: c.candidate_id || null,
-        party: normalizeParty(c.party || c.candidate_party || ""),
-        state: c.state || "",
-        district: officeCode === "H" ? (c.district || c.district_number || null) : null,
-        office: officeCode === "S" ? "US Senate" : "US House",
-        election_year: year,
-        election_type: "general",
-        won: c.won === true || c.winner_indicator === "W",
-        vote_count: c.total_votes || null,
-        vote_percentage: c.vote_percentage || null,
-        incumbent: c.incumbent_challenge === "I" || c.incumbent_challenge_full === "Incumbent",
-        total_raised: c.total_receipts || c.receipts || null,
-        total_pac_money: c.pac_money || c.other_political_committee_contributions || null,
-        total_individual: c.individual_contributions || c.individual_itemized_contributions || null,
-        source_url: `https://www.fec.gov/data/elections/${officeCode === "S" ? "senate" : "house"}/${c.state || ""}/${c.district || ""}/${year}/`,
-        metadata: {
-          fec_office_code: officeCode,
-          fec_status: c.candidate_status || null,
-          fec_election_year: c.candidate_election_year || year,
-          coverage_end: c.coverage_end_date || null,
-        },
-      });
+      // For House races, the FEC also requires a district parameter.
+      // Iterate districts 00 (at-large) through 55 (CA has 52),
+      // breaking after 3 consecutive empty results.
+      const districts = officeWord === "house"
+        ? Array.from({ length: 56 }, (_, i) => String(i).padStart(2, "0"))
+        : [null]; // Senate has no district
+
+      let consecutiveEmpty = 0;
+
+      for (const district of districts) {
+        const endpoint = "/elections/";
+        const params = {
+          cycle: year,
+          office: officeWord,
+          state: state,
+          sort_null_only: "false",
+          sort: "-total_receipts",
+          election_full: "true",
+        };
+        if (district !== null) params.district = district;
+
+        const candidates = await fecFetchAll(endpoint, params);
+        if (!candidates || candidates.length === 0) {
+          consecutiveEmpty++;
+          // For House: break after 3 consecutive empty districts
+          // (districts are numbered sequentially with few gaps)
+          if (district !== null && consecutiveEmpty >= 3 && district !== "00") break;
+          continue;
+        }
+        consecutiveEmpty = 0;
+
+        for (const c of candidates) {
+          const isSenate = officeWord === "senate";
+          results.push({
+            name: c.candidate_name || "",
+            fec_candidate_id: c.candidate_id || null,
+            party: normalizeParty(c.party || c.candidate_party || ""),
+            state: c.state || state,
+            district: !isSenate ? (c.district || c.district_number || district || null) : null,
+            office: isSenate ? "US Senate" : "US House",
+            election_year: year,
+            election_type: "general",
+            won: c.won === true || c.winner_indicator === "W",
+            vote_count: c.total_votes || null,
+            vote_percentage: c.vote_percentage || null,
+            incumbent: c.incumbent_challenge === "I" || c.incumbent_challenge_full === "Incumbent",
+            total_raised: c.total_receipts || c.receipts || null,
+            total_pac_money: c.pac_money || c.other_political_committee_contributions || null,
+            total_individual: c.individual_contributions || c.individual_itemized_contributions || null,
+            source_url: `https://www.fec.gov/data/elections/${officeWord}/${c.state || state}/${c.district || district || ""}/${year}/`,
+            metadata: {
+              fec_office_code: isSenate ? "S" : "H",
+              fec_status: c.candidate_status || null,
+              fec_election_year: c.candidate_election_year || year,
+              coverage_end: c.coverage_end_date || null,
+            },
+          });
+        }
+
+        totalCandidates += candidates.length;
+        // Brief pause between API calls to stay under rate limit
+        await sleep(300);
+      }
     }
 
-    console.log(`    ${officeCode}: ${candidates.length} candidates`);
+    console.log(`    ${officeWord}: ${totalCandidates} candidates across all states`);
     await sleep(500);
   }
 

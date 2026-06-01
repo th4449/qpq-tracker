@@ -6,6 +6,9 @@
 //
 // Run from the qpq-tracker folder:
 //   node scripts/ingest/regulations-gov.js
+//   node scripts/ingest/regulations-gov.js --reset      (clear checkpoint, re-fetch all)
+//   node scripts/ingest/regulations-gov.js --rematch    (skip API calls, re-run matching
+//                                                        against current entity cache)
 //
 // Requires REGULATIONS_GOV_API_KEY in .env.local
 // API docs: https://open.gsa.gov/api/regulationsgov/
@@ -18,6 +21,15 @@ const {
 const API_KEY = requireEnv("REGULATIONS_GOV_API_KEY");
 const BASE = "https://api.regulations.gov/v4";
 
+// ---------------------------------------------------------------------------
+// CLI flags
+// ---------------------------------------------------------------------------
+const cliArgs = process.argv.slice(2);
+const RESET_MODE = cliArgs.includes("--reset");
+const REMATCH_MODE = cliArgs.includes("--rematch");
+
+if (RESET_MODE) console.log("*** --reset: clearing checkpoint, will re-fetch all comments ***\n");
+if (REMATCH_MODE) console.log("*** --rematch: skipping API, re-matching cached comments against current entity DB ***\n");
 
 // ---------------------------------------------------------------------------
 // Sector whitelist patterns. Public commenters on regulations.gov
@@ -57,9 +69,14 @@ const DELAY_MS = 500;
 // Set to 0 for unlimited.  Default 2000 ≈ ~17 min at 500ms/call.
 const MAX_DETAIL_FETCHES = parseInt(process.env.MAX_DETAIL_FETCHES || "2000", 10);
 
-// Checkpoint file so long runs can resume
+// Checkpoint file so long runs can resume.
+// Stores both processed IDs and the extracted org data so --rematch can
+// re-run entity matching without hitting the API again.
 const CHECKPOINT_PATH = require("path").resolve(__dirname, "../../docs/.regs-checkpoint.json");
+const COMMENT_CACHE_PATH = require("path").resolve(__dirname, "../../docs/.regs-comment-cache.json");
+
 function loadCheckpoint() {
+  if (RESET_MODE) return { processedCommentIds: [] };
   try {
     return JSON.parse(require("fs").readFileSync(CHECKPOINT_PATH, "utf8"));
   } catch { return { processedCommentIds: [] }; }
@@ -67,6 +84,18 @@ function loadCheckpoint() {
 function saveCheckpoint(cp) {
   require("fs").mkdirSync(require("path").dirname(CHECKPOINT_PATH), { recursive: true });
   require("fs").writeFileSync(CHECKPOINT_PATH, JSON.stringify(cp));
+}
+
+// Comment cache stores org names extracted from comment details so we
+// can re-run matching without calling the API again.
+function loadCommentCache() {
+  try {
+    return JSON.parse(require("fs").readFileSync(COMMENT_CACHE_PATH, "utf8"));
+  } catch { return {}; }
+}
+function saveCommentCache(cache) {
+  require("fs").mkdirSync(require("path").dirname(COMMENT_CACHE_PATH), { recursive: true });
+  require("fs").writeFileSync(COMMENT_CACHE_PATH, JSON.stringify(cache));
 }
 
 // Retry wrapper for Supabase calls that may timeout
@@ -377,17 +406,145 @@ function matchCommenterToEntity(orgName, cache) {
 }
 
 // ---------------------------------------------------------------------------
-// Main ingestion
+// Shared matching + relationship logic (used by both normal and rematch)
+// ---------------------------------------------------------------------------
+const SKIP_NAMES = new Set([
+  "anonymous", "n/a", "na", "none", "self", "individual",
+  "private citizen", "citizen", "concerned citizen",
+  "retired", "mr", "mrs", "ms",
+]);
+
+async function matchAndLink(cleanOrg, sectorKey, docketId, agencyId, title, docUrl, commentDate, postedDate, entityCache, report) {
+  const normalizedOrg = cleanOrg.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
+  if (SKIP_NAMES.has(normalizedOrg) || cleanOrg.length < 5) return null;
+
+  // Try to match to existing entity
+  let entityId = matchCommenterToEntity(cleanOrg, entityCache);
+
+  // If no match, create a new entity for substantial organizations
+  if (!entityId) {
+    try {
+      entityId = await withRetry(() => upsertEntity({
+        name: cleanOrg,
+        type: "organization",
+        description: `Organization identified through public comments on regulations.gov`,
+        internal_key: `regs-org-${normalizedOrg.replace(/\s+/g, "-")}`,
+        sectors: sectorTagsForOrg(cleanOrg, sectorKey),
+        metadata: { source: "regulations.gov", first_seen_docket: docketId },
+      }), `entity ${cleanOrg}`);
+    } catch (dupErr) {
+      if (dupErr && dupErr.code === "23505") {
+        const { data: dup } = await supabase
+          .from("entities")
+          .select("id")
+          .eq("type", "organization")
+          .ilike("name", cleanOrg.replace(/%/g, "\\%"))
+          .limit(1);
+        if (dup && dup.length > 0) {
+          entityId = dup[0].id;
+        } else {
+          return null;
+        }
+      } else {
+        console.error(`    Error creating entity ${cleanOrg}: ${(dupErr && dupErr.message) || dupErr}`);
+        return null;
+      }
+    }
+    if (entityId) {
+      entityCache.push({
+        id: entityId,
+        name: cleanOrg,
+        type: "organization",
+        normalizedName: normalizedOrg,
+      });
+      report.newEntities++;
+    }
+  }
+
+  if (!entityId) return null;
+
+  // Create commented_on relationship
+  const agencyEntityId = await withRetry(
+    () => findAgencyEntity(agencyId),
+    `agency lookup ${agencyId}`
+  );
+  if (agencyEntityId) {
+    const relId = await withRetry(() => upsertRelationship({
+      source_entity_id: entityId,
+      target_entity_id: agencyEntityId,
+      relationship_type: "commented_on",
+      description: `Public comment on ${docketId}: ${title.slice(0, 150)}`,
+      date: commentDate || postedDate || null,
+      source_url: docUrl,
+    }), `relationship ${cleanOrg} -> ${agencyId}`).catch(() => null);
+    if (relId) report.newRelationships++;
+  }
+
+  report.matchedComments++;
+  return entityId;
+}
+
+// ---------------------------------------------------------------------------
+// Rematch mode — re-run entity matching using cached comment data
+// ---------------------------------------------------------------------------
+async function runRematch() {
+  console.log("=== Regulations.gov REMATCH Mode ===\n");
+  console.log("Re-running entity matching against current database...\n");
+
+  const entityCache = await loadEntityCache();
+  const commentCache = loadCommentCache();
+  const entries = Object.values(commentCache);
+
+  if (entries.length === 0) {
+    console.log("No cached comments found. Run a normal fetch first to build the cache.");
+    return;
+  }
+
+  console.log(`Found ${entries.length} cached comments with org names.\n`);
+
+  const report = {
+    totalDocuments: 0,
+    totalComments: entries.length,
+    matchedComments: 0,
+    newEntities: 0,
+    newRelationships: 0,
+    sectors: [],
+  };
+
+  let processed = 0;
+  for (const entry of entries) {
+    await matchAndLink(
+      entry.org, entry.sector, entry.docketId, entry.agencyId,
+      entry.title || "", entry.docUrl || "", entry.commentDate,
+      entry.postedDate, entityCache, report
+    );
+    processed++;
+    if (processed % 200 === 0) {
+      console.log(`  Processed ${processed}/${entries.length} ... (${report.matchedComments} matched, ${report.newEntities} new entities, ${report.newRelationships} new relationships)`);
+    }
+  }
+
+  console.log("\n\n=== REMATCH SUMMARY ===");
+  console.log(`Cached comments processed: ${entries.length}`);
+  console.log(`Matched to orgs: ${report.matchedComments}`);
+  console.log(`New entities: ${report.newEntities}`);
+  console.log(`New relationships: ${report.newRelationships}`);
+}
+
+// ---------------------------------------------------------------------------
+// Main ingestion (normal + reset modes)
 // ---------------------------------------------------------------------------
 async function main() {
+  if (REMATCH_MODE) return runRematch();
+
   console.log("=== Regulations.gov Comment Parser ===\n");
 
-  const cache = await loadEntityCache();
+  const entityCache = await loadEntityCache();
   const checkpoint = loadCheckpoint();
   const processedIds = new Set(checkpoint.processedCommentIds || []);
+  const commentCache = RESET_MODE ? {} : loadCommentCache();
   let detailFetchCount = 0;
 
-  // Track results for the summary report
   const report = {
     totalDocuments: 0,
     totalComments: 0,
@@ -409,7 +566,6 @@ async function main() {
       dockets: [],
     };
 
-    // Deduplicate documents across searches within the same sector
     const seenDocIds = new Set();
     const sectorDocs = [];
 
@@ -428,9 +584,7 @@ async function main() {
     sectorReport.documents = sectorDocs.length;
     report.totalDocuments += sectorDocs.length;
 
-    // Process each document: fetch comments and match to entities
     for (const doc of sectorDocs) {
-      // Stop processing if we've hit the detail-fetch limit
       if (MAX_DETAIL_FETCHES > 0 && detailFetchCount >= MAX_DETAIL_FETCHES) break;
 
       const attrs = doc.attributes || {};
@@ -452,7 +606,6 @@ async function main() {
 
       if (comments.length === 0) continue;
 
-      // Create a source record for this docket
       const sourceId = await withRetry(() => upsertSource({
         title: `Regulations.gov: ${title.slice(0, 200)}`,
         url: docUrl,
@@ -460,19 +613,16 @@ async function main() {
         date: postedDate || null,
         type: "government_record",
       }), `source for ${docketId}`);
-      if (sourceId === null) continue; // skip this docket if DB unreachable
+      if (sourceId === null) continue;
 
-      // Track commenters for this docket
       const docketCommenters = [];
 
       for (const comment of comments) {
         const commentId = comment.id;
 
-        // Skip if already processed in a previous run
+        // Skip if already processed (unless --reset cleared the set)
         if (processedIds.has(commentId)) continue;
 
-        // The list endpoint does NOT return organization/firstName/lastName.
-        // We must fetch the individual comment detail to get those fields.
         if (MAX_DETAIL_FETCHES > 0 && detailFetchCount >= MAX_DETAIL_FETCHES) {
           console.log(`    Hit detail-fetch limit (${MAX_DETAIL_FETCHES}). Run again to continue.`);
           break;
@@ -482,112 +632,43 @@ async function main() {
         detailFetchCount++;
         processedIds.add(commentId);
 
-        // Save checkpoint every 100 fetches
         if (detailFetchCount % 100 === 0) {
           saveCheckpoint({ processedCommentIds: Array.from(processedIds) });
+          saveCommentCache(commentCache);
           console.log(`    [checkpoint] ${detailFetchCount} details fetched so far`);
         }
 
         if (!detail) continue;
         const cAttrs = detail.attributes || {};
         const orgName = cAttrs.organization || "";
-        const firstName = cAttrs.firstName || "";
-        const lastName = cAttrs.lastName || "";
-        const commentTitle = cAttrs.title || "";
         const commentDate = cAttrs.postedDate;
 
-        // Skip individual citizens (no org) for special interest tracking
         if (!orgName || orgName.trim().length < 3) continue;
         const cleanOrg = orgName.trim();
 
-        // Try to match to existing entity
-        let entityId = matchCommenterToEntity(cleanOrg, cache);
-
-        // If no match, create a new entity for substantial organizations
-        // (skip very generic names)
-        const skipNames = new Set([
-          "anonymous", "n/a", "na", "none", "self", "individual",
-          "private citizen", "citizen", "concerned citizen",
-          "retired", "mr", "mrs", "ms",
-        ]);
-        const normalizedOrg = cleanOrg.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
-        if (!entityId && !skipNames.has(normalizedOrg) && cleanOrg.length >= 5) {
-          try {
-            entityId = await withRetry(() => upsertEntity({
-              name: cleanOrg,
-              type: "organization",
-              description: `Organization identified through public comments on regulations.gov`,
-              internal_key: `regs-org-${normalizedOrg.replace(/\s+/g, "-")}`,
-              sectors: sectorTagsForOrg(cleanOrg, sectorConfig.sector),
-              metadata: { source: "regulations.gov", first_seen_docket: docketId },
-            }), `entity ${cleanOrg}`);
-          } catch (dupErr) {
-            // Handle duplicate key constraint (23505) that _lib's handler
-            // may miss when the existing entity has a different internal_key
-            // and the ilike fallback doesn't match exactly.
-            if (dupErr && dupErr.code === "23505") {
-              const { data: dup } = await supabase
-                .from("entities")
-                .select("id")
-                .eq("type", "organization")
-                .ilike("name", cleanOrg.replace(/%/g, "\\%"))
-                .limit(1);
-              if (dup && dup.length > 0) {
-                entityId = dup[0].id;
-              } else {
-                console.log(`    SKIP duplicate but unfindable: ${cleanOrg}`);
-                continue;
-              }
-            } else {
-              console.error(`    Error creating entity ${cleanOrg}: ${(dupErr && dupErr.message) || dupErr}`);
-              continue;
-            }
-          }
-          if (entityId) {
-            // Add to cache for future matching
-            cache.push({
-              id: entityId,
-              name: cleanOrg,
-              type: "organization",
-              normalizedName: normalizedOrg,
-            });
-            report.newEntities++;
-          }
-        }
-
-        if (!entityId) continue;
-
-        // Create relationship: entity commented_on the agency's proposed rule.
-        // The relationship table requires a target_entity_id, so we link
-        // to the government_body entity for the issuing agency.
-        const agencyEntityId = await withRetry(
-          () => findAgencyEntity(agencyId),
-          `agency lookup ${agencyId}`
-        );
-        if (agencyEntityId) {
-          const relId = await withRetry(() => upsertRelationship({
-            source_entity_id: entityId,
-            target_entity_id: agencyEntityId,
-            relationship_type: "commented_on",
-            description: `Public comment on ${docketId}: ${title.slice(0, 150)}`,
-            date: commentDate || postedDate || null,
-            source_url: docUrl,
-          }), `relationship ${cleanOrg} -> ${agencyId}`).catch(() => null);
-          if (relId) report.newRelationships++;
-        }
-
-        sectorReport.matchedComments++;
-        report.matchedComments++;
-
-        // Track top commenters
-        const count = sectorReport.topCommenters.get(cleanOrg) || 0;
-        sectorReport.topCommenters.set(cleanOrg, count + 1);
-
-        docketCommenters.push({
+        // Cache the comment detail so --rematch can reuse it
+        commentCache[commentId] = {
           org: cleanOrg,
-          entityId,
-          date: commentDate,
-        });
+          sector: sectorConfig.sector,
+          docketId,
+          agencyId,
+          title: title.slice(0, 200),
+          docUrl,
+          commentDate,
+          postedDate,
+        };
+
+        const entityId = await matchAndLink(
+          cleanOrg, sectorConfig.sector, docketId, agencyId,
+          title, docUrl, commentDate, postedDate, entityCache, report
+        );
+
+        if (entityId) {
+          sectorReport.matchedComments++;
+          const count = sectorReport.topCommenters.get(cleanOrg) || 0;
+          sectorReport.topCommenters.set(cleanOrg, count + 1);
+          docketCommenters.push({ org: cleanOrg, entityId, date: commentDate });
+        }
       }
 
       sectorReport.dockets.push({
@@ -601,12 +682,10 @@ async function main() {
       });
     }
 
-    // Save checkpoint after each docket batch
     saveCheckpoint({ processedCommentIds: Array.from(processedIds) });
-
+    saveCommentCache(commentCache);
     report.sectors.push(sectorReport);
 
-    // Print sector summary
     const topOrgs = Array.from(sectorReport.topCommenters.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10);
@@ -618,10 +697,9 @@ async function main() {
     }
   }
 
-  // Final checkpoint save
   saveCheckpoint({ processedCommentIds: Array.from(processedIds) });
+  saveCommentCache(commentCache);
 
-  // Print final summary
   console.log("\n\n=== FINAL SUMMARY ===");
   console.log(`Documents scanned: ${report.totalDocuments}`);
   console.log(`Total comments listed: ${report.totalComments}`);
@@ -633,7 +711,6 @@ async function main() {
     console.log(`\nHit detail-fetch limit of ${MAX_DETAIL_FETCHES}. Run again to continue processing.`);
   }
 
-  // Write report JSON for the document generator
   const fs = require("fs");
   const reportPath = require("path").resolve(__dirname, "../../docs/regulations-report.json");
   fs.mkdirSync(require("path").dirname(reportPath), { recursive: true });
