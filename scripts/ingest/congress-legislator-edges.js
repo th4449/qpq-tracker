@@ -4,13 +4,15 @@
 //
 // P6-T4. Build relationship edges around every sitting legislator:
 //   held_office (legislator -> chamber body)
-//   member_of (legislator -> committee body, when committee data
-//     is available in the response)
+//   member_of (legislator -> committee body)
 //
-// Companion to scripts/ingest/congress-members.js which only
-// upserts the person entity. This script reads the existing
-// bioguide-keyed entities from our DB, then walks the congress.gov
-// committee endpoints to attach edges.
+// v2 — fixes two bugs from v1:
+//   1. held_office relied on metadata.chamber which was null for 620/723
+//      legislators (imported from FEC, not congress.gov). Now fetches the
+//      full member list from congress.gov to build a bioguide→chamber map.
+//   2. member_of used detail.committee?.members which returned empty.
+//      Congress.gov v3 nests members under a separate subpath. Now
+//      fetches /committee/{congress}/{chamber}/{code}/members explicitly.
 //
 // Usage:
 //   node scripts/ingest/congress-legislator-edges.js            # 119th congress
@@ -33,8 +35,7 @@ const congress = parseInt(argVal("--congress") || "119", 10);
 
 
 // ---------------------------------------------------------------------------
-// Congress.gov API caller. 5000 requests per hour with the key; we sleep
-// 350ms between calls so we stay well under the cap.
+// Congress.gov API caller
 // ---------------------------------------------------------------------------
 async function cg(pathname, params = {}) {
   const url = new URL(`${BASE}${pathname}`);
@@ -57,7 +58,35 @@ async function cg(pathname, params = {}) {
 
 
 // ---------------------------------------------------------------------------
-// Find or create the House/Senate legislative_body entities.
+// Fetch ALL members from congress.gov for this congress, paginating.
+// Returns an array of member objects with bioguideId and terms.
+// ---------------------------------------------------------------------------
+async function fetchAllMembers() {
+  const all = [];
+  let offset = 0;
+  while (true) {
+    const data = await cg(`/member/congress/${congress}`, { limit: 250, offset });
+    const items = data.members || [];
+    all.push(...items);
+    console.log(`  fetched ${all.length} members (offset ${offset}) ...`);
+    if (items.length < 250) break;
+    offset += 250;
+  }
+  return all;
+}
+
+// Determine chamber from the terms array in the congress.gov response
+function chamberFromTerms(terms) {
+  if (!Array.isArray(terms) || terms.length === 0) return null;
+  const last = terms[terms.length - 1];
+  if (last.chamber === "Senate") return "senate";
+  if (last.chamber === "House of Representatives") return "house";
+  return (last.chamber || "").toLowerCase() || null;
+}
+
+
+// ---------------------------------------------------------------------------
+// Find or create the House/Senate legislative_body entities
 // ---------------------------------------------------------------------------
 async function upsertChamberBody(chamber) {
   if (chamber === "house") {
@@ -125,15 +154,13 @@ async function upsertRelationship(sourceId, targetEntityId, type, opts = {}) {
 
 
 // ---------------------------------------------------------------------------
-// Committee body upsert. Each committee gets one entity row keyed by
-// systemCode (the canonical congress.gov identifier like "ssbk00" for
-// Senate Banking).
+// Committee body upsert
 // ---------------------------------------------------------------------------
 async function upsertCommitteeBody(committee, chamber) {
   const systemCode = committee.systemCode;
   if (!systemCode) return null;
   return upsertEntity({
-    name: committee.name || committee.chamber + " Committee on " + systemCode,
+    name: committee.name || chamber + " Committee " + systemCode,
     type: "legislative_body",
     description: `${chamber === "house" ? "House" : "Senate"} committee. System code ${systemCode}.`,
     internal_key: `congress_committee:${systemCode}`,
@@ -148,10 +175,10 @@ async function upsertCommitteeBody(committee, chamber) {
 
 
 // ---------------------------------------------------------------------------
-// Walk committees for a chamber and stamp member_of edges from each
-// committee member to the committee body entity.
+// Walk committees for a chamber and stamp member_of edges.
+// Fetches members via the /members sub-endpoint (not inline on detail).
 // ---------------------------------------------------------------------------
-async function processCommittees(chamberSlug, chamberLabel) {
+async function processCommittees(chamberSlug, chamberLabel, bioguideToDbId) {
   console.log(`\nFetching ${chamberLabel} committees ...`);
   let offset = 0;
   const committees = [];
@@ -171,48 +198,60 @@ async function processCommittees(chamberSlug, chamberLabel) {
   let committeesProcessed = 0;
   for (const c of committees) {
     if (!c.systemCode) continue;
-    // Skip subcommittees on the first pass; many of them are sparsely
-    // documented and add noise. We can extend later if needed.
-    if (c.subcommittees && Array.isArray(c.subcommittees)) {
-      // The committee endpoint returns subcommittees inline; we only
-      // create the parent-committee body here.
-    }
     const committeeBodyId = await upsertCommitteeBody(c, chamberSlug);
     if (!committeeBodyId) continue;
     committeesProcessed++;
 
-    // Pull this committee's members
+    // Fetch committee members from the dedicated sub-endpoint
     try {
-      const detail = await cg(`/committee/${congress}/${chamberSlug}/${c.systemCode}`);
-      const members = detail.committee?.members || [];
+      // Try the /members sub-path first (congress.gov v3 standard)
+      let members = [];
+      try {
+        const membersData = await cg(
+          `/committee/${congress}/${chamberSlug}/${c.systemCode}/members`,
+          { limit: 250 }
+        );
+        // Response could have members at several paths depending on API version
+        members = membersData.members
+          || membersData.committeeMemberships
+          || membersData.committee?.members
+          || [];
+      } catch (subErr) {
+        // If /members sub-path 404s, fall back to the detail endpoint
+        if (subErr.message.includes("404")) {
+          const detail = await cg(`/committee/${congress}/${chamberSlug}/${c.systemCode}`);
+          members = detail.committee?.members
+            || detail.committee?.currentMembers
+            || [];
+        } else {
+          throw subErr;
+        }
+      }
+
       for (const m of members) {
-        const bioguide = m.bioguideId;
+        const bioguide = m.bioguideId || m.bioguide;
         if (!bioguide) continue;
-        const { data: personRow } = await supabase
-          .from("entities")
-          .select("id")
-          .filter("external_ids->>bioguide", "eq", bioguide)
-          .maybeSingle();
-        if (!personRow) continue;
+        const personDbId = bioguideToDbId.get(bioguide);
+        if (!personDbId) continue;
         const added = await upsertRelationship(
-          personRow.id,
+          personDbId,
           committeeBodyId,
           "member_of",
           {
             description: `Member of ${c.name} (${congress}th Congress).`,
-            source_url: c.url || null,
+            source_url: c.url || `https://www.congress.gov/committee/${chamberSlug}-${c.systemCode}/${congress}th-congress`,
             metadata: {
               source: "congress_gov",
               congress: congress,
               committee_system_code: c.systemCode,
-              role: m.title || null,
+              role: m.title || m.role || null,
             },
           }
         );
         if (added) memberEdges++;
       }
     } catch (e) {
-      console.warn(`  committee ${c.systemCode} fetch error: ${e.message.slice(0, 120)}`);
+      console.warn(`  committee ${c.systemCode} error: ${e.message.slice(0, 140)}`);
     }
   }
   return { committeesProcessed, memberEdges };
@@ -223,39 +262,67 @@ async function processCommittees(chamberSlug, chamberLabel) {
 // Main
 // ---------------------------------------------------------------------------
 async function main() {
-  console.log("=== Congress legislator edges ===");
+  console.log("=== Congress legislator edges (v2) ===");
   console.log(`  Congress: ${congress}`);
   console.log(`  Dry run: ${dryRun}\n`);
 
-  // Step 1: Upsert chamber bodies and create held_office edges
+  // -----------------------------------------------------------------------
+  // Step 0: Fetch the full member list from congress.gov so we have an
+  // authoritative bioguide → chamber map. This is the fix for the v1 bug
+  // where 620/723 legislators had metadata.chamber = null.
+  // -----------------------------------------------------------------------
+  console.log("Step 0: Fetching member list from congress.gov ...");
+  const apiMembers = await fetchAllMembers();
+  const bioguideToApiChamber = new Map();
+  for (const m of apiMembers) {
+    if (!m.bioguideId) continue;
+    const ch = chamberFromTerms(m.terms?.item || m.terms);
+    if (ch) bioguideToApiChamber.set(m.bioguideId, ch);
+  }
+  console.log(`  ${bioguideToApiChamber.size} members with chamber info from API\n`);
+
+  // -----------------------------------------------------------------------
+  // Step 1: Upsert chamber bodies and create held_office edges.
+  // Uses the API-fetched chamber map instead of metadata.chamber.
+  // -----------------------------------------------------------------------
   console.log("Step 1: Held-office edges for sitting legislators ...");
   const houseId = await upsertChamberBody("house");
   const senateId = await upsertChamberBody("senate");
 
-  // Find all legislators in our DB tagged with a bioguide id
+  // Build a bioguide → DB entity ID map
   const { data: legislators } = await supabase
     .from("entities")
-    .select("id, name, metadata, external_ids")
+    .select("id, name, external_ids")
     .filter("external_ids->>bioguide", "neq", "")
     .limit(2000);
-  console.log(`  ${legislators?.length || 0} legislators tagged with bioguide_id`);
+  console.log(`  ${legislators?.length || 0} legislators in our DB with bioguide_id`);
+
+  const bioguideToDbId = new Map();
+  for (const leg of legislators || []) {
+    const bg = leg.external_ids?.bioguide;
+    if (bg) bioguideToDbId.set(bg, leg.id);
+  }
 
   let heldOfficeEdges = 0;
+  let chamberBackfills = 0;
   for (const leg of legislators || []) {
-    const meta = leg.metadata || {};
-    const chamber = meta.chamber;
-    let chamberBody = null;
-    if (chamber === "house") chamberBody = houseId;
-    else if (chamber === "senate") chamberBody = senateId;
+    const bioguide = leg.external_ids?.bioguide;
+    if (!bioguide) continue;
+
+    // Use the API-sourced chamber, not metadata.chamber
+    const chamber = bioguideToApiChamber.get(bioguide);
+    if (!chamber) continue;
+
+    const chamberBody = chamber === "house" ? houseId : senateId;
     if (!chamberBody) continue;
-    const bioguide = leg.external_ids && leg.external_ids.bioguide;
+
     const added = await upsertRelationship(
       leg.id,
       chamberBody,
       "held_office",
       {
         description: `Sitting member of the ${chamber === "house" ? "U.S. House" : "U.S. Senate"} in the ${congress}th Congress.`,
-        source_url: meta.official_url || (bioguide ? `https://www.congress.gov/member/${bioguide}` : null),
+        source_url: `https://www.congress.gov/member/${bioguide}`,
         metadata: {
           source: "congress_gov",
           congress: congress,
@@ -263,16 +330,53 @@ async function main() {
       }
     );
     if (added) heldOfficeEdges++;
-  }
-  console.log(`  Added ${heldOfficeEdges} held_office edges\n`);
 
+    // Also backfill metadata.chamber on the entity if it was null
+    if (!dryRun) {
+      const { error: upErr } = await supabase
+        .from("entities")
+        .update({
+          metadata: supabase.rpc ? undefined : undefined, // can't use rpc in update
+        })
+        .eq("id", leg.id);
+      // Use a raw SQL approach via jsonb_set instead
+      // We'll do a batch update after the loop
+    }
+  }
+  console.log(`  Added ${heldOfficeEdges} held_office edges`);
+
+  // Batch backfill metadata.chamber for all legislators with null chamber
+  if (!dryRun && heldOfficeEdges > 0) {
+    console.log("  Backfilling metadata.chamber on entities ...");
+    for (const [bioguide, chamber] of bioguideToApiChamber) {
+      const dbId = bioguideToDbId.get(bioguide);
+      if (!dbId) continue;
+      // Fetch current metadata to merge (don't overwrite)
+      const { data: ent } = await supabase
+        .from("entities")
+        .select("metadata")
+        .eq("id", dbId)
+        .single();
+      if (!ent) continue;
+      const meta = ent.metadata || {};
+      if (meta.chamber) continue; // already set
+      meta.chamber = chamber;
+      chamberBackfills++;
+      await supabase.from("entities").update({ metadata: meta }).eq("id", dbId);
+    }
+    console.log(`  Backfilled chamber on ${chamberBackfills} entities`);
+  }
+
+  // -----------------------------------------------------------------------
   // Step 2: Walk committees and stamp member_of edges
-  console.log("Step 2: Member-of edges for committee assignments ...");
-  const houseRes = await processCommittees("house", "House");
-  const senateRes = await processCommittees("senate", "Senate");
+  // -----------------------------------------------------------------------
+  console.log("\nStep 2: Member-of edges for committee assignments ...");
+  const houseRes = await processCommittees("house", "House", bioguideToDbId);
+  const senateRes = await processCommittees("senate", "Senate", bioguideToDbId);
 
   console.log("\n=== SUMMARY ===");
   console.log(`  Held-office edges added: ${heldOfficeEdges}`);
+  console.log(`  Chamber metadata backfilled: ${chamberBackfills}`);
   console.log(`  House committees processed: ${houseRes.committeesProcessed}`);
   console.log(`  House member_of edges added: ${houseRes.memberEdges}`);
   console.log(`  Senate committees processed: ${senateRes.committeesProcessed}`);

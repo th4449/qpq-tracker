@@ -1,57 +1,57 @@
 # QPQ-FEC reconciliation report
 
-Generated 2026-05-16 for cycle 2024.
+Generated 2026-06-01 for cycle 2024.
 
 ## Summary
 
 - PACs audited: 1000
-- Verified (under 10% divergence on both sides): 0
-- Divergent (over 10% on either side): 908
-- No FEC data available: 92
+- Verified (under 10% divergence on both sides): 6
+- Divergent (over 10% on either side): 356
+- No FEC data available: 638
 
 ## Top 15 inflow divergences
 
 | PAC | QPQ tracked | FEC cycle receipts | Divergence |
 |---|---:|---:|---:|
-| SAM BROWN FOR NEVADA | $305,801,560 | $23,870,800 | 1181% |
-| HARRIS VICTORY FUND | $0 | $1,313,956,729 | 100% |
-| STOP REPUBLICANS | $0 | $22,425,616 | 100% |
-| STOP THESE OPPRESSIVE PEOPLE: TYRANTS RACISTS UNQUALIFIEDS MISOGYNISTS PROPAGANDISTS (STOP TRUMP) | $0 | $17,634,577 | 100% |
-| LET AMERICA VOTE PAC | $0 | $7,718,155 | 100% |
-| ELECT DIVERSE DEMOCRATS PAC | $0 | $4,955,670 | 100% |
-| MOVEMENT VOTER PAC | $0 | $52,939,721 | 100% |
-| CREPAC FEDERAL | $0 | $3,265,378 | 100% |
-| GUTHRIE FOR CONGRESS | $0 | $3,311,519 | 100% |
-| OKLAHOMA LEADERSHIP COUNCIL | $0 | $2,748,017 | 100% |
-| MISSISSIPPI REPUBLICAN PARTY | $0 | $3,482,465 | 100% |
-| GEORGIA REPUBLICAN PARTY INC. | $0 | $23,283,329 | 100% |
-| REPUBLICAN PARTY OF GUAM | $0 | $1,937,229 | 100% |
-| REPUBLICAN PARTY OF LOUISIANA | $0 | $2,708,347 | 100% |
-| REPUBLICAN STATE COMMITTEE OF DELAWARE | $0 | $2,452,818 | 100% |
+| Pro-Israel America PAC | $3,000,000 | $2,529 | 118505% |
+| DEMOCRACY PAC II | $200,217,427 | $1,515,614 | 13110% |
+| Trump Victory Fund | $5,105,900 | $105,900 | 4721% |
+| DSCC CHAIR VICTORY FUND | $6,279,800 | $678,000 | 826% |
+| Make America Great Again PAC | $26,750 | $5,000 | 435% |
+| STIVERS FOR CONGRESS | $7,800 | $2,000 | 290% |
+| NEA ADVOCACY FUND | $99,395,945 | $27,882,448 | 256% |
+| NATIONAL ASSOCIATION OF REALTORS CONGRESSIONAL FUND | $68,933,934 | $20,077,754 | 243% |
+| WORKING FOR WORKING AMERICANS FEDERAL | $111,070,605 | $32,773,043 | 239% |
+| LIUNA BUILDING AMERICA | $18,056,443 | $5,445,840 | 232% |
+| DUTY FIRST PAC | $1,414,929 | $587,047 | 141% |
+| HEALTH JOBS JUSTICE | $2,250,617 | $993,097 | 127% |
+| FREEDOM FORCE PAC | $670,497 | $306,392 | 119% |
+| LABORERS' INTERNATIONAL UNION OF NORTH AMERICA POLITICAL FUND | $21,003,000 | $10,003,000 | 110% |
+| NEW YORK STATE LABORERS INTERNATIONAL UNION OF NORTH AMERICA PAC | $0 | $4,139,057 | 100% |
 
 ## Top 15 outflow divergences
 
 | PAC | QPQ tracked | FEC cycle disbursements | Divergence |
 |---|---:|---:|---:|
-| PA UNITED FEDPAC | $355,000 | $2,496 | 14120% |
-| TAKE BACK THE HOUSE TEXAS 2022 | $43,068 | $3,766 | 1044% |
-| MICHIGAN ACTION USA | $15,000 | $1,576 | 852% |
-| BURGESS OWENS VICTORY COMMITTEE | $26,211 | $4,250 | 517% |
-| MALONEY FOR CONGRESS | $5,000 | $1,200 | 317% |
-| FIGHTIN' NINTH POLITICAL ACTION COMMITTEE | $0 | $150,177 | 100% |
-| CONCERNED AMERICANS FOR FREEDOM & OPPORTUNITY PAC (CAFO PAC) | $0 | $224,767 | 100% |
-| BOLD ACTIVE CONSERVATIVES OF NEBRASKA PAC-BACON PAC | $0 | $433,013 | 100% |
-| BUILDING A NATIONAL KNOWLEDGEABLE SECURITY PAC | $0 | $165,193 | 100% |
-| EUREKA PAC | $0 | $618,760 | 100% |
-| GREG STEUBE FOR CONGRESS | $0 | $1,112,117 | 100% |
-| COMMONSENSE, CONSERVATIVE VALUES PAC | $0 | $579,961 | 100% |
-| MARY PELTOLA FOR ALASKA | $0 | $14,050,828 | 100% |
-| ELECTGABEEVANS.COM | $0 | $2,622,308 | 100% |
-| ROGER WILLIAMS FOR U.S. CONGRESS COMMITTEE | $0 | $1,715,061 | 100% |
+| Trump Victory Fund | $95,000,000 | $104,896 | 90466% |
+| Pro-Israel America PAC | $1,273,550 | $8,650 | 14623% |
+| BENNET COLORADO VICTORY FUND | $594,427 | $25,412 | 2239% |
+| DSCC CHAIR VICTORY FUND | $4,221,400 | $679,471 | 521% |
+| WARNOCK VICTORY FUND | $3,462,757 | $791,464 | 338% |
+| Defend American Jobs | $179,113,730 | $59,022,671 | 203% |
+| Meta Platforms PAC | $700,000 | $333,503 | 110% |
+| COCA-COLA COMPANY NONPARTISAN COMMITTEE FOR GOOD GOVT | $320,650 | $153,875 | 108% |
+| DEMOCRATIC PARTY OF WISCONSIN FEDERAL | $210,000 | $61,697,042 | 100% |
+| AHIP PAC (America's Health Insurance Plans) | $441,000 | $221,000 | 100% |
+| VIVEK 2024 | $315,000 | $66,197,196 | 100% |
+| TEAM KENNEDY | $329,512 | $66,539,069 | 100% |
+| REPUBLICAN PARTY OF FLORIDA | $184,500 | $23,237,661 | 99% |
+| AIPAC | $476,301 | $57,417,825 | 99% |
+| BLACKBURN TENNESSEE VICTORY FUND | $483,457 | $18,530,900 | 97% |
 
 ## Verified PACs
 
-0 PACs reconcile within 10% on both inflows and disbursements against their FEC cycle totals. These rows have metadata.fec_verified = true and render the verified badge on their entity profile.
+6 PACs reconcile within 10% on both inflows and disbursements against their FEC cycle totals. These rows have metadata.fec_verified = true and render the verified badge on their entity profile.
 
 ## Methodology
 

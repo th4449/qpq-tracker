@@ -38,7 +38,7 @@ const { supabase, sleep } = require("./_lib");
 // Configuration
 // ---------------------------------------------------------------------------
 const DATA_DIR = path.resolve(__dirname, "..", "..", "data", "lobbyview");
-const BATCH_SIZE = 200; // each row is inserted individually now, batch is just a progress-reporting chunk
+const BATCH_SIZE = 500; // rows per progress-reporting chunk (actual DB writes use 50-row sub-chunks)
 
 const DATASETS = {
   reports:      "reports.csv",
@@ -174,26 +174,47 @@ async function buildLookupFromCSV(filePath, keyFn, valueFn) {
 async function upsertBatch(table, rows, options = {}) {
   if (rows.length === 0) return 0;
 
-  // Strategy: insert one row at a time to avoid batch-level timeouts.
-  // On re-runs most rows already exist — single-row inserts that hit a
-  // unique constraint return instantly (23505), while batch upserts
-  // trigger expensive ON CONFLICT resolution that exceeds Supabase's
-  // free-tier statement timeout.
+  // Strategy: batch upsert with ignoreDuplicates (ON CONFLICT DO NOTHING).
+  // This is ~100x faster than single-row inserts because it sends one HTTP
+  // request per chunk instead of one per row. The DO NOTHING clause is
+  // cheap — no update resolution, just skip existing rows.
+  //
+  // Split into sub-chunks of CHUNK_SIZE to stay under Supabase's payload
+  // and statement-timeout limits.
+  const CHUNK_SIZE = 50;
   let inserted = 0;
-  for (const row of rows) {
+
+  for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+    const chunk = rows.slice(i, i + CHUNK_SIZE);
     const MAX_RETRIES = 3;
+
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-      const result = await supabase.from(table).insert(row);
+      const result = await supabase
+        .from(table)
+        .upsert(chunk, { onConflict: options.onConflict || "id", ignoreDuplicates: true });
 
-      if (!result.error) { inserted++; break; }
-
-      // Duplicate — already exists, skip silently
-      if (result.error.code === "23505") break;
-
-      // FK violation — parent row doesn't exist yet
-      if (result.error.code === "23503") break;
+      if (!result.error) {
+        // upsert with ignoreDuplicates returns no count, so estimate
+        inserted += chunk.length;
+        break;
+      }
 
       const msg = result.error.message || "";
+      const code = result.error.code || "";
+
+      // FK violations — some rows reference missing parents. Fall back
+      // to single-row inserts for this chunk so we can skip just those.
+      if (code === "23503") {
+        for (const row of chunk) {
+          const single = await supabase
+            .from(table)
+            .upsert(row, { onConflict: options.onConflict || "id", ignoreDuplicates: true });
+          if (!single.error) inserted++;
+          // silently skip FK or dupe errors on individual rows
+        }
+        break;
+      }
+
       const retryable = msg.includes("fetch failed")
         || msg.includes("statement timeout")
         || msg.includes("too many connections")
@@ -202,15 +223,18 @@ async function upsertBatch(table, rows, options = {}) {
 
       if (retryable && attempt < MAX_RETRIES) {
         const backoff = Math.pow(2, attempt) * 1000 + Math.random() * 500;
-        if (attempt >= 2) {
-          console.log(`  [retry ${attempt + 1}/${MAX_RETRIES}] ${table}: ${msg.slice(0, 60)}... waiting ${(backoff / 1000).toFixed(1)}s`);
-        }
+        console.log(`  [retry ${attempt + 1}/${MAX_RETRIES}] ${table}: ${msg.slice(0, 60)}... waiting ${(backoff / 1000).toFixed(1)}s`);
         await sleep(backoff);
         continue;
       }
 
-      // Non-retryable or exhausted retries — skip this row
-      console.warn(`  ${table} row error (skipped): ${msg.slice(0, 100)}`);
+      // Non-retryable or exhausted retries — fall back to single-row
+      for (const row of chunk) {
+        const single = await supabase
+          .from(table)
+          .upsert(row, { onConflict: options.onConflict || "id", ignoreDuplicates: true });
+        if (!single.error) inserted++;
+      }
       break;
     }
   }
