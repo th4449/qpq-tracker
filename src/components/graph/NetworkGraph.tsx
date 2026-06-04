@@ -478,14 +478,25 @@ export function NetworkGraph({
       think_tank: Math.PI * 1.75,
     };
 
-    const nodes: SimNode[] = data.nodes.map((n) => {
+    const nodes: SimNode[] = data.nodes.map((n, idx) => {
       const degree = degreeMap.get(n.id) || 0;
       // Seed position: place each node in a sector based on its kind,
-      // with some random spread so they don't all overlap at the same point
+      // with WIDE random spread to break circular symmetry in star
+      // topologies. Each kind occupies a full quadrant-sized wedge
+      // (~0.7 radians) and distances vary substantially so spokes
+      // don't all land at the same radius.
       const baseAngle = KIND_ANGLE[n.kind] ?? 0;
-      const spread = Math.PI * 0.2; // how wide each kind's wedge is
+      const spread = Math.PI * 0.7; // wide wedge per kind
       const angle = baseAngle + (Math.random() - 0.5) * spread;
-      const dist = 100 + Math.random() * Math.min(width, height) * 0.35;
+      // Vary distance based on node kind and a random component so
+      // different types cluster at different radii, not one ring.
+      const kindRadiusOffset: Record<string, number> = {
+        person: 0.25, pac: 0.35, organization: 0.45,
+        outcome: 0.2, government_body: 0.3, legislative_body: 0.3,
+        think_tank: 0.4, industry: 0.5,
+      };
+      const radiusFrac = kindRadiusOffset[n.kind] ?? 0.35;
+      const dist = 60 + radiusFrac * Math.min(width, height) + Math.random() * 120;
       return {
         ...n,
         degree,
@@ -570,7 +581,20 @@ export function NetworkGraph({
         "link",
         d3.forceLink<SimNode, SimLink>(links)
           .id((d) => d.id)
-          .distance((d) => (LINK_DISTANCE_BY_TYPE[d.type] ?? DEFAULT_LINK_DISTANCE) * linkDistanceScale)
+          .distance((d) => {
+            const baseDist = LINK_DISTANCE_BY_TYPE[d.type] ?? DEFAULT_LINK_DISTANCE;
+            // Vary distance by target node kind so different types of
+            // connections end up at different radii from the hub,
+            // breaking the uniform-circle pattern in star topologies.
+            const target = d.target as SimNode;
+            const kindMult: Record<string, number> = {
+              person: 0.9, pac: 1.1, organization: 1.2,
+              outcome: 1.4, government_body: 1.0, legislative_body: 1.3,
+              think_tank: 1.15, industry: 1.25,
+            };
+            const km = kindMult[target?.kind] ?? 1.0;
+            return baseDist * linkDistanceScale * km;
+          })
           .strength((d) => {
             // Weaker link strength for star-topology graphs (many nodes
             // connected to one hub) so charge repulsion can spread them
@@ -586,9 +610,26 @@ export function NetworkGraph({
       .force("charge", d3.forceManyBody<SimNode>().strength(chargeStrength).distanceMax(isLargeGraph ? 600 : 1200))
       // Use a mild centering force so the graph does not drift off-screen
       .force("center", d3.forceCenter(width / 2, height / 2).strength(0.05))
-      // Keep nodes within the viewport bounds with forceX/forceY gravity
-      .force("x", d3.forceX<SimNode>(width / 2).strength(0.03))
-      .force("y", d3.forceY<SimNode>(height / 2).strength(0.03))
+      // Type-based clustering: pull different node kinds toward different
+      // quadrants of the viewport so star topologies break out of the
+      // circular pattern. People go top-left, PACs top-right, orgs
+      // bottom-left, policies bottom-right, etc.
+      .force("x", d3.forceX<SimNode>((d) => {
+        const offsets: Record<string, number> = {
+          person: -0.2, pac: 0.2, organization: -0.15,
+          outcome: 0.15, government_body: 0, legislative_body: 0,
+          think_tank: -0.25, industry: 0.25,
+        };
+        return width / 2 + (offsets[d.kind] ?? 0) * width;
+      }).strength(0.04))
+      .force("y", d3.forceY<SimNode>((d) => {
+        const offsets: Record<string, number> = {
+          person: -0.15, pac: -0.15, organization: 0.15,
+          outcome: 0.2, government_body: -0.1, legislative_body: 0.1,
+          think_tank: 0.2, industry: -0.1,
+        };
+        return height / 2 + (offsets[d.kind] ?? 0) * height;
+      }).strength(0.04))
       // Collision detection: generous padding accounts for label width
       // (not just node radius) so text does not overlap on adjacent nodes
       .force("collide", d3.forceCollide<SimNode>((d) => d.computedRadius + 40).iterations(isLargeGraph ? 1 : 3).strength(0.9))

@@ -40,6 +40,7 @@ export type MoneyTrailRow = {
   amount: number;
   donationDate: string | null;
   donationType: string | null; // 'pac' | 'individual' | 'independent_expenditure' | 'party'
+  supportOppose: "S" | "O" | null; // FEC support/oppose indicator for independent expenditures
   direction: Direction;        // relative to the entity passed in
   // Outcome leg (optional).
   outcome?: { id: string; title: string; type: string; status: string };
@@ -115,7 +116,7 @@ export async function getMoneyTrail(
   // Step 1 — pull every donation that touches the entity.
   const { data: rawDonations } = await supabase
     .from("donations")
-    .select("id, donor_id, recipient_id, amount, date, type")
+    .select("id, donor_id, recipient_id, amount, date, type, metadata")
     .or(`donor_id.eq.${entityId},recipient_id.eq.${entityId}`)
     .order("amount", { ascending: false })
     .limit(150);
@@ -211,12 +212,21 @@ export async function getMoneyTrail(
     if (advocacyList.length === 0) {
       // Donation exists but the donor has no recorded advocacy on any
       // outcome. Emit one row with no outcome leg.
+      // Extract FEC support/oppose indicator from donation metadata.
+      // Independent expenditures OPPOSING a candidate must not be
+      // rendered as "supporting" — this is a credibility invariant.
+      const meta = (d as Record<string, unknown>).metadata as Record<string, unknown> | null;
+      const supOpp = (meta?.support_oppose === "S" || meta?.support_oppose === "O")
+        ? (meta.support_oppose as "S" | "O")
+        : null;
+
       const base = {
         donor,
         recipient,
         amount: Number(d.amount),
         donationDate: d.date,
         donationType: d.type,
+        supportOppose: supOpp,
         direction,
         donorPosition: null,
         recipientVotePosition: null,
@@ -225,6 +235,12 @@ export async function getMoneyTrail(
       rows.push({ ...base, trailStrength: computeStrength(base) });
       continue;
     }
+
+    // Extract FEC support/oppose indicator from donation metadata.
+    const meta = (d as Record<string, unknown>).metadata as Record<string, unknown> | null;
+    const supOpp = (meta?.support_oppose === "S" || meta?.support_oppose === "O")
+      ? (meta.support_oppose as "S" | "O")
+      : null;
 
     for (const a of advocacyList) {
       const outcome = outcomeMap.get(a.outcomeId);
@@ -239,6 +255,7 @@ export async function getMoneyTrail(
         amount: Number(d.amount),
         donationDate: d.date,
         donationType: d.type,
+        supportOppose: supOpp,
         direction,
         outcome,
         donorPosition: a.position,

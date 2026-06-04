@@ -36,6 +36,9 @@ type CounterpartyGroup = {
   earliestDate: string | null;
   latestDate: string | null;
   donationTypes: Set<string>;
+  // FEC support/oppose indicator — "S" for supporting, "O" for opposing.
+  // Null when the donation is not an independent expenditure.
+  supportOppose: "S" | "O" | null;
   // Best outcome/alignment pair (highest strength).
   bestOutcome: MoneyTrailRow["outcome"] | undefined;
   bestDonorPosition: MoneyTrailRow["donorPosition"];
@@ -262,10 +265,16 @@ function NarrativeSentence({
     </span>
   );
 
-  // Pick the right verb based on donation types.
+  // Pick the right verb and preposition based on donation type and
+  // the FEC support/oppose indicator. Independent expenditures that
+  // OPPOSE a candidate must say "opposing" not "supporting" —
+  // MAGA Inc opposing Harris is not the same as supporting her.
   const hasIE = group.donationTypes.has("independent_expenditure");
   const verb = hasIE ? "spent" : "directed";
-  const preposition = hasIE ? " supporting " : " to ";
+  const isOpposing = hasIE && group.supportOppose === "O";
+  const preposition = hasIE
+    ? (isOpposing ? " opposing " : " supporting ")
+    : " to ";
 
   // Transaction count clause.
   const countClause =
@@ -381,6 +390,7 @@ function aggregateByCounterparty(rows: MoneyTrailRow[]): CounterpartyGroup[] {
         earliestDate: null,
         latestDate: null,
         donationTypes: new Set(),
+        supportOppose: null,
         bestOutcome: undefined,
         bestDonorPosition: null,
         bestRecipientVote: null,
@@ -398,6 +408,11 @@ function aggregateByCounterparty(rows: MoneyTrailRow[]): CounterpartyGroup[] {
 
     if (row.donationType) {
       group.donationTypes.add(row.donationType);
+    }
+    // Propagate the support/oppose indicator from the row to the group.
+    // If any row in the group has an indicator, use it.
+    if (row.supportOppose) {
+      group.supportOppose = row.supportOppose;
     }
 
     // Track date range.
