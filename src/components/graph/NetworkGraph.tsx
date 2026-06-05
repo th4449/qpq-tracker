@@ -478,7 +478,7 @@ export function NetworkGraph({
       think_tank: Math.PI * 1.75,
     };
 
-    const nodes: SimNode[] = data.nodes.map((n, idx) => {
+    const nodes: SimNode[] = data.nodes.map((n) => {
       const degree = degreeMap.get(n.id) || 0;
       // Seed position: place each node in a sector based on its kind,
       // with WIDE random spread to break circular symmetry in star

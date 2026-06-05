@@ -1,0 +1,4 @@
+-- This migration was superseded by 084_optimize_leaderboard_functions.sql
+-- The materialized view approach was abandoned because the donor
+-- aggregation query timed out even during view creation.
+-- See 084_optimize_leaderboard_functions.sql for the actual fix.

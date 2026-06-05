@@ -418,6 +418,7 @@ export default async function EntityProfilePage({
         d.type === "independent_expenditure" && d.metadata?.support_oppose === "O",
     )
     .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const totalReceivedIEUnknown = (receivedAgg ?? [])
     .filter(
       (d: DonationAggRow) =>
