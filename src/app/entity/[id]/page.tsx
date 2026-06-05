@@ -401,11 +401,15 @@ export default async function EntityProfilePage({
   const totalReceivedDirect = (receivedAgg ?? [])
     .filter((d: DonationAggRow) => d.type !== "independent_expenditure")
     .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
+  // IE with support_oppose === "S" is money spent supporting the entity.
+  // IE with support_oppose === "O" is money spent opposing them.
+  // IE with null support_oppose is UNKNOWN direction — per credibility
+  // invariant #1, do not assume it's supporting. Bucket it separately.
   const totalReceivedIESupport = (receivedAgg ?? [])
     .filter(
       (d: DonationAggRow) =>
         d.type === "independent_expenditure" &&
-        (d.metadata?.support_oppose === "S" || d.metadata?.support_oppose == null),
+        d.metadata?.support_oppose === "S",
     )
     .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
   const totalReceivedIEOppose = (receivedAgg ?? [])
@@ -414,10 +418,18 @@ export default async function EntityProfilePage({
         d.type === "independent_expenditure" && d.metadata?.support_oppose === "O",
     )
     .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
-  // The "tracked received" line on the dossier uses direct + IE-supporting
-  // only. IE-opposing is money spent AGAINST the entity and does not flow
-  // to them — counting it as received would lie about the direction of
-  // the dollar.
+  const totalReceivedIEUnknown = (receivedAgg ?? [])
+    .filter(
+      (d: DonationAggRow) =>
+        d.type === "independent_expenditure" &&
+        d.metadata?.support_oppose !== "S" &&
+        d.metadata?.support_oppose !== "O",
+    )
+    .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
+  // The "tracked received" line uses direct + IE-supporting only.
+  // IE-opposing is money spent AGAINST the entity. IE with unknown
+  // direction is excluded to avoid misrepresentation (credibility
+  // invariant #1 — no unlabeled partial figures).
   const totalReceived = totalReceivedDirect + totalReceivedIESupport;
   const totalRelationships = (relsAsSource?.length ?? 0) + (relsAsTarget?.length ?? 0);
 

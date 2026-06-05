@@ -378,7 +378,10 @@ function aggregateByCounterparty(rows: MoneyTrailRow[]): CounterpartyGroup[] {
   for (const row of rows) {
     // Key by the counterparty pair (donor+recipient), not just the
     // counterparty, so we preserve directionality.
-    const key = `${row.donor.id}:${row.recipient.id}`;
+    // Include supportOppose in the key so that supporting and opposing
+    // IEs toward the same candidate render as separate paragraphs
+    // instead of being merged into one with the wrong direction label.
+    const key = `${row.donor.id}:${row.recipient.id}:${row.supportOppose || ""}`;
 
     if (!map.has(key)) {
       map.set(key, {
