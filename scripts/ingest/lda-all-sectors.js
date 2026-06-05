@@ -49,7 +49,7 @@ const SECTOR_WHITELIST = {
 // activity in lobbying_filings.
 function sectorTagsForClient(clientName, sectorKey) {
   const pattern = SECTOR_WHITELIST[sectorKey];
-  if (!pattern) return [sectorKey]; // no whitelist defined = allow
+  if (!pattern) return []; // no whitelist = don't tag (prevents sector pollution)
   return pattern.test(clientName || "") ? [sectorKey] : [];
 }
 
