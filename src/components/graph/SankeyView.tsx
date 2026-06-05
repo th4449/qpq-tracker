@@ -436,7 +436,34 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
 
     if (sankeyLinks.length === 0) return null;
 
-    return { nodes: sankeyNodes, links: sankeyLinks };
+    // Remove orphan nodes that lost all links after column filtering
+    // (e.g. a PAC in column 1 whose only link was to another PAC in
+    // column 1 — that link was dropped by the sCol >= tCol guard).
+    // d3-sankey crashes when nodes have no sourceLinks/targetLinks.
+    const linkedIndices = new Set<number>();
+    for (const l of sankeyLinks) {
+      linkedIndices.add(l.source as number);
+      linkedIndices.add(l.target as number);
+    }
+    const filteredNodes: SNode[] = [];
+    const oldToNew = new Map<number, number>();
+    for (let i = 0; i < sankeyNodes.length; i++) {
+      if (linkedIndices.has(i)) {
+        oldToNew.set(i, filteredNodes.length);
+        filteredNodes.push(sankeyNodes[i]);
+      }
+    }
+    const remappedLinks = sankeyLinks
+      .map((l) => ({
+        ...l,
+        source: oldToNew.get(l.source as number),
+        target: oldToNew.get(l.target as number),
+      }))
+      .filter((l) => l.source != null && l.target != null) as SLink[];
+
+    if (remappedLinks.length === 0) return null;
+
+    return { nodes: filteredNodes, links: remappedLinks };
   }, [data]);
 
   // Compute layout
@@ -459,7 +486,17 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
         links: sankeyData.links.map((l: SLink) => ({ ...l })),
       });
 
-      return { ...graph, width, height } as { nodes: SNode[]; links: SLink[]; width: number; height: number };
+      // Defensive: d3-sankey may return an object missing nodes/links
+      // on edge-case inputs (circular refs, empty graphs, etc.)
+      if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.links)) {
+        return null;
+      }
+      return { nodes: graph.nodes, links: graph.links, width, height } as {
+        nodes: SNode[];
+        links: SLink[];
+        width: number;
+        height: number;
+      };
     } catch {
       return null;
     }
