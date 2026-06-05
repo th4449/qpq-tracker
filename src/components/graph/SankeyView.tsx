@@ -775,7 +775,7 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
                         }}
                       >
                         {node.kind === "outcome" && node.status ? `[${node.status.toUpperCase()}] ` : ""}
-                        {node.label.length > 30 ? node.label.slice(0, 28) + "…" : node.label}
+                        {(node.label ?? "").length > 30 ? (node.label ?? "").slice(0, 28) + "…" : (node.label ?? "Unknown")}
                       </text>
                     )}
 
