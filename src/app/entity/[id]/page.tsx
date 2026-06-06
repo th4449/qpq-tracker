@@ -1184,18 +1184,36 @@ export default async function EntityProfilePage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
-                  {(donationsReceived ?? []).map((d) => (
-                    <tr key={d.id} className="hover:bg-[#F5F7FA]">
+                  {(donationsReceived ?? []).map((d) => {
+                    const isOppose = d.type === "independent_expenditure"
+                      && (d.metadata as Record<string, string> | null)?.support_oppose === "O";
+                    const isIeSupport = d.type === "independent_expenditure"
+                      && (d.metadata as Record<string, string> | null)?.support_oppose !== "O";
+                    return (
+                    <tr key={d.id} className={`hover:bg-[#F5F7FA] ${isOppose ? "bg-red-50/40" : ""}`}>
                       <td className="px-4 py-2.5">
                         <Link href={`/entity/${d.donor_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                           {nameMap.get(d.donor_id) || d.donor_id}
                         </Link>
+                        {isOppose && (
+                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-medium uppercase tracking-wide">
+                            Spent to oppose
+                          </span>
+                        )}
+                        {isIeSupport && (
+                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 font-medium uppercase tracking-wide">
+                            IE support
+                          </span>
+                        )}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(Number(d.amount))}</td>
+                      <td className={`px-4 py-2.5 text-right font-mono ${isOppose ? "text-red-600" : ""}`}>
+                        {isOppose ? "−" : ""}{formatCurrency(Number(d.amount))}
+                      </td>
                       <td className="px-4 py-2.5 text-[#64748B]">{formatDate(d.date)}</td>
                       <td className="px-4 py-2.5 text-[#64748B]">{d.cycle ?? ""}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

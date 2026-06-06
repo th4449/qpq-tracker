@@ -41,6 +41,7 @@ export type CoalitionStats = {
   total_tracked_giving: number;
   total_tracked_receipts: number;
   total_tracked_ie: number;
+  total_tracked_oppose: number;
   total_lobbying: number;
 };
 
@@ -130,37 +131,50 @@ export async function getCoalitionStats(
       total_tracked_giving: 0,
       total_tracked_receipts: 0,
       total_tracked_ie: 0,
+      total_tracked_oppose: 0,
       total_lobbying: 0,
     };
   }
 
   const memberIds = members.map((m) => m.id);
 
-  // Sum outflows (giving) — donor_id in member set
+  // Sum outflows (giving) — donor_id in member set.
+  // Exclude IE-opposing from "giving" totals because spending
+  // money to defeat a candidate is not "giving to" them.
   const { data: outflows } = await supabase
     .from("donations")
-    .select("amount, type")
+    .select("amount, type, metadata")
     .in("donor_id", memberIds);
 
   let total_tracked_giving = 0;
   let total_tracked_ie = 0;
+  let total_tracked_oppose = 0;
   for (const d of outflows || []) {
     const amt = Number(d.amount) || 0;
+    const meta = d.metadata as Record<string, string> | null;
+    const isOppose = d.type === "independent_expenditure" && meta?.support_oppose === "O";
+    if (isOppose) {
+      total_tracked_oppose += amt;
+      continue;
+    }
     total_tracked_giving += amt;
     if (d.type === "independent_expenditure") total_tracked_ie += amt;
   }
 
   // Sum inflows (receipts) — recipient_id in member set, excluding
   // intra-coalition transfers (where donor is also a coalition member)
+  // and IE-opposing (money spent against them, not received by them).
   const { data: inflows } = await supabase
     .from("donations")
-    .select("amount, donor_id")
+    .select("amount, donor_id, type, metadata")
     .in("recipient_id", memberIds);
 
   const memberIdSet = new Set(memberIds);
   let total_tracked_receipts = 0;
   for (const d of inflows || []) {
     if (memberIdSet.has(d.donor_id)) continue;  // skip intra-coalition transfers
+    const meta = d.metadata as Record<string, string> | null;
+    if (d.type === "independent_expenditure" && meta?.support_oppose === "O") continue;
     total_tracked_receipts += Number(d.amount) || 0;
   }
 
@@ -180,6 +194,7 @@ export async function getCoalitionStats(
     total_tracked_giving,
     total_tracked_receipts,
     total_tracked_ie,
+    total_tracked_oppose,
     total_lobbying,
   };
 }

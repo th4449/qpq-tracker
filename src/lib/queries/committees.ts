@@ -87,17 +87,22 @@ export async function getCommitteeInfluenceScores(): Promise<
     const batch = memberIdArr.slice(i, i + BATCH);
     const { data } = await supabase
       .from("donations")
-      .select("recipient_id, amount, donor_id")
+      .select("recipient_id, amount, donor_id, type, metadata")
       .in("recipient_id", batch);
     if (data) allDonations.push(...data);
   }
 
-  // Build member → total received map
+  // Build member → total received map.
+  // Exclude IE-opposing spending — that money was spent AGAINST the
+  // member, not received by them. Counting it inflates the committee
+  // influence score and total.
   const memberTotalMap = new Map<
     string,
     { total: number; count: number; donorIds: Set<string> }
   >();
   for (const d of allDonations) {
+    const meta = (d as Record<string, unknown>).metadata as Record<string, string> | null;
+    if ((d as Record<string, unknown>).type === "independent_expenditure" && meta?.support_oppose === "O") continue;
     const existing = memberTotalMap.get(d.recipient_id);
     if (existing) {
       existing.total += d.amount || 0;

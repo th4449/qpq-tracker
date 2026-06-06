@@ -59,7 +59,7 @@ export default async function TimelinePage({
   if (!typeFilter || typeFilter === "donation") {
     const { data: donations } = await supabase
       .from("donations")
-      .select("id, amount, date, donor_id, recipient_id")
+      .select("id, amount, date, donor_id, recipient_id, type, metadata")
       .not("date", "is", null)
       .order("date", { ascending: false })
       .limit(100);
@@ -83,12 +83,17 @@ export default async function TimelinePage({
       }
 
       for (const d of donations) {
+        const meta = d.metadata as Record<string, string> | null;
+        const isOppose = d.type === "independent_expenditure" && meta?.support_oppose === "O";
+        const isIeSupport = d.type === "independent_expenditure" && meta?.support_oppose !== "O";
+        const arrow = isOppose ? " \u2717 " : " \u2192 ";
+        const prefix = isOppose ? "[OPPOSE] " : isIeSupport ? "[IE] " : "";
         events.push({
           id: `donation-${d.id}`,
           date: d.date,
           type: "donation",
-          title: `${nameMap.get(d.donor_id) || "Unknown"} \u2192 ${nameMap.get(d.recipient_id) || "Unknown"}`,
-          subtitle: formatCurrency(Number(d.amount)),
+          title: `${prefix}${nameMap.get(d.donor_id) || "Unknown"}${arrow}${nameMap.get(d.recipient_id) || "Unknown"}`,
+          subtitle: `${isOppose ? "Spent to oppose: " : ""}${formatCurrency(Number(d.amount))}`,
           entityId: d.donor_id,
           amount: Number(d.amount),
         });

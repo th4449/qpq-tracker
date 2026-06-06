@@ -35,23 +35,33 @@ export async function getComparisonData(
 
     if (!entity) continue;
 
-    // Total given (as donor)
+    // Total given (as donor) — excludes IE-opposing since spending
+    // money to defeat a candidate is not "giving"
     const { data: givenRows } = await supabase
       .from("donations")
-      .select("amount")
+      .select("amount, type, metadata")
       .eq("donor_id", entityId);
     const totalGiven = (givenRows || []).reduce(
-      (sum, r) => sum + (r.amount || 0),
+      (sum, r) => {
+        const meta = r.metadata as Record<string, string> | null;
+        if (r.type === "independent_expenditure" && meta?.support_oppose === "O") return sum;
+        return sum + (r.amount || 0);
+      },
       0
     );
 
-    // Total received (as recipient)
+    // Total received (as recipient) — excludes IE-opposing since that
+    // money was spent AGAINST this entity, not received by them
     const { data: receivedRows } = await supabase
       .from("donations")
-      .select("amount")
+      .select("amount, type, metadata")
       .eq("recipient_id", entityId);
     const totalReceived = (receivedRows || []).reduce(
-      (sum, r) => sum + (r.amount || 0),
+      (sum, r) => {
+        const meta = r.metadata as Record<string, string> | null;
+        if (r.type === "independent_expenditure" && meta?.support_oppose === "O") return sum;
+        return sum + (r.amount || 0);
+      },
       0
     );
 
@@ -65,13 +75,16 @@ export async function getComparisonData(
       .or(`source_entity_id.eq.${entityId},target_entity_id.eq.${entityId}`);
 
     // Top recipients — aggregate donations grouped by recipient
+    // Excludes IE-opposing from recipient totals
     const { data: recipDonations } = await supabase
       .from("donations")
-      .select("recipient_id, amount, recipient:entities!recipient_id(id, name)")
+      .select("recipient_id, amount, type, metadata, recipient:entities!recipient_id(id, name)")
       .eq("donor_id", entityId);
 
     const recipMap = new Map<string, { name: string; id: string; total: number }>();
     for (const d of recipDonations || []) {
+      const meta = d.metadata as Record<string, string> | null;
+      if (d.type === "independent_expenditure" && meta?.support_oppose === "O") continue;
       const rid = d.recipient_id;
       const existing = recipMap.get(rid);
       const rec = d.recipient as unknown as { id: string; name: string } | null;
@@ -90,13 +103,16 @@ export async function getComparisonData(
       .slice(0, 5);
 
     // Top donors — aggregate donations grouped by donor
+    // Excludes IE-opposing from donor totals
     const { data: donorDonations } = await supabase
       .from("donations")
-      .select("donor_id, amount, donor:entities!donor_id(id, name)")
+      .select("donor_id, amount, type, metadata, donor:entities!donor_id(id, name)")
       .eq("recipient_id", entityId);
 
     const donorMap = new Map<string, { name: string; id: string; total: number }>();
     for (const d of donorDonations || []) {
+      const meta = d.metadata as Record<string, string> | null;
+      if (d.type === "independent_expenditure" && meta?.support_oppose === "O") continue;
       const did = d.donor_id;
       const existing = donorMap.get(did);
       const don = d.donor as unknown as { id: string; name: string } | null;

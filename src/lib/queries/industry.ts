@@ -40,6 +40,7 @@ export type IndustryNetwork = {
   total_pac_receipts: number;
   total_lobbying: number;
   total_independent_expenditures: number;
+  total_oppose_spending: number;
   member_count: number;
 };
 
@@ -61,17 +62,26 @@ export async function getIndustryNetwork(
   const allMemberIds = allMembers.map((e) => e.id);
 
   // 2. PAC outflows. Donations where donor_id is a sector PAC.
+  // Exclude IE-opposing from "giving" totals and recipient inflows
+  // because that money was spent AGAINST candidates, not given to them.
   let pacGivingTotal = 0;
   let pacIeTotal = 0;
+  let pacOpposeTotal = 0;
   const pacOutflowByPac = new Map<string, number>();
   const recipientInflow = new Map<string, number>();
   if (pacIds.length > 0) {
     const { data: outflows } = await supabase
       .from("donations")
-      .select("donor_id, recipient_id, amount, type")
+      .select("donor_id, recipient_id, amount, type, metadata")
       .in("donor_id", pacIds);
     for (const d of outflows || []) {
       const amt = Number(d.amount) || 0;
+      const meta = d.metadata as Record<string, string> | null;
+      const isOppose = d.type === "independent_expenditure" && meta?.support_oppose === "O";
+      if (isOppose) {
+        pacOpposeTotal += amt;
+        continue; // Do not count oppose IEs in giving totals or recipient inflows
+      }
       pacGivingTotal += amt;
       if (d.type === "independent_expenditure") pacIeTotal += amt;
       pacOutflowByPac.set(d.donor_id, (pacOutflowByPac.get(d.donor_id) || 0) + amt);
@@ -233,6 +243,7 @@ export async function getIndustryNetwork(
     total_pac_receipts: pacReceiptsTotal,
     total_lobbying: lobbyingTotal,
     total_independent_expenditures: pacIeTotal,
+    total_oppose_spending: pacOpposeTotal,
     member_count: allMembers.length,
   };
 }

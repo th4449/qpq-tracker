@@ -94,16 +94,21 @@ export async function getElectionImpact(opts: {
   );
 
   // Step 3: Get top donors for each candidate (top 5 by amount)
+  // Include metadata so we can filter out IE-opposing spending,
+  // which is money spent AGAINST a candidate (not money they received).
   const { data: donations } = await supabase
     .from("donations")
-    .select("donor_id, recipient_id, amount")
+    .select("donor_id, recipient_id, amount, type, metadata")
     .in("recipient_id", candidateIds)
     .order("amount", { ascending: false })
     .limit(500);
 
-  // Aggregate donations by (donor, recipient)
+  // Aggregate donations by (donor, recipient), excluding IE-opposing
   const donorAgg = new Map<string, Map<string, number>>();
   for (const d of donations ?? []) {
+    // IE-opposing is money spent to defeat the candidate, not money received
+    const meta = d.metadata as Record<string, string> | null;
+    if (d.type === "independent_expenditure" && meta?.support_oppose === "O") continue;
     if (!donorAgg.has(d.recipient_id)) donorAgg.set(d.recipient_id, new Map());
     const recipMap = donorAgg.get(d.recipient_id)!;
     recipMap.set(d.donor_id, (recipMap.get(d.donor_id) || 0) + Number(d.amount));

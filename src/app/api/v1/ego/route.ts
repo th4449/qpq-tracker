@@ -99,13 +99,13 @@ export async function GET(request: NextRequest) {
       .limit(200),
     supabase
       .from("donations")
-      .select("donor_id, recipient_id, amount")
+      .select("donor_id, recipient_id, amount, type, metadata")
       .eq("donor_id", id)
       .order("amount", { ascending: false })
       .limit(200),
     supabase
       .from("donations")
-      .select("donor_id, recipient_id, amount")
+      .select("donor_id, recipient_id, amount, type, metadata")
       .eq("recipient_id", id)
       .order("amount", { ascending: false })
       .limit(200),
@@ -174,10 +174,14 @@ export async function GET(request: NextRequest) {
     allEdges.push({ source: id, target: recipientId, type: "donation", amount });
   });
 
-  // Donations incoming — aggregate by donor
+  // Donations incoming — aggregate by donor.
+  // Exclude IE-opposing: that money was spent AGAINST this entity,
+  // not received by them. Including it inflates the ego graph.
   const donInAgg = new Map<string, number>();
   for (const d of donationsIn.data ?? []) {
     if (d.donor_id && d.donor_id !== id) {
+      const meta = (d as Record<string, unknown>).metadata as Record<string, string> | null;
+      if ((d as Record<string, unknown>).type === "independent_expenditure" && meta?.support_oppose === "O") continue;
       const amt = Number(d.amount || 0);
       donInAgg.set(d.donor_id, (donInAgg.get(d.donor_id) || 0) + amt);
       ensureNeighbor(d.donor_id).dollarTotal += amt;

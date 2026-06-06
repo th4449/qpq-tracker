@@ -51,17 +51,19 @@ export async function GET() {
     donor_id: string;
     recipient_id: string;
     amount: number;
+    type: string | null;
+    metadata: Record<string, string> | null;
   }[] = [];
 
   for (let i = 0; i < entityIds.length; i += BATCH) {
     const batch = entityIds.slice(i, i + BATCH);
     const { data } = await supabase
       .from("donations")
-      .select("donor_id, recipient_id, amount")
+      .select("donor_id, recipient_id, amount, type, metadata")
       .or(
         `donor_id.in.(${batch.join(",")}),recipient_id.in.(${batch.join(",")})`
       );
-    if (data) allDonations.push(...data);
+    if (data) allDonations.push(...(data as typeof allDonations));
   }
 
   // Step 3: Aggregate by state
@@ -88,6 +90,12 @@ export async function GET() {
   }
 
   for (const d of allDonations) {
+    const isOppose = d.type === "independent_expenditure"
+      && d.metadata?.support_oppose === "O";
+    // IE-opposing is money spent AGAINST the recipient, not given to them.
+    // Exclude from both giving totals and received totals.
+    if (isOppose) continue;
+
     const donorState = entityStateMap.get(d.donor_id);
     const recipState = entityStateMap.get(d.recipient_id);
     const amt = d.amount || 0;
