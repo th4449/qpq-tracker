@@ -548,6 +548,17 @@ export default async function EntityProfilePage({
                     </span>
                   );
                 })()}
+                {(entity.external_ids as Record<string, unknown> | null)?.littlesis_id && (
+                  <a
+                    href={`https://littlesis.org/entities/${(entity.external_ids as Record<string, unknown>).littlesis_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-purple-500/15 text-purple-200 hover:bg-purple-500/25 transition-colors"
+                    title="This entity is cross-referenced with the LittleSis power-mapping database (CC BY-SA 4.0)"
+                  >
+                    LittleSis linked
+                  </a>
+                )}
               </div>
               <h1 className="text-[24px] font-normal tracking-[-0.02em] text-white mb-2">
                 {entity.name}
@@ -580,6 +591,32 @@ export default async function EntityProfilePage({
             <p className="text-[13px] text-[#64748B] leading-relaxed mb-3">
               {entity.description}
             </p>
+          )}
+          {/* LittleSis summary — longer narrative from the LittleSis database,
+              shown when the entity has been crosswalked and enriched */}
+          {meta.littlesis_summary && (
+            <details className="mb-3">
+              <summary className="text-[11px] text-[#94A3B8] cursor-pointer hover:text-[#64748B]">
+                Additional context from LittleSis
+              </summary>
+              <p className="text-[12px] text-[#64748B] leading-relaxed mt-2 pl-3 border-l-2 border-purple-200">
+                {String(meta.littlesis_summary).length > 800
+                  ? String(meta.littlesis_summary).slice(0, 800) + "..."
+                  : String(meta.littlesis_summary)}
+              </p>
+              <p className="text-[9px] text-[#94A3B8] mt-1 pl-3">
+                Source:{" "}
+                <a
+                  href={`https://littlesis.org/entities/${(entity.external_ids as Record<string, unknown> | null)?.littlesis_id || ""}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#2563EB] hover:underline"
+                >
+                  LittleSis
+                </a>{" "}
+                (CC BY-SA 4.0, Public Accountability Initiative)
+              </p>
+            </details>
           )}
           {sectors.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-3">
@@ -1344,6 +1381,54 @@ export default async function EntityProfilePage({
                   ))}
                 </tbody>
               </table>
+            </div>
+          </section>
+        )}
+
+        {/* LittleSis attribution — shown when entity is cross-referenced */}
+        {(entity.external_ids as Record<string, unknown> | null)?.littlesis_id && (
+          <section className="border-t border-[#E2E8F0] pt-4 mt-6">
+            <div className="flex items-start gap-3 text-[11px] text-[#94A3B8]">
+              <span className="text-purple-400 text-lg leading-none mt-[-2px]">⬡</span>
+              <div>
+                <p className="leading-relaxed">
+                  Some relationship data on this page comes from{" "}
+                  <a
+                    href={`https://littlesis.org/entities/${(entity.external_ids as Record<string, unknown>).littlesis_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#2563EB] hover:underline"
+                  >
+                    LittleSis
+                  </a>
+                  , a free database of who-knows-who at the top of the power structure,
+                  maintained by the{" "}
+                  <a
+                    href="https://public-accountability.org/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#2563EB] hover:underline"
+                  >
+                    Public Accountability Initiative
+                  </a>
+                  . Used under{" "}
+                  <a
+                    href="https://creativecommons.org/licenses/by-sa/4.0/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#2563EB] hover:underline"
+                  >
+                    CC BY-SA 4.0
+                  </a>
+                  .
+                </p>
+                {meta.littlesis_types && Array.isArray(meta.littlesis_types) && (meta.littlesis_types as string[]).length > 0 && (
+                  <p className="mt-1">
+                    LittleSis classifications:{" "}
+                    {(meta.littlesis_types as string[]).join(", ")}
+                  </p>
+                )}
+              </div>
             </div>
           </section>
         )}
