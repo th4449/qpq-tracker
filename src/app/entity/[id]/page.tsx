@@ -532,7 +532,7 @@ export default async function EntityProfilePage({
                     FEC verified
                   </span>
                 )}
-                {meta.fec_verified === false && meta.fec_divergence_pct != null && (
+                {meta.fec_verified === false && meta.fec_divergence_pct != null ? (
                   <span
                     className="text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-yellow-500/15 text-yellow-200"
                     title={`Our database total differs from FEC by ${
@@ -553,8 +553,8 @@ export default async function EntityProfilePage({
                         : Number(meta.fec_divergence_pct) || 0
                     }%`}
                   </span>
-                )}
-                {(entity.external_ids as Record<string, unknown> | null)?.littlesis_id && (
+                ) : null}
+                {(entity.external_ids as Record<string, unknown> | null)?.littlesis_id ? (
                   <a
                     href={`https://littlesis.org/entities/${(entity.external_ids as Record<string, unknown>).littlesis_id}`}
                     target="_blank"
@@ -564,7 +564,7 @@ export default async function EntityProfilePage({
                   >
                     LittleSis linked
                   </a>
-                )}
+                ) : null}
               </div>
               <h1 className="text-[24px] font-normal tracking-[-0.02em] text-white mb-2">
                 {entity.name}
@@ -600,7 +600,7 @@ export default async function EntityProfilePage({
           )}
           {/* LittleSis summary — longer narrative from the LittleSis database,
               shown when the entity has been crosswalked and enriched */}
-          {meta.littlesis_summary && (
+          {meta.littlesis_summary ? (
             <details className="mb-3">
               <summary className="text-[11px] text-[#94A3B8] cursor-pointer hover:text-[#64748B]">
                 Additional context from LittleSis
@@ -623,7 +623,7 @@ export default async function EntityProfilePage({
                 (CC BY-SA 4.0, Public Accountability Initiative)
               </p>
             </details>
-          )}
+          ) : null}
           {sectors.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-3">
               {sectors.map((s: string) => (
@@ -1392,7 +1392,7 @@ export default async function EntityProfilePage({
         )}
 
         {/* LittleSis attribution — shown when entity is cross-referenced */}
-        {(entity.external_ids as Record<string, unknown> | null)?.littlesis_id && (
+        {(entity.external_ids as Record<string, unknown> | null)?.littlesis_id ? (
           <section className="border-t border-[#E2E8F0] pt-4 mt-6">
             <div className="flex items-start gap-3 text-[11px] text-[#94A3B8]">
               <span className="text-purple-400 text-lg leading-none mt-[-2px]">⬡</span>
@@ -1428,16 +1428,16 @@ export default async function EntityProfilePage({
                   </a>
                   .
                 </p>
-                {Array.isArray(meta.littlesis_types) && (meta.littlesis_types as string[]).length > 0 && (
+                {Array.isArray(meta.littlesis_types) && (meta.littlesis_types as string[]).length > 0 ? (
                   <p className="mt-1">
                     LittleSis classifications:{" "}
                     {(meta.littlesis_types as string[]).join(", ")}
                   </p>
-                )}
+                ) : null}
               </div>
             </div>
           </section>
-        )}
+        ) : null}
 
         {/* Empty state */}
         {(donationsGiven?.length ?? 0) === 0 &&
