@@ -205,7 +205,7 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
       .then((p) => {
         if (!cancelled) {
           setData(p);
-          if (p.sectors) setSectors(p.sectors);
+          if (p.sectors) setSectors(["all", ...p.sectors.filter((s: string) => s !== "all")]);
         }
       })
       .catch((e) => { if (!cancelled) setError(e.message); });
