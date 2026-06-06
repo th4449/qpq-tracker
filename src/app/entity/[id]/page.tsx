@@ -532,22 +532,28 @@ export default async function EntityProfilePage({
                     FEC verified
                   </span>
                 )}
-                {meta.fec_verified === false && meta.fec_divergence_pct != null && (() => {
-                  const divPct = typeof meta.fec_divergence_pct === "object" && meta.fec_divergence_pct !== null
-                    ? Math.round(Math.max(
-                        (meta.fec_divergence_pct as Record<string, number>).inflow ?? 0,
-                        (meta.fec_divergence_pct as Record<string, number>).outflow ?? 0
-                      ))
-                    : Number(meta.fec_divergence_pct) || 0;
-                  return (
-                    <span
-                      className="text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-yellow-500/15 text-yellow-200"
-                      title={`Our database total differs from FEC by ${divPct}% (via ReadTheDonation.com)`}
-                    >
-                      {`Differs from FEC by ${divPct}%`}
-                    </span>
-                  );
-                })()}
+                {meta.fec_verified === false && meta.fec_divergence_pct != null && (
+                  <span
+                    className="text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-yellow-500/15 text-yellow-200"
+                    title={`Our database total differs from FEC by ${
+                      typeof meta.fec_divergence_pct === "object" && meta.fec_divergence_pct !== null
+                        ? Math.round(Math.max(
+                            (meta.fec_divergence_pct as Record<string, number>).inflow ?? 0,
+                            (meta.fec_divergence_pct as Record<string, number>).outflow ?? 0
+                          ))
+                        : Number(meta.fec_divergence_pct) || 0
+                    }% (via ReadTheDonation.com)`}
+                  >
+                    {`Differs from FEC by ${
+                      typeof meta.fec_divergence_pct === "object" && meta.fec_divergence_pct !== null
+                        ? Math.round(Math.max(
+                            (meta.fec_divergence_pct as Record<string, number>).inflow ?? 0,
+                            (meta.fec_divergence_pct as Record<string, number>).outflow ?? 0
+                          ))
+                        : Number(meta.fec_divergence_pct) || 0
+                    }%`}
+                  </span>
+                )}
                 {(entity.external_ids as Record<string, unknown> | null)?.littlesis_id && (
                   <a
                     href={`https://littlesis.org/entities/${(entity.external_ids as Record<string, unknown>).littlesis_id}`}
@@ -1422,7 +1428,7 @@ export default async function EntityProfilePage({
                   </a>
                   .
                 </p>
-                {meta.littlesis_types && Array.isArray(meta.littlesis_types) && (meta.littlesis_types as string[]).length > 0 && (
+                {Array.isArray(meta.littlesis_types) && (meta.littlesis_types as string[]).length > 0 && (
                   <p className="mt-1">
                     LittleSis classifications:{" "}
                     {(meta.littlesis_types as string[]).join(", ")}
