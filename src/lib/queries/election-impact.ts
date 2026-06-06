@@ -83,7 +83,7 @@ export async function getElectionImpact(opts: {
   }
 
   // Step 2: Get candidate names
-  const candidateIds = [...new Set(races.map((r) => r.candidate_entity_id))];
+  const candidateIds = Array.from(new Set(races.map((r) => r.candidate_entity_id)));
   const { data: candidates } = await supabase
     .from("entities")
     .select("id, name, type")
@@ -118,7 +118,7 @@ export async function getElectionImpact(opts: {
   const { data: donorEntities } = await supabase
     .from("entities")
     .select("id, name, type, sectors")
-    .in("id", [...allDonorIds]);
+    .in("id", Array.from(allDonorIds));
 
   const donorEntityMap = new Map(
     (donorEntities ?? []).map((e) => [e.id, e])
@@ -131,7 +131,7 @@ export async function getElectionImpact(opts: {
     .in("member_entity_id", candidateIds)
     .limit(500);
 
-  const outcomeIds = [...new Set((votes ?? []).map((v) => v.outcome_id))];
+  const outcomeIds = Array.from(new Set((votes ?? []).map((v) => v.outcome_id)));
   const { data: outcomes } = outcomeIds.length > 0
     ? await supabase.from("policy_outcomes").select("id, title, status").in("id", outcomeIds)
     : { data: [] };
@@ -162,7 +162,7 @@ export async function getElectionImpact(opts: {
     // Build top 5 donors sorted by amount
     const topDonors: DonorSummary[] = [];
     if (recipDonors) {
-      const sorted = [...recipDonors.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const sorted = Array.from(recipDonors.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
       for (const [donorId, totalGiven] of sorted) {
         const entity = donorEntityMap.get(donorId);
         topDonors.push({
@@ -176,7 +176,7 @@ export async function getElectionImpact(opts: {
     }
 
     // Collect all sectors from donors
-    const donorSectors = [...new Set(topDonors.flatMap((d) => d.sectors))];
+    const donorSectors = Array.from(new Set(topDonors.flatMap((d) => d.sectors)));
 
     return {
       candidateId: r.candidate_entity_id,
@@ -205,7 +205,7 @@ export async function getElectionImpact(opts: {
     .select("election_year")
     .order("election_year");
 
-  const cycles = [...new Set((cycleRows ?? []).map((r) => r.election_year))];
+  const cycles = Array.from(new Set((cycleRows ?? []).map((r) => r.election_year)));
 
   return {
     races: raceCards,
