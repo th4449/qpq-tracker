@@ -125,7 +125,6 @@ export default async function ElectionsPage() {
           </div>
           <ElectionsClient
             races={data.races}
-            stats={data.stats}
             years={years}
             states={states}
           />

@@ -41,14 +41,6 @@ type RaceCard = {
   donorSectors: string[];
 };
 
-type ElectionStats = {
-  totalRaces: number;
-  pacFundedWinners: number;
-  fullChainCandidates: number;
-  totalPacMoney: number;
-  cycles: number[];
-};
-
 // ── Helpers ─────────────────────────────────────────────────────────
 
 const fmtDollar = (n: number) =>
@@ -101,12 +93,10 @@ function sectorLabel(s: string) {
 
 export function ElectionsClient({
   races,
-  stats,
   years,
   states,
 }: {
   races: RaceCard[];
-  stats: ElectionStats;
   years: number[];
   states: string[];
 }) {
