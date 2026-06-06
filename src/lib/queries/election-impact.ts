@@ -1,0 +1,220 @@
+// src/lib/queries/election-impact.ts
+//
+// Query module for the Elections page. Returns race-level data showing
+// the full influence chain: who donated → which candidate → did they
+// win → how did they vote on key legislation.
+//
+// This replaces the Sankey view with a more investigative layout that
+// tells the QPQ story race-by-race.
+
+import { createClient } from "@/lib/supabase/server";
+
+export type DonorSummary = {
+  entityId: string;
+  name: string;
+  type: string;
+  totalGiven: number;
+  sectors: string[];
+};
+
+export type VoteSummary = {
+  outcomeId: string;
+  title: string;
+  votePosition: string;
+  status: string | null;
+};
+
+export type RaceCard = {
+  candidateId: string;
+  candidateName: string;
+  party: string | null;
+  office: string;
+  state: string;
+  district: string | null;
+  electionYear: number;
+  won: boolean;
+  totalRaised: number;
+  totalPacMoney: number;
+  topDonors: DonorSummary[];
+  keyVotes: VoteSummary[];
+  donorSectors: string[];
+};
+
+export type ElectionImpactData = {
+  races: RaceCard[];
+  stats: {
+    totalRaces: number;
+    pacFundedWinners: number;
+    fullChainCandidates: number;
+    totalPacMoney: number;
+    cycles: number[];
+  };
+};
+
+export async function getElectionImpact(opts: {
+  year?: number;
+  state?: string;
+  party?: string;
+  limit?: number;
+} = {}): Promise<ElectionImpactData> {
+  const supabase = await createClient();
+  const limit = opts.limit ?? 30;
+
+  // Step 1: Get election results with the most PAC money (most interesting races)
+  let query = supabase
+    .from("election_results")
+    .select("candidate_entity_id, election_year, office, state, district, party, total_raised, total_pac_money, won")
+    .eq("won", true)
+    .not("total_pac_money", "is", null)
+    .gt("total_pac_money", 0)
+    .order("total_pac_money", { ascending: false })
+    .limit(limit);
+
+  if (opts.year) query = query.eq("election_year", opts.year);
+  if (opts.state) query = query.eq("state", opts.state);
+  if (opts.party) query = query.eq("party", opts.party);
+
+  const { data: races } = await query;
+  if (!races || races.length === 0) {
+    return {
+      races: [],
+      stats: { totalRaces: 0, pacFundedWinners: 0, fullChainCandidates: 0, totalPacMoney: 0, cycles: [] },
+    };
+  }
+
+  // Step 2: Get candidate names
+  const candidateIds = [...new Set(races.map((r) => r.candidate_entity_id))];
+  const { data: candidates } = await supabase
+    .from("entities")
+    .select("id, name, type")
+    .in("id", candidateIds);
+
+  const candidateMap = new Map(
+    (candidates ?? []).map((c) => [c.id, c])
+  );
+
+  // Step 3: Get top donors for each candidate (top 5 by amount)
+  const { data: donations } = await supabase
+    .from("donations")
+    .select("donor_id, recipient_id, amount")
+    .in("recipient_id", candidateIds)
+    .order("amount", { ascending: false })
+    .limit(500);
+
+  // Aggregate donations by (donor, recipient)
+  const donorAgg = new Map<string, Map<string, number>>();
+  for (const d of donations ?? []) {
+    if (!donorAgg.has(d.recipient_id)) donorAgg.set(d.recipient_id, new Map());
+    const recipMap = donorAgg.get(d.recipient_id)!;
+    recipMap.set(d.donor_id, (recipMap.get(d.donor_id) || 0) + Number(d.amount));
+  }
+
+  // Get donor entity details
+  const allDonorIds = new Set<string>();
+  donorAgg.forEach((recipMap) => {
+    recipMap.forEach((_, donorId) => allDonorIds.add(donorId));
+  });
+
+  const { data: donorEntities } = await supabase
+    .from("entities")
+    .select("id, name, type, sectors")
+    .in("id", [...allDonorIds]);
+
+  const donorEntityMap = new Map(
+    (donorEntities ?? []).map((e) => [e.id, e])
+  );
+
+  // Step 4: Get key votes for each candidate
+  const { data: votes } = await supabase
+    .from("votes")
+    .select("member_entity_id, outcome_id, vote_position")
+    .in("member_entity_id", candidateIds)
+    .limit(500);
+
+  const outcomeIds = [...new Set((votes ?? []).map((v) => v.outcome_id))];
+  const { data: outcomes } = outcomeIds.length > 0
+    ? await supabase.from("policy_outcomes").select("id, title, status").in("id", outcomeIds)
+    : { data: [] };
+
+  const outcomeMap = new Map(
+    (outcomes ?? []).map((o) => [o.id, o])
+  );
+
+  // Build vote map: candidateId → [{ outcomeId, title, position, status }]
+  const voteMap = new Map<string, VoteSummary[]>();
+  for (const v of votes ?? []) {
+    const outcome = outcomeMap.get(v.outcome_id);
+    if (!outcome) continue;
+    if (!voteMap.has(v.member_entity_id)) voteMap.set(v.member_entity_id, []);
+    voteMap.get(v.member_entity_id)!.push({
+      outcomeId: v.outcome_id,
+      title: outcome.title,
+      votePosition: v.vote_position,
+      status: outcome.status,
+    });
+  }
+
+  // Step 5: Assemble race cards
+  const raceCards: RaceCard[] = races.map((r) => {
+    const candidate = candidateMap.get(r.candidate_entity_id);
+    const recipDonors = donorAgg.get(r.candidate_entity_id);
+
+    // Build top 5 donors sorted by amount
+    const topDonors: DonorSummary[] = [];
+    if (recipDonors) {
+      const sorted = [...recipDonors.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+      for (const [donorId, totalGiven] of sorted) {
+        const entity = donorEntityMap.get(donorId);
+        topDonors.push({
+          entityId: donorId,
+          name: entity?.name ?? "Unknown",
+          type: entity?.type ?? "organization",
+          totalGiven,
+          sectors: entity?.sectors ?? [],
+        });
+      }
+    }
+
+    // Collect all sectors from donors
+    const donorSectors = [...new Set(topDonors.flatMap((d) => d.sectors))];
+
+    return {
+      candidateId: r.candidate_entity_id,
+      candidateName: candidate?.name ?? "Unknown",
+      party: r.party,
+      office: r.office,
+      state: r.state,
+      district: r.district,
+      electionYear: r.election_year,
+      won: r.won,
+      totalRaised: Number(r.total_raised || 0),
+      totalPacMoney: Number(r.total_pac_money || 0),
+      topDonors,
+      keyVotes: voteMap.get(r.candidate_entity_id) ?? [],
+      donorSectors,
+    };
+  });
+
+  // Step 6: Compute summary stats
+  const { count: totalRaces } = await supabase
+    .from("election_results")
+    .select("id", { count: "exact", head: true });
+
+  const { data: cycleRows } = await supabase
+    .from("election_results")
+    .select("election_year")
+    .order("election_year");
+
+  const cycles = [...new Set((cycleRows ?? []).map((r) => r.election_year))];
+
+  return {
+    races: raceCards,
+    stats: {
+      totalRaces: totalRaces ?? 0,
+      pacFundedWinners: raceCards.length,
+      fullChainCandidates: raceCards.filter((r) => r.keyVotes.length > 0).length,
+      totalPacMoney: raceCards.reduce((sum, r) => sum + r.totalPacMoney, 0),
+      cycles,
+    },
+  };
+}
