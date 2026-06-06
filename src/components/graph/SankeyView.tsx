@@ -24,6 +24,7 @@ type GraphEdge = {
   amount?: number;
   count?: number;
   description?: string | null;
+  support_oppose?: string | null;
 };
 
 type GraphNode = {
@@ -42,7 +43,7 @@ type GraphPayload = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SNode = { id: string; label: string; kind: string; column: number; x0?: number; y0?: number; x1?: number; y1?: number; index?: number; [k: string]: any };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SLink = { source: number | SNode; target: number | SNode; value: number; edgeType: string; width?: number; [k: string]: any };
+type SLink = { source: number | SNode; target: number | SNode; value: number; edgeType: string; supportOppose?: string | null; width?: number; [k: string]: any };
 
 type TooltipData = {
   x: number;
@@ -289,17 +290,25 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
     }
     const src = link.source as SNode;
     const tgt = link.target as SNode;
+    const isOppose = link.supportOppose === "O";
     const details: { label: string; value: string }[] = [];
     if (link.value > 999) {
       details.push({ label: "Amount", value: formatCurrency(link.value) });
     }
-    details.push({ label: "Type", value: link.edgeType === "donation" ? "Donation" : link.edgeType.replace(/_/g, " ") });
+    if (link.edgeType === "donation" && isOppose) {
+      details.push({ label: "Direction", value: "Spent to OPPOSE" });
+      details.push({ label: "Type", value: "Independent Expenditure" });
+    } else {
+      details.push({ label: "Type", value: link.edgeType === "donation" ? "Donation" : link.edgeType.replace(/_/g, " ") });
+    }
 
     setTooltip({
       x: e.clientX,
       y: e.clientY,
       kind: "link",
-      title: `${src.label} → ${tgt.label}`,
+      title: isOppose
+        ? `${src.label} ✗ ${tgt.label}`
+        : `${src.label} → ${tgt.label}`,
       details,
     });
   }, []);
@@ -414,6 +423,7 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
         target: ti,
         value: e.amount || 1,
         edgeType: "donation",
+        supportOppose: e.support_oppose ?? "S",
       } as unknown as SLink);
     }
 
@@ -552,12 +562,19 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
   // the same money twice), only sum donation links whose target is a
   // person (politician) — that represents the final destination of
   // each dollar. Non-donation edges (votes, relationships) are excluded.
+  // Oppose spending is tracked separately — it's money spent AGAINST
+  // the candidate, not money flowing TO them.
   let totalFlow = 0;
+  let totalOppose = 0;
   for (const link of layout.links as SLink[]) {
     if (link.edgeType !== "donation") continue;
     const tgt = link.target as SNode;
     if (tgt.kind === "person") {
-      totalFlow += link.value;
+      if (link.supportOppose === "O") {
+        totalOppose += link.value;
+      } else {
+        totalFlow += link.value;
+      }
     }
   }
 
@@ -593,10 +610,20 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
       {/* Stat cards removed — counts were inaccurate for many sectors */}
 
       {/* Total flow banner */}
-      {totalFlow > 0 && (
+      {(totalFlow > 0 || totalOppose > 0) && (
         <div className="flex items-center gap-3 mb-5 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0F1923] to-[#1A3656]">
-          <div className="text-[10px] text-white/50 uppercase tracking-wider font-medium">Total tracked flow</div>
-          <div className="text-[18px] font-bold text-white tracking-tight">{formatCurrency(totalFlow)}</div>
+          {totalFlow > 0 && (
+            <>
+              <div className="text-[10px] text-white/50 uppercase tracking-wider font-medium">Total support flow</div>
+              <div className="text-[18px] font-bold text-white tracking-tight">{formatCurrency(totalFlow)}</div>
+            </>
+          )}
+          {totalOppose > 0 && (
+            <>
+              <div className="text-[10px] text-red-400/70 uppercase tracking-wider font-medium ml-4">Oppose spending</div>
+              <div className="text-[18px] font-bold text-red-400 tracking-tight">{formatCurrency(totalOppose)}</div>
+            </>
+          )}
           <div className="text-[10px] text-white/40 ml-auto">
             {(layout.nodes as SNode[]).length} entities · {(layout.links as SLink[]).length} connections
           </div>
@@ -659,12 +686,13 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
               </filter>
 
               {(layout.links as SLink[]).map((link, i) => {
+                const isOppose = link.supportOppose === "O";
                 const srcCol = (link.source as SNode).column ?? 0;
                 const tgtCol = (link.target as SNode).column ?? 0;
                 return (
                   <linearGradient key={`grad-${i}`} id={`flow-grad-${i}`} x1="0" x2="1" y1="0" y2="0">
-                    <stop offset="0%" stopColor={COLUMN_TINTS[srcCol] ?? "#CBD5E1"} />
-                    <stop offset="100%" stopColor={COLUMN_TINTS[tgtCol] ?? "#CBD5E1"} />
+                    <stop offset="0%" stopColor={isOppose ? "#FCA5A5" : (COLUMN_TINTS[srcCol] ?? "#CBD5E1")} />
+                    <stop offset="100%" stopColor={isOppose ? "#F87171" : (COLUMN_TINTS[tgtCol] ?? "#CBD5E1")} />
                   </linearGradient>
                 );
               })}
@@ -681,16 +709,18 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
                 const isDimmed = (hoveredNode !== null && !neighborSet.has(src.id) && !neighborSet.has(tgt.id)) ||
                                  (hoveredLink !== null && hoveredLink !== i);
                 const srcCol = src.column ?? 0;
+                const isOppose = link.supportOppose === "O";
 
                 return (
                   <path
                     key={i}
                     d={linkPath(link as unknown as Parameters<typeof linkPath>[0]) ?? ""}
                     stroke={isHighlighted
-                      ? COLUMN_COLORS[srcCol] ?? "#0f172a"
+                      ? (isOppose ? "#DC2626" : (COLUMN_COLORS[srcCol] ?? "#0f172a"))
                       : `url(#flow-grad-${i})`}
                     strokeWidth={Math.max(2, (link as unknown as { width: number }).width ?? 1)}
-                    strokeOpacity={isDimmed ? 0.06 : isHighlighted ? 0.85 : 0.35}
+                    strokeOpacity={isDimmed ? 0.06 : isHighlighted ? 0.85 : (isOppose ? 0.5 : 0.35)}
+                    strokeDasharray={isOppose ? "8 4" : undefined}
                     onMouseEnter={(e) => handleLinkHover(link, i, e)}
                     onMouseMove={(e) => {
                       if (tooltip) setTooltip({ ...tooltip, x: e.clientX, y: e.clientY });
@@ -811,6 +841,11 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
           <span>Band width = dollar amount</span>
           <span className="text-[#D9DEE4]">·</span>
           <span>Colors blend source → destination</span>
+          <span className="text-[#D9DEE4]">·</span>
+          <span className="flex items-center gap-1.5">
+            <svg width="24" height="8"><line x1="0" y1="4" x2="24" y2="4" stroke="#DC2626" strokeWidth="2" strokeDasharray="4 2" /></svg>
+            <span className="text-red-500">Spent to oppose</span>
+          </span>
         </div>
         <div className="flex items-center gap-3">
           <Link
