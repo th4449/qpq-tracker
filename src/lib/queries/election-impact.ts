@@ -35,7 +35,9 @@ export type RaceCard = {
   won: boolean;
   totalRaised: number;
   totalPacMoney: number;
+  ieOpposingMoney: number;
   topDonors: DonorSummary[];
+  topOpposers: DonorSummary[];
   keyVotes: VoteSummary[];
   donorSectors: string[];
 };
@@ -45,6 +47,7 @@ export type ElectionImpactData = {
   stats: {
     totalRaces: number;
     pacFundedWinners: number;
+    pacTargetedDefeats: number;
     fullChainCandidates: number;
     totalPacMoney: number;
     cycles: number[];
@@ -60,11 +63,10 @@ export async function getElectionImpact(opts: {
   const supabase = await createClient();
   const limit = opts.limit ?? 30;
 
-  // Step 1: Get election results with the most PAC money (most interesting races)
+  // Step 1: Get election results with the most PAC money (both winners and losers)
   let query = supabase
     .from("election_results")
     .select("candidate_entity_id, election_year, office, state, district, party, total_raised, total_pac_money, won")
-    .eq("won", true)
     .not("total_pac_money", "is", null)
     .gt("total_pac_money", 0)
     .order("total_pac_money", { ascending: false })
@@ -78,7 +80,7 @@ export async function getElectionImpact(opts: {
   if (!races || races.length === 0) {
     return {
       races: [],
-      stats: { totalRaces: 0, pacFundedWinners: 0, fullChainCandidates: 0, totalPacMoney: 0, cycles: [] },
+      stats: { totalRaces: 0, pacFundedWinners: 0, pacTargetedDefeats: 0, fullChainCandidates: 0, totalPacMoney: 0, cycles: [] },
     };
   }
 
@@ -94,29 +96,33 @@ export async function getElectionImpact(opts: {
   );
 
   // Step 3: Get top donors for each candidate (top 5 by amount)
-  // Include metadata so we can filter out IE-opposing spending,
-  // which is money spent AGAINST a candidate (not money they received).
+  // Include metadata so we can separate supportive donations from
+  // IE-opposing spending (money spent AGAINST a candidate).
   const { data: donations } = await supabase
     .from("donations")
     .select("donor_id, recipient_id, amount, type, metadata")
     .in("recipient_id", candidateIds)
     .order("amount", { ascending: false })
-    .limit(500);
+    .limit(2000);
 
-  // Aggregate donations by (donor, recipient), excluding IE-opposing
+  // Aggregate supportive donations and opposing spending separately
   const donorAgg = new Map<string, Map<string, number>>();
+  const opposingAgg = new Map<string, Map<string, number>>();
   for (const d of donations ?? []) {
-    // IE-opposing is money spent to defeat the candidate, not money received
     const meta = d.metadata as Record<string, string> | null;
-    if (d.type === "independent_expenditure" && meta?.support_oppose === "O") continue;
-    if (!donorAgg.has(d.recipient_id)) donorAgg.set(d.recipient_id, new Map());
-    const recipMap = donorAgg.get(d.recipient_id)!;
+    const isOpposing = d.type === "independent_expenditure" && meta?.support_oppose === "O";
+    const targetMap = isOpposing ? opposingAgg : donorAgg;
+    if (!targetMap.has(d.recipient_id)) targetMap.set(d.recipient_id, new Map());
+    const recipMap = targetMap.get(d.recipient_id)!;
     recipMap.set(d.donor_id, (recipMap.get(d.donor_id) || 0) + Number(d.amount));
   }
 
-  // Get donor entity details
+  // Get donor entity details (both supportive and opposing)
   const allDonorIds = new Set<string>();
   donorAgg.forEach((recipMap) => {
+    recipMap.forEach((_, donorId) => allDonorIds.add(donorId));
+  });
+  opposingAgg.forEach((recipMap) => {
     recipMap.forEach((_, donorId) => allDonorIds.add(donorId));
   });
 
@@ -134,7 +140,7 @@ export async function getElectionImpact(opts: {
     .from("votes")
     .select("member_entity_id, outcome_id, vote_position")
     .in("member_entity_id", candidateIds)
-    .limit(500);
+    .limit(5000);
 
   const outcomeIds = Array.from(new Set((votes ?? []).map((v) => v.outcome_id)));
   const { data: outcomes } = outcomeIds.length > 0
@@ -163,8 +169,9 @@ export async function getElectionImpact(opts: {
   const raceCards: RaceCard[] = races.map((r) => {
     const candidate = candidateMap.get(r.candidate_entity_id);
     const recipDonors = donorAgg.get(r.candidate_entity_id);
+    const recipOpposers = opposingAgg.get(r.candidate_entity_id);
 
-    // Build top 5 donors sorted by amount
+    // Build top 5 supportive donors sorted by amount
     const topDonors: DonorSummary[] = [];
     if (recipDonors) {
       const sorted = Array.from(recipDonors.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -180,7 +187,26 @@ export async function getElectionImpact(opts: {
       }
     }
 
-    // Collect all sectors from donors
+    // Build top 5 opposing spenders sorted by amount
+    const topOpposers: DonorSummary[] = [];
+    let ieOpposingMoney = 0;
+    if (recipOpposers) {
+      const sorted = Array.from(recipOpposers.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      for (const [donorId, totalGiven] of sorted) {
+        const entity = donorEntityMap.get(donorId);
+        topOpposers.push({
+          entityId: donorId,
+          name: entity?.name ?? "Unknown",
+          type: entity?.type ?? "organization",
+          totalGiven,
+          sectors: entity?.sectors ?? [],
+        });
+      }
+      // Total opposing spend across ALL opposers (not just top 5)
+      ieOpposingMoney = Array.from(recipOpposers.values()).reduce((sum, v) => sum + v, 0);
+    }
+
+    // Collect all sectors from supportive donors
     const donorSectors = Array.from(new Set(topDonors.flatMap((d) => d.sectors)));
 
     return {
@@ -194,7 +220,9 @@ export async function getElectionImpact(opts: {
       won: r.won,
       totalRaised: Number(r.total_raised || 0),
       totalPacMoney: Number(r.total_pac_money || 0),
+      ieOpposingMoney,
       topDonors,
+      topOpposers,
       keyVotes: voteMap.get(r.candidate_entity_id) ?? [],
       donorSectors,
     };
@@ -216,9 +244,10 @@ export async function getElectionImpact(opts: {
     races: raceCards,
     stats: {
       totalRaces: totalRaces ?? 0,
-      pacFundedWinners: raceCards.length,
+      pacFundedWinners: raceCards.filter((r) => r.won).length,
+      pacTargetedDefeats: raceCards.filter((r) => !r.won && r.ieOpposingMoney > 0).length,
       fullChainCandidates: raceCards.filter((r) => r.keyVotes.length > 0).length,
-      totalPacMoney: raceCards.reduce((sum, r) => sum + r.totalPacMoney, 0),
+      totalPacMoney: raceCards.reduce((sum, r) => sum + r.totalPacMoney + r.ieOpposingMoney, 0),
       cycles,
     },
   };

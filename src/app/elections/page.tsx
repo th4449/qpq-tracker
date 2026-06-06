@@ -61,13 +61,13 @@ export default async function ElectionsPage() {
           </h1>
           <p className="text-[17px] text-white/60 max-w-2xl mb-8">
             Trace the full chain from donors through candidates to legislative
-            votes. Each card shows who gave money, which candidate won, and how
-            they voted once in office.
+            votes. See who gave money, which candidates won or lost, and how
+            PAC spending shaped election outcomes.
           </p>
 
           {/* Stats bar */}
           <div
-            className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-2xl overflow-hidden max-w-3xl"
+            className="grid grid-cols-2 sm:grid-cols-5 gap-px rounded-2xl overflow-hidden max-w-4xl"
             style={{ background: "rgba(255,255,255,0.08)" }}
           >
             {[
@@ -78,6 +78,10 @@ export default async function ElectionsPage() {
               {
                 n: data.stats.pacFundedWinners.toLocaleString(),
                 label: "PAC-funded winners",
+              },
+              {
+                n: data.stats.pacTargetedDefeats.toLocaleString(),
+                label: "PAC-targeted defeats",
               },
               {
                 n: data.stats.fullChainCandidates.toLocaleString(),
@@ -118,9 +122,10 @@ export default async function ElectionsPage() {
               Race-by-Race Influence Map
             </h2>
             <p className="text-[13px] text-[#64748B] max-w-xl">
-              Each card shows one winning candidate and the influence chain
-              behind them — who donated, how much PAC money they received, and
-              how they voted on key legislation after taking office.
+              Each card shows one candidate and the influence chain around
+              them — who donated, how much PAC money flowed, whether they won
+              or lost, and how winners voted on key legislation after taking
+              office.
             </p>
           </div>
           <ElectionsClient

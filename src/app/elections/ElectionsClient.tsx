@@ -36,7 +36,9 @@ type RaceCard = {
   won: boolean;
   totalRaised: number;
   totalPacMoney: number;
+  ieOpposingMoney: number;
   topDonors: DonorSummary[];
+  topOpposers: DonorSummary[];
   keyVotes: VoteSummary[];
   donorSectors: string[];
 };
@@ -103,6 +105,7 @@ export function ElectionsClient({
   const [filterYear, setFilterYear] = useState<string>("all");
   const [filterState, setFilterState] = useState<string>("all");
   const [filterParty, setFilterParty] = useState<string>("all");
+  const [filterOutcome, setFilterOutcome] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("pac_money");
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
 
@@ -118,20 +121,29 @@ export function ElectionsClient({
     if (filterParty !== "all") {
       result = result.filter((r) => r.party === filterParty);
     }
+    if (filterOutcome === "won") {
+      result = result.filter((r) => r.won);
+    } else if (filterOutcome === "lost") {
+      result = result.filter((r) => !r.won);
+    } else if (filterOutcome === "pac_targeted") {
+      result = result.filter((r) => !r.won && r.ieOpposingMoney > 0);
+    }
 
     // Sort
     if (sortBy === "pac_money") {
-      result = [...result].sort((a, b) => b.totalPacMoney - a.totalPacMoney);
+      result = [...result].sort((a, b) => (b.totalPacMoney + b.ieOpposingMoney) - (a.totalPacMoney + a.ieOpposingMoney));
     } else if (sortBy === "total_raised") {
       result = [...result].sort((a, b) => b.totalRaised - a.totalRaised);
     } else if (sortBy === "votes") {
       result = [...result].sort((a, b) => b.keyVotes.length - a.keyVotes.length);
     } else if (sortBy === "donors") {
       result = [...result].sort((a, b) => b.topDonors.length - a.topDonors.length);
+    } else if (sortBy === "opposing") {
+      result = [...result].sort((a, b) => b.ieOpposingMoney - a.ieOpposingMoney);
     }
 
     return result;
-  }, [races, filterYear, filterState, filterParty, sortBy]);
+  }, [races, filterYear, filterState, filterParty, filterOutcome, sortBy]);
 
   return (
     <div>
@@ -199,6 +211,25 @@ export function ElectionsClient({
         </select>
 
         <select
+          value={filterOutcome}
+          onChange={(e) => setFilterOutcome(e.target.value)}
+          className="text-[12px] border border-[#D9DEE4]/80 rounded-lg px-3 py-2 bg-white/70 shadow-sm hover:shadow transition-shadow focus:ring-2 focus:ring-blue-400/30 focus:border-blue-400 outline-none appearance-none cursor-pointer"
+          style={{
+            backgroundImage:
+              "url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2364748B' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e\")",
+            backgroundRepeat: "no-repeat",
+            backgroundPosition: "right 8px center",
+            backgroundSize: "10px",
+            paddingRight: "28px",
+          }}
+        >
+          <option value="all">Won &amp; Lost</option>
+          <option value="won">Won only</option>
+          <option value="lost">Lost only</option>
+          <option value="pac_targeted">PAC-targeted defeats</option>
+        </select>
+
+        <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
           className="text-[12px] border border-[#D9DEE4]/80 rounded-lg px-3 py-2 bg-white/70 shadow-sm hover:shadow transition-shadow focus:ring-2 focus:ring-blue-400/30 focus:border-blue-400 outline-none appearance-none cursor-pointer"
@@ -212,6 +243,7 @@ export function ElectionsClient({
           }}
         >
           <option value="pac_money">Sort by PAC money</option>
+          <option value="opposing">Sort by opposing spend</option>
           <option value="total_raised">Sort by total raised</option>
           <option value="votes">Sort by legislative votes</option>
           <option value="donors">Sort by donor count</option>
@@ -254,11 +286,18 @@ export function ElectionsClient({
                         {race.candidateName}
                       </Link>
                     </div>
-                    {hasFullChain && (
-                      <span className="flex-shrink-0 text-[9px] px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] font-medium uppercase tracking-wide">
-                        Full chain
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      {!race.won && race.ieOpposingMoney > 0 && (
+                        <span className="text-[9px] px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B] font-medium uppercase tracking-wide">
+                          PAC-targeted defeat
+                        </span>
+                      )}
+                      {hasFullChain && (
+                        <span className="text-[9px] px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] font-medium uppercase tracking-wide">
+                          Full chain
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2 text-[11px] text-[#64748B]">
                     <span>{race.office}</span>
@@ -276,7 +315,7 @@ export function ElectionsClient({
                 </div>
 
                 {/* Money summary strip */}
-                <div className="grid grid-cols-2 gap-px bg-[#F5F7FA]">
+                <div className={`grid ${race.ieOpposingMoney > 0 ? "grid-cols-3" : "grid-cols-2"} gap-px bg-[#F5F7FA]`}>
                   <div className="bg-white px-4 py-3">
                     <div className="text-[18px] font-bold text-[#10132A] tracking-tight">
                       {fmtCompact(race.totalPacMoney)}
@@ -285,6 +324,16 @@ export function ElectionsClient({
                       Tracked PAC money
                     </div>
                   </div>
+                  {race.ieOpposingMoney > 0 && (
+                    <div className="bg-white px-4 py-3">
+                      <div className="text-[18px] font-bold text-[#DC2626] tracking-tight">
+                        {fmtCompact(race.ieOpposingMoney)}
+                      </div>
+                      <div className="text-[9px] text-[#94A3B8] uppercase tracking-wide mt-0.5">
+                        Spent against
+                      </div>
+                    </div>
+                  )}
                   <div className="bg-white px-4 py-3">
                     <div className="text-[18px] font-bold text-[#10132A] tracking-tight">
                       {fmtCompact(race.totalRaised)}
@@ -329,6 +378,47 @@ export function ElectionsClient({
                             <span
                               key={s}
                               className="text-[9px] px-2 py-0.5 rounded-full bg-[#F5F7FA] text-[#64748B] border border-[#D9DEE4]/40"
+                            >
+                              {sectorLabel(s)}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Opposing spenders (PACs that spent money against this candidate) */}
+                  {race.topOpposers.length > 0 && (
+                    <div>
+                      <div className="text-[10px] text-[#DC2626]/70 uppercase tracking-wide font-medium mb-2">
+                        Spent against this candidate
+                      </div>
+                      <div className="space-y-1.5">
+                        {race.topOpposers.slice(0, isExpanded ? 5 : 3).map((d) => (
+                          <div
+                            key={d.entityId}
+                            className="flex items-center gap-2 text-[12px]"
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626] flex-shrink-0" />
+                            <Link
+                              href={`/entity/${d.entityId}`}
+                              className="text-[#10132A] hover:text-[#2563EB] transition-colors truncate"
+                            >
+                              {d.name}
+                            </Link>
+                            <span className="text-[11px] text-[#DC2626] ml-auto flex-shrink-0 font-mono">
+                              {fmtCompact(d.totalGiven)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {/* Opposing sector chips */}
+                      {race.topOpposers.flatMap((d) => d.sectors).length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {Array.from(new Set(race.topOpposers.flatMap((d) => d.sectors))).slice(0, 4).map((s) => (
+                            <span
+                              key={s}
+                              className="text-[9px] px-2 py-0.5 rounded-full bg-[#FEE2E2]/50 text-[#991B1B] border border-[#FCA5A5]/40"
                             >
                               {sectorLabel(s)}
                             </span>
@@ -422,9 +512,12 @@ export function ElectionsClient({
       <div className="mt-10 pt-6 border-t border-[#D9DEE4]/40">
         <p className="text-[11px] text-[#94A3B8] leading-relaxed max-w-3xl">
           Dollar figures shown are QPQ-tracked donations and PAC contributions, not
-          full FEC cycle receipts. &quot;Full chain&quot; means this candidate has at least one
-          tracked donor and at least one recorded legislative vote, completing the
-          money-to-policy chain. Election results sourced from FEC filings. Vote
+          full FEC cycle receipts. &quot;Spent against&quot; shows independent expenditures
+          where a PAC spent money opposing a candidate. &quot;Full chain&quot; means this
+          candidate has at least one tracked donor and at least one recorded
+          legislative vote, completing the money-to-policy chain. &quot;PAC-targeted
+          defeat&quot; means the candidate lost after PACs spent independent expenditure
+          money against them. Election results sourced from FEC filings. Vote
           records sourced from congress.gov roll call data.
         </p>
       </div>
