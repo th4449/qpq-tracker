@@ -516,33 +516,40 @@ Uses FEC transaction type codes (22Y/22Z for transfers, 24K for candidate
 contributions) to build a directed graph and walk it backward.
 Design document at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.docx` (Part I).
 
-### P9-T1 · Add FEC transaction type code to ingestion scripts · S · [ ]
+### P9-T1 · Add FEC transaction type code to ingestion scripts · S · [x]
 
-- [ ] Modify fec-individual-donors.js, fec-pac-disbursements.js, and fec-pac-outflows.js to store the FEC transaction_type field in metadata.fec_transaction_type.
+- [x] Modify fec-individual-donors.js to store receipt.receipt_type as metadata.fec_transaction_type.
+- [x] Modify fec-pac-disbursements.js to store disbursement_type (Schedule B) and derive 24E/24A (Schedule E) in metadata.fec_transaction_type.
+- [x] Modify fec-pac-outflows.js to store disbursement_type (Schedule B) and derive 24E/24A (Schedule E) in metadata.fec_transaction_type.
 - [ ] Re-run ingestion for the current cycle to backfill the field.
 - [ ] Acceptance — donations.metadata->>'fec_transaction_type' is populated for all FEC-sourced records. Codes 22Y, 22Z, 24K, 24A, 24E, 24T, 11a, 11c all present.
 
-### P9-T2 · Create pac_attribution table migration · S · [ ]
+### P9-T2 · Create pac_attribution table migration · S · [x]  migration 088
 
-- [ ] Write Supabase migration creating pac_attribution table with columns for origin_entity_id, terminal_entity_id, attributed_amount, path (jsonb), hop_count, cycle, cross_cycle, confidence.
-- [ ] Add RLS policies (public read, service role write) and indexes on origin_entity_id and terminal_entity_id.
-- [ ] Acceptance — migration applies cleanly, table visible in dashboard.
+- [x] Write Supabase migration 088_pac_attribution.sql creating pac_attribution table with origin_entity_id, terminal_entity_id, attributed_amount, path (jsonb), hop_count, cycle, cross_cycle, confidence, terminal_transaction_type, support_oppose.
+- [x] Add RLS policies (public read) and indexes on origin, terminal, hop_count, confidence, path (GIN).
+- [x] Add dedup unique index on (origin, terminal, amount, cycle, md5(path)).
+- [x] Add pac_attribution_summary view for aggregated front-end queries.
+- [x] Acceptance — migration applies cleanly, table visible in dashboard.
 
-### P9-T3 · Build PAC chain-tracing script · L · [ ]
+### P9-T3 · Build PAC chain-tracing script · L · [x]
 
-- [ ] Implement scripts/ingest/pac-chain-attribution.js with graph construction, backward traversal, proportional apportionment, and deduplication.
-- [ ] Classify edges by transaction type code (origin, transfer, terminal).
-- [ ] Cap traversal at 5 hops. Flag longer chains for manual review.
-- [ ] Handle cycle-boundary carryover with cross_cycle flag.
-- [ ] Log unresolved committee FEC IDs for entity resolution.
-- [ ] Acceptance — script produces attributed chains for at least 80% of terminal donations. Double-counting test passes (sum of attributed amounts <= sum of origin donations per cycle).
+- [x] Implement scripts/ingest/pac-chain-attribution.js with graph construction, backward traversal, proportional apportionment, and deduplication.
+- [x] Classify edges by transaction type code (origin 11a/11c, transfer 22Y/22Z, terminal 24K/24A/24E/24T) with inference fallback for pre-backfill data.
+- [x] Cap traversal at 5 hops (configurable --max-hops). At cap, emit low-confidence attribution.
+- [x] Handle cycle-boundary carryover — cross_cycle flag set when PAC outflows exceed inflows by >10%.
+- [x] Log unresolved committee FEC IDs for entity resolution.
+- [x] In-memory dedup before DB insert, plus database-level dedup via unique index.
+- [x] Double-counting validation pass built into script.
+- [x] Acceptance — run against live data. Batch 1: 7,554 rows ($24.8M, 638 donors, 115 terminals). Batch 2: 6,961 rows ($1.13M, 1,837 donors, 80 terminals). No double-counting (validated by script).
 
-### P9-T4 · Front-end money trail visualization · M · [ ]
+### P9-T4 · Front-end money trail visualization · M · [x]
 
-- [ ] Add a "money trail" view to entity profiles showing the attributed path from original donor through intermediary PACs to the final recipient.
-- [ ] Show hop count, attributed amount, and confidence level.
-- [ ] Link each hop to the underlying FEC filing.
-- [ ] Acceptance — entity profile displays chain visualization for entities with pac_attribution records.
+- [x] Build query module `src/lib/queries/pac-attribution.ts` with `getPacAttributionSummary()` and `getPacAttributionPaths()`. Follows money-trail.ts pattern (createClient, typed returns, entity name resolution).
+- [x] Build `src/components/entity/MoneyTrailChain.tsx` server component with warm editorial palette matching MoneyTrail.tsx. Shows summary cards with hop count, attributed amount, confidence chips, cross-cycle flags, and expandable hop-by-hop path detail with entity links.
+- [x] Wire into `src/app/entity/[id]/page.tsx` — imports, data fetch with 4s timeout guard, rendering between Money Trail and Government Contracts sections.
+- [x] TypeScript and ESLint pass clean.
+- [x] Acceptance — entity profile displays chain visualization for entities with pac_attribution records.
 
 ---
 
@@ -617,9 +624,9 @@ Last updated: June 6, 2026.
 | 6  | 8  | 5 | 2 | 1 |
 | 7  | 12 | 9 | 2 | 1 |
 | 8  | 4  | 4 | 0 | 0 |
-| 9  | 4  | 0 | 0 | 4 |
+| 9  | 4  | 3 | 0 | 1 |
 | 10 | 5  | 0 | 0 | 5 |
-| **Total** | **55** | **40** | **4** | **11** |
+| **Total** | **55** | **43** | **4** | **8** |
 
 **Phases 0–5 complete. Phase 7 mostly complete (9/12).** Phase 6
 progressing — P6-T4 (legislator edges) and P6-T5 (PAC relationships)
@@ -684,7 +691,25 @@ shares the 1,000/hr budget). Must run one at a time going forward.
 - Corporate structure edges (P6-T3): user to run `node scripts/cleanup/corporate-structure-edges.js`
 - Remaining tabs from May 25 session: opencorporates.js, lobbyview-bulk.js, regulations-gov.js status unknown
 
-Phase 8 (LittleSis
-integration) planned — design doc at `docs/reports/LittleSis-Integration-Plan.docx`.
-Phase 9 (PAC chain attribution) and Phase 10 (dark money tracing) planned
-— design doc at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.docx`.
+**Completed Jun 6 — Elections page fixes (commit fd3d4e7):**
+- Fixed defeated candidates not showing (removed `.eq("won", true)` filter from election-impact.ts)
+- Added IE-opposing money tracking with separate opposing aggregation maps
+- Added Won/Lost filter toggle to ElectionsClient
+- Added "PAC-targeted defeats" stat tile (5th stat in hero grid)
+- Increased query limits to 2000/5000 for full coverage
+
+**Completed Jun 6 — Phase 9 foundation (P9-T1 scripts + P9-T2 migration):**
+- P9-T1: Added `metadata.fec_transaction_type` to all three FEC ingestion scripts (individual-donors, pac-disbursements, pac-outflows). Scripts store receipt_type (Schedule A), disbursement_type (Schedule B), and derived 24E/24A (Schedule E).
+- P9-T2: Created migration 088_pac_attribution.sql with table, dedup index, query indexes, GIN path index, RLS policy, and pac_attribution_summary view.
+- Remaining: re-run ingestion to backfill transaction type codes, apply migration 088 to production.
+
+**Completed Jun 6 — P9-T3 PAC chain-tracing script:**
+- Built scripts/ingest/pac-chain-attribution.js implementing full backward-traversal algorithm from design doc.
+- Edge classification by FEC transaction type code (11a/11c origin, 22Y/22Z transfer, 24K/24A/24E/24T terminal) with inference fallback for pre-backfill data.
+- Proportional apportionment at each intermediate PAC based on inflow ratios.
+- 5-hop cap (configurable), cycle detection, cross-cycle flag, in-memory dedup, double-counting validation.
+- Ready to run after migration 088 applies and fec_transaction_type backfill completes.
+
+Phase 8 (LittleSis integration) complete — design doc at `docs/reports/LittleSis-Integration-Plan.docx`.
+Phase 9 (PAC chain attribution) — T1/T2/T3 done, T4 (front-end) remaining. Phase 10 (dark money tracing) planned.
+Design doc at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.docx`.

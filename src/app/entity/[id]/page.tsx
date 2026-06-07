@@ -19,6 +19,8 @@ import { getDirectContracts, getConnectedCompanyContracts } from "@/lib/queries/
 import { GovernmentContractsSection } from "@/components/entity/ContractHoverCard";
 import { getEntityNews } from "@/lib/queries/entity-news";
 import { getEntityLobbyingProfile } from "@/lib/queries/lobbying";
+import { getPacAttributionSummary, getPacAttributionPaths } from "@/lib/queries/pac-attribution";
+import { MoneyTrailChain } from "@/components/entity/MoneyTrailChain";
 
 // Color mapping for entity type badges
 const TYPE_COLORS: Record<string, string> = {
@@ -464,6 +466,38 @@ export default async function EntityProfilePage({
   }
   const showMoneyTrail = moneyTrail.length >= 3;
 
+  // PAC Chain Attribution (Phase 9 P9-T4). Shows end-to-end money flow
+  // paths from original donors through intermediary PACs to the terminal
+  // candidate. Uses the pac_attribution table (migration 088) populated
+  // by the pac-chain-attribution.js script.
+  let pacSummary: Awaited<ReturnType<typeof getPacAttributionSummary>> = [];
+  let pacPaths: Awaited<ReturnType<typeof getPacAttributionPaths>> = [];
+  try {
+    pacSummary = await Promise.race([
+      getPacAttributionSummary(id),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("pac-attribution-timeout")), 4000),
+      ),
+    ]);
+    // Fetch detailed paths for up to the first 8 summary rows so the
+    // component can show hop-by-hop chains inline.
+    if (pacSummary.length > 0) {
+      const pathPromises = pacSummary.slice(0, 8).map((row) =>
+        getPacAttributionPaths(row.origin.id, row.terminal.id, row.cycle),
+      );
+      const pathResults = await Promise.race([
+        Promise.all(pathPromises),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("pac-paths-timeout")), 4000),
+        ),
+      ]);
+      pacPaths = pathResults.flat();
+    }
+  } catch {
+    // If pac attribution queries time out, skip — the page still renders
+    // with all other sections.
+  }
+
   // Government contracts — for company profiles, fetch contracts received
   // directly; for politician profiles, traverse stock holdings, donations,
   // and employment to find connected companies and their contracts.
@@ -764,6 +798,19 @@ export default async function EntityProfilePage({
           Connection Graph + stats which work well for sparser entities. */}
       {showMoneyTrail && (
         <MoneyTrail entityName={entity.name} rows={moneyTrail} />
+      )}
+
+      {/* PAC Chain Attribution — Phase 9 P9-T4.
+          Shows attributed money flow paths from original donors through
+          intermediary PACs to the terminal candidate. Renders only when
+          there is pac_attribution data for this entity. */}
+      {pacSummary.length > 0 && (
+        <MoneyTrailChain
+          entityId={id}
+          entityName={entity.name}
+          summaryRows={pacSummary}
+          detailPaths={pacPaths}
+        />
       )}
 
       {/* Government Contracts — shows direct contracts for companies,
