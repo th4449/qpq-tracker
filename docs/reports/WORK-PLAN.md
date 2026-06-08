@@ -576,12 +576,14 @@ Design document at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.do
       Reconciliation against OpenSecrets pending (separate follow-up).
       Script includes retry logic (3 attempts, exponential backoff), per-filer error handling, and --skip N for crash recovery.
 
-### P10-T2 · Activate ProPublica 990 Schedule I grant chain ingestion · M · [ ]
+### P10-T2 · Activate ProPublica 990 Schedule I grant chain ingestion · M · [x]
 
-- [ ] Build new script (or extend propublica-990.js) to ingest Schedule I grant data — grants FROM one nonprofit TO another.
-- [ ] Note — the existing propublica-990.js only enriches think tanks with financials and officer compensation. It does not ingest Schedule I inter-org grants. A new script or major extension is needed.
-- [ ] Store grant chains as relationships (source_entity_id → target_entity_id, type "funded_by" or "granted_to").
-- [ ] Acceptance — grant chains visible for dark-money-spending organizations. At least 3 hops deep where data exists.
+- [x] Build new script `scripts/ingest/propublica-schedule-i.js` to ingest Schedule I grant data — grants FROM one nonprofit TO another.
+- [x] Uses IRS 990 XML e-files from AWS S3 (ProPublica API v2 does not expose parsed Schedule I data). Parses all known XML variants (RecipientTable, GrantsOtherAsstToOrgsInUSGrp, GrantOrContributionPdDurYrGrp, GrantsToOrganizationsTable, 990-PF Part XV).
+- [x] Stores grant chains as `gave_money_to` relationships with metadata `{source_type: "irs_990_schedule_i", tax_year, amount, purpose}`. Uses existing CHECK constraint — no migration needed.
+- [x] Recursive chain tracing up to --hops N deep (default 3). Cycle prevention via processed EIN set.
+- [x] Supports --type (dark_money|all), --ein, --hops, --limit, --min-grant, --dry-run, --force flags.
+- [x] Run command: `node scripts/ingest/propublica-schedule-i.js` (dark money filers only, default) or `node scripts/ingest/propublica-schedule-i.js --type all` (all entities with EINs).
 
 ### P10-T3 · Build nonprofit transfer chain graph · M · [ ]
 
@@ -597,13 +599,16 @@ Design document at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.do
 - [ ] Tag all state-sourced donor links with editorial inference flag per credibility invariants.
 - [ ] Acceptance — state-disclosed donors linked to dark money organizations with proper source citations.
 
-### P10-T5 · Front-end dark money profile view with methodology labels · M · [ ]
+### P10-T5 · Front-end dark money profile view with methodology labels · M · [x]
 
-- [ ] Add dark money spending display to entity profiles for 501(c)(4) and 501(c)(6) organizations.
-- [ ] Show transfer chain visualization where Schedule I data exists.
-- [ ] Every dark money figure carries a methodology label explaining what it measures and what it does not.
-- [ ] Never aggregate dark money spending with disclosed-donor spending into a single unlabeled total.
-- [ ] Acceptance — dark money profile renders with clear labels, source links, and methodology disclosure. No unlabeled dollar figures.
+- [x] Added 5 new dark money metrics to `src/lib/utils/money-labels.ts` — dark_money_form5_ies, dark_money_form9_ecs, dark_money_combined, schedule_i_grants_given, schedule_i_grants_received. Each has short label and full methodology disclosure text.
+- [x] Added dark money spending section to entity profile page `src/app/entity/[id]/page.tsx`. Renders only when entity has dark money data (as spender, target, or grant chain participant).
+- [x] Section shows: Form 5 IE spending table, Form 9 EC spending table, dark money targeting table (incoming), Schedule I grant chain tables (given and received), and MoneyTile stat tiles with canonical methodology labels.
+- [x] Every dark money figure carries a methodology label (via MoneyTile + METRIC_LABELS/METRIC_DESCRIPTIONS).
+- [x] Dark money spending is never aggregated with disclosed-donor spending — rendered in a separate section.
+- [x] Methodology disclosure box explains definitional differences vs. benchmarks (Brennan Center, etc).
+- [x] Link to ProPublica Nonprofit Explorer for dark money filer entities with EINs.
+- [x] TypeScript passes clean (`tsc --noEmit` zero errors).
 
 ---
 

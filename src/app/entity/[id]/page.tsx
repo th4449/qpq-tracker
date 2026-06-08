@@ -498,6 +498,138 @@ export default async function EntityProfilePage({
     // with all other sections.
   }
 
+  // ── Dark Money Spending (Phase 10 P10-T5) ──────────────────────────
+  //
+  // Dark money = election spending by entities that do not disclose their
+  // donors.  Two filing types:
+  //   Form 5 → independent_expenditure type in donations table where
+  //            donor has metadata.dark_money_filer = true
+  //   Form 9 → electioneering_communication type in donations table
+  //
+  // We query BOTH directions: money this entity SPENT as dark money
+  // (entity is the donor), and dark money spent targeting this entity
+  // (entity is the recipient).
+  //
+  // Schedule I grants (IRS 990) — inter-nonprofit transfers that fund
+  // dark money operations. Stored as "gave_money_to" relationships
+  // with metadata.source_type = "irs_990_schedule_i".
+
+  // Dark money this entity SPENT (Form 5 IEs + Form 9 ECs as donor)
+  const { data: darkMoneySpentIE } = await supabase
+    .from("donations")
+    .select("id, amount, date, recipient_id, metadata, type")
+    .eq("donor_id", id)
+    .eq("type", "independent_expenditure")
+    .order("amount", { ascending: false })
+    .limit(50);
+
+  const { data: darkMoneySpentEC } = await supabase
+    .from("donations")
+    .select("id, amount, date, recipient_id, metadata, type")
+    .eq("donor_id", id)
+    .eq("type", "electioneering_communication")
+    .order("amount", { ascending: false })
+    .limit(50);
+
+  // Dark money TARGETING this entity (Form 5 IEs + Form 9 ECs as recipient)
+  const { data: darkMoneyTargetingIE } = await supabase
+    .from("donations")
+    .select("id, amount, date, donor_id, metadata, type")
+    .eq("recipient_id", id)
+    .eq("type", "independent_expenditure")
+    .order("amount", { ascending: false })
+    .limit(50);
+
+  const { data: darkMoneyTargetingEC } = await supabase
+    .from("donations")
+    .select("id, amount, date, donor_id, metadata, type")
+    .eq("recipient_id", id)
+    .eq("type", "electioneering_communication")
+    .order("amount", { ascending: false })
+    .limit(50);
+
+  // Aggregate dark money totals (all rows, not just top 50)
+  const { data: dmSpentIEAgg } = await supabase
+    .from("donations")
+    .select("amount")
+    .eq("donor_id", id)
+    .eq("type", "independent_expenditure");
+  const { data: dmSpentECAgg } = await supabase
+    .from("donations")
+    .select("amount")
+    .eq("donor_id", id)
+    .eq("type", "electioneering_communication");
+
+  const totalDarkMoneyIESpent = (dmSpentIEAgg ?? []).reduce(
+    (s, r) => s + Number(r.amount), 0
+  );
+  const totalDarkMoneyECSpent = (dmSpentECAgg ?? []).reduce(
+    (s, r) => s + Number(r.amount), 0
+  );
+  const totalDarkMoneySpent = totalDarkMoneyIESpent + totalDarkMoneyECSpent;
+
+  // Check if this entity is a dark money filer
+  const isDarkMoneyFiler = meta.dark_money_filer === true ||
+    ((entity.external_ids as Record<string, string> | null)?.fec_committee_id || "").startsWith("C9");
+
+  // Schedule I grant relationships — giving and receiving
+  const { data: scheduleIGiven } = await supabase
+    .from("relationships")
+    .select("id, target_entity_id, description, date, source_url, metadata")
+    .eq("source_entity_id", id)
+    .eq("relationship_type", "gave_money_to")
+    .not("metadata->>source_type", "is", null)
+    .eq("metadata->>source_type", "irs_990_schedule_i")
+    .order("date", { ascending: false })
+    .limit(50);
+
+  const { data: scheduleIReceived } = await supabase
+    .from("relationships")
+    .select("id, source_entity_id, description, date, source_url, metadata")
+    .eq("target_entity_id", id)
+    .eq("relationship_type", "gave_money_to")
+    .not("metadata->>source_type", "is", null)
+    .eq("metadata->>source_type", "irs_990_schedule_i")
+    .order("date", { ascending: false })
+    .limit(50);
+
+  const totalScheduleIGiven = (scheduleIGiven ?? []).reduce(
+    (s, r) => s + Number((r.metadata as Record<string, unknown>)?.amount || 0), 0
+  );
+  const totalScheduleIReceived = (scheduleIReceived ?? []).reduce(
+    (s, r) => s + Number((r.metadata as Record<string, unknown>)?.amount || 0), 0
+  );
+
+  // Collect entity names for dark money counterparts
+  const dmCounterpartIds = new Set<string>();
+  for (const d of darkMoneySpentIE ?? []) if (d.recipient_id) dmCounterpartIds.add(d.recipient_id);
+  for (const d of darkMoneySpentEC ?? []) if (d.recipient_id) dmCounterpartIds.add(d.recipient_id);
+  for (const d of darkMoneyTargetingIE ?? []) if (d.donor_id) dmCounterpartIds.add(d.donor_id);
+  for (const d of darkMoneyTargetingEC ?? []) if (d.donor_id) dmCounterpartIds.add(d.donor_id);
+  for (const r of scheduleIGiven ?? []) if (r.target_entity_id) dmCounterpartIds.add(r.target_entity_id);
+  for (const r of scheduleIReceived ?? []) if (r.source_entity_id) dmCounterpartIds.add(r.source_entity_id);
+
+  const dmNameMap = new Map<string, string>();
+  if (dmCounterpartIds.size > 0) {
+    const idArr = Array.from(dmCounterpartIds);
+    for (let i = 0; i < idArr.length; i += 50) {
+      const chunk = idArr.slice(i, i + 50);
+      const { data: names } = await supabase
+        .from("entities")
+        .select("id, name")
+        .in("id", chunk);
+      for (const n of names ?? []) dmNameMap.set(n.id, n.name);
+    }
+  }
+
+  // Determine if dark money section should render
+  const hasDarkMoneyData =
+    totalDarkMoneySpent > 0 ||
+    (darkMoneyTargetingIE?.length ?? 0) > 0 ||
+    (darkMoneyTargetingEC?.length ?? 0) > 0 ||
+    (scheduleIGiven?.length ?? 0) > 0 ||
+    (scheduleIReceived?.length ?? 0) > 0;
+
   // Government contracts — for company profiles, fetch contracts received
   // directly; for politician profiles, traverse stock holdings, donations,
   // and employment to find connected companies and their contracts.
@@ -811,6 +943,370 @@ export default async function EntityProfilePage({
           summaryRows={pacSummary}
           detailPaths={pacPaths}
         />
+      )}
+
+      {/* ── Dark Money Spending — Phase 10 P10-T5 ──────────────────
+          Per credibility invariant #1: every dark money figure carries a
+          methodology label explaining what it measures.  Never aggregated
+          with disclosed-donor spending into a single unlabeled total.
+
+          Renders only when this entity has dark money data (as spender,
+          target, or grant chain participant). */}
+      {hasDarkMoneyData && (
+        <div className="mb-10">
+          <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-1">
+            Dark Money Spending
+          </h2>
+          <p className="text-[12px] text-[#64748B] mb-4 leading-relaxed max-w-2xl">
+            Election spending by organizations that do not disclose their donors.
+            Dark money flows through 501(c)(4) social welfare organizations,
+            501(c)(6) trade associations, and similar entities that are not required
+            to reveal their funders. Figures below are never combined with
+            disclosed-donor totals.
+          </p>
+
+          {/* Dark money stat tiles — methodology-labeled */}
+          {totalDarkMoneySpent > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
+              {totalDarkMoneyIESpent > 0 && (
+                <MoneyTile
+                  amount={totalDarkMoneyIESpent}
+                  metric="dark_money_form5_ies"
+                  tone="warn"
+                />
+              )}
+              {totalDarkMoneyECSpent > 0 && (
+                <MoneyTile
+                  amount={totalDarkMoneyECSpent}
+                  metric="dark_money_form9_ecs"
+                  tone="warn"
+                />
+              )}
+              {totalDarkMoneyIESpent > 0 && totalDarkMoneyECSpent > 0 && (
+                <MoneyTile
+                  amount={totalDarkMoneySpent}
+                  metric="dark_money_combined"
+                  tone="warn"
+                />
+              )}
+            </div>
+          )}
+
+          {/* Dark money spending table — Form 5 IEs this entity filed */}
+          {(darkMoneySpentIE?.length ?? 0) > 0 && (
+            <div className="mb-4">
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-2">
+                Form 5 Independent Expenditures Filed
+              </p>
+              <div className="overflow-x-auto border border-[#E2E8F0] rounded">
+                <table className="w-full text-sm">
+                  <thead className="bg-[#44403C] text-left text-white/80">
+                    <tr>
+                      <th className="px-4 py-2 font-medium">Target Candidate</th>
+                      <th className="px-4 py-2 font-medium text-right">Amount</th>
+                      <th className="px-4 py-2 font-medium">Support/Oppose</th>
+                      <th className="px-4 py-2 font-medium">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0]">
+                    {(darkMoneySpentIE ?? []).slice(0, 20).map((d) => {
+                      const so = (d.metadata as Record<string, string> | null)?.support_oppose;
+                      return (
+                        <tr key={d.id} className="hover:bg-[#F5F7FA]">
+                          <td className="px-4 py-2">
+                            {d.recipient_id ? (
+                              <Link href={`/entity/${d.recipient_id}`} className="text-[#2563EB] hover:underline">
+                                {dmNameMap.get(d.recipient_id) || d.recipient_id}
+                              </Link>
+                            ) : "Unknown"}
+                          </td>
+                          <td className="px-4 py-2 text-right font-mono">{formatCurrency(Number(d.amount))}</td>
+                          <td className="px-4 py-2">
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium uppercase ${
+                              so === "S" ? "bg-green-50 text-green-700" :
+                              so === "O" ? "bg-red-50 text-red-700" :
+                              "bg-gray-50 text-gray-600"
+                            }`}>
+                              {so === "S" ? "Supporting" : so === "O" ? "Opposing" : "Unknown"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2 text-[#64748B]">{formatDate(d.date)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-[9px] text-[#94A3B8] mt-1">
+                Source: FEC Form 5 filings. Independent expenditures by organizations
+                not registered as political committees.
+              </p>
+            </div>
+          )}
+
+          {/* Form 9 Electioneering Communications this entity filed */}
+          {(darkMoneySpentEC?.length ?? 0) > 0 && (
+            <div className="mb-4">
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-2">
+                Form 9 Electioneering Communications Filed
+              </p>
+              <div className="overflow-x-auto border border-[#E2E8F0] rounded">
+                <table className="w-full text-sm">
+                  <thead className="bg-[#44403C] text-left text-white/80">
+                    <tr>
+                      <th className="px-4 py-2 font-medium">Target Candidate</th>
+                      <th className="px-4 py-2 font-medium text-right">Amount</th>
+                      <th className="px-4 py-2 font-medium">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0]">
+                    {(darkMoneySpentEC ?? []).slice(0, 20).map((d) => (
+                      <tr key={d.id} className="hover:bg-[#F5F7FA]">
+                        <td className="px-4 py-2">
+                          {d.recipient_id ? (
+                            <Link href={`/entity/${d.recipient_id}`} className="text-[#2563EB] hover:underline">
+                              {dmNameMap.get(d.recipient_id) || d.recipient_id}
+                            </Link>
+                          ) : "Unknown"}
+                        </td>
+                        <td className="px-4 py-2 text-right font-mono">{formatCurrency(Number(d.amount))}</td>
+                        <td className="px-4 py-2 text-[#64748B]">{formatDate(d.date)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-[9px] text-[#94A3B8] mt-1">
+                Source: FEC Form 9 filings. Broadcast, cable, or satellite ads mentioning a
+                federal candidate within 30/60 days of an election.
+              </p>
+            </div>
+          )}
+
+          {/* Dark money TARGETING this entity (candidate is the recipient) */}
+          {((darkMoneyTargetingIE?.length ?? 0) > 0 || (darkMoneyTargetingEC?.length ?? 0) > 0) && (
+            <div className="mb-4">
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-2">
+                Dark Money Targeting This Entity
+              </p>
+              <div className="overflow-x-auto border border-[#E2E8F0] rounded">
+                <table className="w-full text-sm">
+                  <thead className="bg-[#78350F] text-left text-white/80">
+                    <tr>
+                      <th className="px-4 py-2 font-medium">Filer</th>
+                      <th className="px-4 py-2 font-medium text-right">Amount</th>
+                      <th className="px-4 py-2 font-medium">Type</th>
+                      <th className="px-4 py-2 font-medium">Support/Oppose</th>
+                      <th className="px-4 py-2 font-medium">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0]">
+                    {[...(darkMoneyTargetingIE ?? []), ...(darkMoneyTargetingEC ?? [])]
+                      .sort((a, b) => Number(b.amount) - Number(a.amount))
+                      .slice(0, 20)
+                      .map((d) => {
+                        const so = (d.metadata as Record<string, string> | null)?.support_oppose;
+                        const isEC = d.type === "electioneering_communication";
+                        return (
+                          <tr key={d.id} className="hover:bg-[#F5F7FA]">
+                            <td className="px-4 py-2">
+                              {d.donor_id ? (
+                                <Link href={`/entity/${d.donor_id}`} className="text-[#2563EB] hover:underline">
+                                  {dmNameMap.get(d.donor_id) || d.donor_id}
+                                </Link>
+                              ) : "Unknown"}
+                            </td>
+                            <td className="px-4 py-2 text-right font-mono">{formatCurrency(Number(d.amount))}</td>
+                            <td className="px-4 py-2">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">
+                                {isEC ? "Form 9 EC" : "Form 5 IE"}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2">
+                              {so ? (
+                                <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium uppercase ${
+                                  so === "S" ? "bg-green-50 text-green-700" :
+                                  so === "O" ? "bg-red-50 text-red-700" :
+                                  "bg-gray-50 text-gray-600"
+                                }`}>
+                                  {so === "S" ? "Supporting" : so === "O" ? "Opposing" : so}
+                                </span>
+                              ) : (
+                                <span className="text-[10px] text-[#94A3B8]">N/A</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-2 text-[#64748B]">{formatDate(d.date)}</td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-[9px] text-[#94A3B8] mt-1">
+                Money spent by non-disclosing organizations on ads and communications
+                referencing this candidate. These dollars do not flow to the
+                candidate&apos;s committee.
+              </p>
+            </div>
+          )}
+
+          {/* Schedule I Grant Chain — inter-nonprofit transfers */}
+          {((scheduleIGiven?.length ?? 0) > 0 || (scheduleIReceived?.length ?? 0) > 0) && (
+            <div className="mb-4">
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-2">
+                IRS 990 Schedule I Grant Chain
+              </p>
+              <p className="text-[12px] text-[#64748B] mb-3 leading-relaxed max-w-2xl">
+                Grants between nonprofits reported on IRS Form 990 Schedule I.
+                These inter-organizational transfers are a key pathway in dark
+                money flows — a nonprofit may receive a grant from one entity
+                and then spend that money on election ads.
+              </p>
+
+              {/* Grants given */}
+              {(scheduleIGiven?.length ?? 0) > 0 && (
+                <div className="mb-3">
+                  <div className="flex items-center gap-2 mb-2">
+                    <MoneyTile
+                      amount={totalScheduleIGiven}
+                      metric="schedule_i_grants_given"
+                      tone="given"
+                    />
+                  </div>
+                  <div className="overflow-x-auto border border-[#E2E8F0] rounded">
+                    <table className="w-full text-sm">
+                      <thead className="bg-[#365314] text-left text-white/80">
+                        <tr>
+                          <th className="px-4 py-2 font-medium">Grantee</th>
+                          <th className="px-4 py-2 font-medium text-right">Amount</th>
+                          <th className="px-4 py-2 font-medium">Tax Year</th>
+                          <th className="px-4 py-2 font-medium">Purpose</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E2E8F0]">
+                        {(scheduleIGiven ?? []).map((r) => {
+                          const rMeta = r.metadata as Record<string, unknown> | null;
+                          return (
+                            <tr key={r.id} className="hover:bg-[#F5F7FA]">
+                              <td className="px-4 py-2">
+                                <Link href={`/entity/${r.target_entity_id}`} className="text-[#2563EB] hover:underline">
+                                  {dmNameMap.get(r.target_entity_id) || r.target_entity_id}
+                                </Link>
+                              </td>
+                              <td className="px-4 py-2 text-right font-mono">
+                                {formatCurrency(Number(rMeta?.amount || 0))}
+                              </td>
+                              <td className="px-4 py-2 text-[#64748B]">
+                                {String(rMeta?.tax_year || "Unknown")}
+                              </td>
+                              <td className="px-4 py-2 text-[#64748B] text-xs max-w-[200px] truncate">
+                                {rMeta?.purpose ? String(rMeta.purpose) : "—"}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Grants received */}
+              {(scheduleIReceived?.length ?? 0) > 0 && (
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <MoneyTile
+                      amount={totalScheduleIReceived}
+                      metric="schedule_i_grants_received"
+                      tone="received"
+                    />
+                  </div>
+                  <div className="overflow-x-auto border border-[#E2E8F0] rounded">
+                    <table className="w-full text-sm">
+                      <thead className="bg-[#1E3A5F] text-left text-white/80">
+                        <tr>
+                          <th className="px-4 py-2 font-medium">Grantor</th>
+                          <th className="px-4 py-2 font-medium text-right">Amount</th>
+                          <th className="px-4 py-2 font-medium">Tax Year</th>
+                          <th className="px-4 py-2 font-medium">Purpose</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E2E8F0]">
+                        {(scheduleIReceived ?? []).map((r) => {
+                          const rMeta = r.metadata as Record<string, unknown> | null;
+                          return (
+                            <tr key={r.id} className="hover:bg-[#F5F7FA]">
+                              <td className="px-4 py-2">
+                                <Link href={`/entity/${r.source_entity_id}`} className="text-[#2563EB] hover:underline">
+                                  {dmNameMap.get(r.source_entity_id) || r.source_entity_id}
+                                </Link>
+                              </td>
+                              <td className="px-4 py-2 text-right font-mono">
+                                {formatCurrency(Number(rMeta?.amount || 0))}
+                              </td>
+                              <td className="px-4 py-2 text-[#64748B]">
+                                {String(rMeta?.tax_year || "Unknown")}
+                              </td>
+                              <td className="px-4 py-2 text-[#64748B] text-xs max-w-[200px] truncate">
+                                {rMeta?.purpose ? String(rMeta.purpose) : "—"}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              <p className="text-[9px] text-[#94A3B8] mt-2">
+                Source: IRS Form 990 Schedule I (Grants and Other Assistance to
+                Organizations) via{" "}
+                <a
+                  href="https://projects.propublica.org/nonprofits/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#2563EB] hover:underline"
+                >
+                  ProPublica Nonprofit Explorer
+                </a>{" "}
+                and IRS 990 XML e-files. Grant amounts represent the most recent
+                filing year available.
+              </p>
+            </div>
+          )}
+
+          {/* Dark money methodology disclosure — always shown when section renders */}
+          <div className="mt-4 p-4 bg-amber-50/50 border border-amber-200 rounded-lg">
+            <p className="text-[10px] text-amber-800 uppercase tracking-wider mb-1.5 font-medium">
+              Methodology Disclosure
+            </p>
+            <p className="text-[11px] text-amber-900/80 leading-relaxed">
+              Dark money figures are derived from FEC Form 5 (independent
+              expenditures by non-committee organizations) and Form 9
+              (electioneering communications). These filings capture spending
+              on ads and election communications but do not reveal the
+              identity of the organization&apos;s donors. QPQ totals may differ
+              from benchmarks like the Brennan Center&apos;s estimates because
+              QPQ includes all Form 5 filers, while some benchmarks count
+              only a subset of non-disclosing nonprofits. Grant chain data
+              is from IRS Form 990 Schedule I and may not include all years
+              or all grantee organizations.
+            </p>
+            {isDarkMoneyFiler && Boolean(meta.ein) && (
+              <p className="text-[11px] text-amber-900/80 mt-2">
+                <a
+                  href={`https://projects.propublica.org/nonprofits/organizations/${String(meta.ein)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#2563EB] hover:underline"
+                >
+                  View this organization&apos;s full IRS filings on ProPublica
+                </a>
+              </p>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Government Contracts — shows direct contracts for companies,

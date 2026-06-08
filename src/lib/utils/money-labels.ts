@@ -19,7 +19,12 @@ export type MoneyMetric =
   | "lobbying_client_spend"
   | "joint_fundraising_total"
   | "tracked_pac_giving"
-  | "tracked_donations_to_candidate";
+  | "tracked_donations_to_candidate"
+  | "dark_money_form5_ies"
+  | "dark_money_form9_ecs"
+  | "dark_money_combined"
+  | "schedule_i_grants_given"
+  | "schedule_i_grants_received";
 
 // Short labels (10-22 chars) suitable for stat tile captions.
 export const METRIC_LABELS: Record<MoneyMetric, string> = {
@@ -34,6 +39,11 @@ export const METRIC_LABELS: Record<MoneyMetric, string> = {
   joint_fundraising_total: "Joint fundraising total",
   tracked_pac_giving: "Tracked PAC giving",
   tracked_donations_to_candidate: "Tracked donations to candidate",
+  dark_money_form5_ies: "Dark money IEs (Form 5)",
+  dark_money_form9_ecs: "Electioneering communications (Form 9)",
+  dark_money_combined: "Dark money spending (Forms 5 + 9)",
+  schedule_i_grants_given: "IRS 990 Schedule I grants given",
+  schedule_i_grants_received: "IRS 990 Schedule I grants received",
 };
 
 // Longer disclosure text for tooltips and aria-label attributes.
@@ -60,6 +70,16 @@ export const METRIC_DESCRIPTIONS: Record<MoneyMetric, string> = {
     "Sum of donations FROM this PAC to candidates we track. Includes both direct contributions and independent expenditures.",
   tracked_donations_to_candidate:
     "Sum of donations to this candidate from PACs and individual contributors we have ingested. May undercount the candidate's full FEC receipts.",
+  dark_money_form5_ies:
+    "Independent expenditures filed on FEC Form 5 by organizations that do not disclose their donors (typically 501(c)(4) social welfare organizations and 501(c)(6) trade associations). These filings report spending on ads, mailers, and other election communications but do not reveal who funded the spending. QPQ total may exceed benchmarks like the Brennan Center's because QPQ includes all Form 5 filers, while some benchmarks count only a subset of non-disclosing nonprofits.",
+  dark_money_form9_ecs:
+    "Electioneering communications filed on FEC Form 9 — broadcast, cable, or satellite ads that mention a federal candidate within 30 days of a primary or 60 days of a general election. Filed by entities that are not registered political committees. Does not include digital ads.",
+  dark_money_combined:
+    "Combined total of Form 5 independent expenditures and Form 9 electioneering communications from organizations that do not disclose their donors. This is the broadest measure of non-disclosed election spending in QPQ. It may exceed other estimates because QPQ includes all filers, not just a curated subset.",
+  schedule_i_grants_given:
+    "Total grants from this organization to other nonprofits, as reported on IRS Form 990 Schedule I (Grants and Other Assistance to Organizations). Includes cash and non-cash assistance above the reporting threshold. Source is the IRS 990 XML e-file via ProPublica Nonprofit Explorer.",
+  schedule_i_grants_received:
+    "Total grants received by this organization from other nonprofits via IRS Form 990 Schedule I. These inter-nonprofit transfers are a key pathway for tracing dark money flows — a 501(c)(4) may receive a grant from a 501(c)(3) and then spend that money on election ads.",
 };
 
 // Format a USD amount. Uses Intl.NumberFormat directly so we don't have
