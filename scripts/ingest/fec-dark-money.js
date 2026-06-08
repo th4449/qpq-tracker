@@ -384,6 +384,18 @@ async function ingestForm5IEs(filer, filerId) {
   for (const ie of items) {
     const amount = Math.abs(Number(ie.expenditure_amount || 0));
     if (amount < MIN_AMOUNT) { skipped++; continue; }
+
+    // Magnitude guard: flag implausible single transactions for manual review.
+    // No single Form 5 expenditure should plausibly exceed $50M. The Food and
+    // Water Action anomaly ($114M per line item) was caused by the FEC API
+    // returning cumulative/total amounts on individual line items from amended
+    // filings. See QPQ-FEC-Reconciliation.md section 4c.
+    if (amount > 50_000_000) {
+      console.warn(`  *** MAGNITUDE WARNING: ${filer.committee_name} has a single IE of ${fmt(amount)}. Skipping — manual review required. ***`);
+      skipped++;
+      continue;
+    }
+
     totalAmount += amount;
 
     const candidateId = await resolveCandidate({
@@ -488,6 +500,15 @@ async function ingestForm5IEs(filer, filerId) {
 async function ingestElectioneeringComms(cycle) {
   console.log(`\n=== Ingesting Form 9 Electioneering Communications for ${cycle} ===\n`);
 
+  // The FEC /electioneering/ endpoint's "cycle" parameter is unreliable —
+  // it returned data from 2007-2020 when called with cycle=2024 during the
+  // initial ingestion run. Use min_date/max_date to enforce the cycle window.
+  // A typical 2-year cycle runs Jan 1 of the odd year through Dec 31 of the
+  // even year (e.g. 2023-01-01 through 2024-12-31 for the 2024 cycle).
+  const cycleStart = `${cycle - 1}-01-01`;
+  const cycleEnd = `${cycle}-12-31`;
+  console.log(`  Date filter: ${cycleStart} to ${cycleEnd}`);
+
   let lastIndex = null;
   let pageNum = 0;
   let inserted = 0;
@@ -498,7 +519,8 @@ async function ingestElectioneeringComms(cycle) {
   while (pageNum < MAX_PAGES * 2) {
     const url = new URL(`${FEC_BASE}/electioneering/`);
     url.searchParams.set("api_key", FEC_API_KEY);
-    url.searchParams.set("cycle", String(cycle));
+    url.searchParams.set("min_date", cycleStart);
+    url.searchParams.set("max_date", cycleEnd);
     url.searchParams.set("per_page", String(PER_PAGE));
     url.searchParams.set("sort", "-disbursement_amount");
     if (COMMITTEE_ARG) url.searchParams.set("committee_id", COMMITTEE_ARG);
@@ -511,6 +533,14 @@ async function ingestElectioneeringComms(cycle) {
     for (const ec of results) {
       const amount = Math.abs(Number(ec.disbursement_amount || ec.calculated_candidate_share || 0));
       if (amount < MIN_AMOUNT) { skipped++; continue; }
+
+      // Magnitude guard (same rationale as Form 5 guard)
+      if (amount > 50_000_000) {
+        console.warn(`  *** MAGNITUDE WARNING: ${ec.committee_name || ec.committee_id} has a single EC of ${fmt(amount)}. Skipping — manual review required. ***`);
+        skipped++;
+        continue;
+      }
+
       totalAmount += amount;
 
       // Resolve the filer (the org making the electioneering communication)
