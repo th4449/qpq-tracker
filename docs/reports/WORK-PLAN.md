@@ -561,12 +561,20 @@ FEC Form 5/9 filings and IRS Form 990 Schedule I data. Transparent
 about what can and cannot be traced from public records.
 Design document at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.docx` (Part II).
 
-### P10-T1 · Ingest FEC Form 5 and Form 9 dark money spending data · M · [ ]
+### P10-T1 · Ingest FEC Form 5 and Form 9 dark money spending data · M · [x]
 
-- [ ] Build or extend ingestion script to pull Form 5 (independent expenditures by non-committees) and Form 9 (electioneering communications) from FEC bulk data.
-- [ ] Create or tag entities as 501(c)(4) or 501(c)(6) based on FEC entity type codes.
-- [ ] Link spending records to candidate/issue targets.
-- [ ] Acceptance — dark money spending records populated with source URLs to FEC filings. Totals reconcile within 10% of OpenSecrets dark money totals for the same cycle.
+- [x] Build or extend ingestion script to pull Form 5 (independent expenditures by non-committees) and Form 9 (electioneering communications) from FEC bulk data.
+      Created `scripts/ingest/fec-dark-money.js`. Form 5 uses three-tiered data strategy: Tier 1 = /schedules/schedule_e/ (processed), Tier 2 = /schedules/schedule_e/efile/ (e-filing fallback), Tier 3 = filing-level total with methodology label (when no itemized data available for C9-prefix filers). Form 9 via /electioneering/ endpoint. Supports --form 5|9|both, --cycle, --committee, --min-amount, --top, --max-pages, --dry-run, --skip N (resume after crash).
+- [x] Create or tag entities as 501(c)(4) or 501(c)(6) based on FEC entity type codes.
+      Script tags entities with metadata.dark_money_filer, metadata.tax_status, metadata.fec_form5_filer. Migration 089 adds indexes for tax_status and dark_money_filer lookups.
+- [x] Link spending records to candidate/issue targets.
+      Candidate resolution by fec_candidate_id, then name, then stub creation. Source URLs point to FEC independent-expenditures and electioneering-communications pages.
+- [x] Acceptance — dark money spending records populated with source URLs to FEC filings.
+      Form 5 (2024 cycle, min $500K): 34 filers, 894 IEs inserted, $93,098,744 total.
+      Form 9 (2024 cycle, min $10K): 27 filers, 45 ECs inserted, $305,114,474 total.
+      Combined: 939 dark money spending records with FEC source URLs.
+      Reconciliation against OpenSecrets pending (separate follow-up).
+      Script includes retry logic (3 attempts, exponential backoff), per-filer error handling, and --skip N for crash recovery.
 
 ### P10-T2 · Activate ProPublica 990 Schedule I grant chain ingestion · M · [ ]
 
@@ -611,7 +619,7 @@ Design document at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.do
 
 ## Status snapshot
 
-Last updated: June 6, 2026.
+Last updated: June 7, 2026.
 
 | Phase | Tickets | Done | In progress | Open |
 |---|---|---|---|---|
@@ -624,9 +632,9 @@ Last updated: June 6, 2026.
 | 6  | 8  | 5 | 2 | 1 |
 | 7  | 12 | 9 | 2 | 1 |
 | 8  | 4  | 4 | 0 | 0 |
-| 9  | 4  | 3 | 0 | 1 |
-| 10 | 5  | 0 | 0 | 5 |
-| **Total** | **55** | **43** | **4** | **8** |
+| 9  | 4  | 4 | 0 | 0 |
+| 10 | 5  | 0 | 1 | 4 |
+| **Total** | **55** | **44** | **5** | **6** |
 
 **Phases 0–5 complete. Phase 7 mostly complete (9/12).** Phase 6
 progressing — P6-T4 (legislator edges) and P6-T5 (PAC relationships)

@@ -1,0 +1,687 @@
+#!/usr/bin/env node
+
+// scripts/ingest/pac-chain-attribution.js
+//
+// P9-T3. Builds end-to-end money flow attributions from original donors
+// through intermediary PACs to terminal candidates or expenditure targets.
+//
+// Algorithm overview:
+//   1. Load all donations for the target cycle into memory
+//   2. Build a directed graph with edges classified by FEC transaction type
+//   3. Identify terminal edges (PAC -> candidate: 24K, 24A, 24E, 24T)
+//   4. For each terminal edge, walk backward through transfer edges (22Y, 22Z)
+//      to find origin donors (11a, 11c)
+//   5. At each intermediate PAC, apportion the terminal amount proportionally
+//      based on each inflow's share of total inflows
+//   6. Deduplicate paths in memory and store in pac_attribution table
+//
+// Edge classification (by fec_transaction_type in donation metadata, with
+// fallback inference from donation.type and entity types):
+//
+//   origin   - 11a, 11c: individual/org contributions entering committee network
+//   transfer - 22Y, 22Z: affiliated/non-affiliated committee transfers
+//   terminal - 24K: direct candidate contribution
+//              24A: independent expenditure opposing
+//              24E: independent expenditure supporting
+//              24T: earmarked conduit
+//
+// When fec_transaction_type is not yet populated (pre-P9-T1 backfill), the
+// script infers the edge class from the donation type and entity types.
+//
+// Usage:
+//   node scripts/ingest/pac-chain-attribution.js                     # cycle 2024
+//   node scripts/ingest/pac-chain-attribution.js --cycle 2022        # different cycle
+//   node scripts/ingest/pac-chain-attribution.js --max-hops 3        # shorter chains (default 5)
+//   node scripts/ingest/pac-chain-attribution.js --min-amount 100    # skip tiny attributions
+//   node scripts/ingest/pac-chain-attribution.js --dry-run           # preview without writing
+//
+// Requires SUPABASE_SERVICE_ROLE_KEY in .env.local.
+
+const { supabase, sleep, refreshHomepageStatsCache } = require("./_lib");
+
+// ---------------------------------------------------------------------------
+// CLI args
+// ---------------------------------------------------------------------------
+function parseArgs() {
+  const args = process.argv.slice(2);
+  const opts = {
+    cycle: 2024,
+    maxHops: 5,
+    minAmount: 1,
+    batchSize: 500,
+    dryRun: false,
+  };
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--cycle" && args[i + 1]) opts.cycle = parseInt(args[++i], 10);
+    if (args[i] === "--max-hops" && args[i + 1]) opts.maxHops = parseInt(args[++i], 10);
+    if (args[i] === "--min-amount" && args[i + 1]) opts.minAmount = parseFloat(args[++i]);
+    if (args[i] === "--batch-size" && args[i + 1]) opts.batchSize = parseInt(args[++i], 10);
+    if (args[i] === "--dry-run") opts.dryRun = true;
+  }
+  return opts;
+}
+
+const fmt = (n) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency", currency: "USD", maximumFractionDigits: 0,
+  }).format(n);
+
+
+// ---------------------------------------------------------------------------
+// Edge classification by FEC transaction type code
+// ---------------------------------------------------------------------------
+const ORIGIN_CODES = new Set(["11a", "11c", "11A", "11C", "15", "15e", "15E", "15f", "15F"]);
+const TRANSFER_CODES = new Set(["22Y", "22Z", "22y", "22z"]);
+const TERMINAL_CODES = new Set(["24K", "24A", "24E", "24T", "24k", "24a", "24e", "24t"]);
+
+function classifyEdge(fecTxnType, donationType, donorType, recipientType) {
+  // Prefer explicit FEC transaction type code when available
+  if (fecTxnType) {
+    if (ORIGIN_CODES.has(fecTxnType)) return "origin";
+    if (TRANSFER_CODES.has(fecTxnType)) return "transfer";
+    if (TERMINAL_CODES.has(fecTxnType)) return "terminal";
+  }
+
+  // Inference fallback for donations without fec_transaction_type
+  if (donationType === "independent_expenditure") return "terminal";
+  if (donationType === "individual" && donorType === "person") return "origin";
+  if (donationType === "individual" && donorType === "organization") return "origin";
+
+  if (donorType === "pac" && recipientType === "pac") return "transfer";
+  if (donorType === "pac" && recipientType === "person") return "terminal";
+
+  if ((donorType === "person" || donorType === "organization") && recipientType === "pac") {
+    return "origin";
+  }
+
+  return "unknown";
+}
+
+
+// ---------------------------------------------------------------------------
+// Data loading — paginate through all donations and entities for the cycle
+// ---------------------------------------------------------------------------
+async function loadDonations(cycle) {
+  // FEC 2-year cycle: odd-year Jan 1 through even-year Dec 31
+  const startDate = `${cycle - 1}-01-01`;
+  const endDate = `${cycle}-12-31`;
+
+  console.log(`Loading donations for cycle ${cycle} (${startDate} to ${endDate})...`);
+
+  const all = [];
+  let from = 0;
+  const pageSize = 1000;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("donations")
+      .select("id, donor_id, recipient_id, amount, date, type, metadata")
+      .gte("date", startDate)
+      .lte("date", endDate)
+      .gt("amount", 0)
+      .range(from, from + pageSize - 1);
+
+    if (error) {
+      console.error(`  Query error at offset ${from}: ${error.message}`);
+      break;
+    }
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (all.length % 10000 === 0) console.log(`  ${all.length} donations loaded...`);
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+
+  // Count undated donations so the user knows what is excluded
+  const { count: undatedCount } = await supabase
+    .from("donations")
+    .select("id", { count: "exact", head: true })
+    .is("date", null)
+    .gt("amount", 0);
+
+  console.log(`  Dated donations loaded: ${all.length}`);
+  if (undatedCount > 0) {
+    console.log(`  Undated donations excluded: ${undatedCount}`);
+  }
+
+  return all;
+}
+
+async function loadEntities() {
+  console.log("Loading entities...");
+  const all = [];
+  let from = 0;
+  const pageSize = 1000;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("entities")
+      .select("id, name, type, external_ids")
+      .range(from, from + pageSize - 1);
+
+    if (error) {
+      console.error(`  Entity query error at offset ${from}: ${error.message}`);
+      break;
+    }
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+
+  const entityMap = new Map();
+  for (const e of all) {
+    entityMap.set(e.id, e);
+  }
+  console.log(`  Entities loaded: ${entityMap.size}`);
+  return entityMap;
+}
+
+
+// ---------------------------------------------------------------------------
+// Graph construction — build adjacency lists from donation edges
+// ---------------------------------------------------------------------------
+function buildGraph(donations, entityMap) {
+  console.log("\nBuilding directed graph...");
+
+  const nodes = new Map();
+
+  function getNode(id) {
+    if (!nodes.has(id)) {
+      nodes.set(id, {
+        id,
+        inflows: [],
+        outflows: [],
+        totalInflow: 0,
+        totalOutflow: 0,
+      });
+    }
+    return nodes.get(id);
+  }
+
+  const counts = { origin: 0, transfer: 0, terminal: 0, unknown: 0 };
+  let skippedNoEntity = 0;
+
+  for (const d of donations) {
+    const donor = entityMap.get(d.donor_id);
+    const recipient = entityMap.get(d.recipient_id);
+
+    if (!donor || !recipient) {
+      skippedNoEntity++;
+      continue;
+    }
+
+    const fecTxnType = (d.metadata && d.metadata.fec_transaction_type) || null;
+    const edgeClass = classifyEdge(fecTxnType, d.type, donor.type, recipient.type);
+
+    const edge = {
+      from: d.donor_id,
+      to: d.recipient_id,
+      amount: Number(d.amount),
+      edgeClass,
+      fecTxnType,
+      donationType: d.type,
+      donationId: d.id,
+      date: d.date,
+      supportOppose: (d.metadata && d.metadata.support_oppose) || null,
+    };
+
+    const fromNode = getNode(d.donor_id);
+    const toNode = getNode(d.recipient_id);
+
+    fromNode.outflows.push(edge);
+    fromNode.totalOutflow += edge.amount;
+    toNode.inflows.push(edge);
+    toNode.totalInflow += edge.amount;
+
+    counts[edgeClass] = (counts[edgeClass] || 0) + 1;
+  }
+
+  console.log(`  Nodes: ${nodes.size}`);
+  console.log(`  Edges by class:`);
+  console.log(`    origin   (donor->PAC):      ${counts.origin}`);
+  console.log(`    transfer (PAC->PAC):         ${counts.transfer}`);
+  console.log(`    terminal (PAC->candidate):   ${counts.terminal}`);
+  console.log(`    unknown:                     ${counts.unknown}`);
+  if (skippedNoEntity > 0) {
+    console.log(`  Skipped (entity not found): ${skippedNoEntity}`);
+  }
+
+  return nodes;
+}
+
+
+// ---------------------------------------------------------------------------
+// Utility: check whether an entity has an FEC ID for confidence scoring
+// ---------------------------------------------------------------------------
+function hasFecId(entityMap, entityId) {
+  const e = entityMap.get(entityId);
+  if (!e) return false;
+  const ext = e.external_ids || {};
+  return !!(ext.fec_committee_id || ext.fec_candidate_id);
+}
+
+function computeConfidence(originId, terminalId, hopCount, entityMap) {
+  if (hopCount >= 4) return "low";
+  const originHasFec = hasFecId(entityMap, originId);
+  const terminalHasFec = hasFecId(entityMap, terminalId);
+  if (originHasFec && terminalHasFec) return "high";
+  return "medium";
+}
+
+
+// ---------------------------------------------------------------------------
+// Backward traversal with proportional apportionment
+//
+// Starting from each terminal edge (PAC -> candidate), walk backward
+// through the graph. At each intermediate PAC, split the dollar amount
+// proportionally across all inflows based on each inflow's share of the
+// PAC's total inflows.
+//
+// When we reach an origin edge (individual/org -> PAC) or hit the hop
+// cap, we emit an attribution row.
+//
+// Cycle detection: the visitedInPath set tracks entity IDs already in
+// the current path to prevent infinite loops from circular transfers.
+// ---------------------------------------------------------------------------
+function traceBackward(
+  entityId, amountToDistribute, pathSoFar, hopCount,
+  cycle, maxHops, minAmount, nodes, entityMap,
+  visitedInPath, results, unresolvedPacs, termEdge
+) {
+  const node = nodes.get(entityId);
+  if (!node || node.totalInflow <= 0) return;
+
+  // Log PACs without FEC IDs that appear in chains
+  if (!hasFecId(entityMap, entityId)) {
+    unresolvedPacs.add(entityId);
+  }
+
+  // Determine cross-cycle flag: if this PAC's outflows exceed its inflows
+  // by more than 10%, some money likely came from a previous cycle's
+  // cash on hand
+  const isCrossCycle = node.totalOutflow > node.totalInflow * 1.1;
+
+  for (const inflow of node.inflows) {
+    const ratio = inflow.amount / node.totalInflow;
+    const attributedAmount = amountToDistribute * ratio;
+
+    // Skip amounts below threshold
+    if (attributedAmount < minAmount) continue;
+
+    // If this is a transfer edge and we have room to recurse, keep going
+    if (
+      inflow.edgeClass === "transfer" &&
+      hopCount + 1 < maxHops &&
+      !visitedInPath.has(inflow.from)
+    ) {
+      const newVisited = new Set(visitedInPath);
+      newVisited.add(inflow.from);
+      traceBackward(
+        inflow.from,
+        attributedAmount,
+        [entityId, ...pathSoFar],
+        hopCount + 1,
+        cycle, maxHops, minAmount,
+        nodes, entityMap, newVisited,
+        results, unresolvedPacs, termEdge
+      );
+    } else {
+      // Origin edge, unknown edge, or at hop cap: emit an attribution row.
+      // The donor on this inflow is our attributed origin.
+      const fullPath = [inflow.from, entityId, ...pathSoFar];
+      const terminalId = pathSoFar[pathSoFar.length - 1];
+
+      // Confidence: low if at hop cap on a transfer, otherwise compute
+      const confidence = (inflow.edgeClass === "transfer")
+        ? "low"
+        : computeConfidence(inflow.from, terminalId, hopCount, entityMap);
+
+      // Normalize support_oppose to match the CHECK constraint
+      const so = termEdge.supportOppose;
+      const normalizedSO = (so === "S" || so === "O") ? so : null;
+
+      results.push({
+        origin_entity_id: inflow.from,
+        terminal_entity_id: terminalId,
+        attributed_amount: Math.round(attributedAmount * 100) / 100,
+        path: JSON.stringify(fullPath),
+        hop_count: hopCount + 1,
+        cycle,
+        cross_cycle: isCrossCycle,
+        confidence,
+        terminal_transaction_type: termEdge.fecTxnType || termEdge.donationType || null,
+        support_oppose: normalizedSO,
+      });
+    }
+  }
+}
+
+
+// ---------------------------------------------------------------------------
+// Chain tracing entry point — find all terminal edges, trace each backward
+// ---------------------------------------------------------------------------
+function traceAllChains(nodes, entityMap, opts) {
+  const { maxHops, minAmount, cycle } = opts;
+  const attributions = [];
+  const unresolvedPacs = new Set();
+
+  // Collect every terminal edge in the graph
+  const terminalEdges = [];
+  for (const [, node] of nodes) {
+    for (const edge of node.outflows) {
+      if (edge.edgeClass === "terminal") {
+        terminalEdges.push(edge);
+      }
+    }
+  }
+
+  console.log(`\nTracing ${terminalEdges.length} terminal edges backward...`);
+
+  let selfFundedCount = 0;
+
+  for (let i = 0; i < terminalEdges.length; i++) {
+    if ((i + 1) % 2000 === 0) {
+      console.log(`  Progress: ${i + 1}/${terminalEdges.length} terminal edges, ${attributions.length} attribution rows so far`);
+    }
+
+    const termEdge = terminalEdges[i];
+    const pacEntityId = termEdge.from;
+    const terminalEntityId = termEdge.to;
+    const pacNode = nodes.get(pacEntityId);
+
+    if (!pacNode) continue;
+
+    // If the PAC has no inflows in this cycle, attribute the money to the
+    // PAC itself as origin (self-funded or inflows not yet ingested)
+    if (pacNode.totalInflow <= 0) {
+      const so = termEdge.supportOppose;
+      attributions.push({
+        origin_entity_id: pacEntityId,
+        terminal_entity_id: terminalEntityId,
+        attributed_amount: Math.round(termEdge.amount * 100) / 100,
+        path: JSON.stringify([pacEntityId, terminalEntityId]),
+        hop_count: 0,
+        cycle,
+        cross_cycle: false,
+        confidence: hasFecId(entityMap, pacEntityId) && hasFecId(entityMap, terminalEntityId)
+          ? "high" : "medium",
+        terminal_transaction_type: termEdge.fecTxnType || termEdge.donationType || null,
+        support_oppose: (so === "S" || so === "O") ? so : null,
+      });
+      selfFundedCount++;
+      continue;
+    }
+
+    // Trace backward through inflows
+    traceBackward(
+      pacEntityId,
+      termEdge.amount,
+      [terminalEntityId],
+      0,
+      cycle, maxHops, minAmount,
+      nodes, entityMap,
+      new Set([pacEntityId, terminalEntityId]),
+      attributions, unresolvedPacs, termEdge
+    );
+
+    // Safety cap: stop if we've generated an unreasonable number of rows
+    if (attributions.length > 2_000_000) {
+      console.warn(`  WARNING: Attribution row cap (2M) reached at terminal edge ${i + 1}. Stopping early.`);
+      break;
+    }
+  }
+
+  console.log(`\n  Terminal edges processed: ${terminalEdges.length}`);
+  console.log(`  Self-funded (no inflows): ${selfFundedCount}`);
+  console.log(`  Total attribution rows: ${attributions.length}`);
+
+  if (unresolvedPacs.size > 0) {
+    console.log(`\n  PACs without FEC ID in chains: ${unresolvedPacs.size}`);
+    const sample = [...unresolvedPacs].slice(0, 15);
+    for (const id of sample) {
+      const e = entityMap.get(id);
+      console.log(`    ${e ? e.name : id}`);
+    }
+    if (unresolvedPacs.size > 15) {
+      console.log(`    ... and ${unresolvedPacs.size - 15} more`);
+    }
+  }
+
+  return attributions;
+}
+
+
+// ---------------------------------------------------------------------------
+// In-memory dedup — remove rows with identical dedup keys before inserting
+// ---------------------------------------------------------------------------
+function dedup(attributions) {
+  console.log("\nDeduplicating attribution rows...");
+  const seen = new Set();
+  const unique = [];
+
+  for (const a of attributions) {
+    // Same dedup key as the database unique index
+    const key = `${a.origin_entity_id}|${a.terminal_entity_id}|${a.attributed_amount}|${a.cycle}|${a.path}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(a);
+  }
+
+  const removed = attributions.length - unique.length;
+  if (removed > 0) {
+    console.log(`  Removed ${removed} duplicate paths`);
+  } else {
+    console.log(`  No duplicates found`);
+  }
+  console.log(`  Unique attribution rows: ${unique.length}`);
+  return unique;
+}
+
+
+// ---------------------------------------------------------------------------
+// Double-counting validation — check that no origin-terminal pair has
+// duplicate paths (same path JSON with same attributed amount)
+// ---------------------------------------------------------------------------
+function validateNoDoubleCounting(attributions) {
+  console.log("\nValidating no double-counting...");
+
+  const pathSet = new Set();
+  let duplicates = 0;
+
+  for (const a of attributions) {
+    const key = `${a.origin_entity_id}|${a.terminal_entity_id}|${a.path}|${a.attributed_amount}`;
+    if (pathSet.has(key)) {
+      duplicates++;
+    }
+    pathSet.add(key);
+  }
+
+  if (duplicates > 0) {
+    console.log(`  WARNING: ${duplicates} duplicate paths detected after dedup`);
+  } else {
+    console.log(`  PASS: No duplicate paths`);
+  }
+
+  return duplicates;
+}
+
+
+// ---------------------------------------------------------------------------
+// Batch insert attribution rows into pac_attribution table
+// ---------------------------------------------------------------------------
+async function storeAttributions(attributions, opts) {
+  const { batchSize, dryRun } = opts;
+
+  if (dryRun) {
+    console.log(`\n[DRY RUN] Would insert ${attributions.length} attribution rows`);
+    const sample = attributions.slice(0, 10);
+    for (const a of sample) {
+      console.log(`  ${fmt(a.attributed_amount)} | ${a.hop_count} hops | ${a.confidence} | ${a.terminal_transaction_type || "?"}`);
+    }
+    if (attributions.length > 10) {
+      console.log(`  ... and ${attributions.length - 10} more`);
+    }
+    return { inserted: 0, duplicates: 0, errors: 0 };
+  }
+
+  console.log(`\nInserting ${attributions.length} attribution rows (batch size ${batchSize})...`);
+
+  let inserted = 0;
+  let duplicates = 0;
+  let errors = 0;
+
+  for (let i = 0; i < attributions.length; i += batchSize) {
+    const batch = attributions.slice(i, i + batchSize);
+
+    const { error } = await supabase
+      .from("pac_attribution")
+      .insert(batch);
+
+    if (error) {
+      if (/duplicate|unique/i.test(error.message)) {
+        // Batch contained duplicates — fall back to row-by-row
+        for (const row of batch) {
+          const { error: rowErr } = await supabase
+            .from("pac_attribution")
+            .insert(row);
+
+          if (rowErr) {
+            if (/duplicate|unique/i.test(rowErr.message)) {
+              duplicates++;
+            } else {
+              errors++;
+              if (errors <= 5) {
+                console.error(`  Row insert error: ${rowErr.message.slice(0, 120)}`);
+              }
+            }
+          } else {
+            inserted++;
+          }
+        }
+      } else {
+        errors += batch.length;
+        console.error(`  Batch insert error: ${error.message.slice(0, 200)}`);
+      }
+    } else {
+      inserted += batch.length;
+    }
+
+    // Progress updates every ~5000 rows
+    const processed = Math.min(i + batchSize, attributions.length);
+    if (processed % 5000 < batchSize || processed === attributions.length) {
+      console.log(`  ${processed}/${attributions.length} processed (inserted=${inserted}, dupes=${duplicates}, errors=${errors})`);
+    }
+
+    // Small delay between batches to avoid overwhelming the database
+    if (i + batchSize < attributions.length) {
+      await sleep(50);
+    }
+  }
+
+  return { inserted, duplicates, errors };
+}
+
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+async function main() {
+  const opts = parseArgs();
+
+  console.log("=== PAC Chain Attribution (P9-T3) ===");
+  console.log(`  Cycle: ${opts.cycle}`);
+  console.log(`  Max hops: ${opts.maxHops}`);
+  console.log(`  Min attributed amount: ${fmt(opts.minAmount)}`);
+  console.log(`  Batch size: ${opts.batchSize}`);
+  console.log(`  Dry run: ${opts.dryRun}`);
+  console.log();
+
+  // Step 1 — load data
+  const donations = await loadDonations(opts.cycle);
+  const entityMap = await loadEntities();
+
+  if (donations.length === 0) {
+    console.log("\nNo donations found for this cycle. Check that:");
+    console.log("  - The ingestion pipeline has run for this cycle");
+    console.log("  - Donations have date values within the cycle range");
+    return;
+  }
+
+  // Step 2 — build directed graph
+  const nodes = buildGraph(donations, entityMap);
+
+  // Step 3 — trace chains backward from terminal edges
+  const rawAttributions = traceAllChains(nodes, entityMap, opts);
+
+  if (rawAttributions.length === 0) {
+    console.log("\nNo attributions generated. Possible causes:");
+    console.log("  - No terminal edges found (24K/24A/24E/24T donations)");
+    console.log("  - Terminal edges exist but source PACs have no inflows");
+    console.log("  - fec_transaction_type not yet populated (run backfill first)");
+    console.log("  - Inference could not classify any edges as terminal");
+    console.log("\nTip: re-run ingestion scripts to populate fec_transaction_type,");
+    console.log("then re-run this script.");
+    return;
+  }
+
+  // Step 4 — dedup in memory
+  const attributions = dedup(rawAttributions);
+
+  // Step 5 — validate no double-counting
+  validateNoDoubleCounting(attributions);
+
+  // Step 6 — summary statistics
+  const totalAttributed = attributions.reduce((s, a) => s + a.attributed_amount, 0);
+  const uniqueOrigins = new Set(attributions.map(a => a.origin_entity_id)).size;
+  const uniqueTerminals = new Set(attributions.map(a => a.terminal_entity_id)).size;
+
+  const hopDist = {};
+  const confDist = {};
+  let crossCycleCount = 0;
+  for (const a of attributions) {
+    hopDist[a.hop_count] = (hopDist[a.hop_count] || 0) + 1;
+    confDist[a.confidence] = (confDist[a.confidence] || 0) + 1;
+    if (a.cross_cycle) crossCycleCount++;
+  }
+
+  console.log("\n=== Attribution Summary ===");
+  console.log(`  Total attributed: ${fmt(totalAttributed)}`);
+  console.log(`  Unique origins (donors): ${uniqueOrigins}`);
+  console.log(`  Unique terminals (candidates/targets): ${uniqueTerminals}`);
+  console.log(`  Attribution rows: ${attributions.length}`);
+  console.log(`  Cross-cycle paths: ${crossCycleCount}`);
+  console.log(`  Hop distribution:`);
+  for (const h of Object.keys(hopDist).sort((a, b) => Number(a) - Number(b))) {
+    console.log(`    ${h} hops: ${hopDist[h]} paths`);
+  }
+  console.log(`  Confidence distribution:`);
+  for (const c of ["high", "medium", "low"]) {
+    if (confDist[c]) console.log(`    ${c}: ${confDist[c]}`);
+  }
+
+  // Step 7 — store in database
+  const { inserted, duplicates, errors } = await storeAttributions(attributions, opts);
+
+  console.log("\n=== Storage Results ===");
+  console.log(`  Inserted: ${inserted}`);
+  console.log(`  Duplicates skipped: ${duplicates}`);
+  console.log(`  Errors: ${errors}`);
+
+  // Refresh homepage stats cache
+  if (!opts.dryRun && inserted > 0) {
+    console.log("\nRefreshing homepage stats cache...");
+    try {
+      await refreshHomepageStatsCache();
+    } catch (e) {
+      console.warn(`  Cache refresh failed: ${e.message}`);
+    }
+  }
+
+  console.log("\nDone.");
+}
+
+main().catch((err) => {
+  console.error("Fatal error:", err);
+  process.exit(1);
+});

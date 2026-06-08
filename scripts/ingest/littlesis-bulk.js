@@ -33,7 +33,6 @@
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
-const readline = require("readline");
 const https = require("https");
 const { supabase, sleep, upsertEntity, upsertSource, upsertRelationship } = require("./_lib");
 
@@ -127,63 +126,142 @@ async function fetchJSON(url, retries = 3) {
 }
 
 /**
- * Stream a gzipped JSON file (one JSON object per line or a JSON array)
- * and call processBatch() when a batch fills up. Handles both NDJSON
- * format and single large JSON arrays.
+ * Stream a gzipped JSON file and call processBatch() when a batch fills up.
+ * Uses chunk-based brace-counting instead of readline so it can handle
+ * single-line JSON arrays of any size (e.g. LittleSis bulk exports where
+ * the entire file is [{...},{...},...] with no newlines).
  */
 async function streamGzippedJSON(filePath, batchSize, transformRow, processBatch) {
   return new Promise((resolve, reject) => {
     const input = fs.createReadStream(filePath);
     const gunzip = zlib.createGunzip();
-    const rl = readline.createInterface({
-      input: input.pipe(gunzip),
-      crlfDelay: Infinity,
-    });
+    const stream = input.pipe(gunzip);
 
     let batch = [];
     let totalRows = 0;
-    let isFirstLine = true;
+    let objBuffer = "";     // accumulates chars for the current JSON object
+    let depth = 0;          // brace nesting depth
+    let inString = false;   // whether we are inside a JSON string
+    let escaped = false;    // whether the previous char was a backslash
+    let started = false;    // whether we have entered the top-level array
     let paused = false;
 
-    rl.on("line", (line) => {
-      const trimmed = line.trim();
-      if (!trimmed) return;
-
-      // Handle JSON array wrapper: skip opening [, closing ], and strip trailing commas
-      if (isFirstLine && trimmed === "[") { isFirstLine = false; return; }
-      isFirstLine = false;
-      if (trimmed === "]") return;
-
-      let cleaned = trimmed;
-      if (cleaned.endsWith(",")) cleaned = cleaned.slice(0, -1);
-      if (!cleaned) return;
-
-      let obj;
+    function extractObject(str) {
       try {
-        obj = JSON.parse(cleaned);
+        return JSON.parse(str);
       } catch {
-        // Skip malformed lines
+        return null;
+      }
+    }
+
+    async function flushBatch() {
+      if (batch.length === 0) return;
+      paused = true;
+      stream.pause();
+      const toFlush = batch.splice(0, batch.length);
+      try {
+        await processBatch(toFlush, totalRows);
+      } catch (err) {
+        reject(err);
         return;
       }
+      paused = false;
+      stream.resume();
+    }
 
-      const transformed = transformRow(obj);
-      if (transformed) {
-        batch.push(transformed);
-        totalRows++;
-      }
+    stream.on("data", (chunk) => {
+      const text = chunk.toString("utf8");
 
-      if (batch.length >= batchSize && !paused) {
-        paused = true;
-        rl.pause();
-        const toFlush = batch.splice(0, batch.length);
-        processBatch(toFlush, totalRows).then(() => {
-          paused = false;
-          rl.resume();
-        }).catch(reject);
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+
+        // Handle string escaping
+        if (inString) {
+          objBuffer += ch;
+          if (escaped) {
+            escaped = false;
+          } else if (ch === "\\") {
+            escaped = true;
+          } else if (ch === '"') {
+            inString = false;
+          }
+          continue;
+        }
+
+        // Outside a string
+        if (ch === '"' && depth > 0) {
+          inString = true;
+          objBuffer += ch;
+          continue;
+        }
+
+        if (ch === "{") {
+          if (!started) started = true;
+          if (depth === 0) {
+            objBuffer = "{";
+          } else {
+            objBuffer += ch;
+          }
+          depth++;
+          continue;
+        }
+
+        if (ch === "}") {
+          depth--;
+          objBuffer += ch;
+
+          if (depth === 0 && objBuffer.length > 0) {
+            const obj = extractObject(objBuffer);
+            objBuffer = "";
+
+            if (obj) {
+              const transformed = transformRow(obj);
+              if (transformed) {
+                batch.push(transformed);
+                totalRows++;
+              }
+            }
+
+            if (batch.length >= batchSize && !paused) {
+              // Process remaining chars in this chunk after flush
+              const remaining = text.slice(i + 1);
+              flushBatch().then(() => {
+                // Re-feed remaining text if any
+                if (remaining.length > 0) {
+                  stream.unshift(Buffer.from(remaining, "utf8"));
+                }
+              });
+              return; // stop processing this chunk
+            }
+          }
+          continue;
+        }
+
+        // Skip top-level array brackets and commas between objects
+        if (depth === 0 && (ch === "[" || ch === "]" || ch === "," || ch === " " || ch === "\n" || ch === "\r" || ch === "\t")) {
+          if (ch === "[") started = true;
+          continue;
+        }
+
+        if (depth > 0) {
+          objBuffer += ch;
+        }
       }
     });
 
-    rl.on("close", () => {
+    stream.on("end", () => {
+      // Flush any remaining partial object
+      if (objBuffer.length > 0 && depth === 0) {
+        const obj = extractObject(objBuffer);
+        if (obj) {
+          const transformed = transformRow(obj);
+          if (transformed) {
+            batch.push(transformed);
+            totalRows++;
+          }
+        }
+      }
+
       if (batch.length > 0) {
         processBatch(batch, totalRows).then(() => resolve(totalRows)).catch(reject);
       } else {
@@ -191,7 +269,7 @@ async function streamGzippedJSON(filePath, batchSize, transformRow, processBatch
       }
     });
 
-    rl.on("error", reject);
+    stream.on("error", reject);
     gunzip.on("error", reject);
   });
 }
@@ -253,19 +331,23 @@ async function phaseA() {
 
   let total = 0;
   const count = await streamGzippedJSON(filePath, BATCH_SIZE, (obj) => {
-    // Transform LittleSis entity JSON to our staging schema
-    if (!obj.id || !obj.name) return null;
+    // Transform LittleSis entity JSON to our staging schema.
+    // Bulk export format wraps data in {type, id, attributes: {...}}.
+    const a = obj.attributes || obj;
+    const id = obj.id || a.id;
+    const name = a.name;
+    if (!id || !name) return null;
 
     return {
-      littlesis_id: obj.id,
-      name: obj.name,
-      primary_ext: obj.primary_ext || obj.primary_type || null,
-      blurb: obj.blurb || null,
-      summary: obj.summary || null,
-      website: obj.website || null,
-      aliases: JSON.stringify(obj.aliases || []),
-      types: JSON.stringify(obj.types || obj.extensions || []),
-      external_links: JSON.stringify(obj.external_links || obj.links || {}),
+      littlesis_id: id,
+      name: name,
+      primary_ext: a.primary_ext || a.primary_type || null,
+      blurb: a.blurb || null,
+      summary: a.summary || null,
+      website: a.website || null,
+      aliases: JSON.stringify(a.aliases || []),
+      types: JSON.stringify(a.types || a.extensions || []),
+      external_links: JSON.stringify(a.external_links || a.extensions || {}),
       raw_data: JSON.stringify(obj),
     };
   }, async (batch, rowsSoFar) => {
@@ -356,22 +438,27 @@ async function phaseB() {
 
   let total = 0;
   const count = await streamGzippedJSON(filePath, BATCH_SIZE, (obj) => {
-    if (!obj.id || !obj.entity1_id || !obj.entity2_id) return null;
-    const catId = parseInt(obj.category_id, 10);
+    // Bulk export format wraps data in {type, id, attributes: {...}}.
+    const a = obj.attributes || obj;
+    const id = obj.id || a.id;
+    const entity1 = a.entity1_id;
+    const entity2 = a.entity2_id;
+    if (!id || !entity1 || !entity2) return null;
+    const catId = parseInt(a.category_id, 10);
     if (isNaN(catId) || catId < 1 || catId > 12) return null;
 
     return {
-      littlesis_rel_id: obj.id,
-      entity1_id: obj.entity1_id,
-      entity2_id: obj.entity2_id,
+      littlesis_rel_id: id,
+      entity1_id: entity1,
+      entity2_id: entity2,
       category_id: catId,
-      description1: obj.description1 || obj.description || null,
-      description2: obj.description2 || null,
-      amount: obj.amount ? parseFloat(obj.amount) : null,
-      start_date: obj.start_date || null,
-      end_date: obj.end_date || null,
-      is_current: obj.is_current === true || obj.is_current === "1" || obj.is_current === 1 ? true
-                : obj.is_current === false || obj.is_current === "0" || obj.is_current === 0 ? false
+      description1: a.description1 || a.description || null,
+      description2: a.description2 || null,
+      amount: a.amount ? parseFloat(a.amount) : null,
+      start_date: a.start_date || null,
+      end_date: a.end_date || null,
+      is_current: a.is_current === true || a.is_current === "1" || a.is_current === 1 ? true
+                : a.is_current === false || a.is_current === "0" || a.is_current === 0 ? false
                 : null,
       raw_data: JSON.stringify(obj),
     };

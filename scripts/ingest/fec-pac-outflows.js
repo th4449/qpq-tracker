@@ -254,6 +254,7 @@ async function insertDisbursement(row, pacId, recipientId) {
       fec_disbursement_description: row.disbursement_description || null,
       fec_recipient_committee_id: row.recipient_committee_id || null,
       fec_recipient_state: row.recipient_state || null,
+      fec_transaction_type: row.disbursement_type || null,
     },
   });
   if (error) {
@@ -293,6 +294,7 @@ async function insertIndependentExpenditure(row, pacId, recipientId) {
       fec_payee_name: row.payee_name || null,
       fec_office_sought: row.office_sought || null,
       fec_purpose: row.expenditure_description || null,
+      fec_transaction_type: row.support_oppose_indicator === "O" ? "24A" : "24E",
     },
   });
   if (error) {

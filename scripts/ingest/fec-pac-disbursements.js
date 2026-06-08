@@ -271,7 +271,12 @@ async function main() {
       if (candidateId) {
         await insertDonation(pac.id, candidateId, amount, ie.expenditure_date,
           `https://www.fec.gov/data/independent-expenditures/?committee_id=${committeeId}`,
-          { type: "independent_expenditure", candidate_fec_id: ie.candidate_id }
+          {
+            type: "independent_expenditure",
+            candidate_fec_id: ie.candidate_id,
+            fec_transaction_type: ie.support_oppose_indicator === "O" ? "24A" : "24E",
+            support_oppose: ie.support_oppose_indicator || null,
+          }
         );
         pacDonations++;
         pacAmount += amount;
@@ -302,7 +307,10 @@ async function main() {
       if (match && match.length > 0) {
         await insertDonation(pac.id, match[0].id, amount, disb.disbursement_date,
           `https://www.fec.gov/data/disbursements/?committee_id=${committeeId}`,
-          { type: "direct_contribution" }
+          {
+            type: "direct_contribution",
+            fec_transaction_type: disb.disbursement_type || "24K",
+          }
         );
         pacDonations++;
         pacAmount += amount;
