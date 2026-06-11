@@ -127,15 +127,18 @@ let xmlFetchErrors = 0;
 
 const einObjectIdCache = new Map(); // ein → [{object_id, tax_period, return_type, year}]
 
-// Fetch the raw index CSV for a year, cached on disk. These files are
-// tens of MB and the IRS only updates them periodically, so
-// re-downloading on every run wastes minutes. Returns the CSV text or
-// null if the index is unavailable.
-async function loadIndexCSV(year) {
+const INDEX_YEARS = [2025, 2024, 2023, 2022, 2021, 2020];
+
+// Download a year's index CSV to disk, STREAMING — never hold the file
+// in memory. These CSVs run 100MB+ with millions of rows; reading them
+// with res.text() and .split("\n") is what caused the
+// Runtime_StringSplit OOM abort on Jun 11, 2026. Returns the local
+// path or null if the index is unavailable.
+async function ensureIndexCSV(year) {
   const url = `${IRS_TEOS_INDEX_BASE}/${year}/index_${year}.csv`;
   const localCsvPath = path.join(CACHE_DIR, `index_${year}.csv`);
-  if (fs.existsSync(localCsvPath)) {
-    return fs.readFileSync(localCsvPath, "utf8");
+  if (fs.existsSync(localCsvPath) && fs.statSync(localCsvPath).size > 0) {
+    return localCsvPath;
   }
   console.log(`  Downloading IRS TEOS index for ${year}: ${url}`);
   try {
@@ -146,78 +149,130 @@ async function loadIndexCSV(year) {
       console.log(`    HTTP ${res.status} — index not available for ${year}`);
       return null;
     }
-    const text = await res.text();
-    try {
-      ensureCacheDir();
-      fs.writeFileSync(localCsvPath, text);
-    } catch { /* cache writes are best-effort */ }
-    return text;
+    ensureCacheDir();
+    const { Readable } = require("stream");
+    const { pipeline } = require("stream/promises");
+    await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(localCsvPath));
+    return localCsvPath;
   } catch (err) {
-    console.log(`    Error loading index for ${year}: ${err.message}`);
+    console.log(`    Error downloading index for ${year}: ${err.message}`);
+    try { fs.unlinkSync(localCsvPath); } catch { /* partial file cleanup */ }
     return null;
   }
 }
 
-// Scan one year's index CSV for a single EIN. A line-by-line substring
-// scan is used instead of building a full EIN→filings Map: the full
-// maps for six years hold ~4M rows and exhaust the Node heap, whereas
-// a scan is O(file) time and O(matches) memory. Per-EIN results are
-// disk-cached by findObjectIdsForEIN, so repeated lookups are free.
-function scanIndexForEIN(text, einClean, year) {
-  const results = [];
-  const lines = text.split("\n");
-  if (lines.length < 2) return results;
-
-  // Parse header — column names vary across years
-  const header = lines[0].split(",").map(h => h.trim().replace(/"/g, "").toUpperCase());
-  const einIdx = header.findIndex(h => h === "EIN");
-  const objIdx = header.findIndex(h => h === "OBJECT_ID" || h === "OBJECTID");
-  const retIdx = header.findIndex(h => h === "RETURN_ID");
-  const typeIdx = header.findIndex(h => h === "RETURN_TYPE" || h === "FORM_TYPE" || h === "FORMTYPE");
-  const periodIdx = header.findIndex(h => h === "TAX_PERIOD" || h === "TAXPERIOD" || h === "TAX_PRD");
-  const nameIdx = header.findIndex(h => h === "TAXPAYER_NAME" || h === "ORG_NAME" || h === "ORGANIZATIONNAME");
-  const urlIdx = header.findIndex(h => h === "URL" || h === "XML_URL");
-
-  if (einIdx < 0 || (objIdx < 0 && retIdx < 0)) {
+function parseIndexHeader(headerLine, year) {
+  const header = headerLine.split(",").map(h => h.trim().replace(/"/g, "").toUpperCase());
+  const h = {
+    einIdx: header.findIndex(x => x === "EIN"),
+    objIdx: header.findIndex(x => x === "OBJECT_ID" || x === "OBJECTID"),
+    retIdx: header.findIndex(x => x === "RETURN_ID"),
+    typeIdx: header.findIndex(x => x === "RETURN_TYPE" || x === "FORM_TYPE" || x === "FORMTYPE"),
+    periodIdx: header.findIndex(x => x === "TAX_PERIOD" || x === "TAXPERIOD" || x === "TAX_PRD"),
+    nameIdx: header.findIndex(x => x === "TAXPAYER_NAME" || x === "ORG_NAME" || x === "ORGANIZATIONNAME"),
+    urlIdx: header.findIndex(x => x === "URL" || x === "XML_URL"),
+  };
+  if (h.einIdx < 0 || (h.objIdx < 0 && h.retIdx < 0)) {
     console.log(`    Cannot find EIN/OBJECT_ID/RETURN_ID columns for ${year}. Headers: ${header.join(", ")}`);
-    return results;
+    return null;
   }
-
-  const clean = (v) => (v ? v.trim().replace(/"/g, "") : "");
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i];
-    // Cheap pre-filter before paying for the split
-    if (!line || line.indexOf(einClean) < 0) continue;
-
-    const cols = line.split(",");
-    if (clean(cols[einIdx]) !== einClean) continue;
-
-    const objectId = objIdx >= 0 ? clean(cols[objIdx]) : "";
-    const returnId = retIdx >= 0 ? clean(cols[retIdx]) : "";
-    const bestId = objectId || returnId;
-    if (!bestId) continue; // blank OBJECT_ID and no RETURN_ID
-
-    results.push({
-      object_id: bestId,
-      return_id: returnId,
-      return_type: typeIdx >= 0 ? clean(cols[typeIdx]) : "?",
-      tax_period: periodIdx >= 0 ? clean(cols[periodIdx]) : "?",
-      name: nameIdx >= 0 ? clean(cols[nameIdx]) : "?",
-      url: urlIdx >= 0 ? clean(cols[urlIdx]) || null : null,
-      index_year: year,
-      id_source: objectId ? "OBJECT_ID" : "RETURN_ID",
-    });
-  }
-  return results;
+  return h;
 }
 
-// Look up all object_ids for a given EIN across cached index years.
-// The result is also cached on disk (einfilings_{ein}.json) so re-runs
-// skip the expensive 6-year index scan entirely.
+const cleanCol = (v) => (v ? v.trim().replace(/"/g, "") : "");
+
+function parseIndexRow(cols, h, year) {
+  const objectId = h.objIdx >= 0 ? cleanCol(cols[h.objIdx]) : "";
+  const returnId = h.retIdx >= 0 ? cleanCol(cols[h.retIdx]) : "";
+  const bestId = objectId || returnId;
+  if (!bestId) return null; // blank OBJECT_ID and no RETURN_ID
+  return {
+    object_id: bestId,
+    return_id: returnId,
+    return_type: h.typeIdx >= 0 ? cleanCol(cols[h.typeIdx]) : "?",
+    tax_period: h.periodIdx >= 0 ? cleanCol(cols[h.periodIdx]) : "?",
+    name: h.nameIdx >= 0 ? cleanCol(cols[h.nameIdx]) : "?",
+    url: h.urlIdx >= 0 ? cleanCol(cols[h.urlIdx]) || null : null,
+    index_year: year,
+    id_source: objectId ? "OBJECT_ID" : "RETURN_ID",
+  };
+}
+
+// Stream one year's index CSV with readline and collect filings for
+// every EIN in einSet. O(1) memory regardless of file size — never
+// splits the whole file. Returns Map(ein → [filings]).
+async function scanIndexForEINSet(year, einSet) {
+  const found = new Map();
+  const csvPath = await ensureIndexCSV(year);
+  if (!csvPath) return found;
+
+  const readline = require("readline");
+  const rl = readline.createInterface({
+    input: fs.createReadStream(csvPath, { encoding: "utf8" }),
+    crlfDelay: Infinity,
+  });
+
+  let h = null;
+  for await (const line of rl) {
+    if (h === null) {
+      h = parseIndexHeader(line, year);
+      if (h === null) { rl.close(); return found; }
+      continue;
+    }
+    if (!line) continue;
+    const cols = line.split(",");
+    const ein = cleanCol(cols[h.einIdx]);
+    if (!einSet.has(ein)) continue;
+    const row = parseIndexRow(cols, h, year);
+    if (!row) continue;
+    if (!found.has(ein)) found.set(ein, []);
+    found.get(ein).push(row);
+  }
+  return found;
+}
+
+const sortFilings = (arr) => arr.sort((a, b) =>
+  String(b.tax_period || "0").localeCompare(String(a.tax_period || "0")));
+
+// Batch-resolve filings for many EINs in ONE streaming pass per index
+// year, writing per-EIN disk caches (including empty results so
+// misses don't trigger rescans). Call this up front with every EIN the
+// run will touch — per-EIN fallback scans still work but cost a full
+// file read each.
+async function prefetchEINFilings(eins) {
+  const wanted = new Set();
+  for (const e of eins) {
+    const c = String(e).replace(/[^0-9]/g, "");
+    if (!c) continue;
+    if (einObjectIdCache.has(c)) continue;
+    if (readJSONCache(`einfilings_${c}.json`)) continue;
+    wanted.add(c);
+  }
+  if (wanted.size === 0) return;
+
+  console.log(`  Prefetching IRS index filings for ${wanted.size} EINs (one streaming pass per year)...`);
+  const accum = new Map(); // ein → [filings]
+  for (const year of INDEX_YEARS) {
+    const found = await scanIndexForEINSet(year, wanted);
+    for (const [ein, filings] of found) {
+      if (!accum.has(ein)) accum.set(ein, []);
+      accum.get(ein).push(...filings);
+    }
+  }
+  for (const ein of wanted) {
+    const results = sortFilings(accum.get(ein) || []);
+    einObjectIdCache.set(ein, results);
+    writeJSONCache(`einfilings_${ein}.json`, results);
+  }
+  console.log(`    Prefetch complete — ${[...wanted].filter(e => (accum.get(e) || []).length > 0).length} EINs have filings`);
+}
+
+// Look up all object_ids for a given EIN. Checks the in-memory and
+// disk caches first; on a miss, streams each year's index CSV for just
+// this EIN (O(1) memory).
 async function findObjectIdsForEIN(ein) {
   const einClean = String(ein).replace(/[^0-9]/g, "");
 
-  // Check caches first — in-memory, then disk
   if (einObjectIdCache.has(einClean)) return einObjectIdCache.get(einClean);
   const diskCached = readJSONCache(`einfilings_${einClean}.json`);
   if (diskCached) {
@@ -225,26 +280,18 @@ async function findObjectIdsForEIN(ein) {
     return diskCached;
   }
 
+  const single = new Set([einClean]);
   const results = [];
-
-  // Search the most recent years first (2025, 2024, 2023, 2022, 2021, 2020)
-  for (const year of [2025, 2024, 2023, 2022, 2021, 2020]) {
-    const text = await loadIndexCSV(year);
-    if (!text) continue;
-    const filings = scanIndexForEIN(text, einClean, year);
-    if (filings.length > 0) {
+  for (const year of INDEX_YEARS) {
+    const found = await scanIndexForEINSet(year, single);
+    const filings = found.get(einClean);
+    if (filings && filings.length > 0) {
       console.log(`    ${filings.length} filings in index ${year}`);
       results.push(...filings);
     }
   }
 
-  // Sort by tax_period descending (most recent first)
-  results.sort((a, b) => {
-    const pA = String(a.tax_period || "0");
-    const pB = String(b.tax_period || "0");
-    return pB.localeCompare(pA);
-  });
-
+  sortFilings(results);
   einObjectIdCache.set(einClean, results);
   writeJSONCache(`einfilings_${einClean}.json`, results);
   return results;
@@ -1578,6 +1625,13 @@ async function main() {
   if (LIMIT) entities = entities.slice(0, LIMIT);
 
   console.log(`Found ${entities.length} entities to process\n`);
+
+  // Resolve all selected entities' filings in one streaming pass per
+  // index year instead of per-entity scans (grantee EINs discovered
+  // during chain tracing fall back to single-EIN streamed scans).
+  await prefetchEINFilings(
+    entities.map(e => (e.metadata || {}).ein || (e.external_ids || {}).ein).filter(Boolean)
+  );
 
   for (let i = 0; i < entities.length; i++) {
     const entity = entities[i];
