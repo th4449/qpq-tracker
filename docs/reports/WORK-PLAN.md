@@ -579,7 +579,8 @@ Design document at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.do
 ### P10-T2 · Activate ProPublica 990 Schedule I grant chain ingestion · M · [x]
 
 - [x] Build new script `scripts/ingest/propublica-schedule-i.js` to ingest Schedule I grant data — grants FROM one nonprofit TO another.
-- [x] Uses IRS 990 XML e-files from AWS S3 (ProPublica API v2 does not expose parsed Schedule I data). Parses all known XML variants (RecipientTable, GrantsOtherAsstToOrgsInUSGrp, GrantOrContributionPdDurYrGrp, GrantsToOrganizationsTable, 990-PF Part XV).
+- [x] **Rewritten Jun 10, 2026** — all individual XML download URLs are dead (S3 deprecated, ProPublica 403, TEOS per-file 404). `fetchIRS990XML()` now extracts XML from IRS TEOS ZIP archives via HTTP Range requests (central directory only + single entry, no full archive downloads), with ZIP64 support and on-disk manifest caching at `scripts/ingest/.cache/irs990/`. Verified end-to-end with DonorsTrust (OBJECT_ID 202323049349300742 found in 2023_TEOS_XML_11A.zip, Schedule I present). Parses all known XML variants (RecipientTable, GrantsOtherAsstToOrgsInUSGrp, GrantOrContributionPdDurYrGrp, GrantsToOrganizationsTable, 990-PF Part XV).
+- [ ] **Before rerun** — clear `schedule_i_ingested` flag where `schedule_i_grants = 0` (the Jun 8 failed run marked all entities ingested), or use `--force`.
 - [x] Stores grant chains as `gave_money_to` relationships with metadata `{source_type: "irs_990_schedule_i", tax_year, amount, purpose}`. Uses existing CHECK constraint — no migration needed.
 - [x] Recursive chain tracing up to --hops N deep (default 3). Cycle prevention via processed EIN set.
 - [x] Supports --type (dark_money|all), --ein, --hops, --limit, --min-grant, --dry-run, --force flags.
@@ -592,9 +593,10 @@ Design document at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.do
 - [ ] Flag chains that terminate at another 501(c)(4) as "source unknown — non-disclosing organization."
 - [ ] Acceptance — transfer chain graph queryable. Clear labels on every edge indicating data source (FEC filing vs. IRS 990 vs. state disclosure).
 
-### P10-T4 · State-level disclosure ingestion (CA, NY, IL) · L · [ ]
+### P10-T4 · State-level disclosure ingestion (CA first; NY, IL later) · L · [ ]
 
-- [ ] Build ingestion scripts for California FPPC, New York BOE, and Illinois SBE campaign finance databases where 501(c)(4) donor disclosure is required.
+- [ ] **Rescoped Jun 10 per Dark-Money-Plan-Review** — CAL-ACCESS alone is messy; the original 8-hour estimate covering three states was unrealistic. Scope this ticket to California only; NY and IL become separate future tickets.
+- [ ] Build ingestion script for California FPPC campaign finance data where 501(c)(4) donor disclosure is required.
 - [ ] Cross-reference state-disclosed donors with QPQ entity database.
 - [ ] Tag all state-sourced donor links with editorial inference flag per credibility invariants.
 - [ ] Acceptance — state-disclosed donors linked to dark money organizations with proper source citations.
@@ -609,6 +611,102 @@ Design document at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.do
 - [x] Methodology disclosure box explains definitional differences vs. benchmarks (Brennan Center, etc).
 - [x] Link to ProPublica Nonprofit Explorer for dark money filer entities with EINs.
 - [x] TypeScript passes clean (`tsc --noEmit` zero errors).
+
+### P10-T6 · Super PAC inflows from (c)(4)/(c)(6) contributors — the $1.3B route · M · [~]  (script built + run Jun 10; 8 matches / $344K — coverage limited by sparse tax_status tagging; needs IRS EO BMF ingest to scale. Report at docs/reports/QPQ-DarkMoney-SuperPAC-Route.md)
+
+Added Jun 10, 2026 from `docs/reports/Dark-Money-Plan-Review.docx`. Per the
+Brennan Center 2024 analysis, $1.3B of the $1.9B in 2024 dark money was
+contributions to Super PACs — 30x the $43M direct Form 5 spending the
+current tickets cover. Those receipts are itemized on Super PAC Schedule A
+filings with the (c)(4) named as contributor. Fully public FEC data.
+
+- [ ] Match Super PAC Schedule A contributor names/IDs (already ingested via P7-T4 inflows) against the (c)(4)/(c)(6) entity list (`metadata.tax_status`, dark money filers, conduit seeds).
+- [ ] Create labeled donation/relationship rows for (c)(4) → Super PAC contributions. Label as "contribution from non-disclosing organization" — never aggregate with disclosed-donor totals.
+- [ ] This completes the chain — conduit foundation → (c)(4) → Super PAC → independent expenditure.
+- [ ] Acceptance — top 20 dark-money-to-Super-PAC contributors surfaced with FEC source URLs; chain visible on entity profiles.
+
+### P10-T7 · 990-PF Schedule B donor ingestion for private foundation conduits · M · [~]  (parser built Jun 10 behind --schedule-b flag in propublica-schedule-i.js; run pending)
+
+Added Jun 10, 2026. Private foundation 990-PF Schedule B contributor names
+and addresses are public by law (the IRS disclosure exclusion does not apply
+to private foundations). Several seeded conduits are private foundations
+(Bradley, Scaife, Mercer, Koch family foundations). One more documented hop
+upstream, with a primary-source citation on every row.
+
+- [ ] Add a Schedule B parser to the 990-PF path in `propublica-schedule-i.js` (same TEOS XML already extracted).
+- [ ] Create donated_to relationships from disclosed contributors to the foundation, source-linked to the filing.
+- [ ] Do NOT apply to public charities or (c)(4)s — their Schedule B is not public and names are redacted in the public XML.
+- [ ] Acceptance — at least 5 private foundation conduits show disclosed contributors with 990-PF citations.
+
+### P10-T8 · 527 organization ingestion via IRS Form 8872 · M · [ ]
+
+Added Jun 10, 2026. Section 527 organizations must itemize contributors of
+$200+ (name, address, occupation, employer) on Form 8872, published by the
+IRS in a searchable public database. Disclosed money adjacent to the (c)(4)
+network — high-value cross-reference source, machine-readable.
+
+- [ ] Ingest Form 8872 contributions and expenditures for 527s connected to existing QPQ entities.
+- [ ] Label separately from dark money per credibility invariant 2 (this is disclosed money).
+- [ ] Cross-reference 527 donors against existing entities for the Capability 3 cross-reference engine.
+- [ ] Acceptance — 527 filings linked with IRS source URLs; donors crosswalked to existing entities.
+
+### P10-T9 · Reclassify DAF sponsors — remove dark_money_filer tag · S · [x]  (Jun 10 — seed rewritten; conduits get dark_money_conduit + conduit_category, DAFs additionally conduit_candidate, never dark_money_filer; 44 conduits + 6 DAFs tagged in prod; trump_inc sector removed from Schwab Charitable and DonorsTrust; DonorsTrust retyped organization)
+
+Added Jun 10, 2026. CREDIBILITY RISK. The conduit seed tagged Schwab
+Charitable and National Christian Foundation with `dark_money_filer: true`
+and sector `dark_money`. Most of their grants are apolitical charity;
+presenting general-purpose DAF sponsors as dark money actors is the exact
+mislabeling pattern the credibility invariants prohibit, and creates legal
+exposure for a 501(c)(3) publisher.
+
+- [ ] Introduce `conduit_candidate` tag for general-purpose DAF sponsors (Schwab Charitable, National Christian Foundation, Fidelity-style DAFs).
+- [ ] Remove `dark_money_filer` and sector `dark_money` from those entities. Keep it for ideological conduits (DonorsTrust, Donors Capital Fund, Sixteen Thirty Fund) where it is documented and defensible.
+- [ ] Only surface DAF Schedule I grants when the grantee matches a politically active entity (FEC Form 5/9 filer or Super PAC contributor from P10-T6).
+- [ ] Never render a DAF sponsor's total grantmaking as a dark money figure.
+- [ ] Acceptance — no general-purpose DAF sponsor carries the dark_money sector or renders in dark money leaderboards.
+
+### P10-T10 · Schedule I run guards — staging, thresholds, flag reset · M · [x]  (Jun 10 — schedule_i_staging table live in prod via migration 090; grantee EIN-match guard + $50K DAF threshold in script; 119 stale schedule_i_ingested flags cleared; tax-year display + lag caveat added to entity page)
+
+Added Jun 10, 2026. DonorsTrust alone reports hundreds to thousands of
+grantees per year, mostly apolitical. Unguarded 3-hop recursion from 49
+conduits could create tens of thousands of junk entities.
+
+- [ ] Auto-create grantee entities only when the EIN matches an existing entity or a known FEC filer; route all other grants to a staging table for review (same pattern as the NLP review queue).
+- [ ] Higher min-grant for DAF-type filers (e.g. $50,000) while keeping $5,000 for ideological foundations.
+- [ ] Clear `schedule_i_ingested` where `schedule_i_grants = 0` before rerun.
+- [ ] Show tax year on every Schedule I figure in the UI; tag cross-cycle chains (990 data lags 1-2 years — a 2022 grant next to 2024 spending must not imply current-cycle funding).
+- [ ] Acceptance — full conduit run creates < 1,000 new auto-promoted entities; everything else lands in staging.
+
+### P10-T11 · Schedule R related-org edges + Schedule C political spend cross-check · M · [~]  (Schedule R parser built Jun 10 behind --schedule-r flag; Schedule C cross-check not yet built)
+
+Added Jun 10, 2026. Both schedules are in the same TEOS XML already being
+downloaded.
+
+- [ ] Parse Schedule R (related organizations) — documents (c)(3)/(c)(4) sister arms of the same network as primary-sourced `affiliated_with` edges.
+- [ ] Parse Schedule C political campaign expenditure totals for (c)(4)s; compare per-filer against QPQ's FEC Form 5 totals. Large gaps flag spending that went to state races or was otherwise never FEC-reported.
+- [ ] Acceptance — related-org edges created with 990 citations; per-filer Schedule C vs Form 5 completeness report generated.
+
+### P10-T12 · Verify all 56 seeded conduit EINs against ProPublica · S · [~]  (Jun 10 — scripts/ingest/verify-conduit-eins.js built + run; 26 OK, 0 mismatch, 29 NOT_FOUND; 5 EINs corrected via ProPublica search (NPT, BNY Mellon, AEI, LCV, CAP Action), bogus duplicate 'Donors Trust' seed entry removed, 9 remaining EINs annotated for manual review in seed script)
+
+Added Jun 10, 2026. The seed field is named `suspected_ein` — unverified. A
+transposed EIN silently ingests the wrong organization's grants under the
+right name. Four spot-checked Jun 10 (DonorsTrust, Donors Capital Fund,
+Sixteen Thirty Fund, New Venture Fund) are correct, but a planning note
+elsewhere had Donors Capital Fund's EIN pointing at New Venture Fund.
+
+- [ ] Script — fetch each seeded EIN's name from the ProPublica org API, fuzzy-compare to the seeded name, flag mismatches.
+- [ ] Acceptance — all 56 EINs verified or corrected before the full Schedule I run.
+
+### P9-T5 · Date-ordered apportionment + public methodology page · M · [~]  (Jun 10 — date-ordered apportionment + floor_amount/date_ordered columns live (migration 090), MoneyTrailChain labels amounts as modeled estimates with documented floor, methodology page at /methodology/chain-attribution; attribution re-run pending)
+
+Added Jun 10, 2026 from `docs/reports/Dark-Money-Plan-Review.docx`.
+Proportional apportionment is a model, not a transaction record.
+
+- [ ] Only attribute inflows received on or before the outflow date (cycle-wide proportional split attributes money that arrived after the spending it supposedly funded).
+- [ ] Surface the `confidence` field in the UI; label every attributed amount as a modeled estimate.
+- [ ] Show a conservative bound (minimum leg amount along the path) beside the proportional estimate.
+- [ ] Publish a public methodology page for chain attribution.
+- [ ] Acceptance — no attributed amount can be mistaken for a reported transaction; methodology page live.
 
 ---
 

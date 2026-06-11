@@ -51,7 +51,17 @@ export type PacAttributionPath = {
   id: string;
   originEntityId: string;
   terminalEntityId: string;
+  // Modeled estimate from proportional apportionment — NOT a reported
+  // transaction. Render with a "modeled estimate" label.
   attributedAmount: number;
+  // Minimum single-leg dollar amount along the path: the amount provably
+  // documented end-to-end in FEC filings. NULL on rows created before
+  // migration 090.
+  floorAmount: number | null;
+  // True when every hop was apportioned using only inflows dated on or
+  // before the outflow. False when date ordering could not be enforced.
+  // NULL on rows created before migration 090.
+  dateOrdered: boolean | null;
   path: PathHop[];
   hopCount: number;
   cycle: number;
@@ -142,7 +152,7 @@ export async function getPacAttributionPaths(
   let query = supabase
     .from("pac_attribution")
     .select(
-      "id, origin_entity_id, terminal_entity_id, attributed_amount, path, hop_count, cycle, cross_cycle, confidence, terminal_transaction_type, support_oppose",
+      "id, origin_entity_id, terminal_entity_id, attributed_amount, floor_amount, date_ordered, path, hop_count, cycle, cross_cycle, confidence, terminal_transaction_type, support_oppose",
     )
     .eq("origin_entity_id", originEntityId)
     .eq("terminal_entity_id", terminalEntityId)
@@ -191,6 +201,10 @@ export async function getPacAttributionPaths(
       originEntityId: p.origin_entity_id,
       terminalEntityId: p.terminal_entity_id,
       attributedAmount: Number(p.attributed_amount),
+      // Defensive: both columns are NULL on rows written before
+      // migration 090 added them.
+      floorAmount: p.floor_amount != null ? Number(p.floor_amount) : null,
+      dateOrdered: typeof p.date_ordered === "boolean" ? p.date_ordered : null,
       path: enrichedPath,
       hopCount: p.hop_count,
       cycle: p.cycle,

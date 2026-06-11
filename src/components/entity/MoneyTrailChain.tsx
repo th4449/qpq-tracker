@@ -39,6 +39,18 @@ function fmtDollar(n: number): string {
   return `$${n.toFixed(0)}`;
 }
 
+// Small label shown next to every attributed amount so a reader can
+// never mistake a modeled apportionment for a reported transaction.
+function ModeledEstimateTag({ className = "" }: { className?: string }) {
+  return (
+    <span
+      className={`text-[10px] uppercase tracking-[0.1em] text-[#3A3530]/55 font-medium ${className}`}
+    >
+      modeled estimate
+    </span>
+  );
+}
+
 const CONFIDENCE_STYLES: Record<string, { label: string; bg: string; text: string }> = {
   high: { label: "High confidence", bg: "bg-emerald-100", text: "text-emerald-800" },
   medium: { label: "Medium confidence", bg: "bg-amber-100", text: "text-amber-800" },
@@ -125,10 +137,17 @@ export function MoneyTrailChain({
                 ? <>Where {entityName}&rsquo;s money ended up</>
                 : <>Who funded {entityName}</>}
             </h2>
-            <p className="text-[12px] text-[#3A3530]/70 mt-1">
-              Attributed dollar amounts traced through intermediary PACs
-              using FEC filing data. Amounts reflect tracked PAC-to-PAC
-              and PAC-to-candidate flows.
+            <p className="text-[12px] text-[#3A3530]/70 mt-1 max-w-xl">
+              Attributed amounts are modeled estimates of how money flowed
+              through intermediary PACs, computed by proportional
+              apportionment of FEC-reported transactions. They are not
+              reported transactions themselves.{" "}
+              <Link
+                href="/methodology/chain-attribution"
+                className={ENTITY_LINK_CLASS}
+              >
+                How we compute this
+              </Link>
             </p>
           </div>
           {totalAttributed > 0 && (
@@ -138,6 +157,9 @@ export function MoneyTrailChain({
                 style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
               >
                 {fmtDollar(totalAttributed)}
+              </div>
+              <div className="mt-0.5">
+                <ModeledEstimateTag />
               </div>
               <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">
                 {totalPaths} path{totalPaths === 1 ? "" : "s"} across{" "}
@@ -178,8 +200,8 @@ export function MoneyTrailChain({
         {/* Summary footer */}
         <div className="mt-7 pt-5 border-t border-[#8B2D1B]/15 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[12px] text-[#3A3530]">
           <span>
-            {fmtDollar(totalAttributed)} attributed across{" "}
-            {totalPaths} path{totalPaths === 1 ? "" : "s"}
+            {fmtDollar(totalAttributed)} attributed (modeled estimate)
+            across {totalPaths} path{totalPaths === 1 ? "" : "s"}
           </span>
           <span className="text-[#8B2D1B]/30">&middot;</span>
           <span>
@@ -189,6 +211,13 @@ export function MoneyTrailChain({
           <span className="text-[#3A3530]/60">
             Source FEC filings (Schedules A, B, E)
           </span>
+          <span className="text-[#8B2D1B]/30">&middot;</span>
+          <Link
+            href="/methodology/chain-attribution"
+            className={ENTITY_LINK_CLASS}
+          >
+            How we compute this
+          </Link>
         </div>
       </div>
     </section>
@@ -226,6 +255,7 @@ function ChainCard({
         >
           {fmtDollar(row.totalAttributed)}
         </span>
+        <ModeledEstimateTag />
         <span className="text-[15px] text-[#3A3530]">
           {direction === "outgoing" ? (
             <>
@@ -293,31 +323,50 @@ function PathRow({ path }: { path: PacAttributionPath }) {
   const conf = CONFIDENCE_STYLES[path.confidence] ?? CONFIDENCE_STYLES.medium;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[13px] text-[#3A3530] leading-[1.4]">
-      <span className="tabular-nums text-[#6B1A1A] font-medium mr-1">
-        {fmtDollar(path.attributedAmount)}
-      </span>
-      {path.path.map((hop, i) => (
-        <HopLink key={hop.entityId + i} hop={hop} isLast={i === path.path.length - 1} />
-      ))}
-      <span className={`ml-1 px-1.5 py-0.5 rounded text-[10px] ${conf.bg} ${conf.text}`}>
-        {path.confidence}
-      </span>
-      {path.supportOppose && (
-        <span
-          className={`px-1.5 py-0.5 rounded text-[10px] ${
-            path.supportOppose === "S"
-              ? "bg-emerald-100 text-emerald-800"
-              : "bg-red-100 text-red-800"
-          }`}
-        >
-          {path.supportOppose === "S" ? "Support" : "Oppose"}
+    <div>
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[13px] text-[#3A3530] leading-[1.4]">
+        <span className="tabular-nums text-[#6B1A1A] font-medium">
+          {fmtDollar(path.attributedAmount)}
         </span>
-      )}
-      {path.terminalTransactionType && (
-        <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#8B2D1B]/8 text-[#8B2D1B] uppercase tracking-[0.06em]">
-          {path.terminalTransactionType}
+        <ModeledEstimateTag className="mr-1" />
+        {path.path.map((hop, i) => (
+          <HopLink key={hop.entityId + i} hop={hop} isLast={i === path.path.length - 1} />
+        ))}
+        <span className={`ml-1 px-1.5 py-0.5 rounded text-[10px] ${conf.bg} ${conf.text}`}>
+          {path.confidence}
         </span>
+        {path.dateOrdered === false && (
+          <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-100 text-amber-800">
+            date order unverified
+          </span>
+        )}
+        {path.supportOppose && (
+          <span
+            className={`px-1.5 py-0.5 rounded text-[10px] ${
+              path.supportOppose === "S"
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-red-100 text-red-800"
+            }`}
+          >
+            {path.supportOppose === "S" ? "Support" : "Oppose"}
+          </span>
+        )}
+        {path.terminalTransactionType && (
+          <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#8B2D1B]/8 text-[#8B2D1B] uppercase tracking-[0.06em]">
+            {path.terminalTransactionType}
+          </span>
+        )}
+      </div>
+      {/* Documented floor — the provable end-to-end minimum, as opposed
+          to the modeled attributed amount above. */}
+      {path.floorAmount != null && path.floorAmount > 0 && (
+        <p className="mt-0.5 pl-1 text-[11px] text-[#3A3530]/70">
+          at least{" "}
+          <span className="tabular-nums text-[#3A3530]">
+            {fmtDollar(path.floorAmount)}
+          </span>{" "}
+          documented end-to-end
+        </p>
       )}
     </div>
   );

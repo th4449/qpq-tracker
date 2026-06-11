@@ -1273,6 +1273,11 @@ export default async function EntityProfilePage({
                 and IRS 990 XML e-files. Grant amounts represent the most recent
                 filing year available.
               </p>
+              <p className="text-[9px] text-[#94A3B8] mt-1">
+                IRS 990 data lags a year or more behind filing. Grants shown
+                are for the stated tax year and do not establish current-cycle
+                funding.
+              </p>
             </div>
           )}
 

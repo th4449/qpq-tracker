@@ -12,14 +12,15 @@
 //
 // Data pipeline:
 //   1. Find dark money filers (or all nonprofits with EINs) in our DB
-//   2. Fetch their filing object_ids from ProPublica Nonprofit Explorer
-//   3. Download the IRS 990 XML e-file from S3
+//   2. Look up their filing OBJECT_IDs in the IRS TEOS index CSVs
+//   3. Extract the IRS 990 XML e-file from the IRS TEOS ZIP archives
+//      (see fetchIRS990XML — no individual file URLs exist anymore)
 //   4. Parse Schedule I to extract grants TO other organizations
 //   5. Upsert grantee entities and create "gave_money_to" relationships
 //   6. Recursively follow grantee EINs to trace chains 3+ hops deep
 //
-// IRS 990 XML e-files:
-//   https://s3.amazonaws.com/irs-form-990/{OBJECT_ID}_public.xml
+// IRS 990 XML e-files (inside ZIP archives, ~hundreds of MB each):
+//   https://apps.irs.gov/pub/epostcard/990/xml/{YEAR}/{YEAR}_TEOS_XML_{MM}{PART}.zip
 //
 // ProPublica Nonprofit Explorer API (for filing metadata):
 //   https://projects.propublica.org/nonprofits/api/v2
@@ -34,6 +35,8 @@
 //   node scripts/ingest/propublica-schedule-i.js --dry-run           # preview without writing
 //   node scripts/ingest/propublica-schedule-i.js --force             # re-process already-ingested
 //   node scripts/ingest/propublica-schedule-i.js --ein 131655210     # process a single EIN
+//   node scripts/ingest/propublica-schedule-i.js --schedule-b        # opt in: 990-PF Schedule B contributors
+//   node scripts/ingest/propublica-schedule-i.js --schedule-r        # opt in: Schedule R related orgs
 //
 // Requires SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY in .env.local.
 
@@ -41,6 +44,9 @@ const {
   supabase, sleep, upsertEntity, upsertSource,
 } = require("./_lib");
 const { XMLParser } = require("fast-xml-parser");
+const fs = require("fs");
+const path = require("path");
+const zlib = require("zlib");
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes("--dry-run");
@@ -50,9 +56,27 @@ const MAX_HOPS = args.includes("--hops") ? parseInt(args[args.indexOf("--hops") 
 const LIMIT = args.includes("--limit") ? parseInt(args[args.indexOf("--limit") + 1], 10) : null;
 const MIN_GRANT = args.includes("--min-grant") ? parseInt(args[args.indexOf("--min-grant") + 1], 10) : 5000;
 const SINGLE_EIN = args.includes("--ein") ? args[args.indexOf("--ein") + 1] : null;
+// Opt-in parsers (off by default):
+//   --schedule-b — parse 990-PF Schedule B disclosed contributors
+//                  (private foundation Schedule B is public by law;
+//                  public charity / (c)(4) Schedule B names are
+//                  redacted and are never parsed)
+//   --schedule-r — parse Schedule R related organizations
+const SCHEDULE_B = args.includes("--schedule-b");
+const SCHEDULE_R = args.includes("--schedule-r");
+
+// DAF sponsors get a higher per-filer minimum: their Schedule I is
+// dominated by ordinary charitable grants, so only large grants are
+// worth tracing.
+const DAF_MIN_GRANT = 50000;
 
 const PP_BASE = "https://projects.propublica.org/nonprofits/api/v2";
-const IRS_S3_BASE = "https://s3.amazonaws.com/irs-form-990";
+const IRS_TEOS_INDEX_BASE = "https://apps.irs.gov/pub/epostcard/990/xml";
+const CACHE_DIR = path.join(__dirname, ".cache", "irs990");
+
+const UA_HEADERS = {
+  "User-Agent": "QPQ-Tracker/1.0 (investigative-database; contact: kristofer@dekleptocracy.org)",
+};
 
 const fmt = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -70,6 +94,13 @@ const xmlParser = new XMLParser({
       "GrantOrContributionPdDurYrGrp",
       "GrntAsstBnftIntrstdPrsnGrp",
       "GrantsToOrganizationsTable",
+      // Schedule B contributor groups (990-PF only)
+      "ContributorInformationGrp",
+      "ContributorInfoGrp",
+      // Schedule R related organization groups
+      "IdRelatedTaxExemptOrgGrp",
+      "IdRelatedOrgTxblPartnershipGrp",
+      "IdRelatedOrgTxblCorpTrGrp",
     ];
     return arrayTags.includes(name);
   },
@@ -82,6 +113,142 @@ let totalGrants = 0;
 let totalEntitiesCreated = 0;
 let totalRelationships = 0;
 let xmlFetchErrors = 0;
+
+// ── IRS TEOS index cache ───────────────────────────────────────────
+// The ProPublica API v2 no longer provides object_ids for IRS 990 XML
+// e-files. Instead, we look them up from the IRS TEOS index CSVs
+// published at apps.irs.gov. These map EIN → object_id.
+//
+// Index URL pattern:
+//   https://apps.irs.gov/pub/epostcard/990/xml/{YEAR}/index_{YEAR}.csv
+//
+// The XML files are then extracted from the TEOS ZIP archives — see
+// fetchIRS990XML below. (The legacy S3 bucket is fully dead.)
+
+const einObjectIdCache = new Map(); // ein → [{object_id, tax_period, return_type, year}]
+
+// Fetch the raw index CSV for a year, cached on disk. These files are
+// tens of MB and the IRS only updates them periodically, so
+// re-downloading on every run wastes minutes. Returns the CSV text or
+// null if the index is unavailable.
+async function loadIndexCSV(year) {
+  const url = `${IRS_TEOS_INDEX_BASE}/${year}/index_${year}.csv`;
+  const localCsvPath = path.join(CACHE_DIR, `index_${year}.csv`);
+  if (fs.existsSync(localCsvPath)) {
+    return fs.readFileSync(localCsvPath, "utf8");
+  }
+  console.log(`  Downloading IRS TEOS index for ${year}: ${url}`);
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": "QPQ-Tracker/1.0 (investigative-database; contact: kristofer@dekleptocracy.org)" },
+    });
+    if (!res.ok) {
+      console.log(`    HTTP ${res.status} — index not available for ${year}`);
+      return null;
+    }
+    const text = await res.text();
+    try {
+      ensureCacheDir();
+      fs.writeFileSync(localCsvPath, text);
+    } catch { /* cache writes are best-effort */ }
+    return text;
+  } catch (err) {
+    console.log(`    Error loading index for ${year}: ${err.message}`);
+    return null;
+  }
+}
+
+// Scan one year's index CSV for a single EIN. A line-by-line substring
+// scan is used instead of building a full EIN→filings Map: the full
+// maps for six years hold ~4M rows and exhaust the Node heap, whereas
+// a scan is O(file) time and O(matches) memory. Per-EIN results are
+// disk-cached by findObjectIdsForEIN, so repeated lookups are free.
+function scanIndexForEIN(text, einClean, year) {
+  const results = [];
+  const lines = text.split("\n");
+  if (lines.length < 2) return results;
+
+  // Parse header — column names vary across years
+  const header = lines[0].split(",").map(h => h.trim().replace(/"/g, "").toUpperCase());
+  const einIdx = header.findIndex(h => h === "EIN");
+  const objIdx = header.findIndex(h => h === "OBJECT_ID" || h === "OBJECTID");
+  const retIdx = header.findIndex(h => h === "RETURN_ID");
+  const typeIdx = header.findIndex(h => h === "RETURN_TYPE" || h === "FORM_TYPE" || h === "FORMTYPE");
+  const periodIdx = header.findIndex(h => h === "TAX_PERIOD" || h === "TAXPERIOD" || h === "TAX_PRD");
+  const nameIdx = header.findIndex(h => h === "TAXPAYER_NAME" || h === "ORG_NAME" || h === "ORGANIZATIONNAME");
+  const urlIdx = header.findIndex(h => h === "URL" || h === "XML_URL");
+
+  if (einIdx < 0 || (objIdx < 0 && retIdx < 0)) {
+    console.log(`    Cannot find EIN/OBJECT_ID/RETURN_ID columns for ${year}. Headers: ${header.join(", ")}`);
+    return results;
+  }
+
+  const clean = (v) => (v ? v.trim().replace(/"/g, "") : "");
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i];
+    // Cheap pre-filter before paying for the split
+    if (!line || line.indexOf(einClean) < 0) continue;
+
+    const cols = line.split(",");
+    if (clean(cols[einIdx]) !== einClean) continue;
+
+    const objectId = objIdx >= 0 ? clean(cols[objIdx]) : "";
+    const returnId = retIdx >= 0 ? clean(cols[retIdx]) : "";
+    const bestId = objectId || returnId;
+    if (!bestId) continue; // blank OBJECT_ID and no RETURN_ID
+
+    results.push({
+      object_id: bestId,
+      return_id: returnId,
+      return_type: typeIdx >= 0 ? clean(cols[typeIdx]) : "?",
+      tax_period: periodIdx >= 0 ? clean(cols[periodIdx]) : "?",
+      name: nameIdx >= 0 ? clean(cols[nameIdx]) : "?",
+      url: urlIdx >= 0 ? clean(cols[urlIdx]) || null : null,
+      index_year: year,
+      id_source: objectId ? "OBJECT_ID" : "RETURN_ID",
+    });
+  }
+  return results;
+}
+
+// Look up all object_ids for a given EIN across cached index years.
+// The result is also cached on disk (einfilings_{ein}.json) so re-runs
+// skip the expensive 6-year index scan entirely.
+async function findObjectIdsForEIN(ein) {
+  const einClean = String(ein).replace(/[^0-9]/g, "");
+
+  // Check caches first — in-memory, then disk
+  if (einObjectIdCache.has(einClean)) return einObjectIdCache.get(einClean);
+  const diskCached = readJSONCache(`einfilings_${einClean}.json`);
+  if (diskCached) {
+    einObjectIdCache.set(einClean, diskCached);
+    return diskCached;
+  }
+
+  const results = [];
+
+  // Search the most recent years first (2025, 2024, 2023, 2022, 2021, 2020)
+  for (const year of [2025, 2024, 2023, 2022, 2021, 2020]) {
+    const text = await loadIndexCSV(year);
+    if (!text) continue;
+    const filings = scanIndexForEIN(text, einClean, year);
+    if (filings.length > 0) {
+      console.log(`    ${filings.length} filings in index ${year}`);
+      results.push(...filings);
+    }
+  }
+
+  // Sort by tax_period descending (most recent first)
+  results.sort((a, b) => {
+    const pA = String(a.tax_period || "0");
+    const pB = String(b.tax_period || "0");
+    return pB.localeCompare(pA);
+  });
+
+  einObjectIdCache.set(einClean, results);
+  writeJSONCache(`einfilings_${einClean}.json`, results);
+  return results;
+}
 
 // ── ProPublica API helpers ──────────────────────────────────────────
 
@@ -116,20 +283,387 @@ async function fetchOrgData(ein) {
   }
 }
 
-// ── IRS 990 XML e-file fetching ─────────────────────────────────────
+// ── IRS 990 XML e-file fetching (TEOS ZIP archives) ────────────────
+//
+// As of June 2026 there is NO working URL for downloading individual
+// 990 XML files. The AWS S3 bucket (s3://irs-form-990) was deprecated
+// Dec 31, 2021; ProPublica's download endpoint returns 403; the TEOS
+// directory returns 404 for per-filing paths (all 9 known URL patterns
+// tested and dead — see scripts/ingest/debug-990-xml.js). The only
+// remaining source is the IRS TEOS ZIP archives:
+//
+//   {YEAR}_TEOS_XML_{MM}{PART}.zip      (2021 and later)
+//   download990xml_{YEAR}_{N}.zip       (older years)
+//
+// under https://apps.irs.gov/pub/epostcard/990/xml/{YEAR}/. Each ZIP
+// holds tens of thousands of files named {OBJECT_ID}_public.xml.
+//
+// Downloading whole archives (hundreds of MB each) for a single filing
+// would be wasteful, so instead we:
+//   1. Discover which ZIPs exist for a year by probing the known name
+//      patterns (result cached on disk).
+//   2. Fetch ONLY each ZIP's central directory via HTTP Range requests
+//      (a few MB) to learn which filenames it contains (manifest cached
+//      on disk, so re-runs skip this entirely).
+//   3. Range-fetch just the one compressed entry we need and inflate it
+//      with zlib. No ZIP library dependency required.
+//
+// If the server stops honoring Range requests, we fall back to
+// downloading the full ZIP once into the on-disk cache (.cache/irs990/)
+// and reading entries locally from there.
 
-async function fetchIRS990XML(objectId) {
-  // IRS 990 XML e-files are publicly available on AWS S3
-  const url = `${IRS_S3_BASE}/${objectId}_public.xml`;
+const zipListCache = new Map();   // year → [{ url, size }]
+const zipHandleCache = new Map(); // url → { url, size, localPath|null }
+
+// Central-directory maps are LARGE — a 1.2GB TEOS archive holds ~186K
+// entries (~20MB+ as a Map). Retaining every archive's directory across
+// a multi-year run exhausts the V8 heap (observed `zsh: abort` crash on
+// Jun 10, 2026). Keep only the most recently used few in memory; the
+// on-disk manifests make reloads cheap.
+const zipDirCache = new Map();    // url → Map(filename → { offset, compSize, method })
+const ZIP_DIR_CACHE_MAX = 4;
+
+function zipDirCacheGet(url) {
+  const m = zipDirCache.get(url);
+  if (m) { zipDirCache.delete(url); zipDirCache.set(url, m); } // LRU refresh
+  return m;
+}
+
+function zipDirCacheSet(url, map) {
+  zipDirCache.set(url, map);
+  while (zipDirCache.size > ZIP_DIR_CACHE_MAX) {
+    zipDirCache.delete(zipDirCache.keys().next().value);
+  }
+}
+
+function ensureCacheDir() {
+  fs.mkdirSync(CACHE_DIR, { recursive: true });
+}
+
+function readJSONCache(name) {
   try {
-    const r = await fetch(url, {
-      headers: { "User-Agent": "QPQ-Tracker/1.0 (investigative-database)" },
-    });
-    if (!r.ok) {
-      if (r.status === 404) return null; // filing not e-filed
-      throw new Error(`IRS S3 ${r.status} for object ${objectId}`);
+    return JSON.parse(fs.readFileSync(path.join(CACHE_DIR, name), "utf8"));
+  } catch {
+    return null; // cache miss
+  }
+}
+
+function writeJSONCache(name, obj) {
+  try {
+    ensureCacheDir();
+    fs.writeFileSync(path.join(CACHE_DIR, name), JSON.stringify(obj));
+  } catch {
+    // Cache writes are best-effort
+  }
+}
+
+// Check whether a ZIP URL exists without downloading its body
+async function probeZip(url) {
+  try {
+    let r = await fetch(url, { method: "HEAD", headers: UA_HEADERS });
+    if (r.status === 405 || r.status === 501) {
+      // Server doesn't allow HEAD — use a 1-byte ranged GET instead
+      r = await fetch(url, { headers: { ...UA_HEADERS, Range: "bytes=0-0" } });
+      if (r.body && r.body.cancel) await r.body.cancel().catch(() => {});
+      if (r.status === 206) {
+        const m = /\/(\d+)\s*$/.exec(r.headers.get("content-range") || "");
+        return { exists: true, size: m ? Number(m[1]) : null };
+      }
     }
-    return await r.text();
+    return {
+      exists: r.ok,
+      size: Number(r.headers.get("content-length")) || null,
+    };
+  } catch {
+    return { exists: false, size: null };
+  }
+}
+
+// Find all TEOS ZIP archives published for a given year
+async function discoverZipsForYear(year) {
+  if (zipListCache.has(year)) return zipListCache.get(year);
+
+  const cacheName = `ziplist_${year}.json`;
+  const cached = readJSONCache(cacheName);
+  if (cached) {
+    zipListCache.set(year, cached);
+    return cached;
+  }
+
+  console.log(`  Discovering TEOS ZIP archives for ${year}...`);
+  const zips = [];
+
+  // Pattern 1 (2021+): {YEAR}_TEOS_XML_{MM}{PART}.zip — parts are
+  // sequential letters (01A, 01B, ...) so stop at the first miss
+  for (let month = 1; month <= 12; month++) {
+    const mm = String(month).padStart(2, "0");
+    for (let p = 0; p < 26; p++) {
+      const part = String.fromCharCode(65 + p); // A, B, C, ...
+      const url = `${IRS_TEOS_INDEX_BASE}/${year}/${year}_TEOS_XML_${mm}${part}.zip`;
+      const probe = await probeZip(url);
+      if (!probe.exists) break;
+      zips.push({ url, size: probe.size });
+      await sleep(200); // polite pacing
+    }
+  }
+
+  // Pattern 2 (older years): download990xml_{YEAR}_{N}.zip
+  if (zips.length === 0) {
+    for (let n = 1; n <= 12; n++) {
+      const url = `${IRS_TEOS_INDEX_BASE}/${year}/download990xml_${year}_${n}.zip`;
+      const probe = await probeZip(url);
+      if (!probe.exists) break;
+      zips.push({ url, size: probe.size });
+      await sleep(200);
+    }
+  }
+
+  console.log(`    Found ${zips.length} ZIP archives for ${year}`);
+  writeJSONCache(cacheName, zips);
+  zipListCache.set(year, zips);
+  return zips;
+}
+
+// Get a read handle for a ZIP — remote (Range requests) or local
+// (previously downloaded full archive in the cache dir)
+async function getZipHandle(zip) {
+  if (zipHandleCache.has(zip.url)) return zipHandleCache.get(zip.url);
+
+  const localName = path.basename(new URL(zip.url).pathname);
+  const localPath = path.join(CACHE_DIR, localName);
+  if (fs.existsSync(localPath)) {
+    const handle = { url: zip.url, size: fs.statSync(localPath).size, localPath };
+    zipHandleCache.set(zip.url, handle);
+    return handle;
+  }
+
+  // Verify the server honors Range requests
+  const r = await fetch(zip.url, { headers: { ...UA_HEADERS, Range: "bytes=0-0" } });
+  if (r.status === 206) {
+    if (r.body && r.body.cancel) await r.body.cancel().catch(() => {});
+    const m = /\/(\d+)\s*$/.exec(r.headers.get("content-range") || "");
+    const size = m ? Number(m[1]) : zip.size;
+    if (!size) throw new Error(`Cannot determine size of ${zip.url}`);
+    const handle = { url: zip.url, size, localPath: null };
+    zipHandleCache.set(zip.url, handle);
+    return handle;
+  }
+  if (!r.ok) throw new Error(`HTTP ${r.status} for ${zip.url}`);
+
+  // Range not supported — download the full archive once, STREAMING to
+  // disk. Never buffer a whole archive in memory (some exceed 1GB and
+  // Buffer.from(arrayBuffer) aborts the process).
+  console.log(`    Server ignored Range request — downloading full archive ${localName} to disk (can be hundreds of MB)...`);
+  ensureCacheDir();
+  const { Readable } = require("stream");
+  const { pipeline } = require("stream/promises");
+  await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(localPath));
+  const handle = { url: zip.url, size: fs.statSync(localPath).size, localPath };
+  zipHandleCache.set(zip.url, handle);
+  return handle;
+}
+
+// Read a byte range from a ZIP, remote or local
+async function zipReadRange(handle, start, length) {
+  const end = Math.min(start + length, handle.size) - 1;
+  if (end < start) return Buffer.alloc(0);
+
+  if (handle.localPath) {
+    const fd = fs.openSync(handle.localPath, "r");
+    try {
+      const buf = Buffer.alloc(end - start + 1);
+      fs.readSync(fd, buf, 0, buf.length, start);
+      return buf;
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+
+  const r = await fetch(handle.url, {
+    headers: { ...UA_HEADERS, Range: `bytes=${start}-${end}` },
+  });
+  if (r.status !== 206 && !r.ok) {
+    throw new Error(`HTTP ${r.status} reading bytes ${start}-${end} of ${handle.url}`);
+  }
+  return Buffer.from(await r.arrayBuffer());
+}
+
+// Parse a ZIP's central directory into Map(filename → entry) without
+// downloading the archive body. Handles ZIP64 (>65,535 entries / >4GB).
+async function getZipDirectory(zip) {
+  const cached = zipDirCacheGet(zip.url);
+  if (cached) return cached;
+
+  const manifestName = `manifest_${path.basename(new URL(zip.url).pathname)}.json`;
+  const cachedManifest = readJSONCache(manifestName);
+  if (cachedManifest) {
+    const map = new Map(
+      Object.entries(cachedManifest).map(([k, v]) => [k, { offset: v[0], compSize: v[1], method: v[2] }])
+    );
+    zipDirCacheSet(zip.url, map);
+    return map;
+  }
+
+  const handle = await getZipHandle(zip);
+  console.log(`    Reading central directory of ${path.basename(handle.url)}...`);
+
+  // 1. End Of Central Directory record sits in the last 65,557 bytes
+  const tailLen = Math.min(handle.size, 22 + 65535 + 128);
+  const tail = await zipReadRange(handle, handle.size - tailLen, tailLen);
+  let eocd = -1;
+  for (let i = tail.length - 22; i >= 0; i--) {
+    if (tail.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("EOCD record not found — corrupt or not a ZIP");
+
+  let cdSize = tail.readUInt32LE(eocd + 12);
+  let cdOffset = tail.readUInt32LE(eocd + 16);
+
+  // ZIP64 — values overflow the 16/32-bit EOCD fields
+  if (
+    cdOffset === 0xffffffff ||
+    cdSize === 0xffffffff ||
+    tail.readUInt16LE(eocd + 10) === 0xffff
+  ) {
+    const locPos = eocd - 20;
+    if (locPos < 0 || tail.readUInt32LE(locPos) !== 0x07064b50) {
+      throw new Error("ZIP64 EOCD locator not found");
+    }
+    const z64Offset = Number(tail.readBigUInt64LE(locPos + 8));
+    const z64 = await zipReadRange(handle, z64Offset, 56);
+    if (z64.readUInt32LE(0) !== 0x06064b50) throw new Error("ZIP64 EOCD record not found");
+    cdSize = Number(z64.readBigUInt64LE(40));
+    cdOffset = Number(z64.readBigUInt64LE(48));
+  }
+
+  // 2. Fetch and parse the central directory entries
+  const cd = await zipReadRange(handle, cdOffset, cdSize);
+  const map = new Map();
+  let i = 0;
+  while (i + 46 <= cd.length && cd.readUInt32LE(i) === 0x02014b50) {
+    const method = cd.readUInt16LE(i + 10);
+    let compSize = cd.readUInt32LE(i + 20);
+    const uncompSize = cd.readUInt32LE(i + 24);
+    const nameLen = cd.readUInt16LE(i + 28);
+    const extraLen = cd.readUInt16LE(i + 30);
+    const commentLen = cd.readUInt16LE(i + 32);
+    let offset = cd.readUInt32LE(i + 42);
+    const name = cd.toString("utf8", i + 46, i + 46 + nameLen);
+
+    // ZIP64 extended information in the extra field
+    if (compSize === 0xffffffff || offset === 0xffffffff || uncompSize === 0xffffffff) {
+      let e = i + 46 + nameLen;
+      const extraEnd = e + extraLen;
+      while (e + 4 <= extraEnd) {
+        const id = cd.readUInt16LE(e);
+        const len = cd.readUInt16LE(e + 2);
+        if (id === 0x0001) {
+          let f = e + 4;
+          if (uncompSize === 0xffffffff) f += 8; // skip uncompressed size
+          if (compSize === 0xffffffff) { compSize = Number(cd.readBigUInt64LE(f)); f += 8; }
+          if (offset === 0xffffffff) offset = Number(cd.readBigUInt64LE(f));
+          break;
+        }
+        e += 4 + len;
+      }
+    }
+
+    // Index by basename — some archives nest files inside a folder
+    if (!name.endsWith("/")) {
+      map.set(name.split("/").pop(), { offset, compSize, method });
+    }
+    i += 46 + nameLen + extraLen + commentLen;
+  }
+
+  console.log(`      ${map.size.toLocaleString()} files in archive`);
+
+  // Persist the manifest so re-runs skip the central-directory fetch
+  const obj = {};
+  for (const [k, v] of map) obj[k] = [v.offset, v.compSize, v.method];
+  writeJSONCache(manifestName, obj);
+
+  zipDirCacheSet(zip.url, map);
+  return map;
+}
+
+// Extract one entry from a ZIP by fetching only its byte range
+async function extractZipEntry(zip, entry) {
+  const handle = await getZipHandle(zip);
+
+  // Local file header = 30 fixed bytes + filename + extra field. Fetch
+  // the header plus compressed data in one request; 256 bytes of slack
+  // covers the variable-length name/extra fields.
+  const slack = 256;
+  const buf = await zipReadRange(handle, entry.offset, 30 + slack + entry.compSize);
+  if (buf.readUInt32LE(0) !== 0x04034b50) {
+    throw new Error("Local file header not found at expected offset");
+  }
+  const nameLen = buf.readUInt16LE(26);
+  const extraLen = buf.readUInt16LE(28);
+  const dataStart = 30 + nameLen + extraLen;
+
+  let compData;
+  if (dataStart + entry.compSize <= buf.length) {
+    compData = buf.subarray(dataStart, dataStart + entry.compSize);
+  } else {
+    // Name/extra exceeded the slack — fetch the exact data range
+    compData = await zipReadRange(handle, entry.offset + dataStart, entry.compSize);
+  }
+
+  if (entry.method === 8) return zlib.inflateRawSync(compData).toString("utf8");
+  if (entry.method === 0) return compData.toString("utf8");
+  if (entry.method === 9) {
+    // Deflate64. Node has no native Deflate64 decoder, but Deflate64
+    // is a superset of deflate and entries that don't use the larger
+    // window decode fine with inflateRaw — try it before giving up.
+    try {
+      return zlib.inflateRawSync(compData).toString("utf8");
+    } catch (err) {
+      throw new Error(`Deflate64 (method 9) entry could not be decoded with inflateRaw: ${err.message}`);
+    }
+  }
+  throw new Error(`Unsupported ZIP compression method ${entry.method}`);
+}
+
+// Fetch a 990 XML e-file by extracting it from the TEOS ZIP archives.
+// indexYear = the index_{YEAR}.csv the filing was listed in (its XML
+// lives in that year's ZIPs; occasionally the following year's).
+// Returns { xml, zipName } or null. zipName is the basename of the
+// TEOS ZIP archive the XML came from — stored on relationships as a
+// primary-source pointer (metadata.teos_zip).
+async function fetchIRS990XML(objectId, indexYear, returnId = null) {
+  const candidates = [`${objectId}_public.xml`];
+  if (returnId && returnId !== objectId) candidates.push(`${returnId}_public.xml`);
+
+  // Fall back to the OBJECT_ID's leading year digits if no index year
+  const derivedYear = parseInt(String(objectId).slice(0, 4), 10);
+  const baseYear = indexYear || (derivedYear >= 2010 ? derivedYear : null);
+  const currentYear = new Date().getFullYear();
+  const years = [baseYear, baseYear + 1].filter(y => y && y >= 2019 && y <= currentYear);
+
+  try {
+    for (const year of years) {
+      const zips = await discoverZipsForYear(year);
+      for (const zip of zips) {
+        let dir;
+        try {
+          dir = await getZipDirectory(zip);
+        } catch (err) {
+          console.warn(`    Could not read ZIP directory ${path.basename(zip.url)}: ${err.message}`);
+          continue;
+        }
+        for (const filename of candidates) {
+          const entry = dir.get(filename);
+          if (entry) {
+            const zipName = path.basename(new URL(zip.url).pathname);
+            console.log(`    Found ${filename} in ${zipName}`);
+            const xml = await extractZipEntry(zip, entry);
+            return { xml, zipName };
+          }
+        }
+      }
+    }
+    return null; // not in any archive — not e-filed or not yet published
   } catch (err) {
     console.warn(`  IRS XML fetch failed for ${objectId}: ${err.message}`);
     xmlFetchErrors++;
@@ -183,13 +717,40 @@ function extractScheduleIGrants(xmlObj) {
   }
 
   // Also check 990-PF Part XV (grants paid)
+  // In 990-PF XML, grants are nested under SupplementaryInformationGrp,
+  // NOT directly under IRS990PF. The correct path is:
+  //   IRS990PF.SupplementaryInformationGrp.GrantOrContributionPdDurYrGrp
   const schedIPF = returnData.IRS990PF;
   if (schedIPF) {
-    const pfGrants = schedIPF.GrantOrContributionPdDurYrGrp || [];
-    for (const rec of Array.isArray(pfGrants) ? pfGrants : [pfGrants]) {
-      if (!rec) continue;
-      const grant = parseGrantRecord(rec);
-      if (grant) grants.push(grant);
+    // Correct path: SupplementaryInformationGrp → GrantOrContributionPdDurYrGrp
+    const suppInfo = schedIPF.SupplementaryInformationGrp;
+    if (suppInfo) {
+      const pfGrants = suppInfo.GrantOrContributionPdDurYrGrp || [];
+      for (const rec of Array.isArray(pfGrants) ? pfGrants : [pfGrants]) {
+        if (!rec) continue;
+        const grant = parseGrantRecord(rec);
+        if (grant) grants.push(grant);
+      }
+    }
+
+    // Also check the older/alternative direct path as fallback
+    if (schedIPF.GrantOrContributionPdDurYrGrp) {
+      const pfGrantsDirect = schedIPF.GrantOrContributionPdDurYrGrp;
+      for (const rec of Array.isArray(pfGrantsDirect) ? pfGrantsDirect : [pfGrantsDirect]) {
+        if (!rec) continue;
+        const grant = parseGrantRecord(rec);
+        if (grant) grants.push(grant);
+      }
+    }
+
+    // Variant: GrntAsstBnftIntrstdPrsnGrp (grants to interested persons)
+    if (suppInfo && suppInfo.GrntAsstBnftIntrstdPrsnGrp) {
+      const ipGrants = suppInfo.GrntAsstBnftIntrstdPrsnGrp;
+      for (const rec of Array.isArray(ipGrants) ? ipGrants : [ipGrants]) {
+        if (!rec) continue;
+        const grant = parseGrantRecord(rec);
+        if (grant) grants.push(grant);
+      }
     }
   }
 
@@ -311,6 +872,281 @@ function extractFilerInfo(xmlObj) {
   };
 }
 
+// ── Entity matching & staging helpers ──────────────────────────────
+
+// Find an existing entity by EIN (external_ids->>ein or metadata->>ein).
+// Returns the entity id or null. Never creates anything.
+async function findEntityIdByEIN(ein) {
+  const einClean = String(ein).replace(/[^0-9]/g, "");
+  if (!einClean) return null;
+  const { data, error } = await supabase
+    .from("entities")
+    .select("id")
+    .or(`external_ids->>ein.eq.${einClean},metadata->>ein.eq.${einClean}`)
+    .limit(1);
+  if (error) {
+    console.warn(`    EIN lookup failed for ${einClean}: ${error.message}`);
+    return null;
+  }
+  return data && data.length > 0 ? data[0].id : null;
+}
+
+// Insert a row into schedule_i_staging (unmatched counterparties that
+// need human review before entity creation). For Schedule B
+// contributor rows the contributor name is stored in grantee_name (the
+// generic "counterparty" column) with status 'pending_contributor'.
+// Idempotent: skips if an identical pending row already exists.
+let totalStaged = 0;
+async function stageScheduleIRow(row) {
+  if (DRY_RUN) {
+    console.log(`      [dry-run] would stage: ${row.grantee_name} (${row.status})`);
+    return;
+  }
+  let q = supabase
+    .from("schedule_i_staging")
+    .select("id")
+    .eq("grantee_name", row.grantee_name)
+    .eq("status", row.status)
+    .limit(1);
+  if (row.grantor_entity_id) q = q.eq("grantor_entity_id", row.grantor_entity_id);
+  if (row.amount != null) q = q.eq("amount", row.amount);
+  if (row.tax_year) q = q.eq("tax_year", row.tax_year);
+  const { data: existing, error: selErr } = await q;
+  if (!selErr && existing && existing.length > 0) return; // already staged
+  const { error } = await supabase.from("schedule_i_staging").insert(row);
+  if (error) {
+    console.warn(`      Staging insert failed: ${error.message}`);
+  } else {
+    totalStaged++;
+  }
+}
+
+// Insert a relationship if no identical one exists (same source,
+// target, type, and description). Returns true if inserted.
+async function insertRelationshipIfNew(row) {
+  const { data: existing } = await supabase
+    .from("relationships")
+    .select("id")
+    .eq("source_entity_id", row.source_entity_id)
+    .eq("target_entity_id", row.target_entity_id)
+    .eq("relationship_type", row.relationship_type)
+    .eq("description", row.description)
+    .limit(1);
+  if (existing && existing.length > 0) return false;
+  const { error } = await supabase.from("relationships").insert(row);
+  if (error) {
+    console.warn(`      Relationship insert error: ${error.message}`);
+    return false;
+  }
+  return true;
+}
+
+// ── Schedule B (990-PF ONLY) — disclosed contributors ──────────────
+//
+// Private foundation (990-PF) Schedule B is PUBLIC BY LAW, so parsing
+// disclosed contributor names is legitimate primary-source data.
+// Public charity / 501(c)(4) Schedule B names are redacted in the
+// public file — we never parse Schedule B for non-PF returns, and if
+// every name is missing/redacted we skip silently.
+
+const SCHEDULE_B_SKIP_NAMES = new Set(["RESTRICTED", "N/A", "NA", "ANONYMOUS", "NONE", "REDACTED", "WITHHELD"]);
+
+function extractScheduleBContributors(xmlObj) {
+  const returnData = xmlObj?.Return?.ReturnData;
+  if (!returnData) return [];
+
+  // 990-PF only — check ReturnTypeCd or presence of IRS990PF
+  const returnType = String(xmlObj?.Return?.ReturnHeader?.ReturnTypeCd || "").toUpperCase();
+  const isPF = returnType === "990PF" || !!returnData.IRS990PF;
+  if (!isPF) return [];
+
+  const schedB = returnData.IRS990ScheduleB;
+  if (!schedB) return [];
+
+  const groups = [
+    ...(schedB.ContributorInformationGrp || []),
+    ...(schedB.ContributorInfoGrp || []),
+  ];
+
+  const contributors = [];
+  for (const rec of groups) {
+    if (!rec) continue;
+    let name =
+      rec.ContributorBusinessName?.BusinessNameLine1Txt ||
+      rec.ContributorBusinessName?.BusinessNameLine1 ||
+      rec.ContributorPersonNm ||
+      null;
+    if (!name) continue;
+    name = String(name).trim();
+    if (name.length < 2) continue;
+    if (SCHEDULE_B_SKIP_NAMES.has(name.toUpperCase().replace(/[^A-Z/]/g, ""))) continue;
+
+    // Amount — known variants, plus any Aggregate* amount field
+    let amount = Number(rec.TotalContributionsAmt || rec.ContributionAmt || 0);
+    if (!amount) {
+      for (const key of Object.keys(rec)) {
+        if (key.startsWith("Aggregate") && Number(rec[key])) {
+          amount = Number(rec[key]);
+          break;
+        }
+      }
+    }
+    if (!amount || amount < 5000) continue; // disclosed contributors of $5,000+
+
+    contributors.push({ name, amount });
+  }
+  return contributors;
+}
+
+let totalScheduleBRels = 0;
+async function processScheduleB(xmlObj, ctx) {
+  const contributors = extractScheduleBContributors(xmlObj);
+  if (contributors.length === 0) return; // non-PF, redacted, or empty — skip silently
+
+  const { entity, einClean, taxYear, objectId, teosZip } = ctx;
+  console.log(`    Schedule B (990-PF): ${contributors.length} disclosed contributors of $5,000+`);
+
+  for (const c of contributors) {
+    console.log(`      Contributor: ${fmt(c.amount)} ← ${c.name}`);
+    if (DRY_RUN) continue;
+
+    // Grantee guard in reverse: only link contributors that match an
+    // EXISTING entity by exact lower(name); otherwise stage for review.
+    // ilike with all wildcard characters escaped = exact
+    // case-insensitive equality.
+    const escaped = c.name.replace(/[\\%_]/g, (m) => `\\${m}`);
+    const { data: matches } = await supabase
+      .from("entities")
+      .select("id")
+      .ilike("name", escaped)
+      .limit(1);
+    const contributorId = matches && matches.length > 0 ? matches[0].id : null;
+
+    if (!contributorId) {
+      await stageScheduleIRow({
+        grantor_entity_id: entity.id,
+        grantor_ein: einClean,
+        grantee_name: c.name,
+        grantee_ein: null,
+        amount: c.amount,
+        cash_amount: null,
+        non_cash_amount: null,
+        purpose: "SCHEDULE_B_CONTRIBUTOR",
+        irc_section: null,
+        state: null,
+        tax_year: taxYear,
+        irs_object_id: objectId,
+        status: "pending_contributor",
+      });
+      continue;
+    }
+
+    const inserted = await insertRelationshipIfNew({
+      source_entity_id: contributorId,
+      target_entity_id: entity.id,
+      relationship_type: "donated_to",
+      description: `IRS 990-PF Schedule B contribution of ${fmt(c.amount)} (tax year ${taxYear || "unknown"})`,
+      source_url: `https://projects.propublica.org/nonprofits/organizations/${einClean}`,
+      date: taxYear ? `${taxYear}-12-31` : null,
+      metadata: {
+        source_type: "irs_990pf_schedule_b",
+        tax_year: taxYear,
+        amount: c.amount,
+        irs_object_id: objectId,
+        teos_zip: teosZip,
+      },
+    });
+    if (inserted) totalScheduleBRels++;
+  }
+}
+
+// ── Schedule R — related organizations ──────────────────────────────
+
+function extractScheduleRRelatedOrgs(xmlObj) {
+  const schedR = xmlObj?.Return?.ReturnData?.IRS990ScheduleR;
+  if (!schedR) return [];
+
+  const groups = [
+    ...(schedR.IdRelatedTaxExemptOrgGrp || []),
+    ...(schedR.IdRelatedOrgTxblPartnershipGrp || []),
+    ...(schedR.IdRelatedOrgTxblCorpTrGrp || []),
+  ];
+
+  const orgs = [];
+  for (const rec of groups) {
+    if (!rec) continue;
+    let name =
+      rec.BusinessName?.BusinessNameLine1Txt ||
+      rec.BusinessName?.BusinessNameLine1 ||
+      rec.RelatedOrganizationName?.BusinessNameLine1Txt ||
+      rec.RelatedOrganizationName?.BusinessNameLine1 ||
+      // Some schema versions reuse DisregardedEntityName for related
+      // org names (seen in 2024 990 filings)
+      rec.DisregardedEntityName?.BusinessNameLine1Txt ||
+      rec.DisregardedEntityName?.BusinessNameLine1 ||
+      null;
+    if (!name) continue;
+    name = String(name).trim();
+    if (name.length < 2) continue;
+    let ein = rec.EIN || null;
+    if (ein) ein = String(ein).replace(/[^0-9]/g, "");
+    orgs.push({ name, ein });
+  }
+  return orgs;
+}
+
+let totalScheduleRRels = 0;
+async function processScheduleR(xmlObj, ctx) {
+  const related = extractScheduleRRelatedOrgs(xmlObj);
+  if (related.length === 0) return;
+
+  const { entity, einClean, taxYear, objectId, teosZip } = ctx;
+  console.log(`    Schedule R: ${related.length} related organizations`);
+
+  for (const r of related) {
+    console.log(`      Related org: ${r.name}${r.ein ? ` (EIN ${r.ein})` : ""}`);
+    if (DRY_RUN) continue;
+
+    const relatedId = r.ein ? await findEntityIdByEIN(r.ein) : null;
+
+    if (!relatedId) {
+      await stageScheduleIRow({
+        grantor_entity_id: entity.id,
+        grantor_ein: einClean,
+        grantee_name: r.name,
+        grantee_ein: r.ein || null,
+        amount: null,
+        cash_amount: null,
+        non_cash_amount: null,
+        purpose: "SCHEDULE_R_RELATED_ORG",
+        irc_section: null,
+        state: null,
+        tax_year: taxYear,
+        irs_object_id: objectId,
+        status: "pending_related_org",
+      });
+      continue;
+    }
+
+    const inserted = await insertRelationshipIfNew({
+      source_entity_id: entity.id,
+      target_entity_id: relatedId,
+      relationship_type: "affiliated_with",
+      description: `IRS 990 Schedule R related organization (tax year ${taxYear || "unknown"})`,
+      source_url: `https://projects.propublica.org/nonprofits/organizations/${einClean}`,
+      date: taxYear ? `${taxYear}-12-31` : null,
+      metadata: {
+        source_type: "irs_990_schedule_r",
+        tax_year: taxYear,
+        related_ein: r.ein,
+        irs_object_id: objectId,
+        teos_zip: teosZip,
+      },
+    });
+    if (inserted) totalScheduleRRels++;
+  }
+}
+
 // ── Main processing ─────────────────────────────────────────────────
 
 async function processEntity(entity, hopDepth) {
@@ -335,35 +1171,77 @@ async function processEntity(entity, hopDepth) {
     return [];
   }
 
-  // 1. Get filing metadata from ProPublica
-  console.log(`  Fetching ProPublica data for EIN ${einClean}...`);
-  const orgData = await fetchOrgData(einClean);
-  if (!orgData) {
-    console.log("  Not found on ProPublica");
+  // 1. Look up filing object_ids from IRS TEOS index
+  //    (ProPublica API v2 no longer provides object_ids)
+  console.log(`  Looking up IRS filings for EIN ${einClean}...`);
+  const irsFilings = await findObjectIdsForEIN(einClean);
+
+  if (irsFilings.length === 0) {
+    // Fall back to ProPublica for org info and try to find object_id
+    console.log("  No filings found in IRS TEOS index — trying ProPublica...");
+    const orgData = await fetchOrgData(einClean);
+    if (!orgData) {
+      console.log("  Not found on ProPublica either");
+      return [];
+    }
+    // ProPublica v2 does not provide object_ids, so we log and move on
+    console.log(`  ProPublica has ${orgData.filings_with_data.length} filings but no object_ids available`);
     return [];
   }
 
-  const filings = orgData.filings_with_data;
-  if (filings.length === 0) {
-    console.log("  No filings with data");
-    return [];
+  console.log(`  Found ${irsFilings.length} IRS filings across index years`);
+
+  // Per-filer minimum grant: DAF sponsors (conduit_category 'daf' or
+  // conduit_candidate 'true') get a higher floor — their Schedule I is
+  // dominated by ordinary charitable grants.
+  const isDAFFiler =
+    meta.conduit_category === "daf" ||
+    meta.conduit_candidate === "true" ||
+    meta.conduit_candidate === true;
+  const effectiveMinGrant = isDAFFiler ? Math.max(MIN_GRANT, DAF_MIN_GRANT) : MIN_GRANT;
+  if (isDAFFiler) {
+    console.log(`  DAF-type filer — effective minimum grant raised to ${fmt(effectiveMinGrant)}`);
   }
 
   // 2. Try recent filings (most recent first) until we find one with Schedule I
   let allGrants = [];
   let successfulTaxYear = null;
   let successfulObjectId = null;
+  let successfulTeosZip = null;
+  let auxSchedulesParsed = false; // Schedule B / R run once per entity
 
-  // Check up to 3 most recent filings
-  const filingsToCheck = filings.slice(0, 3);
+  // Check up to 5 most recent filings (they're sorted most-recent-first)
+  const filingsToCheck = irsFilings.slice(0, 5);
   for (const filing of filingsToCheck) {
     const objectId = filing.object_id;
+    const returnId = filing.return_id;
     if (!objectId) continue;
 
-    console.log(`  Fetching IRS XML for object ${objectId} (tax year ${filing.tax_prd_yr || "?"})...`);
-    const xmlText = await fetchIRS990XML(objectId);
+    // Extract the XML from the IRS TEOS ZIP archives (no individual
+    // file URLs exist anymore — see fetchIRS990XML). Tries both
+    // OBJECT_ID and RETURN_ID filenames inside the archives.
+    console.log(`  Fetching IRS XML for period ${filing.tax_period || "?"} (OBJECT_ID=${objectId}, RETURN_ID=${returnId || "n/a"})...`);
+    let xmlText = null;
+    let teosZip = null;
+    const fetched = await fetchIRS990XML(objectId, filing.index_year, returnId);
+    if (fetched) {
+      xmlText = fetched.xml;
+      teosZip = fetched.zipName;
+    }
+
+    // Try a direct URL if the index CSV provided one
+    if (!xmlText && filing.url) {
+      console.log(`    Not found in ZIP archives, trying index URL: ${filing.url}`);
+      try {
+        const r = await fetch(filing.url, { headers: UA_HEADERS });
+        if (r.ok) xmlText = await r.text();
+      } catch (e) {
+        // Ignore
+      }
+    }
+
     if (!xmlText) {
-      console.log("    XML not available (not e-filed or S3 404)");
+      console.log("    XML not available (not e-filed or 404)");
       continue;
     }
 
@@ -378,20 +1256,30 @@ async function processEntity(entity, hopDepth) {
 
     // 4. Extract Schedule I grants
     const grants = extractScheduleIGrants(xmlObj);
-    const taxYear = extractTaxYear(xmlObj) || filing.tax_prd_yr;
+    const taxYear = extractTaxYear(xmlObj) || filing.tax_period?.slice(0, 4);
+
+    // Opt-in parsers run once, on the most recent filing that parses,
+    // whether or not it carries Schedule I grants.
+    if ((SCHEDULE_B || SCHEDULE_R) && !auxSchedulesParsed) {
+      auxSchedulesParsed = true;
+      const ctx = { entity, einClean, taxYear, objectId, teosZip };
+      if (SCHEDULE_B) await processScheduleB(xmlObj, ctx);
+      if (SCHEDULE_R) await processScheduleR(xmlObj, ctx);
+    }
 
     if (grants.length === 0) {
       console.log(`    No Schedule I grants found in tax year ${taxYear || "?"}`);
       continue;
     }
 
-    // Filter by minimum amount
-    const significantGrants = grants.filter(g => g.amount >= MIN_GRANT);
-    console.log(`    Found ${grants.length} grants (${significantGrants.length} >= ${fmt(MIN_GRANT)})`);
+    // Filter by the per-filer minimum amount
+    const significantGrants = grants.filter(g => g.amount >= effectiveMinGrant);
+    console.log(`    Found ${grants.length} grants (${significantGrants.length} >= ${fmt(effectiveMinGrant)})`);
 
     allGrants = significantGrants;
     successfulTaxYear = taxYear;
     successfulObjectId = objectId;
+    successfulTeosZip = teosZip;
     break; // Use the first filing that has Schedule I data
   }
 
@@ -415,28 +1303,88 @@ async function processEntity(entity, hopDepth) {
 
     if (DRY_RUN) continue;
 
-    // Upsert the grantee entity
-    const internalKey = grant.ein
-      ? `irs990_ein_${grant.ein}`
-      : `irs990_grantee_${grant.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+    // ── Grantee guard ───────────────────────────────────────────────
+    // 1. If the grantee EIN matches an entity we ALREADY track, link
+    //    to it — never create a duplicate.
+    // 2. If not found and the filer is a DAF sponsor, do NOT create an
+    //    entity (DAF grants are overwhelmingly ordinary charity);
+    //    stage the grant for review instead.
+    // 3. For ideological (non-DAF) filers, keep creating grantees —
+    //    those grants are the investigative targets — but a grantee
+    //    with NO EIN at all is additionally staged for review since a
+    //    name-only identity is weak.
+    let granteeId = null;
+    if (grant.ein) {
+      granteeId = await findEntityIdByEIN(grant.ein);
+      if (granteeId) {
+        console.log(`      Grantee EIN matches existing entity ${granteeId.slice(0, 8)}... — linking, not creating`);
+      }
+    }
 
-    const granteeType = classifyGrantee(grant.name, grant.ircSection);
-    const granteeId = await upsertEntity({
-      name: grant.name,
-      type: granteeType,
-      description: grant.purpose
-        ? `${grant.ircSection || "Nonprofit"} organization. Received ${fmt(grant.amount)} grant in ${successfulTaxYear || "recent year"}. Purpose: ${grant.purpose}`
-        : `${grant.ircSection || "Nonprofit"} organization. Received ${fmt(grant.amount)} grant in ${successfulTaxYear || "recent year"}.`,
-      internal_key: internalKey,
-      metadata: {
-        ...(grant.ein ? { ein: grant.ein } : {}),
-        ...(grant.ircSection ? { irc_section: grant.ircSection } : {}),
-        ...(grant.state ? { state: grant.state } : {}),
-      },
-      external_ids: {
-        ...(grant.ein ? { ein: grant.ein } : {}),
-      },
-    });
+    if (!granteeId && isDAFFiler) {
+      await stageScheduleIRow({
+        grantor_entity_id: entity.id,
+        grantor_ein: einClean,
+        grantee_name: grant.name,
+        grantee_ein: grant.ein || null,
+        amount: grant.amount,
+        cash_amount: grant.cashAmount,
+        non_cash_amount: grant.nonCashAmount,
+        purpose: grant.purpose,
+        irc_section: grant.ircSection,
+        state: grant.state,
+        tax_year: successfulTaxYear,
+        irs_object_id: successfulObjectId,
+        status: "pending",
+      });
+      console.log("      DAF grant to untracked org — staged (no entity created)");
+      continue;
+    }
+
+    if (!granteeId) {
+      // Ideological filer — create/find the grantee entity
+      const internalKey = grant.ein
+        ? `irs990_ein_${grant.ein}`
+        : `irs990_grantee_${grant.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+
+      const granteeType = classifyGrantee(grant.name, grant.ircSection);
+      granteeId = await upsertEntity({
+        name: grant.name,
+        type: granteeType,
+        description: grant.purpose
+          ? `${grant.ircSection || "Nonprofit"} organization. Received ${fmt(grant.amount)} grant in ${successfulTaxYear || "recent year"}. Purpose: ${grant.purpose}`
+          : `${grant.ircSection || "Nonprofit"} organization. Received ${fmt(grant.amount)} grant in ${successfulTaxYear || "recent year"}.`,
+        internal_key: internalKey,
+        metadata: {
+          ...(grant.ein ? { ein: grant.ein } : {}),
+          ...(grant.ircSection ? { irc_section: grant.ircSection } : {}),
+          ...(grant.state ? { state: grant.state } : {}),
+        },
+        external_ids: {
+          ...(grant.ein ? { ein: grant.ein } : {}),
+        },
+      });
+
+      // No EIN — also stage for review (name-only identity is weak)
+      if (!grant.ein) {
+        await stageScheduleIRow({
+          grantor_entity_id: entity.id,
+          grantor_ein: einClean,
+          grantee_name: grant.name,
+          grantee_ein: null,
+          amount: grant.amount,
+          cash_amount: grant.cashAmount,
+          non_cash_amount: grant.nonCashAmount,
+          purpose: grant.purpose,
+          irc_section: grant.ircSection,
+          state: grant.state,
+          tax_year: successfulTaxYear,
+          irs_object_id: successfulObjectId,
+          status: "pending",
+        });
+        console.log("      Grantee has no EIN — created entity AND staged for review");
+      }
+    }
 
     if (!granteeId) {
       console.warn(`    Could not create/find grantee entity for "${grant.name}"`);
@@ -474,7 +1422,12 @@ async function processEntity(entity, hopDepth) {
           grantee_ein: grant.ein,
           grantee_irc_section: grant.ircSection,
           purpose: grant.purpose,
+          // Primary-source pointers: the IRS e-file OBJECT_ID, the
+          // TEOS ZIP archive the XML was extracted from, and the
+          // ProPublica organization page for human verification.
           irs_object_id: successfulObjectId,
+          teos_zip: successfulTeosZip,
+          propublica_filing_url: `https://projects.propublica.org/nonprofits/organizations/${einClean}`,
         },
       };
       const { error: relErr } = await supabase
@@ -577,6 +1530,8 @@ async function main() {
   console.log(`  Min grant amount: ${fmt(MIN_GRANT)}`);
   if (DRY_RUN) console.log("  Mode: --dry-run (preview only)");
   if (FORCE) console.log("  Mode: --force (re-processing all)");
+  if (SCHEDULE_B) console.log("  Opt-in: --schedule-b (parse 990-PF Schedule B contributors)");
+  if (SCHEDULE_R) console.log("  Opt-in: --schedule-r (parse Schedule R related organizations)");
   if (SINGLE_EIN) console.log(`  Single EIN: ${SINGLE_EIN}`);
   if (LIMIT) console.log(`  Limit: ${LIMIT}`);
   console.log();
@@ -597,11 +1552,12 @@ async function main() {
       return;
     }
   } else if (TYPE_FLAG === "dark_money") {
-    // Default: only dark money filers
+    // Default: dark money FEC filers (Form 5/9), conduit foundations
+    // seeded by seed-dark-money-conduits.js, and DAF conduit candidates
     const { data, error } = await supabase
       .from("entities")
       .select("id, name, type, metadata, external_ids")
-      .eq("metadata->>dark_money_filer", "true")
+      .or("metadata->>dark_money_filer.eq.true,metadata->>dark_money_conduit.eq.true,metadata->>conduit_candidate.eq.true")
       .order("name");
     if (error) throw error;
     entities = (data || []).filter(e => {
@@ -646,6 +1602,9 @@ async function main() {
   console.log(`  Schedule I grants found: ${totalGrants}`);
   console.log(`  Grantee entities created/updated: ${totalEntitiesCreated}`);
   console.log(`  Relationships created: ${totalRelationships}`);
+  console.log(`  Rows staged for review (schedule_i_staging): ${totalStaged}`);
+  if (SCHEDULE_B) console.log(`  Schedule B contributor relationships: ${totalScheduleBRels}`);
+  if (SCHEDULE_R) console.log(`  Schedule R affiliation relationships: ${totalScheduleRRels}`);
   console.log(`  XML fetch errors: ${xmlFetchErrors}`);
   console.log(`  Chain depth limit: ${MAX_HOPS} hops`);
   console.log(`  Finished: ${new Date().toISOString()}`);

@@ -11,9 +11,16 @@
 //   3. Identify terminal edges (PAC -> candidate: 24K, 24A, 24E, 24T)
 //   4. For each terminal edge, walk backward through transfer edges (22Y, 22Z)
 //      to find origin donors (11a, 11c)
-//   5. At each intermediate PAC, apportion the terminal amount proportionally
-//      based on each inflow's share of total inflows
-//   6. Deduplicate paths in memory and store in pac_attribution table
+//   5. At each intermediate PAC, apportion the outflow amount proportionally
+//      across inflows DATED ON OR BEFORE the outflow (date-ordered
+//      apportionment). If no inflows precede the outflow, or dates are
+//      missing, fall back to cycle-wide proportional apportionment and flag
+//      the row (date_ordered = false, confidence forced to 'low').
+//   6. Track a conservative floor for each path: the minimum single-leg
+//      dollar amount along the path, i.e. the amount that is provably
+//      documented end-to-end in FEC filings (stored in floor_amount).
+//      attributed_amount remains a modeled estimate.
+//   7. Deduplicate paths in memory and store in pac_attribution table
 //
 // Edge classification (by fec_transaction_type in donation metadata, with
 // fallback inference from donation.type and entity types):
@@ -271,12 +278,23 @@ function computeConfidence(originId, terminalId, hopCount, entityMap) {
 
 
 // ---------------------------------------------------------------------------
-// Backward traversal with proportional apportionment
+// Backward traversal with date-ordered proportional apportionment
 //
 // Starting from each terminal edge (PAC -> candidate), walk backward
 // through the graph. At each intermediate PAC, split the dollar amount
-// proportionally across all inflows based on each inflow's share of the
-// PAC's total inflows.
+// proportionally across the inflows that could actually have funded the
+// outflow: inflows dated on or before the outflow date (money cannot be
+// spent before it arrives).
+//
+// Fallback: when the outflow date is missing, or no dated inflows precede
+// the outflow, apportion across ALL same-cycle inflows as before — but the
+// emitted rows carry date_ordered = false and confidence 'low' so readers
+// know date ordering could not be enforced for that path.
+//
+// Floor tracking: minLegSoFar carries the minimum single-leg dollar amount
+// seen along the path so far. The final floor_amount is the smallest leg
+// in the chain — the amount that is provably documented end-to-end in FEC
+// filings, as opposed to attributed_amount which is a modeled estimate.
 //
 // When we reach an origin edge (individual/org -> PAC) or hit the hop
 // cap, we emit an attribution row.
@@ -285,7 +303,8 @@ function computeConfidence(originId, terminalId, hopCount, entityMap) {
 // the current path to prevent infinite loops from circular transfers.
 // ---------------------------------------------------------------------------
 function traceBackward(
-  entityId, amountToDistribute, pathSoFar, hopCount,
+  entityId, amountToDistribute, outflowDate, minLegSoFar, dateOrderedSoFar,
+  pathSoFar, hopCount,
   cycle, maxHops, minAmount, nodes, entityMap,
   visitedInPath, results, unresolvedPacs, termEdge
 ) {
@@ -302,12 +321,42 @@ function traceBackward(
   // cash on hand
   const isCrossCycle = node.totalOutflow > node.totalInflow * 1.1;
 
-  for (const inflow of node.inflows) {
-    const ratio = inflow.amount / node.totalInflow;
+  // Date-ordered apportionment: only inflows dated on or before the
+  // outflow date are eligible. ISO date strings (YYYY-MM-DD) compare
+  // correctly as strings.
+  let eligibleInflows = null;
+  let eligibleTotal = 0;
+  let dateOrderedHere = false;
+
+  if (outflowDate) {
+    const dated = node.inflows.filter((e) => e.date && e.date <= outflowDate);
+    const datedTotal = dated.reduce((s, e) => s + e.amount, 0);
+    if (dated.length > 0 && datedTotal > 0) {
+      eligibleInflows = dated;
+      eligibleTotal = datedTotal;
+      dateOrderedHere = true;
+    }
+  }
+
+  // Fallback: cycle-wide proportional apportionment across all inflows.
+  // The emitted rows will be flagged date_ordered = false.
+  if (!eligibleInflows) {
+    eligibleInflows = node.inflows;
+    eligibleTotal = node.totalInflow;
+  }
+
+  // Date ordering holds for the whole path only if it held at every hop
+  const dateOrdered = dateOrderedSoFar && dateOrderedHere;
+
+  for (const inflow of eligibleInflows) {
+    const ratio = inflow.amount / eligibleTotal;
     const attributedAmount = amountToDistribute * ratio;
 
     // Skip amounts below threshold
     if (attributedAmount < minAmount) continue;
+
+    // Conservative documented floor: smallest single leg seen so far
+    const minLeg = Math.min(minLegSoFar, inflow.amount);
 
     // If this is a transfer edge and we have room to recurse, keep going
     if (
@@ -320,6 +369,9 @@ function traceBackward(
       traceBackward(
         inflow.from,
         attributedAmount,
+        inflow.date,
+        minLeg,
+        dateOrdered,
         [entityId, ...pathSoFar],
         hopCount + 1,
         cycle, maxHops, minAmount,
@@ -332,10 +384,12 @@ function traceBackward(
       const fullPath = [inflow.from, entityId, ...pathSoFar];
       const terminalId = pathSoFar[pathSoFar.length - 1];
 
-      // Confidence: low if at hop cap on a transfer, otherwise compute
-      const confidence = (inflow.edgeClass === "transfer")
+      // Confidence: low if at hop cap on a transfer, otherwise compute.
+      // Paths where date ordering could not be enforced are always low.
+      let confidence = (inflow.edgeClass === "transfer")
         ? "low"
         : computeConfidence(inflow.from, terminalId, hopCount, entityMap);
+      if (!dateOrdered) confidence = "low";
 
       // Normalize support_oppose to match the CHECK constraint
       const so = termEdge.supportOppose;
@@ -345,6 +399,8 @@ function traceBackward(
         origin_entity_id: inflow.from,
         terminal_entity_id: terminalId,
         attributed_amount: Math.round(attributedAmount * 100) / 100,
+        floor_amount: Math.round(minLeg * 100) / 100,
+        date_ordered: dateOrdered,
         path: JSON.stringify(fullPath),
         hop_count: hopCount + 1,
         cycle,
@@ -400,6 +456,9 @@ function traceAllChains(nodes, entityMap, opts) {
         origin_entity_id: pacEntityId,
         terminal_entity_id: terminalEntityId,
         attributed_amount: Math.round(termEdge.amount * 100) / 100,
+        // Single documented leg: the floor IS the terminal transaction
+        floor_amount: Math.round(termEdge.amount * 100) / 100,
+        date_ordered: true,
         path: JSON.stringify([pacEntityId, terminalEntityId]),
         hop_count: 0,
         cycle,
@@ -413,10 +472,14 @@ function traceAllChains(nodes, entityMap, opts) {
       continue;
     }
 
-    // Trace backward through inflows
+    // Trace backward through inflows. The terminal edge's date anchors
+    // date-ordered apportionment, and its amount seeds the documented floor.
     traceBackward(
       pacEntityId,
       termEdge.amount,
+      termEdge.date,
+      termEdge.amount,
+      true,
       [terminalEntityId],
       0,
       cycle, maxHops, minAmount,
@@ -517,7 +580,7 @@ async function storeAttributions(attributions, opts) {
     console.log(`\n[DRY RUN] Would insert ${attributions.length} attribution rows`);
     const sample = attributions.slice(0, 10);
     for (const a of sample) {
-      console.log(`  ${fmt(a.attributed_amount)} | ${a.hop_count} hops | ${a.confidence} | ${a.terminal_transaction_type || "?"}`);
+      console.log(`  ${fmt(a.attributed_amount)} (floor ${fmt(a.floor_amount)}) | ${a.hop_count} hops | ${a.confidence} | date-ordered=${a.date_ordered} | ${a.terminal_transaction_type || "?"}`);
     }
     if (attributions.length > 10) {
       console.log(`  ... and ${attributions.length - 10} more`);
@@ -639,10 +702,12 @@ async function main() {
   const hopDist = {};
   const confDist = {};
   let crossCycleCount = 0;
+  let notDateOrderedCount = 0;
   for (const a of attributions) {
     hopDist[a.hop_count] = (hopDist[a.hop_count] || 0) + 1;
     confDist[a.confidence] = (confDist[a.confidence] || 0) + 1;
     if (a.cross_cycle) crossCycleCount++;
+    if (a.date_ordered === false) notDateOrderedCount++;
   }
 
   console.log("\n=== Attribution Summary ===");
@@ -651,6 +716,7 @@ async function main() {
   console.log(`  Unique terminals (candidates/targets): ${uniqueTerminals}`);
   console.log(`  Attribution rows: ${attributions.length}`);
   console.log(`  Cross-cycle paths: ${crossCycleCount}`);
+  console.log(`  Paths where date ordering could not be enforced: ${notDateOrderedCount}`);
   console.log(`  Hop distribution:`);
   for (const h of Object.keys(hopDist).sort((a, b) => Number(a) - Number(b))) {
     console.log(`    ${h} hops: ${hopDist[h]} paths`);
