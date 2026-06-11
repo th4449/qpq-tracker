@@ -612,7 +612,7 @@ Design document at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.do
 - [x] Link to ProPublica Nonprofit Explorer for dark money filer entities with EINs.
 - [x] TypeScript passes clean (`tsc --noEmit` zero errors).
 
-### P10-T6 · Super PAC inflows from (c)(4)/(c)(6) contributors — the $1.3B route · M · [~]  (script built + run Jun 10; 8 matches / $344K — coverage limited by sparse tax_status tagging; needs IRS EO BMF ingest to scale. Report at docs/reports/QPQ-DarkMoney-SuperPAC-Route.md)
+### P10-T6 · Super PAC inflows from (c)(4)/(c)(6) contributors — the $1.3B route · M · [x]  (Jun 11 — IRS EO BMF ingested via scripts/ingest/irs-eo-bmf.js: 1.97M BMF rows, 333 entities tagged with tax_status (174 EIN-match + 159 unique-name-match). Route matcher re-run: $336.5M matched across 989 contributions (was $344K). Top pairs: LCV→LCV Victory $98.4M, House Majority Forward→HMP $47.1M, Everytown→Everytown Victory $46.4M, AAN→CLF $43.0M, AIPAC→UDP $21.6M. Remaining gap vs $1.3B benchmark is Schedule A ingestion coverage (P7-T4 full sweep), not identification. Report regenerated. Follow-up: merge 3 Everytown name-variant entities.)
 
 Added Jun 10, 2026 from `docs/reports/Dark-Money-Plan-Review.docx`. Per the
 Brennan Center 2024 analysis, $1.3B of the $1.9B in 2024 dark money was
@@ -813,6 +813,15 @@ shares the 1,000/hr budget). Must run one at a time going forward.
 - P9-T1: Added `metadata.fec_transaction_type` to all three FEC ingestion scripts (individual-donors, pac-disbursements, pac-outflows). Scripts store receipt_type (Schedule A), disbursement_type (Schedule B), and derived 24E/24A (Schedule E).
 - P9-T2: Created migration 088_pac_attribution.sql with table, dedup index, query indexes, GIN path index, RLS policy, and pac_attribution_summary view.
 - Remaining: re-run ingestion to backfill transaction type codes, apply migration 088 to production.
+
+**Completed Jun 10-11 — Dark money review implementation + reform plan week 1 (sessions with Claude):**
+- TEOS ZIP extraction rewrite for 990 XML (fetchIRS990XML), OOM crash fixed (LRU dir cache + streamed downloads). DonorsTrust dry-run extracts 919 grants, 0 errors.
+- Conduit seed repaired and verified: 38/53 EINs verified OK, 0 mismatches, 12 corrected (incl. AEI, LCV, CAP Action, Bloomberg Family Foundation, Omidyar Network Fund, Arnold Foundation, Goldman Sachs Charitable Gift Fund), Emerson Collective + Lambe removed (non-filers), 15 NOT_FOUND are dissolved orgs that safely no-op. Duplicate conduit entities merged in prod.
+- Schedule I guards live: schedule_i_staging (migration 090), EIN-match grantee guard, $50K DAF threshold, Schedule B (990-PF) + Schedule R parsers behind flags.
+- 4 fabricated lump-sum donations deleted after FEC verification (Trump 47 $180M, Trump Victory $95M, MAGA Inc $69.7M, Save America $36M — all Nov-5-2024, no fec_sub_id, contradicted by FEC itemized data). 0 suspects remain. NOTE: leaderboard cache may need refresh.
+- IRS EO BMF ingest (irs-eo-bmf.js): 333 entities tagged tax_status; Super PAC route at $336.5M.
+- Reform plan week 1: middleware auth on /admin (fail-closed, set ADMIN_PASSWORD in Vercel), admin links removed from public nav, FARA RPC timeout fixed (migration 091, anon returns 12,466 principals in 2.4s), money-flow server-rendered + sankey RPC optimized 14.4s→1.26s (migration 092). KNOWN: get_trump_inc_data RPC also times out — same fix needed.
+- tsc and next build pass.
 
 **Completed Jun 6 — P9-T3 PAC chain-tracing script:**
 - Built scripts/ingest/pac-chain-attribution.js implementing full backward-traversal algorithm from design doc.

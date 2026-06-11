@@ -1,52 +1,58 @@
 // src/app/money-flow/page.tsx
 // Sankey diagram page showing money flowing from donors through PACs
 // to candidates and then to policy outcomes.
+//
+// This is a Server Component: the initial graph payload (default sector)
+// is fetched server-side via the same get_sankey_graph() RPC the
+// /api/v1/graph route uses, so the page renders real content without
+// client-side JavaScript. The client component only re-fetches when the
+// user changes a filter.
 
-"use client";
-
-import { Component, type ReactNode } from "react";
-import { SankeyView } from "@/components/graph/SankeyView";
+import type { Metadata } from "next";
+import { createServiceClient } from "@/lib/supabase/server";
 import { BackLink } from "@/components/layout/BackLink";
+import type { GraphPayload } from "@/components/graph/SankeyView";
+import { MoneyFlowClient } from "./MoneyFlowClient";
 
-// Error boundary prevents d3-sankey rendering crashes from taking
-// down the entire page. The Sankey layout can crash on edge cases
-// like circular references or NaN coordinates — show a friendly
-// message instead of the Next.js "Application error" screen.
-class SankeyErrorBoundary extends Component<
-  { children: ReactNode },
-  { hasError: boolean; errorMsg: string }
-> {
-  constructor(props: { children: ReactNode }) {
-    super(props);
-    this.state = { hasError: false, errorMsg: "" };
-  }
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, errorMsg: error.message };
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="rounded-2xl border border-red-200 bg-red-50/50 p-6 text-sm">
-          <p className="text-red-700 mb-1">
-            The money flow visualization encountered an error.
-          </p>
-          <p className="text-red-500 text-xs">
-            {this.state.errorMsg}
-          </p>
-          <button
-            onClick={() => this.setState({ hasError: false, errorMsg: "" })}
-            className="mt-3 text-xs text-blue-600 underline"
-          >
-            Try again
-          </button>
-        </div>
-      );
+// Re-render at most every 5 minutes — matches the Cache-Control policy
+// on /api/v1/graph
+export const revalidate = 300;
+
+export const metadata: Metadata = {
+  title: "Follow the Money",
+  description:
+    "Track how money flows from donors through PACs to candidates and ultimately to policy outcomes.",
+};
+
+// Default view shown before the user touches any filter — keep in sync
+// with the SankeyView initialSector default
+const INITIAL_SECTOR = "crypto";
+
+export default async function MoneyFlowPage() {
+  // Fetch the initial payload server-side. On failure we pass an honest
+  // error message down so the client renders a "couldn't load" state
+  // instead of hanging on a spinner.
+  let initialData: GraphPayload | null = null;
+  let initialError: string | null = null;
+
+  try {
+    const supabase = createServiceClient();
+    const { data, error } = await supabase.rpc("get_sankey_graph", {
+      p_sector: INITIAL_SECTOR,
+      p_party: null,
+      p_limit: 200,
+    });
+    if (error) {
+      console.error("get_sankey_graph RPC error:", error);
+      initialError = error.message;
+    } else {
+      initialData = data as GraphPayload;
     }
-    return this.props.children;
+  } catch (err) {
+    console.error("money-flow server fetch failed:", err);
+    initialError = err instanceof Error ? err.message : "unexpected error";
   }
-}
 
-export default function MoneyFlowPage() {
   return (
     <div>
       <BackLink />
@@ -56,9 +62,11 @@ export default function MoneyFlowPage() {
         ultimately to policy outcomes. The width of each band represents
         the dollar amount of the flow.
       </p>
-      <SankeyErrorBoundary>
-        <SankeyView />
-      </SankeyErrorBoundary>
+      <MoneyFlowClient
+        initialSector={INITIAL_SECTOR}
+        initialData={initialData}
+        initialError={initialError}
+      />
     </div>
   );
 }

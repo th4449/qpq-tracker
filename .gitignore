@@ -70,3 +70,6 @@ data/lobbyview/citations/
 # Loose codebook/PDF files copied to repo root by accident
 /*.pdf
 /reports.csv
+
+# Ingest script download caches (large CSVs, IRS BMF, 990 XML)
+scripts/ingest/.cache/

@@ -17,7 +17,7 @@ import Link from "next/link";
 import { NetworkGraphModal } from "./NetworkGraphModal";
 import { SankeyFilterPanel, type FilterPreset } from "./SankeyFilterPanel";
 
-type GraphEdge = {
+export type GraphEdge = {
   source: string;
   target: string;
   type: string;
@@ -27,14 +27,14 @@ type GraphEdge = {
   support_oppose?: string | null;
 };
 
-type GraphNode = {
+export type GraphNode = {
   id: string;
   label: string;
   kind: string;
   status?: string | null;
 };
 
-type GraphPayload = {
+export type GraphPayload = {
   nodes: GraphNode[];
   edges: GraphEdge[];
   sectors?: string[];
@@ -166,15 +166,30 @@ function SankeyTooltip({ data, containerRect }: { data: TooltipData; containerRe
   );
 }
 
-export function SankeyView({ initialSector = "crypto" }: { initialSector?: string }) {
+export function SankeyView({
+  initialSector = "crypto",
+  initialData = null,
+  initialError = null,
+}: {
+  initialSector?: string;
+  // Server-fetched payload for the initial sector/preset. When provided,
+  // the component renders immediately without a client-side fetch — the
+  // client only fetches when the user changes a filter.
+  initialData?: GraphPayload | null;
+  initialError?: string | null;
+}) {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const [data, setData] = useState<GraphPayload | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<GraphPayload | null>(initialData);
+  const [error, setError] = useState<string | null>(initialError);
   const [sector, setSector] = useState(initialSector);
-  const [sectors, setSectors] = useState<string[]>(["all", "crypto"]);
+  const [sectors, setSectors] = useState<string[]>(
+    initialData?.sectors?.length
+      ? ["all", ...initialData.sectors.filter((s) => s !== "all")]
+      : ["all", "crypto"]
+  );
   const [preset, setPreset] = useState<FilterPreset>("all");
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
   const [hoveredLink, setHoveredLink] = useState<number | null>(null);
@@ -185,7 +200,19 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
   // Map presets to API party parameter
   const partyParam = preset === "democrats" ? "D" : preset === "republicans" ? "R" : null;
 
+  // When the server already provided the initial payload (or an initial
+  // error), skip the very first client-side fetch — the effect below
+  // should only run on user-driven filter changes.
+  const skipFirstFetch = useRef(initialData !== null || initialError !== null);
+
+  // Bumped by the "Try again" button in the error state to re-run the fetch
+  const [retryNonce, setRetryNonce] = useState(0);
+
   useEffect(() => {
+    if (skipFirstFetch.current) {
+      skipFirstFetch.current = false;
+      return;
+    }
     let cancelled = false;
     setData(null);
     setError(null);
@@ -197,7 +224,11 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
     // most cross-sector donation edges and shows almost nothing.
     const qs = params.toString();
     const url = `/api/v1/graph${qs ? `?${qs}` : ""}`;
-    fetch(url, { cache: "no-store" })
+    // Abort the request after 30s so a hung connection surfaces an
+    // error message instead of an infinite loading spinner.
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30_000);
+    fetch(url, { cache: "no-store", signal: controller.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json() as Promise<GraphPayload>;
@@ -208,9 +239,22 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
           if (p.sectors) setSectors(["all", ...p.sectors.filter((s: string) => s !== "all")]);
         }
       })
-      .catch((e) => { if (!cancelled) setError(e.message); });
-    return () => { cancelled = true; };
-  }, [sector, partyParam]);
+      .catch((e) => {
+        if (!cancelled) {
+          setError(
+            e instanceof DOMException && e.name === "AbortError"
+              ? "the request timed out"
+              : e.message
+          );
+        }
+      })
+      .finally(() => clearTimeout(timeoutId));
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [sector, partyParam, retryNonce]);
 
   // Build a lookup for aggregated donation info per node
   const nodeStats = useMemo(() => {
@@ -526,11 +570,26 @@ export function SankeyView({ initialSector = "crypto" }: { initialSector?: strin
     return s;
   }, [hoveredNode, layout]);
 
-  // Loading state with skeleton
+  // Honest error state — shown when the server-side load or a client
+  // fetch failed (or timed out), instead of an infinite spinner.
   if (error) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50/50 p-6 text-red-700 text-sm">
-        Could not load money flow data &mdash; {error}
+      <div className="rounded-2xl border border-red-200 bg-red-50/50 p-6 text-sm">
+        <p className="text-red-700 mb-1">
+          We couldn&apos;t load the money flow data &mdash; {error}.
+        </p>
+        <p className="text-red-500 text-xs">
+          This is usually temporary. Please try again in a moment.
+        </p>
+        <button
+          onClick={() => {
+            skipFirstFetch.current = false;
+            setRetryNonce((n) => n + 1);
+          }}
+          className="mt-3 text-xs text-blue-600 underline"
+        >
+          Try again
+        </button>
       </div>
     );
   }

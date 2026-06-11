@@ -39,7 +39,6 @@ const MORE_LINKS = [
   { href: "/regulations", label: "Regulation Costs" },
   { href: "/regulatory", label: "Regulatory Capture" },
   { href: "/fara", label: "Foreign Influence" },
-  { href: "/admin/anomalies", label: "Anomalies" },
   { href: "/about", label: "About" },
   { href: "/api-docs", label: "API" },
 ];

@@ -31,8 +31,6 @@ import {
   GitCompare,
   Users,
   MapPin,
-  AlertTriangle,
-  Wrench,
   FileSearch,
   Briefcase,
   DoorOpen,
@@ -72,8 +70,6 @@ const NAV_SECTIONS = [
       { href: "/regulations", label: "Regulation Costs", icon: DollarSign },
       { href: "/regulatory", label: "Regulatory Capture", icon: Landmark },
       { href: "/fara", label: "Foreign Influence", icon: Globe },
-      { href: "/admin/anomalies", label: "Anomalies", icon: AlertTriangle },
-      { href: "/admin/investigations", label: "Editorial Dashboard", icon: Wrench },
     ],
   },
   {

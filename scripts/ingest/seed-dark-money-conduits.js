@@ -498,7 +498,7 @@ const CONDUIT_FOUNDATIONS = [
   },
   {
     name: "Goldman Sachs Philanthropy Fund",
-    suspected_ein: "133561063", // EIN UNVERIFIED Jun 10 2026 — no ProPublica result — verify legal name,
+    suspected_ein: "113813663", // corrected Jun 11 2026 — legal name Goldman Sachs Charitable Gift Fund — verified
     search_name: "Goldman Sachs Philanthropy",
     category: "daf",
     tier: 2,
@@ -514,7 +514,7 @@ const CONDUIT_FOUNDATIONS = [
   },
   {
     name: "Morgan Stanley Global Impact Funding Trust",
-    suspected_ein: "463745464", // EIN UNVERIFIED Jun 10 2026 — candidates 527082731 / 833051191,
+    suspected_ein: "527082731", // corrected Jun 11 2026 — Morgan Stanley GIFT — verified, $1.3B revenue 2022; 833051191 is a no-filing shell
     search_name: "Morgan Stanley Global Impact",
     category: "daf",
     tier: 3,
@@ -538,14 +538,6 @@ const CONDUIT_FOUNDATIONS = [
   // this list as "Donors Capital Fund"), and DonorsTrust itself (EIN
   // 52-2166327) is the first entry above. Verified against ProPublica
   // by scripts/ingest/verify-conduit-eins.js.
-  {
-    name: "Claude R Lambe Charitable Foundation",
-    suspected_ein: "480966258", // EIN UNVERIFIED Jun 10 2026 — spent down/terminated — likely remove,
-    search_name: "Lambe Foundation",
-    category: "conservative",
-    tier: 2,
-    description: "Koch family foundation (Claude Lambe was a Koch Industries co-owner). Funded conservative advocacy organizations before spending down.",
-  },
   {
     name: "American Enterprise Institute",
     suspected_ein: "530218495", // corrected Jun 10 2026 via ProPublica search (was 530220910, NOT_FOUND),
@@ -580,7 +572,7 @@ const CONDUIT_FOUNDATIONS = [
   },
   {
     name: "Wyss Foundation",
-    suspected_ein: "562199886", // EIN UNVERIFIED Jun 10 2026 — candidates 251823874 / 931010019,
+    suspected_ein: "251823874", // corrected Jun 11 2026 — Wyss Foundation — verified, Washington DC, $43M revenue 2023
     search_name: "Wyss Foundation",
     category: "liberal",
     tier: 1,
@@ -588,7 +580,7 @@ const CONDUIT_FOUNDATIONS = [
   },
   {
     name: "Bauman Family Foundation",
-    suspected_ein: "521627791", // EIN UNVERIFIED Jun 10 2026 — candidates 133119290 / 203652113,
+    suspected_ein: "133119290", // corrected Jun 11 2026 — Bauman Family Foundation — verified via ProPublica
     search_name: "Bauman Foundation",
     category: "liberal",
     tier: 3,
@@ -611,33 +603,25 @@ const CONDUIT_FOUNDATIONS = [
     description: "Major foundation ($8B+ endowment). Funds climate, ocean conservation, and reproductive health advocacy. Grants to (c)(4) organizations in environmental and health policy.",
   },
   {
-    name: "Bloomberg Philanthropies",
-    suspected_ein: "205765570", // EIN UNVERIFIED Jun 10 2026 — no ProPublica result — verify legal name,
-    search_name: "Bloomberg Philanthropies",
+    name: "Bloomberg Family Foundation",  // operates publicly as Bloomberg Philanthropies
+    suspected_ein: "205602483", // corrected Jun 11 2026 — legal entity Bloomberg Family Foundation Inc — verified
+    search_name: "Bloomberg Family Foundation",  // operates publicly as Bloomberg Philanthropies
     category: "liberal",
     tier: 1,
     description: "Michael Bloomberg charitable organization. Funds gun control, climate, and public health advocacy. Major funder of Everytown for Gun Safety and climate (c)(4)s.",
   },
   {
-    name: "Emerson Collective",
-    suspected_ein: "900789647", // EIN UNVERIFIED Jun 10 2026 — LLC, not a 990 filer — likely remove,
-    search_name: "Emerson Collective",
-    category: "liberal",
-    tier: 2,
-    description: "Laurene Powell Jobs organization. Structured as an LLC (not a foundation), funds progressive advocacy including immigration, education, and climate through both (c)(3) and (c)(4) channels.",
-  },
-  {
     name: "Pierre Omidyar Network",
-    suspected_ein: "262342157", // EIN UNVERIFIED Jun 10 2026 — LLC/network, verify 990 filer entity,
+    suspected_ein: "201173866", // corrected Jun 11 2026 — legal entity Omidyar Network Fund Inc — verified
     search_name: "Omidyar Network",
     category: "liberal",
     tier: 2,
     description: "eBay founder Pierre Omidyar philanthropy. Funds democracy, governance, and digital rights advocacy. Makes grants to (c)(4) organizations working on media and democracy.",
   },
   {
-    name: "Arnold Ventures",
-    suspected_ein: "811868219", // EIN UNVERIFIED Jun 10 2026 — LLC since 2019 — likely remove or use Laura and John Arnold Foundation,
-    search_name: "Arnold Ventures",
+    name: "Laura and John Arnold Foundation",  // predecessor 990 filer of Arnold Ventures LLC
+    suspected_ein: "263241764", // corrected Jun 11 2026 — Laura and John Arnold Foundation (the 990 filer; Arnold Ventures LLC does not file) — verified
+    search_name: "Laura and John Arnold Foundation",  // predecessor 990 filer of Arnold Ventures LLC
     category: "bipartisan",
     tier: 2,
     description: "Laura and John Arnold philanthropy. Funds criminal justice, health, and education reform across partisan lines. Makes grants to both progressive and conservative advocacy organizations.",
