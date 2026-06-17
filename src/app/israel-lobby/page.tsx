@@ -21,6 +21,8 @@ export type LobbyPac = {
   name: string;
   description: string | null;
   totalSpent: number;
+  totalSupport: number;
+  totalOppose: number;
   recipientCount: number;
 };
 
@@ -31,7 +33,8 @@ export type LobbyRecipient = {
   state: string | null;
   chamber: string | null;
   totalReceived: number;
-  donors: { pacName: string; amount: number }[];
+  totalOpposed: number;
+  donors: { pacName: string; amount: number; supportOppose: string }[];
   qpqScore: number | null;
   qpqDetails: {
     outcomeId: string;
@@ -63,6 +66,8 @@ type IsraelLobbyRpc = {
     name: string;
     description: string | null;
     totalSpent: number;
+    totalSupport: number;
+    totalOppose: number;
     recipientCount: number;
   }[];
   recipients: {
@@ -72,7 +77,8 @@ type IsraelLobbyRpc = {
     state: string | null;
     chamber: string | null;
     totalReceived: number;
-    donors: { pacName: string; amount: number }[];
+    totalOpposed: number;
+    donors: { pacName: string; amount: number; supportOppose: string }[];
     qpqScore: number | null;
     qpqDetails: unknown[];
   }[];
@@ -113,6 +119,8 @@ export default async function IsraelLobbyPage() {
     name: p.name,
     description: p.description,
     totalSpent: Number(p.totalSpent || 0),
+    totalSupport: Number(p.totalSupport || 0),
+    totalOppose: Number(p.totalOppose || 0),
     recipientCount: Number(p.recipientCount || 0),
   }));
 
@@ -123,9 +131,11 @@ export default async function IsraelLobbyPage() {
     state: r.state,
     chamber: r.chamber,
     totalReceived: Number(r.totalReceived || 0),
+    totalOpposed: Number(r.totalOpposed || 0),
     donors: (r.donors ?? []).map((d) => ({
       pacName: d.pacName,
       amount: Number(d.amount || 0),
+      supportOppose: d.supportOppose ?? "S",
     })),
     // QPQ score is computed as null in the RPC for now — the full
     // per-recipient vote-alignment computation would need enhancement later

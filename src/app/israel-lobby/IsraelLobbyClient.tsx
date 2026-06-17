@@ -7,7 +7,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { LobbyPac, LobbyRecipient, LobbyOutcome, LobbyOrg } from "./page";
+import type {
+  LobbyPac,
+  LobbyRecipient,
+  LobbyOutcome,
+  LobbyOrg,
+} from "./page";
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -62,7 +67,8 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
   const [expandedRecipient, setExpandedRecipient] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<"amount" | "qpq">("amount");
 
-  const totalSpent = pacs.reduce((sum, p) => sum + p.totalSpent, 0);
+  const totalSupport = pacs.reduce((sum, p) => sum + (p.totalSupport || p.totalSpent), 0);
+  const totalOppose = pacs.reduce((sum, p) => sum + (p.totalOppose || 0), 0);
   const totalRecipients = recipients.length;
 
   // Average QPQ score across recipients who have one
@@ -107,8 +113,12 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
       {/* Summary stats */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
-          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Total PAC spending</div>
-          <div className="text-xl font-semibold text-[#10132A]">{formatCurrency(totalSpent)}</div>
+          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Support spending</div>
+          <div className="text-xl font-semibold text-green-700">{formatCurrency(totalSupport)}</div>
+        </div>
+        <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
+          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Oppose spending</div>
+          <div className="text-xl font-semibold text-red-700">{formatCurrency(totalOppose)}</div>
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">PACs tracked</div>
@@ -146,7 +156,12 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
               <div className="font-medium text-[14px] text-[#10132A] mb-1">{pac.name}</div>
               <div className="text-[12px] text-[#64748B] mb-2 line-clamp-2">{pac.description}</div>
               <div className="flex items-center gap-4 text-[12px]">
-                <span className="font-semibold text-green-700">{formatCurrency(pac.totalSpent)}</span>
+                <span className="font-semibold text-green-700">{formatCurrency(pac.totalSupport || pac.totalSpent)}</span>
+                {(pac.totalOppose || 0) > 0 && (
+                  <span className="font-semibold text-red-700">
+                    {formatCurrency(pac.totalOppose)} against
+                  </span>
+                )}
                 <span className="text-[#64748B]">{pac.recipientCount} recipients</span>
               </div>
             </Link>
@@ -213,7 +228,8 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
                   <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">Candidate</th>
                   <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">Party</th>
                   <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">State</th>
-                  <th className="text-right px-4 py-2.5 font-medium text-[#64748B]">Total received</th>
+                  <th className="text-right px-4 py-2.5 font-medium text-[#64748B]">Support spending</th>
+                  <th className="text-right px-4 py-2.5 font-medium text-[#64748B]">Spent against</th>
                   <th className="text-center px-4 py-2.5 font-medium text-[#64748B]">QPQ Score</th>
                   <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">Top donor</th>
                 </tr>
@@ -247,6 +263,13 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
                       <td className="px-4 py-2.5 text-right font-medium text-[#10132A]">
                         {formatCurrency(r.totalReceived)}
                       </td>
+                      <td className="px-4 py-2.5 text-right">
+                        {r.totalOpposed > 0 ? (
+                          <span className="font-medium text-red-700">{formatCurrency(r.totalOpposed)}</span>
+                        ) : (
+                          <span className="text-[11px] text-[#94A3B8]">—</span>
+                        )}
+                      </td>
                       <td className="px-4 py-2.5 text-center">
                         {r.qpqScore !== null ? (
                           <span className={`inline-block px-2 py-0.5 rounded text-[12px] font-semibold ${qpqColor(r.qpqScore)}`}>
@@ -265,7 +288,7 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
                     </tr>
                     {expandedRecipient === r.id && r.qpqDetails.length > 0 && (
                       <tr key={`${r.id}-details`}>
-                        <td colSpan={6} className="px-4 py-3 bg-[#FAFBFC]">
+                        <td colSpan={7} className="px-4 py-3 bg-[#FAFBFC]">
                           <div className="text-[11px] text-[#64748B] mb-2 font-medium uppercase tracking-wide">
                             Vote alignment with Israel lobby positions
                           </div>
@@ -363,7 +386,9 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
 
       <p className="text-[11px] text-[#94A3B8] mt-8">
         Data sourced from FEC filings, Congress.gov vote records, and public reporting.
-        Spending figures reflect tracked donations only and may not represent total PAC expenditures.
+        &quot;Support spending&quot; includes direct contributions and independent expenditures supporting a candidate.
+        &quot;Spent against&quot; reflects independent expenditures opposing a candidate. Spending figures
+        reflect tracked FEC filings only and may not represent total PAC expenditures.
       </p>
     </div>
   );

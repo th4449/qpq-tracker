@@ -191,25 +191,36 @@ export default async function EntityProfilePage({
 
   if (!entity) notFound();
 
-  // Discover which cycles this entity has donation data in (for the
-  // cycle selector UI). We query distinct cycle values from both given
-  // and received donations.
-  const { data: givenCycles } = await supabase
-    .from("donations")
-    .select("cycle")
-    .eq("donor_id", id)
-    .not("cycle", "is", null);
-  const { data: receivedCycles } = await supabase
-    .from("donations")
-    .select("cycle")
-    .eq("recipient_id", id)
-    .not("cycle", "is", null);
-  const cycleSet = new Set<number>();
-  for (const r of givenCycles ?? []) if (r.cycle) cycleSet.add(Number(r.cycle));
-  for (const r of receivedCycles ?? []) if (r.cycle) cycleSet.add(Number(r.cycle));
-  const availableCycles = Array.from(cycleSet).sort((a, b) => b - a);
+  // ── Aggregated stats via RPC (migration 094) ─────────────────────────
+  // Replaces 6 "fetch ALL rows" queries that caused 504 timeouts after
+  // the donations table grew past 500K rows. The RPC does SUM/DISTINCT
+  // server-side in Postgres in milliseconds.
+  const { data: statsRaw } = await supabase.rpc("get_entity_profile_stats", {
+    p_entity_id: id,
+    p_cycle: validCycle ? String(validCycle) : null,
+  });
+  const stats = (statsRaw ?? {}) as Record<string, unknown>;
+  const availableCycles = (
+    (Array.isArray(stats.available_cycles) ? stats.available_cycles : []) as number[]
+  ).sort((a, b) => b - a);
+  const totalGiven = Number(stats.total_given ?? 0);
+  const totalReceivedDirect = Number(stats.total_received_direct ?? 0);
+  const totalReceivedIESupport = Number(stats.total_received_ie_support ?? 0);
+  const totalReceivedIEOppose = Number(stats.total_received_ie_oppose ?? 0);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const totalReceivedIEUnknown = Number(stats.total_received_ie_unknown ?? 0);
+  // The "tracked received" line uses direct + IE-supporting only.
+  // IE-opposing is money spent AGAINST the entity (credibility invariant #1).
+  const totalReceived = totalReceivedDirect + totalReceivedIESupport;
+  // Dark money aggregate totals (cross-cycle, from the same RPC)
+  const totalDarkMoneyIESpent = Number(stats.total_dm_ie_spent ?? 0);
+  const totalDarkMoneyECSpent = Number(stats.total_dm_ec_spent ?? 0);
+  const totalDarkMoneySpent = totalDarkMoneyIESpent + totalDarkMoneyECSpent;
 
-  // Build donation queries with optional cycle filter
+  // ── Parallel Group A: all display queries that only need entity ID ───
+  // These all have LIMIT clauses and use indexed columns, so each runs
+  // in <100ms. Running them in parallel instead of sequentially cuts
+  // wall-clock time from ~3s to ~200ms.
   let givenQuery = supabase
     .from("donations")
     .select("id, amount, date, cycle, type, recipient_id")
@@ -217,11 +228,7 @@ export default async function EntityProfilePage({
     .order("amount", { ascending: false })
     .limit(50);
   if (validCycle) givenQuery = givenQuery.eq("cycle", validCycle);
-  const { data: donationsGiven } = await givenQuery;
 
-  // Fetch donations received by this entity. We filter excluded
-  // metadata.type values in JS after the query — PostgREST .not()
-  // drops null-type rows and .or() with JSON paths is fragile.
   let receivedQuery = supabase
     .from("donations")
     .select("id, amount, date, cycle, type, donor_id, metadata")
@@ -229,24 +236,39 @@ export default async function EntityProfilePage({
     .order("amount", { ascending: false })
     .limit(50);
   if (validCycle) receivedQuery = receivedQuery.eq("cycle", validCycle);
-  const { data: donationsReceived } = await receivedQuery;
 
-  // Aggregate query — sums every donation, not just the top 50 we display.
-  // Without this the stat tiles would silently understate any entity that
-  // has more than 50 donor rows.
-  let receivedAggQuery = supabase
-    .from("donations")
-    .select("amount, type, metadata")
-    .eq("recipient_id", id);
-  if (validCycle) receivedAggQuery = receivedAggQuery.eq("cycle", validCycle);
-  const { data: receivedAgg } = await receivedAggQuery;
-
-  let givenAggQuery = supabase
-    .from("donations")
-    .select("amount, type, metadata")
-    .eq("donor_id", id);
-  if (validCycle) givenAggQuery = givenAggQuery.eq("cycle", validCycle);
-  const { data: givenAgg } = await givenAggQuery;
+  const [
+    { data: donationsGiven },
+    { data: donationsReceived },
+    { data: relsAsSource },
+    { data: relsAsTarget },
+    { data: votes },
+    { data: electionResults },
+  ] = await Promise.all([
+    givenQuery,
+    receivedQuery,
+    supabase
+      .from("relationships")
+      .select("id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url, metadata")
+      .eq("source_entity_id", id)
+      .limit(100),
+    supabase
+      .from("relationships")
+      .select("id, source_entity_id, relationship_type, description, date, source_url, metadata")
+      .eq("target_entity_id", id)
+      .limit(100),
+    supabase
+      .from("votes")
+      .select("id, outcome_id, chamber, vote_position, vote_date, roll_number")
+      .eq("member_entity_id", id)
+      .order("vote_date", { ascending: false })
+      .limit(50),
+    supabase
+      .from("election_results")
+      .select("id, election_year, office, state, party, won, total_raised, total_pac_money, vote_share")
+      .eq("candidate_entity_id", id)
+      .order("election_year", { ascending: false }),
+  ]);
 
   // Look up names for donation counterparts
   const counterpartIds = new Set<string>();
@@ -267,19 +289,7 @@ export default async function EntityProfilePage({
     }
   }
 
-  // Fetch relationships where this entity is the source
-  const { data: relsAsSource } = await supabase
-    .from("relationships")
-    .select("id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url, metadata")
-    .eq("source_entity_id", id)
-    .limit(100);
-
-  // Fetch relationships where this entity is the target
-  const { data: relsAsTarget } = await supabase
-    .from("relationships")
-    .select("id, source_entity_id, relationship_type, description, date, source_url, metadata")
-    .eq("target_entity_id", id)
-    .limit(100);
+  // (Relationship queries moved into Promise.all above.)
 
   // Look up names for relationship counterparts
   const relEntityIds = new Set<string>();
@@ -348,13 +358,7 @@ export default async function EntityProfilePage({
     for (const o of outcomes ?? []) outcomeMap.set(o.id, o.title);
   }
 
-  // Fetch votes by this entity
-  const { data: votes } = await supabase
-    .from("votes")
-    .select("id, outcome_id, chamber, vote_position, vote_date, roll_number")
-    .eq("member_entity_id", id)
-    .order("vote_date", { ascending: false })
-    .limit(50);
+  // (Votes query moved into Promise.all above.)
 
   // Look up outcome names for votes
   const voteOutcomeIds = new Set<string>();
@@ -369,71 +373,12 @@ export default async function EntityProfilePage({
     for (const o of outcomes ?? []) voteOutcomeMap.set(o.id, o.title);
   }
 
-  // Fetch election results for this entity (if it's a candidate)
-  const { data: electionResults } = await supabase
-    .from("election_results")
-    .select("id, election_year, office, state, party, won, total_raised, total_pac_money, vote_share")
-    .eq("candidate_entity_id", id)
-    .order("election_year", { ascending: false });
+  // (Election results query moved into Promise.all above.)
 
-  // Compute stats from the AGGREGATE query (every donation row), not the
-  // top-50 display set. Without this the stat tiles silently understated
-  // any entity with more than 50 inflows.
-  //
-  // Break received money into three buckets because direct contributions
-  // and IE-supporting and IE-opposing are legally and politically distinct.
-  //   - Direct: dollars that flowed INTO the entity's committee.
-  //   - IE supporting: super-PAC dollars spent FOR this candidate on ads
-  //     and mailers. The money funded vendors, not the candidate.
-  //   - IE opposing: super-PAC dollars spent AGAINST this candidate. This
-  //     is not money received by the entity — it is money spent to defeat
-  //     them. Rendering it as inflow is a credibility bug that the May
-  //     2026 audit caught on 110 entity profiles (Sherrod Brown's profile
-  //     was showing ~$60M of crypto IEs that paid to defeat him as
-  //     "incoming donations").
-  type DonationAggRow = {
-    amount: number | string;
-    type: string | null;
-    metadata: { support_oppose?: string } | null;
-  };
-  const totalGiven = (givenAgg ?? []).reduce(
-    (sum: number, d: DonationAggRow) => sum + Number(d.amount),
-    0,
-  );
-  const totalReceivedDirect = (receivedAgg ?? [])
-    .filter((d: DonationAggRow) => d.type !== "independent_expenditure")
-    .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
-  // IE with support_oppose === "S" is money spent supporting the entity.
-  // IE with support_oppose === "O" is money spent opposing them.
-  // IE with null support_oppose is UNKNOWN direction — per credibility
-  // invariant #1, do not assume it's supporting. Bucket it separately.
-  const totalReceivedIESupport = (receivedAgg ?? [])
-    .filter(
-      (d: DonationAggRow) =>
-        d.type === "independent_expenditure" &&
-        d.metadata?.support_oppose === "S",
-    )
-    .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
-  const totalReceivedIEOppose = (receivedAgg ?? [])
-    .filter(
-      (d: DonationAggRow) =>
-        d.type === "independent_expenditure" && d.metadata?.support_oppose === "O",
-    )
-    .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const totalReceivedIEUnknown = (receivedAgg ?? [])
-    .filter(
-      (d: DonationAggRow) =>
-        d.type === "independent_expenditure" &&
-        d.metadata?.support_oppose !== "S" &&
-        d.metadata?.support_oppose !== "O",
-    )
-    .reduce((sum: number, d: DonationAggRow) => sum + Number(d.amount), 0);
-  // The "tracked received" line uses direct + IE-supporting only.
-  // IE-opposing is money spent AGAINST the entity. IE with unknown
-  // direction is excluded to avoid misrepresentation (credibility
-  // invariant #1 — no unlabeled partial figures).
-  const totalReceived = totalReceivedDirect + totalReceivedIESupport;
+  // (Aggregate stats — totalGiven, totalReceived*, totalDarkMoney* — are
+  // now computed by the get_entity_profile_stats RPC at the top of this
+  // function. The DonationAggRow type and filter/reduce loops that
+  // previously processed every donation row in JS have been removed.)
   const totalRelationships = (relsAsSource?.length ?? 0) + (relsAsTarget?.length ?? 0);
 
   // Metadata fields
@@ -514,84 +459,48 @@ export default async function EntityProfilePage({
   // dark money operations. Stored as "gave_money_to" relationships
   // with metadata.source_type = "irs_990_schedule_i".
 
-  // Dark money this entity SPENT (Form 5 IEs + Form 9 ECs as donor)
-  const { data: darkMoneySpentIE } = await supabase
-    .from("donations")
-    .select("id, amount, date, recipient_id, metadata, type")
-    .eq("donor_id", id)
-    .eq("type", "independent_expenditure")
-    .order("amount", { ascending: false })
-    .limit(50);
-
-  const { data: darkMoneySpentEC } = await supabase
-    .from("donations")
-    .select("id, amount, date, recipient_id, metadata, type")
-    .eq("donor_id", id)
-    .eq("type", "electioneering_communication")
-    .order("amount", { ascending: false })
-    .limit(50);
-
-  // Dark money TARGETING this entity (Form 5 IEs + Form 9 ECs as recipient)
-  const { data: darkMoneyTargetingIE } = await supabase
-    .from("donations")
-    .select("id, amount, date, donor_id, metadata, type")
-    .eq("recipient_id", id)
-    .eq("type", "independent_expenditure")
-    .order("amount", { ascending: false })
-    .limit(50);
-
-  const { data: darkMoneyTargetingEC } = await supabase
-    .from("donations")
-    .select("id, amount, date, donor_id, metadata, type")
-    .eq("recipient_id", id)
-    .eq("type", "electioneering_communication")
-    .order("amount", { ascending: false })
-    .limit(50);
-
-  // Aggregate dark money totals (all rows, not just top 50)
-  const { data: dmSpentIEAgg } = await supabase
-    .from("donations")
-    .select("amount")
-    .eq("donor_id", id)
-    .eq("type", "independent_expenditure");
-  const { data: dmSpentECAgg } = await supabase
-    .from("donations")
-    .select("amount")
-    .eq("donor_id", id)
-    .eq("type", "electioneering_communication");
-
-  const totalDarkMoneyIESpent = (dmSpentIEAgg ?? []).reduce(
-    (s, r) => s + Number(r.amount), 0
-  );
-  const totalDarkMoneyECSpent = (dmSpentECAgg ?? []).reduce(
-    (s, r) => s + Number(r.amount), 0
-  );
-  const totalDarkMoneySpent = totalDarkMoneyIESpent + totalDarkMoneyECSpent;
+  // ── Parallel Group B: dark money display + Schedule I queries ────────
+  const [
+    { data: darkMoneySpentIE },
+    { data: darkMoneySpentEC },
+    { data: darkMoneyTargetingIE },
+    { data: darkMoneyTargetingEC },
+    { data: scheduleIGiven },
+    { data: scheduleIReceived },
+  ] = await Promise.all([
+    supabase.from("donations")
+      .select("id, amount, date, recipient_id, metadata, type")
+      .eq("donor_id", id).eq("type", "independent_expenditure")
+      .order("amount", { ascending: false }).limit(50),
+    supabase.from("donations")
+      .select("id, amount, date, recipient_id, metadata, type")
+      .eq("donor_id", id).eq("type", "electioneering_communication")
+      .order("amount", { ascending: false }).limit(50),
+    supabase.from("donations")
+      .select("id, amount, date, donor_id, metadata, type")
+      .eq("recipient_id", id).eq("type", "independent_expenditure")
+      .order("amount", { ascending: false }).limit(50),
+    supabase.from("donations")
+      .select("id, amount, date, donor_id, metadata, type")
+      .eq("recipient_id", id).eq("type", "electioneering_communication")
+      .order("amount", { ascending: false }).limit(50),
+    supabase.from("relationships")
+      .select("id, target_entity_id, description, date, source_url, metadata")
+      .eq("source_entity_id", id).eq("relationship_type", "gave_money_to")
+      .not("metadata->>source_type", "is", null)
+      .eq("metadata->>source_type", "irs_990_schedule_i")
+      .order("date", { ascending: false }).limit(50),
+    supabase.from("relationships")
+      .select("id, source_entity_id, description, date, source_url, metadata")
+      .eq("target_entity_id", id).eq("relationship_type", "gave_money_to")
+      .not("metadata->>source_type", "is", null)
+      .eq("metadata->>source_type", "irs_990_schedule_i")
+      .order("date", { ascending: false }).limit(50),
+  ]);
 
   // Check if this entity is a dark money filer
   const isDarkMoneyFiler = meta.dark_money_filer === true ||
     ((entity.external_ids as Record<string, string> | null)?.fec_committee_id || "").startsWith("C9");
-
-  // Schedule I grant relationships — giving and receiving
-  const { data: scheduleIGiven } = await supabase
-    .from("relationships")
-    .select("id, target_entity_id, description, date, source_url, metadata")
-    .eq("source_entity_id", id)
-    .eq("relationship_type", "gave_money_to")
-    .not("metadata->>source_type", "is", null)
-    .eq("metadata->>source_type", "irs_990_schedule_i")
-    .order("date", { ascending: false })
-    .limit(50);
-
-  const { data: scheduleIReceived } = await supabase
-    .from("relationships")
-    .select("id, source_entity_id, description, date, source_url, metadata")
-    .eq("target_entity_id", id)
-    .eq("relationship_type", "gave_money_to")
-    .not("metadata->>source_type", "is", null)
-    .eq("metadata->>source_type", "irs_990_schedule_i")
-    .order("date", { ascending: false })
-    .limit(50);
 
   const totalScheduleIGiven = (scheduleIGiven ?? []).reduce(
     (s, r) => s + Number((r.metadata as Record<string, unknown>)?.amount || 0), 0
@@ -630,20 +539,26 @@ export default async function EntityProfilePage({
     (scheduleIGiven?.length ?? 0) > 0 ||
     (scheduleIReceived?.length ?? 0) > 0;
 
-  // Government contracts — for company profiles, fetch contracts received
-  // directly; for politician profiles, traverse stock holdings, donations,
-  // and employment to find connected companies and their contracts.
+  // ── Parallel Group C: helper functions with timeout guards ───────────
+  // These call their own sub-queries internally. Running them in parallel
+  // with 5-second timeouts prevents any single slow helper from 504-ing
+  // the entire page.
   const isCompanyProfile = entity.type === "organization";
-  const directContracts = isCompanyProfile ? await getDirectContracts(id) : [];
-  const connectedContractBundles = !isCompanyProfile ? await getConnectedCompanyContracts(id) : [];
 
-  // Recent news articles linked to this entity via the news_articles table.
-  // Uses the get_entity_news() Postgres function (migration 078).
-  const newsArticles = await getEntityNews(id, 5);
+  const safeCall = <T,>(fn: () => Promise<T>, fallback: T, ms = 5000): Promise<T> =>
+    Promise.race([fn(), new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 
-  // Detailed lobbying profile — issue breakdown, lobbyist roster, bills
-  // lobbied. Only populated when entity has lobbying_filings as client.
-  const lobbyingProfile = await getEntityLobbyingProfile(id);
+  const [directContracts, connectedContractBundles, newsArticles, lobbyingProfile] =
+    await Promise.all([
+      isCompanyProfile
+        ? safeCall(() => getDirectContracts(id), [])
+        : Promise.resolve([]),
+      !isCompanyProfile
+        ? safeCall(() => getConnectedCompanyContracts(id), [])
+        : Promise.resolve([]),
+      safeCall(() => getEntityNews(id, 5), []),
+      safeCall(() => getEntityLobbyingProfile(id), null),
+    ]);
 
   // Compute net flow direction
   const netFlow = totalGiven - totalReceived;
