@@ -73,3 +73,5 @@ data/lobbyview/citations/
 
 # Ingest script download caches (large CSVs, IRS BMF, 990 XML)
 scripts/ingest/.cache/
+
+data/littlesis/

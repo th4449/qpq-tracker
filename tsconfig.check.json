@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true, "skipLibCheck": true },
+  "include": [],
+  "files": [
+    "src/lib/queries/pac-attribution.ts",
+    "src/components/entity/MoneyTrailChain.tsx",
+    "src/app/methodology/chain-attribution/page.tsx",
+    "src/app/entity/[id]/page.tsx",
+    "next-env.d.ts"
+  ]
+}

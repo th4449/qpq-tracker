@@ -1,0 +1,15 @@
+2 Normalize entity names PASS Sat Jun  6 15:25:54 EDT 2026
+3 Backfill description sources PASS Sat Jun  6 15:40:23 EDT 2026
+4 Enrich relationship descriptions PASS Sat Jun  6 15:40:53 EDT 2026
+5 Assign sector tags to untagged entities PASS Sat Jun  6 15:41:08 EDT 2026
+6 Add corporate structure edges (subsidiary, parent, owned_by) PASS Sat Jun  6 15:41:30 EDT 2026
+7 Refresh Congress member roster PASS Sat Jun  6 15:42:34 EDT 2026
+8 Add legislator held_office and committee membership edges PASS Sat Jun  6 15:47:06 EDT 2026
+9 Refresh Congressional votes PASS Sat Jun  6 16:09:01 EDT 2026
+10 Refresh Congressional bills PASS Sat Jun  6 16:10:26 EDT 2026
+11 PAC relationship backfill (funded_by edges from top donors) PASS Sat Jun  6 16:16:51 EDT 2026
+12 FEC PAC disbursements (Schedule B + E outflows) — top 50 PASS Sat Jun  6 16:49:45 EDT 2026
+13 FEC PAC inflows (Schedule A receipts) — AIPAC smoke test PASS Sat Jun  6 16:57:50 EDT 2026
+14 FEC PAC inflows — top 25 PACs by outflow (3-4 hours) PASS Sat Jun  6 18:02:09 EDT 2026
+15 FEC all-candidates donation refresh PASS Sat Jun  6 18:02:18 EDT 2026
+16 Election results refresh FAIL Sat Jun  6 19:56:44 EDT 2026

@@ -98,10 +98,11 @@ async function main() {
   console.log(`  Dry run: ${dryRun}`);
   console.log(`  Sleep between calls: ${SLEEP_MS}ms\n`);
 
-  // Pull all PACs with FEC committee IDs
+  // Pull all PACs with FEC committee IDs (include metadata for merge)
+  console.log("  Loading PACs from database...");
   const { data: pacs } = await supabase
     .from("entities")
-    .select("id, name, external_ids")
+    .select("id, name, external_ids, metadata")
     .eq("type", "pac")
     .filter("external_ids->>fec_committee_id", "neq", "")
     .limit(2000);
@@ -110,34 +111,65 @@ async function main() {
     return;
   }
 
-  // Compute QPQ-tracked totals per PAC
-  const targets = [];
-  for (const pac of pacs) {
-    const committeeId = pac.external_ids?.fec_committee_id;
-    if (!committeeId || !/^C\d{8}$/.test(committeeId)) continue;
-    const { data: inflows } = await supabase
-      .from("donations")
-      .select("amount")
-      .eq("recipient_id", pac.id);
-    const { data: outflows } = await supabase
-      .from("donations")
-      .select("amount")
-      .eq("donor_id", pac.id);
-    const qpq_inflows = (inflows || []).reduce((s, d) => s + Number(d.amount || 0), 0);
-    const qpq_outflows = (outflows || []).reduce((s, d) => s + Number(d.amount || 0), 0);
-    targets.push({
+  // Filter to valid FEC committee IDs
+  const validPacs = pacs.filter((p) => {
+    const cid = p.external_ids?.fec_committee_id;
+    return cid && /^C\d{8}$/.test(cid);
+  });
+  console.log(`  Found ${pacs.length} PACs, ${validPacs.length} with valid FEC IDs`);
+
+  // Aggregate QPQ donation totals via RPC in batches of 100 to avoid
+  // Supabase statement timeout. Uses aggregate_pac_donation_totals
+  // (migration 095) which does two indexed scans of the donations
+  // table with GROUP BY per batch.
+  const pacIds = validPacs.map((p) => p.id);
+  const BATCH_SIZE = 100;
+  const aggMap = new Map();
+  const totalBatches = Math.ceil(pacIds.length / BATCH_SIZE);
+  console.log(`  Aggregating QPQ donation totals for cycle ${cycle} (${totalBatches} batches of ${BATCH_SIZE})...`);
+  for (let b = 0; b < totalBatches; b++) {
+    const batch = pacIds.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+    process.stdout.write(`    Batch ${b + 1}/${totalBatches} (${batch.length} PACs)...`);
+    const { data: aggData, error: aggError } = await supabase.rpc(
+      "aggregate_pac_donation_totals",
+      { pac_ids: batch, p_cycle: cycle },
+    );
+    if (aggError) {
+      console.error(` FAILED: ${aggError.message}`);
+      continue;
+    }
+    for (const row of aggData || []) {
+      aggMap.set(row.entity_id, {
+        inflows: Number(row.total_inflows || 0),
+        outflows: Number(row.total_outflows || 0),
+      });
+    }
+    process.stdout.write(` done (${aggData?.length || 0} results)\n`);
+  }
+  console.log(`  Aggregated totals for ${aggMap.size} PACs`);
+
+  // Build targets array
+  const targets = validPacs.map((pac) => {
+    const totals = aggMap.get(pac.id) || { inflows: 0, outflows: 0 };
+    return {
       id: pac.id,
       name: pac.name,
-      fec_id: committeeId,
-      qpq_inflows,
-      qpq_outflows,
-    });
-  }
+      fec_id: pac.external_ids.fec_committee_id,
+      qpq_inflows: totals.inflows,
+      qpq_outflows: totals.outflows,
+    };
+  });
 
   // Optional --top filter by tracked outflow
   let queue = targets.sort((a, b) => b.qpq_outflows - a.qpq_outflows);
   if (top) queue = queue.slice(0, top);
   console.log(`  ${queue.length} PACs to reconcile\n`);
+
+  // Build a lookup for original PAC metadata (for merge during update)
+  const pacMetaMap = new Map();
+  for (const p of pacs) {
+    pacMetaMap.set(p.id, p.metadata || {});
+  }
 
   // Fetch FEC totals and compare
   const rows = [];
@@ -179,12 +211,13 @@ async function main() {
       status: verified ? "verified" : "divergent",
     });
 
-    // Stamp DB
+    // Stamp DB — merge with existing metadata instead of replacing
     if (!dryRun) {
+      const existingMeta = pacMetaMap.get(pac.id) || {};
       await supabase.from("entities")
         .update({
           metadata: {
-            ...(pacs.find((p) => p.id === pac.id)?.metadata || {}),
+            ...existingMeta,
             fec_verified: verified,
             fec_divergence_pct: {
               inflow: inflowDiv,
@@ -276,8 +309,8 @@ async function main() {
     "",
     "For each PAC with a FEC committee ID set on the entity row, the script:",
     "",
-    "1. Sums QPQ-tracked inflow donations (recipient_id = PAC) for any cycle.",
-    "2. Sums QPQ-tracked outflow donations (donor_id = PAC) for any cycle.",
+    `1. Sums QPQ-tracked inflow donations (recipient_id = PAC) for cycle ${cycle}.`,
+    `2. Sums QPQ-tracked outflow donations (donor_id = PAC) for cycle ${cycle}.`,
     "3. Fetches FEC cycle totals via /v1/committee/<id>/totals/?cycle=<cycle>.",
     "4. Computes divergence as `abs(qpq - fec) / fec * 100`.",
     "5. Flags as verified when both inflow and outflow divergence < 10%.",

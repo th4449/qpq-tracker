@@ -1,0 +1,81 @@
+=== Federal Register ingestion ===
+  Window: 2023-01-01 -> 2023-12-31
+  Types:  RULE, PRORULE, PRESDOCU
+  Max pages: 50
+  Dry run: false
+  Edges:   agency + lobbying cross-link
+
+Page 1: 100 documents
+Page 2: 100 documents
+Page 3: 100 documents
+Page 4: 100 documents
+Page 5: 100 documents
+Page 6: 100 documents
+Page 7: 100 documents
+Page 8: 100 documents
+Page 9: 100 documents
+Page 10: 100 documents
+Page 11: 100 documents
+Page 12: 100 documents
+Page 13: 100 documents
+Page 14: 100 documents
+Page 15: 100 documents
+Page 16: 100 documents
+Page 17: 100 documents
+Page 18: 100 documents
+Page 19: 100 documents
+Page 20: 100 documents
+Page 21: 100 documents
+Page 22: 100 documents
+Page 23: 100 documents
+Page 24: 100 documents
+Page 25: 100 documents
+Page 26: 100 documents
+Page 27: 100 documents
+Page 28: 100 documents
+Page 29: 100 documents
+Page 30: 100 documents
+Page 31: 100 documents
+Page 32: 100 documents
+Page 33: 100 documents
+Page 34: 100 documents
+Page 35: 100 documents
+Page 36: 100 documents
+Page 37: 100 documents
+Page 38: 100 documents
+Page 39: 100 documents
+Page 40: 100 documents
+Page 41: 100 documents
+Page 42: 100 documents
+Page 43: 100 documents
+Page 44: 100 documents
+Page 45: 100 documents
+Page 46: 100 documents
+Page 47: 100 documents
+Page 48: 100 documents
+Page 49: 100 documents
+Page 50: 100 documents
+
+=== SUMMARY ===
+Outcomes inserted: 0
+Outcomes updated:  5000
+Outcomes skipped:  0
+Agency edges:      8064
+Lobbying edges:    4249
+Rule actions: { withdrawn: 45, amended: 425, repealed: 60 }
+Sectors: {
+  labor: 268,
+  pharmaceuticals: 14,
+  environment: 457,
+  agriculture: 217,
+  energy_fossil_fuels: 174,
+  insurance: 71,
+  immigration: 54,
+  defense: 83,
+  finance_banking: 86,
+  housing: 43,
+  utilities: 39,
+  tech_ai: 56,
+  corn: 8,
+  crypto: 5
+}

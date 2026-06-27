@@ -1,0 +1,131 @@
+=== Corporate Structure Edges (P6-T3) ===
+  SKIP: "Pratt & Whitney" not found in database
+  SKIP: "Collins Aerospace" not found in database
+  SKIP: "Sikorsky" not found in database
+  SKIP: "Gulfstream" not found in database
+  SKIP: "Bath Iron Works" not found in database
+  SKIP: "NASSCO" not found in database
+  SKIP: "Electric Boat" not found in database
+  SKIP: "Orbital ATK" not found in database
+  SKIP: "McDonnell Douglas" not found in database
+  SKIP: "YouTube" not found in database
+  SKIP: "DeepMind" not found in database
+  SKIP: "Instagram" not found in database
+  SKIP: "WhatsApp" not found in database
+  AMAZON WEB SERVICES subsidiary_of AMAZON.COM (FRA PILLPACK AN AMAZON COMPANY)
+  WHOLE FOODS MARKET subsidiary_of AMAZON.COM (FRA PILLPACK AN AMAZON COMPANY)
+  Orrick Herrington & Sutcliffe subsidiary_of AMAZON.COM (FRA PILLPACK AN AMAZON COMPANY)
+  Karen A. Ms. Twitchell subsidiary_of AMAZON.COM (FRA PILLPACK AN AMAZON COMPANY)
+  SKIP: "GitHub" not found in database
+  SKIP: "Activision Blizzard" not found in database
+  RIPPLE LABS affiliated_with RIPPLE LABS
+  JANSSEN, CYNTHIA E subsidiary_of Johnson & Johnson
+  SKIP: "Allergan" not found in database
+  Wyeth Wiedeman subsidiary_of PFIZER MISSOURI POLITICAL ACTION COMMITTEE - FEDERAL COMMITTEE
+  SKIP: "XTO Energy" not found in database
+  SKIP: "Imperial Oil" not found in database
+  SKIP: "Texaco" not found in database
+  Chase Card Services subsidiary_of Jpmorgan Chase Bank
+  CVS Health (Aetna parent) subsidiary_of CVS Health (Aetna parent)
+  Cigna Group (now includes Express Scripts PBM) subsidiary_of Cigna Group (now includes Express Scripts PBM)
+  COMCAST CORPORATION & NBCUNIVERSAL POLITICAL ACTION COMMITTEE - FEDERAL subsidiary_of COMCAST CORP. POLITICAL ACTION COMMITTEE
+  SKIP: "Sam's Club" not found in database
+  SKIP: "Newport News Shipbuilding" not found in database
+  SKIP: "Ingalls Shipbuilding" not found in database
+  DYNETICS INC. PAC subsidiary_of LEIDOS
+  SKIP: "NetSuite" not found in database
+  SKIP: "Slack Technologies" not found in database
+  SKIP: "Tableau" not found in database
+  SKIP: "MuleSoft" not found in database
+  SKIP: "Splunk" not found in database
+  VMWARE, INC. POLITICAL ACTION COMMITTEE (VMWARE PAC) subsidiary_of BROADCOM INC. POLITICAL ACTION COMMITTEE (BROADCOM PAC)
+  SKIP: "Symantec" not found in database
+  SKIP: "CA Technologies" not found in database
+  SKIP: "Mobileye" not found in database
+  SKIP: "Red Hat" not found in database
+  SKIP: "SecureWorks" not found in database
+  HP INC affiliated_with HEWLETT-PACKARD ENTERPRISES PAC
+  Hewlett Packard Enterprise affiliated_with HEWLETT-PACKARD ENTERPRISES PAC
+  SKIP: "Mellanox" not found in database
+  GENENTECH INC. POLITICAL ACTION COMMITTEE (GENENPAC) subsidiary_of American Fuel & Petrochemical Manufacturers
+  SKIP: "Celgene" not found in database
+  HORIZON THERAPEUTICS subsidiary_of AMGEN INC
+  SKIP: "BG Group" not found in database
+  SKIP: "Amoco" not found in database
+  ROBERTO MARCO, LLC subsidiary_of WESTERN ALLIANCE BANCORPORATION POLITICAL ACTION COMMITTEE (WABPAC)
+  SKIP: "Kellogg Brown & Root" not found in database
+  BAKER HUGHES affiliated_with London Futures & Options Exchange (London Commodity Exchange (1986), Ltd.)
+  SKIP: "Speedway" not found in database
+  SKIP: "Smith Barney" not found in database
+  Global Victoria - Victorian Government Trade & Investment Office subsidiary_of Morgan Stanley PAC
+  SKIP: "Wachovia" not found in database
+  SKIP: "TD Ameritrade" not found in database
+  SKIP: "Blackstone Real Estate" not found in database
+  SKIP: "Dairy Queen" not found in database
+  SKIP: "Duracell" not found in database
+  SKIP: "See's Candies" not found in database
+  SKIP: "Burlington Northern Santa Fe" not found in database
+  SKIP: "Precision Castparts" not found in database
+  Consulate General Republic of Croatia subsidiary_of BERKSHIRE HATHAWAY ENERGY
+  SKIP: "Carelon" not found in database
+  PAOLINO, JOSEPH R JR affiliated_with VERIZON COMMUNICATIONS INC
+  SKIP: "Metro by T-Mobile" not found in database
+  SKIP: "ESPN" not found in database
+  SKIP: "20th Century Studios" not found in database
+  SKIP: "Fox Business" not found in database
+  HEALTHCARE BUSINESS & MANAGEMENT ASSOC (FKA HEALTHCARE BILLING & MGMT) subsidiary_of AMAZON.COM (FRA PILLPACK AN AMAZON COMPANY)
+  SKIP: "Zappos" not found in database
+  SKIP: "Harris Teeter" not found in database
+  SKIP: "Fred Meyer" not found in database
+  SKIP: "Frito-Lay" not found in database
+  SKIP: "Quaker Oats" not found in database
+  HEARTLAND COCA-COLA BOTTLING COMPANY EMPLOYEE PAC affiliated_with COCA-COLA
+  SKIP: "Hillshire Brands" not found in database
+  SKIP: "FedEx Ground" not found in database
+  SKIP: "FedEx Freight" not found in database
+  SKIP: "HealthONE" not found in database
+  Norwegian Cruiseships subsidiary_of General Motors
+  SKIP: "OnStar" not found in database
+  Dialysis Centers of Lincoln subsidiary_of Doug Ford
+  SKIP: "Refinitiv" not found in database
+  SKIP: "KKR" not found in database
+  SKIP: "Academy Sports" not found in database
+  SKIP: "Carlyle Group" not found in database
+  SKIP: "Carlyle Group" not found in database
+  SKIP: "Apollo Global Management" not found in database
+  SKIP: "CNBC" not found in database
+  SKIP: "MSNBC" not found in database
+  SKIP: "Universal Pictures" not found in database
+  Blue Cross Blue Shield Association PAC (BCBSA PAC) subsidiary_of Paramount Global
+  SKIP: "Paramount Pictures" not found in database
+  SKIP: "Showtime" not found in database
+  His Holiness The Dalai Lama, Tibetan Government In Exile subsidiary_of Paramount Global
+  SKIP: "Wall Street Journal" not found in database
+  SKIP: "Dow Jones" not found in database
+  SKIP: "HarperCollins" not found in database
+  SKIP: "YouTube" not found in database
+  SKIP: "DeepMind" not found in database
+  Laws, Frank Adrien subsidiary_of AMAZON.COM (FRA PILLPACK AN AMAZON COMPANY)
+  SKIP: "Instagram" not found in database
+  SKIP: "WhatsApp" not found in database
+  SKIP: "GitHub" not found in database
+  SKIP: "Activision Blizzard" not found in database
+  SKIP: "Kenvue" not found in database
+  ABBVIE affiliated_with ABBOTT, HARRY
+  SKIP: "Caremark" not found in database
+  SKIP: "Florida Power & Light" not found in database
+  SKIP: "Dominion Energy Virginia" not found in database
+  Bell Pottinger USA subsidiary_of TEXTRON
+  SKIP: "Textron Aviation" not found in database
+  SKIP: "Textron Systems" not found in database
+  SKIP: "Unison Technologies" not found in database
+  SKIP: "GE Aerospace" not found in database
+  GE VERNOVA INC. POLITICAL ACTION COMMITTEE subsidiary_of GENERAL ELECTRIC COMPANY POLITICAL ACTION COMMITTEE (GEPAC)
+  SKIP: "Solventum" not found in database
+  SKIP: "Honeywell Aerospace" not found in database
+
+=== SUMMARY ===
+  Created: 32
+  Skipped (already exist): 53
+  Not found in DB: 92
+  Errors: 0

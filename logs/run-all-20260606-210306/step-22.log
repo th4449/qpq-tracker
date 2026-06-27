@@ -1,0 +1,618 @@
+FARA ingest starting ...
+  Trying: https://raw.githubusercontent.com/simonw/fara-history/master/FARA_All_ForeignPrincipals.csv
+    Downloaded 2619031 bytes
+    Success from https://raw.githubusercontent.com/simonw/fara-history/master/FARA_All_ForeignPrincipals.csv
+  Parsing CSV ...
+  16947 total records
+  Columns: Foreign_Principal_Termination_Date, Foreign_Principal, Foreign_Principal_Registration_Date, Country/Location_Represented, Registration_Number, Registrant_Date, Registrant_Name, Address_1, Address_2, City, State, Zip
+
+  Processing 16947 records ...
+
+  upsertEntity update conflict: "Moran Global Strategies, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Gray Global Advisors, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "S-3 Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "theGroup DC, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "S-3 Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 200/16947 records
+  upsertEntity update conflict: "Cogent Strategies LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Gray Global Advisors, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Futurewei Technologies, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "theGroup DC, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "theGroup DC, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hunton Andrews Kurth LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "theGroup DC, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  ... processed 400/16947 records
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "LISCR, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "LISCR, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Latham & Watkins LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Cogent Strategies LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 600/16947 records
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Salam International" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Moran Global Strategies, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "IYI Party Representation to the United States LLC" (type=organization) — keeping existing id
+  ... processed 800/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  ... processed 1000/16947 records
+  upsertEntity update conflict: "TwinLogic Strategies, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 1200/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Japan Broadcasting Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Japan Broadcasting Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  ... processed 1400/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hitachi, Ltd." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 1600/16947 records
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 1800/16947 records
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 2000/16947 records
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  ... processed 2200/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 2400/16947 records
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  ... processed 2600/16947 records
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  ... processed 2800/16947 records
+  upsertEntity update conflict: "Artkino Pictures, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 3000/16947 records
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Cogent Strategies LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  ... processed 3200/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  ... processed 3400/16947 records
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  ... processed 3600/16947 records
+  upsertEntity update conflict: "Japan Tobacco, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  ... processed 3800/16947 records
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  ... processed 4000/16947 records
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Allied Public Relations, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  ... processed 4200/16947 records
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "S-3 Group" (type=organization) — keeping existing id
+  ... processed 4400/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 4600/16947 records
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Cogent Strategies LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  ... processed 4800/16947 records
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Japan Tobacco, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Cogent Strategies LLC" (type=organization) — keeping existing id
+  ... processed 5000/16947 records
+  ... processed 5200/16947 records
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Neptune Orient Lines, Ltd." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  ... processed 5400/16947 records
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sierra Rutile America, Inc." (type=organization) — keeping existing id
+  ... processed 5600/16947 records
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 5800/16947 records
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  ... processed 6000/16947 records
+  upsertEntity update conflict: "Shannon Free Airport Development Company, Ltd." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Gray Global Advisors, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 6200/16947 records
+  upsertEntity update conflict: "S-3 Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Corporacion del Cobre (U.S.A.), Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  ... processed 6400/16947 records
+  upsertEntity update conflict: "Hapag-Lloyd, A.G." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 6600/16947 records
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  ... processed 6800/16947 records
+  upsertEntity update conflict: "S-3 Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Artkino Pictures, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Royal Trustco, Ltd." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 7000/16947 records
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  ... processed 7200/16947 records
+  upsertEntity update conflict: "Gray Global Advisors, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "S-3 Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 7400/16947 records
+  upsertEntity update conflict: "Gray Global Advisors, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 7600/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  ... processed 7800/16947 records
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  ... processed 8000/16947 records
+  upsertEntity update conflict: "Sanyo Audio Manufacturing (U.S.A.) Corporation" (type=organization) — keeping existing id
+  ... processed 8200/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 8400/16947 records
+  upsertEntity update conflict: "Matra Aerospace, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Australian Meat & Livestock Corporation" (type=organization) — keeping existing id
+  ... processed 8600/16947 records
+  upsertEntity update conflict: "Australian Broadcasting Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "St. Lucia National Development Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 8800/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 9000/16947 records
+  upsertEntity update conflict: "Basque Delegation in the U.S.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  ... processed 9200/16947 records
+  upsertEntity update conflict: "International Gold Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 9400/16947 records
+  upsertEntity update conflict: "Anchor Line, Ltd." (type=organization) — keeping existing id
+  upsertEntity update conflict: "French Information Center, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Unicorp International, Inc." (type=organization) — keeping existing id
+  ... processed 9600/16947 records
+  upsertEntity update conflict: "Hellenic Development Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hellenic Development Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hellenic Development Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hellenic Development Corporation" (type=organization) — keeping existing id
+  ... processed 9800/16947 records
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Latham & Watkins LLP" (type=organization) — keeping existing id
+  ... processed 10000/16947 records
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Lungren Lopina LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  ... processed 10200/16947 records
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Shadwell Trading Company, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "J.M. Dent & Sons (Canada), Ltd." (type=organization) — keeping existing id
+  upsertEntity update conflict: "J.M. Dent & Sons (Canada), Ltd." (type=organization) — keeping existing id
+  upsertEntity update conflict: "J.M. Dent & Sons (Canada), Ltd." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 10400/16947 records
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Jamaica Industrial Development Corporation" (type=organization) — keeping existing id
+  ... processed 10600/16947 records
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "British Broadcasting Corporation" (type=organization) — keeping existing id
+  ... processed 10800/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 11000/16947 records
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  ... processed 11200/16947 records
+  upsertEntity update conflict: "Airbus Industrie of North America, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  ... processed 11400/16947 records
+  ... processed 11600/16947 records
+  upsertEntity update conflict: "European Aerospace Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  ... processed 11800/16947 records
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  ... processed 12000/16947 records
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "British Broadcasting Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  ... processed 12200/16947 records
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 12400/16947 records
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  ... processed 12600/16947 records
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 12800/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  ... processed 13000/16947 records
+  upsertEntity update conflict: "J. Crawford Cook, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  ... processed 13200/16947 records
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Amtorg Trading Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "British Broadcasting Corporation" (type=organization) — keeping existing id
+  ... processed 13400/16947 records
+  upsertEntity update conflict: "Gray Global Advisors, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  ... processed 13600/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Gray Global Advisors, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 13800/16947 records
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "China Media Services, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Airbus Industrie of North America, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Felda Marketing Corporation" (type=organization) — keeping existing id
+  ... processed 14000/16947 records
+  upsertEntity update conflict: "C. Itoh & Company (America), Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Livingston Development Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 14200/16947 records
+  upsertEntity update conflict: "Nolisair International, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "French Expositions in the U.S., Inc." (type=organization) — keeping existing id
+  ... processed 14400/16947 records
+  upsertEntity update conflict: "Matra Aerospace, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Matra Aerospace, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  ... processed 14600/16947 records
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Gray Global Advisors, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Eurafrica Communications, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 14800/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Hogan Lovells US LLP" (type=organization) — keeping existing id
+  ... processed 15000/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "American Nord-Aviation, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  ... processed 15200/16947 records
+  upsertEntity update conflict: "Welsh Development International" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Prime Policy Group" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 15400/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "British Broadcasting Corporation" (type=organization) — keeping existing id
+  ... processed 15600/16947 records
+  upsertEntity update conflict: "Maldivian Philatelic Agency, Ltd." (type=organization) — keeping existing id
+  ... processed 15800/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 16000/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Jamaica National Export Corporation" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  ... processed 16200/16947 records
+  upsertEntity update conflict: "Saudi Refining, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Connaught Laboratories, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Fujitsu, Ltd." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Connaught Laboratories, Inc." (type=organization) — keeping existing id
+  ... processed 16400/16947 records
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  ... processed 16600/16947 records
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Sidley Austin LLP" (type=organization) — keeping existing id
+  ... processed 16800/16947 records
+  upsertEntity update conflict: "Sandler, Travis & Rosenberg, P.A." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Arnold & Porter Kaye Scholer LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "APCO Worldwide LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Afghanistan-U.S. Democratic Peace and Prosperity Council, Inc." (type=organization) — keeping existing id
+  upsertEntity update conflict: "Brownstein Hyatt Farber Schreck, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "Greenberg Traurig, LLP" (type=organization) — keeping existing id
+
+FARA ingest complete.
+  33894 entities created/updated
+  16947 relationships created
+  0 records skipped (missing or corrupted data)
+
+Note: For a complete FARA view, also run the FEC pipeline to
+connect FARA agents to their political donations.

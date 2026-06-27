@@ -1,0 +1,557 @@
+=== LDA All-Sectors Ingestion ===
+
+
+--- Crypto / Digital Assets ---
+  Searching for H.R. 4763 (FIT21)...
+    175 filings found
+  Searching for H.R. 5403 (CBDC Anti-Surveillance State Act)...
+    106 filings found
+  Searching for H.J.Res. 109 (SAB 121 disapproval)...
+  Rate limited, waiting 60s...
+    45 filings found
+  Searching for S. 4356 (Lummis-Gillibrand RFIA)...
+    36 filings found
+  Searching for S. 1582 (GENIUS Act)...
+    95 filings found
+  Searching for H.R. 3633 (CLARITY Act)...
+  Rate limited, waiting 60s...
+    109 filings found
+  Searching for H.R. 1919 (Anti-CBDC 119th)...
+    62 filings found
+  Searching for keyword "cryptocurrency"...
+    150 filings found
+  Searching for keyword "digital assets"...
+  Rate limited, waiting 60s...
+    150 filings found
+  Searching for keyword "blockchain"...
+    150 filings found
+  Searching for keyword "stablecoin"...
+    150 filings found
+  Total unique filings for Crypto / Digital Assets: 654
+  upsertEntity update conflict: "DIGITAL CURRENCY GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DIGITAL CURRENCY GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DIGITAL CURRENCY GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DIGITAL CURRENCY GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "VISA" (type=organization) — keeping existing id
+  upsertEntity update conflict: "WELLS FARGO & COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DIGITAL CURRENCY GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DIGITAL CURRENCY GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DIGITAL CURRENCY GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DIGITAL CURRENCY GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "VANTAGEKNIGHT LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "VANTAGEKNIGHT LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "ATOLLETC LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "DININO ASSOCIATES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DININO ASSOCIATES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "SANTANDER HOLDINGS USA, INC." (type=organization) — keeping existing id
+  Processed: 654 filings, 237 unique clients
+
+--- Energy / Fossil Fuels ---
+  Searching for H.R. 1 (Lower Energy Costs Act)...
+    225 filings found
+  Searching for H.R. 5376 (Inflation Reduction Act - Energy)...
+  Rate limited, waiting 60s...
+    225 filings found
+  Searching for S. 4753 (Energy Permitting Reform Act)...
+    122 filings found
+  Searching for methane rule (Repeal of EPA Methane Rule (CRA))...
+  Rate limited, waiting 60s...
+    213 filings found
+  Searching for LNG export (LNG Export Pause)...
+    210 filings found
+  Searching for keyword "fossil fuel"...
+  Rate limited, waiting 60s...
+    150 filings found
+  Searching for keyword "methane"...
+    150 filings found
+  Searching for keyword "LNG export"...
+    150 filings found
+  Searching for keyword "oil and gas leasing"...
+  Rate limited, waiting 60s...
+    150 filings found
+  Searching for keyword "emissions rule"...
+    150 filings found
+  Total unique filings for Energy / Fossil Fuels: 1006
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "BUSINESS ROUNDTABLE" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "JINKOSOLAR (U.S.) INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "JINKOSOLAR (U.S.) INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "BALLARD SPAHR LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "OCCIDENTAL PETROLEUM CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "HARBINGER STRATEGIES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "OCCIDENTAL PETROLEUM CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "HARBINGER STRATEGIES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "HARBINGER STRATEGIES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "OCCIDENTAL PETROLEUM CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "HARBINGER STRATEGIES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "OCCIDENTAL PETROLEUM CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "HARBINGER STRATEGIES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "OCCIDENTAL PETROLEUM CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "OCCIDENTAL PETROLEUM CORPORATION" (type=organization) — keeping existing id
+  Processed: 1006 filings, 442 unique clients
+
+--- Pharmaceuticals ---
+  Searching for H.R. 5376 (IRA Drug Pricing Provisions)...
+    225 filings found
+  Searching for PBM (PBM Reform Act)...
+  Rate limited, waiting 60s...
+    225 filings found
+  Searching for march-in (NIH March-In Rights)...
+    225 filings found
+  Searching for H.R. 8333 (BIOSECURE Act)...
+    23 filings found
+  Searching for insulin (Insulin Price Caps)...
+  Rate limited, waiting 60s...
+    225 filings found
+  Searching for keyword "drug pricing"...
+    150 filings found
+  Searching for keyword "Medicare Part D"...
+  Rate limited, waiting 60s...
+    150 filings found
+  Searching for keyword "pharmaceutical"...
+    150 filings found
+  Searching for keyword "FDA approval"...
+  Rate limited, waiting 60s...
+    150 filings found
+  Searching for keyword "PBM reform"...
+    150 filings found
+  Total unique filings for Pharmaceuticals: 1045
+  upsertEntity update conflict: "JINKOSOLAR (U.S.) INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "JINKOSOLAR (U.S.) INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "BALLARD SPAHR LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "OTSUKA AMERICA PHARMACEUTICAL, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "ARENTFOX SCHIFF LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CAPITOL ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "MCKESSON CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "OTSUKA AMERICA PHARMACEUTICAL, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "ARENTFOX SCHIFF LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CARMEN GROUP INCORPORATED" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GRIFOLS SHARED SERVICES NORTH AMERICA, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CLARK HILL, PLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ARENTFOX SCHIFF LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "OTSUKA AMERICA PHARMACEUTICAL, INC." (type=organization) — keeping existing id
+  Processed: 1045 filings, 465 unique clients
+
+--- Defense / Military-Industrial ---
+  Searching for NDAA (NDAA FY2025)...
+    225 filings found
+  Searching for H.R. 2670 (NDAA FY2024)...
+  Rate limited, waiting 60s...
+    190 filings found
+  Searching for AUKUS (AUKUS Implementation)...
+    135 filings found
+  Searching for Ukraine supplemental (Ukraine Security Supplemental)...
+  Rate limited, waiting 60s...
+    158 filings found
+  Searching for keyword "defense appropriations"...
+    150 filings found
+  Searching for keyword "NDAA"...
+    150 filings found
+  Searching for keyword "defense acquisition"...
+  Rate limited, waiting 60s...
+    150 filings found
+  Searching for keyword "arms sales"...
+    126 filings found
+  Total unique filings for Defense / Military-Industrial: 773
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "DININO ASSOCIATES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "ACA INTERNATIONAL" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ACA INTERNATIONAL" (type=organization) — keeping existing id
+  upsertEntity update conflict: "JONES WALKER, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GENERAL DYNAMICS CORP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GENERAL DYNAMICS CORP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GENERAL DYNAMICS CORP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GENERAL DYNAMICS CORP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GENERAL DYNAMICS CORP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GENERAL DYNAMICS CORP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GENERAL DYNAMICS CORP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GENERAL DYNAMICS CORP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GENERAL DYNAMICS CORP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GENERAL DYNAMICS CORP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "GENERAL DYNAMICS CORP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "BOOZ ALLEN HAMILTON INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "JONES WALKER, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "RTX CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DUTKO WORLDWIDE, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "JONES WALKER, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "SIG SAUER, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "SIG SAUER, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "SIG SAUER, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "SIG SAUER, INC." (type=organization) — keeping existing id
+  Processed: 773 filings, 428 unique clients
+
+--- Tech / AI ---
+  Searching for S. 2992 (American Innovation and Choice Online Act)...
+    68 filings found
+  Searching for H.R. 8818 (American Privacy Rights Act)...
+    103 filings found
+  Searching for TikTok (TikTok Divest-or-Ban)...
+    65 filings found
+  Searching for S. 1409 (Kids Online Safety Act)...
+  Rate limited, waiting 60s...
+    183 filings found
+  Searching for CHIPS (CHIPS and Science Act)...
+  Rate limited, waiting 60s...
+    225 filings found
+  Searching for keyword "artificial intelligence"...
+    150 filings found
+  Searching for keyword "data privacy"...
+    150 filings found
+  Searching for keyword "Section 230"...
+  Rate limited, waiting 60s...
+    150 filings found
+  Searching for keyword "antitrust tech"...
+    27 filings found
+  Total unique filings for Tech / AI: 761
+  upsertEntity update conflict: "ARENTFOX SCHIFF LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ARENTFOX SCHIFF LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ARENTFOX SCHIFF LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "DROPBOX, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "ARENTFOX SCHIFF LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DROPBOX, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "JONES WALKER, LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "DUTKO WORLDWIDE, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DUTKO WORLDWIDE, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DUTKO WORLDWIDE, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DUTKO WORLDWIDE, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "DROPBOX, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "ATHENAHEALTH, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "DININO ASSOCIATES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ATHENAHEALTH, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "BL PARTNERS GROUP, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "BL PARTNERS GROUP, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "BL PARTNERS GROUP, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "DROPBOX, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "META PLATFORMS, INC." (type=organization) — keeping existing id
+  Processed: 761 filings, 381 unique clients
+
+--- Finance / Banking ---
+  Searching for S. 2155 (Dodd-Frank Rollback)...
+    113 filings found
+  Searching for Basel III (Basel III Endgame)...
+    225 filings found
+  Searching for late fee (CFPB Late Fee Rule)...
+  Rate limited, waiting 60s...
+    44 filings found
+  Searching for overdraft (CFPB Overdraft Reform)...
+    225 filings found
+  Searching for 1071 (CFPB Small Business Lending Rule)...
+  Rate limited, waiting 60s...
+    225 filings found
+  Searching for keyword "Basel III"...
+    150 filings found
+  Searching for keyword "capital requirements"...
+  Rate limited, waiting 60s...
+    150 filings found
+  Searching for keyword "credit card fee"...
+    138 filings found
+  Searching for keyword "overdraft"...
+    150 filings found
+  Total unique filings for Finance / Banking: 675
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "AMERICAN EXPRESS COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "SANTANDER HOLDINGS USA, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "NEW YORK LIFE INSURANCE COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "SANTANDER HOLDINGS USA, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "OPTIONS CLEARING CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "OPTIONS CLEARING CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "SANTANDER HOLDINGS USA, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "WELLS FARGO & COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "WELLS FARGO & COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "OPTIONS CLEARING CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "THE GOLDMAN SACHS GROUP, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "WENDY'S INTERNATIONAL LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "WENDY'S INTERNATIONAL LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "HARBINGER STRATEGIES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "HARBINGER STRATEGIES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "HARBINGER STRATEGIES, LLC" (type=organization) — keeping existing id
+  Processed: 675 filings, 174 unique clients
+
+--- Insurance / Health Plans ---
+  Searching for ACA subsid (ACA Enhanced Subsidies)...
+    0 filings found
+  Searching for star rating (Medicare Advantage Star Ratings)...
+    42 filings found
+  Searching for prior authorization (Prior Authorization Reform)...
+    225 filings found
+  Searching for Medicaid redetermination (Medicaid Unwinding)...
+  Rate limited, waiting 60s...
+    63 filings found
+  Searching for keyword "health insurance"...
+    150 filings found
+  Searching for keyword "Medicare Advantage"...
+  Rate limited, waiting 60s...
+    150 filings found
+  Searching for keyword "managed care"...
+    150 filings found
+  Searching for keyword "ACA marketplace"...
+    100 filings found
+  Total unique filings for Insurance / Health Plans: 560
+  upsertEntity update conflict: "VISITING NURSE ASSOCIATION HEALTH GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ARENTFOX SCHIFF LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CAPITOL ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CAPITOL ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CENTENE CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "MYRIAD GENETICS, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CENTENE CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CAPITOL ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CAPITOL ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "ARENTFOX SCHIFF LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CENTENE CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CENTENE CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CENTENE CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CENTENE CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CENTENE CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CENTENE CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CENTENE CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "VILLAGE PRACTICE MANAGEMENT COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CENTENE CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  Processed: 560 filings, 253 unique clients
+
+--- Sugar ---
+  Searching for sugar program (Sugar Program (Farm Bill))...
+    225 filings found
+  Searching for S. 832 (Sugar Reform Act)...
+    77 filings found
+  Searching for sugar (Farm Bill Sugar Provisions)...
+  Rate limited, waiting 60s...
+    225 filings found
+  Searching for sugar import (Mexico Sugar Agreement)...
+    37 filings found
+  Searching for keyword "sugar program"...
+  Rate limited, waiting 60s...
+    150 filings found
+  Searching for keyword "sugar import quota"...
+    36 filings found
+  Searching for keyword "sugar tariff"...
+    49 filings found
+  Total unique filings for Sugar: 362
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CBI SUGAR GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CBI SUGAR GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CENTRAL ROMANA CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CBI SUGAR GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CBI SUGAR GROUP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "FLORIDA CRYSTALS CORPORATION" (type=organization) — keeping existing id
+  Processed: 362 filings, 76 unique clients
+
+--- Corn / Ethanol ---
+  Searching for corn (Farm Bill Corn Provisions)...
+    209 filings found
+  Searching for E15 (E15 Year-Round Sales)...
+  Rate limited, waiting 60s...
+    225 filings found
+  Searching for renewable fuel standard (Renewable Fuel Standard)...
+    225 filings found
+  Searching for Farm Bill (Farm Bill Reauthorization 2024)...
+  Rate limited, waiting 60s...
+    225 filings found
+  Searching for keyword "ethanol"...
+    150 filings found
+  Searching for keyword "renewable fuel standard"...
+  Rate limited, waiting 60s...
+    150 filings found
+  Searching for keyword "E15"...
+    150 filings found
+  Searching for keyword "corn subsidy"...
+    0 filings found
+  Total unique filings for Corn / Ethanol: 562
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "HYUNDAI MOTOR COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "HYUNDAI MOTOR COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "BOCKORNY GROUP, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "HYUNDAI MOTOR COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "BOCKORNY GROUP, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PLAYMAKER STRATEGIES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PLAYMAKER STRATEGIES, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ARENTFOX SCHIFF LLP" (type=organization) — keeping existing id
+  Processed: 562 filings, 218 unique clients
+
+--- Electric Utilities ---
+  Searching for Order 1920 (FERC Transmission Planning Rule)...
+    13 filings found
+  Searching for grid reliability (Grid Reliability Act)...
+    225 filings found
+  Searching for grid modernization (IIJA Grid Modernization)...
+  Rate limited, waiting 60s...
+    225 filings found
+  Searching for Vogtle (Vogtle Nuclear Plant)...
+    12 filings found
+  Searching for clean energy credit (IRA Clean Energy Tax Credits)...
+  Rate limited, waiting 60s...
+    225 filings found
+  Searching for keyword "electric utility"...
+    150 filings found
+  Searching for keyword "grid reliability"...
+    150 filings found
+  Searching for keyword "transmission planning"...
+  Rate limited, waiting 60s...
+    146 filings found
+  Searching for keyword "FERC"...
+    150 filings found
+  Total unique filings for Electric Utilities: 765
+  upsertEntity update conflict: "PINNACLE WEST CAPITAL CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PINNACLE WEST CAPITAL CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PINNACLE WEST CAPITAL CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "ARENTFOX SCHIFF LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PUBLIC STRATEGIES WASHINGTON, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "DENTONS US LLP" (type=organization) — keeping existing id
+  upsertEntity update conflict: "ASSOCIATED BUILDERS AND CONTRACTORS INC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "HYUNDAI MOTOR COMPANY" (type=organization) — keeping existing id
+  upsertEntity update conflict: "PINNACLE WEST CAPITAL CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PINNACLE WEST CAPITAL CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "PINNACLE WEST CAPITAL CORPORATION" (type=organization) — keeping existing id
+  upsertEntity update conflict: "BLACKROCK FUNDS SERVICES GROUP, LLC" (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  upsertEntity update conflict: "CASSIDY & ASSOCIATES, INC." (type=organization) — keeping existing id
+  Processed: 765 filings, 242 unique clients
+
+
+=== SUMMARY ===
+Total filings processed: 7163
+Total unique clients: 2295
+Relationships to outcomes: 4881
+  Crypto / Digital Assets: 654 filings, 237 clients
+  Energy / Fossil Fuels: 1006 filings, 442 clients
+  Pharmaceuticals: 1045 filings, 465 clients
+  Defense / Military-Industrial: 773 filings, 428 clients
+  Tech / AI: 761 filings, 381 clients
+  Finance / Banking: 675 filings, 174 clients
+  Insurance / Health Plans: 560 filings, 253 clients
+  Sugar: 362 filings, 76 clients
+  Corn / Ethanol: 562 filings, 218 clients
+  Electric Utilities: 765 filings, 242 clients

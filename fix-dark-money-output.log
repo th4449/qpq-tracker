@@ -1,0 +1,67 @@
+╔══════════════════════════════════════════════════════════╗
+║  QPQ Dark Money Reconciliation Fix Script               ║
+║  Phase 10-T1 data quality corrections                   ║
+╚══════════════════════════════════════════════════════════╝
+  Started: 2026-06-08T06:24:10.308Z
+
+────────────────────────────────────────────────────────────
+PRE-FIX STATE
+────────────────────────────────────────────────────────────
+  Food and Water Action entity ID: f72a76b6-5f20-4042-97ed-c468865fc335
+  FWA IE records found: 9
+  FWA IE total: $1,026,511,866
+  Form 9 EC records (all): 45
+  Form 9 EC records (non-2024): 42
+
+────────────────────────────────────────────────────────────
+FIX 1: Delete Food and Water Action bad records
+────────────────────────────────────────────────────────────
+  Deleted 9 FWA independent_expenditure records ($1,026,511,866)
+
+────────────────────────────────────────────────────────────
+FIX 2: Delete ALL existing Form 9 electioneering communications
+────────────────────────────────────────────────────────────
+  Deleted 45 electioneering_communication records
+
+────────────────────────────────────────────────────────────
+FIX 3: Re-ingest Form 9 for 2024 cycle (date-filtered)
+────────────────────────────────────────────────────────────
+=== FEC Dark Money Ingestion (Phase 10 — P10-T1) ===
+  Cycle: 2024
+  Form: 9
+  Min amount: $10,000
+  Max pages per filer: 30
+
+=== Ingesting Form 9 Electioneering Communications for 2024 ===
+
+  Date filter: 2023-01-01 to 2024-12-31
+  Form 9 results: 20 inserted, 49 skipped
+  Total electioneering spend: $9,750,814
+  Unique filers: 24
+
+=== DARK MONEY INGESTION COMPLETE ===
+  Form 9 ECs: 20 inserted, 49 skipped, $9,750,814 total
+  Combined: 20 rows inserted
+  Form 9 re-ingestion complete
+
+────────────────────────────────────────────────────────────
+POST-FIX VERIFICATION
+────────────────────────────────────────────────────────────
+
+  Corrected totals:
+    Form 5 IEs:  1000 records, $256,745,509
+    Form 9 ECs:  20 records, $6,398,068
+    Combined:    1020 records, $263,143,576
+
+  All Form 9 records are within the 2024 cycle window
+
+  Benchmark comparison:
+    QPQ Form 5 total:         $256,745,509
+    Brennan Center direct:     $43,000,000
+    Ratio:                     5.97x
+    Gap is definitional (QPQ includes all Form 5 filers; Brennan counts non-disclosing only)
+
+────────────────────────────────────────────────────────────
+  Script completed in 0.9 minutes
+  Finished: 2026-06-08T06:25:02.279Z
+────────────────────────────────────────────────────────────

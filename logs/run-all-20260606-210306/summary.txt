@@ -1,0 +1,8 @@
+17 Federal Register rules and proposed rules PASS Sat Jun  6 21:18:29 EDT 2026
+18 Federal Register 2023 backfill PASS Sat Jun  6 21:43:03 EDT 2026
+19 Regulations.gov public comments PASS Sun Jun  7 00:25:27 EDT 2026
+20 LDA lobbying filings (all sectors) PASS Sun Jun  7 01:53:04 EDT 2026
+21 USASpending federal contracts and grants PASS Sun Jun  7 01:55:23 EDT 2026
+22 FARA foreign agent filings PASS Sun Jun  7 03:16:06 EDT 2026
+23 News events aggregation PASS Sun Jun  7 03:17:44 EDT 2026
+24 OpenCorporates corporate records PASS Sun Jun  7 03:31:00 EDT 2026

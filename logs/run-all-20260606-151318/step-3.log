@@ -1,0 +1,14 @@
+=== Description Source Backfill ===
+Pass 1: Hand-verified source URLs...
+
+
+  Known sources applied: 10
+
+Pass 2: Auto-generated source URLs from FEC/bioguide IDs...
+
+
+=== SUMMARY ===
+  Hand-verified sources: 10
+  Auto-generated sources: 22379
+  Already had sources: 35
+  Errors: 0

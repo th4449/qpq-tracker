@@ -726,6 +726,98 @@
     },
     "S309": {
       "status": "no_match"
+    },
+    "F000468": {
+      "status": "done",
+      "candidateId": "H8TX07140",
+      "committeeId": "C00640045",
+      "contributions": 300
+    },
+    "G000587": {
+      "status": "no_match"
+    },
+    "G000581": {
+      "status": "error",
+      "error": "FEC 422 for /schedules/schedule_a/: {\"message\":{\"query\":{\"last_index\":[\"Not a valid integer.\"]}},\"status\":422}\n"
+    },
+    "G000553": {
+      "status": "no_match"
+    },
+    "J000032": {
+      "status": "error",
+      "error": "FEC 422 for /schedules/schedule_a/: {\"message\":{\"query\":{\"last_index\":[\"Not a valid integer.\"]}},\"status\":422}\n"
+    },
+    "S287": {
+      "status": "error",
+      "error": "FEC 422 for /schedules/schedule_a/: {\"message\":{\"query\":{\"last_index\":[\"Not a valid integer.\"]}},\"status\":422}\n"
+    },
+    "J000310": {
+      "status": "no_match"
+    },
+    "L000603": {
+      "status": "error",
+      "error": "FEC 422 for /schedules/schedule_a/: {\"message\":{\"query\":{\"last_index\":[\"Not a valid integer.\"]}},\"status\":422}\n"
+    },
+    "G000603": {
+      "status": "no_match"
+    },
+    "G000601": {
+      "status": "no_match"
+    },
+    "G000594": {
+      "status": "no_match"
+    },
+    "G000589": {
+      "status": "no_match"
+    },
+    "G000377": {
+      "status": "no_match"
+    },
+    "H001095": {
+      "status": "no_match"
+    },
+    "J000304": {
+      "status": "no_match"
+    },
+    "M001157": {
+      "status": "no_match"
+    },
+    "M001224": {
+      "status": "no_match"
+    },
+    "N000026": {
+      "status": "no_match"
+    },
+    "P000048": {
+      "status": "no_match"
+    },
+    "R000614": {
+      "status": "no_match"
+    },
+    "S001224": {
+      "status": "no_match"
+    },
+    "S000250": {
+      "status": "no_match"
+    },
+    "V000134": {
+      "status": "no_match"
+    },
+    "W000814": {
+      "status": "no_match"
+    },
+    "W000816": {
+      "status": "no_match"
+    },
+    "S355": {
+      "status": "error",
+      "error": "FEC 422 for /schedules/schedule_a/: {\"message\":{\"query\":{\"last_index\":[\"Not a valid integer.\"]}},\"status\":422}\n"
+    },
+    "V000131": {
+      "status": "done",
+      "candidateId": "H2TX33073",
+      "committeeId": "C00506832",
+      "contributions": 300
     }
   }
 }

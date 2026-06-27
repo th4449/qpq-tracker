@@ -81,6 +81,81 @@ const UA_HEADERS = {
 const fmt = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 
+// ── Transient-error detection (crash/resume fix) ────────────────────
+//
+// The Jun 21 abort happened because a single momentary "fetch failed"
+// DNS blip propagated up to main().catch, which ran process.exit(1) and
+// killed the entire multi-hour run on one bad call. This helper lets the
+// entity-level retry loop in main() tell apart a transient network /
+// infrastructure hiccup (worth retrying) from a genuine data/logic error
+// (retrying would only repeat it).
+//
+// undici wraps the real underlying failure (e.g. the DNS error) inside
+// err.cause, and AggregateError carries err.errors, so we unwrap a few
+// levels before deciding.
+function isTransientError(err) {
+  if (!err) return false;
+
+  const chain = [];
+  let cur = err;
+  for (let i = 0; i < 6 && cur; i++) {
+    chain.push(cur);
+    cur = cur.cause;
+  }
+  for (const e of [...chain]) {
+    if (Array.isArray(e && e.errors)) chain.push(...e.errors);
+  }
+
+  const transientCodes = new Set([
+    "ENOTFOUND", "EAI_AGAIN", "ECONNRESET", "ECONNREFUSED",
+    "ETIMEDOUT", "EPIPE", "ENETUNREACH", "EHOSTUNREACH", "ENETDOWN",
+    "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_SOCKET", "UND_ERR_HEADERS_TIMEOUT",
+    "UND_ERR_BODY_TIMEOUT",
+    "57014", // Postgres: canceling statement due to statement timeout
+    "53300", // Postgres: too many connections
+    "08006", "08001", "08003", "08004", // Postgres: connection failure
+    "XX000", // Postgres: internal error (often transient under load)
+  ]);
+
+  const transientText = [
+    "fetch failed",
+    "network",
+    "timeout",
+    "timed out",
+    "socket hang up",
+    "connection terminated",
+    "connection reset",
+    "connection closed",
+    "connection refused",
+    "econnreset",
+    "enotfound",
+    "eai_again",
+    "getaddrinfo",
+    "service unavailable",
+    "temporarily unavailable",
+    "too many connections",
+    "server is busy",
+    "upstream connect error",
+  ];
+
+  for (const e of chain) {
+    // Explicit flag set by callers that have already classified the error.
+    if (e && e.transient === true) return true;
+
+    const code = String((e && e.code) != null ? e.code : "");
+    if (transientCodes.has(code)) return true;
+
+    const status = Number(
+      (e && e.status) != null ? e.status : (e && e.statusCode)
+    );
+    if (status === 429 || status === 502 || status === 503 || status === 504) return true;
+
+    const msg = String((e && e.message) != null ? e.message : e).toLowerCase();
+    if (transientText.some((t) => msg.includes(t))) return true;
+  }
+  return false;
+}
+
 // XML parser — configured to handle IRS 990 quirks
 const xmlParser = new XMLParser({
   ignoreAttributes: false,
@@ -923,6 +998,12 @@ function extractFilerInfo(xmlObj) {
 
 // Find an existing entity by EIN (external_ids->>ein or metadata->>ein).
 // Returns the entity id or null. Never creates anything.
+//
+// CRASH/RESUME FIX: a transient blip here (the Jun 21 "fetch failed" DNS
+// hiccup) must NOT be swallowed as "no match" — that would let the caller
+// create a DUPLICATE entity for an org we already track. Re-throw a
+// transient-flagged error so the entity-level retry loop in main() can
+// recover; only a genuine, non-transient error returns null.
 async function findEntityIdByEIN(ein) {
   const einClean = String(ein).replace(/[^0-9]/g, "");
   if (!einClean) return null;
@@ -932,6 +1013,12 @@ async function findEntityIdByEIN(ein) {
     .or(`external_ids->>ein.eq.${einClean},metadata->>ein.eq.${einClean}`)
     .limit(1);
   if (error) {
+    if (isTransientError(error)) {
+      const e = new Error(`Transient EIN lookup failure for ${einClean}: ${error.message || error}`);
+      e.cause = error;
+      e.transient = true;
+      throw e;
+    }
     console.warn(`    EIN lookup failed for ${einClean}: ${error.message}`);
     return null;
   }
@@ -962,6 +1049,14 @@ async function stageScheduleIRow(row) {
   if (!selErr && existing && existing.length > 0) return; // already staged
   const { error } = await supabase.from("schedule_i_staging").insert(row);
   if (error) {
+    // A transient blip while staging must bubble up so the entity-level
+    // retry can recover; only a genuine error is logged-and-skipped.
+    if (isTransientError(error)) {
+      const e = new Error(`Transient staging insert failure: ${error.message || error}`);
+      e.cause = error;
+      e.transient = true;
+      throw e;
+    }
     console.warn(`      Staging insert failed: ${error.message}`);
   } else {
     totalStaged++;
@@ -971,7 +1066,7 @@ async function stageScheduleIRow(row) {
 // Insert a relationship if no identical one exists (same source,
 // target, type, and description). Returns true if inserted.
 async function insertRelationshipIfNew(row) {
-  const { data: existing } = await supabase
+  const { data: existing, error: selErr } = await supabase
     .from("relationships")
     .select("id")
     .eq("source_entity_id", row.source_entity_id)
@@ -979,9 +1074,21 @@ async function insertRelationshipIfNew(row) {
     .eq("relationship_type", row.relationship_type)
     .eq("description", row.description)
     .limit(1);
+  if (selErr && isTransientError(selErr)) {
+    const e = new Error(`Transient relationship lookup failure: ${selErr.message || selErr}`);
+    e.cause = selErr;
+    e.transient = true;
+    throw e;
+  }
   if (existing && existing.length > 0) return false;
   const { error } = await supabase.from("relationships").insert(row);
   if (error) {
+    if (isTransientError(error)) {
+      const e = new Error(`Transient relationship insert failure: ${error.message || error}`);
+      e.cause = error;
+      e.transient = true;
+      throw e;
+    }
     console.warn(`      Relationship insert error: ${error.message}`);
     return false;
   }
@@ -1062,11 +1169,17 @@ async function processScheduleB(xmlObj, ctx) {
     // ilike with all wildcard characters escaped = exact
     // case-insensitive equality.
     const escaped = c.name.replace(/[\\%_]/g, (m) => `\\${m}`);
-    const { data: matches } = await supabase
+    const { data: matches, error: matchErr } = await supabase
       .from("entities")
       .select("id")
       .ilike("name", escaped)
       .limit(1);
+    if (matchErr && isTransientError(matchErr)) {
+      const e = new Error(`Transient contributor lookup failure: ${matchErr.message || matchErr}`);
+      e.cause = matchErr;
+      e.transient = true;
+      throw e;
+    }
     const contributorId = matches && matches.length > 0 ? matches[0].id : null;
 
     if (!contributorId) {
@@ -1444,13 +1557,19 @@ async function processEntity(entity, hopDepth) {
     // Using gave_money_to because it's already in the CHECK constraint
     // and follows the natural direction of money flow.
     const sourceUrl = `https://projects.propublica.org/nonprofits/organizations/${einClean}`;
-    const { data: existingRel } = await supabase
+    const { data: existingRel, error: existingRelErr } = await supabase
       .from("relationships")
       .select("id")
       .eq("source_entity_id", entity.id)
       .eq("target_entity_id", granteeId)
       .eq("relationship_type", "gave_money_to")
       .limit(1);
+    if (existingRelErr && isTransientError(existingRelErr)) {
+      const e = new Error(`Transient relationship lookup failure: ${existingRelErr.message || existingRelErr}`);
+      e.cause = existingRelErr;
+      e.transient = true;
+      throw e;
+    }
 
     if (!existingRel || existingRel.length === 0) {
       const relRow = {
@@ -1481,6 +1600,14 @@ async function processEntity(entity, hopDepth) {
         .from("relationships")
         .insert(relRow);
       if (relErr) {
+        // Transient blip → bubble up for entity-level retry; otherwise
+        // log and continue as before.
+        if (isTransientError(relErr)) {
+          const e = new Error(`Transient relationship insert failure: ${relErr.message || relErr}`);
+          e.cause = relErr;
+          e.transient = true;
+          throw e;
+        }
         console.warn(`    Relationship insert error: ${relErr.message}`);
       } else {
         totalRelationships++;
@@ -1551,12 +1678,18 @@ async function traceChain(grantees, hopDepth) {
     console.log(`${"  ".repeat(hopDepth + 1)}[${grantee.name}] Tracing downstream grants (hop ${hopDepth + 1})...`);
 
     // Fetch the grantee entity from DB (it was just upserted)
-    const { data: entity } = await supabase
+    const { data: entity, error: fetchErr } = await supabase
       .from("entities")
       .select("id, name, type, metadata, external_ids")
       .eq("id", grantee.entityId)
       .maybeSingle();
 
+    if (fetchErr && isTransientError(fetchErr)) {
+      const e = new Error(`Transient grantee fetch failure for ${grantee.name}: ${fetchErr.message || fetchErr}`);
+      e.cause = fetchErr;
+      e.transient = true;
+      throw e;
+    }
     if (!entity) continue;
 
     const nextGrantees = await processEntity(entity, hopDepth + 1);
@@ -1633,15 +1766,71 @@ async function main() {
     entities.map(e => (e.metadata || {}).ein || (e.external_ids || {}).ein).filter(Boolean)
   );
 
+  // CRASH/RESUME FIX: entities we gave up on after exhausting retries (or
+  // after a genuine non-transient error). The whole run no longer dies on
+  // one bad call — we record the casualty and keep going.
+  const failedEntities = [];
+
   for (let i = 0; i < entities.length; i++) {
     const entity = entities[i];
     console.log(`\n[${i + 1}/${entities.length}] ${entity.name} (${entity.type})`);
 
-    const grantees = await processEntity(entity, 0);
+    const ein = (entity.metadata || {}).ein || (entity.external_ids || {}).ein;
+    const einClean = ein ? String(ein).replace(/[^0-9]/g, "") : null;
 
-    // Trace the chain downstream
-    if (grantees.length > 0) {
-      await traceChain(grantees, 1);
+    const MAX_ATTEMPTS = 4; // 1 initial try + up to 3 retries (backoff 2s/4s/8s)
+    let attempt = 0;
+    let done = false;
+
+    while (attempt < MAX_ATTEMPTS && !done) {
+      attempt++;
+
+      // Snapshot the cycle-guard set BEFORE the attempt. A transient
+      // failure can leave half this entity's chain marked "processed";
+      // restoring the snapshot lets the retry re-walk the whole chain
+      // from a clean slate. Grantees that already finished are skipped
+      // cheaply on the retry via their DB schedule_i_ingested flag, so
+      // only the failed subtree is actually redone — and every write is
+      // idempotent, so re-running is safe.
+      const processedSnapshot = new Set(processedEINs);
+
+      try {
+        const grantees = await processEntity(entity, 0);
+        if (grantees.length > 0) {
+          await traceChain(grantees, 1);
+        }
+        done = true;
+      } catch (err) {
+        // Roll the cycle guard back to before this attempt.
+        processedEINs.clear();
+        for (const e of processedSnapshot) processedEINs.add(e);
+
+        const transient = isTransientError(err);
+        if (transient && attempt < MAX_ATTEMPTS) {
+          const backoffMs = 2000 * Math.pow(2, attempt - 1); // 2s, 4s, 8s
+          console.warn(
+            `  Transient failure on "${entity.name}" (attempt ${attempt}/${MAX_ATTEMPTS}): ${err.message}`
+          );
+          console.warn(`  Retrying in ${backoffMs / 1000}s...`);
+          await sleep(backoffMs);
+          // loop continues for the next attempt
+        } else {
+          // Non-transient, or out of retries — record and move on
+          // instead of aborting the entire run (the Jun 21 failure mode).
+          const reason = transient
+            ? `exhausted ${MAX_ATTEMPTS} attempts: ${err.message}`
+            : `non-transient error: ${err.message}`;
+          console.error(`  Giving up on "${entity.name}" — ${reason}`);
+          if (err && err.stack && !transient) console.error(err.stack);
+          failedEntities.push({
+            name: entity.name,
+            ein: einClean,
+            id: entity.id,
+            reason,
+          });
+          done = true; // stop retrying; continue to the next entity
+        }
+      }
     }
 
     // Polite pacing between entities
@@ -1661,6 +1850,16 @@ async function main() {
   if (SCHEDULE_R) console.log(`  Schedule R affiliation relationships: ${totalScheduleRRels}`);
   console.log(`  XML fetch errors: ${xmlFetchErrors}`);
   console.log(`  Chain depth limit: ${MAX_HOPS} hops`);
+  console.log(`  Entities that failed after retries: ${failedEntities.length}`);
+  if (failedEntities.length > 0) {
+    console.log("  ── Failed entities ──");
+    for (const f of failedEntities) {
+      console.log(`    • ${f.name}${f.ein ? ` (EIN ${f.ein})` : ""} — ${f.reason}`);
+    }
+    console.log("  Re-run the same command to retry these — already-ingested");
+    console.log("  entities are skipped automatically, so the run resumes near");
+    console.log("  where it left off.");
+  }
   console.log(`  Finished: ${new Date().toISOString()}`);
   console.log("─".repeat(60));
 }

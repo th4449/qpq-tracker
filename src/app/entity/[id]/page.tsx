@@ -21,6 +21,8 @@ import { getEntityNews } from "@/lib/queries/entity-news";
 import { getEntityLobbyingProfile } from "@/lib/queries/lobbying";
 import { getPacAttributionSummary, getPacAttributionPaths } from "@/lib/queries/pac-attribution";
 import { MoneyTrailChain } from "@/components/entity/MoneyTrailChain";
+export const revalidate = 300;
+export const maxDuration = 15;
 
 // Color mapping for entity type badges
 const TYPE_COLORS: Record<string, string> = {
@@ -251,12 +253,14 @@ export default async function EntityProfilePage({
       .from("relationships")
       .select("id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url, metadata")
       .eq("source_entity_id", id)
-      .limit(100),
+      .limit(100)
+      .abortSignal(AbortSignal.timeout(8000)),
     supabase
       .from("relationships")
       .select("id, source_entity_id, relationship_type, description, date, source_url, metadata")
       .eq("target_entity_id", id)
-      .limit(100),
+      .limit(100)
+      .abortSignal(AbortSignal.timeout(8000)),
     supabase
       .from("votes")
       .select("id, outcome_id, chamber, vote_position, vote_date, roll_number")

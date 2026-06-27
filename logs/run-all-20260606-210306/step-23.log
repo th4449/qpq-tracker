@@ -1,0 +1,109 @@
+News Events Ingestion
+Date range: 2023-01-01 to 2025-12-31
+Tracking 16 tickers: LMT, RTX, NOC, BA, HII, GD, MSFT, NVDA, AAPL, GOOGL, CRM, TSLA, PANW, CVX, XOM, PFE
+
+
+=== Congress.gov: Hearings & Votes ===
+  Found 250 hearings
+  Hearings processed
+  Congress API house votes error: 404
+  Congress API house votes error: 404
+  Congress API senate votes error: 404
+  Congress API senate votes error: 404
+
+=== Congress.gov: Bill Actions ===
+  FY2024 NDAA: 100 actions
+  FY2023 NDAA: 100 actions
+  Ukraine/Israel supplemental: 69 actions
+  TikTok ban (Protecting Americans from Foreign Adversary Controlled Applications): 17 actions
+  CHIPS and Science Act: 62 actions
+  Inflation Reduction Act: 58 actions
+  Fiscal Responsibility Act (debt ceiling): 44 actions
+  Pharmacy Benefit Manager Reform: 6 actions
+
+=== Federal Register: White House Executive Actions ===
+  Found 4 presidential orders
+  Found 100 executive orders
+  Found 100 proclamations
+  Found 100 memorandums
+  Fetching significant agency rules...
+  environmental-protection-agency: 50 significant rules
+  food-and-drug-administration: 13 significant rules
+  securities-and-exchange-commission: 0 significant rules
+  federal-trade-commission: 4 significant rules
+
+=== SEC EDGAR: Enforcement Actions & Filings ===
+  Using FMP for SEC filing data...
+  FMP SEC filings error for LMT: 403
+  FMP SEC filings error for RTX: 403
+  FMP SEC filings error for NOC: 403
+  FMP SEC filings error for BA: 403
+  FMP SEC filings error for HII: 403
+  FMP SEC filings error for GD: 403
+  FMP SEC filings error for MSFT: 403
+  FMP SEC filings error for NVDA: 403
+  FMP SEC filings error for AAPL: 403
+  FMP SEC filings error for GOOGL: 403
+  FMP SEC filings error for CRM: 403
+  FMP SEC filings error for TSLA: 403
+  FMP SEC filings error for PANW: 403
+  FMP SEC filings error for CVX: 403
+  FMP SEC filings error for XOM: 403
+  FMP SEC filings error for PFE: 403
+
+=== FMP: Earnings Dates ===
+  FMP earnings error for LMT: 403
+  FMP earnings error for RTX: 403
+  FMP earnings error for NOC: 403
+  FMP earnings error for BA: 403
+  FMP earnings error for HII: 403
+  FMP earnings error for GD: 403
+  FMP earnings error for MSFT: 403
+  FMP earnings error for NVDA: 403
+  FMP earnings error for AAPL: 403
+  FMP earnings error for GOOGL: 403
+  FMP earnings error for CRM: 403
+  FMP earnings error for TSLA: 403
+  FMP earnings error for PANW: 403
+  FMP earnings error for CVX: 403
+  FMP earnings error for XOM: 403
+  FMP earnings error for PFE: 403
+
+=== FDA: Drug Approvals ===
+  FDA API error for pfizer: 404
+
+=== USASpending.gov: Defense Contracts ===
+  Found 30 contracts for lockheed martin
+  LMT: 3 contracts inserted
+  Found 30 contracts for raytheon
+  RTX: 6 contracts inserted
+  Found 30 contracts for northrop grumman
+  NOC: 1 contracts inserted
+  Found 30 contracts for boeing
+  BA: 3 contracts inserted
+  Found 30 contracts for huntington ingalls
+  HII: 4 contracts inserted
+  Found 30 contracts for general dynamics
+  GD: 5 contracts inserted
+
+=== FMP: Major Price Moves ===
+  FMP price history error for LMT: 403
+  FMP price history error for RTX: 403
+  FMP price history error for NOC: 403
+  FMP price history error for BA: 403
+  FMP price history error for HII: 403
+  FMP price history error for GD: 403
+  FMP price history error for MSFT: 403
+  FMP price history error for NVDA: 403
+  FMP price history error for AAPL: 403
+  FMP price history error for GOOGL: 403
+  FMP price history error for CRM: 403
+  FMP price history error for TSLA: 403
+  FMP price history error for PANW: 403
+  FMP price history error for CVX: 403
+  FMP price history error for XOM: 403
+  FMP price history error for PFE: 403
+
+=== Done ===
+Inserted: 3 events
+Skipped (duplicates): 331

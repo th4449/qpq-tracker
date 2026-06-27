@@ -1,0 +1,219 @@
+=== FEC PAC outflow ingest (Schedule B + E) ===
+  Cycle: 2024
+  Max pages: 50
+  Min amount: $200
+  Schedule: both
+  Dry run: false
+
+Targeting 50 PACs.
+
+
+[1/50] WINRED (C00694323) (missing $1,679,017,638)
+  Sched B page 1 error: The operation was aborted due to timeout
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[2/50] HARRIS VICTORY FUND (C00744946) (missing $1,292,334,051)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[3/50] Senate Majority PAC (C00484642) (missing $391,182,162)
+  Schedule B: 20 rows, ~$12,938,338 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[4/50] MAGA Inc (C00825851) (missing $374,075,794)
+  Schedule B: 1 rows, ~$425,000 processed across 1 pages
+  Schedule E: 937 rows, ~$762,847,140 processed across 10 pages
+
+[5/50] SENATE LEADERSHIP FUND (C00571703) (missing $193,022,469)
+  Schedule B: 20 rows, ~$67,437,000 processed across 1 pages
+  Schedule E: 624 rows, ~$422,186,066 processed across 7 pages
+
+[6/50] DSCC (C00042366) (missing $153,736,365)
+  Schedule B: 5 rows, ~$236,200 processed across 1 pages
+  Schedule E: 330 rows, ~$87,512,583 processed across 4 pages
+
+[7/50] Defend American Jobs (C00836221) (missing $120,091,059)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 129 rows, ~$119,643,318 processed across 2 pages
+
+[8/50] Trump Victory Fund (C00855114) (missing $94,895,104)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[9/50] DEVELOPMENT NOW FOR CHICAGO (C00838862) (missing $94,216,211)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[10/50] TEAM KENNEDY (C00836916) (missing $66,209,558)
+  Schedule B: 10 rows, ~$24,788 processed across 1 pages
+  Schedule E: 32 rows, ~$305,101 processed across 1 pages
+
+[11/50] DAVID TRONE FOR MARYLAND (C00653196) (missing $63,972,102)
+  Schedule B: 5 rows, ~$82,335 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[12/50] DEMOCRATIC PARTY OF WISCONSIN FEDERAL (C00019331) (missing $61,487,042)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[13/50] SCHIFF FOR SENATE (C00343871) (missing $61,312,185)
+  Schedule B: 24 rows, ~$1,472,750 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[14/50] AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE PAC (C00797670) (missing $57,237,609)
+  Schedule B: 1954 rows, ~$4,500,907 processed across 20 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[15/50] AIPAC (C00797670) (missing $56,941,524)
+  Schedule B: 1954 rows, ~$4,500,907 processed across 20 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[16/50] TAMMY BALDWIN FOR SENATE (C00326801) (missing $53,242,337)
+  Schedule B: 1 rows, ~$3,000 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[17/50] MOVEMENT VOTER PAC (C00728360) (missing $49,589,684)
+  Schedule B: 29 rows, ~$4,065,000 processed across 1 pages
+  Schedule E: 2 rows, ~$100,000 processed across 1 pages
+
+[18/50] RON DESANTIS FOR PRESIDENT (C00841130) (missing $39,192,042)
+  Schedule B: 22 rows, ~$1,097,700 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[19/50] DEBBIE FOR FLORIDA (C00848648) (missing $36,624,444)
+  Schedule B: 1 rows, ~$3,000 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[20/50] Protect Progress (C00848440) (missing $31,727,435)
+  Schedule B: 2 rows, ~$35,000 processed across 1 pages
+  Schedule E: 192 rows, ~$69,060,465 processed across 2 pages
+
+[21/50] KATIE PORTER FOR SENATE (C00831107) (missing $31,085,657)
+  Schedule B: 9 rows, ~$26,055 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[22/50] ALSOBROOKS FOR SENATE (C00840017) (missing $31,006,560)
+  Schedule B: 8 rows, ~$10,670 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[23/50] TEAM SCALISE (C00750521) (missing $30,518,720)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[24/50] PROTECT THE HOUSE 2024 (C00831925) (missing $28,134,341)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[25/50] WORKING FOR WORKING AMERICANS FEDERAL (C00490847) (missing $27,958,980)
+  Schedule B: 25 rows, ~$35,018,333 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[26/50] GROW THE MAJORITY (C00858373) (missing $27,047,983)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[27/50] MICHIGAN REPUBLICAN PARTY (C00041160) (missing $26,837,619)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 2 rows, ~$14,010 processed across 1 pages
+
+[28/50] OHIO DEMOCRATIC PARTY (C00016899) (missing $26,774,324)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[29/50] BERNIE MORENO FOR SENATE (C00837484) (missing $26,022,581)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[30/50] REPUBLICAN PARTY OF FLORIDA (C00099259) (missing $23,053,161)
+  Schedule B: 6 rows, ~$24,000 processed across 1 pages
+  Schedule E: 4 rows, ~$321,000 processed across 1 pages
+
+[31/50] GEORGIA REPUBLICAN PARTY INC. (C00150672) (missing $22,778,146)
+  Schedule B: 10 rows, ~$591,000 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[32/50] DEMOCRATIC EXECUTIVE COMMITTEE OF FLORIDA - FEDERAL (C00005561) (missing $17,473,723)
+  Schedule B: 6 rows, ~$19,500 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[33/50] JEFFERSON RISING (C00769232) (missing $17,299,737)
+  Schedule B: 11 rows, ~$7,133,800 processed across 1 pages
+  Schedule E: 146 rows, ~$12,334,095 processed across 2 pages
+
+[34/50] NATIONAL RIFLE ASSOCIATION OF AMERICA POLITICAL VICTORY FUND (C00053553) (missing $15,597,474)
+  Schedule B: 483 rows, ~$943,728 processed across 5 pages
+  Schedule E: 894 rows, ~$22,549,480 processed across 15 pages
+
+[35/50] GIFFORDS PAC (C00540443) (missing $14,713,478)
+  Schedule B: 84 rows, ~$157,015 processed across 1 pages
+  Schedule E: 42 rows, ~$16,880,411 processed across 1 pages
+
+[36/50] LCV VICTORY FUND (C00486845) (missing $14,669,251)
+  Schedule B: 29 rows, ~$27,332,000 processed across 1 pages
+  Schedule E: 1370 rows, ~$109,898,936 processed across 20 pages
+
+[37/50] KENTUCKY DEMOCRATIC PARTY (C00011197) (missing $14,563,366)
+  Schedule B: 1 rows, ~$2,250 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[38/50] FORWARD BLUE (C00835041) (missing $13,493,190)
+  Schedule B: 4 rows, ~$17,451 processed across 1 pages
+  Schedule E: 121 rows, ~$10,086,873 processed across 2 pages
+
+[39/50] GILLIBRAND FOR SENATE (C00413914) (missing $13,135,379)
+  Schedule B: 1 rows, ~$15,000 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[40/50] WASHINGTON STATE DEMOCRATIC PARTY (C00114439) (missing $12,997,011)
+  Schedule B: 0 rows, ~$175 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[41/50] DOLAN FOR OHIO (C00831636) (missing $12,596,112)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[42/50] DEMOCRATIC VICTORY PAC (C00753558) (missing $11,998,947)
+  Schedule B: 15 rows, ~$1,576,180 processed across 1 pages
+  Schedule E: 26 rows, ~$551,821 processed across 1 pages
+
+[43/50] NY REPUBLICAN FEDERAL CAMPAIGN COMMITTEE (C00055582) (missing $11,574,111)
+  Schedule B: 10 rows, ~$72,956 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[44/50] BINKLEY FOR PRESIDENT 2024 (C00836544) (missing $11,145,140)
+  Schedule B: 16 rows, ~$440,000 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[45/50] DEMOCRATIC STATE CENTRAL COMMITTEE OF MARYLAND (C00141812) (missing $10,828,295)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 1 rows, ~$5,400 processed across 1 pages
+
+[46/50] INTERNATIONAL BROTHERHOOD OF ELECTRICAL WORKERS POLITICAL ACTION COMMITTEE (C00027342) (missing $10,282,674)
+  Schedule B: 886 rows, ~$6,603,900 processed across 9 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[47/50] JOSH HAWLEY VICTORY COMMITTEE (C00779223) (missing $9,675,736)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Sched E page 1 error: The operation was aborted due to timeout
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[48/50] HOUSE VICTORY PROJECT 2024 (C00873406) (missing $9,565,046)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[49/50] ZINKE FOR CONGRESS (C00778159) (missing $9,394,998)
+  Schedule B: 7 rows, ~$88,120 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+[50/50] SINEMA FOR ARIZONA (C00508804) (missing $9,262,137)
+  Schedule B: 0 rows, ~$0 processed across 1 pages
+  Schedule E: 0 rows, ~$0 processed across 1 pages
+
+=== SUMMARY ===
+  PACs processed: 50
+  Schedule B disbursement rows inserted: 5659
+  Schedule E independent-expenditure rows inserted: 4852
+
+Re-run scripts/audit/fec-reconciliation.js to refresh divergence flags.
+WARNING, refresh_homepage_stats_cache failed: canceling statement due to statement timeout

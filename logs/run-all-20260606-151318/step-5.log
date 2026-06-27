@@ -1,0 +1,25 @@
+=== Sector Tag Assignment ===
+  ... processed 5000 entities (15 updated so far)
+  ... processed 10000 entities (44 updated so far)
+  ... processed 15000 entities (61 updated so far)
+  ... processed 20000 entities (74 updated so far)
+  ... processed 25000 entities (85 updated so far)
+  ... processed 30000 entities (109 updated so far)
+  ... processed 35000 entities (130 updated so far)
+
+=== SUMMARY ===
+  Total entities processed: 37342
+  Entities updated: 138
+  Errors: 0
+
+  Tags added by sector:
+    crypto: 24
+    defense: 48
+    pharmaceuticals: 5
+    energy_fossil_fuels: 12
+    tech_ai: 10
+    finance_banking: 5
+    insurance: 11
+    utilities: 1
+    sugar: 10
+    corn: 12

@@ -1,0 +1,111 @@
+=== USASpending.gov Federal Awards Ingestion ===
+  Type filter: all
+  Agency filter: all
+  Fiscal year: all
+  Seed mode: true
+  Dry run: false
+
+Searching 25 recipients for federal awards...
+
+Searching: Palantir Technologies
+  Found 15 awards
+  Ingested 15 awards totaling $2,122,336,734
+
+Searching: Anduril Industries
+  Found 15 awards
+  Ingested 15 awards totaling $1,247,487,192
+
+Searching: Lockheed Martin
+  Found 23 awards
+  Ingested 23 awards totaling $287,844,409,407
+
+Searching: Raytheon
+  Found 16 awards
+  Ingested 16 awards totaling $38,996,337,163
+
+Searching: RTX Corporation
+  Found 30 awards
+  Ingested 30 awards totaling $51,393,111,329
+
+Searching: Northrop Grumman
+  Found 29 awards
+  Ingested 29 awards totaling $67,934,275,335
+
+Searching: General Dynamics
+  Found 15 awards
+  Ingested 15 awards totaling $4,734,708,442
+
+Searching: Boeing
+  Found 29 awards
+  Ingested 29 awards totaling $201,964,236,041
+
+Searching: L3Harris Technologies
+  Found 29 awards
+  Ingested 29 awards totaling $13,463,395,813
+
+Searching: BAE Systems
+  Found 30 awards
+  Ingested 30 awards totaling $37,150,152,215
+
+Searching: Leidos
+  Found 29 awards
+  Ingested 29 awards totaling $23,268,122,013
+
+Searching: Booz Allen Hamilton
+  Found 17 awards
+  Ingested 17 awards totaling $13,671,398,540
+
+Searching: SpaceX
+  No awards found
+
+Searching: Amazon Web Services Inc
+  No awards found
+
+Searching: Microsoft
+  Found 19 awards
+  Ingested 19 awards totaling $1,573,838,808
+
+Searching: Google
+  Found 10 awards
+  Ingested 10 awards totaling $37,387,288
+
+Searching: Oracle
+  Found 30 awards
+  Ingested 30 awards totaling $6,844,764,096
+
+Searching: IBM
+  Found 14 awards
+  Ingested 14 awards totaling $98,395,570
+
+Searching: Pfizer
+  Found 15 awards
+  Ingested 15 awards totaling $40,631,757,638
+
+Searching: Johnson & Johnson
+  Found 13 awards
+  Ingested 13 awards totaling $152,864,587
+
+Searching: Moderna
+  Found 16 awards
+  Ingested 16 awards totaling $11,841,709,172
+
+Searching: Merck
+  Found 15 awards
+  Ingested 15 awards totaling $15,908,450,884
+
+Searching: Halliburton
+  Found 2 awards
+  Ingested 2 awards totaling $4,091,238
+
+Searching: ExxonMobil
+  Found 15 awards
+  Ingested 15 awards totaling $6,991,443
+
+Searching: Chevron
+  Found 30 awards
+  Ingested 30 awards totaling $2,400,382,501
+
+=== Summary ===
+  Total awards ingested: 456
+  Total dollar value: $823,290,603,450
+  Done!
