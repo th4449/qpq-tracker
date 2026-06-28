@@ -270,7 +270,9 @@ function buildTradeRow(t, company, insiderId) {
   const dedup_key = makeDedupKey([
     t.companyCik || symbol || '', t.reportingCik || t.reportingName || '',
     txnDate || '', t.transactionType || '',
-    shares != null ? shares : '', price != null ? price : '', link || '',
+    shares != null ? shares : '', price != null ? price : '',
+    ownedAfter != null ? ownedAfter : '', t.securityName || '',
+    t.acquistionOrDisposition || t.acquisitionOrDisposition || '', link || '',
   ]);
   return {
     dedup_key, insider_entity_id: insiderId, company_entity_id: company.id,
@@ -291,6 +293,9 @@ function buildTradeRow(t, company, insiderId) {
 
 async function upsertTrades(rows) {
   if (DRY_RUN || rows.length === 0) return rows.length;
+  const byKey = new Map();
+  for (const r of rows) byKey.set(r.dedup_key, r);
+  rows = Array.from(byKey.values());
   let written = 0;
   for (let i = 0; i < rows.length; i += 500) {
     const chunk = rows.slice(i, i + 500);
