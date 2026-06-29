@@ -1,8 +1,12 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { Building, Landmark, AlertTriangle } from "lucide-react";
+import { Building, Landmark, AlertTriangle, Network } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+// Counts here come from Supabase fetches that Next can otherwise serve stale
+// from its persistent Data Cache across deploys. Force them fresh.
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 
 export const metadata = {
   title: "Insider Trading",
@@ -17,21 +21,29 @@ const HERO_INTRO =
 
 async function getCounts() {
   const sb = createServiceClient();
-  const [scores, trades, ft, companyRows, memberRows] = await Promise.all([
+  const [scores, trades, ft, companyRows, memberRows, coEvents] = await Promise.all([
     sb.from("insider_scores").select("*", { count: "exact", head: true }),
     sb.from("insider_trades").select("*", { count: "exact", head: true }),
     sb.from("financial_transactions").select("*", { count: "exact", head: true }),
     sb.from("insider_scores").select("ticker"),
     sb.from("financial_transactions").select("member_entity_id"),
+    sb.rpc("get_cotrading_events", { window_days: 30 }),
   ]);
   const companies = new Set((companyRows.data ?? []).map((r: { ticker: string | null }) => r.ticker).filter(Boolean)).size;
   const members = new Set((memberRows.data ?? []).map((r: { member_entity_id: string | null }) => r.member_entity_id).filter(Boolean)).size;
+  // Collapse co-trading pairs to distinct congressional trades that have any
+  // corporate-insider co-trade (same shape as the co-trading page).
+  type CoRow = { member_name: string; member_txn_date: string; ticker: string; member_txn_type: string };
+  const coKeys = new Set(
+    ((coEvents.data ?? []) as CoRow[]).map((e) => `${e.member_name}|${e.member_txn_date}|${e.ticker}|${e.member_txn_type}`)
+  );
   return {
     corpInsiders: scores.count ?? 0,
     corpTrades: trades.count ?? 0,
     corpCompanies: companies,
     congTrades: ft.count ?? 0,
     congMembers: members,
+    coTrades: coKeys.size,
   };
 }
 
@@ -146,37 +158,69 @@ export default async function InsiderTradingLanding() {
       </div>
 
       <div className="bg-white px-4 sm:px-6 lg:px-8 py-12">
-        <div className="max-w-[1000px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-5">
-          {cards.map((card) => (
-            <Link key={card.href} href={card.href} className="group block">
-              <div className="h-full rounded-xl border border-[#8B2D1B]/12 bg-[#FBF7EF] overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:border-[#8B2D1B]/30" style={{ borderLeft: `3px solid ${card.accent}` }}>
-                <div className="p-6 sm:p-7">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-lg bg-[#1F1410] flex items-center justify-center text-[#E0A458]">
-                      <card.Icon size={18} />
-                    </div>
-                    <div>
-                      <div className="text-[9px] uppercase tracking-[0.16em] font-semibold" style={{ color: card.accent }}>{card.eyebrow}</div>
-                      <h3 className="text-[20px] leading-[1.15] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors" style={serif}>{card.title}</h3>
-                    </div>
-                  </div>
-                  <p className="text-[14px] leading-[1.55] text-[#64748B] mb-5">{card.blurb}</p>
-                  <div className="flex items-baseline gap-6 pt-4 border-t border-[#8B2D1B]/12">
-                    {card.stats.map((s) => (
-                      <div key={s.label}>
-                        <div className="text-[20px] tabular-nums text-[#6B1A1A] leading-none" style={serif}>{s.n}</div>
-                        <div className="text-[9px] text-[#8B2D1B]/55 uppercase tracking-[0.12em] mt-1">{s.label}</div>
+        <div className="max-w-[1000px] mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {cards.map((card) => (
+              <Link key={card.href} href={card.href} className="group block">
+                <div className="h-full rounded-xl border border-[#8B2D1B]/12 bg-[#FBF7EF] overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:border-[#8B2D1B]/30" style={{ borderLeft: `3px solid ${card.accent}` }}>
+                  <div className="p-6 sm:p-7">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-10 h-10 rounded-lg bg-[#1F1410] flex items-center justify-center text-[#E0A458]">
+                        <card.Icon size={18} />
                       </div>
-                    ))}
+                      <div>
+                        <div className="text-[9px] uppercase tracking-[0.16em] font-semibold" style={{ color: card.accent }}>{card.eyebrow}</div>
+                        <h3 className="text-[20px] leading-[1.15] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors" style={serif}>{card.title}</h3>
+                      </div>
+                    </div>
+                    <p className="text-[14px] leading-[1.55] text-[#64748B] mb-5">{card.blurb}</p>
+                    <div className="flex items-baseline gap-6 pt-4 border-t border-[#8B2D1B]/12">
+                      {card.stats.map((s) => (
+                        <div key={s.label}>
+                          <div className="text-[20px] tabular-nums text-[#6B1A1A] leading-none" style={serif}>{s.n}</div>
+                          <div className="text-[9px] text-[#8B2D1B]/55 uppercase tracking-[0.12em] mt-1">{s.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-5 inline-flex items-center gap-1.5 text-[13px] text-[#6B1A1A] group-hover:gap-2.5 transition-all" style={serif}>
+                      <span className="text-[15px]">{card.cta}</span>
+                      <span>→</span>
+                    </div>
                   </div>
-                  <div className="mt-5 inline-flex items-center gap-1.5 text-[13px] text-[#6B1A1A] group-hover:gap-2.5 transition-all" style={serif}>
-                    <span className="text-[15px]">{card.cta}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {/* Where the two connect — co-trading */}
+          <Link href="/insider-trading/co-trading" className="group block mt-5">
+            <div className="rounded-xl border border-[#7E22CE]/20 bg-gradient-to-br from-[#1F1410] to-[#241226] text-[#F5EFE6] overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md" style={{ borderLeft: "3px solid #B07CD6" }}>
+              <div className="p-6 sm:p-7 sm:flex sm:items-center sm:justify-between sm:gap-6">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-black/30 flex items-center justify-center text-[#D9A8F0] shrink-0">
+                    <Network size={18} />
+                  </div>
+                  <div>
+                    <div className="text-[9px] uppercase tracking-[0.16em] font-semibold text-[#D9A8F0]">Where the two connect</div>
+                    <h3 className="text-[20px] leading-[1.15] text-[#F5EFE6]" style={serif}>Co-trading signals</h3>
+                    <p className="text-[14px] leading-[1.55] text-[#F5EFE6]/65 mt-2 max-w-xl">
+                      A Member of Congress and a corporate insider trading the same company within days — two people acting on what may be the same information.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-6 mt-5 sm:mt-0 shrink-0">
+                  <div>
+                    <div className="text-[24px] tabular-nums leading-none text-[#F5EFE6]" style={serif}>{c.coTrades.toLocaleString()}</div>
+                    <div className="text-[9px] text-[#F5EFE6]/45 uppercase tracking-[0.12em] mt-1">co-trades</div>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 text-[13px] text-[#D9A8F0] group-hover:gap-2.5 transition-all" style={serif}>
+                    <span className="text-[15px]">View the overlaps</span>
                     <span>→</span>
                   </div>
                 </div>
               </div>
-            </Link>
-          ))}
+            </div>
+          </Link>
         </div>
       </div>
 
