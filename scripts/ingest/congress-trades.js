@@ -65,7 +65,18 @@ async function fetchJson(urls){
   throw lastErr || new Error('all sources failed');
 }
 
-const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+// Retry Supabase HTTP calls — the host network has been dropping connections
+// mid-load (ConnectTimeoutError to *.supabase.co). Without this, one blip aborts
+// the whole ingest.
+async function sbFetch(url, opts){
+  let lastErr;
+  for (let i = 1; i <= 5; i++){
+    try { return await fetch(url, opts); }
+    catch (e){ lastErr = e; await new Promise(r => setTimeout(r, 800 * i)); }
+  }
+  throw lastErr;
+}
+const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false }, global: { fetch: sbFetch } });
 
 const TITLES = /\b(jr|sr|ii|iii|iv|hon|sen|senator|rep|representative|mr|mrs|ms|dr)\b\.?/g;
 function clean(s){ return (s||'').replace(/\[[^\]]*\]/g,' ').replace(/\([^)]*\)/g,' '); }
