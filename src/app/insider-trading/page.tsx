@@ -1,148 +1,215 @@
-// src/app/insider-trading/page.tsx
-// Congressional stock trading tracker — shows members' trades with
-// conflict-of-interest indicators (trading stocks of companies they regulate).
-//
-// All aggregation pushed to get_insider_trading_data() RPC.
-
 import { createServiceClient } from "@/lib/supabase/server";
-import { InsiderTradingClient } from "./InsiderTradingClient";
-import { BackLink } from "@/components/layout/BackLink";
+import Link from "next/link";
+import { Building, Landmark, AlertTriangle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Congressional Stock Trading | PurchasingPolicy.org",
-  description: "Track stock trades by Members of Congress. Identify potential conflicts of interest between committee assignments and trading activity.",
+  title: "Insider Trading",
+  description:
+    "Two kinds of insider trading, corporate Form 4 trades and Congressional stock trades, explained and tracked side by side.",
 };
 
-type InsiderTradingRpc = {
-  trades: {
-    id: string;
-    memberId: string;
-    memberName: string;
-    party: string | null;
-    state: string | null;
-    chamber: string | null;
-    ticker: string | null;
-    assetName: string | null;
-    transactionType: string;
-    amountLow: number;
-    amountHigh: number;
-    transactionDate: string | null;
-    disclosureDate: string | null;
-    committee: string | null;
-    note: string | null;
-  }[];
-  stats: {
-    totalTrades: number;
-    totalBuys: number;
-    totalSells: number;
-    totalMembers: number;
-    totalEstimatedValue: number;
+const serif = { fontFamily: "'Instrument Serif', Georgia, serif" } as const;
+
+const HERO_INTRO =
+  "Two kinds of insider live in this section. Corporate insiders trading their own company's stock, and members of Congress trading the companies they oversee. Both are required to disclose. Both leave a trail in the timing. Start with whichever thread you want to pull.";
+
+async function getCounts() {
+  const sb = createServiceClient();
+  const [scores, trades, ft, companyRows, memberRows] = await Promise.all([
+    sb.from("insider_scores").select("*", { count: "exact", head: true }),
+    sb.from("insider_trades").select("*", { count: "exact", head: true }),
+    sb.from("financial_transactions").select("*", { count: "exact", head: true }),
+    sb.from("insider_scores").select("ticker"),
+    sb.from("financial_transactions").select("member_entity_id"),
+  ]);
+  const companies = new Set((companyRows.data ?? []).map((r: { ticker: string | null }) => r.ticker).filter(Boolean)).size;
+  const members = new Set((memberRows.data ?? []).map((r: { member_entity_id: string | null }) => r.member_entity_id).filter(Boolean)).size;
+  return {
+    corpInsiders: scores.count ?? 0,
+    corpTrades: trades.count ?? 0,
+    corpCompanies: companies,
+    congTrades: ft.count ?? 0,
+    congMembers: members,
   };
-  newsEvents: {
-    id: string;
-    headline: string;
-    description: string | null;
-    eventDate: string;
-    category: string;
-    significance: number;
-    tickers: string[];
-    url: string | null;
-  }[];
+}
+
+type Block = { heading: string; paras: string[] };
+
+const CORP: Block = {
+  heading: "Corporate insider trading, explained",
+  paras: [
+    "A company's own officers, directors, and anyone holding more than ten percent of its stock are required by the Securities and Exchange Commission to report every trade they make in that stock, on a public filing called Form 4, within two business days. The filings are legal and routine. What they reveal is timing.",
+    "We take every open-market purchase and sale these insiders disclosed across the companies we track and ask one question of each. How did the stock move over the month after the trade, compared with the market as a whole? A sale that lands just before an abnormal drop, or a purchase just before an abnormal rise, is a trade timed to the insider's benefit.",
+  ],
 };
 
-export default async function InsiderTradingPage() {
-  const supabase = createServiceClient();
+const READ_CORP: Block = {
+  heading: "How to read the corporate score",
+  paras: [
+    "Each insider carries a score from 0 to 100, set by their single best-timed trade. Higher means better timed in the insider's favor.",
+    "The score is built from four parts. The largest is how unusual the move was for that particular stock, measured in standard deviations of its own history. That matters because a twelve percent move in a steady name like Lockheed Martin is a far rarer event than a twenty-seven percent move in a volatile one like Palantir, and the score treats it that way, so a number means the same thing from one company to the next. The other three parts are whether the direction favored the insider, the dollar size of the trade, and how senior the insider was, with a chief executive or chief financial officer weighted above a director above a passive large holder.",
+    "Open any row to see the role, the dollar value, the exact one-month window, the market-adjusted move, and the standardized z-score behind it.",
+  ],
+};
 
-  const { data, error } = await supabase.rpc("get_insider_trading_data");
+const CONG: Block = {
+  heading: "Congressional stock trading, explained",
+  paras: [
+    "Members of Congress and senior staff must disclose their securities trades under the 2012 STOCK Act, in periodic transaction reports filed with the House and the Senate. The concern here is different from the corporate side. A lawmaker is not trading their own company. They are trading companies they write laws about, fund, investigate, or oversee from a committee seat, and trading around that official knowledge is the conflict.",
+  ],
+};
 
-  if (error) {
-    console.error("get_insider_trading_data RPC error:", error);
-  }
+const READ_CONG: Block = {
+  heading: "What the congressional numbers mean",
+  paras: [
+    "Two things make this data read differently. First, the law requires amounts to be disclosed only as ranges, such as 1,001 to 15,000 dollars, never as exact figures, so every trade shows a low and a high rather than a single number. Second, disclosure lags. A member can report a trade weeks after making it, and a long gap between the transaction date and the disclosure date is itself worth noting.",
+    "Each row shows the member, the company and its ticker, whether the trade was a purchase or a sale, the dollar range, both dates, and any committee whose jurisdiction touches the company. This dataset is currently a seed sample and is being expanded to the full House and Senate disclosure record.",
+  ],
+};
 
-  const rpc = (data ?? { trades: [], stats: { totalTrades: 0, totalBuys: 0, totalSells: 0, totalMembers: 0, totalEstimatedValue: 0 }, newsEvents: [] }) as InsiderTradingRpc;
+const CONNECT: Block = {
+  heading: "Where the two connect",
+  paras: [
+    "The strongest signal of all is when a corporate insider and a member of Congress trade the same company at the same time, two people acting on what may be the same piece of information. Cross-referencing the two datasets is the next piece of this build.",
+  ],
+};
 
-  // Ensure numeric types from jsonb and coerce nulls for client type
-  const trades = rpc.trades.map((t) => ({
-    ...t,
-    chamber: t.chamber ?? "",
-    ticker: t.ticker ?? "",
-    assetName: t.assetName ?? "",
-    transactionDate: t.transactionDate ?? "",
-    disclosureDate: t.disclosureDate ?? "",
-    amountLow: Number(t.amountLow || 0),
-    amountHigh: Number(t.amountHigh || 0),
-  }));
+function Section({ block, tone }: { block: Block; tone: "cream" | "white" }) {
+  return (
+    <section className={tone === "cream" ? "bg-[#FBF7EF]" : "bg-white"}>
+      <div className="max-w-[760px] mx-auto px-4 sm:px-6 py-12 sm:py-14">
+        <h2 className="text-[26px] sm:text-[32px] leading-[1.12] tracking-[-0.015em] text-[#1F1A17] mb-5" style={serif}>
+          {block.heading}
+        </h2>
+        <div className="space-y-4">
+          {block.paras.map((p, i) => (
+            <p key={i} className="text-[15px] sm:text-[16px] leading-[1.65] text-[#3A3530]">
+              {p}
+            </p>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
-  const stats = {
-    totalTrades: Number(rpc.stats.totalTrades),
-    totalBuys: Number(rpc.stats.totalBuys),
-    totalSells: Number(rpc.stats.totalSells),
-    totalMembers: Number(rpc.stats.totalMembers),
-    totalEstimatedValue: Number(rpc.stats.totalEstimatedValue),
-  };
+export default async function InsiderTradingLanding() {
+  const c = await getCounts();
 
-  const newsEvents = rpc.newsEvents;
-
-  const fmtDollar = (n: number) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+  const cards = [
+    {
+      href: "/insider-trading/corporate",
+      eyebrow: "Corporate",
+      title: "Company insiders",
+      Icon: Building,
+      blurb: "Officers and directors trading their own company's stock, scored on how well each trade was timed against the market.",
+      stats: [
+        { n: c.corpInsiders.toLocaleString(), label: "insiders scored" },
+        { n: c.corpCompanies.toLocaleString(), label: "companies" },
+        { n: c.corpTrades.toLocaleString(), label: "trades" },
+      ],
+      cta: "View the leaderboard",
+      accent: "#6B1A1A",
+    },
+    {
+      href: "/insider-trading/congressional",
+      eyebrow: "Congressional",
+      title: "Members of Congress",
+      Icon: Landmark,
+      blurb: "Lawmakers trading companies they regulate, with the gap between when they traded and when they disclosed.",
+      stats: [
+        { n: c.congTrades.toLocaleString(), label: "trades" },
+        { n: c.congMembers.toLocaleString(), label: "members" },
+        { n: "Seed", label: "expanding" },
+      ],
+      cta: "View the tracker",
+      accent: "#1A3656",
+    },
+  ];
 
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
-      {/* Hero section */}
-      <div
-        className="text-white px-4 sm:px-6 lg:px-8 pt-14 pb-12"
-        style={{
-          background: "linear-gradient(135deg, #0B1420 0%, #1A0F20 40%, #1E1025 100%)",
-        }}
-      >
-        <div className="max-w-[1200px] mx-auto">
-          <BackLink href="/" label="Back to Home" />
-          <div className="text-[11px] text-amber-400 uppercase tracking-[0.12em] font-semibold mb-3">
-            Conflict of Interest
+      <div className="px-4 sm:px-6 lg:px-8 pt-14 pb-12 sm:pt-16 sm:pb-14" style={{ background: "radial-gradient(ellipse at 50% 0%, #2A1A18 0%, #1F1410 60%, #160E0B 100%)" }}>
+        <div className="max-w-[1000px] mx-auto">
+          <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#E0A458] mb-3">
+            Conflict of interest
           </div>
-          <h1 className="text-[32px] sm:text-[40px] font-bold tracking-[-0.03em] leading-tight mb-3">
-            Congressional Stock Trading
+          <h1 className="text-[40px] sm:text-[56px] leading-[1.0] tracking-[-0.025em] text-[#F5EFE6] mb-5" style={serif}>
+            Insider trading
           </h1>
-          <p className="text-[17px] text-white/60 max-w-2xl mb-8">
-            Members of Congress trade stocks in companies they regulate. See how
-            the timing of their trades lines up with policy decisions, votes, and
-            regulatory actions — and how long they waited to disclose.
+          <p className="text-[16px] sm:text-[18px] leading-[1.55] text-[#F5EFE6]/65 max-w-[640px]">
+            {HERO_INTRO}
           </p>
+        </div>
+      </div>
 
-          {/* Stats bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-px rounded-2xl overflow-hidden max-w-3xl"
-            style={{ background: "rgba(255,255,255,0.08)" }}
-          >
-            {[
-              { n: stats.totalTrades.toString(), label: "Total Trades" },
-              { n: stats.totalMembers.toString(), label: "Members" },
-              { n: stats.totalBuys.toString(), label: "Purchases" },
-              { n: stats.totalSells.toString(), label: "Sales" },
-              { n: fmtDollar(stats.totalEstimatedValue), label: "Est. Value" },
-            ].map((s) => (
-              <div
-                key={s.label}
-                className="py-4 px-3 text-center transition-colors hover:bg-white/5"
-                style={{ background: "rgba(255,255,255,0.03)" }}
-              >
-                <div className="text-[20px] font-bold tracking-tight text-white leading-none">
-                  {s.n}
-                </div>
-                <div className="text-[9px] text-white/40 mt-1.5 uppercase tracking-[0.1em] font-medium">
-                  {s.label}
+      <div className="bg-white px-4 sm:px-6 lg:px-8 py-12">
+        <div className="max-w-[1000px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-5">
+          {cards.map((card) => (
+            <Link key={card.href} href={card.href} className="group block">
+              <div className="h-full rounded-xl border border-[#8B2D1B]/12 bg-[#FBF7EF] overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:border-[#8B2D1B]/30" style={{ borderLeft: `3px solid ${card.accent}` }}>
+                <div className="p-6 sm:p-7">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-10 h-10 rounded-lg bg-[#1F1410] flex items-center justify-center text-[#E0A458]">
+                      <card.Icon size={18} />
+                    </div>
+                    <div>
+                      <div className="text-[9px] uppercase tracking-[0.16em] font-semibold" style={{ color: card.accent }}>{card.eyebrow}</div>
+                      <h3 className="text-[20px] leading-[1.15] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors" style={serif}>{card.title}</h3>
+                    </div>
+                  </div>
+                  <p className="text-[14px] leading-[1.55] text-[#64748B] mb-5">{card.blurb}</p>
+                  <div className="flex items-baseline gap-6 pt-4 border-t border-[#8B2D1B]/12">
+                    {card.stats.map((s) => (
+                      <div key={s.label}>
+                        <div className="text-[20px] tabular-nums text-[#6B1A1A] leading-none" style={serif}>{s.n}</div>
+                        <div className="text-[9px] text-[#8B2D1B]/55 uppercase tracking-[0.12em] mt-1">{s.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-5 inline-flex items-center gap-1.5 text-[13px] text-[#6B1A1A] group-hover:gap-2.5 transition-all" style={serif}>
+                    <span className="text-[15px]">{card.cta}</span>
+                    <span>→</span>
+                  </div>
                 </div>
               </div>
-            ))}
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      <Section block={CORP} tone="cream" />
+      <Section block={READ_CORP} tone="white" />
+
+      <div className="bg-white px-4 sm:px-6">
+        <div className="max-w-[760px] mx-auto pb-12">
+          <div className="rounded-lg border border-[#8B2D1B]/15 bg-[#FBF7EF] px-5 py-4 flex gap-3">
+            <AlertTriangle size={18} className="text-[#8B2D1B] shrink-0 mt-0.5" />
+            <p className="text-[14px] leading-[1.6] text-[#3A3530]">
+              A score is a triage signal that tells you where to look, not an accusation. A well-timed trade can be skill, luck, or a sale scheduled months in advance under a 10b5-1 plan, which the SEC feed does not yet let us flag. Grants, option exercises, and tax-withholding sales are excluded, because they are not decisions to bet on the stock.
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Main content — client component handles filtering and display */}
-      <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "linear-gradient(180deg, #F0F2F5 0%, #F5F7FA 100%)" }}>
-        <div className="max-w-[1200px] mx-auto">
-          <InsiderTradingClient trades={trades} newsEvents={newsEvents} />
+      <Section block={CONG} tone="cream" />
+      <Section block={READ_CONG} tone="white" />
+      <Section block={CONNECT} tone="cream" />
+
+      <div className="px-4 sm:px-6 lg:px-8 py-10" style={{ background: "#1F1410", color: "#F5EFE6" }}>
+        <div className="max-w-[760px] mx-auto">
+          <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#E0A458] mb-3">Sources</div>
+          <p className="text-[14px] leading-[1.7] text-[#F5EFE6]/70">
+            Corporate trades come from Form 4 filings with the{" "}
+            <a href="https://www.sec.gov/" target="_blank" rel="noopener noreferrer" className="text-[#E0A458] hover:underline">Securities and Exchange Commission</a>
+            . Congressional trades come from the periodic transaction reports filed with the{" "}
+            <a href="https://disclosures-clerk.house.gov/FinancialDisclosure" target="_blank" rel="noopener noreferrer" className="text-[#E0A458] hover:underline">House Clerk</a>
+            {" "}and the{" "}
+            <a href="https://efdsearch.senate.gov/" target="_blank" rel="noopener noreferrer" className="text-[#E0A458] hover:underline">Senate Office of Public Records</a>
+            . Prices are end-of-day market data, and every score is measured against the market over the same window.
+          </p>
         </div>
       </div>
     </div>
