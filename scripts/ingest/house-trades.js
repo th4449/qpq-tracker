@@ -1,0 +1,169 @@
+// scripts/ingest/house-trades.js
+// Ingest U.S. House periodic-transaction-report (PTR) trades into
+// financial_transactions, resolving each representative to an entity.
+//
+// Source: House Stock Watcher aggregate (parsed from House Clerk eFD filings)
+//   https://github.com/timothycarambat/house-stock-watcher-data
+//
+// This mirrors congress-trades.js (Senate) exactly, for the House. Both are
+// idempotent via dedup_key. Representatives are matched to existing person
+// entities where possible; unmatched are created and tagged
+// metadata.source = 'house_stock_watcher'.
+//
+// NOTE: like the Senate community dataset, House Stock Watcher is historical
+// and may not include the most recent filings. For current data use the
+// Capitol Trades route (efd-trades.js --source local with a CSV export, or
+// the Firecrawl issuer scrape).
+//
+// Usage:
+//   DRY_RUN=1 node scripts/ingest/house-trades.js   # preview, no writes
+//   node scripts/ingest/house-trades.js             # load
+
+const fs = require('fs');
+const path = require('path');
+const { createClient } = require('@supabase/supabase-js');
+
+function loadEnv() {
+  const p = path.join(process.cwd(), '.env.local');
+  if (!fs.existsSync(p)) return;
+  for (const line of fs.readFileSync(p, 'utf8').split('\n')) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (!m) continue;
+    let v = m[2];
+    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
+    if (!process.env[m[1]]) process.env[m[1]] = v;
+  }
+}
+loadEnv();
+
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE || process.env.SERVICE_ROLE_KEY;
+if (!SUPABASE_URL || !SERVICE_KEY) { console.error('Missing Supabase env (need NEXT_PUBLIC_SUPABASE_URL and a service role key in .env.local)'); process.exit(1); }
+
+const DRY_RUN = process.env.DRY_RUN === '1';
+// Allow overriding the source URL if the dataset moves.
+const HOUSE_URL = process.env.HOUSE_URL || 'https://raw.githubusercontent.com/timothycarambat/house-stock-watcher-data/master/data/all_transactions.json';
+
+const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+
+const TITLES = /\b(jr|sr|ii|iii|iv|hon|sen|senator|rep|representative|mr|mrs|ms|dr)\b\.?/g;
+function clean(s){ return (s||'').replace(/\[[^\]]*\]/g,' ').replace(/\([^)]*\)/g,' '); }
+function tok(s){ return clean(s).toLowerCase().replace(TITLES,' ').replace(/[^a-z\s,]/g,' '); }
+function firstLast(raw){
+  let s = tok(raw), first='', last='';
+  if (s.includes(',')) { const parts=s.split(','); const l=parts[0]||''; const rest=parts[1]||''; last=(l.trim().split(/\s+/).filter(Boolean)[0]||''); first=(rest.trim().split(/\s+/).filter(Boolean)[0]||''); }
+  else { const p=s.trim().split(/\s+/).filter(Boolean); first=p[0]||''; last=p[p.length-1]||''; }
+  return { first, last };
+}
+function parseAmount(s){
+  if(!s) return [null,null];
+  const nums=(s.match(/[0-9][0-9,]*/g)||[]).map(x=>Number(x.replace(/,/g,'')));
+  if(nums.length>=2) return [nums[0],nums[1]];
+  if(nums.length===1) return [nums[0],nums[0]];
+  return [null,null];
+}
+// House "type" includes purchase / sale / sale_partial / sale_full / exchange.
+function mapType(t){ const x=(t||'').toLowerCase(); if(x.startsWith('purchase')) return 'purchase'; if(x.startsWith('sale')) return 'sale'; if(x.startsWith('exchange')) return 'exchange'; return x||'unknown'; }
+function pdate(s){ if(!s) return null; const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if(m){ return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`; } const d=new Date(s); return isNaN(d.getTime())?null:d.toISOString().slice(0,10); }
+
+async function resolveRep(raw, cache, stats){
+  if (cache.has(raw)) return cache.get(raw);
+  const { first, last } = firstLast(raw);
+  const key = `house:${first}_${last}`.replace(/\s+/g,'');
+  let id = null;
+
+  if (last) {
+    const { data: prior } = await sb.from('entities').select('id').eq('type','person').filter('external_ids->>congress_trader_key','eq',key).limit(1);
+    if (prior && prior.length) { id = prior[0].id; stats.reused++; }
+  }
+  if (!id && last) {
+    const { data: cands } = await sb.from('entities').select('id,name').eq('type','person').ilike('name', `%${last}%`).limit(100);
+    const fi = first ? first[0] : '';
+    const matched = (cands||[]).filter(c => {
+      const t = tok(c.name).replace(/,/g,' ').split(/\s+/).filter(Boolean);
+      return t.includes(last) && (fi ? t.some(w => w[0]===fi) : true);
+    });
+    if (matched.length === 1) { id = matched[0].id; stats.linked++; }
+    else if (matched.length > 1) { stats.ambiguous++; }
+  }
+  if (!id) {
+    if (DRY_RUN) { id = `(new) ${clean(raw).trim()}`; stats.created++; }
+    else {
+      const { data: ins, error } = await sb.from('entities').insert({
+        name: clean(raw).replace(/\s+/g,' ').trim(),
+        type: 'person',
+        external_ids: { congress_trader_key: key },
+        metadata: { source: 'house_stock_watcher', chamber: 'house', role: 'representative' },
+      }).select('id').single();
+      if (error) throw error;
+      id = ins.id; stats.created++;
+    }
+  }
+  cache.set(raw, id);
+  return id;
+}
+
+async function main(){
+  console.log(`Fetching House PTR data ${DRY_RUN ? '(DRY RUN)' : ''}...`);
+  const res = await fetch(HOUSE_URL);
+  if(!res.ok){ console.error('Fetch failed', res.status); process.exit(1); }
+  const rows = await res.json();
+  console.log(`Source records: ${rows.length}`);
+
+  const allDates = rows.map(r=>pdate(r.transaction_date)).filter(Boolean).sort();
+  console.log(`Transaction date range: ${allDates[0]} -> ${allDates[allDates.length-1]}`);
+
+  const cache = new Map();
+  const stats = { reused:0, linked:0, ambiguous:0, created:0 };
+  const byKey = new Map();
+  let skipped = 0;
+
+  for (const r of rows){
+    const asset = (r.asset_description || r.ticker || '').trim();
+    if (!asset) { skipped++; continue; }
+    const tdate = pdate(r.transaction_date);
+    const [lo, hi] = parseAmount(r.amount);
+    const ticker = (r.ticker && r.ticker !== '--') ? String(r.ticker).trim().toUpperCase() : null;
+    const repName = r.representative || r.senator || r.member || '';
+    const memberId = await resolveRep(repName, cache, stats);
+    const ptr = r.ptr_link || null;
+    const dedup = ['house', ptr || 'noptr', tdate || 'nodate', ticker || 'noticker', mapType(r.type), `${lo}-${hi}`, (r.owner||'').toLowerCase()].join('|');
+    byKey.set(dedup, {
+      member_entity_id: memberId,
+      ticker,
+      asset_name: asset,
+      transaction_type: mapType(r.type),
+      amount_range_low: lo,
+      amount_range_high: hi,
+      transaction_date: tdate,
+      disclosure_date: pdate(r.disclosure_date),
+      chamber: 'house',
+      source_url: ptr,
+      dedup_key: dedup,
+      metadata: { owner: r.owner || null, district: r.district || null, cap_gains_over_200_usd: r.cap_gains_over_200_usd ?? null, source_api: 'house_stock_watcher' },
+    });
+  }
+
+  const out = [...byKey.values()];
+  console.log(`Mapped ${out.length} unique transactions (skipped ${skipped} with no asset).`);
+  console.log(`Distinct representatives: ${cache.size}`);
+  console.log(`Reps -> entities: reused ${stats.reused}, linked-to-existing ${stats.linked}, created ${stats.created}, ambiguous(created) ${stats.ambiguous}`);
+
+  if (DRY_RUN){
+    console.log('\nSample mapped rows:');
+    for (const s of out.slice(0,5)) console.log(JSON.stringify({ ...s, member_entity_id: String(s.member_entity_id).slice(0,40) }));
+    console.log('\nDRY RUN — no writes performed.');
+    return;
+  }
+
+  let done=0; const B=500;
+  for (let i=0;i<out.length;i+=B){
+    const batch=out.slice(i,i+B);
+    const { error } = await sb.from('financial_transactions').upsert(batch, { onConflict: 'dedup_key' });
+    if (error){ console.error('Upsert error at batch', i, error.message); process.exit(1); }
+    done+=batch.length; console.log(`Upserted ${done}/${out.length}`);
+  }
+  console.log('Done.');
+}
+
+main().catch(e=>{ console.error(e); process.exit(1); });
