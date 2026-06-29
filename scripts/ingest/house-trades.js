@@ -41,8 +41,32 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABAS
 if (!SUPABASE_URL || !SERVICE_KEY) { console.error('Missing Supabase env (need NEXT_PUBLIC_SUPABASE_URL and a service role key in .env.local)'); process.exit(1); }
 
 const DRY_RUN = process.env.DRY_RUN === '1';
-// Allow overriding the source URL if the dataset moves.
-const HOUSE_URL = process.env.HOUSE_URL || 'https://raw.githubusercontent.com/timothycarambat/house-stock-watcher-data/master/data/all_transactions.json';
+// House Stock Watcher S3 bucket (updated daily, includes recent filings).
+// Override with HOUSE_URL if the dataset moves.
+const HOUSE_URLS = process.env.HOUSE_URL ? [process.env.HOUSE_URL] : [
+  'https://house-stock-watcher-data.s3-us-west-2.amazonaws.com/data/all_transactions.json',
+];
+
+// Fetch JSON with retries (handles flaky CDN timeouts) and URL fallback (404 -> next).
+async function fetchJson(urls){
+  const list = Array.isArray(urls) ? urls : [urls];
+  let lastErr;
+  for (const url of list){
+    for (let attempt = 1; attempt <= 3; attempt++){
+      try {
+        const res = await fetch(url, { headers: { 'user-agent': 'qpq-tracker-ingest' } });
+        if (!res.ok){ lastErr = new Error(`${url} -> HTTP ${res.status}`); break; }
+        console.log(`  source: ${url}`);
+        return await res.json();
+      } catch (e){
+        lastErr = e;
+        console.log(`  fetch attempt ${attempt} failed (${e.code || e.message}); retrying...`);
+        await new Promise(r => setTimeout(r, 1500 * attempt));
+      }
+    }
+  }
+  throw lastErr || new Error('all sources failed');
+}
 
 const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 
@@ -105,9 +129,7 @@ async function resolveRep(raw, cache, stats){
 
 async function main(){
   console.log(`Fetching House PTR data ${DRY_RUN ? '(DRY RUN)' : ''}...`);
-  const res = await fetch(HOUSE_URL);
-  if(!res.ok){ console.error('Fetch failed', res.status); process.exit(1); }
-  const rows = await res.json();
+  const rows = await fetchJson(HOUSE_URLS);
   console.log(`Source records: ${rows.length}`);
 
   const allDates = rows.map(r=>pdate(r.transaction_date)).filter(Boolean).sort();
