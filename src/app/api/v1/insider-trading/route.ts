@@ -7,6 +7,10 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const dynamic = "force-dynamic";
+// Opt the Supabase fetches out of Next's persistent Data Cache so this public
+// endpoint never serves stale rows (e.g. deleted placeholder data) from cache.
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
   const supabase = createServiceClient();
