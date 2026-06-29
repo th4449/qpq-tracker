@@ -154,7 +154,16 @@ async function resolveRep(raw, cache, stats){
 
 async function main(){
   console.log(`Fetching House PTR data ${DRY_RUN ? '(DRY RUN)' : ''}...`);
-  const rows = await fetchJson(HOUSE_URLS);
+  // The community S3 bucket is currently access-locked (HTTP 403). If you have
+  // a local copy of the House dataset (JSON array of transactions, e.g. from a
+  // Kaggle mirror or a GitHub fork), point HOUSE_FILE at it to bypass the network.
+  let rows;
+  if (process.env.HOUSE_FILE) {
+    console.log(`  local file: ${process.env.HOUSE_FILE}`);
+    rows = JSON.parse(fs.readFileSync(process.env.HOUSE_FILE, 'utf8'));
+  } else {
+    rows = await fetchJson(HOUSE_URLS);
+  }
   console.log(`Source records: ${rows.length}`);
 
   const allDates = rows.map(r=>pdate(r.transaction_date)).filter(Boolean).sort();
