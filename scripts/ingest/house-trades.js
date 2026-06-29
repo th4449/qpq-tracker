@@ -45,6 +45,8 @@ const DRY_RUN = process.env.DRY_RUN === '1';
 // Override with HOUSE_URL if the dataset moves.
 const HOUSE_URLS = process.env.HOUSE_URL ? [process.env.HOUSE_URL] : [
   'https://house-stock-watcher-data.s3-us-west-2.amazonaws.com/data/all_transactions.json',
+  'https://house-stock-watcher-data.s3.us-west-2.amazonaws.com/data/all_transactions.json',
+  'https://house-stock-watcher-data.s3.amazonaws.com/data/all_transactions.json',
 ];
 
 // Fetch JSON with retries (handles flaky CDN timeouts) and URL fallback (404 -> next).
@@ -111,16 +113,28 @@ async function resolveRep(raw, cache, stats){
     else if (matched.length > 1) { stats.ambiguous++; }
   }
   if (!id) {
-    if (DRY_RUN) { id = `(new) ${clean(raw).trim()}`; stats.created++; }
+    const cleanName = clean(raw).replace(/\s+/g,' ').trim();
+    if (DRY_RUN) { id = `(new) ${cleanName}`; stats.created++; }
     else {
-      const { data: ins, error } = await sb.from('entities').insert({
-        name: clean(raw).replace(/\s+/g,' ').trim(),
-        type: 'person',
-        external_ids: { congress_trader_key: key },
-        metadata: { source: 'house_stock_watcher', chamber: 'house', role: 'representative' },
-      }).select('id').single();
-      if (error) throw error;
-      id = ins.id; stats.created++;
+      // entities has a UNIQUE(lower(name), type) constraint. Reuse an exact
+      // name match if one exists rather than crashing on insert.
+      const { data: exact } = await sb.from('entities').select('id').eq('type','person').ilike('name', cleanName).limit(1);
+      if (exact && exact.length) { id = exact[0].id; stats.linked++; }
+      else {
+        const { data: ins, error } = await sb.from('entities').insert({
+          name: cleanName,
+          type: 'person',
+          external_ids: { congress_trader_key: key },
+          metadata: { source: 'house_stock_watcher', chamber: 'house', role: 'representative' },
+        }).select('id').single();
+        if (error) {
+          if (error.code === '23505') {
+            const { data: ex2 } = await sb.from('entities').select('id').eq('type','person').ilike('name', cleanName).limit(1);
+            if (ex2 && ex2.length) { id = ex2[0].id; stats.linked++; }
+            else throw error;
+          } else throw error;
+        } else { id = ins.id; stats.created++; }
+      }
     }
   }
   cache.set(raw, id);
