@@ -35,9 +35,9 @@ async function getCounts() {
   const members = new Set((memberRows.data ?? []).map((r: { member_entity_id: string | null }) => r.member_entity_id).filter(Boolean)).size;
   // Collapse co-trading pairs to distinct congressional trades that have any
   // corporate-insider co-trade (same shape as the co-trading page).
-  type CoRow = { member_name: string; member_txn_date: string; ticker: string; member_txn_type: string };
+  type CoRow = { member_name: string; member_txn_date: string; ticker: string; member_txn_type: string; same_direction: boolean };
   const coKeys = new Set(
-    ((coEvents.data ?? []) as CoRow[]).map((e) => `${e.member_name}|${e.member_txn_date}|${e.ticker}|${e.member_txn_type}`)
+    ((coEvents.data ?? []) as CoRow[]).filter((e) => e.same_direction).map((e) => `${e.member_name}|${e.member_txn_date}|${e.ticker}|${e.member_txn_type}`)
   );
   return {
     corpInsiders: scores.count ?? 0,
