@@ -5,6 +5,7 @@
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { BackLink } from "@/components/layout/BackLink";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -128,7 +129,7 @@ export default async function CryptoPolicyPage() {
                         <td className="px-4 py-3">
                           <span className="inline-block min-w-[2.5rem] text-center px-2 py-1 rounded font-bold text-white text-[12px]" style={{ background: c.score >= 70 ? "#8B1A1A" : c.score >= 45 ? "#B45309" : "#64748B" }}>{Math.round(c.score)}</span>
                         </td>
-                        <td className="px-4 py-3 font-semibold text-[#10132A] whitespace-nowrap">{c.asset_symbol.replace(/USD$/, "")}</td>
+                        <td className="px-4 py-3 font-semibold whitespace-nowrap"><Link href={`/insider-trading/crypto-policy/${c.asset_symbol}`} className="text-[#2563EB] hover:text-[#1A3656]">{c.asset_symbol.replace(/USD$/, "")}</Link></td>
                         <td className="px-4 py-3 max-w-[320px]">
                           <div className="text-[#10132A] leading-snug">{c.event_title}</div>
                           <div className="text-[11px] text-[#94A3B8] mt-0.5">{fmtDate(c.event_date)}</div>
