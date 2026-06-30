@@ -92,24 +92,25 @@ async function benchReturns(from, to){
   return all;
 }
 
-async function influenceScore(event){
-  const ids = (event.related_entity_ids||[]).concat(event.issuer_entity_id?[event.issuer_entity_id]:[]);
-  if (!ids.length) return { score:0, evidence:{ note:'no issuer/related entity linked to event yet' } };
-  const yr = event.event_date.slice(0,4);
-  const since = addDays(event.event_date, -540);
-  const [lob, don, pac] = await Promise.all([
-    sb.from('lobbying_filings').select('amount,specific_issues,source_url').in('client_entity_id', ids).gte('filing_year', Number(yr)-1).limit(50),
-    sb.from('donations').select('amount,recipient_id,source_url').in('donor_id', ids).gte('date', since).lte('date', event.event_date).limit(200),
-    sb.from('pac_attribution').select('attributed_amount,terminal_entity_id,support_oppose').in('origin_entity_id', ids).limit(200),
+// Influence per ASSET: the entities mapped to this token in crypto_asset_links,
+// and how much they spent lobbying and funding politicians. Cached per symbol.
+const inflCache = new Map();
+async function influenceForAsset(symbol){
+  if (inflCache.has(symbol)) return inflCache.get(symbol);
+  const { data: links } = await sb.from('crypto_asset_links').select('entity_id').eq('asset_symbol', symbol);
+  const ids = [...new Set((links||[]).map(l=>l.entity_id))];
+  if (!ids.length){ const r={ score:0, evidence:{ note:'no entities linked to asset' } }; inflCache.set(symbol,r); return r; }
+  const [lob, don] = await Promise.all([
+    sb.from('lobbying_filings').select('amount').in('client_entity_id', ids),
+    sb.from('donations').select('amount').in('donor_id', ids),
   ]);
   const lobAmt = (lob.data||[]).reduce((s,r)=>s+Number(r.amount||0),0);
   const donAmt = (don.data||[]).reduce((s,r)=>s+Number(r.amount||0),0);
-  const pacAmt = (pac.data||[]).reduce((s,r)=>s+Number(r.attributed_amount||0),0);
-  // modest, saturating contribution: lobbied the matter and funded the deciders
   let sc = 0;
-  if ((lob.data||[]).length) sc += 40;
-  if (donAmt > 0 || pacAmt > 0) sc += Math.min(60, (donAmt+pacAmt)/100000*60);
-  return { score: Math.min(100, sc), evidence: { lobbying_filings:(lob.data||[]).length, lobbying_amount:lobAmt, donation_amount:donAmt, pac_attributed:pacAmt } };
+  if ((lob.data||[]).length) sc += 40;                       // lobbied the policy space
+  if (donAmt > 0) sc += Math.min(60, donAmt/5000000*60);     // funded politicians (saturate ~$5M)
+  const r = { score: Math.min(100, sc), evidence: { linked_entities: ids.length, lobbying_filings:(lob.data||[]).length, lobbying_amount:lobAmt, political_spend:donAmt } };
+  inflCache.set(symbol, r); return r;
 }
 
 async function scoreEventSymbol(event, symbol, bench){
@@ -165,10 +166,10 @@ async function main(){
   for (const ev of events){
     const lo = addDays(ev.event_date, -(EST_DAYS+60)), hi = addDays(ev.event_date, POST+3);
     const bench = await benchReturns(lo, hi);
-    const infl = await influenceScore(ev);
     for (const sym of (ev.affected_symbols||[])){
       const res = await scoreEventSymbol(ev, sym, bench);
       if (res.skip){ skipped++; continue; }
+      const infl = await influenceForAsset(sym);
       const composite = Math.min(100,
         WEIGHTS.pre_event*res.sub.pre_event + WEIGHTS.decoupling*res.sub.decoupling +
         WEIGHTS.magnitude*res.sub.magnitude + WEIGHTS.volume*res.sub.volume + WEIGHTS.influence*infl.score);
