@@ -27,6 +27,7 @@ type Chain = {
   score: number; pre_event_score: number; decoupling_score: number; magnitude_score: number; influence_score: number;
   linked_entities: string[]; lobbying_total: number; lobbying_filings: number;
   donations_total: number; donations_count: number; politicians_funded: number;
+  spend_window: number; spend_window_pols: number;
 };
 type EventRow = { id: string; event_date: string; title: string; type: string; jurisdiction: string | null; source_url: string | null };
 
@@ -117,7 +118,7 @@ export default async function CryptoPolicyPage() {
                       <th className="px-4 py-3 font-semibold">Policy decision</th>
                       <th className="px-4 py-3 font-semibold">Abnormal move</th>
                       <th className="px-4 py-3 font-semibold text-right">Lobbying</th>
-                      <th className="px-4 py-3 font-semibold text-right">Political spend</th>
+                      <th className="px-4 py-3 font-semibold text-right">Political spend (12mo prior)</th>
                       <th className="px-4 py-3 font-semibold"></th>
                     </tr>
                   </thead>
@@ -138,8 +139,8 @@ export default async function CryptoPolicyPage() {
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums text-[#475569]">{usd(c.lobbying_total)}</td>
                         <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums text-[#475569]">
-                          {usd(c.donations_total)}
-                          <div className="text-[11px] text-[#94A3B8]">{c.politicians_funded} pols</div>
+                          {usd(c.spend_window)}
+                          <div className="text-[11px] text-[#94A3B8]">{c.spend_window_pols} pols</div>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           {c.event_url ? <a href={c.event_url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#2563EB] hover:text-[#1A3656]">Filing →</a> : null}
