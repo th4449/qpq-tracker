@@ -92,25 +92,29 @@ async function benchReturns(from, to){
   return all;
 }
 
-// Influence per ASSET: the entities mapped to this token in crypto_asset_links,
-// and how much they spent lobbying and funding politicians. Cached per symbol.
+// Influence per EVENT x asset: the entities mapped to this token, whether they
+// lobbied the crypto matter, and how much they spent funding politicians in the
+// 12 months BEFORE this specific decision (so it varies by event, not a constant
+// sector figure). Cached by event+symbol.
 const inflCache = new Map();
-async function influenceForAsset(symbol){
-  if (inflCache.has(symbol)) return inflCache.get(symbol);
+async function influenceForEvent(event, symbol){
+  const key = `${event.id}|${symbol}`;
+  if (inflCache.has(key)) return inflCache.get(key);
   const { data: links } = await sb.from('crypto_asset_links').select('entity_id').eq('asset_symbol', symbol);
   const ids = [...new Set((links||[]).map(l=>l.entity_id))];
-  if (!ids.length){ const r={ score:0, evidence:{ note:'no entities linked to asset' } }; inflCache.set(symbol,r); return r; }
+  if (!ids.length){ const r={ score:0, evidence:{ note:'no entities linked to asset' } }; inflCache.set(key,r); return r; }
+  const since = addDays(event.event_date, -365);
   const [lob, don] = await Promise.all([
-    sb.from('lobbying_filings').select('amount').in('client_entity_id', ids),
-    sb.from('donations').select('amount').in('donor_id', ids),
+    sb.from('lobbying_filings').select('specific_issues').in('client_entity_id', ids),
+    sb.from('donations').select('amount,date').in('donor_id', ids).gte('date', since).lte('date', event.event_date),
   ]);
-  const lobAmt = (lob.data||[]).reduce((s,r)=>s+Number(r.amount||0),0);
-  const donAmt = (don.data||[]).reduce((s,r)=>s+Number(r.amount||0),0);
+  const cryptoLob = (lob.data||[]).filter(r => /stablecoin|digital asset|crypto|bitcoin|blockchain|genius|fit21|securit/i.test(r.specific_issues || ''));
+  const donWindow = (don.data||[]).reduce((s,r)=>s+Number(r.amount||0),0);
   let sc = 0;
-  if ((lob.data||[]).length) sc += 40;                       // lobbied the policy space
-  if (donAmt > 0) sc += Math.min(60, donAmt/5000000*60);     // funded politicians (saturate ~$5M)
-  const r = { score: Math.min(100, sc), evidence: { linked_entities: ids.length, lobbying_filings:(lob.data||[]).length, lobbying_amount:lobAmt, political_spend:donAmt } };
-  inflCache.set(symbol, r); return r;
+  if (cryptoLob.length) sc += 30;                            // active crypto lobbyist on the matter
+  sc += Math.min(70, donWindow/5000000*70);                 // money around THIS decision (12 mo prior)
+  const r = { score: Math.min(100, sc), evidence: { linked_entities: ids.length, crypto_lobbying_filings: cryptoLob.length, political_spend_window: donWindow, window: [since, event.event_date] } };
+  inflCache.set(key, r); return r;
 }
 
 async function scoreEventSymbol(event, symbol, bench){
@@ -147,12 +151,20 @@ async function scoreEventSymbol(event, symbol, bench){
   const winVol = winDates.map(d=>pm.get(d)?.volume).filter(v=>v!=null && v>0).map(v=>Math.log(v));
   let volZ = 0; if (estVol.length>5 && winVol.length){ const sv=std(estVol)||1e-9; volZ=(mean(winVol)-mean(estVol))/sv; }
 
+  // Direction-aware pre-event drift: only the profitable-direction move is the
+  // insider signal. Bullish event -> a pre-event RISE is suspicious; bearish ->
+  // a pre-event DROP. Unknown direction falls back to magnitude of drift.
+  let preScore;
+  if (event.direction === 'bullish') preScore = preZ > 0 ? scale(preZ) : 0;
+  else if (event.direction === 'bearish') preScore = preZ < 0 ? scale(-preZ) : 0;
+  else preScore = scale(preZ);
   const sub = {
-    pre_event: scale(preZ), decoupling: scale(decZ), magnitude: scale(magSig), volume: scale(Math.max(0,volZ)),
+    pre_event: preScore, decoupling: scale(decZ), magnitude: scale(magSig), volume: scale(Math.max(0,volZ)),
   };
   return {
     skip:null, alpha, beta, sigmaE, sigmaA,
-    stats: { preZ, decZ, magSig, volZ, carFull, carPre, winRet, n_full:winDates.length, n_pre:preDates.length, est_n:estDates.length, benchmark: bench?BENCH.join('+'):'none(mean-adjusted)' },
+    stats: { preZ, decZ, magSig, volZ, carFull, carPre, winRet, direction: event.direction || 'unknown',
+      n_full:winDates.length, n_pre:preDates.length, est_n:estDates.length, benchmark: bench?BENCH.join('+'):'none(mean-adjusted)' },
     sub,
   };
 }
@@ -169,7 +181,7 @@ async function main(){
     for (const sym of (ev.affected_symbols||[])){
       const res = await scoreEventSymbol(ev, sym, bench);
       if (res.skip){ skipped++; continue; }
-      const infl = await influenceForAsset(sym);
+      const infl = await influenceForEvent(ev, sym);
       const composite = Math.min(100,
         WEIGHTS.pre_event*res.sub.pre_event + WEIGHTS.decoupling*res.sub.decoupling +
         WEIGHTS.magnitude*res.sub.magnitude + WEIGHTS.volume*res.sub.volume + WEIGHTS.influence*infl.score);
