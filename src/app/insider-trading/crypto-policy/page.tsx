@@ -1,0 +1,188 @@
+// src/app/insider-trading/crypto-policy/page.tsx
+// Crypto Influence Watch — ties crypto-industry political money to abnormal
+// token moves around the policy decisions those entities lobbied and funded.
+// Reads get_crypto_watch_summary() and get_crypto_influence_chains().
+
+import { createServiceClient } from "@/lib/supabase/server";
+import { BackLink } from "@/components/layout/BackLink";
+
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
+
+export const metadata = {
+  title: "Crypto Influence Watch | PurchasingPolicy.org",
+  description:
+    "Where crypto-industry lobbying and political money line up with abnormal token moves around the policy decisions that benefit them.",
+};
+
+type Summary = {
+  events: number; tokens: number; linkedEntities: number;
+  lobbyingTotal: number; lobbyingFilings: number;
+  politicalSpend: number; donationsCount: number; politiciansFunded: number;
+  scored: number; flagged: number;
+};
+type Chain = {
+  asset_symbol: string; event_id: string; event_date: string; event_title: string; event_url: string | null;
+  score: number; pre_event_score: number; decoupling_score: number; magnitude_score: number; influence_score: number;
+  linked_entities: string[]; lobbying_total: number; lobbying_filings: number;
+  donations_total: number; donations_count: number; politicians_funded: number;
+};
+type EventRow = { id: string; event_date: string; title: string; type: string; jurisdiction: string | null; source_url: string | null };
+
+const usd = (n: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(n || 0);
+const fmtDate = (s: string | null) => {
+  if (!s) return "—";
+  const d = new Date(s + "T00:00:00");
+  return isNaN(d.getTime()) ? s : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+};
+
+export default async function CryptoPolicyPage() {
+  const sb = createServiceClient();
+  const [{ data: summaryRaw }, { data: chainsRaw }, { data: eventsRaw }] = await Promise.all([
+    sb.rpc("get_crypto_watch_summary"),
+    sb.rpc("get_crypto_influence_chains", { min_score: 0 }),
+    sb.from("crypto_policy_events").select("id, event_date, title, type, jurisdiction, source_url").order("event_date", { ascending: false }).limit(60),
+  ]);
+  const s = (summaryRaw ?? {}) as Summary;
+  const chains = (chainsRaw ?? []) as Chain[];
+  const events = (eventsRaw ?? []) as EventRow[];
+
+  const stats = [
+    { n: (s.events ?? 0).toString(), label: "Policy events" },
+    { n: (s.tokens ?? 0).toString(), label: "Tokens" },
+    { n: usd(s.politicalSpend ?? 0), label: "Political spend" },
+    { n: (s.flagged ?? 0).toString(), label: "Flagged signals" },
+  ];
+
+  return (
+    <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
+      <div className="text-white px-4 sm:px-6 lg:px-8 pt-14 pb-12" style={{ background: "linear-gradient(135deg, #0B1420 0%, #1A0F20 40%, #241026 100%)" }}>
+        <div className="max-w-[1200px] mx-auto">
+          <BackLink href="/insider-trading" label="Back to Insider Trading" />
+          <div className="text-[11px] text-amber-400 uppercase tracking-[0.12em] font-semibold mb-3">Conflict of Interest · Crypto</div>
+          <h1 className="text-[32px] sm:text-[40px] font-bold tracking-[-0.03em] leading-tight mb-3">Crypto Influence Watch</h1>
+          <p className="text-[17px] text-white/60 max-w-2xl mb-8">
+            The crypto industry spends heavily to shape policy. This watch lines up that money — lobbying and political
+            spending by crypto companies, their PACs, and their executives — against abnormal moves in the tokens they
+            benefit from, around the policy decisions that broke their way.
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-2xl overflow-hidden max-w-2xl" style={{ background: "rgba(255,255,255,0.08)" }}>
+            {stats.map((x) => (
+              <div key={x.label} className="py-4 px-3 text-center" style={{ background: "rgba(255,255,255,0.03)" }}>
+                <div className="text-[20px] font-bold tracking-tight text-white leading-none">{x.n}</div>
+                <div className="text-[9px] text-white/40 mt-1.5 uppercase tracking-[0.1em] font-medium">{x.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "linear-gradient(180deg, #F0F2F5 0%, #F5F7FA 100%)" }}>
+        <div className="max-w-[1200px] mx-auto">
+          <div className="rounded-lg border border-[#8B2D1B]/15 bg-[#FBF7EF] px-5 py-4 mb-6 text-[13px] leading-[1.6] text-[#3A3530]">
+            An abnormal token move around a favorable decision is a triage signal, not proof of coordination or insider
+            knowledge. The link from an entity to a specific token is editorial inference — token holdings are not public,
+            so this shows who benefits from the appreciation, not a traced dollar of profit. Political spend includes PAC
+            independent expenditures, not only direct donations. Every event links to its official filing.
+          </div>
+
+          {/* Money-in summary — always available */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+            {[
+              { n: usd(s.lobbyingTotal ?? 0), label: `Lobbying (${s.lobbyingFilings ?? 0} filings)` },
+              { n: usd(s.politicalSpend ?? 0), label: `Political spend (${s.donationsCount ?? 0} contributions)` },
+              { n: (s.politiciansFunded ?? 0).toString(), label: "Politicians funded" },
+              { n: (s.linkedEntities ?? 0).toString(), label: "Crypto entities tracked" },
+            ].map((x) => (
+              <div key={x.label} className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-4">
+                <div className="text-[22px] font-bold text-[#10132A] leading-none tabular-nums">{x.n}</div>
+                <div className="text-[11px] text-[#64748B] mt-1.5">{x.label}</div>
+              </div>
+            ))}
+          </div>
+
+          {chains.length > 0 ? (
+            <div className="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden">
+              <div className="px-5 py-3 border-b border-[#EEF1F4] text-[12px] text-[#64748B]">
+                {chains.length} token-event signals, ranked. Score combines the abnormal/early/decoupled price move with the influence spend behind the token.
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[13px]">
+                  <thead>
+                    <tr className="text-left text-[10px] uppercase tracking-[0.08em] text-[#94A3B8] border-b border-[#EEF1F4]">
+                      <th className="px-4 py-3 font-semibold">Score</th>
+                      <th className="px-4 py-3 font-semibold">Token</th>
+                      <th className="px-4 py-3 font-semibold">Policy decision</th>
+                      <th className="px-4 py-3 font-semibold">Abnormal move</th>
+                      <th className="px-4 py-3 font-semibold text-right">Lobbying</th>
+                      <th className="px-4 py-3 font-semibold text-right">Political spend</th>
+                      <th className="px-4 py-3 font-semibold"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {chains.map((c) => (
+                      <tr key={`${c.asset_symbol}-${c.event_id}`} className="border-b border-[#F1F4F7] hover:bg-[#FAFBFC] align-top">
+                        <td className="px-4 py-3">
+                          <span className="inline-block min-w-[2.5rem] text-center px-2 py-1 rounded font-bold text-white text-[12px]" style={{ background: c.score >= 70 ? "#8B1A1A" : c.score >= 45 ? "#B45309" : "#64748B" }}>{Math.round(c.score)}</span>
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-[#10132A] whitespace-nowrap">{c.asset_symbol.replace(/USD$/, "")}</td>
+                        <td className="px-4 py-3 max-w-[320px]">
+                          <div className="text-[#10132A] leading-snug">{c.event_title}</div>
+                          <div className="text-[11px] text-[#94A3B8] mt-0.5">{fmtDate(c.event_date)}</div>
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-[12px] text-[#475569]">
+                          <div>pre-event {Math.round(c.pre_event_score)} · decoupling {Math.round(c.decoupling_score)}</div>
+                          <div className="text-[11px] text-[#94A3B8]">magnitude {Math.round(c.magnitude_score)}</div>
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums text-[#475569]">{usd(c.lobbying_total)}</td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums text-[#475569]">
+                          {usd(c.donations_total)}
+                          <div className="text-[11px] text-[#94A3B8]">{c.politicians_funded} pols</div>
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {c.event_url ? <a href={c.event_url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#2563EB] hover:text-[#1A3656]">Filing →</a> : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+              <div className="text-[15px] font-semibold text-[#10132A] mb-1">Market signal pending</div>
+              <p className="text-[13px] text-[#64748B] leading-relaxed mb-5 max-w-2xl">
+                The money-in side above is live. The token-move side activates once crypto prices are loaded and the
+                anomaly scorer runs. Below are the {events.length} policy events being watched.
+              </p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[13px]">
+                  <thead>
+                    <tr className="text-left text-[10px] uppercase tracking-[0.08em] text-[#94A3B8] border-b border-[#EEF1F4]">
+                      <th className="px-3 py-2 font-semibold">Date</th>
+                      <th className="px-3 py-2 font-semibold">Decision</th>
+                      <th className="px-3 py-2 font-semibold">Authority</th>
+                      <th className="px-3 py-2 font-semibold"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {events.map((e) => (
+                      <tr key={e.id} className="border-b border-[#F1F4F7]">
+                        <td className="px-3 py-2 whitespace-nowrap text-[#64748B]">{fmtDate(e.event_date)}</td>
+                        <td className="px-3 py-2 text-[#10132A] max-w-[520px]">{e.title}</td>
+                        <td className="px-3 py-2 whitespace-nowrap text-[#64748B]">{e.jurisdiction || "—"}</td>
+                        <td className="px-3 py-2 whitespace-nowrap">{e.source_url ? <a href={e.source_url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#2563EB] hover:text-[#1A3656]">Filing →</a> : null}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

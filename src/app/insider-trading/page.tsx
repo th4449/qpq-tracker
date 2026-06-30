@@ -1,6 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { Building, Landmark, AlertTriangle, Network } from "lucide-react";
+import { Building, Landmark, AlertTriangle, Network, Coins } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 // Counts here come from Supabase fetches that Next can otherwise serve stale
@@ -21,14 +21,16 @@ const HERO_INTRO =
 
 async function getCounts() {
   const sb = createServiceClient();
-  const [scores, trades, ft, companyRows, memberRows, coEvents] = await Promise.all([
+  const [scores, trades, ft, companyRows, memberRows, coEvents, cryptoSummary] = await Promise.all([
     sb.from("insider_scores").select("*", { count: "exact", head: true }),
     sb.from("insider_trades").select("*", { count: "exact", head: true }),
     sb.from("financial_transactions").select("*", { count: "exact", head: true }),
     sb.from("insider_scores").select("ticker"),
     sb.from("financial_transactions").select("member_entity_id"),
     sb.rpc("get_cotrading_events", { window_days: 30 }),
+    sb.rpc("get_crypto_watch_summary"),
   ]);
+  const crypto = (cryptoSummary.data ?? {}) as { politicalSpend?: number; flagged?: number; events?: number };
   const companies = new Set((companyRows.data ?? []).map((r: { ticker: string | null }) => r.ticker).filter(Boolean)).size;
   const members = new Set((memberRows.data ?? []).map((r: { member_entity_id: string | null }) => r.member_entity_id).filter(Boolean)).size;
   // Collapse co-trading pairs to distinct congressional trades that have any
@@ -44,6 +46,9 @@ async function getCounts() {
     congTrades: ft.count ?? 0,
     congMembers: members,
     coTrades: coKeys.size,
+    cryptoSpend: Number(crypto.politicalSpend ?? 0),
+    cryptoFlagged: Number(crypto.flagged ?? 0),
+    cryptoEvents: Number(crypto.events ?? 0),
   };
 }
 
@@ -215,6 +220,38 @@ export default async function InsiderTradingLanding() {
                   </div>
                   <div className="inline-flex items-center gap-1.5 text-[13px] text-[#D9A8F0] group-hover:gap-2.5 transition-all" style={serif}>
                     <span className="text-[15px]">View the overlaps</span>
+                    <span>→</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Link>
+
+          {/* Crypto influence watch */}
+          <Link href="/insider-trading/crypto-policy" className="group block mt-5">
+            <div className="rounded-xl border border-[#C5A028]/25 bg-gradient-to-br from-[#1F1410] to-[#241026] text-[#F5EFE6] overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md" style={{ borderLeft: "3px solid #E0A458" }}>
+              <div className="p-6 sm:p-7 sm:flex sm:items-center sm:justify-between sm:gap-6">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-black/30 flex items-center justify-center text-[#E0A458] shrink-0">
+                    <Coins size={18} />
+                  </div>
+                  <div>
+                    <div className="text-[9px] uppercase tracking-[0.16em] font-semibold text-[#E0A458]">Crypto · policy & market</div>
+                    <h3 className="text-[20px] leading-[1.15] text-[#F5EFE6]" style={serif}>Crypto Influence Watch</h3>
+                    <p className="text-[14px] leading-[1.55] text-[#F5EFE6]/65 mt-2 max-w-xl">
+                      Crypto-industry lobbying and political money, lined up against abnormal token moves around the policy decisions that benefit them.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-6 mt-5 sm:mt-0 shrink-0">
+                  <div>
+                    <div className="text-[24px] tabular-nums leading-none text-[#F5EFE6]" style={serif}>
+                      {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(c.cryptoSpend || 0)}
+                    </div>
+                    <div className="text-[9px] text-[#F5EFE6]/45 uppercase tracking-[0.12em] mt-1">political spend</div>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 text-[13px] text-[#E0A458] group-hover:gap-2.5 transition-all" style={serif}>
+                    <span className="text-[15px]">Open the watch</span>
                     <span>→</span>
                   </div>
                 </div>
