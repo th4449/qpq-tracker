@@ -94,7 +94,9 @@ function parseAmount(s){
   if(nums.length===1) return [nums[0],nums[0]];
   return [null,null];
 }
-function mapType(t){ const x=(t||'').toLowerCase(); if(x.startsWith('purchase')) return 'purchase'; if(x.startsWith('sale')) return 'sale'; if(x.startsWith('exchange')) return 'exchange'; return x||'unknown'; }
+// Only emit values allowed by financial_transactions_type_check; anything else
+// (e.g. "receive", blank) returns null so the row is skipped, not rejected.
+function mapType(t){ const x=(t||'').toLowerCase(); if(x.startsWith('purchase')) return 'purchase'; if(x.startsWith('sale')) return 'sale'; if(x.startsWith('exchange')) return 'exchange'; return null; }
 function pdate(s){ if(!s) return null; const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if(m){ return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`; } const d=new Date(s); return isNaN(d.getTime())?null:d.toISOString().slice(0,10); }
 
 async function resolveSenator(raw, cache, stats){
@@ -157,22 +159,24 @@ async function main(){
   const cache = new Map();
   const stats = { reused:0, linked:0, ambiguous:0, created:0 };
   const byKey = new Map();
-  let skipped = 0;
+  let skipped = 0, skippedType = 0;
 
   for (const r of rows){
     const asset = (r.asset_description || r.ticker || '').trim();
     if (!asset) { skipped++; continue; }
+    const ttype = mapType(r.type);
+    if (!ttype) { skippedType++; continue; }
     const tdate = pdate(r.transaction_date);
     const [lo, hi] = parseAmount(r.amount);
     const ticker = (r.ticker && r.ticker !== '--') ? String(r.ticker).trim().toUpperCase() : null;
     const memberId = await resolveSenator(r.senator, cache, stats);
     const ptr = r.ptr_link || null;
-    const dedup = ['senate', ptr || 'noptr', tdate || 'nodate', ticker || 'noticker', mapType(r.type), `${lo}-${hi}`, (r.owner||'').toLowerCase()].join('|');
+    const dedup = ['senate', ptr || 'noptr', tdate || 'nodate', ticker || 'noticker', ttype, `${lo}-${hi}`, (r.owner||'').toLowerCase()].join('|');
     byKey.set(dedup, {
       member_entity_id: memberId,
       ticker,
       asset_name: asset,
-      transaction_type: mapType(r.type),
+      transaction_type: ttype,
       amount_range_low: lo,
       amount_range_high: hi,
       transaction_date: tdate,
@@ -185,7 +189,7 @@ async function main(){
   }
 
   const out = [...byKey.values()];
-  console.log(`Mapped ${out.length} unique transactions (skipped ${skipped} with no asset).`);
+  console.log(`Mapped ${out.length} unique transactions (skipped ${skipped} no-asset, ${skippedType} non-trade type).`);
   console.log(`Distinct senators: ${cache.size}`);
   console.log(`Senators -> entities: reused ${stats.reused}, linked-to-existing ${stats.linked}, created ${stats.created}, ambiguous(created) ${stats.ambiguous}`);
 
