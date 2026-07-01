@@ -122,9 +122,9 @@ export default async function CoTradingPage() {
                       <span className="text-[#64748B] text-[14px]">{r.company_name ?? ""}</span>
                       <DirBadge t={r.member_txn_type} />
                       <span className="text-[12px] text-[#94A3B8]">· {r.day_gap}-day gap</span>
-                      {(r.company_contract_amount || r.company_lobbying_income) ? (
-                        <span className="ml-auto text-[11px] text-[#8B2D1B]">
-                          Federal contractor{r.company_contract_amount ? ` · ${usd(r.company_contract_amount)} contracts` : ""}{r.company_lobbying_income ? ` · ${usd(r.company_lobbying_income)} lobbying` : ""}
+                      {r.company_context_score != null ? (
+                        <span className="ml-auto text-[11px] text-[#8B2D1B]" title="Government-exposure score (lobbying + federal contracts, 0-100)">
+                          Govt exposure {Math.round(r.company_context_score)}/100{r.company_contract_amount ? ` · ${usd(r.company_contract_amount)} federal contracts` : ""}
                         </span>
                       ) : null}
                     </div>
