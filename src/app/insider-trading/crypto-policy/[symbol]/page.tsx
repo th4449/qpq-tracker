@@ -28,7 +28,7 @@ export default async function TokenDetailPage({ params }: { params: { symbol: st
   const sb = createServiceClient();
   const [{ data: scoresRaw }, { data: pricesRaw }] = await Promise.all([
     sb.from("crypto_anomaly_scores").select("asset_symbol,event_date,score,pre_event_score,decoupling_score,magnitude_score,influence_score,components,evidence").eq("asset_symbol", symbol).order("score", { ascending: false }),
-    sb.from("security_prices").select("price_date, close").eq("ticker", symbol).gte("price_date", "2017-01-01").order("price_date").limit(12000),
+    sb.rpc("get_token_price_series", { sym: symbol }),
   ]);
   const scores = (scoresRaw ?? []) as Score[];
   const prices = (pricesRaw ?? []) as Price[];
