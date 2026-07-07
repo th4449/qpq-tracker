@@ -125,6 +125,14 @@ export function Footer() {
                   GitHub
                 </a>
               </li>
+              <li>
+                <Link
+                  href="/donate"
+                  className="text-[12px] text-[#D93025] hover:text-white transition-colors"
+                >
+                  Support This Project
+                </Link>
+              </li>
             </ul>
           </div>
         </div>

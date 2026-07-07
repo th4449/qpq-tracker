@@ -35,6 +35,7 @@ import {
   Briefcase,
   DoorOpen,
   DollarSign,
+  Heart,
 } from "lucide-react";
 
 // All navigation links — no overflow, no "More" menu.
@@ -140,6 +141,17 @@ export function Sidebar() {
         ))}
       </nav>
 
+      {/* Donate CTA */}
+      <div className="px-3 pb-2">
+        <Link
+          href="/donate"
+          className="flex items-center justify-center gap-2 w-full px-3 py-2.5 text-[12px] font-medium rounded-md bg-[#D93025]/90 text-white hover:bg-[#D93025] transition-colors"
+        >
+          <Heart size={14} />
+          Support This Project
+        </Link>
+      </div>
+
       {/* Footer in sidebar */}
       <div className="px-5 py-4 border-t border-[#1A3656]/40">
         <a
@@ -236,6 +248,17 @@ export function MobileTopBar() {
                   </div>
                 </div>
               ))}
+              {/* Donate CTA — mobile */}
+              <div className="pt-3 px-2">
+                <Link
+                  href="/donate"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center justify-center gap-2 w-full px-3 py-2.5 text-[13px] font-medium rounded-md bg-[#D93025]/90 text-white hover:bg-[#D93025] transition-colors"
+                >
+                  <Heart size={14} />
+                  Support This Project
+                </Link>
+              </div>
             </nav>
           </div>
         </>
