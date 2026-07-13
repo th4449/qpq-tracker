@@ -103,6 +103,14 @@ describe("parsePolicyEventFilters", () => {
     expect(f.eventType).toBeUndefined();
     expect(f.regulator).toBeUndefined();
   });
+
+  it("accepts known sort values and drops unknown ones", () => {
+    expect(parsePolicyEventFilters({ sort: "date_asc" }).sort).toBe("date_asc");
+    expect(parsePolicyEventFilters({ sort: "regulator" }).sort).toBe("regulator");
+    expect(parsePolicyEventFilters({ sort: "date_desc" }).sort).toBe("date_desc");
+    expect(parsePolicyEventFilters({ sort: "sideways" }).sort).toBeUndefined();
+    expect(parsePolicyEventFilters({}).sort).toBeUndefined();
+  });
 });
 
 describe("label maps", () => {

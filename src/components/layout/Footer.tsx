@@ -12,6 +12,7 @@ const QUICK_LINKS = [
   { href: "/money-flow", label: "Money Flow" },
   { href: "/elections", label: "Elections" },
   { href: "/timeline", label: "Timeline" },
+  { href: "/policy", label: "Policy Events" },
   { href: "/regulations", label: "Regulation Costs" },
   { href: "/regulatory", label: "Regulatory Capture" },
   { href: "/fara", label: "Foreign Influence" },

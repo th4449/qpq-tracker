@@ -29,6 +29,9 @@ import type {
 } from "@/types/database";
 import { parseSpending } from "@/lib/policy/schemas";
 
+// How the /policy list may be ordered.
+export type PolicyEventSort = "date_desc" | "date_asc" | "regulator";
+
 // Filters accepted by the /policy landing route.
 export type PolicyEventFilters = {
   eventType?: PolicyEventType;
@@ -36,6 +39,7 @@ export type PolicyEventFilters = {
   taxonomySlug?: string;
   dateFrom?: string;
   dateTo?: string;
+  sort?: PolicyEventSort;
   limit?: number;
   offset?: number;
 };
@@ -76,8 +80,18 @@ export async function listPolicyEvents(
   let query = supabase
     .from("policy_events")
     .select("*", { count: "exact" })
-    .order("event_date", { ascending: false, nullsFirst: false })
     .range(offset, offset + limit - 1);
+
+  // Ordering. Every branch has a stable secondary key so pages don't shuffle.
+  if (filters.sort === "date_asc") {
+    query = query.order("event_date", { ascending: true, nullsFirst: false });
+  } else if (filters.sort === "regulator") {
+    query = query
+      .order("regulator", { ascending: true })
+      .order("event_date", { ascending: false, nullsFirst: false });
+  } else {
+    query = query.order("event_date", { ascending: false, nullsFirst: false });
+  }
 
   if (filters.eventType) query = query.eq("event_type", filters.eventType);
   if (filters.regulator) query = query.eq("regulator", filters.regulator);

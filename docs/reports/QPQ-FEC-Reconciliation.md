@@ -64,3 +64,27 @@ For each PAC with a FEC committee ID set on the entity row, the script:
 5. Flags as verified when both inflow and outflow divergence < 10%.
 
 Where divergence exceeds 10%, the entity profile shows a methodology callout: "QPQ tracked $X · FEC cycle total $Y · divergence Z%" linking to the FEC committee page.
+## Finance → Policy mapping spending (added 2026-07-13)
+
+The `/policy` feature renders spending figures on each policy event. These are
+deliberately *not* reconciled to a cycle total, because they do not claim to be
+one. Each figure is a tracked, window-scoped, sector-scoped measure:
+
+- **Tracked giving** — the sum of QPQ-tracked donations from entities carrying
+  the event's sector tag (e.g. `finance_banking`), over the year before the
+  event date. It is a subset of a cycle, restricted to one sector and one
+  window, and is labelled as such on the page.
+- **Lobbying** — the sum of Senate LDA `amount` on the event's issue codes
+  (e.g. BAN, FIN) over the surrounding filing years. LDA reports cover multiple
+  issues per filing, so this is an upper-bound proxy for engagement, never
+  attributable to a single event.
+- **Support / oppose split** — where donations carry an independent-expenditure
+  `support_oppose` flag, the split is shown; direct contributions carry no
+  direction and are reported as the remainder.
+
+Reconciliation stance: these numbers are correct *as tracked totals* and must
+carry their window/sector label per credibility invariant 1. They are not
+compared to an FEC cycle figure because no cycle figure measures "banking-sector
+giving in the year before rule X." The public methodology is at
+`/methodology/policy-spending`. Lobbying-derived positions are tagged
+`editorial_inference` and cited to the underlying LDA filing per invariant 3.

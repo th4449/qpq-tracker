@@ -36,6 +36,7 @@ import {
   DoorOpen,
   DollarSign,
   Heart,
+  Scale,
 } from "lucide-react";
 
 // All navigation links — no overflow, no "More" menu.
@@ -68,6 +69,7 @@ const NAV_SECTIONS = [
       { href: "/think-tanks", label: "Think Tanks", icon: Building },
       { href: "/lobbying", label: "Lobbying", icon: Briefcase },
       { href: "/lobbying/revolving-door", label: "Revolving Door", icon: DoorOpen },
+      { href: "/policy", label: "Policy Events", icon: Scale },
       { href: "/regulations", label: "Regulation Costs", icon: DollarSign },
       { href: "/regulatory", label: "Regulatory Capture", icon: Landmark },
       { href: "/fara", label: "Foreign Influence", icon: Globe },

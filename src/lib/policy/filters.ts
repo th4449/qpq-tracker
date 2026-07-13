@@ -116,6 +116,11 @@ export function parsePolicyEventFilters(
 
   const rawLimit = Number(get("limit"));
   const rawOffset = Number(get("offset"));
+  const rawSort = get("sort");
+  const sort =
+    rawSort === "date_asc" || rawSort === "regulator" || rawSort === "date_desc"
+      ? rawSort
+      : undefined;
 
   return {
     eventType: asEventType(get("event_type") ?? get("type")),
@@ -123,6 +128,7 @@ export function parsePolicyEventFilters(
     taxonomySlug: asTaxonomySlug(get("sector") ?? get("taxonomy")),
     dateFrom: asIsoDate(get("from")),
     dateTo: asIsoDate(get("to")),
+    sort,
     limit: Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : undefined,
     offset: Number.isFinite(rawOffset) && rawOffset > 0 ? rawOffset : undefined,
   };

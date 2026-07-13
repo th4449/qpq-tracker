@@ -191,6 +191,22 @@ export default async function PolicyEventDetailPage({
         <Tile label="Positions on record" value={String(positions.length)} sub="from the relationships graph" />
       </div>
 
+      {/* Spending-window visualization: giving vs lobbying to true proportion,
+          plus the support/oppose split of tracked giving where it is known. */}
+      {(s.total_giving > 0 || s.lobbying_total > 0) && (
+        <div className="mb-8 border border-[#D9DEE4] rounded bg-white p-4">
+          <SpendBar label={`Tracked giving (${sectorList})`} value={s.total_giving} max={Math.max(s.total_giving, s.lobbying_total, 1)} color="#1A3656" />
+          <SpendBar label={`Lobbying (${codeList || "related"})`} value={s.lobbying_total} max={Math.max(s.total_giving, s.lobbying_total, 1)} color="#64748B" />
+          {(s.support_giving > 0 || s.oppose_spending > 0) && (
+            <p className="text-[12px] text-[#94A3B8] mt-2">
+              Of tracked giving, {formatCurrency(s.support_giving)} was independent
+              expenditures supporting and {formatCurrency(s.oppose_spending)} opposing;
+              the remainder is direct contributions with no stated direction.
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Positions */}
       <h2 className="text-[15px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-4 border-b border-[#D9DEE4] pb-2">
         Positions
@@ -262,11 +278,43 @@ export default async function PolicyEventDetailPage({
       <p className="text-[11px] text-[#94A3B8]">
         Figures are drawn from tracked FEC donations and Senate LDA lobbying disclosures held in this
         database. See the{" "}
-        <Link href="/about" className="text-[#2563EB] hover:text-[#1A3656]">
+        <Link href="/methodology/policy-spending" className="text-[#2563EB] hover:text-[#1A3656]">
           methodology
         </Link>{" "}
         for how spending is scoped to an event window.
       </p>
+    </div>
+  );
+}
+
+// A single labelled proportional bar. `max` is shared across bars so their
+// widths are honestly comparable; a small floor keeps a tiny value visible.
+function SpendBar({
+  label,
+  value,
+  max,
+  color,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  color: string;
+}) {
+  const pct = max > 0 ? Math.max((value / max) * 100, value > 0 ? 2 : 0) : 0;
+  const formatted = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(value);
+  return (
+    <div className="mb-2 last:mb-0">
+      <div className="flex justify-between text-[12px] mb-0.5">
+        <span className="text-[#334155]">{label}</span>
+        <span className="text-[#64748B]">{formatted}</span>
+      </div>
+      <div className="h-2 rounded bg-[#F1F5F9] overflow-hidden">
+        <div className="h-full rounded" style={{ width: `${pct}%`, backgroundColor: color }} />
+      </div>
     </div>
   );
 }
