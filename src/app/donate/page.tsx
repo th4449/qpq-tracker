@@ -5,7 +5,6 @@
 
 import type { Metadata } from "next";
 import Script from "next/script";
-import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Support This Project",
