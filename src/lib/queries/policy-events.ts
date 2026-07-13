@@ -279,42 +279,63 @@ async function resolveIssueCodes(
   return Array.from(set);
 }
 
-// Reverse lookup: every policy event an entity has a stance on, via the
-// existing relationships graph on the events' linked outcomes.
+// Reverse lookup: every policy event an entity has a position on. Draws from
+// BOTH sources the detail view uses: the existing relationships graph (stance
+// edges on an event's linked outcome) and the curated policy_positions table.
 export async function getEventsForEntity(
   supabase: SupabaseClient,
   entityId: string,
 ): Promise<EntityPolicyPosition[]> {
-  // 1. Outcomes this entity has a stance edge on.
-  const { data: edges } = await supabase
-    .from("relationships")
-    .select("target_outcome_id, relationship_type, source_url")
-    .eq("source_entity_id", entityId)
-    .not("target_outcome_id", "is", null)
-    .in("relationship_type", Object.keys(STANCE_TYPES))
-    .limit(500);
+  const [{ data: edges }, { data: curated }] = await Promise.all([
+    // 1a. Stance edges this entity has on any outcome.
+    supabase
+      .from("relationships")
+      .select("target_outcome_id, relationship_type, source_url")
+      .eq("source_entity_id", entityId)
+      .not("target_outcome_id", "is", null)
+      .in("relationship_type", Object.keys(STANCE_TYPES))
+      .limit(500),
+    // 1b. Curated positions this entity holds on any event.
+    supabase
+      .from("policy_positions")
+      .select("policy_event_id, position, evidence_type, evidence_url")
+      .eq("entity_id", entityId)
+      .limit(500),
+  ]);
 
-  const rows = edges ?? [];
-  if (rows.length === 0) return [];
+  const edgeRows = edges ?? [];
+  const curatedRows = curated ?? [];
+  if (edgeRows.length === 0 && curatedRows.length === 0) return [];
 
+  // Resolve the events reachable via outcome stance edges...
   const outcomeIds = Array.from(
-    new Set(rows.map((r) => r.target_outcome_id).filter(Boolean)),
+    new Set(edgeRows.map((r) => r.target_outcome_id).filter(Boolean)),
+  );
+  // ...and the events named directly by curated positions.
+  const positionEventIds = Array.from(
+    new Set(curatedRows.map((r) => r.policy_event_id).filter(Boolean)),
   );
 
-  // 2. Which of those outcomes are wired to a policy_event.
-  const { data: events } = await supabase
-    .from("policy_events")
-    .select("*")
-    .in("outcome_id", outcomeIds);
+  const [{ data: eventsByOutcome }, { data: eventsById }] = await Promise.all([
+    outcomeIds.length
+      ? supabase.from("policy_events").select("*").in("outcome_id", outcomeIds)
+      : Promise.resolve({ data: [] as PolicyEvent[] }),
+    positionEventIds.length
+      ? supabase.from("policy_events").select("*").in("id", positionEventIds)
+      : Promise.resolve({ data: [] as PolicyEvent[] }),
+  ]);
 
   const eventByOutcome = new Map<string, PolicyEvent>();
-  for (const e of (events ?? []) as PolicyEvent[]) {
+  for (const e of (eventsByOutcome ?? []) as PolicyEvent[]) {
     if (e.outcome_id) eventByOutcome.set(e.outcome_id, e);
   }
+  const eventById = new Map<string, PolicyEvent>();
+  for (const e of (eventsById ?? []) as PolicyEvent[]) eventById.set(e.id, e);
 
   const seen = new Set<string>();
   const out: EntityPolicyPosition[] = [];
-  for (const r of rows) {
+
+  for (const r of edgeRows) {
     const event = eventByOutcome.get(r.target_outcome_id);
     if (!event || seen.has(event.id)) continue;
     seen.add(event.id);
@@ -323,6 +344,17 @@ export async function getEventsForEntity(
       stance: stanceFromRelationshipType(r.relationship_type),
       relationship_type: r.relationship_type,
       source_url: r.source_url ?? null,
+    });
+  }
+  for (const r of curatedRows) {
+    const event = eventById.get(r.policy_event_id);
+    if (!event || seen.has(event.id)) continue;
+    seen.add(event.id);
+    out.push({
+      event,
+      stance: r.position as EntityPolicyPosition["stance"],
+      relationship_type: r.evidence_type,
+      source_url: r.evidence_url ?? null,
     });
   }
   return out;

@@ -10,6 +10,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getPolicyEventBySlug } from "@/lib/queries/policy-events";
 
+// Always read fresh from Supabase (avoid the Next.js Data Cache serving stale
+// rows after an ingest).
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ slug: string }> },

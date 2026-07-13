@@ -17,6 +17,9 @@ import { REGULATOR_LABELS, EVENT_TYPE_LABELS } from "@/lib/policy/filters";
 import type { PolicyPosition } from "@/types/database";
 
 export const dynamic = "force-dynamic";
+// Opt out of the Next.js Data Cache so Supabase reads are always fresh.
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 
 function formatDate(iso: string | null): string {
   if (!iso) return "Date pending";

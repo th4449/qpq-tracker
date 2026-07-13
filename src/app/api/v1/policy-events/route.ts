@@ -18,6 +18,12 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { listPolicyEvents } from "@/lib/queries/policy-events";
 import { parsePolicyEventFilters } from "@/lib/policy/filters";
 
+// Always read fresh from Supabase (avoid the Next.js Data Cache serving stale
+// rows after an ingest).
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
+
 export async function GET(request: NextRequest) {
   const filters = parsePolicyEventFilters(request.nextUrl.searchParams);
   const supabase = createServiceClient();

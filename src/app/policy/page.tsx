@@ -21,6 +21,10 @@ import {
 } from "@/lib/policy/filters";
 
 export const dynamic = "force-dynamic";
+// Opt out of the Next.js Data Cache so Supabase reads are always fresh — the
+// same fix the insider-trading routes use to avoid serving stale row counts.
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Policy Events",
