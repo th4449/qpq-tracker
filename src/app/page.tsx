@@ -17,6 +17,12 @@ import Image from "next/image";
 
 export const dynamic = "force-dynamic";
 
+// Self-referential canonical so the homepage never competes with query-string
+// or alternate-host variants of "/".
+export const metadata = {
+  alternates: { canonical: "/" },
+};
+
 // Non-political donation types excluded from headline aggregates.
 // These are now filtered in SQL inside the RPC functions
 // (get_sector_investigation_stats, get_top_donors, etc.) using:

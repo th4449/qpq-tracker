@@ -24,6 +24,7 @@ import { MoneyTrailChain } from "@/components/entity/MoneyTrailChain";
 import { getEventsForEntity } from "@/lib/queries/policy-events";
 import { EntityPolicyPositions } from "@/components/entity/EntityPolicyPositions";
 import { TYPE_COLORS, TYPE_LABELS } from "@/lib/entity-display";
+import { SITE_URL } from "@/lib/site";
 export const revalidate = 300;
 export const maxDuration = 15;
 
@@ -145,9 +146,25 @@ export async function generateMetadata({
     .maybeSingle();
 
   if (!data) return { title: "Entity Not Found" };
+  const title = `${data.name} - ${TYPE_LABELS[data.type] || data.type}`;
+  const description = `Profile of ${data.name} showing all connections, donations, and policy outcomes.`;
   return {
-    title: `${data.name} - ${TYPE_LABELS[data.type] || data.type}`,
-    description: `Profile of ${data.name} showing all connections, donations, and policy outcomes.`,
+    title,
+    description,
+    // Self-referential canonical drops the ?cycle= query param so every cycle
+    // view consolidates into one indexed URL.
+    alternates: { canonical: `/entity/${id}` },
+    openGraph: {
+      type: "profile",
+      title,
+      description,
+      url: `/entity/${id}`,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
   };
 }
 
@@ -562,8 +579,24 @@ export default async function EntityProfilePage({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const flowColor = netFlow > 0 ? "text-green-700" : netFlow < 0 ? "text-blue-700" : "text-[#64748B]";
 
+  // Structured data for this profile. Persons render as schema.org/Person,
+  // everything else (orgs, PACs, government bodies) as schema.org/Organization,
+  // so search engines can attach a rich entity card to the page.
+  const entityJsonLd = {
+    "@context": "https://schema.org",
+    "@type": entity.type === "person" ? "Person" : "Organization",
+    name: entity.name,
+    url: `${SITE_URL}/entity/${id}`,
+    ...(entity.description ? { description: entity.description } : {}),
+    ...(entity.image_url ? { image: entity.image_url } : {}),
+  };
+
   return (
     <div className="max-w-4xl mx-auto">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(entityJsonLd) }}
+      />
       <Link
         href="/"
         className="text-[12px] text-[#64748B] hover:text-[#2563EB] mb-6 inline-block transition-colors"
