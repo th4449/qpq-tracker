@@ -302,3 +302,112 @@ export interface PaginatedResponse<T> {
     total: number;
   };
 }
+
+
+// =============================================================================
+// Finance -> policy mapping (migration 104_finance_policy_mapping.sql)
+// Connects financial-sector political spending to specific capital-requirements
+// votes, enforcement decisions, and rulemakings.
+// =============================================================================
+
+// A single vote, enforcement decision, or rulemaking.
+export type PolicyEventType = "vote" | "enforcement" | "rulemaking";
+
+// The US financial regulator (or Congress) responsible for the event.
+export type PolicyRegulator =
+  | "fed"
+  | "occ"
+  | "fdic"
+  | "sec"
+  | "cftc"
+  | "cfpb"
+  | "doj"
+  | "treasury"
+  | "fincen"
+  | "fsoc"
+  | "congress"
+  | "other";
+
+// An entity's stance on a policy event.
+export type PolicyPosition = "support" | "oppose" | "neutral" | "unknown";
+
+// The kind of document that establishes an entity's stance.
+export type PolicyEvidenceType =
+  | "public_statement"
+  | "lobbying_disclosure"
+  | "trade_association_filing"
+  | "regulatory_comment"
+  | "testimony"
+  | "press_release";
+
+// The broad grouping a taxonomy slug belongs to.
+export type FinancialSectorCategory =
+  | "banking"
+  | "markets"
+  | "asset_management"
+  | "insurance"
+  | "nonbank_credit"
+  | "digital_assets";
+
+// Controlled vocabulary of firm categories relevant to capital-requirements
+// votes, enforcement, and rulemaking.
+export interface FinancialSectorTaxonomy {
+  id: string;
+  slug: string;
+  label: string;
+  category: FinancialSectorCategory;
+  description: string | null;
+  naics_codes: string[];
+  sic_codes: string[];
+  opensecrets_codes: string[];
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+// One vote / enforcement decision / rulemaking issued or opposed by a
+// US financial regulator.
+export interface PolicyEvent {
+  id: string;
+  slug: string;
+  event_type: PolicyEventType;
+  regulator: PolicyRegulator;
+  title: string;
+  event_date: string | null;
+  comment_period_start: string | null;
+  comment_period_end: string | null;
+  docket_or_bill_id: string | null;
+  official_url: string | null;
+  plain_language_summary: string | null;
+  taxonomy_slugs: string[];
+  outcome_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+// One entity's stance on one policy_event, with the citation that
+// establishes it (evidence_url is required per credibility invariant #3).
+export interface PolicyPositionRow {
+  id: string;
+  policy_event_id: string;
+  entity_id: string;
+  position: PolicyPosition;
+  evidence_type: PolicyEvidenceType;
+  evidence_url: string;
+  evidence_date: string | null;
+  taxonomy_slug: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+// A policy_position joined to its entity, for detail-view rendering.
+export interface PolicyPositionWithEntity extends PolicyPositionRow {
+  entity: Pick<Entity, "id" | "name" | "type" | "sectors"> | null;
+}
+
+// A policy_event enriched with its positions and an aggregated spending
+// figure for the surrounding window (populated in Stage 2).
+export interface PolicyEventDetail extends PolicyEvent {
+  positions: PolicyPositionWithEntity[];
+  aggregated_spending: number;
+}
