@@ -1,0 +1,68 @@
+// src/lib/policy/schemas.ts
+//
+// Zod schemas for the finance -> policy feature. The project guidelines call
+// for validating external data with Zod before use; this is the first place it
+// is wired in. Two things get validated:
+//   1. The jsonb payload returned by the get_policy_event_spending RPC, which
+//      is untyped over the wire (Supabase returns it as `unknown`).
+//   2. Filter parameters arriving from a request, so a bad value is coerced to
+//      a safe default rather than trusted.
+
+import { z } from "zod";
+import { POLICY_EVENT_TYPES, POLICY_REGULATORS } from "./filters";
+import type { PolicyEventSpending } from "@/types/database";
+
+// A number that may arrive as a numeric string from Postgres/jsonb.
+const numberish = z.coerce.number().finite().catch(0);
+
+// Validates the get_policy_event_spending jsonb. Anything missing or malformed
+// collapses to a safe zero rather than surfacing NaN to the UI.
+export const policyEventSpendingSchema = z.object({
+  sector_slugs: z.array(z.string()).catch([]),
+  issue_codes: z.array(z.string()).catch([]),
+  total_giving: numberish,
+  support_giving: numberish,
+  oppose_spending: numberish,
+  donation_count: numberish,
+  lobbying_total: numberish,
+  lobbying_count: numberish,
+});
+
+// Parse an unknown RPC payload into a typed, safe PolicyEventSpending.
+export function parseSpending(raw: unknown): PolicyEventSpending {
+  const result = policyEventSpendingSchema.safeParse(raw ?? {});
+  if (result.success) return result.data;
+  return {
+    sector_slugs: [],
+    issue_codes: [],
+    total_giving: 0,
+    support_giving: 0,
+    oppose_spending: 0,
+    donation_count: 0,
+    lobbying_total: 0,
+    lobbying_count: 0,
+  };
+}
+
+// Raw filter params (from URLSearchParams or a record), validated and narrowed.
+export const policyEventFilterSchema = z.object({
+  event_type: z
+    .enum(POLICY_EVENT_TYPES as unknown as [string, ...string[]])
+    .optional()
+    .catch(undefined),
+  regulator: z
+    .enum(POLICY_REGULATORS as unknown as [string, ...string[]])
+    .optional()
+    .catch(undefined),
+  sector: z
+    .string()
+    .regex(/^[a-z0-9_]{2,40}$/)
+    .optional()
+    .catch(undefined),
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
+  limit: z.coerce.number().int().positive().max(200).optional().catch(undefined),
+  offset: z.coerce.number().int().nonnegative().optional().catch(undefined),
+});
+
+export type PolicyEventFilterInput = z.infer<typeof policyEventFilterSchema>;

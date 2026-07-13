@@ -21,28 +21,11 @@ import { getEntityNews } from "@/lib/queries/entity-news";
 import { getEntityLobbyingProfile } from "@/lib/queries/lobbying";
 import { getPacAttributionSummary, getPacAttributionPaths } from "@/lib/queries/pac-attribution";
 import { MoneyTrailChain } from "@/components/entity/MoneyTrailChain";
+import { getEventsForEntity } from "@/lib/queries/policy-events";
+import { EntityPolicyPositions } from "@/components/entity/EntityPolicyPositions";
+import { TYPE_COLORS, TYPE_LABELS } from "@/lib/entity-display";
 export const revalidate = 300;
 export const maxDuration = 15;
-
-// Color mapping for entity type badges
-const TYPE_COLORS: Record<string, string> = {
-  person: "bg-blue-100 text-blue-800",
-  organization: "bg-green-100 text-green-800",
-  pac: "bg-orange-100 text-orange-800",
-  government_body: "bg-red-100 text-red-800",
-  legislative_body: "bg-purple-100 text-purple-800",
-  think_tank: "bg-teal-100 text-teal-800",
-};
-
-// Human-readable labels for entity types
-const TYPE_LABELS: Record<string, string> = {
-  person: "Person",
-  organization: "Organization",
-  pac: "PAC",
-  government_body: "Government Body",
-  legislative_body: "Legislative Body",
-  think_tank: "Think Tank",
-};
 
 // Human-readable labels for relationship types when the viewed entity
 // is the SOURCE of the relationship. Reads like "Bernie Moreno
@@ -552,7 +535,7 @@ export default async function EntityProfilePage({
   const safeCall = <T,>(fn: () => Promise<T>, fallback: T, ms = 5000): Promise<T> =>
     Promise.race([fn(), new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 
-  const [directContracts, connectedContractBundles, newsArticles, lobbyingProfile] =
+  const [directContracts, connectedContractBundles, newsArticles, lobbyingProfile, policyPositions] =
     await Promise.all([
       isCompanyProfile
         ? safeCall(() => getDirectContracts(id), [])
@@ -562,6 +545,8 @@ export default async function EntityProfilePage({
         : Promise.resolve([]),
       safeCall(() => getEntityNews(id, 5), []),
       safeCall(() => getEntityLobbyingProfile(id), null),
+      // Reverse lookup: finance -> policy events this entity took a stance on.
+      safeCall(() => getEventsForEntity(supabase, id), []),
     ]);
 
   // Compute net flow direction
@@ -1311,6 +1296,9 @@ export default async function EntityProfilePage({
           </p>
         </div>
       )}
+
+      {/* Finance -> policy events this entity has taken a position on */}
+      <EntityPolicyPositions positions={policyPositions} />
 
       {/* Lobbying Activity Detail — issues, lobbyists, bills */}
       {lobbyingProfile && (

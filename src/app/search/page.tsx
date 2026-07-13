@@ -6,24 +6,7 @@
 import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
 import { SearchInput } from "@/components/search/SearchInput";
-
-const TYPE_COLORS: Record<string, string> = {
-  person: "bg-blue-100 text-blue-800",
-  organization: "bg-green-100 text-green-800",
-  pac: "bg-orange-100 text-orange-800",
-  government_body: "bg-red-100 text-red-800",
-  legislative_body: "bg-purple-100 text-purple-800",
-  think_tank: "bg-teal-100 text-teal-800",
-};
-
-const TYPE_LABELS: Record<string, string> = {
-  person: "Person",
-  organization: "Organization",
-  pac: "PAC",
-  government_body: "Government Body",
-  legislative_body: "Legislative Body",
-  think_tank: "Think Tank",
-};
+import { TYPE_COLORS, TYPE_LABELS } from "@/lib/entity-display";
 
 // Human-readable sector names (matches slugs used in entities.sectors)
 const SECTOR_LABELS: Record<string, string> = {

@@ -9,6 +9,7 @@
 
 import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
+import { TYPE_COLORS } from "@/lib/entity-display";
 
 import type { Metadata } from "next";
 
@@ -28,15 +29,8 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
-const TYPE_COLORS: Record<string, string> = {
-  person: "bg-blue-50 text-blue-700",
-  organization: "bg-green-50 text-green-700",
-  pac: "bg-orange-50 text-orange-700",
-  government_body: "bg-red-50 text-red-700",
-  legislative_body: "bg-purple-50 text-purple-700",
-  think_tank: "bg-teal-50 text-teal-700",
-};
-
+// Compact, leaderboard-specific labels (abbreviated on purpose). The colour
+// map is shared from @/lib/entity-display.
 const TYPE_LABELS: Record<string, string> = {
   person: "Person",
   organization: "Org",

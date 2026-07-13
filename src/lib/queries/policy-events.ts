@@ -1,11 +1,15 @@
 // src/lib/queries/policy-events.ts
 //
 // Typed queries for the finance -> policy mapping feature. These read the
-// policy_events, policy_positions, and financial_sector_taxonomy tables added
-// in migration 104. The tables ship empty (ingestion is Stage 2), so every
-// query below returns real, correctly-shaped results that happen to be empty
-// until data lands. No spending is fabricated: aggregated_spending is 0 until
-// the Stage 2 tagging pass populates donations.financial_sector_tags.
+// policy_events / policy_positions / financial_sector_taxonomy tables and
+// INTEGRATE them with the tracker's existing data:
+//   * a policy_event links to an existing policy_outcomes row (outcome_id), so
+//     the stance edges and issuing-agency edges already in `relationships`
+//     surface on the event.
+//   * lobbying comes from lobbying_filings joined by LDA issue code.
+//   * spending comes from the get_policy_event_spending RPC (donations filtered
+//     by the donor's existing sector tags).
+// No dollar figure is fabricated: spending falls back to 0 when nothing matches.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -14,16 +18,24 @@ import type {
   PolicyPositionWithEntity,
   PolicyEventType,
   PolicyRegulator,
+  PolicyPosition,
+  EntityType,
   FinancialSectorTaxonomy,
+  DerivedPosition,
+  IssuingAgency,
+  LinkedOutcome,
+  LobbyingClient,
+  EntityPolicyPosition,
 } from "@/types/database";
+import { parseSpending } from "@/lib/policy/schemas";
 
 // Filters accepted by the /policy landing route.
 export type PolicyEventFilters = {
   eventType?: PolicyEventType;
   regulator?: PolicyRegulator;
   taxonomySlug?: string;
-  dateFrom?: string; // ISO date (inclusive)
-  dateTo?: string; // ISO date (inclusive)
+  dateFrom?: string;
+  dateTo?: string;
   limit?: number;
   offset?: number;
 };
@@ -31,8 +43,29 @@ export type PolicyEventFilters = {
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 
-// List policy events, most recent first, with optional filters. Powers the
-// /policy landing route and the public list API.
+// The relationship_type values that represent a stance on a rule/bill, and how
+// each maps to a support/oppose/neutral reading. The signal lives in the
+// relationship_type itself, not in metadata.
+const STANCE_TYPES: Record<string, PolicyPosition> = {
+  advocated_for: "support",
+  supported_candidate_due_to_position_on: "support",
+  priority_bill_for: "support",
+  shaped_policy: "support",
+  lobbied_for: "support", // lobbying is support-leaning; topic in metadata
+  opposed: "oppose",
+  advocated_against: "oppose",
+  opposed_candidate_due_to_position_on: "oppose",
+  commented_on: "neutral",
+};
+
+const ISSUING_TYPES = new Set(["issued_rule", "proposed_rule"]);
+
+// Pure, unit-testable: map a relationship_type to a stance.
+export function stanceFromRelationshipType(relType: string): PolicyPosition {
+  return STANCE_TYPES[relType] ?? "unknown";
+}
+
+// List policy events, most recent first, with optional filters.
 export async function listPolicyEvents(
   supabase: SupabaseClient,
   filters: PolicyEventFilters = {},
@@ -48,115 +81,269 @@ export async function listPolicyEvents(
 
   if (filters.eventType) query = query.eq("event_type", filters.eventType);
   if (filters.regulator) query = query.eq("regulator", filters.regulator);
-  if (filters.taxonomySlug) {
-    query = query.contains("taxonomy_slugs", [filters.taxonomySlug]);
-  }
+  if (filters.taxonomySlug) query = query.contains("taxonomy_slugs", [filters.taxonomySlug]);
   if (filters.dateFrom) query = query.gte("event_date", filters.dateFrom);
   if (filters.dateTo) query = query.lte("event_date", filters.dateTo);
 
   const { data, error, count } = await query;
   if (error) throw new Error(`Failed to list policy events: ${error.message}`);
-
   return { events: (data ?? []) as PolicyEvent[], total: count ?? 0 };
 }
 
-// Fetch one policy event by its URL slug, with the positions entities have
-// taken on it and an aggregated spending figure for the surrounding window.
+// Full detail for one event, assembled from the existing datasets.
 export async function getPolicyEventBySlug(
   supabase: SupabaseClient,
   slug: string,
 ): Promise<PolicyEventDetail | null> {
-  const { data: event, error } = await supabase
+  const { data: eventRow, error } = await supabase
     .from("policy_events")
     .select("*")
     .eq("slug", slug)
     .maybeSingle();
-
   if (error) throw new Error(`Failed to load policy event: ${error.message}`);
-  if (!event) return null;
+  if (!eventRow) return null;
+  const event = eventRow as PolicyEvent;
 
-  const positions = await getPositionsForEvent(supabase, (event as PolicyEvent).id);
-  const aggregated_spending = await getAggregatedSpendingForEvent(
-    supabase,
-    event as PolicyEvent,
-  );
+  const [spendingRaw, outcomeAndEdges, curated, lobbying] = await Promise.all([
+    supabase.rpc("get_policy_event_spending", { p_event_slug: slug }),
+    getOutcomeAndEdges(supabase, event.outcome_id),
+    getCuratedPositions(supabase, event.id),
+    getTopLobbyingClients(supabase, event),
+  ]);
 
   return {
-    ...(event as PolicyEvent),
-    positions,
-    aggregated_spending,
+    ...event,
+    outcome: outcomeAndEdges.outcome,
+    issuing_agencies: outcomeAndEdges.issuing_agencies,
+    derived_positions: outcomeAndEdges.derived_positions,
+    curated_positions: curated,
+    top_lobbying_clients: lobbying,
+    spending: parseSpending(spendingRaw.data),
   };
 }
 
-// The positions taken on one event, each joined to its entity for display.
-export async function getPositionsForEvent(
+// Fetch the linked outcome plus the stance and issuing-agency edges on it,
+// resolving entity names in one batched lookup (no fragile embedded joins).
+async function getOutcomeAndEdges(
   supabase: SupabaseClient,
-  policyEventId: string,
-): Promise<PolicyPositionWithEntity[]> {
-  const { data, error } = await supabase
-    .from("policy_positions")
-    .select(
-      "*, entity:entities!policy_positions_entity_id_fkey(id, name, type, sectors)",
-    )
-    .eq("policy_event_id", policyEventId)
-    .order("evidence_date", { ascending: false, nullsFirst: false });
+  outcomeId: string | null,
+): Promise<{
+  outcome: LinkedOutcome | null;
+  issuing_agencies: IssuingAgency[];
+  derived_positions: DerivedPosition[];
+}> {
+  if (!outcomeId) return { outcome: null, issuing_agencies: [], derived_positions: [] };
 
-  if (error) throw new Error(`Failed to load positions: ${error.message}`);
-  return (data ?? []) as unknown as PolicyPositionWithEntity[];
+  const [{ data: outcomeRow }, { data: edges }] = await Promise.all([
+    supabase
+      .from("policy_outcomes")
+      .select("id, title, type, status, official_url, metadata")
+      .eq("id", outcomeId)
+      .maybeSingle(),
+    supabase
+      .from("relationships")
+      .select("source_entity_id, relationship_type, description, source_url, date")
+      .eq("target_outcome_id", outcomeId)
+      .limit(300),
+  ]);
+
+  const outcome: LinkedOutcome | null = outcomeRow
+    ? {
+        id: outcomeRow.id,
+        title: outcomeRow.title,
+        type: outcomeRow.type,
+        status: outcomeRow.status ?? null,
+        official_url: outcomeRow.official_url ?? null,
+        rule_action:
+          ((outcomeRow.metadata as Record<string, unknown> | null)?.["rule_action"] as
+            | string
+            | null) ?? null,
+      }
+    : null;
+
+  const rows = edges ?? [];
+  const entityIds = Array.from(new Set(rows.map((r) => r.source_entity_id).filter(Boolean)));
+  const names = await fetchEntityNames(supabase, entityIds);
+
+  const issuing_agencies: IssuingAgency[] = [];
+  const derived_positions: DerivedPosition[] = [];
+  for (const r of rows) {
+    const ent = names.get(r.source_entity_id);
+    if (ISSUING_TYPES.has(r.relationship_type)) {
+      issuing_agencies.push({
+        entity_id: r.source_entity_id,
+        entity_name: ent?.name ?? "Unknown",
+        relationship_type: r.relationship_type,
+      });
+    } else if (r.relationship_type in STANCE_TYPES) {
+      derived_positions.push({
+        entity_id: r.source_entity_id,
+        entity_name: ent?.name ?? "Unknown",
+        entity_type: ent?.type ?? "organization",
+        relationship_type: r.relationship_type,
+        stance: stanceFromRelationshipType(r.relationship_type),
+        description: r.description ?? null,
+        source_url: r.source_url ?? null,
+        date: r.date ?? null,
+      });
+    }
+  }
+  return { outcome, issuing_agencies, derived_positions };
 }
 
-// Reverse lookup: every event an entity has taken a position on.
-export async function getEventsForEntity(
+// Curated positions from the policy_positions table (empty until curation).
+async function getCuratedPositions(
   supabase: SupabaseClient,
-  entityId: string,
-): Promise<Array<{ position: PolicyPositionWithEntity; event: PolicyEvent }>> {
-  const { data, error } = await supabase
+  eventId: string,
+): Promise<PolicyPositionWithEntity[]> {
+  const { data } = await supabase
     .from("policy_positions")
-    .select("*, event:policy_events!policy_positions_policy_event_id_fkey(*)")
-    .eq("entity_id", entityId)
+    .select("*")
+    .eq("policy_event_id", eventId)
     .order("evidence_date", { ascending: false, nullsFirst: false });
 
-  if (error) throw new Error(`Failed to load entity positions: ${error.message}`);
-
-  return (data ?? []).map((row) => {
-    const { event, ...position } = row as Record<string, unknown> & {
-      event: PolicyEvent;
-    };
+  const rows = (data ?? []) as PolicyPositionWithEntity[];
+  const names = await fetchEntityNames(
+    supabase,
+    rows.map((r) => r.entity_id),
+  );
+  return rows.map((r) => {
+    const ent = names.get(r.entity_id);
     return {
-      position: position as unknown as PolicyPositionWithEntity,
-      event: event as PolicyEvent,
+      ...r,
+      entity: ent
+        ? { id: ent.id, name: ent.name, type: ent.type as EntityType, sectors: ent.sectors ?? [] }
+        : null,
     };
   });
 }
 
-// Aggregate the tracked political spending traceable to the sectors this event
-// bears on, within the event's comment/decision window. Until Stage 2 tags the
-// donation rows this returns 0 rather than a fabricated figure.
-export async function getAggregatedSpendingForEvent(
+// Top lobbying clients that filed on the event's issue codes in the window.
+async function getTopLobbyingClients(
   supabase: SupabaseClient,
   event: PolicyEvent,
-): Promise<number> {
-  if (!event.taxonomy_slugs || event.taxonomy_slugs.length === 0) return 0;
+): Promise<LobbyingClient[]> {
+  const codes = await resolveIssueCodes(supabase, event);
+  if (codes.length === 0) return [];
 
-  // Window: the year leading up to the event (Stage 2 will make this
-  // configurable per event_type). Only applied when we know the date.
   let query = supabase
-    .from("donations")
-    .select("amount")
-    .overlaps("financial_sector_tags", event.taxonomy_slugs);
+    .from("lobbying_filings")
+    .select("amount, client_entity_id, registrant_entity_id, filing_year")
+    .overlaps("issue_area_codes", codes)
+    .limit(1000);
 
   if (event.event_date) {
-    const windowStart = shiftDate(event.event_date, -365);
-    query = query.gte("date", windowStart).lte("date", event.event_date);
+    const year = new Date(`${event.event_date}T00:00:00Z`).getUTCFullYear();
+    query = query.gte("filing_year", year - 1).lte("filing_year", year);
   }
 
-  const { data, error } = await query.limit(10000);
-  if (error) throw new Error(`Failed to aggregate spending: ${error.message}`);
+  const { data } = await query;
+  const rows = data ?? [];
 
-  return (data ?? []).reduce(
-    (sum, row) => sum + Number((row as { amount: number }).amount ?? 0),
-    0,
+  const byClient = new Map<string, { amount: number; count: number }>();
+  for (const r of rows) {
+    const id = (r.client_entity_id ?? r.registrant_entity_id) as string | null;
+    if (!id) continue;
+    const cur = byClient.get(id) ?? { amount: 0, count: 0 };
+    cur.amount += Number(r.amount ?? 0);
+    cur.count += 1;
+    byClient.set(id, cur);
+  }
+
+  const names = await fetchEntityNames(supabase, Array.from(byClient.keys()));
+  return Array.from(byClient.entries())
+    .map(([id, v]) => ({
+      entity_id: id,
+      name: names.get(id)?.name ?? "Unknown client",
+      amount: v.amount,
+      filing_count: v.count,
+    }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 8);
+}
+
+// The LDA issue codes for an event: its own override, else the union of its
+// taxonomy categories' codes.
+async function resolveIssueCodes(
+  supabase: SupabaseClient,
+  event: PolicyEvent,
+): Promise<string[]> {
+  if (event.lda_issue_codes && event.lda_issue_codes.length > 0) return event.lda_issue_codes;
+  if (!event.taxonomy_slugs || event.taxonomy_slugs.length === 0) return [];
+  const { data } = await supabase
+    .from("financial_sector_taxonomy")
+    .select("lda_issue_codes")
+    .in("slug", event.taxonomy_slugs);
+  const set = new Set<string>();
+  for (const row of data ?? []) for (const c of row.lda_issue_codes ?? []) set.add(c);
+  return Array.from(set);
+}
+
+// Reverse lookup: every policy event an entity has a stance on, via the
+// existing relationships graph on the events' linked outcomes.
+export async function getEventsForEntity(
+  supabase: SupabaseClient,
+  entityId: string,
+): Promise<EntityPolicyPosition[]> {
+  // 1. Outcomes this entity has a stance edge on.
+  const { data: edges } = await supabase
+    .from("relationships")
+    .select("target_outcome_id, relationship_type, source_url")
+    .eq("source_entity_id", entityId)
+    .not("target_outcome_id", "is", null)
+    .in("relationship_type", Object.keys(STANCE_TYPES))
+    .limit(500);
+
+  const rows = edges ?? [];
+  if (rows.length === 0) return [];
+
+  const outcomeIds = Array.from(
+    new Set(rows.map((r) => r.target_outcome_id).filter(Boolean)),
   );
+
+  // 2. Which of those outcomes are wired to a policy_event.
+  const { data: events } = await supabase
+    .from("policy_events")
+    .select("*")
+    .in("outcome_id", outcomeIds);
+
+  const eventByOutcome = new Map<string, PolicyEvent>();
+  for (const e of (events ?? []) as PolicyEvent[]) {
+    if (e.outcome_id) eventByOutcome.set(e.outcome_id, e);
+  }
+
+  const seen = new Set<string>();
+  const out: EntityPolicyPosition[] = [];
+  for (const r of rows) {
+    const event = eventByOutcome.get(r.target_outcome_id);
+    if (!event || seen.has(event.id)) continue;
+    seen.add(event.id);
+    out.push({
+      event,
+      stance: stanceFromRelationshipType(r.relationship_type),
+      relationship_type: r.relationship_type,
+      source_url: r.source_url ?? null,
+    });
+  }
+  return out;
+}
+
+// Batched entity-name lookup used across the module.
+async function fetchEntityNames(
+  supabase: SupabaseClient,
+  ids: string[],
+): Promise<Map<string, { id: string; name: string; type: string; sectors: string[] }>> {
+  const map = new Map<string, { id: string; name: string; type: string; sectors: string[] }>();
+  const unique = Array.from(new Set(ids.filter(Boolean)));
+  if (unique.length === 0) return map;
+  const { data } = await supabase
+    .from("entities")
+    .select("id, name, type, sectors")
+    .in("id", unique);
+  for (const e of data ?? []) {
+    map.set(e.id, { id: e.id, name: e.name, type: e.type, sectors: e.sectors ?? [] });
+  }
+  return map;
 }
 
 // The controlled vocabulary, for filter menus.
@@ -168,15 +355,6 @@ export async function listTaxonomy(
     .select("*")
     .order("category")
     .order("label");
-
   if (error) throw new Error(`Failed to list taxonomy: ${error.message}`);
   return (data ?? []) as FinancialSectorTaxonomy[];
-}
-
-// Shift an ISO date (YYYY-MM-DD) by a number of days, returning an ISO date.
-// Kept pure and dependency-free so it is unit-testable in isolation.
-export function shiftDate(isoDate: string, days: number): string {
-  const d = new Date(`${isoDate}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
 }

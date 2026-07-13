@@ -1,92 +1,66 @@
 // src/lib/queries/policy-events.test.ts
-// Unit tests for the finance->policy query module. These use a lightweight
-// chainable fake of the Supabase query builder — no live database — to assert
-// that the right filters are applied and the right shapes are returned.
+// Unit tests for the finance->policy query module. A lightweight chainable fake
+// of the Supabase query builder stands in for a live database.
 
 import { describe, it, expect } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  listPolicyEvents,
-  getAggregatedSpendingForEvent,
-  shiftDate,
-} from "./policy-events";
-import type { PolicyEvent } from "@/types/database";
+import { listPolicyEvents, stanceFromRelationshipType } from "./policy-events";
 
 // A chainable stand-in for the Supabase query builder. Every builder method
 // records the call and returns `this`; awaiting the builder resolves to the
-// configured result. `calls` lets tests assert which filters were applied.
+// configured result.
 function makeFakeClient(result: {
   data?: unknown[];
   error?: { message: string } | null;
   count?: number;
 }) {
   const calls: Array<{ method: string; args: unknown[] }> = [];
-
   const builder: Record<string, unknown> = {};
   const chain = (method: string) => (...args: unknown[]) => {
     calls.push({ method, args });
     return builder;
   };
   for (const m of [
-    "select",
-    "order",
-    "range",
-    "eq",
-    "contains",
-    "overlaps",
-    "gte",
-    "lte",
-    "limit",
-    "maybeSingle",
+    "select", "order", "range", "eq", "contains", "overlaps",
+    "gte", "lte", "limit", "maybeSingle", "in", "not",
   ]) {
     builder[m] = chain(m);
   }
-  // Make the builder awaitable.
   builder.then = (resolve: (v: unknown) => unknown) =>
     resolve({
       data: result.data ?? [],
       error: result.error ?? null,
       count: result.count ?? (result.data ? result.data.length : 0),
     });
-
   const client = {
     from(table: string) {
       calls.push({ method: "from", args: [table] });
       return builder;
     },
   };
-
   return { client: client as unknown as SupabaseClient, calls };
 }
 
-const baseEvent: PolicyEvent = {
-  id: "00000000-0000-0000-0000-000000000001",
-  slug: "basel-iii-endgame-proposal",
-  event_type: "rulemaking",
-  regulator: "fed",
-  title: "Regulatory Capital Rule: Large Banking Organizations",
-  event_date: "2023-09-18",
-  comment_period_start: "2023-09-18",
-  comment_period_end: "2023-11-30",
-  docket_or_bill_id: "FR 2023-19200",
-  official_url: "https://www.federalregister.gov/documents/2023/09/18/2023-19200",
-  plain_language_summary: null,
-  taxonomy_slugs: ["gsib", "large_bank"],
-  outcome_id: null,
-  metadata: {},
-  created_at: "2026-07-12T00:00:00Z",
-  updated_at: "2026-07-12T00:00:00Z",
-};
-
-describe("shiftDate", () => {
-  it("shifts backward across a year boundary", () => {
-    expect(shiftDate("2023-09-18", -365)).toBe("2022-09-18");
+describe("stanceFromRelationshipType", () => {
+  it("maps support-leaning edges to support", () => {
+    expect(stanceFromRelationshipType("advocated_for")).toBe("support");
+    expect(stanceFromRelationshipType("lobbied_for")).toBe("support");
+    expect(stanceFromRelationshipType("priority_bill_for")).toBe("support");
+    expect(stanceFromRelationshipType("shaped_policy")).toBe("support");
   });
-  it("shifts forward", () => {
-    expect(shiftDate("2020-06-25", 6)).toBe("2020-07-01");
+  it("maps opposition edges to oppose", () => {
+    expect(stanceFromRelationshipType("opposed")).toBe("oppose");
+    expect(stanceFromRelationshipType("advocated_against")).toBe("oppose");
+    expect(stanceFromRelationshipType("opposed_candidate_due_to_position_on")).toBe("oppose");
   });
-  it("is stable for zero", () => {
-    expect(shiftDate("2024-02-29", 0)).toBe("2024-02-29");
+  it("maps comments to neutral", () => {
+    expect(stanceFromRelationshipType("commented_on")).toBe("neutral");
+  });
+  it("maps authorship and unknown edges to unknown", () => {
+    // issued_rule is an authorship edge, not a stance
+    expect(stanceFromRelationshipType("issued_rule")).toBe("unknown");
+    expect(stanceFromRelationshipType("donated_to")).toBe("unknown");
+    expect(stanceFromRelationshipType("")).toBe("unknown");
   });
 });
 
@@ -124,32 +98,5 @@ describe("listPolicyEvents", () => {
   it("throws a descriptive error when Supabase returns an error", async () => {
     const { client } = makeFakeClient({ error: { message: "boom" } });
     await expect(listPolicyEvents(client)).rejects.toThrow(/Failed to list policy events: boom/);
-  });
-});
-
-describe("getAggregatedSpendingForEvent", () => {
-  it("returns 0 without querying when the event has no taxonomy slugs", async () => {
-    const { client, calls } = makeFakeClient({ data: [{ amount: 999 }] });
-    const total = await getAggregatedSpendingForEvent(client, {
-      ...baseEvent,
-      taxonomy_slugs: [],
-    });
-    expect(total).toBe(0);
-    expect(calls.length).toBe(0); // short-circuited, no fabricated figure
-  });
-
-  it("sums donation amounts overlapping the event's sectors and window", async () => {
-    const { client, calls } = makeFakeClient({
-      data: [{ amount: 100 }, { amount: 250.5 }, { amount: null }],
-    });
-    const total = await getAggregatedSpendingForEvent(client, baseEvent);
-    expect(total).toBe(350.5);
-    expect(calls).toContainEqual({
-      method: "overlaps",
-      args: ["financial_sector_tags", ["gsib", "large_bank"]],
-    });
-    // Window is the year up to the event date.
-    expect(calls).toContainEqual({ method: "gte", args: ["date", "2022-09-18"] });
-    expect(calls).toContainEqual({ method: "lte", args: ["date", "2023-09-18"] });
   });
 });

@@ -15,7 +15,11 @@ export type EntityType =
   | "pac"
   | "government_body"
   | "legislative_body"
-  | "industry";
+  | "industry"
+  // Used by the ProPublica 990 ingest and rendered across the UI (search,
+  // leaderboard, entity pages). Included here so the type surface matches the
+  // runtime data instead of disagreeing with it.
+  | "think_tank";
 
 export type DonationType =
   | "individual"
@@ -350,7 +354,8 @@ export type FinancialSectorCategory =
   | "digital_assets";
 
 // Controlled vocabulary of firm categories relevant to capital-requirements
-// votes, enforcement, and rulemaking.
+// votes, enforcement, and rulemaking. Slugs map onto entities.sectors and LDA
+// lobbying issue codes so the money side of the join lands on real rows.
 export interface FinancialSectorTaxonomy {
   id: string;
   slug: string;
@@ -360,12 +365,14 @@ export interface FinancialSectorTaxonomy {
   naics_codes: string[];
   sic_codes: string[];
   opensecrets_codes: string[];
+  entity_sector_slugs: string[];
+  lda_issue_codes: string[];
   metadata: Record<string, unknown>;
   created_at: string;
 }
 
 // One vote / enforcement decision / rulemaking issued or opposed by a
-// US financial regulator.
+// US financial regulator, optionally linked to an existing policy_outcomes row.
 export interface PolicyEvent {
   id: string;
   slug: string;
@@ -379,13 +386,14 @@ export interface PolicyEvent {
   official_url: string | null;
   plain_language_summary: string | null;
   taxonomy_slugs: string[];
+  lda_issue_codes: string[];
   outcome_id: string | null;
   metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
 
-// One entity's stance on one policy_event, with the citation that
+// One entity's curated stance on one policy_event, with the citation that
 // establishes it (evidence_url is required per credibility invariant #3).
 export interface PolicyPositionRow {
   id: string;
@@ -400,14 +408,80 @@ export interface PolicyPositionRow {
   created_at: string;
 }
 
-// A policy_position joined to its entity, for detail-view rendering.
+// A curated policy_position joined to its entity, for detail-view rendering.
 export interface PolicyPositionWithEntity extends PolicyPositionRow {
   entity: Pick<Entity, "id" | "name" | "type" | "sectors"> | null;
 }
 
-// A policy_event enriched with its positions and an aggregated spending
-// figure for the surrounding window (populated in Stage 2).
+// A stance derived from the existing relationships graph (advocated_for,
+// opposed, lobbied_for, commented_on, shaped_policy) on the event's linked
+// outcome. This is how the feature reuses the tracker's existing position data.
+export interface DerivedPosition {
+  entity_id: string;
+  entity_name: string;
+  entity_type: string;
+  relationship_type: string;
+  stance: PolicyPosition;
+  description: string | null;
+  source_url: string | null;
+  date: string | null;
+}
+
+// The regulator/body that issued or proposed the linked rule.
+export interface IssuingAgency {
+  entity_id: string;
+  entity_name: string;
+  relationship_type: string; // issued_rule | proposed_rule
+}
+
+// The existing regulation/enforcement row a policy_event links to.
+export interface LinkedOutcome {
+  id: string;
+  title: string;
+  type: string;
+  status: string | null;
+  official_url: string | null;
+  rule_action: string | null;
+}
+
+// One lobbying client's spend on the event's issue codes in the window.
+export interface LobbyingClient {
+  entity_id: string | null;
+  name: string;
+  amount: number;
+  filing_count: number;
+}
+
+// The aggregated spending/lobbying figures from get_policy_event_spending.
+// Every figure is window- and sector-scoped tracked data, never a total.
+export interface PolicyEventSpending {
+  sector_slugs: string[];
+  issue_codes: string[];
+  total_giving: number;
+  support_giving: number;
+  oppose_spending: number;
+  donation_count: number;
+  lobbying_total: number;
+  lobbying_count: number;
+}
+
+// A policy_event enriched with everything the detail view needs, drawn from
+// the existing datasets (relationships, lobbying_filings, donations) plus any
+// curated positions.
 export interface PolicyEventDetail extends PolicyEvent {
-  positions: PolicyPositionWithEntity[];
-  aggregated_spending: number;
+  outcome: LinkedOutcome | null;
+  issuing_agencies: IssuingAgency[];
+  derived_positions: DerivedPosition[];
+  curated_positions: PolicyPositionWithEntity[];
+  top_lobbying_clients: LobbyingClient[];
+  spending: PolicyEventSpending;
+}
+
+// A policy_event paired with an entity's stance on it, for the entity-profile
+// reverse lookup.
+export interface EntityPolicyPosition {
+  event: PolicyEvent;
+  stance: PolicyPosition;
+  relationship_type: string;
+  source_url: string | null;
 }
