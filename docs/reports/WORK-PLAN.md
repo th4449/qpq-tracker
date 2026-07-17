@@ -720,12 +720,12 @@ Proportional apportionment is a model, not a transaction record.
 - [x] Canvas redraws when its container resizes.
 - [x] Acceptance: AIPAC's default 25-neighbor graph has no overlapping node labels or stacked dollar amounts; 29 tests, lint, typecheck, and production build pass.
 
-### M-T2 · Give the readable Explore graph an organic layout · S · [~]
+### M-T2 · Give the readable Explore graph an organic layout · S · [x] (bd03517)
 
-- [ ] Replace the rigid two-column rows with deterministic irregular node positions.
-- [ ] Preserve minimum vertical separation and outward-facing labels so dense hubs remain readable.
-- [ ] Keep the selected entity centered and positions stable across redraws.
-- [ ] Acceptance: AIPAC looks organic rather than uniform at desktop and mobile widths, with no reintroduced label collisions; tests, lint, typecheck, and production build pass.
+- [x] Replace the rigid two-column rows with deterministic irregular node positions.
+- [x] Preserve minimum vertical separation and outward-facing labels so dense hubs remain readable.
+- [x] Keep the selected entity centered and positions stable across redraws.
+- [x] Acceptance: AIPAC looks organic rather than uniform at desktop and mobile widths, with no reintroduced label collisions; 30 tests, lint, typecheck, and production build pass.
 
 ---
 
