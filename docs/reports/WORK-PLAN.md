@@ -712,13 +712,13 @@ Proportional apportionment is a model, not a transaction record.
 
 ## Maintenance — User-reported defects
 
-### M-T1 · Make the Explore graph readable for dense hubs · S · [~]
+### M-T1 · Make the Explore graph readable for dense hubs · S · [x]  (69bc5c6)
 
-- [ ] Replace the single-ring layout that forces 25 labels into the same small area.
-- [ ] Keep neighbor labels separated at desktop and mobile widths.
-- [ ] Remove always-visible edge amounts from the center of the graph; retain exact values in the connection list and reveal them on hover.
-- [ ] Redraw when the canvas resizes.
-- [ ] Acceptance: AIPAC's default 25-neighbor graph has no overlapping node labels or stacked dollar amounts; layout tests, lint, typecheck, and production build pass.
+- [x] Replaced the single-ring layout that forced 25 labels into the same small area.
+- [x] Neighbor labels stay separated at desktop and mobile widths.
+- [x] Removed always-visible edge amounts from the center of the graph; exact values remain in the connection list and appear on hover.
+- [x] Canvas redraws when its container resizes.
+- [x] Acceptance: AIPAC's default 25-neighbor graph has no overlapping node labels or stacked dollar amounts; 29 tests, lint, typecheck, and production build pass.
 
 ---
 
