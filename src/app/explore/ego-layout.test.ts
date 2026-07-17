@@ -17,7 +17,7 @@ describe("getEgoCanvasHeight", () => {
 });
 
 describe("buildEgoLayout", () => {
-  it("puts a 25-neighbor graph into two non-overlapping columns", () => {
+  it("scatters a 25-neighbor graph organically with safe vertical gaps", () => {
     const nodeIds = makeNodeIds(25);
     const height = getEgoCanvasHeight(nodeIds.length);
     const positions = buildEgoLayout(nodeIds, "center", 960, height);
@@ -27,21 +27,34 @@ describe("buildEgoLayout", () => {
 
     expect(left).toHaveLength(13);
     expect(right).toHaveLength(12);
-    expect(new Set(left.map((position) => position.x))).toEqual(new Set([260]));
-    expect(new Set(right.map((position) => position.x))).toEqual(new Set([700]));
+    expect(new Set(left.map((position) => position.x.toFixed(2))).size).toBeGreaterThan(8);
+    expect(new Set(right.map((position) => position.x.toFixed(2))).size).toBeGreaterThan(8);
 
     for (const column of [left, right]) {
       const sorted = [...column].sort((a, b) => a.y - b.y);
+      const gaps: number[] = [];
       for (let i = 1; i < sorted.length; i += 1) {
-        expect(sorted[i].y - sorted[i - 1].y).toBeGreaterThanOrEqual(40);
+        const gap = sorted[i].y - sorted[i - 1].y;
+        gaps.push(gap);
+        expect(gap).toBeGreaterThanOrEqual(32);
       }
+      expect(new Set(gaps.map((gap) => gap.toFixed(2))).size).toBeGreaterThan(4);
     }
+  });
+
+  it("is deterministic for the same graph and viewport", () => {
+    const nodeIds = makeNodeIds(25);
+    const first = buildEgoLayout(nodeIds, "center", 960, 592);
+    const second = buildEgoLayout(nodeIds, "center", 960, 592);
+
+    expect(Array.from(second.entries())).toEqual(Array.from(first.entries()));
   });
 
   it("reserves outward label space on a mobile-width canvas", () => {
     const positions = buildEgoLayout(makeNodeIds(4), "center", 360, 440);
-    const left = positions.get("node-0")!;
-    const right = positions.get("node-1")!;
+    const neighbors = Array.from(positions.values()).filter((position) => position.side !== "center");
+    const left = neighbors.find((position) => position.side === "left")!;
+    const right = neighbors.find((position) => position.side === "right")!;
 
     expect(left.labelX).toBeLessThan(left.x);
     expect(left.labelX - left.maxLabelWidth).toBeGreaterThanOrEqual(0);

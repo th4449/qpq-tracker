@@ -254,8 +254,8 @@ export function ExploreClient() {
     }
   }, [egoData, loadEgoGraph]);
 
-  // Draw the ego-graph on canvas. Dense graphs use two spaced columns rather
-  // than a single ring, which keeps labels out of the link channel.
+  // Draw the ego-graph on canvas. Dense graphs use a deterministic organic
+  // scatter with collision-safe label spacing instead of a rigid ring or grid.
   useEffect(() => {
     if (!egoData || !canvasRef.current) return;
 
