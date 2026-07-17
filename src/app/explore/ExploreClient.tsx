@@ -10,6 +10,11 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import {
+  buildEgoLayout,
+  getEgoCanvasHeight,
+  type EgoLayoutPosition,
+} from "./ego-layout";
 
 // Types for the ego-graph data returned by the API
 type EgoNode = {
@@ -32,6 +37,7 @@ type EgoData = {
   center: EgoNode;
   nodes: EgoNode[];
   edges: EgoEdge[];
+  totalEdges?: number;
 };
 
 type SearchResult = {
@@ -87,6 +93,44 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
+function fitCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+
+  const ellipsis = "…";
+  let visibleLength = text.length;
+  while (
+    visibleLength > 1 &&
+    ctx.measureText(`${text.slice(0, visibleLength).trimEnd()}${ellipsis}`).width > maxWidth
+  ) {
+    visibleLength -= 1;
+  }
+  return `${text.slice(0, visibleLength).trimEnd()}${ellipsis}`;
+}
+
+function drawCanvasLabel(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  align: CanvasTextAlign,
+  color: string
+) {
+  const textWidth = ctx.measureText(text).width;
+  const left =
+    align === "right" ? x - textWidth - 3 : align === "center" ? x - textWidth / 2 - 3 : x - 3;
+
+  // A light backdrop prevents labels from being crossed by neighboring links.
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.fillRect(left, y - 11, textWidth + 6, 15);
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.fillText(text, x, y);
+}
+
 // Tutorial steps — teaches users how to conduct their own investigations
 const TUTORIAL_STEPS = [
   {
@@ -123,7 +167,7 @@ export function ExploreClient() {
   const [showTutorial, setShowTutorial] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
-  const nodePositionsRef = useRef<Map<string, { x: number; y: number; r: number }>>(new Map());
+  const nodePositionsRef = useRef<Map<string, EgoLayoutPosition>>(new Map());
   const searchParams = useSearchParams();
   const startHandled = useRef(false);
 
@@ -210,7 +254,8 @@ export function ExploreClient() {
     }
   }, [egoData, loadEgoGraph]);
 
-  // Draw the ego-graph on canvas
+  // Draw the ego-graph on canvas. Dense graphs use two spaced columns rather
+  // than a single ring, which keeps labels out of the link channel.
   useEffect(() => {
     if (!egoData || !canvasRef.current) return;
 
@@ -218,98 +263,112 @@ export function ExploreClient() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    ctx.scale(dpr, dpr);
+    const drawGraph = () => {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      if (W <= 0 || H <= 0) return;
 
-    const W = rect.width;
-    const H = rect.height;
-    const cx = W / 2;
-    const cy = H / 2;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
 
-    // Clear
-    ctx.clearRect(0, 0, W, H);
+      const centerNode = egoData.center;
+      const positions = buildEgoLayout(
+        egoData.nodes.map((node) => node.id),
+        centerNode.id,
+        W,
+        H
+      );
+      nodePositionsRef.current = positions;
 
-    // Position nodes in a radial layout around center
-    const positions = new Map<string, { x: number; y: number; r: number }>();
-    const centerNode = egoData.center;
-    positions.set(centerNode.id, { x: cx, y: cy, r: 20 });
+      // Draw links only in the center channel. Dollar amounts remain in the
+      // connection list and appear in the header when a node is hovered.
+      for (const edge of egoData.edges) {
+        const src = positions.get(edge.source);
+        const tgt = positions.get(edge.target);
+        if (!src || !tgt) continue;
 
-    const others = egoData.nodes.filter((n) => n.id !== centerNode.id);
-    const radius = Math.min(W, H) * 0.35;
-    others.forEach((node, i) => {
-      const angle = (2 * Math.PI * i) / others.length - Math.PI / 2;
-      const x = cx + radius * Math.cos(angle);
-      const y = cy + radius * Math.sin(angle);
-      positions.set(node.id, { x, y, r: 12 });
-    });
-    nodePositionsRef.current = positions;
+        const dx = tgt.x - src.x;
+        const dy = tgt.y - src.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const isActive =
+          hoveredNode !== null && (edge.source === hoveredNode || edge.target === hoveredNode);
+        const isDonation = edge.type === "donation";
 
-    // Draw edges
-    ctx.lineWidth = 1.5;
-    for (const edge of egoData.edges) {
-      const src = positions.get(edge.source);
-      const tgt = positions.get(edge.target);
-      if (!src || !tgt) continue;
-
-      ctx.beginPath();
-      ctx.moveTo(src.x, src.y);
-      ctx.lineTo(tgt.x, tgt.y);
-      ctx.strokeStyle = edge.type === "donation" ? "rgba(245, 158, 11, 0.4)" : "rgba(100, 116, 139, 0.25)";
-      ctx.stroke();
-
-      // Amount label on donation edges
-      if (edge.amount && edge.amount > 0) {
-        const midX = (src.x + tgt.x) / 2;
-        const midY = (src.y + tgt.y) / 2;
-        ctx.font = "10px system-ui";
-        ctx.fillStyle = "#94A3B8";
-        ctx.textAlign = "center";
-        ctx.fillText(formatCurrency(edge.amount), midX, midY - 4);
-      }
-    }
-
-    // Draw nodes
-    for (const node of egoData.nodes) {
-      const pos = positions.get(node.id);
-      if (!pos) continue;
-
-      const isCenter = node.id === centerNode.id;
-      const isHovered = node.id === hoveredNode;
-      const color = NODE_COLORS[node.kind] || "#6B7280";
-      const r = isCenter ? 20 : isHovered ? 15 : 12;
-
-      // Node circle
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = isHovered ? color : isCenter ? color : `${color}CC`;
-      ctx.fill();
-
-      // Border for center node
-      if (isCenter) {
-        ctx.strokeStyle = "#10132A";
-        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(src.x + (dx / distance) * src.r, src.y + (dy / distance) * src.r);
+        ctx.lineTo(tgt.x - (dx / distance) * tgt.r, tgt.y - (dy / distance) * tgt.r);
+        ctx.lineWidth = isActive ? 2.25 : 1.25;
+        ctx.strokeStyle = isDonation
+          ? isActive
+            ? "rgba(217, 119, 6, 0.9)"
+            : "rgba(245, 158, 11, 0.34)"
+          : isActive
+            ? "rgba(71, 85, 105, 0.72)"
+            : "rgba(100, 116, 139, 0.2)";
         ctx.stroke();
       }
 
-      // Label
-      ctx.font = isCenter ? "bold 12px system-ui" : "11px system-ui";
-      ctx.fillStyle = "#10132A";
-      ctx.textAlign = "center";
-      const labelY = pos.y + r + 14;
-      // Truncate label if too long
-      const label = node.label.length > 20 ? node.label.slice(0, 18) + "..." : node.label;
-      ctx.fillText(label, pos.x, labelY);
+      // Draw nodes and outward-facing labels after links so text remains clear.
+      for (const node of egoData.nodes) {
+        const pos = positions.get(node.id);
+        if (!pos) continue;
 
-      // Type badge under center
-      if (isCenter) {
-        ctx.font = "10px system-ui";
-        ctx.fillStyle = "#64748B";
-        ctx.fillText(TYPE_LABELS[node.kind] || node.kind, pos.x, labelY + 14);
+        const isCenter = node.id === centerNode.id;
+        const isHovered = node.id === hoveredNode;
+        const color = NODE_COLORS[node.kind] || "#6B7280";
+        const r = isCenter ? pos.r : isHovered ? 14 : pos.r;
+
+        if (isCenter) {
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r + 5, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = isHovered || isCenter ? color : `${color}D9`;
+        ctx.fill();
+
+        if (isCenter || isHovered) {
+          ctx.strokeStyle = isCenter ? "#10132A" : "rgba(15, 23, 42, 0.55)";
+          ctx.lineWidth = isCenter ? 2.5 : 1.5;
+          ctx.stroke();
+        }
+
+        if (isCenter) {
+          ctx.font = "600 13px system-ui";
+          const label = fitCanvasText(ctx, node.label, pos.maxLabelWidth);
+          drawCanvasLabel(ctx, label, pos.labelX, pos.labelY, "center", "#10132A");
+
+          ctx.font = "10px system-ui";
+          const typeLabel = TYPE_LABELS[node.kind] || node.kind;
+          drawCanvasLabel(ctx, typeLabel, pos.labelX, pos.labelY + 15, "center", "#64748B");
+          continue;
+        }
+
+        ctx.font = isHovered ? "600 12px system-ui" : "500 11px system-ui";
+        const label = fitCanvasText(ctx, node.label, pos.maxLabelWidth);
+        const align: CanvasTextAlign = pos.side === "left" ? "right" : "left";
+        drawCanvasLabel(
+          ctx,
+          label,
+          pos.labelX,
+          pos.labelY,
+          align,
+          isHovered ? "#0F172A" : "#334155"
+        );
       }
-    }
+    };
+
+    drawGraph();
+    const resizeObserver = new ResizeObserver(drawGraph);
+    resizeObserver.observe(canvas);
+    return () => resizeObserver.disconnect();
   }, [egoData, hoveredNode]);
 
   // Handle canvas click — find which node was clicked
@@ -350,6 +409,32 @@ export function ExploreClient() {
       canvasRef.current.style.cursor = found ? "pointer" : "default";
     }
   }, []);
+
+  const graphCanvasHeight = egoData ? getEgoCanvasHeight(egoData.nodes.length) : 440;
+  const hoveredEntity = hoveredNode
+    ? egoData?.nodes.find((node) => node.id === hoveredNode)
+    : undefined;
+  const hoveredConnections =
+    hoveredNode && egoData
+      ? egoData.edges.filter(
+          (edge) =>
+            (edge.source === egoData.center.id && edge.target === hoveredNode) ||
+            (edge.target === egoData.center.id && edge.source === hoveredNode)
+        )
+      : [];
+  // Some pairs have both a semantic relationship and a donation edge. Prefer
+  // the donation so the hover readout retains the exact amount from the old
+  // canvas without putting that amount on top of the graph.
+  const hoveredConnection =
+    hoveredConnections.find((edge) => edge.amount && edge.amount > 0) ?? hoveredConnections[0];
+  const hoveredConnectionDetail = hoveredConnection
+    ? [
+        EDGE_LABELS[hoveredConnection.type] || hoveredConnection.type.replace(/_/g, " "),
+        hoveredConnection.amount ? formatCurrency(hoveredConnection.amount) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -467,17 +552,35 @@ export function ExploreClient() {
           <div className="lg:col-span-3 bg-white border border-[#D9DEE4] rounded-lg overflow-hidden">
             <div className="px-4 py-2.5 border-b border-[#D9DEE4] bg-[#F8F9FA] flex items-center justify-between">
               <span className="text-[12px] text-[#64748B]">
-                {egoData.nodes.length} connected entities
+                {Math.max(0, egoData.nodes.length - 1)} connected entities
               </span>
-              <span className="text-[11px] text-[#94A3B8]">
-                Click a node to explore
+              <span
+                className="text-[11px] text-[#64748B] text-right truncate max-w-[65%]"
+                title={
+                  hoveredEntity
+                    ? `${hoveredEntity.label}${hoveredConnectionDetail ? ` — ${hoveredConnectionDetail}` : ""}`
+                    : undefined
+                }
+              >
+                {hoveredEntity ? (
+                  <>
+                    <span className="font-medium text-[#334155]">{hoveredEntity.label}</span>
+                    {hoveredConnectionDetail ? ` · ${hoveredConnectionDetail}` : ""}
+                  </>
+                ) : (
+                  "Hover for details · Click a node to explore"
+                )}
               </span>
             </div>
             <canvas
               ref={canvasRef}
-              className="w-full h-[420px]"
+              className="block w-full"
+              style={{ height: `${graphCanvasHeight}px` }}
+              role="img"
+              aria-label={`Connection graph for ${egoData.center.label} with ${Math.max(0, egoData.nodes.length - 1)} connected entities`}
               onClick={handleCanvasClick}
               onMouseMove={handleCanvasMove}
+              onMouseLeave={() => setHoveredNode(null)}
             />
           </div>
 
@@ -491,7 +594,10 @@ export function ExploreClient() {
                 </Link>
               </span>
             </div>
-            <div className="overflow-y-auto max-h-[420px] divide-y divide-[#F0F2F4]">
+            <div
+              className="overflow-y-auto divide-y divide-[#F0F2F4]"
+              style={{ maxHeight: `${graphCanvasHeight}px` }}
+            >
               {egoData.edges.map((edge, i) => {
                 const isOutgoing = edge.source === selectedEntity?.id;
                 const connectedId = isOutgoing ? edge.target : edge.source;
