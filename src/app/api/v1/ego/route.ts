@@ -33,10 +33,16 @@ type EgoEdge = {
   description?: string | null;
 };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id");
-  if (!id) {
-    return NextResponse.json({ error: "Missing id parameter" }, { status: 400 });
+  // Reject non-uuid ids up front. Clients occasionally send id=null (a
+  // serialized null), which previously flowed into two uuid-typed
+  // queries and logged 'invalid input syntax for type uuid: "null"'
+  // on every hit before coming back 404 anyway.
+  if (!id || !UUID_RE.test(id)) {
+    return NextResponse.json({ error: "Missing or invalid id parameter" }, { status: 400 });
   }
 
   // Configurable neighbor limit — default 25 for readable graphs,

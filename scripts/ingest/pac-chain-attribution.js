@@ -401,7 +401,11 @@ function traceBackward(
         attributed_amount: Math.round(attributedAmount * 100) / 100,
         floor_amount: Math.round(minLeg * 100) / 100,
         date_ordered: dateOrdered,
-        path: JSON.stringify(fullPath),
+        // Pass the array directly: jsonb columns store JS arrays as JSON
+        // arrays. JSON.stringify here double-encoded every path as a jsonb
+        // STRING, which made the profile page iterate characters instead of
+        // hop ids (uuid "[" errors) — fixed alongside migration 110.
+        path: fullPath,
         hop_count: hopCount + 1,
         cycle,
         cross_cycle: isCrossCycle,
@@ -459,7 +463,7 @@ function traceAllChains(nodes, entityMap, opts) {
         // Single documented leg: the floor IS the terminal transaction
         floor_amount: Math.round(termEdge.amount * 100) / 100,
         date_ordered: true,
-        path: JSON.stringify([pacEntityId, terminalEntityId]),
+        path: [pacEntityId, terminalEntityId],
         hop_count: 0,
         cycle,
         cross_cycle: false,

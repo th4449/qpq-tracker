@@ -138,6 +138,21 @@ export async function getPacAttributionSummary(
   }));
 }
 
+// pac_attribution.path is jsonb and SHOULD be a JSON array of entity
+// ids. The original ingest run double-encoded it as a jsonb string
+// (fixed in migration 110 + the ingest script), which made `for..of`
+// iterate characters — flooding Postgres with uuid "[" errors and
+// rendering per-character "Unknown" hops. Normalize defensively so a
+// re-run of an unfixed script can never break the page again.
+function normalizePathIds(raw: unknown): string[] {
+  let value: unknown = raw;
+  if (typeof value === "string") {
+    try { value = JSON.parse(value); } catch { return []; }
+  }
+  if (!Array.isArray(value)) return [];
+  return value.filter((x): x is string => typeof x === "string" && x.length > 0);
+}
+
 // ------------------------------------------------------------------
 // Detail query — individual paths for an origin-terminal pair
 // ------------------------------------------------------------------
@@ -171,8 +186,7 @@ export async function getPacAttributionPaths(
   // resolve names in one batch query.
   const entityIds = new Set<string>();
   for (const p of paths) {
-    const pathArr = (p.path as string[]) ?? [];
-    for (const eid of pathArr) entityIds.add(eid);
+    for (const eid of normalizePathIds(p.path)) entityIds.add(eid);
   }
 
   const { data: entityRows } = await supabase
@@ -186,7 +200,7 @@ export async function getPacAttributionPaths(
   }
 
   return paths.map((p) => {
-    const pathArr = (p.path as string[]) ?? [];
+    const pathArr = normalizePathIds(p.path);
     const enrichedPath: PathHop[] = pathArr.map((eid) => {
       const entity = entityMap.get(eid);
       return {
