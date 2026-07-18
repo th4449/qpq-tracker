@@ -14,7 +14,7 @@
 // The entity profile calls getPacAttributionSummary() for the overview
 // and getPacAttributionPaths() for expanded detail.
 
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 
 // ------------------------------------------------------------------
 // Types
@@ -79,7 +79,7 @@ export async function getPacAttributionSummary(
   entityId: string,
   cycle?: number,
 ): Promise<PacAttributionSummaryRow[]> {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Query the summary view for rows where this entity is either the
   // origin (donor) or the terminal (recipient/candidate).
@@ -147,7 +147,7 @@ export async function getPacAttributionPaths(
   terminalEntityId: string,
   cycle?: number,
 ): Promise<PacAttributionPath[]> {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   let query = supabase
     .from("pac_attribution")

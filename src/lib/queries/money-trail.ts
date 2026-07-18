@@ -22,7 +22,7 @@
 // falls back to following one-hop relationships and showing the trail
 // of related entities (e.g. the founder's trail).
 
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 
 export type Direction = "given" | "received" | "via_relation";
 
@@ -111,7 +111,7 @@ export async function getMoneyTrail(
   entityId: string,
   limit = 5,
 ): Promise<MoneyTrailRow[]> {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Step 1 — pull every donation that touches the entity.
   const { data: rawDonations } = await supabase
@@ -298,7 +298,7 @@ async function getRelatedEntityTrail(
   entityId: string,
   limit: number,
 ): Promise<MoneyTrailRow[]> {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Only follow strong ownership / employment / structural links, not
   // loose advocacy connections that produce misleading results.

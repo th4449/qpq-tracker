@@ -20,7 +20,7 @@
 // Score does not prove corruption — legislators may genuinely agree with
 // their donors' policy positions. The value of this metric is transparency.
 
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 
 export type QPQResult = {
   score: number | null;
@@ -39,7 +39,7 @@ export type QPQResult = {
 };
 
 export async function computeQPQScore(entityId: string): Promise<QPQResult> {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   // Step 1: Find donors (entities that donated to this legislator)
   const { data: donations } = await supabase

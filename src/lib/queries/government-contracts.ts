@@ -5,7 +5,7 @@
 // a politician's stock holdings or donation sources and the government
 // contracts those companies received.
 
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 
 // A single contract row summarized for display
 export interface ContractSummary {
@@ -33,7 +33,7 @@ export interface CompanyContractBundle {
 
 // Get government contracts directly received by this entity (for company profiles)
 export async function getDirectContracts(entityId: string): Promise<ContractSummary[]> {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
 
   const { data, error } = await supabase
     .from("government_contracts")
@@ -76,7 +76,7 @@ export async function getDirectContracts(entityId: string): Promise<ContractSumm
 export async function getConnectedCompanyContracts(
   entityId: string,
 ): Promise<CompanyContractBundle[]> {
-  const supabase = await createClient();
+  const supabase = createServiceClient();
   const bundles: CompanyContractBundle[] = [];
   const seenCompanyIds = new Set<string>();
 
