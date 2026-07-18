@@ -110,6 +110,7 @@ function computeStrength(row: Omit<MoneyTrailRow, "trailStrength">): number {
 export async function getMoneyTrail(
   entityId: string,
   limit = 5,
+  depth = 0,
 ): Promise<MoneyTrailRow[]> {
   const supabase = createServiceClient();
 
@@ -127,6 +128,15 @@ export async function getMoneyTrail(
     // hop through relationships and show the related entity's trail
     // in summary form. This is what makes Champ Titles' page useful
     // even though Champ Titles itself never donated.
+    //
+    // ONE hop only. A related entity that also has no donations must
+    // return empty rather than fall back again: duplicate-entity pairs
+    // linked to each other (e.g. two "American Cancer Society Cancer
+    // Action Network" rows joined by employed_by) recursed A->B->A->...
+    // forever, and because the repeated fetches resolve from the
+    // per-render cache, the loop starves the event loop so not even
+    // the caller's setTimeout guard fires — the whole page 504s.
+    if (depth >= 1) return [];
     return getRelatedEntityTrail(entityId, limit);
   }
 
@@ -343,7 +353,7 @@ async function getRelatedEntityTrail(
   // Mark them as via_relation so the UI can label them as indirect.
   const results: MoneyTrailRow[] = [];
   for (const candidateId of Array.from(candidates).slice(0, 5)) {
-    const trail = await getMoneyTrail(candidateId, 2);
+    const trail = await getMoneyTrail(candidateId, 2, 1);
     // Mark direction as via_relation so the component knows these are
     // indirect trails reached through a relationship hop.
     for (const row of trail) {
