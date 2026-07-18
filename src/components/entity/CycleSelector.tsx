@@ -1,11 +1,13 @@
 // src/components/entity/CycleSelector.tsx
 // Client component that lets users toggle the donation cycle view on an
-// entity profile. Uses URL search params so the server component can
-// read the selected cycle and filter queries accordingly.
+// entity profile. Navigates between the path-based routes
+// (/entity/[id] for all cycles, /entity/[id]/cycle/[cycle] for one) —
+// NOT ?cycle= search params, which would force the entity route into
+// dynamic rendering and defeat ISR caching.
 
 "use client";
 
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 interface CycleSelectorProps {
   // The distinct cycles found in this entity's donation data
@@ -17,20 +19,17 @@ interface CycleSelectorProps {
 export function CycleSelector({ availableCycles, activeCycle }: CycleSelectorProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   // Nothing to toggle if there's only one cycle or none
   if (availableCycles.length <= 1) return null;
 
   function handleCycleChange(cycle: number | null) {
-    const params = new URLSearchParams(searchParams.toString());
-    if (cycle === null) {
-      params.delete("cycle");
-    } else {
-      params.set("cycle", String(cycle));
-    }
-    const qs = params.toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    // Works from either route shape: strip a trailing /cycle/<n> to get
+    // the base /entity/<id> path.
+    const basePath = pathname.replace(/\/cycle\/[^/]+$/, "");
+    router.push(cycle === null ? basePath : `${basePath}/cycle/${cycle}`, {
+      scroll: false,
+    });
   }
 
   return (
