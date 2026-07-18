@@ -297,7 +297,11 @@ export async function EntityProfile({
         .limit(50),
       supabase
         .from("election_results")
-        .select("id, election_year, office, state, party, won, total_raised, total_pac_money, vote_share")
+        // NB: no vote_share here — that column never existed
+        // (election_results has vote_percentage, which this page doesn't
+        // render). Selecting it made PostgREST 400 the whole query, so
+        // the Election Results section silently never appeared.
+        .select("id, election_year, office, state, party, won, total_raised, total_pac_money")
         .eq("candidate_entity_id", id)
         .order("election_year", { ascending: false }),
     ]),
