@@ -37,6 +37,7 @@ import {
   DollarSign,
   Heart,
   Scale,
+  Newspaper,
 } from "lucide-react";
 
 // All navigation links — no overflow, no "More" menu.
@@ -61,6 +62,7 @@ const NAV_SECTIONS = [
     links: [
       { href: "/investigations", label: "Guided Paths", icon: BookOpen },
       { href: "/investigations/build", label: "Build Investigation", icon: FileSearch },
+      { href: "/newsroom", label: "Newsroom", icon: Newspaper },
       { href: "/elections", label: "Elections", icon: BarChart3 },
       { href: "/votes", label: "Votes", icon: Vote },
       { href: "/israel-lobby", label: "Israel Lobby", icon: Star },
