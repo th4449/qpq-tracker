@@ -1,7 +1,15 @@
 // src/app/page.tsx
-// Home page — editorial, investigative homepage inspired by OpenSecrets
-// meets Bloomberg Terminal. Warm design with featured investigation cards,
-// live search, Sankey money flow visualizations, and curated data panels.
+// Home page — a case study in concentrated money.
+//
+// The page leads with the national donor-concentration debate (a tiny
+// fraction of Americans supplies most federal campaign money) and then
+// demonstrates what this database uniquely adds to it: named donors with
+// tracked totals, the PACs their money flows through, the elections that
+// money reshaped, and the laws and regulations that followed — every
+// figure either computed live from the database (and labeled "tracked")
+// or cited to a primary external source (OpenSecrets, Pew Research
+// Center). See CLAUDE.md credibility invariants: no bare dollar figures,
+// no uncited claims, unambiguous direction.
 //
 // Server Component — all data fetching at the top level.
 // force-dynamic ensures fresh data on every request.
@@ -18,9 +26,9 @@ import Image from "next/image";
 export const dynamic = "force-dynamic";
 
 // Non-political donation types excluded from headline aggregates.
-// These are now filtered in SQL inside the RPC functions
-// (get_sector_investigation_stats, get_top_donors, etc.) using:
-//   coalesce((d.metadata->>'type'), '') not in ('enforcement_fine', ...)
+// These are filtered in SQL inside the RPC functions
+// (get_sector_investigation_stats, get_hero_donor_cards, etc.) using:
+//   coalesce((d.type), '') not in ('enforcement_fine', ...)
 
 // =============================================================================
 // Types
@@ -40,6 +48,159 @@ type SectorCardData = {
   href: string;
   accentColor: string;
 };
+
+type DonorCardData = {
+  id: string;
+  displayName: string;
+  descriptor: string;
+  trackedTotal: number;
+  topRecipientId: string | null;
+  topRecipientName: string | null;
+  topRecipientAmount: number;
+  // Largest single cycle of tracked giving, computed by the RPC. Used to
+  // state where a donor's tracked money sits in time instead of asserting it.
+  topCycle: number | null;
+  topCycleAmount: number;
+  // OpenSecrets full-2024-cycle total, where the donor appears on the
+  // OpenSecrets "Biggest Donors" top-25 for 2024. Cross-reference per
+  // credibility invariant 2 (reconcile against primary sources, disclose
+  // divergence). null = not on that list; verified against the list itself,
+  // not assumed.
+  openSecrets2024: number | null;
+};
+
+// =============================================================================
+// Curated hero donors
+// =============================================================================
+//
+// The ten donors featured in "The few" section. IDs are entity UUIDs in
+// this database; tracked totals, top recipients, and the largest tracked
+// cycle are computed live by get_hero_donor_cards().
+//
+// openSecrets2024 = the donor's "All Federal Contributions, 2023-2024"
+// total from the OpenSecrets Biggest Donors top-25 for the 2024 cycle
+// (https://www.opensecrets.org/elections-overview/biggest-donors?cycle=2024),
+// checked against that list on July 26, 2026. null means the donor is not
+// on that top-25 list — for Soros and Thiel, whose tracked giving here is
+// concentrated in the 2022 cycle (96% and 89% respectively).
+
+const HERO_DONORS: {
+  id: string;
+  displayName: string;
+  descriptor: string;
+  openSecrets2024: number | null;
+}[] = [
+  {
+    id: "82ba9cc6-babc-4d99-b42d-755dbcc65813",
+    displayName: "Timothy Mellon",
+    descriptor: "Banking-family heir; former Pan Am Systems chairman",
+    openSecrets2024: 197047200,
+  },
+  {
+    id: "56e1f503-74c4-4af4-9441-fa2392a7c389",
+    displayName: "George Soros",
+    descriptor: "Investor; Open Society Foundations founder",
+    openSecrets2024: null,
+  },
+  {
+    id: "17bf63c8-abcd-4a35-bf31-018dadffd841",
+    displayName: "Kenneth Griffin",
+    descriptor: "Citadel founder and CEO",
+    openSecrets2024: 108402284,
+  },
+  {
+    id: "4885ab40-c4ba-4bb8-bcdb-65b8f99584de",
+    displayName: "Stephen Schwarzman",
+    descriptor: "Blackstone co-founder and CEO",
+    openSecrets2024: 40202039,
+  },
+  {
+    id: "c9a9880b-29f2-413e-a5a4-dfe797e1ea34",
+    displayName: "Miriam Adelson",
+    descriptor: "Las Vegas Sands majority owner",
+    openSecrets2024: 148304900,
+  },
+  {
+    id: "e2c56603-1116-46f2-95af-0dd6a45133fa",
+    displayName: "Marc Andreessen",
+    descriptor: "Andreessen Horowitz co-founder",
+    openSecrets2024: 42365113,
+  },
+  {
+    id: "3ae1eb36-9a1c-4522-881a-0a39a4709d6d",
+    displayName: "Ben Horowitz",
+    descriptor: "Andreessen Horowitz co-founder",
+    openSecrets2024: 42114154,
+  },
+  {
+    id: "3fd584ca-395a-4630-8b08-cef8141e463b",
+    displayName: "Dustin Moskovitz",
+    descriptor: "Facebook and Asana co-founder",
+    openSecrets2024: 50671800,
+  },
+  {
+    id: "98473a19-1d68-4570-8b47-745976a72589",
+    displayName: "Paul Singer",
+    descriptor: "Elliott Management founder",
+    openSecrets2024: 66800800,
+  },
+  {
+    id: "1bbd2f3d-fd81-42cb-a60b-b4dcda3b1763",
+    displayName: "Peter Thiel",
+    descriptor: "Founders Fund partner; Palantir co-founder",
+    openSecrets2024: null,
+  },
+];
+
+// Key entity IDs used for case-study deep links (all verified in DB).
+const IDS = {
+  fairshake: "3cdf9a85-2bf8-4d54-9055-8cdf932bda88",
+  defendAmericanJobs: "36920a21-cc58-482a-825c-94872cd09538",
+  protectProgress: "08b7ee9b-0d25-4750-9108-61a122d84700",
+  coinbase: "70e92255-099b-4a50-bdcb-fe6ba580af87",
+  jumpCrypto: "42184545-6568-4526-871a-bad2cae032d9",
+  andreessen: "e2c56603-1116-46f2-95af-0dd6a45133fa",
+  horowitz: "3ae1eb36-9a1c-4522-881a-0a39a4709d6d",
+  moreno: "22c4448a-da80-497d-9b61-eff27185b4a2",
+  brown: "e941b87a-edc4-40f7-9074-ce4c0d948eea",
+  porter: "828d5fe0-c8ea-418a-9979-77558c01d4d7",
+  bowman: "61048e27-9cb3-49bd-98c3-7c6adbcb3e9c",
+  bush: "716fb72d-391c-4088-8018-a0e100d01325",
+  udp: "d5532e7a-f019-4b5e-853d-b2344493f62f",
+  thiel: "1bbd2f3d-fd81-42cb-a60b-b4dcda3b1763",
+  geniusAct: "fa10df76-fad7-4023-ad02-a621790eb48e",
+  clarityAct: "d716cf09-547f-4889-8021-6932f89b9a59",
+} as const;
+
+// External primary sources cited on this page.
+const SOURCES = {
+  osDonorDemographics:
+    "https://www.opensecrets.org/elections-overview/donor-demographics?cycle=2024&display=A",
+  osBiggestDonors:
+    "https://www.opensecrets.org/elections-overview/biggest-donors?cycle=2024",
+  pewMoneyInPolitics:
+    "https://www.pewresearch.org/politics/2023/09/19/money-power-and-the-influence-of-ordinary-people-in-american-politics/",
+  // Fairshake PAC's own FEC-reported 2024 outside spending ($40.7M).
+  osFairshakeOutside:
+    "https://www.opensecrets.org/outside-spending/detail/2024?cmte=C00835959&tab=summary",
+  // CNBC, Nov 5 2024: crypto-aligned super PACs "collectively spent more
+  // than $135 million this cycle" — the network figure, not Fairshake alone.
+  cnbcCryptoSpending:
+    "https://www.cnbc.com/2024/11/05/cryptos-245-million-campaign-finance-operation-funded-non-crypto-ads.html",
+  // Public Citizen: crypto corporations put more than $170M toward
+  // intervening in 2024 congressional races.
+  citizenBigCrypto:
+    "https://www.citizen.org/article/big-crypto-big-spending-2024/",
+  // Politico, Jun 25 2024: NY-16 was the most expensive House primary.
+  politicoBowman:
+    "https://www.politico.com/news/2024/06/25/jamaal-bowman-loses-george-latimer-00164997",
+  // NPR, Aug 6 2024: Cori Bush loses MO-01 primary to Wesley Bell.
+  nprBush:
+    "https://www.npr.org/2024/08/06/nx-s1-5064639/missouri-congresswoman-cori-bush-faces-a-primary-challenger-backed-by-pro-israel-groups",
+  // NPR, Mar 5 2024: Schiff and Garvey advance from the CA Senate primary.
+  nprCaSenate:
+    "https://www.npr.org/2024/03/05/1236116786/california-senate-primary-schiff-porter-garvey",
+} as const;
 
 // =============================================================================
 // Sector investigation card definitions
@@ -97,84 +258,96 @@ async function getEntryPoints() {
 
   // Read all headline counts from the pre-computed cache table.
   // Migration 072 introduced the cache for dollar totals; migration 076
-  // expanded it to cover every homepage stat. The cache is refreshed
-  // by refresh_homepage_stats_cache() — called by ingest scripts after
-  // each load, and by the migration itself on first deploy.
-  //
-  // All heavy aggregation (degree counts, vote counts, FARA stats) is
-  // pushed to database RPC functions to avoid Vercel serverless timeouts.
-  const [
-    { data: statsRow },
-    { data: topConnectedRaw },
-    { data: trackedAgenciesRaw },
-    { data: billsWithVotesRaw },
-    { data: faraByCountryRaw },
-  ] = await Promise.all([
-    supabase
-      .from("homepage_stats_cache")
-      .select("*")
-      .eq("id", 1)
-      .single(),
-    supabase.rpc("get_homepage_top_connected", { n: 8 }),
-    supabase.rpc("get_homepage_tracked_agencies", { n: 8 }),
-    supabase.rpc("get_top_voted_bills", { n: 6 }),
-    supabase.rpc("get_fara_by_country", { n: 10 }),
-  ]);
-
-  const totalEntities = Number(statsRow?.total_entities ?? 0);
-  const totalOutcomes = Number(statsRow?.total_outcomes ?? 0);
-  const totalFara = Number(statsRow?.total_fara ?? 0);
-  const totalRelationships = Number(statsRow?.total_relationships ?? 0);
-  const totalDonations = Number(statsRow?.total_donations ?? 0);
-  const totalTrackedDollars = Number(statsRow?.total_tracked_dollars ?? 0);
-  const totalVotes = Number(statsRow?.total_votes ?? 0);
-  const totalContracts = Number(statsRow?.total_contracts ?? 0);
-
-  // Map RPC results to the shape the template expects
-  const topConnected = (topConnectedRaw ?? []).map((r: { entity_id: string; entity_name: string; entity_type: string; entity_description: string | null; sectors: string[]; degree: number }) => ({
-    id: r.entity_id,
-    name: r.entity_name,
-    type: r.entity_type,
-    description: r.entity_description,
-    sectors: r.sectors,
-    degree: Number(r.degree),
-  }));
-
-  const trackedAgencies = (trackedAgenciesRaw ?? []).map((r: { entity_id: string; entity_name: string; entity_description: string | null; sectors: string[]; degree: number }) => ({
-    id: r.entity_id,
-    name: r.entity_name,
-    description: r.entity_description,
-    sectors: r.sectors,
-    degree: Number(r.degree),
-  }));
-
-  const billsWithVotes = (billsWithVotesRaw ?? []).map((r: { outcome_id: string; outcome_title: string; outcome_status: string | null; vote_count: number }) => ({
-    id: r.outcome_id,
-    title: r.outcome_title,
-    status: r.outcome_status,
-    voteCount: Number(r.vote_count),
-  }));
-
-  const topCountries = (faraByCountryRaw ?? []).map((r: { country: string; registration_count: number }) => ({
-    country: r.country,
-    count: Number(r.registration_count),
-  }));
+  // expanded it to cover every homepage stat; migration 114 added the
+  // donor-concentration and lobbying columns. The cache is refreshed by
+  // refresh_homepage_stats_cache() — called by ingest scripts after
+  // each load.
+  const { data: statsRow } = await supabase
+    .from("homepage_stats_cache")
+    .select("*")
+    .eq("id", 1)
+    .single();
 
   return {
-    topConnected,
-    trackedAgencies,
-    billsWithVotes,
-    topCountries,
-    unknownFaraCount: 0, // not worth a separate query for homepage display
-    totalEntities,
-    totalOutcomes,
-    totalFara,
-    totalRelationships,
-    totalDonations,
-    totalTrackedDollars,
-    totalVotes,
-    totalContracts,
+    totalEntities: Number(statsRow?.total_entities ?? 0),
+    totalOutcomes: Number(statsRow?.total_outcomes ?? 0),
+    totalFara: Number(statsRow?.total_fara ?? 0),
+    totalRelationships: Number(statsRow?.total_relationships ?? 0),
+    totalDonations: Number(statsRow?.total_donations ?? 0),
+    totalTrackedDollars: Number(statsRow?.total_tracked_dollars ?? 0),
+    totalVotes: Number(statsRow?.total_votes ?? 0),
+    totalContracts: Number(statsRow?.total_contracts ?? 0),
+    personDonorCount: Number(statsRow?.person_donor_count ?? 0),
+    personDonorTotal: Number(statsRow?.person_donor_total ?? 0),
+    top25PersonTotal: Number(statsRow?.top25_person_total ?? 0),
+    lobbyingTrackedTotal: Number(statsRow?.lobbying_tracked_total ?? 0),
+    lobbyingFilingCount: Number(statsRow?.lobbying_filing_count ?? 0),
   };
+}
+
+// =============================================================================
+// Data fetching — hero donor cards + case-study rule count
+// =============================================================================
+
+async function getHeroDonorCards(): Promise<DonorCardData[]> {
+  const supabase = createServiceClient();
+
+  const { data } = await supabase.rpc("get_hero_donor_cards", {
+    donor_ids: HERO_DONORS.map((d) => d.id),
+  });
+
+  const byId = new Map<
+    string,
+    {
+      tracked_total: number;
+      top_recipient_id: string | null;
+      top_recipient_name: string | null;
+      top_recipient_amount: number;
+      top_cycle: number | null;
+      top_cycle_amount: number;
+    }
+  >();
+  for (const row of data ?? []) {
+    byId.set(row.donor_id, {
+      tracked_total: Number(row.tracked_total ?? 0),
+      top_recipient_id: row.top_recipient_id ?? null,
+      top_recipient_name: row.top_recipient_name ?? null,
+      top_recipient_amount: Number(row.top_recipient_amount ?? 0),
+      top_cycle: row.top_cycle == null ? null : Number(row.top_cycle),
+      top_cycle_amount: Number(row.top_cycle_amount ?? 0),
+    });
+  }
+
+  return HERO_DONORS.map((cfg) => {
+    const live = byId.get(cfg.id);
+    return {
+      id: cfg.id,
+      displayName: cfg.displayName,
+      descriptor: cfg.descriptor,
+      trackedTotal: live?.tracked_total ?? 0,
+      topRecipientId: live?.top_recipient_id ?? null,
+      topRecipientName: live?.top_recipient_name ?? null,
+      topRecipientAmount: live?.top_recipient_amount ?? 0,
+      topCycle: live?.top_cycle ?? null,
+      topCycleAmount: live?.top_cycle_amount ?? 0,
+      openSecrets2024: cfg.openSecrets2024,
+    };
+  })
+    .filter((d) => d.trackedTotal > 0)
+    .sort((a, b) => b.trackedTotal - a.trackedTotal);
+}
+
+// Count the stablecoin-framework regulations tracked since the GENIUS Act
+// was signed (July 18, 2025) — the "rules change" step of the case study.
+async function getStablecoinRuleCount(): Promise<number> {
+  const supabase = createServiceClient();
+  const { count } = await supabase
+    .from("policy_outcomes")
+    .select("id", { count: "exact", head: true })
+    .eq("type", "regulation")
+    .gte("date", "2025-07-18")
+    .or("title.ilike.%GENIUS%,title.ilike.%stablecoin%");
+  return count ?? 0;
 }
 
 // =============================================================================
@@ -185,15 +358,11 @@ async function getSectorInvestigationData(): Promise<SectorCardData[]> {
   // All heavy aggregation is pushed to the database via the
   // get_sector_investigation_stats() RPC function, which computes
   // per-sector totals, election win/loss counts, and top PACs in a
-  // single SQL query. This replaces the previous approach that fetched
-  // all entities, all donations, and all election results into JS —
-  // which caused Vercel serverless function timeouts once the database
-  // grew past ~100K rows.
+  // single SQL query.
   const supabase = createServiceClient();
 
   const { data: sectorStats } = await supabase.rpc("get_sector_investigation_stats");
 
-  // Build a lookup from the RPC results
   const statsMap = new Map<string, {
     total_amount: number;
     candidate_count: number;
@@ -212,8 +381,6 @@ async function getSectorInvestigationData(): Promise<SectorCardData[]> {
     });
   }
 
-  // Merge RPC stats with our static SECTOR_CONFIGS for headlines,
-  // descriptions, and visual styling
   return SECTOR_CONFIGS.map((config) => {
     const stats = statsMap.get(config.sector);
     return {
@@ -254,8 +421,7 @@ function fmtDollar(n: number): string {
 // Sub-components (named exports)
 // =============================================================================
 
-// Small editorial stat block used in the warm hero. Three of these
-// replace the six-tile color-coded grid the old hero had.
+// Small editorial stat block used in the warm hero.
 function Stat({ n, label }: { n: string; label: string }) {
   return (
     <div>
@@ -272,13 +438,103 @@ function Stat({ n, label }: { n: string; label: string }) {
   );
 }
 
-// Compressed sector card (Phase 2 P2-T1). Roughly half the vertical
-// height of the original. Drops the description paragraph, the
-// Recipients stat, and the Key Players footer — the description was
-// redundant with the headline, and Recipients/Key Players are
-// available on the linked sector page. Keeps the headline, one
-// compact flow trail, and the two facts that matter for the QPQ
-// pattern: tracked spending and candidates-won-of-backed.
+// One donor in "The few" grid. Every number is labeled: the big figure is
+// what this database tracks (FEC-itemized), the small OpenSecrets line is
+// the external cross-reference where available.
+function DonorCard({ donor }: { donor: DonorCardData }) {
+  return (
+    <Link href={`/entity/${donor.id}`} className="group block h-full">
+      <div className="h-full bg-white rounded-xl border border-[#8B2D1B]/12 px-5 py-4 transition-all duration-300 hover:border-[#8B2D1B]/30 hover:-translate-y-0.5 hover:shadow-md">
+        <div
+          className="text-[19px] leading-[1.15] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors"
+          style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+        >
+          {donor.displayName}
+        </div>
+        <div className="mt-0.5 text-[11px] leading-snug text-[#64748B]">
+          {donor.descriptor}
+        </div>
+
+        <div className="mt-3 flex items-baseline gap-2">
+          <span
+            className="text-[24px] tabular-nums text-[#6B1A1A] leading-none"
+            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+          >
+            {fmtDollar(donor.trackedTotal)}
+          </span>
+        </div>
+        <div className="mt-1 text-[9px] uppercase tracking-[0.12em] text-[#8B2D1B]/55">
+          Tracked federal giving in this graph
+        </div>
+
+        {donor.topRecipientName && (
+          <div className="mt-3 pt-3 border-t border-[#8B2D1B]/10 text-[11px] leading-snug text-[#3A3530]">
+            <span className="text-[#8B2D1B]/60">Largest tracked recipient:</span>{" "}
+            {donor.topRecipientName}{" "}
+            <span className="tabular-nums text-[#6B1A1A]">
+              ({fmtDollar(donor.topRecipientAmount)})
+            </span>
+          </div>
+        )}
+
+        <div className="mt-2 text-[10px] text-[#64748B]">
+          {donor.openSecrets2024 !== null
+            ? `OpenSecrets, 2024 cycle: ${fmtDollar(donor.openSecrets2024)}`
+            : donor.topCycle !== null
+              ? `Largest tracked cycle: ${donor.topCycle} (${fmtDollar(donor.topCycleAmount)})`
+              : null}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+// One step of the crypto case study.
+function CaseStep({
+  step,
+  title,
+  children,
+}: {
+  step: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative pl-12">
+      <div
+        className="absolute left-0 top-0 flex items-center justify-center w-8 h-8 rounded-full bg-[#E0A458]/15 border border-[#E0A458]/40 text-[#E0A458] text-[15px]"
+        style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+      >
+        {step}
+      </div>
+      <h4
+        className="text-[19px] text-[#F5EFE6] mb-1.5"
+        style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+      >
+        {title}
+      </h4>
+      <div className="text-[13.5px] leading-[1.65] text-[#F5EFE6]/70">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Inline link used inside case-study prose (dark background).
+function CaseLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="text-[#E0A458] underline decoration-[#E0A458]/40 underline-offset-2 hover:decoration-[#E0A458] transition-colors"
+    >
+      {children}
+    </Link>
+  );
+}
+
+// Compressed sector card. Keeps the headline, one compact flow trail, and
+// the two facts that matter for the QPQ pattern: tracked spending and
+// candidates-won-of-backed.
 function InvestigationCard({ card }: { card: SectorCardData }) {
   const wonTotal = card.wonCount + card.lostCount;
   return (
@@ -361,18 +617,30 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
 // =============================================================================
 
 export default async function HomePage() {
-  const [entryPoints, sectorCards, featuredStory, regsUnderReview] = await Promise.all([
-    getEntryPoints(),
-    getSectorInvestigationData(),
-    getFeaturedStory(),
-    getRegulationsUnderReview(),
-  ]);
+  const [entryPoints, donorCards, stablecoinRuleCount, sectorCards, featuredStory, regsUnderReview] =
+    await Promise.all([
+      getEntryPoints(),
+      getHeroDonorCards(),
+      getStablecoinRuleCount(),
+      getSectorInvestigationData(),
+      getFeaturedStory(),
+      getRegulationsUnderReview(),
+    ]);
+
+  // Share of tracked individual giving supplied by the 25 largest
+  // individual donors in this database (computed by the cache refresh).
+  const top25Share =
+    entryPoints.personDonorTotal > 0
+      ? Math.round((entryPoints.top25PersonTotal / entryPoints.personDonorTotal) * 100)
+      : 0;
+
+  const donorCardsTotal = donorCards.reduce((sum, d) => sum + d.trackedTotal, 0);
 
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
 
       {/* ================================================================== */}
-      {/* Hero — graph database is the lead story                             */}
+      {/* Hero — donor concentration is the lead story                        */}
       {/* ================================================================== */}
       <div
         className="relative px-4 sm:px-6 lg:px-8 pt-14 pb-16 sm:pt-20 sm:pb-24"
@@ -414,26 +682,47 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* Lead with what the site IS — a graph you can explore */}
+          {/* Lead — the concentration story */}
           <h1
-            className="text-[40px] sm:text-[56px] md:text-[72px] leading-[0.98] tracking-[-0.025em] text-[#F5EFE6] mb-6"
-            style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
+            className="text-[38px] sm:text-[54px] md:text-[66px] leading-[1.02] tracking-[-0.025em] text-[#F5EFE6] mb-6 max-w-[900px]"
+            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
           >
-            Every connection between{" "}
-            <span className="italic text-[#E0A458]">money and power</span>,{" "}
-            mapped.
+            A fraction of one percent of Americans pays for our politics.{" "}
+            <span className="italic text-[#E0A458]">See what it buys.</span>
           </h1>
 
-          <p className="text-[16px] sm:text-[18px] leading-[1.55] text-[#F5EFE6]/65 max-w-[640px] mb-8">
-            Trace donations from corporate donors through PACs to candidates,
-            then on to the federal contracts and policy outcomes they
-            shape. {entryPoints.totalEntities.toLocaleString()} entities — donors,
-            PACs, candidates, agencies, and
-            contractors — linked
-            by {entryPoints.totalRelationships.toLocaleString()} documented
-            connections built from FEC filings, USASpending.gov contract
-            records, OpenCorporates corporate data, and Congressional
-            voting records.
+          <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#F5EFE6]/65 max-w-[700px] mb-4">
+            In the 2024 federal elections, donors who gave $2,600 or more —
+            about 0.14% of the U.S. population — supplied $8.1 billion, more
+            than three-quarters of all itemized individual giving.{" "}
+            <a
+              href={SOURCES.osDonorDemographics}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#E0A458]/90 underline decoration-[#E0A458]/30 underline-offset-2 hover:decoration-[#E0A458]"
+            >
+              (OpenSecrets)
+            </a>{" "}
+            Eight in ten Americans, across both parties, say those donors have
+            too much influence in Washington.{" "}
+            <a
+              href={SOURCES.pewMoneyInPolitics}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#E0A458]/90 underline decoration-[#E0A458]/30 underline-offset-2 hover:decoration-[#E0A458]"
+            >
+              (Pew Research Center)
+            </a>
+          </p>
+          <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#F5EFE6]/65 max-w-[700px] mb-8">
+            This project turns that debate into something you can check: a
+            graph of {entryPoints.totalEntities.toLocaleString()} entities
+            and {entryPoints.totalRelationships.toLocaleString()} documented
+            connections that traces money from donor to PAC to candidate — and
+            on to the votes, regulations, federal contracts, and lobbying
+            campaigns that follow. Built from FEC filings, the Federal
+            Register, USASpending.gov, Congressional voting records, and
+            lobbying disclosures.
           </p>
 
           {/* Primary CTA — explore the graph */}
@@ -443,7 +732,7 @@ export default async function HomePage() {
               className="group inline-flex items-center gap-3 px-8 py-4 rounded-lg text-white text-[17px] transition-all hover:-translate-y-0.5 hover:shadow-xl"
               style={{
                 background: "linear-gradient(135deg, #E0A458, #C4873A)",
-                fontFamily: "’Instrument Serif’, Georgia, serif",
+                fontFamily: "'Instrument Serif', Georgia, serif",
               }}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-6 h-6">
@@ -460,24 +749,452 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* Four stats — the data underneath the graph */}
+          {/* Four stats — concentration outside and inside the database */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10 pt-10 border-t border-[#F5EFE6]/15">
             <Stat
-              n={entryPoints.totalEntities.toLocaleString()}
-              label="entities mapped in the graph"
+              n="0.14%"
+              label="of Americans supplied $8.1B of 2024 itemized giving (OpenSecrets)"
             />
             <Stat
-              n={entryPoints.totalRelationships.toLocaleString()}
-              label="connections documented"
+              n="80%"
+              label="of Americans say big donors have too much influence (Pew)"
             />
             <Stat
-              n={entryPoints.totalDonations.toLocaleString()}
-              label="donations traced"
+              n={entryPoints.personDonorCount.toLocaleString()}
+              label="individual donors tracked in this graph"
             />
             <Stat
-              n={entryPoints.totalContracts.toLocaleString()}
-              label="federal contracts tracked"
+              n={`${top25Share}%`}
+              label="of that tracked individual giving comes from just 25 people"
             />
+          </div>
+        </div>
+      </div>
+
+      {/* ================================================================== */}
+      {/* The few — named donors with tracked totals                          */}
+      {/* ================================================================== */}
+      <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18" style={{ background: "#FBF7EF" }}>
+        <div className="max-w-[1100px] mx-auto">
+          <div className="mb-8 max-w-[760px]">
+            <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-3">
+              The few
+            </div>
+            <h2
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3"
+              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            >
+              Ten donors. {fmtDollar(donorCardsTotal)} in tracked giving.
+            </h2>
+            <p className="text-[15px] leading-[1.6] text-[#3A3530]">
+              These ten are among the largest individual donors tracked in this
+              database — out
+              of {entryPoints.personDonorCount.toLocaleString()} individual
+              donors in the graph. Their giving spans both parties and every
+              major spending vehicle. Each card shows where the largest share
+              of their tracked money went; click through to see the donor&apos;s
+              full network — the PACs they fund, the candidates those PACs
+              support or oppose, and the policy record that follows.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {donorCards.map((donor) => (
+              <DonorCard key={donor.id} donor={donor} />
+            ))}
+          </div>
+
+          <p className="mt-6 text-[11px] leading-[1.6] text-[#64748B] max-w-[860px]">
+            Tracked totals are FEC-itemized federal contributions ingested into
+            this database, deduplicated for amended filings, spanning the
+            2016–2024 cycles — coverage varies by donor, so these are a floor,
+            not a full-cycle total, and will differ from figures reported
+            elsewhere. Cross-reference:{" "}
+            <a
+              href={SOURCES.osBiggestDonors}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-[#6B1A1A]"
+            >
+              OpenSecrets, Biggest Donors, 2024 cycle
+            </a>
+            . See <Link href="/methodology" className="underline underline-offset-2 hover:text-[#6B1A1A]">methodology</Link>.
+          </p>
+        </div>
+      </div>
+
+      {/* ================================================================== */}
+      {/* Case study — the crypto industry, money in to rules out             */}
+      {/* ================================================================== */}
+      <div
+        className="px-4 sm:px-6 lg:px-8 py-16 sm:py-20"
+        style={{ background: "#1F1410", color: "#F5EFE6" }}
+      >
+        <div className="max-w-[1100px] mx-auto">
+          <div className="mb-10 max-w-[760px]">
+            <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#E0A458] mb-3">
+              Case study — what QPQ data can show
+            </div>
+            <h2
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#F5EFE6] mb-3"
+              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            >
+              The crypto industry, 2024–2026: from checks to law in eighteen months.
+            </h2>
+            <p className="text-[15px] leading-[1.6] text-[#F5EFE6]/65">
+              One industry, one election cycle, one complete chain in the data —
+              donors to PACs, PACs to races, races to legislation, legislation
+              to the agency rulebook. Every step below links into the graph.
+              Crypto corporations put more than $170M into intervening in 2024
+              congressional races, more than a third of all disclosed corporate
+              election spending that cycle{" "}
+              <a
+                href={SOURCES.citizenBigCrypto}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#E0A458]/80 underline decoration-[#E0A458]/30 underline-offset-2"
+              >
+                (Public Citizen)
+              </a>
+              .
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
+            <CaseStep step="1" title="The money goes in">
+              A short list of corporate and individual funders —{" "}
+              <CaseLink href={`/entity/${IDS.coinbase}`}>Coinbase</CaseLink>,{" "}
+              <CaseLink href={`/entity/${IDS.jumpCrypto}`}>Jump Crypto</CaseLink>,{" "}
+              <CaseLink href={`/entity/${IDS.andreessen}`}>Marc Andreessen</CaseLink>, and{" "}
+              <CaseLink href={`/entity/${IDS.horowitz}`}>Ben Horowitz</CaseLink> among
+              them — supplies the{" "}
+              <CaseLink href={`/entity/${IDS.fairshake}`}>Fairshake</CaseLink> super-PAC
+              network and its affiliates{" "}
+              <CaseLink href={`/entity/${IDS.defendAmericanJobs}`}>Defend American Jobs</CaseLink> and{" "}
+              <CaseLink href={`/entity/${IDS.protectProgress}`}>Protect Progress</CaseLink>.
+              Each funder&apos;s itemized contributions, with FEC filing links,
+              are on their entity page.
+            </CaseStep>
+
+            <CaseStep step="2" title="The money is spent">
+              The crypto-aligned super PACs together spent more than $135M in
+              the 2024 cycle, on candidates of both parties{" "}
+              <a
+                href={SOURCES.cnbcCryptoSpending}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#E0A458]/80 underline decoration-[#E0A458]/30 underline-offset-2"
+              >
+                (CNBC)
+              </a>
+              ; Fairshake&apos;s own FEC-reported outside spending was $40.7M{" "}
+              <a
+                href={SOURCES.osFairshakeOutside}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#E0A458]/80 underline decoration-[#E0A458]/30 underline-offset-2"
+              >
+                (OpenSecrets)
+              </a>
+              . Defend American Jobs backed{" "}
+              <CaseLink href={`/entity/${IDS.moreno}`}>Bernie Moreno</CaseLink> against
+              Senator <CaseLink href={`/entity/${IDS.brown}`}>Sherrod Brown</CaseLink>,
+              who chaired the Senate Banking Committee and was among the
+              industry&apos;s most prominent skeptics. Fairshake spent $10.1M
+              in tracked independent expenditures opposing{" "}
+              <CaseLink href={`/entity/${IDS.porter}`}>Katie Porter</CaseLink> in
+              California&apos;s open Senate primary.
+            </CaseStep>
+
+            <CaseStep step="3" title="The seats change">
+              Moreno won; Brown, a three-term incumbent, lost. Porter finished
+              third in her primary. Across the map, the industry entered 2025
+              with a Congress measurably friendlier to digital-asset
+              legislation.{" "}
+              <CaseLink href="/elections">See every race the money touched →</CaseLink>
+            </CaseStep>
+
+            <CaseStep step="4" title="The rules change">
+              On July 17, 2025 the{" "}
+              <CaseLink href={`/bill/${IDS.clarityAct}`}>CLARITY Act</CaseLink> passed
+              the House; on July 18, 2025 the{" "}
+              <CaseLink href={`/bill/${IDS.geniusAct}`}>GENIUS Act</CaseLink> — the
+              stablecoin framework the industry sought — was signed into law.
+              Since then this database has
+              tracked {stablecoinRuleCount} federal implementing regulations
+              writing that framework into the agency rulebook.{" "}
+              <CaseLink href="/regulations">Follow the rulemaking →</CaseLink>
+            </CaseStep>
+          </div>
+
+          <div className="mt-12 pt-8 border-t border-[#F5EFE6]/15 flex flex-col sm:flex-row sm:items-center gap-5 justify-between">
+            <p className="text-[13px] leading-[1.6] text-[#F5EFE6]/55 max-w-[560px]">
+              Correlation is not proof of causation — but every link in this
+              chain is a public record: an FEC filing, a certified election
+              result, a roll-call vote, a Federal Register entry. Follow it
+              yourself.
+            </p>
+            <Link
+              href="/explore?start=Fairshake"
+              className="shrink-0 inline-flex items-center gap-2 px-6 py-3 rounded-lg text-[15px] text-[#1F1410] transition-all hover:-translate-y-0.5 hover:shadow-xl"
+              style={{
+                background: "linear-gradient(135deg, #E0A458, #C4873A)",
+                fontFamily: "'Instrument Serif', Georgia, serif",
+              }}
+            >
+              Open this network in the graph
+              <span>→</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* ================================================================== */}
+      {/* Elections reshaped — who concentrated money removed                 */}
+      {/* ================================================================== */}
+      <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18 bg-white">
+        <div className="max-w-[1100px] mx-auto">
+          <div className="mb-8 max-w-[760px]">
+            <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-3">
+              Elections reshaped
+            </div>
+            <h2
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3"
+              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            >
+              Concentrated money doesn&apos;t just elect. It removes.
+            </h2>
+            <p className="text-[15px] leading-[1.6] text-[#3A3530]">
+              Independent-expenditure campaigns funded by a handful of donors
+              decided who appeared on November ballots at all. Three documented
+              removals from the 2024 cycle — and one reminder that money
+              doesn&apos;t always win.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              {
+                name: "Jamaal Bowman",
+                office: "U.S. House, NY-16",
+                body: (
+                  <>
+                    <Link href={`/entity/${IDS.udp}`} className="underline underline-offset-2 hover:text-[#6B1A1A]">United Democracy Project</Link>{" "}
+                    (AIPAC&apos;s super PAC) spent $9.9M in tracked independent
+                    expenditures opposing him, in what Politico called the{" "}
+                    <a
+                      href={SOURCES.politicoBowman}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-2 hover:text-[#6B1A1A]"
+                    >
+                      most expensive House primary
+                    </a>{" "}
+                    on record. He lost the June 2024 primary with 41.2% of the
+                    vote.
+                  </>
+                ),
+                href: `/entity/${IDS.bowman}`,
+              },
+              {
+                name: "Cori Bush",
+                office: "U.S. House, MO-01",
+                body: (
+                  <>
+                    United Democracy Project spent $5.2M in tracked independent
+                    expenditures opposing her. She{" "}
+                    <a
+                      href={SOURCES.nprBush}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-2 hover:text-[#6B1A1A]"
+                    >
+                      lost her August 2024 primary
+                    </a>{" "}
+                    to Wesley Bell.
+                  </>
+                ),
+                href: `/entity/${IDS.bush}`,
+              },
+              {
+                name: "Katie Porter",
+                office: "U.S. Senate primary, CA",
+                body: (
+                  <>
+                    <Link href={`/entity/${IDS.fairshake}`} className="underline underline-offset-2 hover:text-[#6B1A1A]">Fairshake</Link>{" "}
+                    spent $10.1M in tracked independent expenditures opposing
+                    her. She finished third in California&apos;s open primary;{" "}
+                    <a
+                      href={SOURCES.nprCaSenate}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-2 hover:text-[#6B1A1A]"
+                    >
+                      Schiff and Garvey advanced
+                    </a>
+                    .
+                  </>
+                ),
+                href: `/entity/${IDS.porter}`,
+              },
+              {
+                name: "Money isn't destiny",
+                office: "The counter-example",
+                body: (
+                  <>
+                    In 2022, <Link href={`/entity/${IDS.thiel}`} className="underline underline-offset-2 hover:text-[#6B1A1A]">Peter Thiel</Link>{" "}
+                    put $20M (tracked) into Saving Arizona PAC backing Blake
+                    Masters and $15M into Protect Ohio Values backing J.D.
+                    Vance. Vance won his Senate race; Masters lost his.
+                    Concentrated money shapes the ballot — it doesn&apos;t
+                    guarantee the outcome.
+                  </>
+                ),
+                href: `/entity/${IDS.thiel}`,
+              },
+            ].map((card) => (
+              /* Not an outer <Link>: the body prose contains its own entity
+                 links, and nested anchors are invalid HTML (hydration error).
+                 The card title is the link instead. */
+              <div
+                key={card.name}
+                className="group h-full bg-[#FBF7EF] rounded-xl border border-[#8B2D1B]/10 p-5 hover:border-[#8B2D1B]/30 hover:-translate-y-0.5 hover:shadow-md transition-all"
+              >
+                <h3
+                  className="text-[18px] leading-[1.2]"
+                  style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                >
+                  <Link
+                    href={card.href}
+                    className="text-[#1F1A17] hover:text-[#6B1A1A] transition-colors"
+                  >
+                    {card.name}
+                  </Link>
+                </h3>
+                <div className="mt-0.5 mb-3 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/60">
+                  {card.office}
+                </div>
+                <div className="text-[12.5px] leading-[1.6] text-[#3A3530]">
+                  {card.body}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-6 text-[11px] leading-[1.6] text-[#64748B] max-w-[860px]">
+            &quot;Tracked&quot; figures are the independent-expenditure filings
+            ingested into this database and can undercount full-cycle totals
+            reported by the FEC. Every figure links to its filings on the
+            entity page.
+          </p>
+        </div>
+      </div>
+
+      {/* ================================================================== */}
+      {/* The gap — what Americans say vs. what the record shows              */}
+      {/* ================================================================== */}
+      <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18" style={{ background: "#FBF7EF" }}>
+        <div className="max-w-[1100px] mx-auto">
+          <div className="mb-10 max-w-[760px]">
+            <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-3">
+              The gap
+            </div>
+            <h2
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3"
+              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            >
+              Americans of both parties think money runs Washington. This data
+              lets you check.
+            </h2>
+            <p className="text-[15px] leading-[1.6] text-[#3A3530]">
+              Public opinion tells you what Americans believe. Public records
+              tell you what actually happened. This project connects the two —
+              so the debate about money in politics can run on receipts instead
+              of suspicion.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            {/* What Americans say — Pew */}
+            <div>
+              <div className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#8B2D1B]/70 mb-4">
+                What Americans say
+              </div>
+              <div className="space-y-5">
+                {[
+                  { n: "80%", label: "say big campaign donors have too much influence on decisions made by members of Congress" },
+                  { n: "73%", label: "say the same of lobbyists and special interests" },
+                  { n: "72%", label: "support limits on campaign spending — with comparable majorities in both parties" },
+                ].map((s) => (
+                  <div key={s.n} className="flex items-baseline gap-4">
+                    <div
+                      className="text-[34px] leading-none tabular-nums text-[#6B1A1A] w-[86px] shrink-0"
+                      style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                    >
+                      {s.n}
+                    </div>
+                    <div className="text-[13px] leading-[1.55] text-[#3A3530]">{s.label}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 text-[11px] text-[#64748B]">
+                Source:{" "}
+                <a
+                  href={SOURCES.pewMoneyInPolitics}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2 hover:text-[#6B1A1A]"
+                >
+                  Pew Research Center, September 2023
+                </a>{" "}
+                (survey of 8,480 U.S. adults)
+              </div>
+            </div>
+
+            {/* What the record shows — this database */}
+            <div>
+              <div className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#8B2D1B]/70 mb-4">
+                What the record shows — tracked in this database
+              </div>
+              <div className="space-y-5">
+                {[
+                  {
+                    n: fmtDollar(entryPoints.lobbyingTrackedTotal),
+                    label: `in lobbying client spend across ${entryPoints.lobbyingFilingCount.toLocaleString()} LDA filings — searchable by client, bill, and issue`,
+                    href: "/lobbying",
+                  },
+                  {
+                    n: entryPoints.totalOutcomes.toLocaleString(),
+                    label: "policy outcomes tracked — laws, regulations, executive actions, and enforcement — linked to the money around them",
+                    href: "/regulations",
+                  },
+                  {
+                    n: entryPoints.totalVotes.toLocaleString(),
+                    label: "roll-call votes connected to the donors and PACs behind the members casting them",
+                    href: "/votes",
+                  },
+                ].map((s) => (
+                  <Link key={s.href + s.n} href={s.href} className="group flex items-baseline gap-4">
+                    <div
+                      className="text-[34px] leading-none tabular-nums text-[#6B1A1A] w-[86px] shrink-0"
+                      style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                    >
+                      {s.n}
+                    </div>
+                    <div className="text-[13px] leading-[1.55] text-[#3A3530] group-hover:text-[#6B1A1A] transition-colors">
+                      {s.label} <span className="text-[#8B2D1B]/60">→</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+              <div className="mt-4 text-[11px] text-[#64748B]">
+                Dollar figures are tracked totals from filings ingested into
+                this database, labeled by source. See{" "}
+                <Link href="/methodology" className="underline underline-offset-2 hover:text-[#6B1A1A]">
+                  methodology
+                </Link>.
+              </div>
+            </div>
           </div>
         </div>
       </div>
