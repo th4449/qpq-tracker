@@ -75,3 +75,6 @@ data/lobbyview/citations/
 scripts/ingest/.cache/
 
 data/littlesis/
+
+# donation dedup audit cache (hundreds of MB, regenerable with --refresh)
+logs/donations-dedup-cache.jsonl

@@ -155,11 +155,90 @@ matching something they should not.
   recomputing. They are modelled from donation amounts, so they go stale
   whenever `donations` changes; inserting on top of them only adds.
 
+## Applied 2026-07-27
+
+Both migrations are live. They were **not** applied with `supabase db push`:
+the remote ledger versions its entries by timestamp (`20260723180726`) while
+the repo numbers its files `001_`…`118_`, so the CLI matches on the numeric
+prefix, sees none of the repo's migrations as applied, and would replay the
+entire history against production. They went in through the Supabase MCP
+connector instead — 117 as staged steps in a `dedup_117` scratch schema, since
+the whole script exceeds the connector's request timeout, and 118 via
+`apply_migration`. Both are now recorded in
+`supabase_migrations.schema_migrations`.
+
+The live delete set matched the audit exactly, rule for rule: A 4,060 /
+$572,261,545 · B 5,857 / $493,882,633 · D 584 / $25,204,510 · C 2 /
+$24,000,000. `donations` went 1,516,384 rows / $16,003,205,055 →
+**1,505,881 rows / $14,887,856,367**. Hero cards now read ANDREESSEN, MARC
+$40,878,933 · HOROWITZ, BEN $36,481,915 · Coinbase, Inc. $90,499,995 · Defend
+American Jobs $74,523,995.
+
+Post-check over every tuple of $100,000 or more: zero remaining under rules A,
+B and D. The whole-table version of that check exceeds the Management API's
+statement timeout — use the audit script for it, which runs offline.
+
+## Sequencing with the entity merges (115/116)
+
+115 and 116 went in immediately after, in that order — 115's header was already
+reconciled against 117 in c9a3f4d. Coinbase 5 rows → 1 at $75,499,995, a16z
+11 → 1 at $7,250,000, Ripple 2 → 1 at $4,000,000. `donations` settled at
+**1,505,869 rows / $14,827,713,304**, with `homepage_stats_cache` and
+`leaderboard_cache` rebuilt on top.
+
+116 aborted on its first run and had to be fixed: its `crypto_asset_links`
+collision handling deleted only dupe rows that collided with the *canonical's*
+rows, but the a16z canonical carries no asset links while eight variants each
+carry BTCUSD and ETHUSD. Nothing collided with the canonical, the pre-delete
+matched nothing, and the repoint then collided variant-against-variant. It now
+collapses by destination entity instead. 115 never hit this because the
+Coinbase canonical already held those links.
+
+## Blocked: the service key is an anon key
+
+`SUPABASE_SERVICE_ROLE_KEY` in `.env.local` decodes to `role: "anon"`. Every
+write path is gated on `auth.role() = 'service_role'` (`donations`, `entities`,
+`relationships`) or has RLS on with no write policy at all (`pac_attribution`,
+`leaderboard_cache`, `homepage_stats_cache`), so no ingest script can currently
+write anything. Anon's 3-second statement timeout is also why the attribution
+run read only 53,000 of 1.5M donations before giving up. Replace the value with
+the real service_role secret from the Supabase dashboard (Project Settings →
+API keys) before running any of the pipeline.
+
+## The attribution rebuild, and a loader bug that predates all of this
+
+Rebuilding `pac_attribution` exposed two bugs in
+`scripts/ingest/pac-chain-attribution.js`, both now fixed:
+
+* **Offset pagination.** Both loaders used `.range(from, …)`, so Postgres had
+  to walk every preceding row and page cost grew with depth until the query
+  hit the statement timeout. They now paginate by keyset on `id`.
+* **Silent truncation.** On a query error the loader `break`ed and returned
+  what it had, and the script attributed from the partial set without
+  complaint. A 2026-07-27 run read 53,000 of 1,088,028 donations and 155,024
+  of 531,430 entities, reported "Skipped (entity not found): 51,696" as if
+  normal, and produced $556,608. Both loaders now retry, then abort the run.
+
+This is not a new bug, which matters for how the old numbers should be read:
+the 39,142 rows in `pac_attribution` before this pass were built on
+2026-06-17 by the same offset pagination, so they were also computed from a
+partial load, not merely from pre-dedup dollars.
+
+Reading the full window changes the shape of the output entirely. At the
+default `--min-amount 1` the proportional apportionment spreads every PAC's
+outflow across every inflow and yields **1,512,974** paths, 86% cross-cycle,
+typically worth $1–2 — complete, but noise, and every row is an inferred
+relationship under credibility invariant 3. The rebuild therefore runs with a
+**$1,000 materiality floor**: 189,476 paths, all of them
+contribution-sized, with date-ordering failures down from 64,793 to 960.
+
 ## Runbook
 
 ```bash
-npx supabase db push --linked                                    # applies 117 and 118
-node scripts/ingest/pac-chain-attribution.js --cycle 2024 --rebuild
+node scripts/ingest/pac-chain-attribution.js --cycle 2024 --min-amount 1000 --rebuild
+```
+
+```bash
 node scripts/audit/donation-dedup-audit.js --refresh              # expect 0 rows under A-D
 ```
 

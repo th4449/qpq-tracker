@@ -122,28 +122,52 @@ async function loadDonations(cycle) {
 
   console.log(`Loading donations for cycle ${cycle} (${startDate} to ${endDate})...`);
 
+  // Keyset pagination on id, not .range(). OFFSET makes Postgres walk every
+  // preceding row, so page cost grows with depth and the query eventually
+  // exceeds the statement timeout — which is how a 2026-07-27 run silently
+  // stopped at 53,000 of 1,088,028 rows and attributed $556,608.
   const all = [];
-  let from = 0;
-  const pageSize = 1000;
+  let lastId = "00000000-0000-0000-0000-000000000000";
+  const pageSize = 5000;
 
-  while (true) {
-    const { data, error } = await supabase
-      .from("donations")
-      .select("id, donor_id, recipient_id, amount, date, type, metadata")
-      .gte("date", startDate)
-      .lte("date", endDate)
-      .gt("amount", 0)
-      .range(from, from + pageSize - 1);
+  for (;;) {
+    let page = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 4 && !page; attempt++) {
+      const { data, error } = await supabase
+        .from("donations")
+        .select("id, donor_id, recipient_id, amount, date, type, metadata")
+        .gte("date", startDate)
+        .lte("date", endDate)
+        .gt("amount", 0)
+        .gt("id", lastId)
+        .order("id", { ascending: true })
+        .limit(pageSize);
 
-    if (error) {
-      console.error(`  Query error at offset ${from}: ${error.message}`);
-      break;
+      if (error) {
+        lastErr = error;
+        await sleep(2000 * (attempt + 1));
+      } else {
+        page = data;
+      }
     }
-    if (!data || data.length === 0) break;
-    all.push(...data);
-    if (all.length % 10000 === 0) console.log(`  ${all.length} donations loaded...`);
-    if (data.length < pageSize) break;
-    from += pageSize;
+
+    // A partial load produces plausible-looking but wrong attribution, so it
+    // must stop the run rather than flow through to the writes.
+    if (!page) {
+      console.error(`  FATAL: donation load failed after ${all.length} rows: ${lastErr && lastErr.message}`);
+      console.error(`  Refusing to attribute from a partial dataset.`);
+      process.exit(1);
+    }
+
+    // Stop only on an empty page. PostgREST caps a response at its max-rows
+    // setting, so a short page means "that is all the server will hand over at
+    // once", not "that is all the data" — treating it as the end silently
+    // truncated the load to 1,000 rows.
+    if (page.length === 0) break;
+    all.push(...page);
+    lastId = page[page.length - 1].id;
+    if (all.length % 100000 < page.length) console.log(`  ${all.length} donations loaded...`);
   }
 
   // Count undated donations so the user knows what is excluded
@@ -163,24 +187,43 @@ async function loadDonations(cycle) {
 
 async function loadEntities() {
   console.log("Loading entities...");
+  // Keyset pagination, and a hard stop on failure — same reasoning as
+  // loadDonations. A short entity map silently drops edges: the same run that
+  // truncated the donations also loaded 155,024 of 531,430 entities and
+  // reported "Skipped (entity not found): 51,696" as if it were normal.
   const all = [];
-  let from = 0;
-  const pageSize = 1000;
+  let lastId = "00000000-0000-0000-0000-000000000000";
+  const pageSize = 5000;
 
-  while (true) {
-    const { data, error } = await supabase
-      .from("entities")
-      .select("id, name, type, external_ids")
-      .range(from, from + pageSize - 1);
+  for (;;) {
+    let page = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 4 && !page; attempt++) {
+      const { data, error } = await supabase
+        .from("entities")
+        .select("id, name, type, external_ids")
+        .gt("id", lastId)
+        .order("id", { ascending: true })
+        .limit(pageSize);
 
-    if (error) {
-      console.error(`  Entity query error at offset ${from}: ${error.message}`);
-      break;
+      if (error) {
+        lastErr = error;
+        await sleep(2000 * (attempt + 1));
+      } else {
+        page = data;
+      }
     }
-    if (!data || data.length === 0) break;
-    all.push(...data);
-    if (data.length < pageSize) break;
-    from += pageSize;
+
+    if (!page) {
+      console.error(`  FATAL: entity load failed after ${all.length} rows: ${lastErr && lastErr.message}`);
+      console.error(`  Refusing to attribute against a partial entity map.`);
+      process.exit(1);
+    }
+
+    if (page.length === 0) break;
+    all.push(...page);
+    lastId = page[page.length - 1].id;
+    if (all.length % 100000 < page.length) console.log(`  ${all.length} entities loaded...`);
   }
 
   const entityMap = new Map();

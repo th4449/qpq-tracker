@@ -124,9 +124,27 @@ where pp.entity_id = mp.dupe_id and pp_can.entity_id = mp.canonical_id
 update policy_positions set entity_id = mp.canonical_id
 from _crypto_merge_pairs mp where policy_positions.entity_id = mp.dupe_id;
 
-delete from crypto_asset_links cal using crypto_asset_links cal_can, _crypto_merge_pairs mp
-where cal.entity_id = mp.dupe_id and cal_can.entity_id = mp.canonical_id
-  and cal.asset_symbol = cal_can.asset_symbol;
+-- crypto_asset_links needs the collision collapsed by DESTINATION entity, not
+-- against the canonical's existing rows. 115 could use the simpler form
+-- because the Coinbase canonical already carried BTCUSD/ETHUSD, so every dupe
+-- row collided with it and the pre-delete cleared them all. Here the a16z
+-- canonical (1db7b62e) carries no links at all while eight variants each carry
+-- BTCUSD and ETHUSD: nothing collides with the canonical, the pre-delete
+-- matches nothing, and the repoint then collides variant-against-variant on
+-- entities_asset_symbol_key. Keep one row per (destination entity, symbol),
+-- preferring a row the canonical already owns.
+delete from crypto_asset_links cal
+using (
+  select c.ctid as row_ctid,
+         row_number() over (
+           partition by coalesce(mp.canonical_id, c.entity_id), c.asset_symbol
+           order by (mp.canonical_id is null) desc, c.ctid
+         ) as rn
+  from crypto_asset_links c
+  left join _crypto_merge_pairs mp on mp.dupe_id = c.entity_id
+) d
+where cal.ctid = d.row_ctid and d.rn > 1;
+
 update crypto_asset_links set entity_id = mp.canonical_id
 from _crypto_merge_pairs mp where crypto_asset_links.entity_id = mp.dupe_id;
 
