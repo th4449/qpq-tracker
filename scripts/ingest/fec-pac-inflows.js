@@ -26,7 +26,8 @@
 // Requires FEC_API_KEY in .env.local. Rate-limited to roughly 1000
 // requests per hour with the key, so we sleep 600ms between API calls.
 
-const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache } = require("./_lib");
+const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache,
+        nonContributionReason, receiptAuditMetadata } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -287,6 +288,7 @@ async function insertReceipt(receipt, donorId, recipientId, dryRun) {
       fec_employer: receipt.contributor_employer || null,
       fec_occupation: receipt.contributor_occupation || null,
       fec_contributor_state: receipt.contributor_state || null,
+      ...receiptAuditMetadata(receipt),
     },
   });
 
@@ -307,6 +309,7 @@ async function processPac(pac, opts) {
   let inserted = 0;
   let skipped = 0;
   let totalAmount = 0;
+  const nonContributionSkips = { memo: 0, liquidation: 0 };
 
   while (pageNum < maxPages) {
     pageNum++;
@@ -326,6 +329,16 @@ async function processPac(pac, opts) {
     for (const r of results) {
       const amount = Math.abs(Number(r.contribution_receipt_amount || 0));
       if (amount < minAmount) { skipped++; continue; }
+
+      // Memo duplicates and asset-liquidation rows are not gifts to this
+      // committee. Checked BEFORE the entity lookup so we never mint a
+      // donor entity for an exchange that never donated.
+      const nonContribution = nonContributionReason(r);
+      if (nonContribution) {
+        skipped++;
+        nonContributionSkips[nonContribution]++;
+        continue;
+      }
 
       // Find or create donor entity
       let donorId = null;
@@ -366,7 +379,13 @@ async function processPac(pac, opts) {
   }
 
   console.log(`\n  done: ${inserted} inserted, ${skipped} skipped, ${fmt(totalAmount)} total`);
-  return { inserted, skipped, totalAmount };
+  if (nonContributionSkips.memo || nonContributionSkips.liquidation) {
+    console.log(
+      `  non-contribution rows excluded: ${nonContributionSkips.memo} memo, ` +
+      `${nonContributionSkips.liquidation} asset-liquidation`,
+    );
+  }
+  return { inserted, skipped, totalAmount, nonContributionSkips };
 }
 
 

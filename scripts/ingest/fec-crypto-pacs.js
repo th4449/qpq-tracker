@@ -13,7 +13,7 @@
 const {
   supabase, sleep, requireEnv,
   upsertEntity, findEntityIdByKey, upsertSource, upsertRelationship,
-  refreshHomepageStatsCache,
+  refreshHomepageStatsCache, nonContributionReason,
 } = require("./_lib");
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -141,6 +141,10 @@ function contributorKey(c) {
     console.log(`  got ${contribs.length} contributions`);
 
     for (const c of contribs) {
+      // Memo duplicates and asset-liquidation rows are not gifts (see _lib.js).
+      // Checked before upsertEntity so no exchange gets minted as a donor.
+      if (nonContributionReason(c)) continue;
+
       const donorName = c.contributor_name ||
         [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" ");
       if (!donorName) continue;

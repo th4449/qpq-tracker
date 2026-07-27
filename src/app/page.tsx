@@ -872,8 +872,11 @@ export default async function HomePage() {
               network and its affiliates{" "}
               <CaseLink href={`/entity/${IDS.defendAmericanJobs}`}>Defend American Jobs</CaseLink> and{" "}
               <CaseLink href={`/entity/${IDS.protectProgress}`}>Protect Progress</CaseLink>.
-              Each funder&apos;s itemized contributions, with FEC filing links,
-              are on their entity page.
+              Coinbase alone accounts for $73.5M of that across the 2024 FEC
+              cycle — $48.5M before election day, and another $25.0M banked in
+              December 2024, after the votes were counted. Each funder&apos;s
+              itemized contributions, with FEC filing links, are on their
+              entity page.
             </CaseStep>
 
             <CaseStep step="2" title="The money is spent">

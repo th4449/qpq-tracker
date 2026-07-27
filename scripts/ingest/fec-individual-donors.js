@@ -26,7 +26,8 @@
 //
 // Requires FEC_API_KEY in .env.local.
 
-const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache } = require("./_lib");
+const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache,
+        nonContributionReason, receiptAuditMetadata } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -304,6 +305,9 @@ async function processPerson(person, opts) {
     if (results.length === 0) break;
 
     for (const c of results) {
+      // Memo duplicates and asset-liquidation rows are not gifts (see _lib.js).
+      if (nonContributionReason(c)) { skipped++; continue; }
+
       const committeeId = c.committee_id;
       const committeeName = c.committee?.name || c.committee_name || committeeId;
       if (!committeeId) { skipped++; continue; }

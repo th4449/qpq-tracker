@@ -1,0 +1,96 @@
+// Guards the filter that keeps FEC Schedule A rows which are NOT gifts out of
+// `donations`. Regression test for the bug fixed by migration 115: crypto
+// contributions are filed twice — once as the gift, once as the committee
+// liquidating the coin with the EXCHANGE in the contributor field — and the
+// ingester used to book that second row as a donation. That is how
+// "Coinbase Commerce (Exchange)" came to look like a $40.5M political donor.
+//
+// The strings below are copied verbatim from OpenFEC `receipt_type_full`
+// values on real filings (Fairshake C00835959 and Trump 47 C00867937).
+
+import { describe, expect, it } from "vitest";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { nonContributionReason, receiptAuditMetadata } = require("./_lib.js");
+
+describe("nonContributionReason", () => {
+  it("rejects FEC memo entries, which restate money itemised elsewhere", () => {
+    expect(nonContributionReason({
+      memo_code: "X",
+      line_number: "17",
+      receipt_type_full: "24,999,995 USDC CONTRIBUTION PREVIOUSLY DISCLOSED",
+    })).toBe("memo");
+
+    expect(nonContributionReason({
+      memo_code: "X",
+      receipt_type_full: "15,500,000 USDC. CONTRIBUTION DISCLOSEDON ON LINE 11(A)",
+    })).toBe("memo");
+  });
+
+  it("rejects asset-liquidation rows that name the exchange as contributor", () => {
+    const liquidations = [
+      "15,500,000 USDC SOLD VIA COINBASE - PURCHASER UNKNOWN",
+      "25,000,000 USDC SOLD VIA COINBASE - PURCHASER UNKNOWN",
+      "20.918505 ETHER SOLD VIA COINBASE EXCHANGE, PURCHASER UNKNOWN",
+      "PROCEEDS FROM SALE OF 5,000 USDC VIA COINBASE - PURCHASER UNKNOWN",
+    ];
+    for (const receipt_type_full of liquidations) {
+      expect(nonContributionReason({ line_number: "17", receipt_type_full }))
+        .toBe("liquidation");
+    }
+  });
+
+  it("also reads the memo_text field, not just receipt_type_full", () => {
+    expect(nonContributionReason({
+      memo_text: "BTC SOLD VIA KRAKEN, PURCHASER UNKNOWN",
+    })).toBe("liquidation");
+  });
+
+  // The important half: line 17 is NOT by itself a disqualifier. Coinbase's
+  // real $500K to House Majority PAC is a line-17 receipt, and the in-kind
+  // USDC gift itself mentions USDC without being a sale.
+  it("keeps genuine contributions, including line-17 and in-kind crypto", () => {
+    expect(nonContributionReason({
+      line_number: "17",
+      receipt_type_desc: "NON-FEDERAL RECEIPT FROM PERSONS",
+      receipt_type_full: null,
+    })).toBeNull();
+
+    expect(nonContributionReason({
+      line_number: "11AI",
+      receipt_type_full: "IN-KIND - 15,500,000 US DOLLAR COIN (USDC)",
+    })).toBeNull();
+
+    expect(nonContributionReason({ line_number: "11AI" })).toBeNull();
+    expect(nonContributionReason({})).toBeNull();
+  });
+
+  it("treats a lowercase or absent memo_code correctly", () => {
+    expect(nonContributionReason({ memo_code: "x" })).toBe("memo");
+    expect(nonContributionReason({ memo_code: "" })).toBeNull();
+    expect(nonContributionReason({ memo_code: null })).toBeNull();
+  });
+});
+
+describe("receiptAuditMetadata", () => {
+  it("persists the fields needed to re-audit this class in SQL", () => {
+    expect(receiptAuditMetadata({
+      line_number: "17",
+      memo_code: "X",
+      receipt_type_full: "1 BTC SOLD VIA COINBASE",
+    })).toEqual({
+      fec_line_number: "17",
+      fec_memo_code: "X",
+      fec_receipt_type: "1 BTC SOLD VIA COINBASE",
+    });
+  });
+
+  it("falls back to receipt_type_desc and nulls missing fields", () => {
+    expect(receiptAuditMetadata({ receipt_type_desc: "CONTRIBUTION" })).toEqual({
+      fec_line_number: null,
+      fec_memo_code: null,
+      fec_receipt_type: "CONTRIBUTION",
+    });
+  });
+});

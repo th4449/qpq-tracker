@@ -52,12 +52,12 @@ export const INVESTIGATIONS: Investigation[] = [
     accentColor: "#F59E0B",
     stops: [
       {
-        entityId: "257620e3-afea-4ffd-b914-83165cbe77ba",
+        entityId: "70e92255-099b-4a50-bdcb-fe6ba580af87",
         headline: "Coinbase bankrolls a super PAC",
-        narrative: "Coinbase Global, the largest U.S. crypto exchange, became the single largest corporate donor to Fairshake PAC. The company had a direct financial interest in favorable regulation as it faced SEC enforcement actions over unregistered securities.",
+        narrative: "Coinbase, the largest U.S. crypto exchange, became the single largest corporate donor to Fairshake PAC — $68.5M to Fairshake directly and $75.5M in federal political giving across the 2024 FEC cycle. The company had a direct financial interest in favorable regulation as it faced SEC enforcement actions over unregistered securities.",
       },
       {
-        entityId: "1f1949e2-d418-4770-943c-4bcbb455a881",
+        entityId: "33c5bea4-c65c-4cfd-b5bb-a85c90028a18",
         headline: "Ripple Labs joins the war chest",
         narrative: "Ripple Labs, locked in its own multi-year SEC lawsuit, poured millions into Fairshake. The company stood to benefit enormously from legislation that would move crypto oversight from the SEC to the more permissive CFTC.",
       },

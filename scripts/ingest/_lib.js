@@ -427,6 +427,52 @@ async function refreshHomepageStatsCache() {
   return true;
 }
 
+// ---------------------------------------------------------------------------
+// Schedule A rows that are NOT contributions to the filing committee.
+//
+// Every FEC Schedule A ingester must run its receipts through this before
+// creating a donor entity or inserting a donation. Two classes, both of
+// which used to be booked as gifts (see migration 115):
+//
+//   * MEMO ENTRIES — FEC's own duplicate rows, flagged memo_code = 'X'.
+//     Their text usually says so outright ("CONTRIBUTION PREVIOUSLY
+//     DISCLOSED", "...DISCLOSED ON LINE 11(A)"). They restate money
+//     itemized elsewhere in the same filing and are never added to totals.
+//
+//   * ASSET LIQUIDATIONS — when a committee is given crypto or stock it
+//     files the gift itself AND a second row for converting that asset to
+//     cash, putting the EXCHANGE OR BROKER in the contributor field:
+//     "15,500,000 USDC SOLD VIA COINBASE - PURCHASER UNKNOWN". That is the
+//     same money a second time, credited to a company that gave nothing.
+//     This is how "Coinbase Commerce (Exchange)" came to look like a
+//     $40.5M donor, and how Trump 47 Committee — which cannot legally take
+//     corporate money at all (52 U.S.C. 30118) — came to show corporate
+//     "contributions" from Coinbase and Gemini.
+//
+// Filtering on line 17 alone would be WRONG: line 17 also carries real
+// contributions (Coinbase's $500K to House Majority PAC is one). The
+// discriminator is the receipt text, not the line number.
+// ---------------------------------------------------------------------------
+const LIQUIDATION_RE =
+  /\bSOLD VIA\b|\bPROCEEDS FROM (?:THE )?SALE\b|\bPURCHASER UNKNOWN\b/i;
+
+function nonContributionReason(receipt) {
+  if (String(receipt.memo_code || "").toUpperCase() === "X") return "memo";
+  const text = `${receipt.receipt_type_full || ""} ${receipt.memo_text || ""}`;
+  if (LIQUIDATION_RE.test(text)) return "liquidation";
+  return null;
+}
+
+// Diagnostic fields worth persisting on every donation row so this class of
+// problem stays detectable in SQL instead of needing a re-fetch from FEC.
+function receiptAuditMetadata(receipt) {
+  return {
+    fec_line_number: receipt.line_number || null,
+    fec_memo_code: receipt.memo_code || null,
+    fec_receipt_type: receipt.receipt_type_full || receipt.receipt_type_desc || null,
+  };
+}
+
 module.exports = {
   supabase, sleep, requireEnv,
   upsertEntity, findEntityIdByKey, findOutcomeIdBySlug,
@@ -435,4 +481,5 @@ module.exports = {
   classifyEntityByName,
   insertDonationDeduped,
   refreshHomepageStatsCache,
+  nonContributionReason, receiptAuditMetadata,
 };
