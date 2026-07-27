@@ -55,6 +55,15 @@
 --
 -- ── Reconciled result ────────────────────────────────────────────────
 --
+-- ORDERING NOTE. Migrations 117/118 were applied to production on
+-- 2026-07-27, ahead of this one, so this migration now runs against a
+-- deduped table. Verified against live data at that point: 11 of the 12
+-- rows it keeps are untouched, and of the 18 it deletes, 117 removed none.
+-- The single interaction is the 2024-05-30 $24,999,995 pair, handled at the
+-- delete list below. Everything else composes cleanly — the rows kept here
+-- are distinct on (donor, recipient, date, amount, type), so 117's rule A
+-- cannot group them.
+--
 -- 12 surviving contribution rows, $75,499,995 total, all inside FEC's
 -- 2024 two-year transaction period:
 --
@@ -113,7 +122,19 @@ create temporary table _coinbase_drop_donations as
 select id::uuid from (values
   -- (a) FEC memo_code='X' rows: the filing itself says already disclosed
   ('d68016b0-da45-4f2f-90bb-d7b0edb68c91'), -- 2023-12-21 $15.5M Fairshake, img ...84590
-  ('21a5ac91-9c83-4448-9c8c-087e382ad07a'), -- 2024-05-30 $24,999,995 Fairshake, img ...47526
+  --
+  -- NOT LISTED, and it must stay that way: 21a5ac91, the 2024-05-30
+  -- $24,999,995 memo copy. Migration 117 (applied 2026-07-27, before this
+  -- one) already removed the OTHER half of that pair under its rule A — it
+  -- deleted f5c81915, the line-11AI original this migration was written to
+  -- keep, because that row carries its image number only in source_url and
+  -- not in metadata.fec_image_number, so 117 read it as unfiled and kept the
+  -- filed copy instead. 21a5ac91 is therefore now the sole surviving record
+  -- of a real $25M contribution. Deleting it as well would erase the gift
+  -- outright and leave Coinbase at $65.5M.
+  --
+  -- The reconciled total is unchanged at $75,499,995 either way: one of the
+  -- two rows survives, and which one it is does not affect the sum.
   -- (b) line-17 exchange liquidations booked as Coinbase gifts
   ('67fb9bd7-2d90-41e9-a28c-96708995d450'), -- 2023-12-21 $15.5M  "USDC SOLD VIA COINBASE"
   ('6efaa41e-25c6-4692-8366-e714e45ac00f'), -- 2024-06-03 $25.0M  "USDC SOLD VIA COINBASE"
