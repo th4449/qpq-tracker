@@ -16,10 +16,11 @@
 //     $40.5M donor and made Trump 47 Committee — which cannot legally take
 //     corporate money at all (52 U.S.C. 30118) — show corporate gifts.
 //
-// Existing rows predate the audit metadata, so their FEC line number and
-// memo code are not in the database; this script re-fetches each candidate
-// receipt from OpenFEC by sub_id to classify it. To stay inside the FEC rate
-// limit it only checks rows whose donor is plausibly an exchange, broker or
+// Existing rows predate the audit metadata, so their FEC line number and memo
+// code are not in the database. This script re-fetches the receipts from
+// OpenFEC and matches them back on an exact sub_id, falling back to
+// (image_number, transaction_id) for hand-seeded rows that have no sub_id.
+// It only examines donors whose name is plausibly an exchange, broker or
 // payment processor, which is where the whole class lives.
 //
 // Usage:
@@ -33,13 +34,21 @@ const fs = require("fs");
 const { supabase, sleep, requireEnv } = require("../ingest/_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
-const SLEEP_MS = 600;
+const SLEEP_MS = 900;
 
 // Donor names that denote a venue rather than a giver. Deliberately broad:
 // every hit is then confirmed against the actual FEC receipt text, so a false
 // positive here costs one API call, not a wrong deletion.
-const VENUE_RE =
-  /\b(EXCHANGE|COINBASE|GEMINI|KRAKEN|BINANCE|BITSTAMP|PAYWARD|CIRCLE|WINRED|ACTBLUE|ANEDOT|STRIPE|PAYPAL|SQUARE|FIDELITY|SCHWAB|VANGUARD|MERRILL|MORGAN STANLEY|CHAIN BRIDGE|USSS)\b/i;
+//
+// Matched SERVER-SIDE. Pulling entities and filtering in JS silently misses
+// almost everything: PostgREST caps a select at 1000 rows and the table holds
+// far more than that.
+const VENUE_TERMS = [
+  "EXCHANGE", "COINBASE", "GEMINI", "KRAKEN", "BINANCE", "BITSTAMP", "PAYWARD",
+  "CIRCLE", "WINRED", "ACTBLUE", "ANEDOT", "STRIPE", "PAYPAL", "SQUARE",
+  "FIDELITY", "SCHWAB", "VANGUARD", "MERRILL", "MORGAN STANLEY",
+  "CHAIN BRIDGE", "USSS", "BROKERAGE", "CRYPTO",
+];
 
 const LIQUIDATION_RE =
   /\bSOLD VIA\b|\bPROCEEDS FROM (?:THE )?SALE\b|\bPURCHASER UNKNOWN\b/i;
@@ -47,14 +56,78 @@ const LIQUIDATION_RE =
 const usd = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 
-async function fecReceipt(subId) {
-  const url =
-    `https://api.open.fec.gov/v1/schedules/schedule_a/?api_key=${FEC_API_KEY}` +
-    `&sub_id=${encodeURIComponent(subId)}&per_page=1`;
-  const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
-  if (!r.ok) throw new Error(`FEC HTTP ${r.status}`);
-  const j = await r.json();
-  return (j.results || [])[0] || null;
+// OpenFEC will not filter on sub_id alone — it 400s asking for one of
+// committee_id / contributor_name / contributor_zip / image_number / etc. So
+// we pull a contributor's whole Schedule A history once and index it by
+// sub_id locally, which is also far fewer calls than one lookup per row.
+//
+// contributor_name search is fuzzy, but every row is then matched on an EXACT
+// sub_id or (image_number, transaction_id). A fuzzy miss therefore leaves a
+// row unclassified rather than misclassified — the safe direction.
+async function fecGet(params, tries = 6) {
+  const url = new URL("https://api.open.fec.gov/v1/schedules/schedule_a/");
+  url.searchParams.set("api_key", FEC_API_KEY);
+  url.searchParams.set("per_page", "100");
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+
+  for (let i = 0; i < tries; i++) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(90000) });
+    if (r.ok) return r.json();
+    if (r.status === 429) { await sleep(20000); continue; }
+    throw new Error(`FEC HTTP ${r.status}`);
+  }
+  throw new Error("FEC rate limited");
+}
+
+// All receipts FEC has for a contributor name, indexed by sub_id.
+async function receiptsByContributor(name, periods) {
+  const bySub = new Map();
+  for (const period of periods) {
+    let lastIndex = null, lastDate = null;
+    for (let page = 0; page < 25; page++) {
+      const params = {
+        contributor_name: name,
+        two_year_transaction_period: period,
+        sort: "contribution_receipt_date",
+      };
+      if (lastIndex) {
+        params.last_index = lastIndex;
+        params.last_contribution_receipt_date = lastDate;
+      }
+      const j = await fecGet(params);
+      await sleep(SLEEP_MS);
+      const results = j.results || [];
+      for (const x of results) if (x.sub_id) bySub.set(String(x.sub_id), x);
+      if (results.length < 100) break;
+      lastIndex = j.pagination?.last_indexes?.last_index;
+      lastDate = j.pagination?.last_indexes?.last_contribution_receipt_date;
+      if (!lastIndex) break;
+    }
+  }
+  return bySub;
+}
+
+// Fallback for hand-seeded rows that carry an image number but no sub_id.
+const _imageCache = new Map();
+async function receiptsByImage(imageNumber) {
+  if (_imageCache.has(imageNumber)) return _imageCache.get(imageNumber);
+  let list = [];
+  try {
+    const j = await fecGet({ image_number: imageNumber });
+    await sleep(SLEEP_MS);
+    list = j.results || [];
+  } catch (e) {
+    console.warn(`  image ${imageNumber} lookup failed (${e.message})`);
+  }
+  _imageCache.set(imageNumber, list);
+  return list;
+}
+
+// The image number is on metadata, or trailing the docquery source_url.
+function imageNumberOf(row) {
+  if (row.metadata && row.metadata.fec_image_number) return String(row.metadata.fec_image_number);
+  const m = /fecimg\/\?(\d+)/.exec(row.source_url || "");
+  return m ? m[1] : null;
 }
 
 function classify(receipt) {
@@ -69,14 +142,23 @@ async function main() {
   const limit = Number(args[args.indexOf("--limit") + 1]) || 500;
   const sqlOut = args.includes("--sql") ? args[args.indexOf("--sql") + 1] : null;
 
-  // Candidate donor entities.
-  const { data: orgs, error: orgErr } = await supabase
-    .from("entities")
-    .select("id, name, type")
-    .in("type", ["organization", "pac"]);
-  if (orgErr) throw new Error(orgErr.message);
-
-  const venues = (orgs || []).filter((e) => VENUE_RE.test(e.name || ""));
+  // Candidate donor entities, matched server-side one term at a time and
+  // paged, so nothing is lost to the 1000-row response cap.
+  const byId = new Map();
+  for (const term of VENUE_TERMS) {
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase
+        .from("entities")
+        .select("id, name, type")
+        .in("type", ["organization", "pac"])
+        .ilike("name", `%${term}%`)
+        .range(from, from + 999);
+      if (error) throw new Error(`${term}: ${error.message}`);
+      for (const e of data || []) byId.set(e.id, e);
+      if (!data || data.length < 1000) break;
+    }
+  }
+  const venues = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
   console.log(`venue-like donor entities: ${venues.length}`);
   if (venues.length === 0) return;
 
@@ -86,44 +168,60 @@ async function main() {
   for (const v of venues) {
     const { data: rows } = await supabase
       .from("donations")
-      .select("id, amount, date, recipient_id, metadata")
+      .select("id, amount, date, recipient_id, metadata, source_url")
       .eq("donor_id", v.id)
       .limit(limit);
     if (!rows || rows.length === 0) continue;
 
     let vMemo = 0, vLiq = 0, vReal = 0, vUnknown = 0, vAmount = 0;
 
+    // Cycles these rows touch, so we only pull the periods we need.
+    const periods = [...new Set(rows.map((r) => {
+      const y = Number(String(r.date || "").slice(0, 4));
+      return y ? (y % 2 === 0 ? y : y + 1) : 2024;
+    }))].filter(Boolean);
+
+    let bySub;
+    try {
+      bySub = await receiptsByContributor(v.name, periods);
+      checked++;
+    } catch (e) {
+      console.warn(`  ${v.name}: FEC lookup failed (${e.message})`);
+      continue;
+    }
+
     for (const row of rows) {
-      const subId = row.metadata && row.metadata.fec_sub_id;
-      // Rows the newer ingest already annotated need no API call.
-      const known = row.metadata && (row.metadata.fec_memo_code || row.metadata.fec_receipt_type);
-      let verdict = null;
-      if (known) {
-        verdict = classify({
-          memo_code: row.metadata.fec_memo_code,
-          receipt_type_full: row.metadata.fec_receipt_type,
-        });
-      } else if (subId) {
-        try {
-          const receipt = await fecReceipt(subId);
-          checked++;
-          await sleep(SLEEP_MS);
-          if (!receipt) { vUnknown++; unknown++; continue; }
-          verdict = classify(receipt);
-        } catch (e) {
-          console.warn(`  ${v.name}: FEC lookup failed (${e.message})`);
-          vUnknown++; unknown++; continue;
-        }
+      let receipt = null;
+
+      // Rows the newer ingest already annotated need no API call at all.
+      const meta = row.metadata || {};
+      if (meta.fec_memo_code || meta.fec_receipt_type) {
+        receipt = { memo_code: meta.fec_memo_code, receipt_type_full: meta.fec_receipt_type };
+      } else if (meta.fec_sub_id && bySub.has(String(meta.fec_sub_id))) {
+        receipt = bySub.get(String(meta.fec_sub_id));
       } else {
-        vUnknown++; unknown++; continue;  // hand-seeded row, no FEC record
+        // Hand-seeded row: pin it by image number, then transaction id.
+        const img = imageNumberOf(row);
+        if (img) {
+          const candidates = await receiptsByImage(img);
+          receipt = candidates.find((x) => x.transaction_id && meta.fec_transaction_id &&
+                                           x.transaction_id === meta.fec_transaction_id)
+                 || (candidates.length === 1 ? candidates[0] : null);
+        }
       }
 
+      if (!receipt) { vUnknown++; unknown++; continue; }
+
+      const verdict = classify(receipt);
       if (verdict === "memo") vMemo++;
       else if (verdict === "liquidation") vLiq++;
       else { vReal++; real++; continue; }
 
       vAmount += Number(row.amount || 0);
-      confirmed.push({ ...row, donor: v.name, verdict });
+      confirmed.push({
+        ...row, donor: v.name, verdict,
+        evidence: (receipt.receipt_type_full || receipt.memo_text || "").slice(0, 90),
+      });
     }
 
     if (vMemo || vLiq || vUnknown) {
