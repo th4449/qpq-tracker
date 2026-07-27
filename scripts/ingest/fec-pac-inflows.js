@@ -26,7 +26,7 @@
 // Requires FEC_API_KEY in .env.local. Rate-limited to roughly 1000
 // requests per hour with the key, so we sleep 600ms between API calls.
 
-const { supabase, sleep, requireEnv, classifyEntityByName, refreshHomepageStatsCache } = require("./_lib");
+const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -258,7 +258,10 @@ function donationType(c) {
 
 // ---------------------------------------------------------------------------
 // Insert a Schedule A receipt as a donation row (donor -> recipient PAC).
-// Idempotent on metadata.fec_sub_id thanks to migration 047.
+// Idempotent on metadata.fec_sub_id (migration 117's global unique index), and
+// amendment-aware via insertDonationDeduped: when this receipt is the same
+// contribution re-reported in a later filing, the existing row is updated
+// rather than a second row inserted.
 // ---------------------------------------------------------------------------
 async function insertReceipt(receipt, donorId, recipientId, dryRun) {
   const amount = Math.abs(Number(receipt.contribution_receipt_amount || 0));
@@ -268,11 +271,7 @@ async function insertReceipt(receipt, donorId, recipientId, dryRun) {
 
   if (dryRun) return true;
 
-  // Plain insert; the partial unique index on (metadata->>'fec_sub_id')
-  // (migration 047) prevents duplicates. We catch and silently ignore
-  // unique-violation errors so reruns are idempotent without needing
-  // PostgREST's expression-based onConflict (which is finicky).
-  const { error } = await supabase.from("donations").insert({
+  const result = await insertDonationDeduped({
     donor_id: donorId,
     recipient_id: recipientId,
     amount,
@@ -291,12 +290,7 @@ async function insertReceipt(receipt, donorId, recipientId, dryRun) {
     },
   });
 
-  if (error) {
-    if (/duplicate|unique/i.test(error.message)) return true;  // already there
-    console.warn(`  donation insert error: ${error.message.slice(0, 160)}`);
-    return false;
-  }
-  return true;
+  return result !== "error";
 }
 
 

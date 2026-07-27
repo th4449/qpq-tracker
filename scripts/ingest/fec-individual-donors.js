@@ -26,7 +26,7 @@
 //
 // Requires FEC_API_KEY in .env.local.
 
-const { supabase, sleep, requireEnv, classifyEntityByName, refreshHomepageStatsCache } = require("./_lib");
+const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -201,7 +201,8 @@ function donationType(receipt) {
 
 // ---------------------------------------------------------------------------
 // Insert one contribution as a donation row.
-// Idempotent on metadata.fec_sub_id.
+// Idempotent on metadata.fec_sub_id, and amendment-aware: a contribution
+// re-reported in a later filing updates the existing row (see _lib.js).
 // ---------------------------------------------------------------------------
 async function insertContribution(receipt, donorEntityId, recipientEntityId, dryRun) {
   const amount = Math.abs(Number(receipt.contribution_receipt_amount || 0));
@@ -211,7 +212,7 @@ async function insertContribution(receipt, donorEntityId, recipientEntityId, dry
 
   if (dryRun) return true;
 
-  const { error } = await supabase.from("donations").insert({
+  const result = await insertDonationDeduped({
     donor_id: donorEntityId,
     recipient_id: recipientEntityId,
     amount,
@@ -231,12 +232,7 @@ async function insertContribution(receipt, donorEntityId, recipientEntityId, dry
     },
   });
 
-  if (error) {
-    if (/duplicate|unique/i.test(error.message)) return true; // already exists
-    console.warn(`  donation insert error: ${error.message.slice(0, 160)}`);
-    return false;
-  }
-  return true;
+  return result !== "error";
 }
 
 

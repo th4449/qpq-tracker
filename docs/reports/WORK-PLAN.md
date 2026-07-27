@@ -48,6 +48,19 @@ land before Phase 1 ships.
 - [x] When `fec_verified === false` AND a divergence percentage is set, renders a yellow "Differs from FEC by X%" chip instead.
 - [x] Acceptance: typecheck passes. Visiting `/entity/[id]` for an entity with the flag set surfaces the appropriate chip in the dossier header.
 
+### P0-T5 · Global dedup of amended-filing duplicates in `donations`  ·  L  ·  [~]  migrations 117, 118
+
+- [x] Quantified the problem across the whole table, not per entity (credibility invariant 6). 1,516,384 rows / $16.00B; 48,452 tuples of (donor, recipient, date, amount, type) hold more than one row. `fec_sub_id` is already unique on all 1.5M rows, so none of it is a re-insert of the same FEC record — every copy is a different FEC record describing the same money.
+- [x] Four mechanisms isolated, each with its own rule: cross-filing re-reports (amendments and 24/48-hour notices, $572.3M), conduit transfer totals repeated once per earmark line (ActBlue/WinRed, $493.9M), one payment captured from both sides of the ledger ($25.2M), and migration 036's recovery rows now that FEC re-imported the originals ($24.0M).
+- [x] Migration 117 backs the affected rows up to `donations_dedup_backup_117` with the rule that removed each one, deletes 10,503 rows / $1,115,348,688 (0.69% of rows, 6.97% of dollars), adds the `(donor_id, recipient_id, date, amount)` index the ingest helper needs, and rebuilds `homepage_stats_cache` and `leaderboard_cache`. The existing FEC-record guards (082's `fec_sub_id` unique index, 064's `donations_txn_id_uniq`) are untouched — both hold, and neither can see an amendment, since the FEC issues a fresh sub_id and a fresh transaction id for it.
+- [x] Verified by replaying the migration against a full 1.5M-row copy of the live table in local Postgres: it produces exactly the same 10,503 ids and rule labels as `scripts/audit/donation-dedup-audit.js`, and the new unique index builds cleanly afterwards.
+- [x] Ingestion made amendment-aware: `insertDonationDeduped` in `scripts/ingest/_lib.js` updates the existing row when a later filing re-reports a contribution, and is wired into fec-pac-inflows, fec-individual-donors, fec-pac-outflows, fec-dark-money and fec-pac-disbursements.
+- [x] `pac-chain-attribution.js --rebuild` clears a cycle's attributions before recomputing, since they are modelled from donation amounts and go stale whenever donations change.
+- [x] Migration 118 drops the `select distinct` workaround from `get_hero_donor_cards()` / `get_pac_network_funders()` — with the duplicates gone it would undercount conduit giving.
+- [x] Reconciles: ANDREESSEN, MARC $53.4M -> $40.9M (OpenSecrets 2024 cycle $42.4M); Defend American Jobs -> MORENO $120.3M -> $40.1M; Coinbase, Inc. $115.5M -> $90.5M.
+- [ ] Acceptance: `npx supabase db push --linked` applies 117 and 118, then `node scripts/ingest/pac-chain-attribution.js --cycle 2024 --rebuild`, then a re-run of the audit reports zero rows under rules A-D.
+- [ ] Follow-up: 44,067 tuples still hold 97,951 same-filing repeat rows ($163.5M). They are indistinguishable from legitimate itemisation (primary + general on one day; many small earmarks through one conduit) without `memo_code` and election designation, which the ingest does not currently store. Capturing both is a separate ticket.
+
 ---
 
 ## Phase 1 — New homepage hero + featured story

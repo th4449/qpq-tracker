@@ -314,6 +314,101 @@ async function upsertLobbyingFiling({ registrant_entity_id, client_entity_id, fi
   return inserted.id;
 }
 
+// Insert a donation, collapsing amended filings instead of duplicating them.
+//
+// The FEC publishes an amended filing as a fresh set of records: new sub_ids,
+// new transaction ids, new image numbers. A plain insert therefore records the
+// same contribution twice, and the sub_id unique index (migration 117) cannot
+// see it. The same happens when a committee reports an expenditure on a
+// 24/48-hour notice and again in its periodic report, and when we ingest one
+// payment from both sides (recipient Schedule A and payer Schedule B/E).
+// Migration 117 deleted 10,503 such rows carrying $1.1B; this keeps them out.
+//
+// The filing is identified by the YYYYMMDD prefix of fec_image_number — a
+// single report spans many consecutive image pages, so the image number alone
+// does not identify a filing, but its date does.
+//
+// Rules, mirroring migration 117 so ingest and cleanup agree:
+//   * same fec_sub_id already present  -> skip, we have this exact record
+//   * same (donor, recipient, date, amount, type) from a DIFFERENT filing
+//       - incoming filing is newer -> update that row in place
+//       - incoming filing is older -> skip, we already have the newer report
+//   * same tuple, same filing -> insert. FEC itemisation legitimately repeats
+//     an amount inside one report (primary + general, or many small earmarks
+//     through one conduit), unless it is the conduit-transfer-total pattern:
+//     five or more copies of a large, non-round amount, which is one transfer
+//     written onto every earmark line.
+//
+// Returns 'inserted' | 'updated' | 'duplicate' | 'superseded' | 'error'.
+function filingDateOf(metadata) {
+  const img = metadata && metadata.fec_image_number;
+  return img ? String(img).slice(0, 8) : "";
+}
+
+async function insertDonationDeduped(row) {
+  const incomingFiling = filingDateOf(row.metadata);
+  const subId = row.metadata && row.metadata.fec_sub_id;
+
+  let q = supabase
+    .from("donations")
+    .select("id, type, source_url, cycle, metadata")
+    .eq("donor_id", row.donor_id)
+    .eq("recipient_id", row.recipient_id)
+    .eq("amount", row.amount);
+  q = row.date == null ? q.is("date", null) : q.eq("date", row.date);
+
+  const { data: existing, error: lookupErr } = await q.limit(200);
+  if (lookupErr) {
+    console.warn(`  donation lookup error: ${lookupErr.message.slice(0, 160)}`);
+    return "error";
+  }
+
+  const twins = (existing || []).filter(
+    (r) => (r.type || "") === (row.type || ""),
+  );
+
+  if (subId && twins.some((r) => r.metadata && r.metadata.fec_sub_id === subId)) {
+    return "duplicate";
+  }
+
+  // Same contribution, reported in a different filing.
+  const otherFiling = twins.filter((r) => filingDateOf(r.metadata) !== incomingFiling);
+  if (otherFiling.length > 0) {
+    const newest = otherFiling
+      .slice()
+      .sort((a, b) => filingDateOf(a.metadata).localeCompare(filingDateOf(b.metadata)))
+      .pop();
+    if (filingDateOf(newest.metadata) > incomingFiling) return "superseded";
+
+    const { error: updErr } = await supabase
+      .from("donations")
+      .update({
+        source_url: row.source_url,
+        cycle: row.cycle !== undefined ? row.cycle : newest.cycle,
+        metadata: { ...(newest.metadata || {}), ...row.metadata, superseded_filing: filingDateOf(newest.metadata) },
+      })
+      .eq("id", newest.id);
+    if (updErr) {
+      console.warn(`  donation amend-update error: ${updErr.message.slice(0, 160)}`);
+      return "error";
+    }
+    return "updated";
+  }
+
+  // Same filing: a conduit transfer total repeated once per earmark line?
+  const amount = Number(row.amount);
+  const nonRound = Math.round(amount * 100) % 100 !== 0;
+  if (twins.length >= 4 && amount >= 1000 && nonRound) return "duplicate";
+
+  const { error: insErr } = await supabase.from("donations").insert(row);
+  if (insErr) {
+    if (/duplicate|unique/i.test(insErr.message)) return "duplicate";
+    console.warn(`  donation insert error: ${insErr.message.slice(0, 160)}`);
+    return "error";
+  }
+  return "inserted";
+}
+
 // Refresh the homepage stats cache. The homepage's headline tracked-dollar
 // total is served from a one-row summary table populated by Postgres
 // (migration 072). Every ingest script that touches donations should call
@@ -338,5 +433,6 @@ module.exports = {
   upsertSource, upsertRelationship, upsertOutcome,
   upsertVote, upsertTransaction, upsertLobbyingFiling,
   classifyEntityByName,
+  insertDonationDeduped,
   refreshHomepageStatsCache,
 };

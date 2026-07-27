@@ -49,7 +49,7 @@
 //
 // Requires FEC_API_KEY in .env.local.
 
-const { supabase, sleep, requireEnv, refreshHomepageStatsCache } = require("./_lib");
+const { supabase, sleep, requireEnv, insertDonationDeduped, refreshHomepageStatsCache } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -229,7 +229,9 @@ function disbursementType(row) {
 
 // ---------------------------------------------------------------------------
 // Insert a Schedule B disbursement as a donation row (PAC -> recipient).
-// Idempotent on metadata.fec_sub_id.
+// Idempotent on metadata.fec_sub_id, and amendment-aware: a disbursement
+// re-reported in a later filing, or already captured from the recipient's
+// Schedule A, updates the existing row rather than adding a second (_lib.js).
 // ---------------------------------------------------------------------------
 async function insertDisbursement(row, pacId, recipientId) {
   const amount = Math.abs(Number(row.disbursement_amount || 0));
@@ -237,7 +239,7 @@ async function insertDisbursement(row, pacId, recipientId) {
   const date = row.disbursement_date || null;
   const subId = row.sub_id || null;
   if (DRY_RUN) return true;
-  const { error } = await supabase.from("donations").insert({
+  const result = await insertDonationDeduped({
     donor_id: pacId,
     recipient_id: recipientId,
     amount,
@@ -257,12 +259,7 @@ async function insertDisbursement(row, pacId, recipientId) {
       fec_transaction_type: row.disbursement_type || null,
     },
   });
-  if (error) {
-    if (/duplicate|unique/i.test(error.message)) return true;
-    console.warn(`  Sched B insert error: ${error.message.slice(0, 160)}`);
-    return false;
-  }
-  return true;
+  return result !== "error";
 }
 
 
@@ -276,7 +273,7 @@ async function insertIndependentExpenditure(row, pacId, recipientId) {
   const date = row.expenditure_date || null;
   const subId = row.sub_id || null;
   if (DRY_RUN) return true;
-  const { error } = await supabase.from("donations").insert({
+  const result = await insertDonationDeduped({
     donor_id: pacId,
     recipient_id: recipientId,
     amount,
@@ -297,12 +294,7 @@ async function insertIndependentExpenditure(row, pacId, recipientId) {
       fec_transaction_type: row.support_oppose_indicator === "O" ? "24A" : "24E",
     },
   });
-  if (error) {
-    if (/duplicate|unique/i.test(error.message)) return true;
-    console.warn(`  Sched E insert error: ${error.message.slice(0, 160)}`);
-    return false;
-  }
-  return true;
+  return result !== "error";
 }
 
 

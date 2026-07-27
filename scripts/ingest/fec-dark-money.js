@@ -40,7 +40,7 @@
 //
 // Requires FEC_API_KEY in .env.local.
 
-const { supabase, sleep, requireEnv, upsertEntity, classifyEntityByName } = require("./_lib");
+const { supabase, sleep, requireEnv, upsertEntity, classifyEntityByName, insertDonationDeduped } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -409,7 +409,11 @@ async function ingestForm5IEs(filer, filerId) {
     if (DRY_RUN) { inserted++; continue; }
 
     const subId = ie.sub_id || null;
-    const { error } = await supabase.from("donations").insert({
+
+    // Amendment-aware insert. Form 5 filers routinely report an expenditure on
+    // a 24/48-hour notice and again in a later filing; insertDonationDeduped
+    // updates the row we already have instead of adding a second one.
+    const outcome = await insertDonationDeduped({
       donor_id: filerId,
       recipient_id: candidateId,
       amount,
@@ -434,9 +438,7 @@ async function ingestForm5IEs(filer, filerId) {
       },
     });
 
-    if (error) {
-      if (/duplicate|unique/i.test(error.message)) { skipped++; continue; }
-      console.warn(`  IE insert error: ${error.message.slice(0, 120)}`);
+    if (outcome === "duplicate" || outcome === "superseded" || outcome === "error") {
       skipped++;
       continue;
     }
@@ -456,7 +458,9 @@ async function ingestForm5IEs(filer, filerId) {
       // Insert as a self-referencing row (filer -> filer) with metadata
       // clearly marking it as an unitemized filing aggregate. The front-end
       // will render this with a "filing total, candidates unknown" label.
-      const { error } = await supabase.from("donations").insert({
+      // These aggregates carry no sub_id, so a plain insert would duplicate
+      // the row on every re-run; insertDonationDeduped matches on the tuple.
+      const aggOutcome = await insertDonationDeduped({
         donor_id: filerId,
         recipient_id: filerId,  // self-ref: "this org spent X total"
         amount: filer.total,
@@ -475,11 +479,7 @@ async function ingestForm5IEs(filer, filerId) {
         },
       });
 
-      if (error) {
-        if (!/duplicate|unique/i.test(error.message)) {
-          console.warn(`  Filing aggregate insert error: ${error.message.slice(0, 120)}`);
-        }
-      } else {
+      if (aggOutcome === "inserted" || aggOutcome === "updated") {
         inserted++;
         totalAmount = filer.total;
       }

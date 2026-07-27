@@ -20,7 +20,7 @@
 
 const {
   supabase, sleep, requireEnv, upsertEntity,
-  classifyEntityByName,
+  classifyEntityByName, insertDonationDeduped,
 } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
@@ -140,36 +140,22 @@ function donationsTypeFromMetadata(metadata) {
 async function insertDonation(donorId, recipientId, amount, date, sourceUrl, metadata) {
   if (amount <= 0) return;
 
-  // Migration 019 added a partial unique index on
-  // (donor_id, recipient_id, amount, date) WHERE source='fec_pac_disbursements'.
-  // Use upsert + onConflict so reruns of this script silently no-op on
-  // rows that already exist instead of producing duplicates.
-  const { error } = await supabase
-    .from("donations")
-    .upsert(
-      {
-        donor_id: donorId,
-        recipient_id: recipientId,
-        amount,
-        date: date || null,
-        source_url: sourceUrl || "https://www.fec.gov",
-        type: donationsTypeFromMetadata(metadata),
-        metadata: { ...metadata, source: "fec_pac_disbursements" },
-      },
-      {
-        // Match the partial unique index columns exactly.
-        onConflict: "donor_id,recipient_id,amount,date",
-        ignoreDuplicates: true,
-      },
-    );
-
-  if (error) {
-    // The unique-violation case should be silently ignored by ignoreDuplicates,
-    // but log anything else.
-    if (!/duplicate|unique/i.test(error.message)) {
-      console.error(`    Donation error: ${error.message}`);
-    }
-  }
+  // Migration 019's partial unique index on
+  // (donor_id, recipient_id, amount, date) WHERE source='fec_pac_disbursements'
+  // only stops this script duplicating its own rows. These aggregates carry no
+  // sub_id and describe the same expenditures that fec-pac-outflows.js itemises
+  // from Schedule E, which is how Defend American Jobs' $12M Moreno media buy
+  // came to be counted three times. insertDonationDeduped matches across
+  // sources and across filings (see _lib.js).
+  await insertDonationDeduped({
+    donor_id: donorId,
+    recipient_id: recipientId,
+    amount,
+    date: date || null,
+    source_url: sourceUrl || "https://www.fec.gov",
+    type: donationsTypeFromMetadata(metadata),
+    metadata: { ...metadata, source: "fec_pac_disbursements" },
+  });
 }
 
 // Main

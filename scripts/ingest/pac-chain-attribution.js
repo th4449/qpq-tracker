@@ -41,6 +41,11 @@
 //   node scripts/ingest/pac-chain-attribution.js --max-hops 3        # shorter chains (default 5)
 //   node scripts/ingest/pac-chain-attribution.js --min-amount 100    # skip tiny attributions
 //   node scripts/ingest/pac-chain-attribution.js --dry-run           # preview without writing
+//   node scripts/ingest/pac-chain-attribution.js --rebuild           # drop this cycle's rows first
+//
+// Attributions are derived from donation amounts, so they go stale whenever
+// `donations` changes underneath them. After a dedup or a correction pass, use
+// --rebuild: inserting alone leaves the old, inflated paths in place.
 //
 // Requires SUPABASE_SERVICE_ROLE_KEY in .env.local.
 
@@ -57,6 +62,7 @@ function parseArgs() {
     minAmount: 1,
     batchSize: 500,
     dryRun: false,
+    rebuild: false,
   };
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--cycle" && args[i + 1]) opts.cycle = parseInt(args[++i], 10);
@@ -64,6 +70,7 @@ function parseArgs() {
     if (args[i] === "--min-amount" && args[i + 1]) opts.minAmount = parseFloat(args[++i]);
     if (args[i] === "--batch-size" && args[i + 1]) opts.batchSize = parseInt(args[++i], 10);
     if (args[i] === "--dry-run") opts.dryRun = true;
+    if (args[i] === "--rebuild") opts.rebuild = true;
   }
   return opts;
 }
@@ -578,7 +585,23 @@ function validateNoDoubleCounting(attributions) {
 // Batch insert attribution rows into pac_attribution table
 // ---------------------------------------------------------------------------
 async function storeAttributions(attributions, opts) {
-  const { batchSize, dryRun } = opts;
+  const { batchSize, dryRun, rebuild, cycle } = opts;
+
+  if (rebuild && !dryRun) {
+    // pac_attribution rows are a modelled walk over donation amounts. If the
+    // donations changed (migration 117's dedup, an entity merge, a correction)
+    // the old rows still carry the old dollars, and inserting on top of them
+    // only adds. Clear this cycle before rebuilding it.
+    const { error: delErr, count } = await supabase
+      .from("pac_attribution")
+      .delete({ count: "exact" })
+      .eq("cycle", cycle);
+    if (delErr) {
+      console.error(`  ERROR clearing pac_attribution for cycle ${cycle}: ${delErr.message}`);
+      process.exit(1);
+    }
+    console.log(`  --rebuild: cleared ${count ?? 0} existing attribution rows for cycle ${cycle}`);
+  }
 
   if (dryRun) {
     console.log(`\n[DRY RUN] Would insert ${attributions.length} attribution rows`);
