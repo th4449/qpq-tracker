@@ -612,8 +612,11 @@ async function phaseC() {
       .range(offset, offset + PAGE - 1);
 
     if (error) {
-      log(`  Error querying crosswalk view: ${error.message}`);
-      break;
+      // Silent truncation here looks like a smaller LittleSis corpus, not a
+      // failure, so the run stops rather than continuing on a partial read.
+      log(`  FATAL: crosswalk view query failed at offset ${offset} — ${error.message}`);
+      log("  Refusing to continue from a partial read.");
+      process.exit(1);
     }
 
     if (!matches || matches.length === 0) break;
@@ -671,8 +674,11 @@ async function phaseC() {
       .range(offset, offset + PAGE - 1);
 
     if (error) {
-      log(`  Error querying review matches: ${error.message}`);
-      break;
+      // Silent truncation here looks like a smaller LittleSis corpus, not a
+      // failure, so the run stops rather than continuing on a partial read.
+      log(`  FATAL: review match query failed at offset ${offset} — ${error.message}`);
+      log("  Refusing to continue from a partial read.");
+      process.exit(1);
     }
 
     if (!reviewMatches || reviewMatches.length === 0) break;
@@ -723,8 +729,11 @@ async function phaseD() {
       .range(cwOffset, cwOffset + CW_PAGE - 1);
 
     if (error) {
-      log(`  Error fetching crosswalk entities: ${error.message}`);
-      break;
+      // Silent truncation here looks like a smaller LittleSis corpus, not a
+      // failure, so the run stops rather than continuing on a partial read.
+      log(`  FATAL: crosswalk entity fetch failed at offset ${cwOffset} — ${error.message}`);
+      log("  Refusing to continue from a partial read.");
+      process.exit(1);
     }
 
     if (!entities || entities.length === 0) break;
@@ -765,8 +774,11 @@ async function phaseD() {
       .order("littlesis_rel_id");
 
     if (error) {
-      log(`  Error fetching relationships: ${error.message}`);
-      break;
+      // Silent truncation here looks like a smaller LittleSis corpus, not a
+      // failure, so the run stops rather than continuing on a partial read.
+      log(`  FATAL: relationship fetch failed at offset ${offset} — ${error.message}`);
+      log("  Refusing to continue from a partial read.");
+      process.exit(1);
     }
 
     if (!rels || rels.length === 0) break;
@@ -901,8 +913,11 @@ async function enrichEntities() {
       .range(offset, offset + PAGE - 1);
 
     if (error) {
-      log(`  Error fetching entities: ${error.message}`);
-      break;
+      // Silent truncation here looks like a smaller LittleSis corpus, not a
+      // failure, so the run stops rather than continuing on a partial read.
+      log(`  FATAL: entity fetch failed at offset ${offset} — ${error.message}`);
+      log("  Refusing to continue from a partial read.");
+      process.exit(1);
     }
 
     if (!entities || entities.length === 0) break;

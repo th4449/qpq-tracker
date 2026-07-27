@@ -314,6 +314,74 @@ async function upsertLobbyingFiling({ registrant_entity_id, client_entity_id, fi
   return inserted.id;
 }
 
+// Read every row of a large table, by keyset, refusing to return a short read.
+//
+// Two failure modes this exists to prevent, both found in live scripts on
+// 2026-07-27:
+//
+//   1. Offset pagination. `.range(offset, …)` makes Postgres walk every
+//      preceding row, so page cost grows with depth and a deep scan
+//      eventually exceeds the statement timeout. entities is 532k rows and
+//      relationships 308k, so these scans get deep.
+//   2. Returning what was read so far when a page fails. A partial read looks
+//      exactly like a small table, and the caller goes on to compute totals,
+//      write rows, or report an audit from it. pac-chain-attribution.js
+//      attributed $556,608 from 53,000 of 1,088,028 donations this way.
+//
+// `buildQuery` receives the supabase client and returns a query with its
+// table, columns and filters applied — this helper adds the ordering, the
+// keyset predicate and the limit. The selected columns must include `id`.
+//
+//   const orgs = await fetchAllByKeyset(
+//     (sb) => sb.from("entities").select("id, name").eq("type", "organization"),
+//     { label: "organizations" },
+//   );
+//
+// Pass `onPage` to stream instead of accumulating, for tables too large to
+// hold in memory, and `client` for scripts that build their own Supabase
+// client rather than importing this one.
+async function fetchAllByKeyset(buildQuery, opts = {}) {
+  const { pageSize = 1000, label = "rows", onPage = null, client = supabase } = opts;
+  const all = [];
+  let afterId = "00000000-0000-0000-0000-000000000000";
+  let read = 0;
+
+  for (;;) {
+    let page = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 4 && !page; attempt++) {
+      const { data, error } = await buildQuery(client)
+        .gt("id", afterId)
+        .order("id", { ascending: true })
+        .limit(pageSize);
+      if (error) {
+        lastErr = error;
+        await sleep(2000 * (attempt + 1));
+      } else {
+        page = data || [];
+      }
+    }
+
+    if (!page) {
+      console.error(`  FATAL: ${label} could not be read past id ${afterId} after ${read} rows: ${lastErr && lastErr.message}`);
+      console.error(`  Refusing to continue from a partial read.`);
+      process.exit(1);
+    }
+
+    // Stop only on an empty page: PostgREST caps a response at its max-rows
+    // setting, so a short page means "that is all the server hands over at
+    // once", not "that is all the data".
+    if (page.length === 0) break;
+    read += page.length;
+    afterId = page[page.length - 1].id;
+    if (onPage) await onPage(page);
+    else all.push(...page);
+  }
+
+  return all;
+}
+
+
 // Insert a donation, collapsing amended filings instead of duplicating them.
 //
 // The FEC publishes an amended filing as a fresh set of records: new sub_ids,
@@ -498,6 +566,7 @@ module.exports = {
   upsertSource, upsertRelationship, upsertOutcome,
   upsertVote, upsertTransaction, upsertLobbyingFiling,
   classifyEntityByName,
+  fetchAllByKeyset,
   insertDonationDeduped,
   refreshHomepageStatsCache,
   nonContributionReason, receiptAuditMetadata,

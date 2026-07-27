@@ -226,26 +226,31 @@ async function main() {
   console.log("Pass 2: Auto-generated source URLs from FEC/bioguide IDs...\n");
 
   // Process in batches — only entities that have descriptions but no source
-  let offset = 0;
+  // Keyset cursor, not an offset: .range() re-walks every preceding row,
+  // so deep pages slow until they hit the statement timeout.
+  let lastId = "00000000-0000-0000-0000-000000000000";
+  let processed = 0;
   const batchSize = 500;
-  let hasMore = true;
 
-  while (hasMore) {
+  for (;;) {
     const { data: batch, error: batchErr } = await supabase
       .from("entities")
       .select("id, name, type, metadata, external_ids")
       .not("description", "is", null)
-      .range(offset, offset + batchSize - 1)
-      .order("id");
+      .gt("id", lastId)
+      .order("id", { ascending: true })
+      .limit(batchSize);
 
     if (batchErr) {
-      console.error(`  ERROR at offset ${offset}: ${batchErr.message}`);
-      errors++;
-      break;
+      // A partial scan silently leaves rows unprocessed, and in scripts that
+      // report totals it publishes a figure computed from part of the table.
+      console.error(`  FATAL: page after id ${lastId} failed — ${batchErr.message}`);
+      console.error(`  Read ${processed} entities before the failure. Refusing to continue from a partial scan.`);
+      process.exit(1);
     }
     if (!batch || batch.length === 0) break;
-    hasMore = batch.length === batchSize;
-    offset += batch.length;
+    lastId = batch[batch.length - 1].id;
+    processed += batch.length;
 
     for (const entity of batch) {
       // Skip if already has description_source

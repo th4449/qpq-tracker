@@ -84,12 +84,24 @@ export async function GET(req: NextRequest) {
     "federal_subsidy",
     "post_office_investment",
   ]);
-  const { data: donationsAll } = await fetchAll(
-    supabase
-      .from("donations")
-      .select("donor_id, recipient_id, amount, metadata")
-      .in("recipient_id", candidateIds)
-  );
+  // This read used to discard fetchAll's error, so a timeout part-way through
+  // pagination served understated totals with a 200. fetchAll now throws; a
+  // 500 is the honest answer when the underlying read did not complete.
+  let donationsAll;
+  try {
+    ({ data: donationsAll } = await fetchAll(
+      supabase
+        .from("donations")
+        .select("id, donor_id, recipient_id, amount, metadata")
+        .in("recipient_id", candidateIds),
+      { idColumn: "id" },
+    ));
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "failed to read donations" },
+      { status: 500 },
+    );
+  }
   const donations = (donationsAll ?? []).filter(
     (d) => !EXCLUDED_TYPES.has(((d as { metadata?: { type?: string } | null })?.metadata?.type) ?? ""),
   );

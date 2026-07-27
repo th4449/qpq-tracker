@@ -263,26 +263,31 @@ async function main() {
   console.log("Pass 2: Suffix normalization for organizations...\n");
 
   // Fetch organizations in batches of 500
-  let offset = 0;
+  // Keyset cursor, not an offset: .range() re-walks every preceding row,
+  // so deep pages slow until they hit the statement timeout.
+  let lastId = "00000000-0000-0000-0000-000000000000";
+  let processed = 0;
   const batchSize = 500;
-  let hasMore = true;
 
-  while (hasMore) {
+  for (;;) {
     const { data: orgs, error: batchErr } = await supabase
       .from("entities")
       .select("id, name")
       .eq("type", "organization")
-      .range(offset, offset + batchSize - 1)
-      .order("id");
+      .gt("id", lastId)
+      .order("id", { ascending: true })
+      .limit(batchSize);
 
     if (batchErr) {
-      console.error(`  ERROR fetching batch at offset ${offset}: ${batchErr.message}`);
-      errors++;
-      break;
+      // A partial scan silently leaves rows unprocessed, and in scripts that
+      // report totals it publishes a figure computed from part of the table.
+      console.error(`  FATAL: page after id ${lastId} failed — ${batchErr.message}`);
+      console.error(`  Read ${processed} organizations before the failure. Refusing to continue from a partial scan.`);
+      process.exit(1);
     }
     if (!orgs || orgs.length === 0) break;
-    hasMore = orgs.length === batchSize;
-    offset += orgs.length;
+    lastId = orgs[orgs.length - 1].id;
+    processed += orgs.length;
 
     for (const org of orgs) {
       const normalized = normalizeSuffix(org.name);

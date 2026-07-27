@@ -26,9 +26,16 @@ export async function GET(req: NextRequest) {
   if (chamber) query = query.eq("chamber", chamber);
   if (ticker) query = query.eq("ticker", ticker);
 
-  const { data: trades, error } = await fetchAll(query);
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  // fetchAll throws rather than returning a short read (see fetch-all.ts):
+  // a truncated list here would look like a member simply trading less.
+  let trades;
+  try {
+    ({ data: trades } = await fetchAll(query));
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "failed to read transactions" },
+      { status: 500 },
+    );
   }
 
   // Get member entities

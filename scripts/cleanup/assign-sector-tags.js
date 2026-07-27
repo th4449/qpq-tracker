@@ -105,26 +105,31 @@ async function main() {
   let errors = 0;
 
   // Process entities in batches
-  let offset = 0;
+  // Keyset cursor, not an offset: .range() re-walks every preceding row,
+  // so deep pages slow until they hit the statement timeout.
+  let lastId = "00000000-0000-0000-0000-000000000000";
+  let processed = 0;
   const batchSize = 500;
-  let hasMore = true;
 
-  while (hasMore) {
+  for (;;) {
     const { data: batch, error: batchErr } = await supabase
       .from("entities")
       .select("id, name, type, sectors")
       .in("type", ["organization", "pac", "industry"])
-      .range(offset, offset + batchSize - 1)
-      .order("id");
+      .gt("id", lastId)
+      .order("id", { ascending: true })
+      .limit(batchSize);
 
     if (batchErr) {
-      console.error(`  ERROR at offset ${offset}: ${batchErr.message}`);
-      errors++;
-      break;
+      // A partial scan silently leaves rows unprocessed, and in scripts that
+      // report totals it publishes a figure computed from part of the table.
+      console.error(`  FATAL: page after id ${lastId} failed — ${batchErr.message}`);
+      console.error(`  Read ${processed} entities before the failure. Refusing to continue from a partial scan.`);
+      process.exit(1);
     }
     if (!batch || batch.length === 0) break;
-    hasMore = batch.length === batchSize;
-    offset += batch.length;
+    lastId = batch[batch.length - 1].id;
+    processed += batch.length;
 
     for (const entity of batch) {
       const currentSectors = entity.sectors || [];
@@ -169,13 +174,13 @@ async function main() {
     }
 
     // Progress indicator
-    if (offset % 5000 === 0 && offset > 0) {
-      console.log(`  ... processed ${offset} entities (${totalUpdated} updated so far)`);
+    if (processed % 5000 === 0 && processed > 0) {
+      console.log(`  ... processed ${processed} entities (${totalUpdated} updated so far)`);
     }
   }
 
   console.log(`\n=== SUMMARY ===`);
-  console.log(`  Total entities processed: ${offset}`);
+  console.log(`  Total entities processed: ${processed}`);
   console.log(`  Entities updated: ${totalUpdated}`);
   console.log(`  Errors: ${errors}`);
   console.log(`\n  Tags added by sector:`);

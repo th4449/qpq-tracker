@@ -140,8 +140,11 @@ async function exportQueue() {
       .range(offset, offset + pageSize - 1);
 
     if (error) {
-      log(`  Error: ${error.message}`);
-      break;
+      // Silent truncation here looks like a smaller LittleSis corpus, not a
+      // failure, so the run stops rather than continuing on a partial read.
+      log(`  FATAL: override page failed at offset ${offset} — ${error.message}`);
+      log("  Refusing to continue from a partial read.");
+      process.exit(1);
     }
     if (!overrides || overrides.length === 0) break;
 
@@ -323,8 +326,11 @@ async function autoConfirm(threshold) {
       .range(offset, offset + PAGE - 1);
 
     if (error) {
-      log(`  Error: ${error.message}`);
-      break;
+      // Silent truncation here looks like a smaller LittleSis corpus, not a
+      // failure, so the run stops rather than continuing on a partial read.
+      log(`  FATAL: override page failed at offset ${offset} — ${error.message}`);
+      log("  Refusing to continue from a partial read.");
+      process.exit(1);
     }
     if (!overrides || overrides.length === 0) break;
 

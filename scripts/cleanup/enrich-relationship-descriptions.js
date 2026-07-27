@@ -103,9 +103,11 @@ async function main() {
   let noTemplate = 0;
 
   // Process relationships in batches
-  let offset = 0;
+  // Keyset cursor, not an offset: .range() re-walks every preceding row,
+  // so deep pages slow until they hit the statement timeout.
+  let lastId = "00000000-0000-0000-0000-000000000000";
+  let processed = 0;
   const batchSize = 500;
-  let hasMore = true;
 
   // Pre-cache entity names and outcome titles for batch lookups
   const entityNameCache = {};
@@ -137,22 +139,25 @@ async function main() {
     return data?.title || null;
   }
 
-  while (hasMore) {
+  for (;;) {
     // Fetch relationships with null or very short descriptions
     const { data: rels, error: batchErr } = await supabase
       .from("relationships")
       .select("id, source_entity_id, target_entity_id, target_outcome_id, relationship_type, description")
-      .range(offset, offset + batchSize - 1)
-      .order("id");
+      .gt("id", lastId)
+      .order("id", { ascending: true })
+      .limit(batchSize);
 
     if (batchErr) {
-      console.error(`  ERROR at offset ${offset}: ${batchErr.message}`);
-      errors++;
-      break;
+      // A partial scan silently leaves rows unprocessed, and in scripts that
+      // report totals it publishes a figure computed from part of the table.
+      console.error(`  FATAL: page after id ${lastId} failed — ${batchErr.message}`);
+      console.error(`  Read ${processed} relationships before the failure. Refusing to continue from a partial scan.`);
+      process.exit(1);
     }
     if (!rels || rels.length === 0) break;
-    hasMore = rels.length === batchSize;
-    offset += rels.length;
+    lastId = rels[rels.length - 1].id;
+    processed += rels.length;
 
     for (const rel of rels) {
       // Skip if description is already meaningful
@@ -204,13 +209,13 @@ async function main() {
     }
 
     // Progress indicator every 5000 rows
-    if (offset % 5000 === 0 && offset > 0) {
-      console.log(`  ... processed ${offset} relationships (${updated} updated so far)`);
+    if (processed % 5000 === 0 && processed > 0) {
+      console.log(`  ... processed ${processed} relationships (${updated} updated so far)`);
     }
   }
 
   console.log(`\n=== SUMMARY ===`);
-  console.log(`  Total processed: ${offset}`);
+  console.log(`  Total processed: ${processed}`);
   console.log(`  Descriptions enriched: ${updated}`);
   console.log(`  Already adequate: ${skipped}`);
   console.log(`  No template for type: ${noTemplate}`);

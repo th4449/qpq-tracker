@@ -25,7 +25,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { supabase } = require("../ingest/_lib");
+const { supabase, fetchAllByKeyset } = require("../ingest/_lib");
 
 const {
   Document, Packer, Paragraph, TextRun, ExternalHyperlink,
@@ -73,28 +73,18 @@ const SESSION_BASELINE_BY_TYPE = {
 // recomputed from the live donations table.
 // ---------------------------------------------------------------------------
 async function loadPacComparisons() {
-  // Paginate via .range() because PostgREST caps SELECT at 1000 rows
-  // even when .limit(2000) is requested. Same pattern as the edge-density
-  // loader below.
-  const pacs = [];
-  let offset = 0;
-  const PAGE = 1000;
-  while (true) {
-    const { data, error } = await supabase
-      .from("entities")
+  // Paginate because PostgREST caps SELECT at 1000 rows even when
+  // .limit(2000) is requested. By keyset, not .range(): offset pagination
+  // makes page cost grow with depth until the scan hits the statement
+  // timeout, and the old loop then reported an audit built on however many
+  // rows it had managed to read.
+  const pacs = await fetchAllByKeyset(
+    (sb) => sb.from("entities")
       .select("id, name, external_ids, metadata")
       .eq("type", "pac")
-      .not("metadata->fec_cycle_totals->receipts", "is", null)
-      .range(offset, offset + PAGE - 1);
-    if (error) {
-      console.warn(`  pac page error at offset ${offset}: ${error.message}`);
-      break;
-    }
-    if (!data || data.length === 0) break;
-    pacs.push(...data);
-    if (data.length < PAGE) break;
-    offset += PAGE;
-  }
+      .not("metadata->fec_cycle_totals->receipts", "is", null),
+    { label: "PACs with FEC cycle totals" },
+  );
   const out = [];
   for (const e of pacs) {
     const fec_id = e.external_ids?.fec_committee_id || null;
@@ -140,55 +130,50 @@ async function loadPacComparisons() {
 // The naive entity-by-entity loop with two count subqueries per row was
 // hitting PostgREST's default 1,000-row cap on the initial entity SELECT
 // (silent truncation, not an error) and producing wildly wrong populations
-// in the rendered table. The fix is to paginate the entity load and the
-// edge-count joins in batches of 1,000 using `.range()`. For a 50,000-row
-// corpus that means ~50 round trips, which is faster than the per-entity
-// approach anyway because we eliminate the N+1 join.
+// in the rendered table. So the entity load and the edge-count joins are
+// paginated in batches of 1,000, which is also faster than the per-entity
+// approach because it eliminates the N+1 join.
+//
+// That pagination was originally written with `.range()`, which reintroduced
+// the same failure one layer down: offset pagination re-walks every preceding
+// row, so at 532k entities and 1.5M donations the deep pages hit the
+// statement timeout, and the loop reported an audit from a partial read.
+// Both scans now go through fetchAllByKeyset, which pages by id and aborts
+// rather than returning short.
 // ---------------------------------------------------------------------------
 async function loadCurrentEdgeDensity() {
-  // Step 1: paginate the entity table to get every (id, type) pair
-  const ents = [];
-  let offset = 0;
+  // Step 1: read the entity table to get every (id, type) pair. 532k rows,
+  // so this is the scan that offset pagination punished hardest.
   const PAGE = 1000;
-  while (true) {
-    const { data, error } = await supabase
-      .from("entities").select("id, type")
-      .range(offset, offset + PAGE - 1);
-    if (error) {
-      console.warn(`  entity page error at offset ${offset}: ${error.message}`);
-      break;
-    }
-    if (!data || data.length === 0) break;
-    ents.push(...data);
-    if (data.length < PAGE) break;
-    offset += PAGE;
-  }
+  const ents = await fetchAllByKeyset(
+    (sb) => sb.from("entities").select("id, type"),
+    { label: "entities", pageSize: PAGE },
+  );
 
   // Step 2: build edge counts via paginated joins on the donations and
   // relationships tables. Aggregate per entity_id locally.
   const edgeCount = new Map();
   for (const e of ents) edgeCount.set(e.id, 0);
 
+  // `id` is selected purely so the scan can be keyset-paginated; the tally
+  // itself only reads the entity-reference columns. donations is 1.5M rows —
+  // by far the deepest scan here, and the one an offset walk cannot finish.
   const tally = async (table, columns) => {
-    let off = 0;
-    while (true) {
-      const { data, error } = await supabase
-        .from(table).select(columns.join(","))
-        .range(off, off + PAGE - 1);
-      if (error) {
-        console.warn(`  ${table} page error at offset ${off}: ${error.message}`);
-        break;
-      }
-      if (!data || data.length === 0) break;
-      for (const row of data) {
-        for (const col of columns) {
-          const id = row[col];
-          if (id && edgeCount.has(id)) edgeCount.set(id, edgeCount.get(id) + 1);
-        }
-      }
-      if (data.length < PAGE) break;
-      off += PAGE;
-    }
+    await fetchAllByKeyset(
+      (sb) => sb.from(table).select(["id", ...columns].join(",")),
+      {
+        label: `${table} edge counts`,
+        pageSize: PAGE,
+        onPage: (rows) => {
+          for (const row of rows) {
+            for (const col of columns) {
+              const id = row[col];
+              if (id && edgeCount.has(id)) edgeCount.set(id, edgeCount.get(id) + 1);
+            }
+          }
+        },
+      },
+    );
   };
 
   await tally("donations", ["donor_id", "recipient_id"]);
