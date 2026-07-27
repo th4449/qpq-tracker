@@ -262,13 +262,25 @@ async function getEntryPoints() {
   // donor-concentration and lobbying columns. The cache is refreshed by
   // refresh_homepage_stats_cache() — called by ingest scripts after
   // each load.
-  const { data: statsRow } = await supabase
+  const { data: statsRow, error } = await supabase
     .from("homepage_stats_cache")
     .select("*")
     .eq("id", 1)
     .single();
 
+  // When the read fails — a statement timeout under database load is the
+  // common case — every field below would coalesce to 0 and the page would
+  // publish "0 entities" and "$0 in tracked giving" as though they were
+  // findings. On an investigative site a confident wrong number is worse
+  // than a visible gap, so failure is reported as unavailable and the
+  // affected figures are suppressed rather than rendered as zero.
+  if (error || !statsRow) {
+    console.error("homepage_stats_cache read failed:", error?.message);
+  }
+  const available = !error && !!statsRow;
+
   return {
+    available,
     totalEntities: Number(statsRow?.total_entities ?? 0),
     totalOutcomes: Number(statsRow?.total_outcomes ?? 0),
     totalFara: Number(statsRow?.total_fara ?? 0),
@@ -636,6 +648,14 @@ export default async function HomePage() {
 
   const donorCardsTotal = donorCards.reduce((sum, d) => sum + d.trackedTotal, 0);
 
+  // Render helpers for figures that come out of the database. When the read
+  // failed, show an em-dash rather than a zero: "0 entities" or "$0 in
+  // tracked giving" reads as a finding, and publishing a confident wrong
+  // number is the exact failure mode CLAUDE.md's invariants exist to stop.
+  const ok = entryPoints.available;
+  const num = (n: number) => (ok ? n.toLocaleString() : "—");
+  const money = (n: number) => (ok ? fmtDollar(n) : "—");
+
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
 
@@ -716,8 +736,8 @@ export default async function HomePage() {
           </p>
           <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#F5EFE6]/65 max-w-[700px] mb-8">
             This project turns that debate into something you can check: a
-            graph of {entryPoints.totalEntities.toLocaleString()} entities
-            and {entryPoints.totalRelationships.toLocaleString()} documented
+            graph of {num(entryPoints.totalEntities)} entities
+            and {num(entryPoints.totalRelationships)} documented
             connections that traces money from donor to PAC to candidate — and
             on to the votes, regulations, federal contracts, and lobbying
             campaigns that follow. Built from FEC filings, the Federal
@@ -760,11 +780,11 @@ export default async function HomePage() {
               label="of Americans say big donors have too much influence (Pew)"
             />
             <Stat
-              n={entryPoints.personDonorCount.toLocaleString()}
+              n={num(entryPoints.personDonorCount)}
               label="individual donors tracked in this graph"
             />
             <Stat
-              n={`${top25Share}%`}
+              n={ok ? `${top25Share}%` : "—"}
               label="of that tracked individual giving comes from just 25 people"
             />
           </div>
@@ -784,12 +804,12 @@ export default async function HomePage() {
               className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3"
               style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
             >
-              Ten donors. {fmtDollar(donorCardsTotal)} in tracked giving.
+              Ten donors. {money(donorCardsTotal)} in tracked giving.
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
               These ten are among the largest individual donors tracked in this
               database — out
-              of {entryPoints.personDonorCount.toLocaleString()} individual
+              of {num(entryPoints.personDonorCount)} individual
               donors in the graph. Their giving spans both parties and every
               major spending vehicle. Each card shows where the largest share
               of their tracked money went; click through to see the donor&apos;s
@@ -798,11 +818,25 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {donorCards.map((donor) => (
-              <DonorCard key={donor.id} donor={donor} />
-            ))}
-          </div>
+          {donorCards.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              {donorCards.map((donor) => (
+                <DonorCard key={donor.id} donor={donor} />
+              ))}
+            </div>
+          ) : (
+            /* Say the figures are missing rather than showing an empty grid
+               under a headline that promises ten donors. */
+            <div className="rounded-xl border border-[#8B2D1B]/15 bg-white px-5 py-6 text-[13px] leading-[1.6] text-[#3A3530]">
+              Donor figures are temporarily unavailable — the database did not
+              respond in time for this request. Nothing here is zero; the
+              numbers simply could not be read.{" "}
+              <Link href="/leaderboard" className="underline underline-offset-2 hover:text-[#6B1A1A]">
+                Try the donor leaderboard
+              </Link>{" "}
+              or reload in a moment.
+            </div>
+          )}
 
           <p className="mt-6 text-[11px] leading-[1.6] text-[#64748B] max-w-[860px]">
             Tracked totals are FEC-itemized federal contributions ingested into
@@ -1162,17 +1196,17 @@ export default async function HomePage() {
               <div className="space-y-5">
                 {[
                   {
-                    n: fmtDollar(entryPoints.lobbyingTrackedTotal),
-                    label: `in lobbying client spend across ${entryPoints.lobbyingFilingCount.toLocaleString()} LDA filings — searchable by client, bill, and issue`,
+                    n: money(entryPoints.lobbyingTrackedTotal),
+                    label: `in lobbying client spend across ${num(entryPoints.lobbyingFilingCount)} LDA filings — searchable by client, bill, and issue`,
                     href: "/lobbying",
                   },
                   {
-                    n: entryPoints.totalOutcomes.toLocaleString(),
+                    n: num(entryPoints.totalOutcomes),
                     label: "policy outcomes tracked — laws, regulations, executive actions, and enforcement — linked to the money around them",
                     href: "/regulations",
                   },
                   {
-                    n: entryPoints.totalVotes.toLocaleString(),
+                    n: num(entryPoints.totalVotes),
                     label: "roll-call votes connected to the donors and PACs behind the members casting them",
                     href: "/votes",
                   },
@@ -1416,7 +1450,7 @@ export default async function HomePage() {
             className="text-[24px] sm:text-[30px] leading-[1.15] tracking-[-0.015em] text-[#F5EFE6] mb-8 max-w-[720px]"
             style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
           >
-            {entryPoints.totalEntities.toLocaleString()} entities. {entryPoints.totalRelationships.toLocaleString()} connections. Start anywhere.
+            {num(entryPoints.totalEntities)} entities. {num(entryPoints.totalRelationships)} connections. Start anywhere.
           </h2>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 sm:gap-6">
@@ -1448,13 +1482,13 @@ export default async function HomePage() {
 
           {/* Methodology strip */}
           <div className="mt-12 pt-8 border-t border-[#F5EFE6]/15 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-[12px] text-[#F5EFE6]/55">
-            <span>{entryPoints.totalEntities.toLocaleString()} entities</span>
+            <span>{num(entryPoints.totalEntities)} entities</span>
             <span>·</span>
-            <span>{entryPoints.totalRelationships.toLocaleString()} relationships</span>
+            <span>{num(entryPoints.totalRelationships)} relationships</span>
             <span>·</span>
-            <span>{entryPoints.totalVotes.toLocaleString()} votes</span>
+            <span>{num(entryPoints.totalVotes)} votes</span>
             <span>·</span>
-            <span>{entryPoints.totalFara.toLocaleString()} FARA filings</span>
+            <span>{num(entryPoints.totalFara)} FARA filings</span>
             <span>·</span>
             <Link href="/about" className="hover:text-[#E0A458] transition-colors underline-offset-2">
               Methodology
