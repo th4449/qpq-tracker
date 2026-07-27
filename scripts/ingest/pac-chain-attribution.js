@@ -84,6 +84,15 @@ const fmt = (n) =>
 // ---------------------------------------------------------------------------
 // Edge classification by FEC transaction type code
 // ---------------------------------------------------------------------------
+// A committee may spend this many times its ingested inflow before we treat
+// the apportionment denominator as unusable and refuse to attribute through
+// it. See the guard in traceBackward() and migration 122.
+const INFLOW_COVERAGE_LIMIT = 10;
+
+// Committees skipped by that guard, reported at the end of a run so the gap
+// is visible rather than silent.
+const underIngestedPacs = new Set();
+
 const ORIGIN_CODES = new Set(["11a", "11c", "11A", "11C", "15", "15e", "15E", "15f", "15F"]);
 const TRANSFER_CODES = new Set(["22Y", "22Z", "22y", "22z"]);
 const TERMINAL_CODES = new Set(["24K", "24A", "24E", "24T", "24k", "24a", "24e", "24t"]);
@@ -361,6 +370,24 @@ function traceBackward(
   const node = nodes.get(entityId);
   if (!node || node.totalInflow <= 0) return;
 
+  // Inflow-coverage guard (migration 122). Apportionment divides by this
+  // node's total inflow, so an origin's attribution across all terminal
+  // edges works out to their_gift x (totalOutflow / totalInflow). When the
+  // committee's inflows are largely absent from `donations` that multiple
+  // is enormous and the result is fiction: union PACs and party committees
+  // are funded by payroll deduction and unitemized small-dollar giving,
+  // which the FEC individual-contributions endpoint never itemizes, so the
+  // Letter Carrier Political Fund shows $300 in against $2.87M out. A $208
+  // donor to such a committee came out as having steered $999,332.
+  //
+  // Beyond this ratio the denominator is unusable, so refuse to attribute
+  // through the node rather than guess. Legitimate cross-cycle spending is
+  // well inside 10x and is already flagged separately via isCrossCycle.
+  if (node.totalOutflow > node.totalInflow * INFLOW_COVERAGE_LIMIT) {
+    underIngestedPacs.add(entityId);
+    return;
+  }
+
   // Log PACs without FEC IDs that appear in chains
   if (!hasFecId(entityMap, entityId)) {
     unresolvedPacs.add(entityId);
@@ -563,6 +590,32 @@ function traceAllChains(nodes, entityMap, opts) {
     if (unresolvedPacs.size > 15) {
       console.log(`    ... and ${unresolvedPacs.size - 15} more`);
     }
+  }
+
+  // Report the coverage guard's effect. Silence here would look identical to
+  // "every committee was traceable", which is what made this bug survive its
+  // first rebuild.
+  if (underIngestedPacs.size > 0) {
+    console.log(
+      `\n  Committees skipped — spent >${INFLOW_COVERAGE_LIMIT}x their ingested` +
+      ` inflow, so their money cannot be traced to origins: ${underIngestedPacs.size}`
+    );
+    const sample = [...underIngestedPacs].slice(0, 15);
+    for (const id of sample) {
+      const e = entityMap.get(id);
+      const node = nodes.get(id);
+      const ratio = node && node.totalInflow > 0
+        ? (node.totalOutflow / node.totalInflow).toFixed(0)
+        : "inf";
+      console.log(`    ${e ? e.name : id} (${ratio}x)`);
+    }
+    if (underIngestedPacs.size > 15) {
+      console.log(`    ... and ${underIngestedPacs.size - 15} more`);
+    }
+    console.log(
+      `  Fix by ingesting committee-level receipts for these PACs, not by` +
+      ` raising INFLOW_COVERAGE_LIMIT.`
+    );
   }
 
   return attributions;
