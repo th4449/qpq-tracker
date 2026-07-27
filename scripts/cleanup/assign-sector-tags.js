@@ -72,7 +72,7 @@ const EXCLUDE = new RegExp([
   // food service
   "\\bgrill\\b|restaurant|\\bcafe\\b|\\bdiner\\b|bakery",
   // a "bank" that holds diapers, food or books is not a bank
-  "diaper bank|clothing bank|toy bank|book bank|milk bank|seed bank|blood bank|time bank|organ bank|record bank|data bank|bank error",
+  "diaper bank|clothing bank|toy bank|book bank|milk bank|seed bank|blood bank|time bank|organ bank|record bank|data bank|furniture bank|beef bank|bank note|bank error",
 ].join("|"), "i");
 
 // How each sector's brand and generic terms get borrowed by something else.
@@ -82,7 +82,7 @@ const SECTOR_VETO = {
   utilities: /\b(credit union|citizens?|consumer|reform|alumni|mentor|emergency services)\b/i,
   sugar: /\b(grove|creek|hill|valley|realty|land|bakery)\b/i,
   energy_fossil_fuels: /\b(safe|safety|watch|accountability|communications)\b/i,
-  finance_banking: /\b(endowment|microsystems|construction|community development|central bank|national bank of|development bank|bank for foreign|reserve bank|export[\s-]import bank)\b/i,
+  finance_banking: /\b(endowment|microsystems|construction|community development|central bank|national bank of|development bank|bank for foreign|reserve bank|export[\s-]import bank|banks? (for|victory|pac)\b|for (senate|congress|governor|president))\b/i,
 };
 
 // Companies whose entire name is an ordinary word. Matching them as a
