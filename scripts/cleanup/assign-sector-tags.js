@@ -71,6 +71,8 @@ const EXCLUDE = new RegExp([
   "city of|town of|village of|township|county of|borough|municipal|school district|fire district|water district|library district|tribal|housing authority",
   // food service
   "\\bgrill\\b|restaurant|\\bcafe\\b|\\bdiner\\b|bakery",
+  // a "bank" that holds diapers, food or books is not a bank
+  "diaper bank|clothing bank|toy bank|book bank|milk bank|seed bank|blood bank|time bank|organ bank|record bank|data bank|bank error",
 ].join("|"), "i");
 
 // How each sector's brand and generic terms get borrowed by something else.
@@ -80,7 +82,7 @@ const SECTOR_VETO = {
   utilities: /\b(credit union|citizens?|consumer|reform|alumni|mentor|emergency services)\b/i,
   sugar: /\b(grove|creek|hill|valley|realty|land|bakery)\b/i,
   energy_fossil_fuels: /\b(safe|safety|watch|accountability|communications)\b/i,
-  finance_banking: /\b(endowment)\b/i,
+  finance_banking: /\b(endowment|microsystems|construction|community development|central bank|national bank of|development bank|bank for foreign|reserve bank|export[\s-]import bank)\b/i,
 };
 
 // Companies whose entire name is an ordinary word. Matching them as a
@@ -149,7 +151,10 @@ const SECTOR_RULES = [
     sector: "finance_banking",
     industry: /\b(bancorp\w*|bancshares|credit union|investment bank\w*|hedge fund|private equity|asset management|capital markets|brokerage|securities|financial services)\b/i,
     brand: /\b(goldman sachs|JPMorgan|JP morgan|chase bank|citigroup|bank of america|wells fargo|morgan stanley|barclays|credit suisse|UBS\b|deutsche bank|HSBC|state street|northern trust|BNY mellon|capital one|truist|\bPNC\b|charles schwab|fidelity|vanguard|blackrock|carlyle|\bKKR\b|blackstone|apollo global|bain capital|american bankers)\b/i,
-    generic: null,
+    // "bank" is generic, not an industry noun: industry nouns bypass the
+    // charity exclusion, and that tagged every food bank and furniture bank
+    // in the table as finance.
+    generic: /\b(bank|banks|banking)\b/i,
   },
   {
     sector: "insurance",
