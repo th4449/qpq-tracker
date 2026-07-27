@@ -14,12 +14,26 @@
 //   ENTITY_TP NAME CITY STATE ZIP_CODE EMPLOYER OCCUPATION TRANSACTION_DT
 //   TRANSACTION_AMT OTHER_ID TRAN_ID FILE_NUM MEMO_CD MEMO_TEXT SUB_ID
 //
-// MEMO_CD is the memo flag, so the memo class is decided outright. Whether
-// the liquidation text ("15.47 BITCOIN SOLD VIA GEMINI PURCHASER UNKNOWN")
-// survives into bulk is NOT assumed: the API exposes it as receipt_type_full
-// with memo_text null, and there is no obvious matching bulk column. Run
-// --probe <sub_id> to dump a row's real columns and settle it against data
-// rather than guessing.
+// WHAT BULK CAN AND CANNOT DECIDE — measured against indiv24.zip, not assumed:
+//
+//   MEMO CLASS: yes. MEMO_CD carries the flag, 199,406 rows of 58,208,756
+//   are MEMO_CD='X'. This is the class the API path cannot finish, because
+//   the conduits (ActBlue, WinRed) have far more rows than it can page.
+//
+//   LIQUIDATION CLASS: no — the rows are not in the file at all. The bulk
+//   `indiv` extract holds contribution lines only; Schedule A line 17
+//   "other receipts" are excluded. Searched indiv24 for three known line-17
+//   sub_ids (Coinbase Commerce 4021420241824800142, Coinbase Exchange
+//   4051220251193611131, Gemini 4010420251125925162): none present, while
+//   the line-11AI contribution beside them (4021420241824800115, the
+//   $15.5M Coinbase gift) is there, and a COINBASE positive control matches
+//   1,620 lines. So absence here is not evidence of anything by itself, and
+//   this script must never read "missing from bulk" as a verdict.
+//
+// Liquidations therefore stay on the API path in
+// non-contribution-receipts-audit.js, which is fine: exchanges are few and
+// carry few rows each, which is exactly where that script works well. The
+// two scripts are complements, not substitutes.
 //
 // Staging goes in a LOCAL postgres database, never Supabase — indiv24 is
 // ~70M rows and has no business in production to answer a lookup.
@@ -77,10 +91,19 @@ function ensureLoaded(zipPath, cycle, reload) {
     return table;
   }
 
-  // Which member holds the data — usually itcont.txt, but do not assume.
+  // Which member holds the data. The archive ships the whole cycle as
+  // itcont.txt AND a by_date/ split of the SAME rows — loading both would
+  // double every figure — so take the top-level file explicitly and refuse
+  // to guess if it is not there.
   const entries = execFileSync("unzip", ["-Z1", zipPath], { encoding: "utf8" })
     .split("\n").map((s) => s.trim()).filter(Boolean);
-  const member = entries.find((e) => /\.txt$/i.test(e)) || entries[0];
+  const member = entries.find((e) => /^itcont\.txt$/i.test(e))
+              || entries.find((e) => /\.txt$/i.test(e) && !e.includes("/"));
+  if (!member) {
+    throw new Error(`no top-level itcont.txt in ${path.basename(zipPath)}; members: ${entries.slice(0, 5).join(", ")}`);
+  }
+  const split = entries.filter((e) => e.includes("/") && /\.txt$/i.test(e)).length;
+  if (split) console.log(`(ignoring ${split} by_date/ files — same rows as ${member})`);
   console.log(`loading ${member} from ${path.basename(zipPath)} into ${DB}.${table} ...`);
 
   psql(`drop table if exists ${table}`);
@@ -173,9 +196,11 @@ async function main() {
 
   await loadCandidates(table);
 
-  // MEMO_CD='X' is decisive on its own. The liquidation test looks in every
-  // free-text column the bulk file has, so it works if the string is carried
-  // anywhere; the probe above tells you whether it is.
+  // MEMO_CD='X' is decisive. The MEMO_TEXT liquidation test is kept as a
+  // cheap belt-and-braces check in case FEC ever carries the text, but it is
+  // not expected to fire: line-17 rows are absent from this extract (see the
+  // header). 'not-in-bulk' is reported as its own bucket precisely so those
+  // rows are never silently folded into 'contribution'.
   const report = psql(`
     select
       case
