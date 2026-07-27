@@ -50,6 +50,11 @@ const VENUE_TERMS = [
   "CHAIN BRIDGE", "USSS", "BROKERAGE", "CRYPTO",
 ];
 
+// Most rows a donor has should resolve from its bulk contributor fetch. The
+// per-image fallback is a long stop for hand-seeded rows, so it is capped per
+// donor; see the call site for why an uncapped version cannot finish.
+const IMAGE_FALLBACK_MAX = 50;
+
 const LIQUIDATION_RE =
   /\bSOLD VIA\b|\bPROCEEDS FROM (?:THE )?SALE\b|\bPURCHASER UNKNOWN\b/i;
 
@@ -173,7 +178,7 @@ async function main() {
 
   const confirmed = [];
   const incomplete = [];
-  let checked = 0, unknown = 0, real = 0;
+  let checked = 0, unknown = 0, real = 0, overBudget = 0;
 
   for (const v of venues) {
     // Paged: a plain select stops at PostgREST's 1000-row ceiling and the big
@@ -212,6 +217,8 @@ async function main() {
     }
 
     let vMemo = 0, vLiq = 0, vReal = 0, vUnknown = 0, vAmount = 0;
+    // Per-donor allowance for the image-number fallback (see below).
+    let imageFallbackBudget = IMAGE_FALLBACK_MAX;
 
     // Cycles these rows touch, so we only pull the periods we need.
     const periods = [...new Set(rows.map((r) => {
@@ -237,15 +244,25 @@ async function main() {
         receipt = { memo_code: meta.fec_memo_code, receipt_type_full: meta.fec_receipt_type };
       } else if (meta.fec_sub_id && bySub.has(String(meta.fec_sub_id))) {
         receipt = bySub.get(String(meta.fec_sub_id));
-      } else {
+      } else if (imageFallbackBudget > 0) {
         // Hand-seeded row: pin it by image number, then transaction id.
+        //
+        // Strictly budgeted. This costs one API call per DISTINCT image
+        // number, which is fine for the handful of seeded rows it exists for
+        // and ruinous at conduit scale: 6,000 sampled ActBlue rows span 5,082
+        // distinct images, so one donor alone would be tens of thousands of
+        // calls and many hours. Past the budget the rows are left unmatched
+        // and reported, which is what the bulk-data path is for.
         const img = imageNumberOf(row);
         if (img) {
+          if (!_imageCache.has(img)) imageFallbackBudget--;
           const candidates = await receiptsByImage(img);
           receipt = candidates.find((x) => x.transaction_id && meta.fec_transaction_id &&
                                            x.transaction_id === meta.fec_transaction_id)
                  || (candidates.length === 1 ? candidates[0] : null);
         }
+      } else {
+        overBudget++;
       }
 
       if (!receipt) { vUnknown++; unknown++; continue; }
@@ -283,6 +300,14 @@ async function main() {
     console.log(
       `\nINCOMPLETE — these donors were not fully read, so their share of the\n` +
       `findings above is a floor, not a total:\n  ` + incomplete.join("\n  "),
+    );
+  }
+  if (overBudget) {
+    console.log(
+      `\n${overBudget} rows skipped the per-image fallback (cap ${IMAGE_FALLBACK_MAX}/donor).\n` +
+      `They are counted as unmatched, not as contributions. Use\n` +
+      `scripts/audit/fec-bulk-classify.js for these — bulk data resolves them\n` +
+      `by a local join with no per-row API cost.`,
     );
   }
   if (unknown) {
