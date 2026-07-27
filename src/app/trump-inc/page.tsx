@@ -9,6 +9,23 @@ import type { Metadata } from "next";
 import { createServiceClient } from "@/lib/supabase/server";
 import { TrumpIncClient } from "./TrumpIncClient";
 
+// Render on demand, not at build time. get_trump_inc_data() takes longer than
+// Next's 60-second static-generation budget, and because this page had no
+// rendering directive it was being prerendered during `next build` — so all
+// three retries timed out and the BUILD ITSELF failed:
+//
+//   Error: Static page generation for /trump-inc is still timing out after
+//   3 attempts.
+//
+// That broke every deploy from 2026-07-26 onward while production stayed
+// pinned to a 4-day-old build. It survived locally only because the third
+// retry happened to beat the timeout. Every other database-backed page here
+// already sets this; /trump-inc was the outlier.
+//
+// This unblocks deploys. The RPC is still slow and should get the treatment
+// migrations 091 and 092 gave the FARA and money-flow queries.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Trump Inc — Quid Pro Quo Investigation",
   description:
