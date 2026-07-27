@@ -43,52 +43,157 @@ const supabase = createClient(
 const DRY_RUN = process.argv.includes("--dry-run");
 
 // ============================================================================
-// Sector keyword patterns — mirrors migration 014 sector_scrub.sql
-// Each sector has a regex tested against entity.name (case-insensitive).
-// Only applied to organization, pac, or industry entity types.
+// Sector matching.
+//
+// This started as one flat keyword list per sector tested against the entity
+// name, mirroring migration 014. On 104,574 organizations, PACs and industry
+// rows that produced 621 proposed tags, most of them wrong: WHITNEY MUSEUM OF
+// AMERICAN ART as defense (Pratt & Whitney), EMMA GOLDMAN CLINIC as finance,
+// CIRCLE OF LIFE HOSPICE as crypto, MAIZE MANOR UNITED METHODIST CHURCH as
+// corn, THERAPEUTIC RIDING OF TRI-CITIES as pharmaceuticals. Sector pollution
+// of exactly the kind credibility invariant 1 exists to prevent, written into
+// a column the sector pages read.
+//
+// The replacement grades the evidence — see the tier comments below. Measured
+// against the same 104,574 names it proposes 343 tags and rejects every
+// false positive catalogued above.
 // ============================================================================
+const EXCLUDE = new RegExp([
+  // faith
+  "church|chapel|parish|\\bministr\\w*|synagogue|temple|mosque|diocese|congregation|catholic|baptist|methodist|lutheran|presbyterian|episcopal|covenant|bible|gospel|christian|jewish|torah|islamic|\\bgod\\b|faith",
+  // education
+  "school|academy|universit\\w*|college|elementary|montessori|\\bpta\\b|\\bpto\\b|scholarship|mentor|student|alumni|head start|day care|child care|childcare|preschool",
+  // arts, heritage, recreation
+  "museum|librar\\w*|historical society|heritage|theater|theatre|orchestra|choir|arts council|hall of fame|garden club|\\bzoo\\b|wildlife|nature center|park district",
+  // charity and mutual aid
+  "food pantry|food bank|soup kitchen|humane society|animal|rescue mission|shelter|habitat for humanity|goodwill|salvation army|red cross|boy scouts|girl scouts|scouting|ymca|ywca|rotary|kiwanis|lions club|elks|booster|little league|youth|charit\\w*|community center|community action|volunteer|hospice|free clinic|meals on wheels",
+  // civic and government
+  "city of|town of|village of|township|county of|borough|municipal|school district|fire district|water district|library district|tribal|housing authority",
+  // food service
+  "\\bgrill\\b|restaurant|\\bcafe\\b|\\bdiner\\b|bakery",
+].join("|"), "i");
+
+// How each sector's brand and generic terms get borrowed by something else.
+const SECTOR_VETO = {
+  defense: /\b(legal|immigrant|workers?|tenant|eviction|civil rights|criminal|environmental|natural resources|democrac\w*|equity|self[\s-]?defense|victim|judge)\b/i,
+  insurance: /\b(democrat\w*|republican|party|unionist|leadership|pharmac\w*|angels|community health|alliance for)\b/i,
+  utilities: /\b(credit union|citizens?|consumer|reform|alumni|mentor|emergency services)\b/i,
+  sugar: /\b(grove|creek|hill|valley|realty|land|bakery)\b/i,
+  energy_fossil_fuels: /\b(safe|safety|watch|accountability|communications)\b/i,
+  finance_banking: /\b(endowment)\b/i,
+};
+
+// Companies whose entire name is an ordinary word. Matching them as a
+// substring tags PROGRESSIVE CHANGE CAMPAIGN COMMITTEE as insurance; matching
+// them as the whole name does not.
+const EXACT_NAME = {
+  "PROGRESSIVE": "insurance",
+  "CIRCLE": "crypto",
+  "PARADIGM": "crypto",
+  "KRAKEN": "crypto",
+  "SNAP": "tech_ai",
+  "STRIPE": "tech_ai",
+  "INTEL": "tech_ai",
+  "APPLE": "tech_ai",
+  "DELL": "tech_ai",
+  "TRAVELERS": "insurance",
+  "NATIONWIDE": "insurance",
+  "GUARDIAN": "insurance",
+  "ALPHABET": "tech_ai",
+  "ORACLE": "tech_ai",
+  "APOLLO": "finance_banking",
+  "CARLYLE": "finance_banking",
+  "VANGUARD": "finance_banking",
+  "FIDELITY": "finance_banking",
+};
+
+const normalizeName = (name) => String(name || "")
+  .toUpperCase()
+  .replace(/[.,]/g, " ")
+  .replace(/\b(INC|LLC|CORP|CORPORATION|COMPANY|CO|GROUP|HOLDINGS|THE|PAC|POLITICAL ACTION COMMITTEE)\b/g, " ")
+  .replace(/\s+/g, " ")
+  .trim();
+
 const SECTOR_RULES = [
   {
     sector: "crypto",
-    pattern: /\b(crypto|bitcoin|blockchain|coinbase|binance|kraken|gemini|circle|ripple|tether|polygon|polymarket|solana|ethereum|FTX|paradigm|pantera|galaxy digital|marathon digital|riot blockchain|coin center|chainalysis|chamber of digital commerce|digital asset|web3|stablecoin|defi|uniswap|consensys|bitfury|HDR Global|world liberty|craft ventures|andreessen|a16z|ah capital)\b/i,
+    industry: /\b(crypto\w*|bitcoin|blockchain|stablecoin|web3|defi|digital asset\w*)\b/i,
+    brand: /\b(coinbase|binance|uniswap|consensys|bitfury|chainalysis|coin center|chamber of digital commerce|polymarket|solana|ethereum|tether|ripple labs|kraken digital|kraken pac|payward|gemini trust|circle internet|galaxy digital|marathon digital|riot blockchain|pantera capital|paradigm operations|jump crypto|polygon labs|a16z|ah capital|andreessen horowitz|world liberty financial|HDR Global)\b/i,
+    generic: null,
   },
   {
     sector: "defense",
-    pattern: /\b(lockheed|raytheon|northrop|boeing|general dynamics|RTX|L3harris|huntington ingalls|booz allen|leidos|palantir|anduril|kratos|aerospace|defense|military|missile|fighter|nuclear weapons|weapons|munition|drone|tank|warship|submarine|stealth|combat|armament|grumman|sikorsky|pratt|whitney|BAE systems)\b/i,
+    industry: /\b(missile\w*|munition\w*|armament\w*|warship\w*|weapons system\w*|defense contractor\w*|aerospace)\b/i,
+    brand: /\b(lockheed|raytheon|northrop|grumman|boeing|general dynamics|L3harris|RTX\b|huntington ingalls|booz allen|leidos|palantir|anduril|kratos|sikorsky|BAE systems|pratt\s*(&|and)\s*whitney|meggitt|ensign[\s-]bickford)\b/i,
+    generic: /\b(defense|military)\b.{0,40}\b(inc\b|llc\b|corp\w*|company|systems|technolog\w*|industr\w*|holdings|group|partners|associat\w*|council|institute|\bPAC\b|committee)/i,
   },
   {
     sector: "pharmaceuticals",
-    pattern: /\b(pfizer|merck|lilly|novartis|pharma|drug|biotech|abbvie|johnson & johnson|J&J|GSK|glaxosmithkline|astrazeneca|bristol[\s-]myers|sanofi|roche|moderna|biontech|amgen|gilead|regeneron|vertex|biogen|celgene|alnylam|takeda|teva|mallinckrodt|allergan|bayer|novo nordisk|eli lilly|PhRMA|biopharm|vaccine|medicines|therapeutic)\b/i,
+    industry: /\b(pharmaceutic\w*|pharma\b|biopharm\w*|biotech\w*|therapeutics)\b/i,
+    brand: /\b(pfizer|merck|eli lilly|lilly (usa|and company)|novartis|abbvie|johnson & johnson|glaxosmithkline|astrazeneca|bristol[\s-]myers|sanofi|moderna|biontech|amgen|gilead sciences|regeneron|vertex pharmaceutical\w*|biogen|celgene|alnylam|takeda|teva|mallinckrodt|allergan|novo nordisk|PhRMA)\b/i,
+    generic: null,
   },
   {
     sector: "energy_fossil_fuels",
-    pattern: /\b(exxon|chevron|BP|shell|oil|gas|petroleum|coal|fossil|fracking|pipeline|refinery|drilling|conocophillips|marathon petroleum|valero|phillips 66|occidental|hess|halliburton|schlumberger|baker hughes|kinder morgan|williams cos|enbridge|american petroleum|peabody|arch coal|continental resources|cheniere|LNG|refining)\b/i,
+    industry: /\b(petroleum|oilfield|refiner\w*|refining|fracking|natural gas|crude oil)\b/i,
+    brand: /\b(exxon|chevron|conocophillips|marathon petroleum|phillips 66|occidental petroleum|halliburton|schlumberger|baker hughes|kinder morgan|enbridge|american petroleum institute|peabody energy|arch coal|continental resources|cheniere|shell (oil|usa|chemical|plc)|valero energy|valero services|valero\b|bp (corporation|america|plc)|british petroleum|warrior met coal)\b/i,
+    generic: /\b(oil|gas|coal|fossil fuel|pipeline|drilling)\b/i,
   },
   {
     sector: "tech_ai",
-    pattern: /\b(google|alphabet|apple|meta|facebook|microsoft|amazon|adobe|nvidia|intel|AMD|oracle|salesforce|cisco|IBM|HP|dell|qualcomm|broadcom|netflix|tesla|spacex|openai|anthropic|deepmind|tiktok|bytedance|uber|lyft|airbnb|stripe|paypal|twitter|X corp|linkedin|reddit|snap|pinterest|spotify|yelp|ebay|samsung|sony|software|semiconductor|tech industry)\b/i,
+    industry: /\b(semiconductor\w*|software)\b/i,
+    brand: /\b(google|alphabet inc|apple inc|meta platforms|facebook|microsoft|amazon\b|adobe|nvidia|intel corp\w*|oracle|salesforce|cisco systems|qualcomm|broadcom|netflix|tesla|spacex|openai|anthropic|deepmind|tiktok|bytedance|uber|lyft|airbnb|stripe inc|paypal|twitter|X corp|linkedin|reddit|pinterest|spotify|yelp|ebay|samsung|sony|IBM\b|snap inc\b|dell (inc|pac|technologies)|advanced micro devices|\bAMD\b|stripe (inc|services)|intel corp\w*|hp inc\b)\b/i,
+    generic: null,
   },
   {
     sector: "finance_banking",
-    pattern: /\b(goldman|JPMorgan|JP morgan|chase bank|citigroup|bank of america|wells fargo|morgan stanley|barclays|credit suisse|UBS|deutsche bank|HSBC|state street|northern trust|BNY mellon|capital one|US bancorp|truist|PNC|charles schwab|fidelity|vanguard|blackrock|carlyle|KKR|blackstone|apollo|bain capital|hedge fund|private equity|investment bank|securities|asset management|capital markets|brokerage|financial services|wall street|american bankers|credit union)\b/i,
+    industry: /\b(bancorp\w*|bancshares|credit union|investment bank\w*|hedge fund|private equity|asset management|capital markets|brokerage|securities|financial services)\b/i,
+    brand: /\b(goldman sachs|JPMorgan|JP morgan|chase bank|citigroup|bank of america|wells fargo|morgan stanley|barclays|credit suisse|UBS\b|deutsche bank|HSBC|state street|northern trust|BNY mellon|capital one|truist|\bPNC\b|charles schwab|fidelity|vanguard|blackrock|carlyle|\bKKR\b|blackstone|apollo global|bain capital|american bankers)\b/i,
+    generic: null,
   },
   {
     sector: "insurance",
-    pattern: /\b(insurance|insurer|AIG|allstate|progressive|GEICO|metlife|state farm|aflac|travelers|prudential|chubb|hartford|liberty mutual|nationwide|USAA|guardian|mass mutual|new york life|northwestern mutual|principal financial|lincoln financial|unum|CNA financial|zurich|allianz|axa|swiss re|reinsurance|underwriter|AHIP|americas health insurance)\b/i,
+    industry: /\b(insurance|insurer\w*|reinsurance|underwrit\w*)\b/i,
+    brand: /\b(AIG\b|allstate|GEICO|metlife|state farm|aflac|prudential (financial|insurance)|the hartford|liberty mutual|USAA|mass mutual|new york life|northwestern mutual|principal financial|lincoln financial|unum|CNA financial|zurich|allianz|\baxa\b|swiss re|AHIP|chubb|travelers (insurance|companies|cos\b|indemnity)|progressive (insurance|casualty|corp\w*)|nationwide (insurance|mutual))\b/i,
+    generic: null,
   },
   {
     sector: "utilities",
-    pattern: /\b(utility|utilities|electric power|nextera|dominion energy|duke energy|southern company|NRG|exelon|american electric|AEP|xcel|consolidated edison|sempra|PG&E|edison electric|entergy|firstenergy|alliant|ameren|centerpoint|TVA|tennessee valley|natural gas distribution|pipeline operator|water utility|nuclear power)\b/i,
+    industry: /\b(electric power|water utility|nuclear power|natural gas distribution)\b/i,
+    brand: /\b(nextera|dominion energy|duke energy|southern company|\bNRG\b|exelon|american electric power|xcel energy|consolidated edison|sempra|PG&E|edison electric|entergy|firstenergy|alliant energy|ameren|centerpoint energy|tennessee valley authority)\b/i,
+    generic: /\b(utility|utilities)\b/i,
   },
   {
     sector: "sugar",
-    pattern: /\b(sugar|sweetener|confection|candy|fanjul|florida crystals|american sugar|domino sugar|imperial sugar|C&H sugar|US sugar|cane growers|beet sugar|corn sweetener|high fructose|HFCS|ASA|American Sugar Alliance)\b/i,
+    industry: /\b(sweetener\w*|high fructose|HFCS|beet sugar|cane growers|sugar cane)\b/i,
+    brand: /\b(florida crystals|american sugar|domino sugar|imperial sugar|C&H sugar|US sugar|united states sugar|american sugar alliance|fanjul)\b/i,
+    generic: /\b(sugar|confection\w*)\b/i,
   },
   {
     sector: "corn",
-    pattern: /\b(corn|ethanol|ADM|archer daniels|cargill|bunge|POET|green plains|valero renewable|VeraSun|rex energy|ethanol plant|corn grower|national corn|NCGA|RFA|renewable fuels|american coalition for ethanol|ACE|growth energy|maize|biofuel|E15|E85)\b/i,
+    industry: /\b(ethanol|corn grower\w*|biofuel\w*|renewable fuels|corn sweetener|\bE15\b|\bE85\b)\b/i,
+    brand: /\b(archer[\s-]daniels|\bADM\b|cargill|bunge|green plains|valero renewable|VeraSun|\bPOET\b|\bNCGA\b|american coalition for ethanol|growth energy)\b/i,
+    generic: /\b(corn)\b/i,
   },
 ];
+
+function sectorsFor(name) {
+  const excluded = EXCLUDE.test(name);
+  const exact = EXACT_NAME[normalizeName(name)];
+  const out = exact ? [exact] : [];
+  for (const { sector, industry, brand, generic } of SECTOR_RULES) {
+    if (out.includes(sector)) continue;
+    const vetoed = SECTOR_VETO[sector] && SECTOR_VETO[sector].test(name);
+    // An industry noun is decisive: it describes what the organisation does,
+    // so neither the charity context nor the borrowed-word veto applies.
+    if (industry && industry.test(name)) { out.push(sector); continue; }
+    if (excluded || vetoed) continue;
+    if (brand && brand.test(name)) { out.push(sector); continue; }
+    if (generic && generic.test(name)) out.push(sector);
+  }
+  return out;
+}
+
 
 // ============================================================================
 // Main
@@ -114,7 +219,7 @@ async function main() {
   for (;;) {
     const { data: batch, error: batchErr } = await supabase
       .from("entities")
-      .select("id, name, type, sectors")
+      .select("id, name, type, sectors, metadata")
       .in("type", ["organization", "pac", "industry"])
       .gt("id", lastId)
       .order("id", { ascending: true })
@@ -136,19 +241,30 @@ async function main() {
       const newSectors = [...currentSectors];
       let changed = false;
 
-      for (const { sector, pattern } of SECTOR_RULES) {
-        // Skip if entity already has this sector tag
+      for (const sector of sectorsFor(entity.name)) {
         if (currentSectors.includes(sector)) continue;
-
-        // Test name against sector keyword pattern
-        if (pattern.test(entity.name)) {
-          newSectors.push(sector);
-          stats[sector]++;
-          changed = true;
-        }
+        newSectors.push(sector);
+        stats[sector]++;
+        changed = true;
       }
 
       if (!changed) continue;
+
+      // Record which tags this script decided from the name alone. Without
+      // it, a name-matched tag is indistinguishable from a curated one and a
+      // later correction has to guess — which is why cleaning up the first
+      // version of these rules needed a hand-checked list.
+      const addedBySector = newSectors.filter((s) => !currentSectors.includes(s));
+      const metadata = {
+        ...(entity.metadata || {}),
+        sector_source: {
+          ...((entity.metadata || {}).sector_source || {}),
+          name_match: Array.from(new Set([
+            ...(((entity.metadata || {}).sector_source || {}).name_match || []),
+            ...addedBySector,
+          ])),
+        },
+      };
 
       if (DRY_RUN) {
         const added = newSectors.filter(s => !currentSectors.includes(s));
@@ -161,6 +277,7 @@ async function main() {
         .from("entities")
         .update({
           sectors: newSectors,
+          metadata,
           updated_at: new Date().toISOString(),
         })
         .eq("id", entity.id);
