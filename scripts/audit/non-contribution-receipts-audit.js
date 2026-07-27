@@ -139,8 +139,17 @@ function classify(receipt) {
 
 async function main() {
   const args = process.argv.slice(2);
-  const limit = Number(args[args.indexOf("--limit") + 1]) || 500;
+  // No cap by default. A cap here is not a safety valve, it is a silent
+  // truncation: the emitted SQL would look like a complete list of what is
+  // wrong while omitting everything past the limit. Use --limit only to
+  // sample deliberately, and the run then says so in its output.
+  const limit = args.includes("--limit")
+    ? Number(args[args.indexOf("--limit") + 1]) || Infinity
+    : Infinity;
   const sqlOut = args.includes("--sql") ? args[args.indexOf("--sql") + 1] : null;
+  if (limit !== Infinity) {
+    console.log(`SAMPLING: at most ${limit} rows per donor — output is NOT complete\n`);
+  }
 
   // Candidate donor entities, matched server-side one term at a time and
   // paged, so nothing is lost to the 1000-row response cap.
@@ -163,15 +172,44 @@ async function main() {
   if (venues.length === 0) return;
 
   const confirmed = [];
+  const incomplete = [];
   let checked = 0, unknown = 0, real = 0;
 
   for (const v of venues) {
-    const { data: rows } = await supabase
+    // Paged: a plain select stops at PostgREST's 1000-row ceiling and the big
+    // conduits carry far more (ActBlue: 50,559 rows on one entity).
+    //
+    // Deliberately NO order by. donations has no index supporting an ordered
+    // scan within one donor, so any ORDER BY — id, date, keyset — is
+    // cancelled by the statement timeout on the large donors. Unordered
+    // range() is served fine and, being the same plan each time, is stable in
+    // practice; we still dedupe by id in case it is not, and reconcile the
+    // result against an exact count so a short read is reported rather than
+    // mistaken for a complete one.
+    const { count: rowTotal } = await supabase
       .from("donations")
-      .select("id, amount, date, recipient_id, metadata, source_url")
-      .eq("donor_id", v.id)
-      .limit(limit);
-    if (!rows || rows.length === 0) continue;
+      .select("*", { count: "exact", head: true })
+      .eq("donor_id", v.id);
+    const total = rowTotal || 0;
+    if (total === 0) continue;
+
+    const byRowId = new Map();
+    for (let from = 0; from < total && byRowId.size < limit; from += 1000) {
+      const { data, error } = await supabase
+        .from("donations")
+        .select("id, amount, date, recipient_id, metadata, source_url")
+        .eq("donor_id", v.id)
+        .range(from, from + 999);
+      if (error) { console.warn(`  ${v.name}: page ${from} failed — ${error.message}`); break; }
+      for (const r of data || []) byRowId.set(r.id, r);
+      if (!data || data.length === 0) break;
+    }
+    const rows = [...byRowId.values()].slice(0, limit === Infinity ? undefined : limit);
+    if (rows.length === 0) continue;
+    if (limit === Infinity && rows.length < total) {
+      console.warn(`  ${v.name}: read ${rows.length} of ${total} rows — INCOMPLETE`);
+      incomplete.push(`${v.name} (${rows.length}/${total})`);
+    }
 
     let vMemo = 0, vLiq = 0, vReal = 0, vUnknown = 0, vAmount = 0;
 
@@ -233,11 +271,28 @@ async function main() {
   }
 
   console.log(
-    `\n─────\nFEC receipts checked: ${checked}` +
+    `\n─────\ncontributors fetched from FEC: ${checked}` +
     `\nconfirmed NOT contributions: ${confirmed.length} rows, ` +
     `${usd(confirmed.reduce((a, r) => a + Number(r.amount || 0), 0))}` +
-    `\nconfirmed real: ${real}\nunverifiable (no FEC record): ${unknown}`,
+    `\nconfirmed real: ${real}\nunverifiable (no matching FEC record): ${unknown}`,
   );
+
+  // Anything the run could not fully cover is stated outright. A truncated
+  // audit that reads as complete is worse than no audit.
+  if (incomplete.length) {
+    console.log(
+      `\nINCOMPLETE — these donors were not fully read, so their share of the\n` +
+      `findings above is a floor, not a total:\n  ` + incomplete.join("\n  "),
+    );
+  }
+  if (unknown) {
+    console.log(
+      `\n${unknown} rows could not be matched to a FEC receipt. Large conduits\n` +
+      `are the usual reason: receiptsByContributor() pages at most 2,500\n` +
+      `receipts per cycle, and a donor like ActBlue has far more. Those rows\n` +
+      `are NOT included in the deletions below — they need a bulk-data pass.`,
+    );
+  }
 
   if (sqlOut && confirmed.length) {
     const body =
@@ -249,12 +304,6 @@ async function main() {
       `\n);\n`;
     fs.writeFileSync(sqlOut, body);
     console.log(`\nwrote ${sqlOut}`);
-  }
-  if (unknown) {
-    console.log(
-      `\nNote: unverifiable rows are hand-seeded ones with no fec_sub_id.\n` +
-      `They need manual review against the docquery URL in source_url.`,
-    );
   }
 }
 
