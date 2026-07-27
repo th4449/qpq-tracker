@@ -15,17 +15,33 @@ const require = createRequire(import.meta.url);
 const { nonContributionReason, receiptAuditMetadata } = require("./_lib.js");
 
 describe("nonContributionReason", () => {
-  it("rejects FEC memo entries, which restate money itemised elsewhere", () => {
+  it("rejects memo rows that say they restate money itemised elsewhere", () => {
     expect(nonContributionReason({
       memo_code: "X",
       line_number: "17",
       receipt_type_full: "24,999,995 USDC CONTRIBUTION PREVIOUSLY DISCLOSED",
-    })).toBe("memo");
+    })).toBe("restatement");
 
+    // Run-together spelling as FEC actually files it.
     expect(nonContributionReason({
       memo_code: "X",
       receipt_type_full: "15,500,000 USDC. CONTRIBUTION DISCLOSEDON ON LINE 11(A)",
-    })).toBe("memo");
+    })).toBe("restatement");
+  });
+
+  // The other half of memo_code='X', and the more dangerous one. A memo with
+  // no receipt text is an ATTRIBUTION: the only line naming the human behind
+  // a partnership's contribution. Marc Andreessen's Fairshake giving is filed
+  // this way and is $35.25M of his $40.88M here; rejecting on memo_code alone
+  // would leave him at $5.6M against OpenSecrets' $42.4M for the cycle.
+  it("keeps attribution memos, which name the person behind partnership money", () => {
+    const andreessen = [
+      { memo_code: "X", line_number: "11AI", receipt_type_full: null, memo_text: null },
+      { memo_code: "X", line_number: "11AI" },
+    ];
+    for (const receipt of andreessen) {
+      expect(nonContributionReason(receipt)).toBeNull();
+    }
   });
 
   it("rejects asset-liquidation rows that name the exchange as contributor", () => {
@@ -67,9 +83,16 @@ describe("nonContributionReason", () => {
   });
 
   it("treats a lowercase or absent memo_code correctly", () => {
-    expect(nonContributionReason({ memo_code: "x" })).toBe("memo");
+    expect(nonContributionReason({
+      memo_code: "x",
+      receipt_type_full: "CONTRIBUTION PREVIOUSLY DISCLOSED",
+    })).toBe("restatement");
     expect(nonContributionReason({ memo_code: "" })).toBeNull();
     expect(nonContributionReason({ memo_code: null })).toBeNull();
+    // restatement text without the memo flag is not enough on its own
+    expect(nonContributionReason({
+      receipt_type_full: "CONTRIBUTION PREVIOUSLY DISCLOSED",
+    })).toBeNull();
   });
 });
 

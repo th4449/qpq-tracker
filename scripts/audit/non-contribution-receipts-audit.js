@@ -5,8 +5,11 @@
 // Two classes, both created by the ingest bug fixed in migration 115 and
 // guarded against by nonContributionReason() in scripts/ingest/_lib.js:
 //
-//   * MEMO ENTRIES  — FEC rows flagged memo_code='X', restating money
-//     itemised elsewhere in the same filing.
+//   * RESTATEMENT MEMOS — rows whose own text says they re-report money
+//     itemised elsewhere ("CONTRIBUTION PREVIOUSLY DISCLOSED"). Note this
+//     is NOT every memo_code='X' row: that flag also marks attribution
+//     memos, the only line naming the person behind partnership money, and
+//     dropping those destroys real donor attribution. See _lib.js.
 //   * ASSET LIQUIDATIONS — when a committee is given crypto or stock it
 //     files the gift AND a second row for converting the asset to cash,
 //     naming the EXCHANGE OR BROKER as the contributor
@@ -57,6 +60,9 @@ const IMAGE_FALLBACK_MAX = 50;
 
 const LIQUIDATION_RE =
   /\bSOLD VIA\b|\bPROCEEDS FROM (?:THE )?SALE\b|\bPURCHASER UNKNOWN\b/i;
+
+const RESTATEMENT_RE =
+  /\bPREVIOUSLY DISCLOSED\b|\bDISCLOSED\w*\s+ON\s+LINE\b|\bALREADY (?:REPORTED|DISCLOSED)\b/i;
 
 const usd = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
@@ -135,10 +141,14 @@ function imageNumberOf(row) {
   return m ? m[1] : null;
 }
 
+// Kept identical to nonContributionReason() in scripts/ingest/_lib.js so the
+// audit and the ingest filter can never disagree about what is a gift.
 function classify(receipt) {
-  if (String(receipt.memo_code || "").toUpperCase() === "X") return "memo";
   const text = `${receipt.receipt_type_full || ""} ${receipt.memo_text || ""}`;
   if (LIQUIDATION_RE.test(text)) return "liquidation";
+  if (String(receipt.memo_code || "").toUpperCase() === "X" && RESTATEMENT_RE.test(text)) {
+    return "restatement";
+  }
   return null;
 }
 
@@ -268,7 +278,7 @@ async function main() {
       if (!receipt) { vUnknown++; unknown++; continue; }
 
       const verdict = classify(receipt);
-      if (verdict === "memo") vMemo++;
+      if (verdict === "restatement") vMemo++;
       else if (verdict === "liquidation") vLiq++;
       else { vReal++; real++; continue; }
 
@@ -281,7 +291,7 @@ async function main() {
 
     if (vMemo || vLiq || vUnknown) {
       console.log(
-        `\n${v.name}\n  ${vLiq} liquidation, ${vMemo} memo, ${vReal} real, ` +
+        `\n${v.name}\n  ${vLiq} liquidation, ${vMemo} restatement, ${vReal} real, ` +
         `${vUnknown} unverifiable  |  not-a-contribution total ${usd(vAmount)}`,
       );
     }

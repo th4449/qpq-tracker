@@ -434,10 +434,20 @@ async function refreshHomepageStatsCache() {
 // creating a donor entity or inserting a donation. Two classes, both of
 // which used to be booked as gifts (see migration 115):
 //
-//   * MEMO ENTRIES — FEC's own duplicate rows, flagged memo_code = 'X'.
-//     Their text usually says so outright ("CONTRIBUTION PREVIOUSLY
-//     DISCLOSED", "...DISCLOSED ON LINE 11(A)"). They restate money
-//     itemized elsewhere in the same filing and are never added to totals.
+//   * RESTATEMENT MEMOS — rows that re-report money itemized elsewhere in
+//     the same filing, e.g. "24,999,995 USDC CONTRIBUTION PREVIOUSLY
+//     DISCLOSED".
+//
+//     Note carefully: the test is the RESTATEMENT TEXT, never memo_code on
+//     its own. memo_code='X' also marks ATTRIBUTION memos, which are the
+//     opposite — the only line naming the human behind a partnership's
+//     money. Marc Andreessen's Fairshake giving is memo-flagged in exactly
+//     this way ($12.5M 2024-05-30, $11.5M 2024-11-06, and so on, each
+//     paired with an identical Ben Horowitz line), and it is $35.25M of his
+//     $40.88M in our data. Dropping memo rows wholesale would leave him at
+//     $5.6M against OpenSecrets' $42.4M for the cycle — deleting the
+//     evidence rather than a double count. Attribution memos carry no
+//     receipt text at all, which is what separates them.
 //
 //   * ASSET LIQUIDATIONS — when a committee is given crypto or stock it
 //     files the gift itself AND a second row for converting that asset to
@@ -456,10 +466,19 @@ async function refreshHomepageStatsCache() {
 const LIQUIDATION_RE =
   /\bSOLD VIA\b|\bPROCEEDS FROM (?:THE )?SALE\b|\bPURCHASER UNKNOWN\b/i;
 
+// "DISCLOSED\w*" absorbs the run-together spelling FEC actually files
+// ("CONTRIBUTION DISCLOSEDON ON LINE 11(A)").
+const RESTATEMENT_RE =
+  /\bPREVIOUSLY DISCLOSED\b|\bDISCLOSED\w*\s+ON\s+LINE\b|\bALREADY (?:REPORTED|DISCLOSED)\b/i;
+
 function nonContributionReason(receipt) {
-  if (String(receipt.memo_code || "").toUpperCase() === "X") return "memo";
   const text = `${receipt.receipt_type_full || ""} ${receipt.memo_text || ""}`;
   if (LIQUIDATION_RE.test(text)) return "liquidation";
+  // Restatements are memo rows that say they are restatements. A memo with
+  // no text is an attribution and must be kept — see the note above.
+  if (String(receipt.memo_code || "").toUpperCase() === "X" && RESTATEMENT_RE.test(text)) {
+    return "restatement";
+  }
   return null;
 }
 

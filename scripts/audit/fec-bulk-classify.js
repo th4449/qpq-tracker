@@ -16,9 +16,20 @@
 //
 // WHAT BULK CAN AND CANNOT DECIDE — measured against indiv24.zip, not assumed:
 //
-//   MEMO CLASS: yes. MEMO_CD carries the flag, 199,406 rows of 58,208,756
-//   are MEMO_CD='X'. This is the class the API path cannot finish, because
-//   the conduits (ActBlue, WinRed) have far more rows than it can page.
+//   MEMO FLAG: yes, MEMO_CD carries it — 199,406 rows of 58,208,756. But a
+//   memo flag is NOT a verdict, and this script must not be read as
+//   producing deletions. Of the 14,506 memo rows we hold, $35.25M belongs
+//   to Marc Andreessen and an identical $35.25M to Ben Horowitz: partner
+//   attributions of a16z's contributions, filed as memo lines with no
+//   receipt text. They are 86% of Andreessen's $40.88M here, and that
+//   $40.88M is what matches OpenSecrets' $42.4M for the cycle. Delete them
+//   and he reads $5.6M — the evidence removed, not a double count.
+//
+//   Bulk cannot tell the two apart on its own, because the distinguishing
+//   signal is the receipt text and bulk does not carry it. What this script
+//   is for is FINDING the memo rows we hold; deciding any of them is a
+//   duplicate needs the API text (see nonContributionReason in _lib.js) or
+//   proof that we separately hold the itemised contribution.
 //
 //   LIQUIDATION CLASS: no — the rows are not in the file at all. The bulk
 //   `indiv` extract holds contribution lines only; Schedule A line 17
@@ -124,47 +135,40 @@ function ensureLoaded(zipPath, cycle, reload) {
 }
 
 // ---------------------------------------------------------------------------
-// Every donation row we hold that carries a FEC sub_id, paged. No ORDER BY:
-// donations has no index supporting an ordered scan and large donors hit the
-// statement timeout (see non-contribution-receipts-audit.js).
+// Drive from the bulk side, not ours.
+//
+// Exporting every donation row to compare locally does not work: an exact
+// count over 1.5M rows times out through PostgREST (it returns null), and
+// paging the lot is ~1,500 round trips. Instead take the memo sub_ids from
+// the bulk file — 199,406 of them — and ask which ones we actually hold.
+// That uses migration 082's unique index on (metadata->>'fec_sub_id') and
+// transfers far less. Most will not match, because we only ingest tracked
+// committees rather than all 58M FEC receipts.
 // ---------------------------------------------------------------------------
-async function loadCandidates(table) {
-  const { count } = await supabase
-    .from("donations").select("*", { count: "exact", head: true })
-    .not("metadata->>fec_sub_id", "is", null);
-  const total = count || 0;
-  console.log(`donation rows carrying a fec_sub_id: ${total.toLocaleString()}`);
+async function memoSubIds(table) {
+  const out = psql(`select sub_id from ${table} where upper(coalesce(memo_cd,'')) = 'X'`);
+  const ids = out.split("\n").map((s) => s.trim()).filter(Boolean);
+  console.log(`bulk rows flagged MEMO_CD='X': ${ids.length.toLocaleString()}`);
+  return ids;
+}
 
-  const tmp = path.join(os.tmpdir(), `qpq-candidates-${process.pid}.csv`);
-  const out = fs.createWriteStream(tmp);
-  const seen = new Set();
-  for (let from = 0; from < total; from += 1000) {
+async function donationsForSubIds(ids) {
+  const CHUNK = 400;
+  const found = [];
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const chunk = ids.slice(i, i + CHUNK);
     const { data, error } = await supabase
       .from("donations")
       .select("id, donor_id, amount, date, metadata")
-      .not("metadata->>fec_sub_id", "is", null)
-      .range(from, from + 999);
-    if (error) { console.warn(`  page ${from}: ${error.message}`); break; }
-    for (const r of data || []) {
-      if (seen.has(r.id)) continue;
-      seen.add(r.id);
-      out.write(`${r.id},${r.donor_id},${r.amount},${r.date || ""},${r.metadata.fec_sub_id}\n`);
+      .in("metadata->>fec_sub_id", chunk);
+    if (error) { console.warn(`  chunk ${i}: ${error.message}`); continue; }
+    found.push(...(data || []));
+    if (i % (CHUNK * 25) === 0) {
+      process.stdout.write(`  checked ${i.toLocaleString()}/${ids.length.toLocaleString()}, matched ${found.length}\r`);
     }
-    if (!data || data.length === 0) break;
-    if (from % 20000 === 0) process.stdout.write(`  read ${seen.size.toLocaleString()}\r`);
   }
-  await new Promise((res) => out.end(res));
-  console.log(`  read ${seen.size.toLocaleString()} rows`);
-  if (seen.size < total) console.warn(`  WARNING: read ${seen.size} of ${total} — INCOMPLETE`);
-
-  psql(`drop table if exists candidates`);
-  psql(`create table candidates (donation_id uuid, donor_id uuid, amount numeric, date text, sub_id text)`);
-  execSync(`psql -q -v ON_ERROR_STOP=1 ${DB} -c ${JSON.stringify(`\\copy candidates FROM '${tmp}' WITH (FORMAT csv)`)}`,
-    { stdio: "inherit", shell: "/bin/bash" });
-  psql(`create index on candidates (sub_id)`);
-  psql(`analyze candidates`);
-  fs.unlinkSync(tmp);
-  return seen.size;
+  console.log(`  checked ${ids.length.toLocaleString()}, matched ${found.length}          `);
+  return found;
 }
 
 async function main() {
@@ -194,61 +198,68 @@ async function main() {
     return;
   }
 
-  await loadCandidates(table);
+  // Finds memo-flagged rows we hold. NOT a delete list: memo_code marks
+  // attribution memos as well as restatements, and bulk lacks the text that
+  // separates them (see header). Liquidations cannot be found here at all,
+  // since line-17 rows are absent from the extract.
+  const ids = await memoSubIds(table);
+  const matches = await donationsForSubIds(ids);
 
-  // MEMO_CD='X' is decisive. The MEMO_TEXT liquidation test is kept as a
-  // cheap belt-and-braces check in case FEC ever carries the text, but it is
-  // not expected to fire: line-17 rows are absent from this extract (see the
-  // header). 'not-in-bulk' is reported as its own bucket precisely so those
-  // rows are never silently folded into 'contribution'.
-  const report = psql(`
-    select
-      case
-        when upper(coalesce(b.memo_cd,'')) = 'X' then 'memo'
-        when coalesce(b.memo_text,'') ~* '(SOLD VIA|PROCEEDS FROM (THE )?SALE|PURCHASER UNKNOWN)' then 'liquidation'
-        when b.sub_id is null then 'not-in-bulk'
-        else 'contribution'
-      end as verdict,
-      count(*) as rows,
-      sum(c.amount) as amount
-    from candidates c
-    left join ${table} b on b.sub_id = c.sub_id
-    group by 1 order by 3 desc nulls last`);
+  console.log("\n─────  memo rows we hold, per FEC bulk  ─────");
+  if (matches.length === 0) {
+    console.log("  none — no donation row of ours carries a MEMO_CD='X' sub_id");
+  } else {
+    const total = matches.reduce((a, r) => a + Number(r.amount || 0), 0);
+    console.log(`  ${matches.length.toLocaleString()} rows  ${usd(total)}`);
 
-  console.log("\n─────  classification against bulk data  ─────");
-  for (const line of report.trim().split("\n")) {
-    const [verdict, rows, amount] = line.split("|");
-    console.log(`  ${verdict.padEnd(14)} ${Number(rows).toLocaleString().padStart(9)} rows  ${usd(Number(amount || 0)).padStart(18)}`);
+    const byDonor = new Map();
+    for (const r of matches) {
+      const cur = byDonor.get(r.donor_id) || { n: 0, amt: 0 };
+      cur.n++; cur.amt += Number(r.amount || 0);
+      byDonor.set(r.donor_id, cur);
+    }
+    const top = [...byDonor.entries()].sort((a, b) => b[1].amt - a[1].amt).slice(0, 15);
+    const names = {};
+    for (let i = 0; i < top.length; i += 50) {
+      const { data } = await supabase.from("entities").select("id, name")
+        .in("id", top.slice(i, i + 50).map(([id]) => id));
+      for (const e of data || []) names[e.id] = e.name;
+    }
+    console.log("\n  largest by donor:");
+    for (const [id, v] of top) {
+      console.log(`    ${usd(v.amt).padStart(16)}  ${String(v.n).padStart(5)} rows  ${names[id] || id}`);
+    }
   }
 
+  console.log(
+    "\n  NOT A DELETE LIST. memo_code='X' marks two opposite things: rows that\n" +
+    "  restate money itemised elsewhere, and ATTRIBUTION rows that name the\n" +
+    "  person behind a partnership's money. The Andreessen and Horowitz lines\n" +
+    "  above are the second kind — deleting them would cut Andreessen from\n" +
+    "  $40.9M to $5.6M against OpenSecrets' $42.4M. Only rows whose FEC text\n" +
+    "  says 'PREVIOUSLY DISCLOSED' (or whose itemised twin we demonstrably\n" +
+    "  hold) are duplicates, and that text is not in bulk data.",
+  );
+
   if (sqlOut) {
-    const rows = psql(`
-      select c.donation_id,
-             case when upper(coalesce(b.memo_cd,''))='X' then 'memo' else 'liquidation' end,
-             c.amount, c.date,
-             replace(coalesce(b.name,''),'|','/'),
-             replace(coalesce(b.memo_text,''),'|','/')
-      from candidates c join ${table} b on b.sub_id = c.sub_id
-      where upper(coalesce(b.memo_cd,'')) = 'X'
-         or coalesce(b.memo_text,'') ~* '(SOLD VIA|PROCEEDS FROM (THE )?SALE|PURCHASER UNKNOWN)'`);
-    const lines = rows.trim() ? rows.trim().split("\n") : [];
     const body =
       `-- Generated by scripts/audit/fec-bulk-classify.js against FEC bulk ${table}.\n` +
-      `-- Rows the bulk file marks as memo entries or asset liquidations.\n` +
-      `-- REVIEW BEFORE APPLYING: a conduit's memo row is only a duplicate if we\n` +
-      `-- also hold the underlying individual contribution. Check that first.\n\n` +
-      (lines.length
-        ? `delete from donations where id in (\n` +
-          lines.map((l) => {
-            const f = l.split("|");
-            const evidence = (f[5] || "").slice(0, 80);
-            return `  '${f[0]}'  -- ${f[1]}: ${f[4]}, ${f[3]}, ${usd(Number(f[2] || 0))}`
-                 + (evidence ? ` -- ${evidence}` : "");
-          }).join(",\n") +
-          `\n);\n`
-        : `-- nothing classified\n`);
+      `-- Donation rows whose FEC record is flagged MEMO_CD='X'.\n` +
+      `--\n` +
+      `-- NOT A DELETE LIST, and deliberately left commented out. memo_code\n` +
+      `-- marks attribution memos as well as restatements; the Andreessen and\n` +
+      `-- Horowitz rows here are a16z partner attributions worth $35.25M each,\n` +
+      `-- and removing them would cut Andreessen from $40.9M to $5.6M against\n` +
+      `-- OpenSecrets' $42.4M. Treat this as a review queue: a row is only a\n` +
+      `-- duplicate if its FEC text says so, or we separately hold its twin.\n\n` +
+      (matches.length
+        ? `-- delete from donations where id in (\n` +
+          matches.map((r) =>
+            `--   '${r.id}'  -- ${r.date}, ${usd(Number(r.amount || 0))}, sub_id ${r.metadata?.fec_sub_id}`
+          ).join(",\n") + `\n-- );\n`
+        : `-- nothing matched\n`);
     fs.writeFileSync(String(sqlOut), body);
-    console.log(`\nwrote ${sqlOut} (${lines.length} rows)`);
+    console.log(`\nwrote ${sqlOut} (${matches.length} rows, commented out pending review)`);
   }
 }
 

@@ -309,7 +309,7 @@ async function processPac(pac, opts) {
   let inserted = 0;
   let skipped = 0;
   let totalAmount = 0;
-  const nonContributionSkips = { memo: 0, liquidation: 0 };
+  const nonContributionSkips = { restatement: 0, liquidation: 0 };
 
   while (pageNum < maxPages) {
     pageNum++;
@@ -379,9 +379,9 @@ async function processPac(pac, opts) {
   }
 
   console.log(`\n  done: ${inserted} inserted, ${skipped} skipped, ${fmt(totalAmount)} total`);
-  if (nonContributionSkips.memo || nonContributionSkips.liquidation) {
+  if (nonContributionSkips.restatement || nonContributionSkips.liquidation) {
     console.log(
-      `  non-contribution rows excluded: ${nonContributionSkips.memo} memo, ` +
+      `  non-contribution rows excluded: ${nonContributionSkips.restatement} restatement, ` +
       `${nonContributionSkips.liquidation} asset-liquidation`,
     );
   }
