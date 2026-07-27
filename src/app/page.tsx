@@ -367,13 +367,17 @@ async function getStablecoinRuleCount(): Promise<number> {
 // =============================================================================
 
 async function getSectorInvestigationData(): Promise<SectorCardData[]> {
-  // All heavy aggregation is pushed to the database via the
-  // get_sector_investigation_stats() RPC function, which computes
-  // per-sector totals, election win/loss counts, and top PACs in a
-  // single SQL query.
+  // Read the precomputed sector stats (migration 126). Calling
+  // get_sector_investigation_stats() here instead — as this did until
+  // 2026-07-27 — walks 21,203 tagged entities into ~79,000 donation rows and
+  // takes roughly twenty seconds, on every single request, which timed the
+  // homepage out under any concurrent load. sector_stats_cache holds the
+  // same 23 rows and is refreshed by refresh_homepage_stats_cache().
   const supabase = createServiceClient();
 
-  const { data: sectorStats } = await supabase.rpc("get_sector_investigation_stats");
+  const { data: sectorStats } = await supabase
+    .from("sector_stats_cache")
+    .select("sector, total_amount, candidate_count, won_count, lost_count, top_pacs");
 
   const statsMap = new Map<string, {
     total_amount: number;
