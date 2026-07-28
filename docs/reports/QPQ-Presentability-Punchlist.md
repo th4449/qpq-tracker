@@ -20,6 +20,67 @@ Measured route times (reported 2026-07-27):
 
 ---
 
+## P0 — the quarantines expire on Monday unless this is fixed
+
+### 0. The weekly ingest cron will undo migrations 127/128/129
+
+**Found 2026-07-28, after those migrations were applied.** The five quarantined
+rows are not safe. `upsertEntity()`
+([`src/lib/ingest/db.ts:146`](src/lib/ingest/db.ts:146)) looks entities up by
+`external_ids->>'internal_key'`, which every quarantined row still carries, and on
+a match it does:
+
+```ts
+const updateFields = {
+  type: newType,
+  external_ids: ext,
+  metadata: opts.metadata ?? {},        // ← overwrites metadata WHOLESALE
+};
+if (opts.description) updateFields.description = opts.description;   // ← restores it
+if (opts.name.length > existing.name.length) updateFields.name = opts.name;
+```
+
+So the next run of `runFecAllCandidates` — which the weekly `/api/cron/refresh`
+job calls, **Mondays 06:00 UTC** — will, for each quarantined row it touches:
+
+- **wipe `metadata`**, destroying the `quarantined` flag *and* every preserved
+  original. The read-path guard in 127 keys on that flag, so the rows silently
+  return to the public donor leaderboard.
+- **restore `description`** to `"Employer at time of contribution, <employer>"`.
+- **reset `type`** to `pac`. The existing guard only prevents downgrading *to*
+  `person`.
+- leave `name` alone — but only by luck: the placeholder is longer than the
+  person's name, and the update is gated on `opts.name.length > existing.length`.
+
+All five are exposed, not just the ActBlue pair: `contributorKey()` returns
+`fec_committee:<id>` for any committee appearing as a contributor, so AIPAC's
+C00797670 and J Street's C00441949 match too.
+
+**Fix — make `upsertEntity` refuse to touch a quarantined row.** Select the flag
+in the lookup and bail before the update:
+
+```ts
+const { data: rows } = await sb
+  .from("entities")
+  .select("id, name, type, sectors, metadata")      // add metadata
+  .filter("external_ids->>internal_key", "eq", opts.internal_key)
+  .limit(1);
+const existing = rows?.[0] ?? null;
+
+// A quarantined row was deliberately relabelled by a human because its
+// contents are known-wrong. Never let an ingest overwrite that.
+if (existing?.metadata?.quarantined === "true") return existing.id as string;
+```
+
+Returning the id keeps donation rows attaching where they already are, so nothing
+else in the pipeline changes. Also worth doing at the same time: stop `metadata`
+being clobbered wholesale on every upsert — merge instead of replace — since that
+is what makes this failure total rather than partial.
+
+Until this lands, treat the quarantines as good for days, not weeks.
+
+---
+
 ## P0 — pages that do not work
 
 ### 1. `/trump-inc` still doesn't load — `get_trump_inc_data()` measured at 74.3s
@@ -309,17 +370,28 @@ Rows where `key_holders > 1` are conduit collapses (item 4's pattern). Rows wher
 at ~20:34 UTC. The homepage's person-donor totals still count $18.1M of
 organisation money as individual giving.
 
-**Fix.** Migration 124 already ends with `select refresh_homepage_stats_cache();`
-— it just needs to run from the deploy path:
+**Correction (2026-07-28).** An earlier draft of this item said the refresh would
+run "on the next deploy". That is wrong — `package.json` `build` is plain
+`next build`, and there is **no migration step anywhere in the Vercel build**.
+Migrations in this repo are applied by hand; a deploy never runs one. Confirmed by
+deploying `703e4f4` and watching the cache stay stale.
 
-```bash
-npx supabase migration up
+**What actually refreshes it.** `refresh_homepage_stats_cache()` is called from
+[`src/lib/ingest/cron-helpers.ts:51`](src/lib/ingest/cron-helpers.ts:51) (via
+`refreshStatsCache()`) and [`scripts/ingest/_lib.js:486`](scripts/ingest/_lib.js:486).
+So it refreshes when an ingest pipeline runs — in practice the weekly
+`/api/cron/refresh` cron, **Mondays 06:00 UTC**, and whenever an ingest script is
+run by hand. Not on deploy, and not on any schedule of its own.
+
+**Fix.** Either wait for the Monday cron, or run it directly. It **cannot** be run
+from the Supabase MCP connector or the PostgREST RPC — the function does full-table
+sums over a 1.5 GB `donations` and exceeds the 45s `service_role` and 2min connector
+statement timeouts (see item 10). Use the Supabase SQL editor, or any psql session
+without a statement timeout:
+
+```sql
+select refresh_homepage_stats_cache();
 ```
-
-It **cannot** be run from the Supabase MCP connector or the PostgREST RPC: the
-function does full-table sums over a 1.5 GB `donations`, which exceeds the 45s
-`service_role` and 2min connector statement timeouts. The deploy path uses a direct
-psql connection with no such limit. See item 10 for why it is this slow.
 
 **Verify.** `select max(updated_at) from homepage_stats_cache;` should be after the
 merge timestamp.
