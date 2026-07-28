@@ -47,6 +47,90 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+// ---------------------------------------------------------------------------
+// FEC contributor identity
+//
+// Canonical implementation. src/lib/ingest/db.ts carries the TypeScript twin
+// for the Next-side pipelines; keep the two in step. These used to be copied
+// into fec-all-candidates and fec-crypto-pacs on both sides — four copies,
+// already drifted (the crypto-pacs pair built names with
+// `first + " " + last`, producing "undefined undefined" when both were absent).
+//
+// WHY THIS IS DELICATE. On an earmarked contribution routed through a conduit
+// (ActBlue, WinRed, Democracy Engine), FEC reports:
+//
+//     contributor_id         the CONDUIT's committee id
+//     contributor_name       the ORIGINAL INDIVIDUAL who earmarked the gift
+//     entity_type            'PAC'  (the conduit's type, not the individual's)
+//     contributor_occupation 'CONDUIT TOTAL LISTED IN AGG. FIELD'
+//
+// The id and the name describe different parties. Keying by the id while
+// naming by the name produced an entity keyed as ActBlue and called
+// "ZAFFIRINI, CARLOS" that accumulated $143M of other people's money, and a
+// second called "ABDUL-WAHAB, ANDREW" with $126.6M over 56,463 rows. See
+// migrations 127-129.
+//
+// Note that entity_type is 'PAC' on those rows, NOT 'IND' — measured across
+// 67,791 of them. An earlier plan to gate on `entity_type !== 'IND'` would
+// have been a no-op. The occupation marker is the field that actually
+// discriminates: 119,012 rows across 103 donor entities carry it.
+// ---------------------------------------------------------------------------
+
+/** FEC filers put this in contributor_occupation on a conduit's aggregate line. */
+const CONDUIT_OCCUPATION_RE = /^\s*CONDUIT\b/i;
+
+/**
+ * contributor_id is the contributor's OWN id only when the contributor is a
+ * registered committee. For IND and ORG it is absent, or refers to a conduit.
+ */
+const COMMITTEE_ENTITY_TYPES = new Set(["PAC", "PTY", "CCM", "COM"]);
+
+function isConduitAggregateLine(c) {
+  return CONDUIT_OCCUPATION_RE.test(String(c.contributor_occupation || ""));
+}
+
+function classifyContributor(c) {
+  if (c.entity_type === "IND") return "person";
+  if (COMMITTEE_ENTITY_TYPES.has(c.entity_type)) return "pac";
+  return "organization";
+}
+
+/**
+ * Stable de-dup key. Uses the committee id only when the record genuinely
+ * identifies a committee; otherwise a name|employer|zip composite so each
+ * individual gets their own entity.
+ */
+function contributorKey(c) {
+  if (c.contributor_id && (isConduitAggregateLine(c) || COMMITTEE_ENTITY_TYPES.has(c.entity_type))) {
+    return `fec_committee:${c.contributor_id}`;
+  }
+  const parts = [
+    c.contributor_name ||
+      [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" "),
+    c.contributor_employer || "",
+    c.contributor_zip || "",
+  ].map((s) => (s || "").toUpperCase().replace(/\s+/g, "_"));
+  return `fec_contributor:${parts.join("|")}`;
+}
+
+/**
+ * The name to store for this contributor. On a conduit aggregate line
+ * contributor_name is the individual, while the key resolves to the conduit —
+ * so the individual's name must never become the entity's name. Callers should
+ * pass preserveName so an existing, better-named committee row is not renamed
+ * to the placeholder.
+ */
+function contributorName(c) {
+  if (c.contributor_id && isConduitAggregateLine(c)) {
+    return `FEC committee ${c.contributor_id}`;
+  }
+  return (
+    c.contributor_name ||
+    [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" ") ||
+    null
+  );
+}
+
 // Classify an entity type based on its name using common naming patterns.
 // Campaign committees, party organizations, and PACs follow predictable
 // naming conventions in FEC data.
@@ -82,14 +166,14 @@ function classifyEntityByName(name, fallback = "person") {
 
 // Upsert an entity by its internal_key. Returns the entity id.
 // internal_key is stored in external_ids as the canonical de-dup key.
-async function upsertEntity({ name, type, description, internal_key, metadata = {}, external_ids = {}, sectors = [] }) {
+async function upsertEntity({ name, type, description, internal_key, metadata = {}, external_ids = {}, sectors = [], preserveName = false }) {
   const ext = { ...external_ids, internal_key };
   // Use .limit(1) instead of .maybeSingle() to handle pre-existing duplicates
   // gracefully. If duplicates exist, we update the first match and return its id
   // rather than throwing "multiple rows returned".
   const { data: rows, error: lookupErr } = await supabase
     .from("entities")
-    .select("id, type, sectors, metadata")
+    .select("id, name, type, sectors, metadata")
     .filter("external_ids->>internal_key", "eq", internal_key)
     .limit(1);
   if (lookupErr) throw lookupErr;
@@ -121,7 +205,15 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
       ? existing.type : type;
     // Merge sectors (add new ones without removing existing)
     const merged = Array.from(new Set([...(existing.sectors || []), ...sectors]));
-    const updateFields = { name, type: resolvedType, description, external_ids: ext, metadata };
+    // Merge metadata rather than replace it. A wholesale replace is what let a
+    // routine ingest destroy the quarantine flag and every preserved original;
+    // it also silently drops any field an earlier pipeline set.
+    const mergedMetadata = { ...(existing.metadata || {}), ...metadata };
+    // preserveName: on a conduit aggregate line the incoming name is the
+    // individual who earmarked the gift, not the committee the receipt belongs
+    // to, so an existing well-named committee row must keep its own name.
+    const updateFields = { type: resolvedType, description, external_ids: ext, metadata: mergedMetadata };
+    if (!preserveName && name) updateFields.name = name;
     if (sectors.length > 0) updateFields.sectors = merged;
     const { error: updateErr } = await supabase
       .from("entities")
@@ -587,6 +679,7 @@ module.exports = {
   upsertSource, upsertRelationship, upsertOutcome,
   upsertVote, upsertTransaction, upsertLobbyingFiling,
   classifyEntityByName,
+  classifyContributor, contributorKey, contributorName, isConduitAggregateLine,
   fetchAllByKeyset,
   insertDonationDeduped,
   refreshHomepageStatsCache,

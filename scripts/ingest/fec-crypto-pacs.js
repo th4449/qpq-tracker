@@ -14,6 +14,7 @@ const {
   supabase, sleep, requireEnv,
   upsertEntity, findEntityIdByKey, upsertSource, upsertRelationship,
   refreshHomepageStatsCache, nonContributionReason,
+  classifyContributor, contributorKey, contributorName, isConduitAggregateLine,
 } = require("./_lib");
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -93,25 +94,6 @@ async function independentExpenditures(committeeId, cycle, maxPages = 5) {
   return all;
 }
 
-function classifyContributor(c) {
-  // FEC marks individual contributions with entity_type 'IND'; everything else
-  // is some flavor of organization or PAC.
-  if (c.entity_type === "IND") return "person";
-  if (c.entity_type === "PAC" || c.entity_type === "PTY" || c.entity_type === "CCM") return "pac";
-  return "organization";
-}
-
-function contributorKey(c) {
-  // Stable canonical key for de-duplication. FEC rarely gives a contributor_id
-  // for individuals, so we hash on name + employer + zip.
-  if (c.contributor_id) return `fec_committee:${c.contributor_id}`;
-  const parts = [
-    c.contributor_name || c.contributor_first_name + " " + c.contributor_last_name,
-    c.contributor_employer || "",
-    c.contributor_zip || "",
-  ].map((s) => (s || "").toUpperCase().replace(/\s+/g, "_"));
-  return `fec_contributor:${parts.join("|")}`;
-}
 
 (async () => {
   console.log("FEC ingest starting ...");
@@ -145,18 +127,25 @@ function contributorKey(c) {
       // Checked before upsertEntity so no exchange gets minted as a donor.
       if (nonContributionReason(c)) continue;
 
-      const donorName = c.contributor_name ||
-        [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" ");
+      // On a conduit aggregate line the FEC's contributor_name is the
+      // individual who earmarked the gift while contributor_id is the conduit,
+      // so contributorName() returns the committee placeholder and preserveName
+      // stops an existing, better-named committee row being renamed to it.
+      // Their personal fields are not stored on the entity — they describe the
+      // earmarker, not the committee the receipt is attributed to.
+      const conduit = isConduitAggregateLine(c);
+      const donorName = contributorName(c);
       if (!donorName) continue;
       const donorKey = contributorKey(c);
       const donorId = await upsertEntity({
         name: donorName,
+        preserveName: conduit,
         type: classifyContributor(c),
-        description: c.contributor_employer
-          ? `Employer at time of contribution, ${c.contributor_employer}`
-          : null,
+        description: conduit || !c.contributor_employer
+          ? null
+          : `Employer at time of contribution, ${c.contributor_employer}`,
         internal_key: donorKey,
-        metadata: {
+        metadata: conduit ? { conduit_committee_id: c.contributor_id } : {
           city: c.contributor_city,
           state: c.contributor_state,
           zip: c.contributor_zip,

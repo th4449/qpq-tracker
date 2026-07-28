@@ -165,18 +165,53 @@ async function findOrCreateCommittee(c) {
   if (!fecId) return null;
   if (_committeeCache.has(fecId)) return _committeeCache.get(fecId);
 
-  // Match against existing PAC/party entities by FEC committee id
-  const { data: existing } = await supabase
+  // Match against existing PAC/party entities by FEC committee id.
+  //
+  // This used to be one .or() across both key shapes with .limit(1) and no
+  // ordering, no type filter, and no uniqueness check. For a committee whose
+  // key has been spread across contributor rows that predicate can match many
+  // entities, and the arbitrary winner became the recipient of every inflow.
+  // That is how MITZNER, IRA — a private individual — came to show $8,399,522
+  // received across 1,430 rows: 26 rows carried AIPAC's C00797670 and his was
+  // the row that came back first. See migration 128.
+  //
+  // Now: fec_committee_id is authoritative and tried first, because it is the
+  // field that actually asserts "this entity IS this committee". internal_key
+  // is only a fallback, is restricted to committee-ish types, and an ambiguous
+  // match raises instead of silently picking.
+  const authoritative = await supabase
     .from("entities")
-    .select("id, type")
-    .or(
-      `external_ids->>fec_committee_id.eq.${fecId},external_ids->>internal_key.eq.fec_committee:${fecId}`,
-    )
-    .limit(1)
-    .maybeSingle();
-  if (existing) {
-    _committeeCache.set(fecId, existing.id);
-    return existing.id;
+    .select("id, name, type")
+    .filter("external_ids->>fec_committee_id", "eq", fecId)
+    .in("type", ["pac", "organization"])
+    .limit(2);
+  if (authoritative.error) throw authoritative.error;
+
+  let matches = authoritative.data ?? [];
+
+  if (matches.length === 0) {
+    const fallback = await supabase
+      .from("entities")
+      .select("id, name, type")
+      .filter("external_ids->>internal_key", "eq", `fec_committee:${fecId}`)
+      .in("type", ["pac", "organization"])
+      .limit(2);
+    if (fallback.error) throw fallback.error;
+    matches = fallback.data ?? [];
+  }
+
+  if (matches.length > 1) {
+    throw new Error(
+      `Ambiguous committee ${fecId}: ${matches.length}+ entities claim it ` +
+        `(${matches.map((m) => `${m.name} [${m.type}]`).join(", ")}). ` +
+        `Resolve the duplicates before re-running; silently picking one is how ` +
+        `a committee's money ends up on a private individual (migration 128).`,
+    );
+  }
+
+  if (matches.length === 1) {
+    _committeeCache.set(fecId, matches[0].id);
+    return matches[0].id;
   }
 
   // Create a minimal PAC entity for the contributing committee

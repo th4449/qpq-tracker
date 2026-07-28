@@ -11,6 +11,10 @@ import {
   upsertSource,
   upsertRelationship,
   classifyEntityByName,
+  classifyContributor,
+  contributorKey,
+  contributorName,
+  isConduitAggregateLine,
 } from "./db";
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -112,23 +116,6 @@ async function independentExpenditures(
   return all;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function classifyContributor(c: any) {
-  if (c.entity_type === "IND") return "person";
-  if (["PAC", "PTY", "CCM"].includes(c.entity_type)) return "pac";
-  return "organization";
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function contributorKey(c: any) {
-  if (c.contributor_id) return `fec_committee:${c.contributor_id}`;
-  const parts = [
-    c.contributor_name || c.contributor_first_name + " " + c.contributor_last_name,
-    c.contributor_employer || "",
-    c.contributor_zip || "",
-  ].map((s: string) => (s || "").toUpperCase().replace(/\s+/g, "_"));
-  return `fec_contributor:${parts.join("|")}`;
-}
 
 export async function runFecCryptoPacs(sb: SupabaseClient, apiKey: string) {
   const log: string[] = [];
@@ -158,19 +145,21 @@ export async function runFecCryptoPacs(sb: SupabaseClient, apiKey: string) {
     log.push(`  ${pac.name}: ${contribs.length} contributions`);
 
     for (const c of contribs) {
-      const donorName =
-        c.contributor_name ||
-        [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" ");
+      // See fec-all-candidates.ts: on a conduit aggregate line the name is the
+      // earmarking individual, not the committee the receipt belongs to.
+      const conduit = isConduitAggregateLine(c);
+      const donorName = contributorName(c);
       if (!donorName || !pacEntityId) continue;
 
       const donorId = await upsertEntity(sb, {
         name: donorName,
+        preserveName: conduit,
         type: classifyContributor(c),
-        description: c.contributor_employer
-          ? `Employer at time of contribution, ${c.contributor_employer}`
-          : null,
+        description: conduit || !c.contributor_employer
+          ? null
+          : `Employer at time of contribution, ${c.contributor_employer}`,
         internal_key: contributorKey(c),
-        metadata: {
+        metadata: conduit ? { conduit_committee_id: c.contributor_id } : {
           city: c.contributor_city,
           state: c.contributor_state,
           zip: c.contributor_zip,

@@ -14,7 +14,13 @@
 // wrong again — so it needs a test rather than a comment.
 
 import { describe, it, expect } from "vitest";
-import { upsertEntity } from "./db";
+import {
+  upsertEntity,
+  contributorKey,
+  contributorName,
+  classifyContributor,
+  isConduitAggregateLine,
+} from "./db";
 
 type UpdateCall = { fields: Record<string, unknown>; id: string };
 
@@ -129,5 +135,166 @@ describe("upsertEntity quarantine guard", () => {
       await upsertEntity(sb as any, INCOMING);
       expect(updates).toHaveLength(1);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Conduit attribution
+//
+// The shape below is taken from real rows, not invented. Measured on the two
+// quarantined ActBlue entities: 67,791 donation rows carry
+// metadata->>'fec_entity_type' = 'PAC' — not 'IND' — and 64,767 of them carry
+// contributor_occupation 'CONDUIT TOTAL LISTED IN AGG. FIELD'. Across the whole
+// table the marker appears on 119,012 rows spanning 103 donor entities and
+// $189.3M.
+//
+// That measurement killed an earlier plan to gate on `entity_type !== 'IND'`:
+// it would have matched none of these rows.
+// ---------------------------------------------------------------------------
+
+/** A real earmarked-through-ActBlue receipt: conduit id, individual's name. */
+const ACTBLUE_CONDUIT_ROW = {
+  contributor_id: "C00401224", // ActBlue
+  contributor_name: "ZAFFIRINI, CARLOS", // the individual who earmarked it
+  entity_type: "PAC", // the CONDUIT's type
+  contributor_occupation: "CONDUIT TOTAL LISTED IN AGG. FIELD",
+  contributor_employer: "CHARLES RIVER VENTURES",
+  contributor_zip: "021083501",
+};
+
+describe("conduit detection", () => {
+  it("recognises the FEC conduit marker", () => {
+    expect(isConduitAggregateLine(ACTBLUE_CONDUIT_ROW)).toBe(true);
+    expect(isConduitAggregateLine({ contributor_occupation: "VENTURE CAPITAL" })).toBe(false);
+    expect(isConduitAggregateLine({})).toBe(false);
+  });
+
+  it("does not let a conduit's committee id carry an individual's name", () => {
+    // The key resolves to the conduit...
+    expect(contributorKey(ACTBLUE_CONDUIT_ROW)).toBe("fec_committee:C00401224");
+    // ...so the NAME must not be the individual. This pairing is the entire
+    // defect: $143M booked to a private person because the id said ActBlue and
+    // the name said Zaffirini.
+    expect(contributorName(ACTBLUE_CONDUIT_ROW)).toBe("FEC committee C00401224");
+    expect(contributorName(ACTBLUE_CONDUIT_ROW)).not.toContain("ZAFFIRINI");
+  });
+
+  it("gating on entity_type alone would not have caught it", () => {
+    // Documents why the obvious fix was rejected: these rows are 'PAC'.
+    expect(ACTBLUE_CONDUIT_ROW.entity_type).not.toBe("IND");
+  });
+});
+
+describe("contributorKey", () => {
+  it("uses the committee id for a genuine committee contributor", () => {
+    expect(
+      contributorKey({ contributor_id: "C00012345", entity_type: "PAC", contributor_name: "SOME PAC" }),
+    ).toBe("fec_committee:C00012345");
+  });
+
+  it("never uses contributor_id as identity for an individual", () => {
+    // An IND row carrying a contributor_id is carrying someone else's id.
+    const k = contributorKey({
+      contributor_id: "C00401224",
+      entity_type: "IND",
+      contributor_name: "SMITH, JANE",
+      contributor_employer: "ACME",
+      contributor_zip: "10001",
+    });
+    expect(k).toBe("fec_contributor:SMITH,_JANE|ACME|10001");
+    expect(k).not.toContain("C00401224");
+  });
+
+  it("does not use contributor_id for an ORG either", () => {
+    expect(
+      contributorKey({ contributor_id: "C00401224", entity_type: "ORG", contributor_name: "ACME CORP" }),
+    ).toBe("fec_contributor:ACME_CORP||");
+  });
+
+  it("falls back to the name composite when entity_type is absent", () => {
+    // Safe direction: mint a per-name entity rather than collapse onto a committee.
+    expect(contributorKey({ contributor_id: "C00401224", contributor_name: "MYSTERY" })).toBe(
+      "fec_contributor:MYSTERY||",
+    );
+  });
+
+  it("builds a name from first/last without emitting 'undefined'", () => {
+    // The crypto-pacs copies used `first + " " + last`, which produced
+    // "UNDEFINED UNDEFINED" keys when both were missing. Four copies of this
+    // function had drifted apart; there are now two, and they match.
+    expect(contributorKey({ contributor_first_name: "JANE", contributor_last_name: "SMITH" })).toBe(
+      "fec_contributor:JANE_SMITH||",
+    );
+    expect(contributorKey({})).toBe("fec_contributor:||");
+    expect(contributorKey({})).not.toContain("UNDEFINED");
+  });
+});
+
+describe("classifyContributor", () => {
+  it("maps FEC entity types", () => {
+    expect(classifyContributor({ entity_type: "IND" })).toBe("person");
+    for (const t of ["PAC", "PTY", "CCM", "COM"]) {
+      expect(classifyContributor({ entity_type: t })).toBe("pac");
+    }
+    expect(classifyContributor({ entity_type: "ORG" })).toBe("organization");
+  });
+});
+
+describe("upsertEntity metadata and name handling", () => {
+  function stub(existingRow: Record<string, unknown> | null) {
+    const updates: { fields: Record<string, unknown> }[] = [];
+    const sb = {
+      from() {
+        return {
+          select: () => ({
+            filter: () => ({
+              limit: async () => ({ data: existingRow ? [existingRow] : [], error: null }),
+            }),
+          }),
+          update(fields: Record<string, unknown>) {
+            return { eq: async () => { updates.push({ fields }); return { error: null }; } };
+          },
+          insert() {
+            return {
+              select: () => ({
+                maybeSingle: async () => ({ data: { id: "new-id" }, error: null }),
+                single: async () => ({ data: { id: "new-id" }, error: null }),
+              }),
+            };
+          },
+        };
+      },
+    };
+    return { sb, updates };
+  }
+
+  it("merges metadata instead of replacing it", async () => {
+    const existing = {
+      id: "x", name: "Existing", type: "pac", sectors: [],
+      metadata: { keep_me: "yes", employer: "OLD" },
+    };
+    const { sb, updates } = stub(existing);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await upsertEntity(sb as any, {
+      name: "Existing", type: "pac", internal_key: "k", metadata: { employer: "NEW" },
+    });
+    const meta = updates[0].fields.metadata as Record<string, unknown>;
+    // Wholesale replacement is what destroyed the quarantine flag and every
+    // preserved original in the first place.
+    expect(meta.keep_me).toBe("yes");
+    expect(meta.employer).toBe("NEW");
+  });
+
+  it("preserveName keeps the existing name even when the incoming one is longer", async () => {
+    const existing = { id: "x", name: "Actblue", type: "organization", sectors: [], metadata: {} };
+    const { sb, updates } = stub(existing);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await upsertEntity(sb as any, {
+      name: "FEC committee C00401224", // longer, so the length rule would take it
+      preserveName: true,
+      type: "pac",
+      internal_key: "fec_committee:C00401224",
+    });
+    expect(updates[0].fields).not.toHaveProperty("name");
   });
 });

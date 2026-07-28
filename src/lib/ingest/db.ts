@@ -143,6 +143,66 @@ export function classifyEntityByName(
 }
 
 // Upsert an entity by its internal_key. Returns the entity id.
+// ---------------------------------------------------------------------------
+// FEC contributor identity
+//
+// TypeScript twin of the canonical implementation in scripts/ingest/_lib.js;
+// keep the two in step. These used to be copied into fec-all-candidates and
+// fec-crypto-pacs on both sides — four copies, already drifted.
+//
+// On an earmarked contribution routed through a conduit (ActBlue, WinRed,
+// Democracy Engine), FEC reports the CONDUIT's committee id in contributor_id
+// but the ORIGINAL INDIVIDUAL in contributor_name, with entity_type 'PAC' and
+// contributor_occupation 'CONDUIT TOTAL LISTED IN AGG. FIELD'. Keying by the
+// id while naming by the name is what produced $269.7M of ActBlue pass-through
+// booked to two named private individuals (migrations 127-129).
+//
+// entity_type is 'PAC' on those rows, not 'IND' — so gating on
+// `entity_type !== 'IND'` would be a no-op. The occupation marker is the field
+// that discriminates.
+// ---------------------------------------------------------------------------
+
+const CONDUIT_OCCUPATION_RE = /^\s*CONDUIT\b/i;
+const COMMITTEE_ENTITY_TYPES = new Set(["PAC", "PTY", "CCM", "COM"]);
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function isConduitAggregateLine(c: any): boolean {
+  return CONDUIT_OCCUPATION_RE.test(String(c?.contributor_occupation || ""));
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function classifyContributor(c: any): string {
+  if (c.entity_type === "IND") return "person";
+  if (COMMITTEE_ENTITY_TYPES.has(c.entity_type)) return "pac";
+  return "organization";
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function contributorKey(c: any): string {
+  if (c.contributor_id && (isConduitAggregateLine(c) || COMMITTEE_ENTITY_TYPES.has(c.entity_type))) {
+    return `fec_committee:${c.contributor_id}`;
+  }
+  const parts = [
+    c.contributor_name ||
+      [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" "),
+    c.contributor_employer || "",
+    c.contributor_zip || "",
+  ].map((s: string) => (s || "").toUpperCase().replace(/\s+/g, "_"));
+  return `fec_contributor:${parts.join("|")}`;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function contributorName(c: any): string | null {
+  if (c.contributor_id && isConduitAggregateLine(c)) {
+    return `FEC committee ${c.contributor_id}`;
+  }
+  return (
+    c.contributor_name ||
+    [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" ") ||
+    null
+  );
+}
+
 export async function upsertEntity(
   sb: SupabaseClient,
   opts: {
@@ -153,6 +213,9 @@ export async function upsertEntity(
     metadata?: Record<string, unknown>;
     external_ids?: Record<string, unknown>;
     sectors?: string[];
+    /** Keep the existing row's name. Set on conduit aggregate lines, where the
+     *  incoming name is the earmarking individual rather than the committee. */
+    preserveName?: boolean;
   },
 ) {
   const ext = { ...opts.external_ids, internal_key: opts.internal_key };
@@ -197,15 +260,26 @@ export async function upsertEntity(
       opts.type === "person" && existingType && existingType !== "person"
         ? existingType
         : opts.type;
+    // Merge metadata rather than replace it. A wholesale replace is what let a
+    // routine ingest destroy the quarantine flag and every preserved original;
+    // it also silently drops any field an earlier pipeline set.
+    const existingMetaObj =
+      (existing as { metadata?: Record<string, unknown> | null }).metadata ?? {};
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateFields: Record<string, any> = {
       type: newType,
       external_ids: ext,
-      metadata: opts.metadata ?? {},
+      metadata: { ...existingMetaObj, ...(opts.metadata ?? {}) },
     };
     // Only update name if the new name is longer/better than existing
-    // (prevents vote ingestion from overwriting full names with last-name-only)
-    if (opts.name && opts.name.length > ((existing as { name?: string }).name?.length ?? 0)) {
+    // (prevents vote ingestion from overwriting full names with last-name-only),
+    // and never on a conduit line, where the incoming name is the earmarking
+    // individual rather than the committee the receipt belongs to.
+    if (
+      !opts.preserveName &&
+      opts.name &&
+      opts.name.length > ((existing as { name?: string }).name?.length ?? 0)
+    ) {
       updateFields.name = opts.name;
     }
     // Only update description if provided

@@ -305,6 +305,35 @@ attributed to two named private individuals on the most visible page of the site
 This is CLAUDE.md credibility invariant 1 in its worst form: a large bare dollar
 figure attached to a real named person who did not give it.
 
+> **INGEST FIXED 2026-07-28 — but the prescription below was wrong.**
+> The fix this item proposed, gating on `c.entity_type !== 'IND'`, **would have
+> been a no-op.** Measured on the two quarantined ActBlue entities: 67,791 of
+> their donation rows carry `fec_entity_type = 'PAC'`, not `IND`. FEC reports an
+> earmarked receipt with the *conduit's* type, so the gate would have matched
+> nothing.
+>
+> **What actually discriminates** is a marker the filer puts in the occupation
+> field: `contributor_occupation = 'CONDUIT TOTAL LISTED IN AGG. FIELD'`. It
+> appears on **119,012 rows across 103 donor entities, $189.3M** — and it is a
+> better detector than the `LAST, FIRST` name regex used elsewhere in this
+> document, catching rows that regex misses entirely (`Debra van Buren`,
+> `DEMOCRACY ENGINE, INC. PAC` typed `person`, and the AIPAC person row).
+>
+> The real defect was never the key alone: it is that the key resolves to the
+> **conduit** while the name comes from the **individual**. So the fix is both —
+> `contributorKey()` uses a committee id only for a genuine committee or a
+> conduit line, and a new `contributorName()` returns a committee placeholder on
+> conduit lines so an earmarker's name can never become the entity's name. The
+> four copies are now two shared modules (`scripts/ingest/_lib.js` and
+> `src/lib/ingest/db.ts`), which also fixes a drift bug where the crypto-pacs
+> pair emitted `"UNDEFINED UNDEFINED"` keys.
+>
+> Also fixed: `upsertEntity` now merges `metadata` instead of replacing it, and
+> takes `preserveName` so a conduit line cannot rename a well-named committee row.
+>
+> **This does not fix the existing data** — it stops new and re-ingested rows
+> being created wrong. The 103 conduit entities still need the re-ingest.
+
 **Root cause.** `contributorKey()` — duplicated in four files:
 
 - `scripts/ingest/fec-all-candidates.js:120`
