@@ -349,9 +349,19 @@ the most defamatory single row I found.
 
 **Fix.** Three separate pieces of work, in order:
 
-1. **`MITZNER, IRA` first** — it is the one that reads as an accusation. Determine
-   whether those 1,430 rows are AIPAC's disbursements (almost certainly) and
-   repoint `recipient_id` to the surviving AIPAC entity.
+1. ~~**`MITZNER, IRA` first**~~ — **QUARANTINED 2026-07-28, migration 128.**
+   Checked both directions first: all 1,430 inflows are contributions to AIPAC's
+   PAC from its own contributors (Edward Levy $176,600, Philip Darivoff $120,500,
+   …), and all 68 outflows are the PAC's disbursements (NRCC Legal Fund $128,016,
+   Sinema for Arizona $106,100, DSCC, …). Nearly every row on both sides carries
+   `metadata->>'source' = 'fec_pac_inflows'`. The row is AIPAC's PAC wearing a
+   contributor's name on **both** sides, not a mix with the individual's own
+   giving — so it merges whole into the AIPAC entity and needs no splitting.
+   `type` was left as `pac`, which was never the wrong part.
+   Verified after: 13 legitimate `MITZNER` person rows remain, all with $0
+   received; the real Ira Mitzner's own giving is ~$334K spread over five name
+   variants (an ordinary dedup candidate, unrelated to this defect).
+   **A second ingest bug surfaced here** — see the note at the end of this item.
 2. **Collapse the three committee rows into one.** Pick the canonical by the
    109/056 survivor rule (most donation rows → has `external_ids` → lowest id),
    which selects `44bfe146` — but that is `person`-typed, and retyping it to `pac`
@@ -367,6 +377,30 @@ the most defamatory single row I found.
    ```
 
 Migration 124 deliberately excludes C00797670 so it will not interfere.
+
+**A second, distinct ingest bug — fix this before any re-ingest.** Item 5 covers
+`contributorKey()`, which *created* the 26 polluted rows. This is what happens when
+another script then *consumes* that pollution.
+[`scripts/ingest/fec-pac-inflows.js:169-176`](scripts/ingest/fec-pac-inflows.js:169)
+resolves a committee with:
+
+```js
+.or(`external_ids->>fec_committee_id.eq.${fecId},
+     external_ids->>internal_key.eq.fec_committee:${fecId}`)
+.limit(1)
+.maybeSingle();
+```
+
+Unordered, no type filter, no uniqueness check. For C00797670 that predicate
+matches 26 rows — 24 of them individual contributors — and the arbitrary winner
+became the recipient of every AIPAC inflow. That is how a private individual came
+to show $8.4M received.
+
+Fix: prefer `fec_committee_id` over `internal_key`, restrict to
+`type in ('pac','organization')`, and raise instead of silently taking the first
+row when more than one matches. Until this lands, re-running
+`fec-pac-inflows.js` can recreate the same defect on any committee whose key has
+been polluted.
 
 ### 9. `pac_attribution` paths still encode pre-merge ids
 
