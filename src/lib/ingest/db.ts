@@ -160,11 +160,30 @@ export async function upsertEntity(
   // when duplicate entities already exist in the database.
   const { data: rows, error: lookupErr } = await sb
     .from("entities")
-    .select("id, name, type, sectors")
+    .select("id, name, type, sectors, metadata")
     .filter("external_ids->>internal_key", "eq", opts.internal_key)
     .limit(1);
   if (lookupErr) throw lookupErr;
   const existing = rows && rows.length > 0 ? rows[0] : null;
+
+  // A quarantined row was deliberately relabelled by a human because its
+  // contents are known-wrong — see migrations 127-129, which pulled ~$300M of
+  // conduit money off entities named after private individuals. Never let an
+  // ingest overwrite that. The update below replaces `metadata` wholesale, so
+  // without this guard the next run would destroy the quarantine flag, destroy
+  // the preserved originals, restore the individual's employer to the public
+  // `description`, and silently return the row to the donor leaderboard,
+  // because the read-path guard in 127 keys on exactly that flag.
+  //
+  // Returning the existing id rather than skipping keeps donation rows
+  // attaching where they already attach, so nothing else in the pipeline
+  // changes shape. The rows are unquarantined by fixing contributorKey() and
+  // re-ingesting, not by letting the broken path win.
+  const existingMeta = (existing as { metadata?: Record<string, unknown> | null } | null)
+    ?.metadata;
+  if (existingMeta && existingMeta.quarantined === "true") {
+    return existing!.id as string;
+  }
 
   if (existing) {
     const merged = Array.from(

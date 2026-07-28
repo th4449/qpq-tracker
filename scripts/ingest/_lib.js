@@ -89,11 +89,32 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
   // rather than throwing "multiple rows returned".
   const { data: rows, error: lookupErr } = await supabase
     .from("entities")
-    .select("id, type, sectors")
+    .select("id, type, sectors, metadata")
     .filter("external_ids->>internal_key", "eq", internal_key)
     .limit(1);
   if (lookupErr) throw lookupErr;
   const existing = rows && rows.length > 0 ? rows[0] : null;
+
+  // A quarantined row was deliberately relabelled by a human because its
+  // contents are known-wrong — see migrations 127-129, which pulled ~$300M of
+  // conduit money off entities named after private individuals. Never let an
+  // ingest overwrite that.
+  //
+  // This path is the more destructive of the two: unlike src/lib/ingest/db.ts
+  // it rewrites `name` unconditionally, with no length guard, so a re-run of
+  // fec-pac-inflows.js would put a private individual's name back on a
+  // committee's money — which is how MITZNER, IRA came to show $8.4M received
+  // in the first place. It also replaces `metadata` wholesale, destroying the
+  // quarantine flag, the preserved originals, and the read-path guard that
+  // keeps the row off the public leaderboard.
+  //
+  // Returning the existing id keeps donation rows attaching where they already
+  // attach. Rows are unquarantined by fixing contributorKey() and re-ingesting,
+  // not by letting the broken path win.
+  if (existing && existing.metadata && existing.metadata.quarantined === "true") {
+    return existing.id;
+  }
+
   if (existing) {
     // Don't downgrade a specific entity type back to "person"
     const resolvedType = (type === "person" && existing.type && existing.type !== "person")
