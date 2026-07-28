@@ -250,12 +250,39 @@ Two options:
 ### 5. The same defect, sized across the whole database
 
 **What's wrong.** 85 entities typed `pac`/`organization` carry a person-shaped
-`LAST, FIRST` name and hold money — **$336.5M in total**. Item 4 is the two worst.
-Others include `KORNACKER, MELODEE` (`pac`, $5.55M, keyed to JStreetPAC C00441949)
-and `MITZNER, IRA` (item 5).
+`LAST, FIRST` name and hold money — **$336.5M in total**.
 
-**Fix.** The code fix in item 4 stops new ones. For the existing 85, triage exactly
-as the org-shaped cleanup did — classify by evidence before touching anything:
+**Five are now quarantined** (migrations 127, 128, 129): the two ActBlue rows,
+`MITZNER, IRA`, `KORNACKER, MELODEE` ($5.55M, J Street PAC C00441949 — 871 of its
+889 rows are `fec_pac_inflows` to the PAC's endorsee list, led by HARRIS VICTORY
+FUND at $4.33M) and `ABRAMS, RICHARD` ($160,920, AIPAC). `ABRAMS` is flagged
+`needs_split` in its quarantine metadata: it is a genuine mix of ~$114,550 of
+committee disbursements and ~$46,370 of the individual's own giving, and the two
+available discriminators (`metadata->>'source'` and `donations.type`) disagree over
+~$21,500, so the split was deferred to the re-ingest rather than guessed.
+
+**Two more found 2026-07-28 — a different sub-case, still live:**
+
+| Entity | Committee | Amount | Goes to |
+|---|---|---|---|
+| `CASANOVA, DIONN` (organization) | `C00010603` | **$38,431,368** / 737 rows | DSCC $15.4M, Dem Party of Wisconsin $15.1M, Dem Party of Virginia, Colorado Dem Party — all `fec_pac_inflows` |
+| `NEWLIN, DAN` (organization) | `C90022278` | **$21,581,252** / 427 rows | `TRUMP, DONALD J.` / `Donald J. Trump`, all `fec_dark_money_f5` |
+
+These hold `external_ids.fec_committee_id` **directly** rather than the polluted
+`internal_key`, and each is the *only* row carrying its committee id — so unlike
+the five above there is no separate committee entity to merge into, and
+quarantining would erase the only record of that committee's activity.
+
+They need renaming to the committee's registered name, which means looking
+C00010603 and C90022278 up at the FEC first. `C90022278` carries a `C9` prefix —
+an independent-expenditure-only filer — so its $21.6M "to Donald J. Trump" is IE
+spending *supporting* Trump rather than a contribution *to* him, meaning the
+recipient edge is wrong as well as the donor name. Do not assume this is the
+conduit defect; the mechanism is different and not yet established.
+
+**Fix for the remainder.** The code fix in item 4 stops new ones. For the other
+~78, triage exactly as the org-shaped cleanup did — classify by evidence before
+touching anything:
 
 ```sql
 select e.id, e.name, e.type,
