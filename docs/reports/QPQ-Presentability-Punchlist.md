@@ -1,0 +1,474 @@
+# QPQ Tracker — presentability punchlist
+
+Compiled 2026-07-27, after the org-shaped-person cleanup (migrations 123/124).
+Ordered by what would damage the site's credibility first. Every figure below was
+measured against production (`nutvmlnldtsvpqamrurt`) on that date.
+
+Two kinds of problem, both P0. Items 1–3 are **pages that do not work**. Items 4–6
+are **numbers that are wrong**. Items 7–9 are known-wrong data that is live but
+less prominent; 10–11 are operational.
+
+Measured route times (reported 2026-07-27):
+
+| Route | Time | |
+|---|---|---|
+| `/` | 1.3s | ✓ |
+| `/about`, `/explore` | <0.6s | ✓ |
+| `/leaderboard` | 22s | item 2 |
+| `/sectors` | 36s | item 3 |
+| `/trump-inc` | times out | item 1 |
+
+---
+
+## P0 — pages that do not work
+
+### 1. `/trump-inc` still doesn't load — `get_trump_inc_data()` measured at 74.3s
+
+**Status.** Making the page `force-dynamic` (commit `69f8c61`) was the right call
+and it fixed the deploy pipeline, but it moved the failure rather than removing it:
+the build no longer breaks, and the page still never renders. This is the unfinished
+half of that trade.
+
+**Measured.** `EXPLAIN (ANALYZE, BUFFERS)` on the `donation_agg` CTE:
+
+```
+Execution Time: 74260.985 ms
+Buffers: shared hit=1060514 read=120195
+Index Only Scan using idx_donations_dedup_tuple
+  Rows Removed by Filter: 1431484      <-- reads all 1.5M donation rows
+  Heap Fetches: 503478                 <-- "index only" scan hitting the heap
+Parallel Seq Scan on entities
+  Rows Removed by Filter: 265576       <-- per worker, for 27 matching rows
+```
+
+Three independent defects, all in `get_trump_inc_data()`:
+
+1. **`'trump_inc' = ANY(sectors)` cannot use the GIN index** `idx_entities_sectors`,
+   so it seq-scans 531k entities to find 27. The containment operator can:
+   `sectors @> ARRAY['trump_inc']` runs the same lookup in **5.7ms**.
+2. **`WHERE donor_id IN (...) OR recipient_id IN (...)`** across two columns
+   defeats both `idx_donations_donor_id` and `idx_donations_recipient_id`, forcing
+   a full index scan that discards 1.43M of 1.5M rows.
+3. **503,478 heap fetches** on an index-*only* scan — the visibility map is stale
+   because `donations` has not been vacuumed since June (item 10).
+
+**Fix.** Rewrite the CTE as a `UNION ALL` of two index-scannable branches and use
+the containment operator. I verified this against production — **identical output
+(18,998 rows), 74.3s → 7.4s, buffer reads down 30×**:
+
+```sql
+WITH trump_entities AS MATERIALIZED (
+  SELECT id, name, type, description, metadata, sectors
+  FROM entities WHERE sectors @> ARRAY['trump_inc']    -- GIN-indexable
+),
+donation_agg AS (
+  SELECT donor_id, recipient_id, sum(amount) AS total_amount, count(*) AS donation_count
+  FROM (
+    SELECT d.donor_id, d.recipient_id, d.amount
+      FROM donations d JOIN trump_entities t ON t.id = d.donor_id
+    UNION ALL
+    SELECT d.donor_id, d.recipient_id, d.amount
+      FROM donations d JOIN trump_entities t ON t.id = d.recipient_id
+     WHERE d.donor_id NOT IN (SELECT id FROM trump_entities)   -- no double count
+  ) hits
+  GROUP BY donor_id, recipient_id
+)
+```
+
+Apply the same `@>` change to the `trump_outcomes` CTE. Leave the rest of the
+function alone.
+
+**7.4s is better, not good.** It clears the timeout and the page will render, but
+this is a public landing page. Follow with the cache treatment migration 126 gave
+`/sectors` — a `trump_inc_cache` table holding the built JSON, rebuilt from
+`refresh_homepage_stats_cache()`. Then the page reads one row.
+
+**Verify.** `curl -w '%{time_total}' -o /dev/null -s https://purchasingpolicy.org/trump-inc`
+
+### 2. `/leaderboard` — 22s, and two of its seven RPCs do all the damage
+
+**Measured**, each RPC timed individually against production:
+
+| RPC | Time | |
+|---|---|---|
+| `get_top_donors(15)` | **10.6ms** | already reads `leaderboard_cache` |
+| `get_top_recipients(15)` | **13.1ms** | already reads `leaderboard_cache` |
+| `get_fara_by_country(20)` | 1,438ms | |
+| `get_top_connected_bills(10)` | 3,638ms | |
+| `get_top_pac_spenders(10)` | **9,406ms** | |
+| `get_top_connected(15)` | **10,741ms** | |
+
+The page fires all seven in one `Promise.all` ([page.tsx:52](src/app/leaderboard/page.tsx:52)),
+so wall-clock is the slowest plus contention — 22s observed against ~10.7s in
+isolation, because seven concurrent multi-second aggregates queue on the same small
+instance.
+
+**The shape of the fix is already in the codebase.** Donors and recipients are fast
+*because* they read `leaderboard_cache`; nobody extended that to the other five.
+
+Add categories to `leaderboard_cache` (or a sibling table) for `pac_spenders`,
+`connected`, `connected_bills`, `voted_bills` and `fara_by_country`, populate them
+in `refresh_homepage_stats_cache()` alongside the existing donors/recipients
+inserts (migration 117 lines 283–301 is the template), and repoint the five slow
+RPCs at the cache. Expected result: 22s → well under 1s, since all seven become
+indexed single-row reads.
+
+### 3. `/sectors` — 36s from an N+1, and it needs a different cache than the homepage got
+
+**Measured:** `get_sector_summary()` **6,437ms**, then `get_sector_top_entities(slug, 5)`
+**6,897ms** *per sector*. [page.tsx:230-260](src/app/sectors/page.tsx:230) loops
+`SECTOR_DEFS` — **16 sectors** — across three RPC families in nested `Promise.all`s,
+so a single page view fires ~48 concurrent multi-second queries. They are parallel
+in JS and serial in the database.
+
+**Important distinction.** Migration 126 added `sector_stats_cache` and fixed the
+*homepage*, which called `get_sector_investigation_stats()`. It did **not** touch
+these three RPCs, so `/sectors` is untouched by that work. This is a genuinely
+separate change, which is why the concurrent session stopped rather than assuming.
+
+**Fix.** Same treatment, new shape. The per-sector payload is small and changes only
+on ingest, so precompute all of it:
+
+```sql
+create table sector_page_cache (
+  sector_slug   text primary key,
+  top_entities  jsonb not null,   -- get_sector_top_entities(slug, 5)
+  outcomes      jsonb not null,
+  type_counts   jsonb not null,
+  updated_at    timestamptz not null default now()
+);
+```
+
+Populate it in a `refresh_sector_page_cache()` chained onto
+`refresh_homepage_stats_cache()` — exactly how 126 chained
+`refresh_sector_stats_cache()`, so the ingest scripts and the weekly
+`/api/cron/refresh` job pick it up with no change on their side. The page then does
+one `select * from sector_page_cache` and drops from 48 queries to 1.
+
+Do **not** simply wrap the existing loop in more parallelism; the database is the
+bottleneck, not the request fan-out.
+
+---
+
+## P0 — wrong numbers on public pages
+
+### 4. Two individuals appear as $269.7M donors on the public leaderboard
+
+> **QUARANTINED 2026-07-28 — migration 127, applied to production.** The false
+> public claim is gone: both rows are renamed to `ActBlue conduit — unresolved
+> contributors (<id-prefix>)`, retyped to `organization`, and filtered out of
+> `get_top_donors`/`get_top_recipients` by a `metadata->>'quarantined'` guard on
+> the read path. All 69,301 donation rows are untouched, and the original name,
+> type, description and metadata are preserved under `metadata->'quarantine'`.
+> **The root cause below is still unfixed** — the next re-ingest will recreate
+> this unless `contributorKey()` is fixed first. See item 5.
+>
+> Worth recording: a *separate, legitimate* `ZAFFIRINI, CARLOS` person row exists
+> (Austin TX, $37,200 across 10 rows). The quarantine correctly leaves it alone —
+> the quarantined row's own metadata said Boston MA / Charles River Ventures, so
+> the ingest had also merged two different people of the same name.
+
+**What's wrong.** Ranks 11 and 12 of the donor leaderboard are person names typed
+as `pac`:
+
+| Rank | Name | Type | Amount | Donation rows |
+|---|---|---|---|---|
+| 11 | `ZAFFIRINI, CARLOS` | pac | $143,062,421.18 | 12,838 |
+| 12 | `ABDUL-WAHAB, ANDREW` | pac | $126,596,942.48 | 56,463 |
+
+Both carry `external_ids.internal_key = 'fec_committee:C00401224'`. **C00401224 is
+ActBlue.** A third row, `Actblue` (organization, `fec_committee_id: C00401224`,
+$71.2M), is the legitimate one. So ~$269.7M of ActBlue conduit pass-through is
+attributed to two named private individuals on the most visible page of the site.
+
+This is CLAUDE.md credibility invariant 1 in its worst form: a large bare dollar
+figure attached to a real named person who did not give it.
+
+**Root cause.** `contributorKey()` — duplicated in four files:
+
+- `scripts/ingest/fec-all-candidates.js:120`
+- `scripts/ingest/fec-crypto-pacs.js:104`
+- `src/lib/ingest/fec-all-candidates.ts:111`
+- `src/lib/ingest/fec-crypto-pacs.ts:124`
+
+```js
+function contributorKey(c) {
+  if (c.contributor_id) return `fec_committee:${c.contributor_id}`;   // <-- bug
+  ...name|employer|zip composite...
+}
+```
+
+On FEC Schedule A, an earmarked contribution routed through a conduit carries the
+**conduit's** committee id in `contributor_id` while `contributor_name` is the
+**individual**. The ingest therefore keys the entity by ActBlue's id but names it
+after whichever individual it saw first, and every later contribution through that
+conduit upserts onto the same row. That is why one row has 56,463 donation rows.
+`classifyContributor()` then reads the conduit's `entity_type` (`PAC`/`CCM`) and
+types it `pac`.
+
+This is the same defect that produced the AIPAC cluster (item 8) — there
+`entity_type` was `IND`, so the rows landed as `person` instead.
+
+**Fix — code.** In all four files, do not let a conduit id become the contributor's
+identity:
+
+```js
+function contributorKey(c) {
+  // An individual's identity is never the committee id in contributor_id —
+  // for earmarked gifts that field holds the CONDUIT (ActBlue, WinRed, etc.).
+  if (c.contributor_id && c.entity_type !== "IND") return `fec_committee:${c.contributor_id}`;
+  const parts = [...];            // existing name|employer|zip composite
+  return `fec_contributor:${parts.join("|")}`;
+}
+```
+
+Record the conduit separately so the routing is not lost — add
+`metadata.conduit_committee_id = c.contributor_id` on the donation row rather than
+on the entity. Consider deduplicating these four copies into one shared module
+while you are in there; the JS and TS pairs have already drifted apart once.
+
+**Fix — data.** Do not simply delete the two entities: `donations.donor_id` is
+`ON DELETE CASCADE`, so that would silently destroy 69,301 real contribution rows.
+Two options:
+
+- *Proper*: re-run `node scripts/ingest/fec-all-candidates.js` for the affected
+  cycles with the corrected key so each individual gets their own entity. Verify
+  the rebuilt ActBlue total reconciles to FEC within 10% (invariant 2) before
+  publishing — I have **not** verified what ActBlue's true conduit total should be.
+- *Interim, if you need the site presentable sooner*: quarantine rather than
+  publish. Rename the two rows to `ActBlue conduit (unresolved contributors)`,
+  set `type='organization'`, and exclude them from `leaderboard_cache` and from
+  `src/lib/queries/` donor rankings until the re-ingest lands. This stops the site
+  asserting something false about two named people without touching the underlying
+  donation rows.
+
+**Verify.** After either route, the donor leaderboard's top 15 should contain no
+`LAST, FIRST`-shaped name typed `pac` or `organization`.
+
+---
+
+### 5. The same defect, sized across the whole database
+
+**What's wrong.** 85 entities typed `pac`/`organization` carry a person-shaped
+`LAST, FIRST` name and hold money — **$336.5M in total**. Item 4 is the two worst.
+Others include `KORNACKER, MELODEE` (`pac`, $5.55M, keyed to JStreetPAC C00441949)
+and `MITZNER, IRA` (item 5).
+
+**Fix.** The code fix in item 4 stops new ones. For the existing 85, triage exactly
+as the org-shaped cleanup did — classify by evidence before touching anything:
+
+```sql
+select e.id, e.name, e.type,
+       e.external_ids->>'internal_key' as ik,
+       (select coalesce(sum(amount),0) from donations d where d.donor_id=e.id) as given,
+       (select count(*) from entities x
+         where x.external_ids->>'internal_key' = e.external_ids->>'internal_key') as key_holders
+from entities e
+where e.type in ('pac','organization')
+  and e.name ~ '^[A-Za-z][A-Za-z''\-]+, [A-Za-z][A-Za-z''\-]+( [A-Z]\.?)?$'
+order by given desc;
+```
+
+Rows where `key_holders > 1` are conduit collapses (item 4's pattern). Rows where
+`key_holders = 1` are more likely a simple mistyping and may just need
+`type='person'` — but check for a name collision against
+`entities_name_type_unique` first (see item 8's warning).
+
+---
+
+### 6. `homepage_stats_cache` is stale
+
+**What's wrong.** Last refreshed 2026-07-27 17:09 UTC; the 238-entity merge landed
+at ~20:34 UTC. The homepage's person-donor totals still count $18.1M of
+organisation money as individual giving.
+
+**Fix.** Migration 124 already ends with `select refresh_homepage_stats_cache();`
+— it just needs to run from the deploy path:
+
+```bash
+npx supabase migration up
+```
+
+It **cannot** be run from the Supabase MCP connector or the PostgREST RPC: the
+function does full-table sums over a 1.5 GB `donations`, which exceeds the 45s
+`service_role` and 2min connector statement timeouts. The deploy path uses a direct
+psql connection with no such limit. See item 10 for why it is this slow.
+
+**Verify.** `select max(updated_at) from homepage_stats_cache;` should be after the
+merge timestamp.
+
+---
+
+## P1 — known-wrong data, live but less prominent
+
+### 7. 733 org-shaped person rows / $81.75M still unreviewed
+
+**What's wrong.** Stages 2–3 resolved $18.1M of the $99.8M. The remainder is in
+`docs/reports/QPQ-OrgShaped-Person-Review.csv` — 733 rows, $81.75M — still typed
+`person`, so union and trade-association money is counted as individual giving
+wherever the site splits by entity type.
+
+The three largest are comma-rotated FEC `LAST, FIRST` parses:
+
+| Name | Amount |
+|---|---|
+| `NATIONAL EDUCATION, ASSOCIATION` | $20.00M |
+| `ASSOCIATION, NATIONAL EDUCATION` | $12.18M |
+| `ASSOCIATION OF REALTORS, NATIONAL` | $10.23M |
+
+**Fix.** Work the CSV top-down by `donor_total`; the top ~40 rows carry most of the
+money. Fill in `decision` / `merge_target_id` / `notes`. The `rotated_name` and
+`fuzzy_candidates` columns are decision aids, not answers.
+
+The trap that makes this human work: a union, its separate segregated fund, and its
+super PAC are **different legal entities**. For NEA the candidates are the union
+(`NATIONAL EDUCATION ASSOCIATION`, organization, $12.1M), `NEA FUND FOR CHILDREN
+AND PUBLIC EDUCATION` (pac, $4.5M) and `NEA ADVOCACY FUND` (pac, $93.8M). Resolve
+by pulling the `fec_transaction_id` and recipient committee on the underlying
+donation rows and matching against the FEC filer — not by name similarity.
+
+Once decisions are filled in, feed the pairs through migration 124's machinery
+(it is parameterised by a pair table; swap the discovery CTE for the reviewed list).
+
+### 8. The AIPAC C00797670 cluster
+
+**What's wrong.** 26 entities share `internal_key = 'fec_committee:C00797670'`. Three
+genuinely represent the committee:
+
+| Id | Type | Name | Given | Received |
+|---|---|---|---|---|
+| `44bfe146` | person | AMERICAN ISRAEL PUBLIC AFFAIRS COMMITTEE POLITICAL ACTION COMMITTEE | $7.08M | $7.75M |
+| `49f53090` | pac | *(same name)* | $2.15M | $0.34M |
+| `3bd220d4` | pac | AIPAC | $4.10M | $6.16M |
+
+The other 23 are individual contributors wrongly stamped with the committee's key
+(item 4's defect). Two of them are typed `pac`: `ABRAMS, RICHARD` and
+`MITZNER, IRA` — the latter showing **$8.4M received across 1,430 rows**, i.e. the
+committee's disbursements booked as money paid *to* a private individual. That is
+the most defamatory single row I found.
+
+**Fix.** Three separate pieces of work, in order:
+
+1. **`MITZNER, IRA` first** — it is the one that reads as an accusation. Determine
+   whether those 1,430 rows are AIPAC's disbursements (almost certainly) and
+   repoint `recipient_id` to the surviving AIPAC entity.
+2. **Collapse the three committee rows into one.** Pick the canonical by the
+   109/056 survivor rule (most donation rows → has `external_ids` → lowest id),
+   which selects `44bfe146` — but that is `person`-typed, and retyping it to `pac`
+   collides with `49f53090` on `entities_name_type_unique` (a unique **index** on
+   `(lower(name), type)` — it is absent from `pg_constraint`, so check
+   `pg_indexes`). Merge into `49f53090` or `3bd220d4` instead, then rename.
+3. **Unstamp the 23 contributors** — clear the bogus `internal_key` so they stop
+   being joinable to the committee:
+   ```sql
+   update entities set external_ids = external_ids - 'internal_key'
+   where external_ids->>'internal_key' = 'fec_committee:C00797670'
+     and id not in ('44bfe146-...','49f53090-...','3bd220d4-...');
+   ```
+
+Migration 124 deliberately excludes C00797670 so it will not interfere.
+
+### 9. `pac_attribution` paths still encode pre-merge ids
+
+**What's wrong.** Low severity — I verified zero attribution paths reference any of
+the 238 deleted ids, so nothing is currently broken. But any *future* merge will
+leave `path` arrays pointing at dead entities, because `path` is a text array that
+the repoint statements do not rewrite.
+
+**Fix.** After any entity merge, run:
+
+```bash
+node scripts/ingest/pac-chain-attribution.js --rebuild
+```
+
+Then re-check conservation per the note in migration 122 — total attributed should
+not exceed total origin giving.
+
+---
+
+## P2 — operational
+
+### 10. `donations` has not been vacuumed since 2026-06-29
+
+**What's wrong.** 1,504,412 live rows, 61,561 dead, 1,550 MB, `last_vacuum` null and
+`last_autovacuum` 2026-06-29. A full scan now exceeds every available statement
+timeout, which is why item 6 cannot be fixed outside the deploy path, and why
+several diagnostic queries in this session timed out. It will keep getting worse.
+
+It also silently taxes every query that should be cheap. The `/trump-inc` plan
+(item 1) shows an **Index Only Scan doing 503,478 heap fetches** — "index only" in
+name only, because a stale visibility map forces it to check each tuple against the
+heap. Even the *rewritten* 7.4s query still pays 10,593 heap fetches on its fast
+branch. Vacuuming is not just hygiene here; it is part of the fix for items 1–3.
+
+**Fix.**
+
+```sql
+vacuum (analyze, verbose) donations;
+```
+
+Run it from a direct psql connection (the deploy path or the Supabase SQL editor),
+not the MCP connector. Then lower the autovacuum threshold for this table so it does
+not drift again:
+
+```sql
+alter table donations set (autovacuum_vacuum_scale_factor = 0.02,
+                           autovacuum_analyze_scale_factor = 0.01);
+```
+
+### 11. Repo housekeeping
+
+- **Migrations 123/124 are committed under an unrelated message.** A concurrent
+  session swept them into `6201312` ("Serve sector stats from a cache instead of
+  aggregating on every request"), already pushed to `origin/main`. The migrations
+  themselves are correct and idempotent — only the history is misleading. Leave it
+  unless you want an amended/explanatory follow-up commit; rewriting pushed history
+  is not worth it.
+- **Two report CSVs are untracked**: `docs/reports/QPQ-OrgShaped-Person-Review.csv`
+  and `QPQ-OrgShaped-Person-Merges.csv`. The merges file is the audit trail for what
+  124 deleted and should be committed. Commit this punchlist with them.
+- **Watch for concurrent sessions.** Migrations 122, 125 and 126 appeared in this
+  repo mid-session. Check `git log --oneline -5` and `ls supabase/migrations | tail`
+  before claiming the next migration number.
+
+---
+
+## The Vercel "failed production deployment" email — resolved, no action needed
+
+The 4:11 PM email was **not** caused by the org-shaped-person work, and it is
+already fixed. Traced through the Vercel API:
+
+| Time (EDT) | Deployment | Commit | State |
+|---|---|---|---|
+| 3:37 PM | `dpl_CA3aP64t` | `dd76062` Coinbase figures | ERROR |
+| **4:04 PM** | **`dpl_J5eJ4Xc`** | **`7983b5c` attribution inflow guard** | **ERROR ← the email** |
+| 4:23 PM | `dpl_EJYHMkf` | `69f8c61` stop /trump-inc prerendering | READY |
+| 5:04 PM | `dpl_9RMH6fV` | `04588a4` row-estimate fix | READY |
+| 5:14 PM | `dpl_6aaupvr` | `6201312` sector stats cache | READY ← current production |
+
+Build log from the failing deployment:
+
+```
+20:06:57  ⚠ Restarted static page generation for /trump-inc because it took more than 60 seconds
+20:07:43  get_trump_inc_data RPC error: { code: '57014', message: 'canceling statement due to statement timeout' }
+20:07:58  Error: Static page generation for /trump-inc is still timing out after 3 attempts
+20:07:58  Error: Command "npm run build" exited with 1
+```
+
+So it is item 1's RPC, failing the build 19 minutes before the `force-dynamic` fix
+landed. The org-shaped-person work was database-only, never triggered a deployment,
+and its entity changes landed at 4:34 PM — half an hour *after* this failure.
+
+Deploys are healthy now: the three most recent are all READY. No action required
+beyond finishing item 1.
+
+## Already done (for completeness)
+
+- 3 person rows holding a committee id retyped to `pac` (migration 123).
+- 238 duplicate person rows merged into their committee/organisation twins
+  (migration 124): $18.1M consolidated, $22K of genuinely double-counted donations
+  removed, 1,694 of 1,698 affected donation rows verified as repointed correctly.
+- Four latent collision gaps in migration 116's merge template closed
+  (`company_context_scores`, `lobbyview_manual_links`, `pac_attribution`,
+  `donations_txn_id_uniq`).
+- `leaderboard_cache` confirmed free of dangling and stale-type rows.
