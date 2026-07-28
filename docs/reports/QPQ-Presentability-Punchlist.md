@@ -8,6 +8,44 @@ Two kinds of problem, both P0. Items 1–3 are **pages that do not work**. Items
 are **numbers that are wrong**. Items 7–9 are known-wrong data that is live but
 less prominent; 10–11 are operational.
 
+## Can this be shared? — assessment 2026-07-28
+
+**Not publicly. Yes for showing named pages to a named person, with someone driving.**
+
+*Stability is the harder blocker.* Three of six measured routes are slow-to-broken
+and `/trump-inc` is linked from the nav, so a visitor hits a dead page inside a
+minute. `/sectors` at 36s will exceed the function timeout under even light
+concurrency — those figures are single-user and degrade non-linearly under load.
+
+*Correctness is much better but not clean.* The visible top-15 donor and recipient
+lists are now free of person-named committee rows (verified). Roughly $300M of
+false attribution to named individuals is off the public surfaces. Still live:
+
+- `CASANOVA, DIONN` at **rank 27 of the cached recipients list, $79,036,089
+  received** plus $38.4M given — below the 15 the page renders, so not on
+  `/leaderboard`, but its entity page is public.
+- `NEWLIN, DAN` — $21.6M, and the *edge direction* is wrong, not just the label:
+  `C90022278` is an independent-expenditure filer, so the site asserts money went
+  **to** Donald J. Trump that was spending **supporting** him.
+- $81.75M across 733 rows still counted as individual rather than organisational giving.
+- ~78 further person-named non-person rows unexamined.
+- `homepage_stats_cache` 12h39m stale: `total_entities` off by 238, individual
+  giving overstated ~$18.1M. That is 0.28% of $6.57B — untidy, inside invariant 1.
+
+*There is a clock.* If the site is shared before item 0 lands, the Monday 06:00
+cron restores the quarantined rows to the public leaderboard while people are
+looking at it — a falsehood reappearing after it was reported fixed.
+
+*Not yet checked, and it matters.* No page has been loaded in a browser. Every
+measurement here is of the underlying queries, so layout, mobile, broken assets and
+client-side errors are entirely unassessed. No figure has been reconciled against
+FEC or OpenSecrets, so "correct" currently means "free of the defects found in this
+audit", not invariant 2's standard.
+
+Sequenced remediation: `docs/reports/QPQ-Public-Readiness-Gameplan.md`.
+
+---
+
 Measured route times (reported 2026-07-27):
 
 | Route | Time | |
@@ -594,6 +632,93 @@ and its entity changes landed at 4:34 PM — half an hour *after* this failure.
 
 Deploys are healthy now: the three most recent are all READY. No action required
 beyond finishing item 1.
+
+## Editorial
+
+### 12. Write the Big Sugar paper
+
+**What it is.** A long-form investigative paper on the US sugar industry: how a
+handful of families and cooperatives converted political money into a protected
+market, what that protection costs in labour conditions, public health and public
+land, and how the money moves. This is the kind of piece the tracker exists to
+support — every claim tied to an itemised FEC/IRS/LDA record, in the shape of the
+`/newsroom` companion analysis.
+
+**Sections to cover** (the brief as given, expanded):
+
+1. **The programme.** The US sugar programme as a machine: price supports,
+   marketing allotments, tariff-rate quotas, the Feedstock Flexibility Program.
+   Who pays (consumers, confectioners, their employees) and who collects.
+2. **The farm bills.** Reauthorisation cycle by cycle — which votes were close,
+   who switched, and what giving preceded each. The tracker's `votes` and
+   `donations` tables should carry this directly.
+3. **Labour.** Conditions in cane. The Fanjuls' Central Romana operation in the
+   Dominican Republic and Haitian cane cutters, including the November 2022 US
+   Customs and Border Protection Withhold Release Order on Central Romana sugar —
+   a documentary record, not an allegation, and the safest spine for this section.
+4. **Public health.** Consumption and the industry's role in shaping the science —
+   the Sugar Research Foundation's funding of the 1967 *NEJM* reviews that steered
+   blame toward fat, as documented by Kearns, Schmidt and Glantz, *JAMA Internal
+   Medicine*, 2016. Cite the JAMA paper, not summaries of it.
+5. **The Everglades.** Restoration cost, who bears it, and the land question.
+6. **Clinton.** The February 1996 episode: Al Gore had backed a penny-a-pound
+   sugar tax to fund Everglades restoration, and Alfonso "Alfy" Fanjul reached the
+   President and held his attention for roughly twenty minutes. **Verify precisely
+   before writing** — the account entered the record via the Starr Report, the
+   date and the setting are commonly misstated, and this is one interruption of
+   one conversation. Get the primary document and quote it exactly; do not
+   paraphrase it into something stronger than it says.
+7. **Rubio and Crist.** The 2010 Florida Senate race. Charlie Crist as governor
+   pursued the US Sugar land buyout for restoration; the industry's support moved
+   to Marco Rubio. The tracker can evidence the money side directly. State the
+   sequence and let the dates carry the argument.
+
+**Sources to obtain and verify first.** Two are named in the brief and both need
+pinning down before a word is written:
+
+- *Vanity Fair* — almost certainly Marie Brenner, "In the Kingdom of Big Sugar",
+  February 2001. Confirm the issue and quote from the text itself.
+- *CBC* — ambiguous. Most likely the Canadian Broadcasting Corporation's 2005
+  documentary *Big Sugar*; it could also mean the Congressional Black Caucus, which
+  would be a different claim entirely. **Resolve which before citing.**
+
+Quotes must come from the original articles, not from secondary retellings, and
+invariant 7 applies — no Wikipedia.
+
+**What the tracker already holds.** A `sugar` sector tag exists and is populated:
+
+| Entity | Type | Tracked giving |
+|---|---|---|
+| Florida Crystals Corporation | organization | $1,260,000 |
+| American Sugar Cane League PAC | pac | $1,191,500 |
+| American Crystal Sugar Company PAC | pac | $612,500 |
+| United States Sugar Corporation | organization | $525,000 |
+| Florida Sugar Cane League PAC | pac | $146,400 |
+
+plus the beet cooperatives (Michigan, Amalgamated, Western, Minn-Dak, Southern
+Minnesota) and US Sugar's own PAC.
+
+**Two data traps to clear before quoting any total.**
+
+1. **The Fanjuls are fragmented across at least five rows** — `FANJUL, JOSE F. MR.
+   SR.` ($894,600), `FANJUL, JOSE` ($288,860), `Alfonso Fanjul` ($251,300),
+   `Jose F. Mr. Fanjul SR` ($191,700), `FANJUL, ALFONSO` ($167,100). Some are
+   plainly the same person under FEC name variants. Any family or per-person total
+   must be computed *after* a dedup pass, and note that Alfonso and José are
+   different brothers who both give. This is exactly the pattern that produced the
+   errors in items 4–5; do not publish a raw `sum(amount)`.
+2. **American Crystal Sugar has three PAC rows** ($612,500 / $485,000 / $130,000)
+   and American Sugar Cane League has two ($1,191,500 / $263,500). Merge or state
+   the split explicitly.
+3. Regex sweeps on `CRYSTAL` pick up `SACCA, CRYSTAL E` and `Crystal Hayling` —
+   private individuals, unrelated. Exclude them.
+
+**Sensitivity.** This names living people and operating companies and makes labour
+and public-health claims about them. Every assertion needs a primary document
+behind it, the CBP order and the JAMA paper are the strongest available anchors,
+and anything resting on a single secondary source should be attributed in the text
+rather than asserted. Blocked on the data cleanup in items 4–8 for any figure it
+quotes from the tracker.
 
 ## Already done (for completeness)
 
