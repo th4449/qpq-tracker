@@ -773,6 +773,87 @@ export default async function HomePage() {
             </div>
           </div>
 
+          {/* ============================================================== */}
+          {/* Case-study callout — what the database adds to reporting that  */}
+          {/* has already been done. Every figure here is quoted from the    */}
+          {/* companion analysis at /newsroom/michigan-super-pac-primary-2026 */}
+          {/* and is itemized there with a primary-source link, so this box   */}
+          {/* asserts nothing the article does not already evidence.          */}
+          {/* ============================================================== */}
+          <Link
+            href="/newsroom/michigan-super-pac-primary-2026"
+            className="group block mb-12 rounded-lg border border-[#E0A458]/30 bg-[#F5EFE6]/[0.04] hover:bg-[#F5EFE6]/[0.07] hover:border-[#E0A458]/50 transition-colors"
+          >
+            <div className="border-l-2 border-[#E0A458] rounded-l-[3px] p-6 sm:p-7">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
+                <span className="text-[9px] uppercase tracking-[0.16em] font-semibold text-[#E0A458] px-2 py-1 rounded border border-[#E0A458]/30">
+                  Case study
+                </span>
+                <span className="text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/45 font-medium">
+                  Republished from OpenSecrets, with our analysis
+                </span>
+              </div>
+
+              <h2
+                className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[760px]"
+                style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              >
+                OpenSecrets found $52 million of outside money in one Senate
+                primary.{" "}
+                <span className="italic text-[#E0A458]">
+                  We followed it one layer further — and it stops.
+                </span>
+              </h2>
+
+              <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[760px] mb-5">
+                The United Democracy Project&rsquo;s $80.3 million war chest is
+                usually described as pro-Israel donor money. Itemized, it is
+                more specific than that: AIPAC&rsquo;s own 501(c)(4) treasury
+                supplied <strong className="text-[#F5EFE6] font-semibold">$51.6 million</strong>{" "}
+                of it in direct transfers since 2022 — including $25 million on
+                a single day in September 2025. Because that 501(c)(4) is a
+                nonprofit and does not disclose its own donors, more than a
+                third of the money behind the blitz is, in disclosure terms, a
+                dead end by design.
+              </p>
+
+              <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">
+                <div>
+                  <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
+                    $51.6M
+                  </div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    from AIPAC&rsquo;s own c4 since 2022
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
+                    $5M
+                  </div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    passed through to another state&rsquo;s race
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
+                    $500K
+                  </div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    from ConocoPhillips and Chevron into the &ldquo;centrist
+                    Democrat&rdquo; machine
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 inline-flex items-center gap-2 text-[13px] text-[#E0A458] font-medium">
+                Read the story and our analysis
+                <span className="group-hover:translate-x-1 transition-transform">
+                  →
+                </span>
+              </div>
+            </div>
+          </Link>
+
           {/* Four stats — concentration outside and inside the database */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10 pt-10 border-t border-[#F5EFE6]/15">
             <Stat
