@@ -43,41 +43,42 @@ const TYPE_LABELS: Record<string, string> = {
 export default async function LeaderboardPage() {
   const supabase = createServiceClient();
 
-  // All aggregation happens in database RPC functions — no fetchAll needed.
-  const [
-    donorsRes,
-    recipientsRes,
-    pacSpendersRes,
-    connectedRes,
-    votedBillsRes,
-    connectedBillsRes,
-    faraRes,
-  ] = await Promise.all([
+  // Donors and recipients stay on their RPCs: they already read
+  // leaderboard_cache and return in ~10ms, and get_top_donors carries the
+  // quarantine filter added in migration 127, which must not be bypassed.
+  //
+  // The other five used to aggregate from scratch on every request — measured
+  // at 2,936ms (connected), 3,061ms (voted_bills), 1,868ms (connected_bills),
+  // 1,842ms (pac_spenders) and ~1,400ms (fara), which is what made this page
+  // 22s before the tables were vacuumed and 11.6s after. They now read
+  // leaderboard_panel_cache (migration 131), refreshed from
+  // refresh_homepage_stats_cache() on the weekly cron.
+  const [donorsRes, recipientsRes, panelsRes] = await Promise.all([
     supabase.rpc("get_top_donors", { n: 15 }),
     supabase.rpc("get_top_recipients", { n: 15 }),
-    supabase.rpc("get_top_pac_spenders", { n: 10 }),
-    supabase.rpc("get_top_connected", { n: 15 }),
-    supabase.rpc("get_top_voted_bills", { n: 10 }),
-    supabase.rpc("get_top_connected_bills", { n: 10 }),
-    supabase.rpc("get_fara_by_country", { n: 20 }),
+    supabase.from("leaderboard_panel_cache").select("panel, payload"),
   ]);
 
-  // Log any RPC errors so they show up in Vercel function logs
   if (donorsRes.error) console.error("get_top_donors error:", donorsRes.error);
   if (recipientsRes.error) console.error("get_top_recipients error:", recipientsRes.error);
-  if (pacSpendersRes.error) console.error("get_top_pac_spenders error:", pacSpendersRes.error);
-  if (connectedRes.error) console.error("get_top_connected error:", connectedRes.error);
-  if (votedBillsRes.error) console.error("get_top_voted_bills error:", votedBillsRes.error);
-  if (connectedBillsRes.error) console.error("get_top_connected_bills error:", connectedBillsRes.error);
-  if (faraRes.error) console.error("get_fara_by_country error:", faraRes.error);
+  if (panelsRes.error) console.error("leaderboard_panel_cache error:", panelsRes.error);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const panels = new Map<string, any[]>();
+  for (const row of panelsRes.data ?? []) {
+    panels.set(row.panel, Array.isArray(row.payload) ? row.payload : []);
+  }
+  // The cache holds 50 rows per panel so these limits stay a presentation
+  // decision; they match what this page rendered before.
+  const panel = (name: string, n: number) => (panels.get(name) ?? []).slice(0, n);
 
   const topDonors = donorsRes.data;
   const topRecipients = recipientsRes.data;
-  const topPacSpenders = pacSpendersRes.data;
-  const topConnected = connectedRes.data;
-  const topVotedBills = votedBillsRes.data;
-  const topConnectedBills = connectedBillsRes.data;
-  const faraByCountry = faraRes.data;
+  const topPacSpenders = panel("pac_spenders", 10);
+  const topConnected = panel("connected", 15);
+  const topVotedBills = panel("voted_bills", 10);
+  const topConnectedBills = panel("connected_bills", 10);
+  const faraByCountry = panel("fara_by_country", 20);
 
   // Helper to render a status badge
   function StatusBadge({ status }: { status: string | null }) {

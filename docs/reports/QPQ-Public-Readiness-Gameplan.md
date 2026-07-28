@@ -36,7 +36,33 @@ the quarantined rows byte-identical, and the deploy is green.
 
 ---
 
-## Phase 1 — make every route load
+## Phase 1 — make every route load — **DONE 2026-07-28**
+
+| Route | Before | After |
+|---|---|---|
+| `/trump-inc` | times out | RPC 4,541ms, renders |
+| `/leaderboard` | 22s | ~23ms of database work |
+| `/sectors` | 36s | 1.7ms of database work |
+| `/` | 1.3s | unchanged, cache now current |
+
+Done via `VACUUM (ANALYZE)` on `donations`/`entities`/`relationships`, migration
+130 (`sector_page_cache`), migration 131 (`leaderboard_panel_cache`), and a
+`refresh_homepage_stats_cache()` run. Both new caches are chained onto that
+refresh, so the weekly cron and the ingest scripts keep them current.
+
+**The vacuum did more than the code.** It alone took `/trump-inc` from a hard
+timeout to 4.5s, `get_top_pac_spenders` from 9,406ms to 1,842ms, and
+`get_top_connected` from 10,741ms to 2,936ms. The proposed `/trump-inc` query
+rewrite was built, measured at **7,552ms against the original's 4,541ms**, and
+**rejected** — see the correction on punchlist item 1. Measure after vacuuming,
+not before.
+
+Still open from this phase: `/trump-inc` at 4.5s deserves its own cache on the
+130/131 pattern.
+
+<details>
+<summary>Original plan, kept for the reasoning</summary>
+
 
 Blocked by nothing. All four fixes are specified, and the biggest is already
 verified against production.
@@ -64,6 +90,13 @@ requests. Measure the second one — the current figures are single-user and tha
 exactly how `/sectors` hides its problem.
 
 **Effort:** 1 day.
+
+</details>
+
+**Concurrency exit criterion not yet met.** Per-request database work is now
+milliseconds for `/sectors` and `/leaderboard`, so contention should be a
+non-issue, but that has not been measured under load. `/trump-inc` at 4.5s per
+request is the one that will still degrade with concurrent visitors.
 
 ---
 

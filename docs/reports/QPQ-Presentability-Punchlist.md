@@ -123,6 +123,28 @@ Until this lands, treat the quarantines as good for days, not weeks.
 
 ### 1. `/trump-inc` still doesn't load — `get_trump_inc_data()` measured at 74.3s
 
+> **RESOLVED 2026-07-28 — and not by the fix proposed below.** `VACUUM (ANALYZE)`
+> on `donations`, `entities` and `relationships` took the whole RPC from a hard
+> timeout to **4,541ms**, and the page now renders real data ($32.9M headline,
+> no RPC error in the logs).
+>
+> **The rewrite below was built, measured, and rejected.** Against the vacuumed
+> tables the `UNION ALL` form ran **7,552ms versus the original's 4,541ms** — it
+> is *slower*. The 74.3s → 7.4s figure quoted below was measured against a table
+> whose visibility map was stale; once that was fixed the planner's original
+> `OR` plan won. Payloads were also equivalent but not byte-identical (one donor
+> object differed by internal array order, from a `json_agg` with no deterministic
+> tiebreak), which is a second reason not to have shipped it.
+>
+> The lesson is the one this section's own defect (3) was pointing at all along:
+> **503,478 heap fetches on an index-only scan was the whole problem.** Vacuum
+> first, then measure, then optimise — in that order. The analysis below is kept
+> because the reasoning about the `OR` and the GIN operator is still correct in
+> principle; it just wasn't the binding constraint.
+>
+> Still worth doing: 4.5s is slow for a landing page, so `trump_inc_cache` on the
+> pattern of migrations 130/131 remains the real fix.
+
 **Status.** Making the page `force-dynamic` (commit `69f8c61`) was the right call
 and it fixed the deploy pipeline, but it moved the failure rather than removing it:
 the build no longer breaks, and the page still never renders. This is the unfinished

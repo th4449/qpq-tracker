@@ -212,74 +212,59 @@ type SectorTopEntity = {
 export default async function SectorsPage() {
   const supabase = createServiceClient();
 
-  // Fetch sector summary stats from the database RPC function
-  const { data: sectorStats } = await supabase.rpc("get_sector_summary");
+  // One query for the whole page.
+  //
+  // This used to call get_sector_summary() and then loop SECTOR_DEFS across
+  // three more query families — get_sector_top_entities() per sector, a
+  // policy_outcomes select per sector, and a select of up to 10,000 entity
+  // rows per sector purely to count them by type in JS. Sixteen sectors made
+  // that ~48 concurrent queries per page view, and the RPC was the expensive
+  // part: it aggregated every row of `relationships` and every row of
+  // `donations` before filtering to a single sector, so the per-sector cost was
+  // the whole database each time. Measured at 6,479ms for the summary and
+  // 7,034ms per sector; the page took 36 seconds.
+  //
+  // sector_page_cache (migration 130) precomputes all of it — the two heavy
+  // aggregates once rather than once per sector — and is refreshed from
+  // refresh_homepage_stats_cache(), so the ingest scripts and the weekly cron
+  // keep it current with no change on their side.
+  const { data: cacheRows, error: cacheErr } = await supabase
+    .from("sector_page_cache")
+    .select(
+      "sector_slug, entity_count, outcome_count, total_donations, total_connections, top_entities, outcomes, type_counts",
+    );
 
-  // Build a map of sector → stats for quick lookup
-  const statsMap = new Map<string, { entity_count: number; outcome_count: number; total_donations: number; total_connections: number }>();
-  for (const row of sectorStats ?? []) {
-    statsMap.set(row.sector, {
-      entity_count: Number(row.entity_count),
-      outcome_count: Number(row.outcome_count),
-      total_donations: Number(row.total_donations),
-      total_connections: Number(row.total_connections),
-    });
+  if (cacheErr) console.error("sector_page_cache read error:", cacheErr);
+
+  type CacheRow = {
+    sector_slug: string;
+    entity_count: number;
+    outcome_count: number;
+    total_donations: number;
+    total_connections: number;
+    top_entities: SectorTopEntity[] | null;
+    outcomes: { id: string; title: string; type: string; status: string | null }[] | null;
+    type_counts: Record<string, number> | null;
+  };
+
+  const cacheMap = new Map<string, CacheRow>();
+  for (const row of (cacheRows ?? []) as CacheRow[]) {
+    cacheMap.set(row.sector_slug, row);
   }
 
-  // Fetch top entities and outcomes per sector in parallel
-  const sectorSlugs = SECTOR_DEFS.map((d) => d.slug);
-
-  const [topEntitiesResults, outcomesResults, typeCountsResults] = await Promise.all([
-    // Top 5 entities per sector
-    Promise.all(
-      sectorSlugs.map((slug) =>
-        supabase.rpc("get_sector_top_entities", { sector_slug: slug, n: 5 })
-      )
-    ),
-    // Top 3 outcomes per sector (lightweight query with limit)
-    Promise.all(
-      sectorSlugs.map((slug) =>
-        supabase
-          .from("policy_outcomes")
-          .select("id, title, type, status, sectors")
-          .contains("sectors", [slug])
-          .order("title")
-          .limit(3)
-      )
-    ),
-    // Entity type breakdown per sector (lightweight: just type + count)
-    Promise.all(
-      sectorSlugs.map((slug) =>
-        supabase
-          .from("entities")
-          .select("type")
-          .contains("sectors", [slug])
-          .limit(10000)
-      )
-    ),
-  ]);
-
   // Build sector data
-  const sectorData = SECTOR_DEFS.map((def, i) => {
-    const stats = statsMap.get(def.slug) || { entity_count: 0, outcome_count: 0, total_donations: 0, total_connections: 0 };
-    const topEntities: SectorTopEntity[] = (topEntitiesResults[i].data ?? []) as SectorTopEntity[];
-    const outcomes = outcomesResults[i].data ?? [];
-
-    // Count by entity type
-    const typeCounts: Record<string, number> = {};
-    for (const e of typeCountsResults[i].data ?? []) {
-      typeCounts[e.type] = (typeCounts[e.type] || 0) + 1;
-    }
+  const sectorData = SECTOR_DEFS.map((def) => {
+    const c = cacheMap.get(def.slug);
 
     return {
       ...def,
-      totalEntities: stats.entity_count,
-      totalOutcomes: stats.outcome_count,
-      sectorDonationTotal: stats.total_donations,
-      sectorConnectionTotal: stats.total_connections,
-      typeCounts,
-      topEntities,
-      outcomes: outcomes.slice(0, 3),
+      totalEntities: Number(c?.entity_count ?? 0),
+      totalOutcomes: Number(c?.outcome_count ?? 0),
+      sectorDonationTotal: Number(c?.total_donations ?? 0),
+      sectorConnectionTotal: Number(c?.total_connections ?? 0),
+      typeCounts: c?.type_counts ?? {},
+      topEntities: c?.top_entities ?? [],
+      outcomes: c?.outcomes ?? [],
     };
   });
 
