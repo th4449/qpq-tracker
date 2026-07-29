@@ -854,6 +854,86 @@ export default async function HomePage() {
             </div>
           </Link>
 
+          {/* ============================================================== */}
+          {/* Case-study callout — "The Rules Came First". Original ACA      */}
+          {/* investigation of money, lobbying and produce-safety            */}
+          {/* deregulation. Distinct rust accent so the two case-study boxes */}
+          {/* read as different things at a glance. Figures are quoted from  */}
+          {/* the study, where each is verified against FEC/LDA filings.     */}
+          {/* ============================================================== */}
+          <Link
+            href="/newsroom/the-rules-came-first"
+            className="group block mb-12 rounded-lg border border-[#C4552D]/40 bg-[#C4552D]/[0.06] hover:bg-[#C4552D]/[0.10] hover:border-[#C4552D]/60 transition-colors"
+          >
+            <div className="border-l-2 border-[#C4552D] rounded-l-[3px] p-6 sm:p-7">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
+                <span className="text-[9px] uppercase tracking-[0.16em] font-semibold text-[#E8845A] px-2 py-1 rounded border border-[#C4552D]/40">
+                  New case study
+                </span>
+                <span className="text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/45 font-medium">
+                  An original QPQ Tracker investigation
+                </span>
+              </div>
+
+              <h2
+                className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[780px]"
+                style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              >
+                The lettuce outbreak story is a million-dollar check and a
+                dinner.{" "}
+                <span className="italic text-[#E8845A]">
+                  The record is longer, and worse.
+                </span>
+              </h2>
+
+              <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[780px] mb-5">
+                Before contaminated lettuce reached American consumers, the
+                numeric water-safety standard had been deleted and the
+                traceability rule defunded. This study reads the contribution
+                ledger, the lobbying filings, and the rulemaking calendar side
+                by side, every figure verified against the FEC and the Senate
+                lobbying database.
+              </p>
+
+              <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">
+                <div>
+                  <div className="text-[17px] text-[#E8845A] font-semibold tabular-nums">
+                    $3.45M
+                  </div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    in corporate super-PAC money since 2022, verified receipt
+                    by receipt
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[17px] text-[#E8845A] font-semibold tabular-nums">
+                    $710K
+                  </div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    of lobbying on &ldquo;food regulation&rdquo; aimed at
+                    Congress, never the FDA
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[17px] text-[#E8845A] font-semibold tabular-nums">
+                    2028
+                  </div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    the year the defunded traceability rule can next be
+                    enforced
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 inline-flex items-center gap-2 text-[13px] text-[#E8845A] font-medium">
+                Read the case study
+                <span className="group-hover:translate-x-1 transition-transform">
+                  →
+                </span>
+              </div>
+            </div>
+          </Link>
+
           {/* Four stats — concentration outside and inside the database */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10 pt-10 border-t border-[#F5EFE6]/15">
             <Stat

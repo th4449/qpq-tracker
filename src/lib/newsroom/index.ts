@@ -12,6 +12,7 @@ import {
   MichiganSuperPacPrimaryBody,
   MichiganSuperPacPrimaryAnalysis,
 } from "./michigan-super-pac-primary";
+import { rulesCameFirstMeta, RulesCameFirstBody } from "./rules-came-first";
 
 export type NewsroomArticleMeta = {
   slug: string;
@@ -37,6 +38,12 @@ export type NewsroomArticleMeta = {
   hasAnalysis: boolean;
   /** Headline for the companion analysis section */
   analysisTitle?: string;
+  /**
+   * True for original Anti-Corruption Action work (case studies) rather than
+   * republished third-party journalism. Changes the badge and footer wording
+   * on the article page — an original piece must not read "Republished from".
+   */
+  original?: boolean;
 };
 
 export type NewsroomArticle = {
@@ -46,6 +53,10 @@ export type NewsroomArticle = {
 };
 
 const ARTICLES: NewsroomArticle[] = [
+  {
+    meta: rulesCameFirstMeta,
+    Body: RulesCameFirstBody,
+  },
   {
     meta: michiganSuperPacPrimaryMeta,
     Body: MichiganSuperPacPrimaryBody,

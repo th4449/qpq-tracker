@@ -756,6 +756,11 @@ they key by the individual and put `conduit_committee_id` on the donation row.
 
 ### 14. Case study: reproducing the Taylor Farms investigation in QPQ Tracker
 
+> **PUBLISHED 2026-07-29** as /newsroom/the-rules-came-first with a distinct
+> rust hero callout, three inline SVG charts (money-vs-rules timeline,
+> cumulative giving curve, quarterly lobbying bars), and fifteen tracker entity
+> links. Entity pages serve under on-demand ISR (revalidate 300s); pre-warm the
+> ten linked pages after each deploy. Earlier draft note:
 > **DRAFTED 2026-07-29** — "The Rules Came First: Money, Lobbying, and the
 > Unmaking of Produce-Safety Oversight", in Google Docs for editing before any
 > publication: doc id `14JwVOdsoGV_-4sjfrUNih8xJOFd6iNTLNub6FaJZeAw`.

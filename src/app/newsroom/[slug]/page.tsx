@@ -61,32 +61,45 @@ export default function NewsroomArticlePage({
       {/* ── Republished article ─────────────────────────────────── */}
       <article className="bg-white border border-[#D9DEE4] rounded-lg p-6 sm:p-8">
         <div className="flex items-center gap-2 mb-4">
-          <span className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-[#E0F2FE] text-[#0369A1]">
-            Republished from {meta.source}
-          </span>
+          {meta.original ? (
+            <span className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-[#FDF6EC] text-[#8a6d3b] border border-[#E5D5B8]">
+              QPQ Tracker case study
+            </span>
+          ) : (
+            <span className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-[#E0F2FE] text-[#0369A1]">
+              Republished from {meta.source}
+            </span>
+          )}
         </div>
 
         <h1 className="text-[24px] leading-[1.25] font-semibold tracking-[-0.02em] text-[#10132A] mb-3">
           {meta.title}
         </h1>
         <p className="text-[12px] text-[#64748B] mb-6 pb-6 border-b border-[#E2E8F0]">
-          By {meta.author} &middot; {meta.source} &middot; {publishedDisplay}
+          {meta.original
+            ? <>By {meta.author} &middot; {publishedDisplay}</>
+            : <>By {meta.author} &middot; {meta.source} &middot; {publishedDisplay}</>}
         </p>
 
         <Body />
 
         <footer className="mt-8 pt-5 border-t border-[#E2E8F0]">
           <p className="text-[12px] text-[#64748B] leading-relaxed">
-            {meta.licenseNote}{" "}
-            <a
-              href={meta.originalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#2563EB] underline"
-            >
-              View the original article
-            </a>
-            .
+            {meta.licenseNote}
+            {!meta.original && (
+              <>
+                {" "}
+                <a
+                  href={meta.originalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#2563EB] underline"
+                >
+                  View the original article
+                </a>
+                .
+              </>
+            )}
           </p>
           {meta.trackingPixelUrl && (
             // Republication tracking pixel requested by the original
