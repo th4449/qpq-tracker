@@ -170,37 +170,78 @@ export function isConduitAggregateLine(c: any): boolean {
   return CONDUIT_OCCUPATION_RE.test(String(c?.contributor_occupation || ""));
 }
 
+/** The name FEC gives for this contributor, or null. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function classifyContributor(c: any): string {
-  if (c.entity_type === "IND") return "person";
-  if (COMMITTEE_ENTITY_TYPES.has(c.entity_type)) return "pac";
-  return "organization";
+export function rawContributorName(c: any): string | null {
+  return (
+    c.contributor_name ||
+    [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" ") ||
+    null
+  );
 }
 
+/** Per-contributor identity: name | employer | zip. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function contributorKey(c: any): string {
-  if (c.contributor_id && (isConduitAggregateLine(c) || COMMITTEE_ENTITY_TYPES.has(c.entity_type))) {
-    return `fec_committee:${c.contributor_id}`;
-  }
+function compositeContributorKey(c: any): string {
   const parts = [
-    c.contributor_name ||
-      [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" "),
+    rawContributorName(c) || "",
     c.contributor_employer || "",
     c.contributor_zip || "",
   ].map((s: string) => (s || "").toUpperCase().replace(/\s+/g, "_"));
   return `fec_contributor:${parts.join("|")}`;
 }
 
+/** True when a conduit line names nobody, so it has to sit on the committee. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function conduitFallsBackToCommittee(c: any): boolean {
+  return isConduitAggregateLine(c) && !rawContributorName(c) && Boolean(c.contributor_id);
+}
+
+/** The conduit this receipt was routed through, for the DONATION row. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function conduitCommitteeId(c: any): string | null {
+  return isConduitAggregateLine(c) && c.contributor_id ? c.contributor_id : null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function classifyContributor(c: any): string {
+  // On a conduit line entity_type describes the CONDUIT (it reads 'PAC' on all
+  // 67,791 ActBlue rows), not the contributor, so it must not be used here.
+  if (isConduitAggregateLine(c)) {
+    const named = rawContributorName(c);
+    return named ? classifyEntityByName(named, "person") : "pac";
+  }
+  if (c.entity_type === "IND") return "person";
+  if (COMMITTEE_ENTITY_TYPES.has(c.entity_type)) return "pac";
+  return "organization";
+}
+
+/**
+ * Stable de-dup key. On a conduit line the FEC names the ORIGINAL INDIVIDUAL
+ * and contributor_id is the conduit, and the row's amount is that individual's
+ * gift — so key by them and record the conduit on the donation row. Keying by
+ * the conduit is what collapsed 56,463 rows onto one entity.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function contributorKey(c: any): string {
+  if (isConduitAggregateLine(c)) {
+    return rawContributorName(c)
+      ? compositeContributorKey(c)
+      : `fec_committee:${c.contributor_id}`;
+  }
+  if (c.contributor_id && COMMITTEE_ENTITY_TYPES.has(c.entity_type)) {
+    return `fec_committee:${c.contributor_id}`;
+  }
+  return compositeContributorKey(c);
+}
+
+/** Only an unattributable conduit line falls back to a committee placeholder. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function contributorName(c: any): string | null {
-  if (c.contributor_id && isConduitAggregateLine(c)) {
-    return `FEC committee ${c.contributor_id}`;
-  }
-  return (
-    c.contributor_name ||
-    [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" ") ||
-    null
-  );
+  const named = rawContributorName(c);
+  if (named) return named;
+  if (conduitFallsBackToCommittee(c)) return `FEC committee ${c.contributor_id}`;
+  return null;
 }
 
 export async function upsertEntity(

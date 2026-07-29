@@ -12,6 +12,8 @@ import {
   contributorKey,
   contributorName,
   isConduitAggregateLine,
+  conduitCommitteeId,
+  conduitFallsBackToCommittee,
 } from "./db";
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -197,18 +199,19 @@ export async function runFecAllCandidates(sb: SupabaseClient, apiKey: string) {
 
         const donorId = await upsertEntity(sb, {
           name: donorName,
-          preserveName: conduit,
+          preserveName: conduitFallsBackToCommittee(c),
           type: classifyContributor(c),
-          description: conduit || !c.contributor_employer
-            ? null
-            : `Employer at time of contribution, ${c.contributor_employer}`,
+          description: c.contributor_employer
+            ? `Employer at time of contribution, ${c.contributor_employer}`
+            : null,
           internal_key: contributorKey(c),
-          metadata: conduit ? { conduit_committee_id: c.contributor_id } : {
+          metadata: {
             city: c.contributor_city,
             state: c.contributor_state,
             zip: c.contributor_zip,
             employer: c.contributor_employer,
-            occupation: c.contributor_occupation,
+            // On a conduit line this holds the FEC's marker, not an occupation.
+            occupation: conduit ? null : c.contributor_occupation,
           },
         });
 
@@ -234,7 +237,12 @@ export async function runFecAllCandidates(sb: SupabaseClient, apiKey: string) {
             cycle: CYCLE,
             type: c.entity_type === "IND" ? "individual" : "pac",
             source_url: sourceUrl,
-            metadata: { fec_transaction_id: c.transaction_id, fec_committee_id: committeeId },
+            metadata: {
+              fec_transaction_id: c.transaction_id,
+              fec_committee_id: committeeId,
+              // The conduit belongs on the transaction, not the donor's identity.
+              conduit_committee_id: conduitCommitteeId(c),
+            },
           });
           if (!insErr) totalDonations++;
         }

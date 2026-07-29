@@ -20,6 +20,8 @@ import {
   contributorName,
   classifyContributor,
   isConduitAggregateLine,
+  conduitCommitteeId,
+  conduitFallsBackToCommittee,
 } from "./db";
 
 type UpdateCall = { fields: Record<string, unknown>; id: string };
@@ -169,14 +171,41 @@ describe("conduit detection", () => {
     expect(isConduitAggregateLine({})).toBe(false);
   });
 
-  it("does not let a conduit's committee id carry an individual's name", () => {
-    // The key resolves to the conduit...
-    expect(contributorKey(ACTBLUE_CONDUIT_ROW)).toBe("fec_committee:C00401224");
-    // ...so the NAME must not be the individual. This pairing is the entire
-    // defect: $143M booked to a private person because the id said ActBlue and
-    // the name said Zaffirini.
-    expect(contributorName(ACTBLUE_CONDUIT_ROW)).toBe("FEC committee C00401224");
-    expect(contributorName(ACTBLUE_CONDUIT_ROW)).not.toContain("ZAFFIRINI");
+  it("attributes the gift to the individual, not the conduit", () => {
+    // The FEC names the original individual on this line and the amount is
+    // THEIR gift — the conduit's own total sits in the aggregate field, which
+    // is what the occupation marker announces. So the contribution is theirs.
+    expect(contributorKey(ACTBLUE_CONDUIT_ROW)).toBe(
+      "fec_contributor:ZAFFIRINI,_CARLOS|CHARLES_RIVER_VENTURES|021083501",
+    );
+    expect(contributorName(ACTBLUE_CONDUIT_ROW)).toBe("ZAFFIRINI, CARLOS");
+    // ...and the conduit is recorded on the transaction instead.
+    expect(conduitCommitteeId(ACTBLUE_CONDUIT_ROW)).toBe("C00401224");
+    expect(conduitFallsBackToCommittee(ACTBLUE_CONDUIT_ROW)).toBe(false);
+  });
+
+  it("never lets a conduit id become an individual's identity", () => {
+    // The regression that produced $143M on one private person: keying by
+    // contributor_id while naming by contributor_name.
+    expect(contributorKey(ACTBLUE_CONDUIT_ROW)).not.toContain("C00401224");
+  });
+
+  it("classifies a conduit line by its name, not the conduit's entity_type", () => {
+    // entity_type is the CONDUIT's ('PAC'); the contributor here is a person.
+    expect(classifyContributor(ACTBLUE_CONDUIT_ROW)).toBe("person");
+  });
+
+  it("falls back to the committee only when nobody is named", () => {
+    const anonymous = {
+      contributor_id: "C00401224",
+      entity_type: "PAC",
+      contributor_occupation: "CONDUIT TOTAL LISTED IN AGG. FIELD",
+    };
+    expect(conduitFallsBackToCommittee(anonymous)).toBe(true);
+    expect(contributorKey(anonymous)).toBe("fec_committee:C00401224");
+    expect(contributorName(anonymous)).toBe("FEC committee C00401224");
+    // Without this the composite key would be "fec_contributor:||" and every
+    // unnamed conduit row in the database would pile onto one junk entity.
   });
 
   it("gating on entity_type alone would not have caught it", () => {

@@ -15,6 +15,7 @@ const {
   upsertEntity, findEntityIdByKey, upsertSource, upsertRelationship,
   refreshHomepageStatsCache, nonContributionReason,
   classifyContributor, contributorKey, contributorName, isConduitAggregateLine,
+  conduitCommitteeId, conduitFallsBackToCommittee,
 } = require("./_lib");
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -127,30 +128,26 @@ async function independentExpenditures(committeeId, cycle, maxPages = 5) {
       // Checked before upsertEntity so no exchange gets minted as a donor.
       if (nonContributionReason(c)) continue;
 
-      // On a conduit aggregate line the FEC's contributor_name is the
-      // individual who earmarked the gift while contributor_id is the conduit,
-      // so contributorName() returns the committee placeholder and preserveName
-      // stops an existing, better-named committee row being renamed to it.
-      // Their personal fields are not stored on the entity — they describe the
-      // earmarker, not the committee the receipt is attributed to.
+      // On a conduit aggregate line the FEC names the ORIGINAL INDIVIDUAL and
+      // contributor_id is the conduit; the gift is the individual's. See _lib.js.
       const conduit = isConduitAggregateLine(c);
       const donorName = contributorName(c);
-      if (!donorName) continue;
+      if (!donorName || !pacEntityId) continue;
       const donorKey = contributorKey(c);
       const donorId = await upsertEntity({
         name: donorName,
-        preserveName: conduit,
+        preserveName: conduitFallsBackToCommittee(c),
         type: classifyContributor(c),
-        description: conduit || !c.contributor_employer
-          ? null
-          : `Employer at time of contribution, ${c.contributor_employer}`,
+        description: c.contributor_employer
+          ? `Employer at time of contribution, ${c.contributor_employer}`
+          : null,
         internal_key: donorKey,
-        metadata: conduit ? { conduit_committee_id: c.contributor_id } : {
+        metadata: {
           city: c.contributor_city,
           state: c.contributor_state,
           zip: c.contributor_zip,
           employer: c.contributor_employer,
-          occupation: c.contributor_occupation,
+          occupation: conduit ? null : c.contributor_occupation,
         },
       });
 

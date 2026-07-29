@@ -89,24 +89,19 @@ function isConduitAggregateLine(c) {
   return CONDUIT_OCCUPATION_RE.test(String(c.contributor_occupation || ""));
 }
 
-function classifyContributor(c) {
-  if (c.entity_type === "IND") return "person";
-  if (COMMITTEE_ENTITY_TYPES.has(c.entity_type)) return "pac";
-  return "organization";
+/** The name FEC gives for this contributor, or null. */
+function rawContributorName(c) {
+  return (
+    c.contributor_name ||
+    [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" ") ||
+    null
+  );
 }
 
-/**
- * Stable de-dup key. Uses the committee id only when the record genuinely
- * identifies a committee; otherwise a name|employer|zip composite so each
- * individual gets their own entity.
- */
-function contributorKey(c) {
-  if (c.contributor_id && (isConduitAggregateLine(c) || COMMITTEE_ENTITY_TYPES.has(c.entity_type))) {
-    return `fec_committee:${c.contributor_id}`;
-  }
+/** Per-contributor identity: name | employer | zip. */
+function compositeContributorKey(c) {
   const parts = [
-    c.contributor_name ||
-      [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" "),
+    rawContributorName(c) || "",
     c.contributor_employer || "",
     c.contributor_zip || "",
   ].map((s) => (s || "").toUpperCase().replace(/\s+/g, "_"));
@@ -114,21 +109,62 @@ function contributorKey(c) {
 }
 
 /**
- * The name to store for this contributor. On a conduit aggregate line
- * contributor_name is the individual, while the key resolves to the conduit —
- * so the individual's name must never become the entity's name. Callers should
- * pass preserveName so an existing, better-named committee row is not renamed
- * to the placeholder.
+ * True when a conduit line carries no usable contributor name, so there is
+ * nobody to attribute it to and it has to sit on the committee instead.
+ */
+function conduitFallsBackToCommittee(c) {
+  return isConduitAggregateLine(c) && !rawContributorName(c) && Boolean(c.contributor_id);
+}
+
+/** The conduit this receipt was routed through, for the DONATION row. */
+function conduitCommitteeId(c) {
+  return isConduitAggregateLine(c) && c.contributor_id ? c.contributor_id : null;
+}
+
+function classifyContributor(c) {
+  // On a conduit line entity_type describes the CONDUIT (it reads 'PAC' on all
+  // 67,791 ActBlue rows), not the contributor, so it must not be used here.
+  if (isConduitAggregateLine(c)) {
+    const named = rawContributorName(c);
+    return named ? classifyEntityByName(named, "person") : "pac";
+  }
+  if (c.entity_type === "IND") return "person";
+  if (COMMITTEE_ENTITY_TYPES.has(c.entity_type)) return "pac";
+  return "organization";
+}
+
+/**
+ * Stable de-dup key.
+ *
+ * On a conduit line the FEC names the ORIGINAL INDIVIDUAL and contributor_id is
+ * the conduit, and the row's amount is that individual's gift — the conduit's
+ * own total lives in the aggregate field, which is what the occupation marker
+ * is announcing. So the contribution belongs to the individual: key by them and
+ * record the conduit on the donation row. Keying by the conduit instead is what
+ * collapsed 56,463 rows onto one entity.
+ */
+function contributorKey(c) {
+  if (isConduitAggregateLine(c)) {
+    return rawContributorName(c)
+      ? compositeContributorKey(c)
+      : `fec_committee:${c.contributor_id}`;
+  }
+  if (c.contributor_id && COMMITTEE_ENTITY_TYPES.has(c.entity_type)) {
+    return `fec_committee:${c.contributor_id}`;
+  }
+  return compositeContributorKey(c);
+}
+
+/**
+ * The name to store. Normally the FEC's own; only an unattributable conduit
+ * line falls back to a committee placeholder, and the caller should pass
+ * preserveName in that case so an existing committee row is not renamed to it.
  */
 function contributorName(c) {
-  if (c.contributor_id && isConduitAggregateLine(c)) {
-    return `FEC committee ${c.contributor_id}`;
-  }
-  return (
-    c.contributor_name ||
-    [c.contributor_first_name, c.contributor_last_name].filter(Boolean).join(" ") ||
-    null
-  );
+  const named = rawContributorName(c);
+  if (named) return named;
+  if (conduitFallsBackToCommittee(c)) return `FEC committee ${c.contributor_id}`;
+  return null;
 }
 
 // Classify an entity type based on its name using common naming patterns.
@@ -680,6 +716,7 @@ module.exports = {
   upsertVote, upsertTransaction, upsertLobbyingFiling,
   classifyEntityByName,
   classifyContributor, contributorKey, contributorName, isConduitAggregateLine,
+  conduitCommitteeId, conduitFallsBackToCommittee, rawContributorName,
   fetchAllByKeyset,
   insertDonationDeduped,
   refreshHomepageStatsCache,

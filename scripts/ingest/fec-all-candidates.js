@@ -20,6 +20,7 @@ const {
   upsertEntity, findEntityIdByKey, upsertSource, upsertRelationship,
   refreshHomepageStatsCache, nonContributionReason,
   classifyContributor, contributorKey, contributorName, isConduitAggregateLine,
+  conduitCommitteeId, conduitFallsBackToCommittee,
 } = require("./_lib");
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -188,31 +189,35 @@ function saveCursor(cursor) {
         // Checked before upsertEntity so no exchange gets minted as a donor.
         if (nonContributionReason(c)) continue;
 
-        // On a conduit aggregate line the FEC's contributor_name is the
-        // individual who earmarked the gift while contributor_id is the
-        // conduit, so contributorName() returns the committee placeholder and
-        // preserveName stops an existing, better-named committee row being
-        // renamed to it. Their personal fields are not stored on the entity —
-        // they describe the earmarker, not the committee the receipt is
-        // attributed to.
+        // On a conduit aggregate line the FEC names the ORIGINAL INDIVIDUAL and
+        // contributor_id is the conduit, and this row's amount is that
+        // individual's gift — the conduit's own total sits in the aggregate
+        // field, which is what the occupation marker announces. So the gift is
+        // attributed to the person and the conduit goes on the donation row.
         const conduit = isConduitAggregateLine(c);
         const donorName = contributorName(c);
         if (!donorName) continue;
 
         const donorId = await upsertEntity({
           name: donorName,
-          preserveName: conduit,
+          // Only an UNATTRIBUTABLE conduit line falls back to the committee
+          // placeholder; everything else, conduit or not, is named by the FEC's
+          // own contributor name. On a conduit line that name is the individual
+          // who earmarked the gift, and the gift is theirs.
+          preserveName: conduitFallsBackToCommittee(c),
           type: classifyContributor(c),
-          description: conduit || !c.contributor_employer
-            ? null
-            : `Employer at time of contribution: ${c.contributor_employer}`,
+          description: c.contributor_employer
+            ? `Employer at time of contribution: ${c.contributor_employer}`
+            : null,
           internal_key: contributorKey(c),
-          metadata: conduit ? { conduit_committee_id: c.contributor_id } : {
+          metadata: {
             city: c.contributor_city,
             state: c.contributor_state,
             zip: c.contributor_zip,
             employer: c.contributor_employer,
-            occupation: c.contributor_occupation,
+            // On a conduit line this field holds the FEC's conduit marker, not
+            // the contributor's occupation.
+            occupation: conduit ? null : c.contributor_occupation,
           },
         });
 
@@ -237,7 +242,12 @@ function saveCursor(cursor) {
             cycle: CYCLE,
             type: c.entity_type === "IND" ? "individual" : "pac",
             source_url: sourceUrl,
-            metadata: { fec_transaction_id: c.transaction_id, fec_committee_id: committeeId },
+            metadata: {
+              fec_transaction_id: c.transaction_id,
+              fec_committee_id: committeeId,
+              // The conduit belongs on the transaction, not on the donor's identity.
+              conduit_committee_id: conduitCommitteeId(c),
+            },
           }).select("id");
           if (insErr) {
             console.warn(`    donation insert failed: ${insErr.message}`);
