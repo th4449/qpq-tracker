@@ -442,6 +442,17 @@ spending *supporting* Trump rather than a contribution *to* him, meaning the
 recipient edge is wrong as well as the donor name. Do not assume this is the
 conduit defect; the mechanism is different and not yet established.
 
+> **REMAINDER TRIAGED 2026-07-29 (migration 137).** The full person-named
+> non-person population is 1,490 rows, of which 1,395 carry no money at all.
+> The last committee-keyed row — `SCHAUBLE, KAREN`, which FEC resolves to
+> WOMENCOUNT PAC (C00450098) — is merged into the existing WomenCount PAC
+> entity. After 123–137, zero person-named pac/organization rows above $1M
+> remain that are not quarantined or correctly named. The 93 money-carrying
+> sub-$1M rows are exported with evidence columns to
+> `docs/reports/QPQ-PersonNamed-SmallRows-Review.csv` — 23 are corporate-suffix
+> names the regex catches by accident (correctly typed already), 70 carry
+> name-only evidence and await review per the standing rule.
+
 **Fix for the remainder.** The code fix in item 4 stops new ones. For the other
 ~78, triage exactly as the org-shaped cleanup did — classify by evidence before
 touching anything:
