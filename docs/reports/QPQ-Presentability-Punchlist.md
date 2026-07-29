@@ -684,6 +684,62 @@ and its entity changes landed at 4:34 PM — half an hour *after* this failure.
 Deploys are healthy now: the three most recent are all READY. No action required
 beyond finishing item 1.
 
+### 13. Re-ingest the conduit committees to recover individual attribution
+
+**Status: deferred by choice, 2026-07-29.** Migration 134 flagged 119,009 rows
+worth **$189.30M** as FEC earmark memo annotations and excluded them from every
+total. That was the safe half. This is the other half.
+
+**What the flagged rows are.** Not contributions — annotations on the
+contribution *above* them in the filing, naming the conduit the gift was routed
+through. Verified against FEC by image number on three conduits across two
+cycles; each carries `memo_code = 'X'`, `contributor_occupation = 'CONDUIT TOTAL
+LISTED IN AGG. FIELD'` and `memo_text = 'NOTE: ABOVE CONTRIBUTION EARMARKED
+THROUGH THIS ORGANIZATION'`.
+
+**Why flagging is not enough.** The rows split two ways:
+
+| | Share | What it is |
+|---|---|---|
+| Real contribution also ingested | ~16.5% (≈19,600 rows) | a **double count** — flagging is a complete fix |
+| Real contribution never ingested | ~83% (≈99,400 rows) | the money is real and is now **invisible** — flagged out of totals with nothing put back |
+
+So the tracker currently *undercounts* those ~99,400 contributions. That is the
+right direction to err — better absent than attributed to the wrong party — but
+it is not finished.
+
+**The work.** For each of the **424 recipient committees** these rows span, pull
+the real itemisations and attribute them to the individuals:
+
+```bash
+curl -G https://api.open.fec.gov/v1/schedules/schedule_a/ \
+  -d api_key=$FEC_API_KEY \
+  -d committee_id=<recipient> \
+  -d contributor_id=<conduit>       # C00401224 / C00694323 / C00468314
+  -d two_year_transaction_period=2024
+```
+
+Verified working: it returns real individual names *and* real occupations
+('PARTNER', 'LOBBYIST', 'CONSULTANT'), not the conduit marker. The corrected
+`contributorKey`/`contributorName` (commit `b17d253`) already handle these rows —
+they key by the individual and put `conduit_committee_id` on the donation row.
+
+**Cost and hazards.**
+
+- ~1,200+ API calls against a 1,000/hour limit — a multi-hour run needing a
+  cursor and resumability, not a single session.
+- It will mint **tens of thousands of new person entities**. Budget for the
+  entity-resolution consequences: these are exactly the `LAST, FIRST` names that
+  produced punchlist items 4–8.
+- **Do not delete the flagged rows first.** Reconcile the recovered totals
+  against the flagged ones per committee, then retire the memo rows only where
+  the replacement is confirmed present. Deleting up front turns a recoverable
+  gap into a permanent one.
+- Re-run `docs/reports/QPQ-ActBlue-Reconciliation.md` afterwards; the 8.9%
+  coverage figure should move substantially, and that is the check that it worked.
+
+**Blocked on nothing.** It is deferred for size, not for uncertainty.
+
 ## Editorial
 
 ### 12. Write the Big Sugar paper

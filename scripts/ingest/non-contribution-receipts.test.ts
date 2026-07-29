@@ -117,3 +117,55 @@ describe("receiptAuditMetadata", () => {
     });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Conduit earmark memos
+//
+// Verified against FEC by image number on three conduits across two cycles
+// (Democracy Engine 2024, ActBlue PAC 2024 and 2018). Ingesting these as
+// donations put 119,009 rows and $189.3M onto conduit entities. See
+// migration 134.
+// ---------------------------------------------------------------------------
+describe("conduit earmark memos", () => {
+  it("rejects the earmark annotation by its memo text", () => {
+    expect(nonContributionReason({
+      memo_code: "X",
+      contributor_name: "ACTBLUE PAC",
+      memo_text: "NOTE: ABOVE CONTRIBUTION EARMARKED THROUGH THIS ORGANIZATION.",
+    })).toBe("conduit_earmark_memo");
+
+    // 2018 filings omit the trailing period.
+    expect(nonContributionReason({
+      memo_code: "X",
+      memo_text: "NOTE: ABOVE CONTRIBUTION EARMARKED THROUGH THIS ORGANIZATION",
+    })).toBe("conduit_earmark_memo");
+  });
+
+  it("rejects it by the occupation marker when the memo text is absent", () => {
+    expect(nonContributionReason({
+      contributor_name: "DEMOCRACY ENGINE, INC., PAC",
+      contributor_occupation: "CONDUIT TOTAL LISTED IN AGG. FIELD",
+    })).toBe("conduit_earmark_memo");
+  });
+
+  it("does NOT reject a partner attribution memo", () => {
+    // memo_code 'X' with no restatement or earmark wording is an attribution
+    // naming the human behind a partnership's money — $35.25M each for
+    // Andreessen and Horowitz against a16z's Fairshake giving. Rejecting these
+    // would delete evidence, not a double count.
+    expect(nonContributionReason({
+      memo_code: "X",
+      contributor_name: "ANDREESSEN, MARC",
+      memo_text: null,
+    })).toBeNull();
+  });
+
+  it("does NOT reject a real contributor who merely works for a conduit", () => {
+    // The occupation rule is anchored to the start of the field, so an
+    // ordinary occupation mentioning a conduit is unaffected.
+    expect(nonContributionReason({
+      contributor_name: "SMITH, JANE",
+      contributor_occupation: "ENGINEER AT ACTBLUE",
+    })).toBeNull();
+  });
+});

@@ -688,6 +688,31 @@ const LIQUIDATION_RE =
 const RESTATEMENT_RE =
   /\bPREVIOUSLY DISCLOSED\b|\bDISCLOSED\w*\s+ON\s+LINE\b|\bALREADY (?:REPORTED|DISCLOSED)\b/i;
 
+// A conduit's earmark memo is an ANNOTATION on the contribution above it in
+// the filing, naming the organisation the gift was routed through. It is not a
+// second gift. Verified against FEC by image number on three conduits and two
+// cycles — Democracy Engine 2024, ActBlue PAC 2024 and 2018 — every one reading:
+//
+//     contributor_name        the CONDUIT, e.g. 'ACTBLUE PAC'
+//     memo_code               'X'
+//     memo_text               'NOTE: ABOVE CONTRIBUTION EARMARKED THROUGH THIS ORGANIZATION'
+//     contributor_occupation  'CONDUIT TOTAL LISTED IN AGG. FIELD'
+//
+// Ingesting them as donations put 119,009 rows and $189.3M on conduit entities:
+// about a sixth double-counting a contribution we already held, and the rest
+// standing in for one we never ingested at all. Migration 134.
+//
+// Deliberately narrow. It must NOT catch the other memo_code='X' rows: a memo
+// with no restatement text is a partner ATTRIBUTION and is real money — that is
+// the $35.25M each for Marc Andreessen and Ben Horowitz against a16z's
+// Fairshake giving, and rejecting those would delete evidence rather than a
+// double count. Hence matching on the earmark wording, not on memo_code.
+const EARMARK_MEMO_RE = /\bEARMARKED\s+THROUGH\s+THIS\s+ORGANIZATION\b/i;
+
+// The occupation marker is a second, independent signal for the same rows —
+// used because some filers supply it without the memo text.
+const CONDUIT_TOTAL_RE = /^\s*CONDUIT\s+TOTAL\b/i;
+
 function nonContributionReason(receipt) {
   const text = `${receipt.receipt_type_full || ""} ${receipt.memo_text || ""}`;
   if (LIQUIDATION_RE.test(text)) return "liquidation";
@@ -695,6 +720,9 @@ function nonContributionReason(receipt) {
   // no text is an attribution and must be kept — see the note above.
   if (String(receipt.memo_code || "").toUpperCase() === "X" && RESTATEMENT_RE.test(text)) {
     return "restatement";
+  }
+  if (EARMARK_MEMO_RE.test(text) || CONDUIT_TOTAL_RE.test(String(receipt.contributor_occupation || ""))) {
+    return "conduit_earmark_memo";
   }
   return null;
 }
