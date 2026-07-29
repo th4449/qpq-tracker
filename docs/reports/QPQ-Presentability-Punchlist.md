@@ -742,6 +742,57 @@ they key by the individual and put `conduit_committee_id` on the donation row.
 
 ## Editorial
 
+### 14. Case study: reproducing the Taylor Farms investigation in QPQ Tracker
+
+**The brief.** The draft "The Nation's Health is Too Important to Leave to
+Corporate Self-Regulation" (Google Doc `16ajeoqVQ0Qk…`) traces the family behind
+Taylor Farms from a $500 check to Alan Cranston in October 1979 to the $1M
+MAGA Inc. donation of March 26, 2025, the Sidley Austin lobbying registration
+three weeks earlier ("Regulation of food safety", $810K since), the LGMA
+self-regulation regime, the FSMA water-standard and traceability rollbacks, and
+the 2026 cyclosporiasis outbreak. It already ends with a footer telling readers
+to trace it themselves in QPQ Tracker. **The case study's job is to make that
+footer true**: walk the article's money claims query by query, show which
+render in the tracker today, and be honest about which don't.
+
+**What the tracker holds now (checked 2026-07-29, conduit memos excluded):**
+
+| Article claim | In QPQ |
+|---|---|
+| Taylor Farms/Taylor Fresh ~$4.5M to federal committees since 2010 | `TAYLOR FRESH FOODS INC` $500K + `TAYLOR FRESH FOODS` $475K + `TAYLOR FARMS` $500 — **fragmented, ~$975K total** |
+| Bruce Taylor ~$969K personal over 37 years | 3 rows: `TAYLOR, BRUCE MR.` $106.9K + `TAYLOR, BRUCE` $40.8K + `Bruce Taylor` $10K — **fragmented, ~$158K** |
+| Keystone Renewal ($80M vs. Casey) | exists, $6.04M received |
+| More Jobs, Less Government ($28M vs. Tester) | exists, $22.96M received |
+| Heartland Resurgence ($4.28M, Fischer race) | exists, $40K received |
+| Sidley Austin lobbying for Taylor | `Sidley Austin` entity exists (fara sector); **check `lobbying_filings` for the Q1-2025 registration** |
+| MAGA Inc. $1M (2025-03-26) | MAGA Inc. is donors rank 1; verify the specific receipt is present |
+
+**What the case study must do:**
+
+1. **Dedup first, per the standing rule.** Both the company (3 rows) and Bruce
+   Taylor (3 rows) are fragmented — same `LAST, FIRST` variants as items 4–8.
+   No total is quotable before a merge pass, and the case study should *show*
+   that workflow rather than hide it: it is the honest demonstration of what
+   entity resolution costs and why the tracker's merge machinery exists.
+2. **Walk each hop with the article's own primary links beside the query** —
+   FEC receipts, the LDA filing ids, the Federal Register documents for the
+   2024 water-standard rewrite and the 2013 termination, Public Law 119-37
+   §780. Where QPQ has the edge (donation → PAC → IE spending → committee
+   member on Senate Ag), draw it; where it doesn't, say what ingest would add it.
+3. **The IE-direction rule from item 5 applies.** Keystone Renewal and More
+   Jobs, Less Government *spent against* Casey and Tester; any graph edge must
+   not render as money *to* a candidate.
+4. **Gap statement.** The 1979–1991 Ted Taylor giving (FEC bulk, pre-2010) and
+   the California state money (Cal-Access) are outside current ingest scope —
+   name them as such rather than silently omitting.
+5. Coordinate with the article's publication; it is the tracker's best live
+   demonstration since the Michigan piece, and the hero callout pattern
+   (see the OpenSecrets case study) is the template.
+
+**Blocked on:** items 4–8 dedup conventions for the Taylor rows it merges;
+nothing else. The article's own FEC/LDA links make most of it verifiable
+without new ingest.
+
 ### 12. Write the Big Sugar paper
 
 **What it is.** A long-form investigative paper on the US sugar industry: how a
