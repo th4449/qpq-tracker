@@ -756,6 +756,16 @@ they key by the individual and put `conduit_committee_id` on the donation row.
 
 ### 14. Case study: reproducing the Taylor Farms investigation in QPQ Tracker
 
+> **DRAFTED 2026-07-29** — "The Rules Came First: Money, Lobbying, and the
+> Unmaking of Produce-Safety Oversight", in Google Docs for editing before any
+> publication: doc id `14JwVOdsoGV_-4sjfrUNih8xJOFd6iNTLNub6FaJZeAw`.
+> Every FEC figure verified live 2026-07-29 ($3.45M in corporate receipts
+> 2022–2025, incl. the $1M MAGA Inc. check of 2025-03-26). Two of the source
+> article's claims FAILED verification and were excluded: no Taylor receipt to
+> Keystone Renewal found in any pulled cycle, and no Bruce Taylor → Fischer
+> contribution found on the 2024 pages checked. Sequence-not-causation framing
+> throughout; company denials reported in full; subject to legal review.
+
 **The brief.** The draft "The Nation's Health is Too Important to Leave to
 Corporate Self-Regulation" (Google Doc `16ajeoqVQ0Qk…`) traces the family behind
 Taylor Farms from a $500 check to Alan Cranston in October 1979 to the $1M
