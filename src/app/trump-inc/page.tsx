@@ -80,21 +80,36 @@ export type TrumpRelationship = {
 async function getTrumpIncData() {
   const supabase = createServiceClient();
 
-  // All aggregation happens in the database RPC function.
-  // This avoids fetching 44,000+ raw donation rows which exceeded
-  // Supabase's 1000-row default limit.
-  const { data, error } = await supabase.rpc("get_trump_inc_data");
+  // Serve from trump_inc_cache (migration 139), which holds the prebuilt JSON
+  // from get_trump_inc_data() and is refreshed with the other caches by
+  // refresh_homepage_stats_cache() — the ingest scripts and the weekly cron.
+  // The RPC itself takes ~4.5s even after the vacuum work, which under
+  // force-dynamic was 4.5s on every request; the cache read is milliseconds.
+  // Fall back to the live RPC only if the cache row is missing, so a fresh
+  // environment still renders.
+  const { data: cached, error: cacheErr } = await supabase
+    .from("trump_inc_cache")
+    .select("payload")
+    .eq("id", 1)
+    .maybeSingle();
 
-  if (error) {
-    console.error("get_trump_inc_data RPC error:", error);
-    return {
-      donors: [] as TrumpDonor[],
-      pacs: [] as TrumpPac[],
-      outcomes: [] as TrumpOutcome[],
-      people: [] as TrumpPerson[],
-      relationships: [] as TrumpRelationship[],
-      totalDonated: 0,
-    };
+  let data: unknown = cached?.payload ?? null;
+
+  if (!data) {
+    if (cacheErr) console.error("trump_inc_cache read error:", cacheErr);
+    const { data: live, error } = await supabase.rpc("get_trump_inc_data");
+    if (error) {
+      console.error("get_trump_inc_data RPC error:", error);
+      return {
+        donors: [] as TrumpDonor[],
+        pacs: [] as TrumpPac[],
+        outcomes: [] as TrumpOutcome[],
+        people: [] as TrumpPerson[],
+        relationships: [] as TrumpRelationship[],
+        totalDonated: 0,
+      };
+    }
+    data = live;
   }
 
   const rpc = data as {
