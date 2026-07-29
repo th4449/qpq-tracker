@@ -411,7 +411,19 @@ committee disbursements and ~$46,370 of the individual's own giving, and the two
 available discriminators (`metadata->>'source'` and `donations.type`) disagree over
 ~$21,500, so the split was deferred to the re-ingest rather than guessed.
 
-**Two more found 2026-07-28 — a different sub-case, still live:**
+**Two more found 2026-07-28 — RESOLVED 2026-07-29, migration 135.** FEC lookups
+settled both, in opposite directions. `C00010603` is the **Democratic National
+Committee**: the row was the DNC's own transfer and receipt activity wearing a
+contributor's name (checked both directions for a real-person mix; there was
+none), and it merged cleanly into the existing DNC pac row, which now reads
+$83.74M given / $79.04M received. `C90022278` really is registered as
+**"NEWLIN, DAN"** — an individual independent-expenditure filer (type I), so the
+name was never wrong. The defect there was a **double count**: his 213 Form 5
+expenditures were ingested against *both* duplicate Trump entities, showing
+$21.58M where the filings support ~$10.79M. The 213 twinned copies are deleted
+and the entity is annotated as an IE filer. The Trump entity pair
+(`TRUMP, DONALD J.` P40016768 / `Donald J. Trump` P80001571) remains unmerged —
+an ordinary dedup candidate. Original finding kept below for the record:
 
 | Entity | Committee | Amount | Goes to |
 |---|---|---|---|
