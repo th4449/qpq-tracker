@@ -514,6 +514,19 @@ merge timestamp.
 
 ### 7. 733 org-shaped person rows / $81.75M still unreviewed
 
+> **TOP FIVE RESOLVED 2026-07-29, migration 138 — $47.4M of the $81.75M.**
+> Not by name similarity: each row's donation rows identify the recipient
+> committee, and the recipient's own FEC Schedule A filings name the
+> contributor. Both NEA rows are the union funding NEA ADVOCACY FUND
+> (C00489815) from treasury, with the comma in the FEC source and the filer
+> marking entity_type IND — the origin of the whole person-typing defect.
+> The REALTORS row is NAR (Chicago IL) funding its own Congressional Fund
+> (C00488742). Both DNC rows carry contributor_id C00010603 on the DSCC's
+> receipts. Merged into the NEA union org ($44.28M), the NAR org ($90.28M)
+> and the DNC canonical ($88.74M) respectively. Remaining on the worksheet:
+> ~728 rows, ~$34M, none above $1M, annotated in
+> QPQ-OrgShaped-Person-Review.csv.
+
 **What's wrong.** Stages 2–3 resolved $18.1M of the $99.8M. The remainder is in
 `docs/reports/QPQ-OrgShaped-Person-Review.csv` — 733 rows, $81.75M — still typed
 `person`, so union and trade-association money is counted as individual giving
