@@ -63,7 +63,7 @@ const RECONCILE_ONLY = process.argv.includes("--reconcile");
 // One request per 3.8s keeps a long run safely under 1,000/hour.
 const PACE_MS = 3800;
 
-async function fecGet(path, params) {
+async function fecGet(path, params, maxAttempts = 14) {
   const url = new URL(FEC_BASE + path);
   url.searchParams.set("api_key", FEC_KEY);
   for (const [k, v] of Object.entries(params)) {
@@ -73,7 +73,8 @@ async function fecGet(path, params) {
   // on 2026-07-29 killed run two even with 8 retries, and the same query
   // returned 200 in 1.6s once the window passed). Waits grow to a 10-minute
   // cap, 14 attempts, so the run rides out an outage of well over an hour.
-  for (let attempt = 0; attempt < 14; attempt++) {
+  // Callers probing for a poisoned query pass a smaller maxAttempts.
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const wait = Math.min(30000 * (attempt + 1), 600000);
     let res;
     try {
@@ -99,34 +100,64 @@ async function fecGet(path, params) {
     }
     return res.json();
   }
-  throw new Error("FEC: still failing after 14 attempts");
+  throw new Error(`FEC: still failing after ${maxAttempts} attempts`);
 }
 
-/** Keyset-paged Schedule A fetch for one (recipient, conduit, cycle). */
-async function fetchReceipts(recipientCmte, conduit, cycle) {
+/** Keyset-paged Schedule A fetch for one query shape. */
+async function fetchPages(baseParams, maxAttempts) {
   const all = [];
   let last_index = null;
   let last_date = null;
+  let pages = 0;
   for (;;) {
     await sleep(PACE_MS);
-    const params = {
-      committee_id: recipientCmte,
-      contributor_id: conduit,
-      two_year_transaction_period: cycle,
-      per_page: 100,
-      sort: "-contribution_receipt_date",
-    };
+    const params = { ...baseParams, per_page: 100, sort: "-contribution_receipt_date" };
     if (last_index) {
       params.last_index = last_index;
       params.last_contribution_receipt_date = last_date;
     }
-    const data = await fecGet("/schedules/schedule_a/", params);
+    const data = await fecGet("/schedules/schedule_a/", params, maxAttempts);
     const results = data.results || [];
     all.push(...results);
+    pages++;
+    if (pages % 25 === 0) console.log(`    ...page ${pages}, ${all.length} receipts so far`);
     const li = data.pagination && data.pagination.last_indexes;
     if (!li || !li.last_index || results.length === 0) break;
     last_index = li.last_index;
     last_date = li.last_contribution_receipt_date;
+  }
+  return all;
+}
+
+/**
+ * Fetch receipts for one (recipient, conduit, cycle). Some committee/conduit
+ * pairs deterministically 504 on the unwindowed query — C00633156 x ActBlue
+ * timed out even at per_page=1 while half-year date slices of the SAME data
+ * (14 receipts total) answered in under 2s. So probe the full-period query
+ * with 3 attempts, and on failure fall back to four half-year windows, which
+ * reset both the planner's cost and the pagination depth.
+ */
+async function fetchReceipts(recipientCmte, conduit, cycle) {
+  const base = {
+    committee_id: recipientCmte,
+    contributor_id: conduit,
+    two_year_transaction_period: cycle,
+  };
+  try {
+    return await fetchPages(base, 3);
+  } catch (e) {
+    console.log(`    full-period query failing (${e.message}); splitting into half-year windows`);
+  }
+  const y0 = cycle - 1;
+  const windows = [
+    [`${y0}-01-01`, `${y0}-06-30`],
+    [`${y0}-07-01`, `${y0}-12-31`],
+    [`${cycle}-01-01`, `${cycle}-06-30`],
+    [`${cycle}-07-01`, `${cycle}-12-31`],
+  ];
+  const all = [];
+  for (const [min_date, max_date] of windows) {
+    all.push(...await fetchPages({ ...base, min_date, max_date }, 14));
   }
   return all;
 }
