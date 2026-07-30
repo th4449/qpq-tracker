@@ -514,6 +514,19 @@ merge timestamp.
 
 ### 7. 733 org-shaped person rows / $81.75M still unreviewed
 
+> **REMAINDER RESOLVED 2026-07-30, migration 142.** The decisive fact: after
+> 124/133/136/137/138, none of the 728 remaining rows had an exact
+> lower(name) twin among pac/organization entities — every exact-twin case
+> was already consumed — so the remainder needed NO merges, only retypes,
+> which cannot move money onto the wrong legal entity. 580 committee-named
+> rows retyped to pac ($18.88M), 120 organization-named rows to organization
+> ($3.26M), and 24 rows kept as person with an org_shape_reviewed stamp —
+> they are REAL PEOPLE (the Lodge and League families) whose surnames
+> tripped the org-keyword sweep, caught by a person-shape guard during
+> sampling. 4 rows were already gone via 133/136. $22.14M stops being
+> counted as individual giving. Decisions folded back into the CSV;
+> cache refresh owed (deferred behind the conduit re-ingest's write load).
+
 > **TOP FIVE RESOLVED 2026-07-29, migration 138 — $47.4M of the $81.75M.**
 > Not by name similarity: each row's donation rows identify the recipient
 > committee, and the recipient's own FEC Schedule A filings name the

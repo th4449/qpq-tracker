@@ -1,0 +1,3642 @@
+[
+ {
+  "id": "44bfe146-c54d-4bf6-8f16-ed59b0035738",
+  "name": null,
+  "decision": "gone"
+ },
+ {
+  "id": "90b146d5-3b48-4ae2-beff-025d08017914",
+  "name": null,
+  "decision": "gone"
+ },
+ {
+  "id": "e68a7307-beef-4a04-9fba-03d80f2a0437",
+  "name": "ADVANCEMENT INC., AMERICAN",
+  "decision": "retype-org"
+ },
+ {
+  "id": "c10a9675-ebf3-4e9b-b7eb-e0d34472e1b3",
+  "name": "DEMOCRATIC ATTORNEYS GENERAL ASSOCIATION (DAGA)",
+  "decision": "retype-org"
+ },
+ {
+  "id": "fd90e26f-3390-45cf-bf43-898832c50d0e",
+  "name": "SCHUMER COMMITTEE FOR THE MAJORITY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "72e9c4b5-f980-46cf-80cd-14eaa5141a57",
+  "name": "DELL TECHNOLOGIES, INC. POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "77e6dd34-ab86-4729-b296-b1c95f7962e5",
+  "name": "LEAHY FOR U.S. SENATOR COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8b4be926-1972-4b39-b783-788c89cf304a",
+  "name": "WINE AND SPIRITS WHOLESALERS OF AMERICA, INC. POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3d1f6bce-41c2-4160-b7b6-dc15a3e996c4",
+  "name": "CONSTELLATION BRANDS, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "059023b4-9690-4824-81a5-1b4edac9d7d6",
+  "name": "ILLINOIS VICTORY 2016",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b92c3033-f783-4f8b-aa72-41b79551f2e6",
+  "name": "AMERICAN SOCIETY OF ANESTHESIOLOGISTS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f45d1cfe-7d38-47c7-91b2-04d997085395",
+  "name": "BLUE HEN PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9bea898d-130d-4797-9ce5-0717ffff0ae4",
+  "name": "BEND THE ARC JEWISH ACTION INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "15905dc6-1cd5-42d7-ad22-8db83994fc85",
+  "name": "RHODE ISLAND SENATE VICTORY 2018",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "85fb997a-f735-4b01-bd41-607d3403b6cc",
+  "name": "MORTGAGE BANKERS ASSOCIATION POLITICAL ACTION COMMITTEE (MORPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c4bc7770-438e-43bd-b62d-8c8c9116c162",
+  "name": "ILLINOIS SENATE VICTORY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "be18116a-9592-4721-9492-ee61ffc8f000",
+  "name": "META PLATFORMS, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1d18ace9-af91-4715-92c0-8de0b700489b",
+  "name": "MIDWEST SENATE VICTORY 2016",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f41f8016-0de0-4e62-961e-a1aca7d1850c",
+  "name": "CARPENTERS LEGISLATIVE IMPROVEMENT COMMITTEE UNITED BROTHERHOOD OF CARPENTERS & JOINERS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "bbf059c2-0f9f-47a0-8412-f598d8c80f1d",
+  "name": "SKD KNICKERBOCKER LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "a8cdd14c-fae5-4f2c-ad11-b90e32a66866",
+  "name": "BLUMENTHAL SENATE VICTORY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0abca596-0318-4d96-817a-6c22db0bf26c",
+  "name": "SAP AMERICA, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "18c00df7-0fdb-4ba8-8440-76ab07bcdc15",
+  "name": "END CITIZENS UNITED PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "de257d04-1d77-4f7b-b596-70a8c032e1aa",
+  "name": "HONEYWELL INTERNATIONAL POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b2c14704-e977-471b-b898-dfd9f983cf90",
+  "name": "DWS PAC, DWS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ac079711-1d42-4e8f-884e-1aa38b10d5a9",
+  "name": "UAW - V - PAC (UAW VOLUNTARY COMMUNITY ACTION PROGRAM)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ca8d4181-3dcf-482d-8c71-80e6e3ed81e7",
+  "name": "EMPLOYEES OF NORTHROP GRUMMAN CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "376a68f3-2c27-44ae-bb98-4bca3a236025",
+  "name": "SCHUMER COMMITTEE FOR TE MAJORITY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2d85e176-d802-4f77-9047-57fe31fa7700",
+  "name": "TRANSDIGM GROUP, INC. EMPLOYEE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "bc6da011-56f4-427e-ab68-a0d275306653",
+  "name": "PFIZER, INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cbfe5872-24f2-4422-85c7-0ef766b70cd8",
+  "name": "FEINGOLD VICTORY FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4a82ca34-993b-48d2-af36-049f0cd9405a",
+  "name": "THE BOEING COMPANY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ed3c66c4-7161-4da2-b205-c2b126de4546",
+  "name": "UAW-V-CAP (UAW VOLUNTARY COMMUNITY ACTION PROGRAM)",
+  "decision": "retype-org"
+ },
+ {
+  "id": "61338eba-db2e-49a6-b969-784f5d21ec2e",
+  "name": "NEVADA SENATE VICTORY 2016",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "94a0e00b-de60-485c-ac73-ca9a65b08b7c",
+  "name": "COMMITTEE, REED",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "22e7cc89-0232-4e0c-a52e-b45930f3dca2",
+  "name": "MARKEY COMMITTEE, THE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6ae406e1-1999-4710-9357-71de0a08bccf",
+  "name": "PROPERTIES LLC, SCHIRMER",
+  "decision": "retype-org"
+ },
+ {
+  "id": "36e7e893-1dab-458f-a39f-0c317f313896",
+  "name": "NATIONAL RESTAURANT ASSOCIATION PAC  (RESTAURANT PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0de2bcb6-3edc-40ec-8852-c147cf28e260",
+  "name": "NATIONAL ASSOCIATION OF BROADCASTERS POLITICAL ACTION COMMITTEE (NABPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d060692e-f6c0-4922-a678-5052d230bb50",
+  "name": "NEXTERA ENERGY INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f72b968d-d09c-49b1-9700-c039730f164c",
+  "name": "OPPORTUNITY & RENEWAL PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ef27924b-939f-495d-aff2-87628def85bd",
+  "name": "UAW-V-CAP(CAW VOLUNTARY COMMUNITY ACTION PROGRAM)",
+  "decision": "retype-org"
+ },
+ {
+  "id": "c2493ddf-cb1c-4a20-916c-3a6d2e92aaef",
+  "name": "DGA-PAC, THE POLITICAL ACTION COMMITTEE OF THE DIRECTORS GUILD OF AMERICA INC.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "dfed4558-3922-4463-ba48-f8bceed9a83c",
+  "name": "ANTHEM INC. POLITICAL ACTION COMMITTEE (ANTHEM PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "66120587-6562-47b1-a9cc-5f2f48c71a83",
+  "name": "BUILD PAC OF THE NATIONAL ASSN. OF HOME BUILDERS (BUILDPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "92143fdf-32c0-4b43-a257-ca80061d9d1c",
+  "name": "DTE ENERGY CO. PAC - FEDERAL",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "bd84ec23-5fb6-45fa-b388-c0b47f1674f5",
+  "name": "ENGINEERS POLITICAL EDUCATION COMMITTEE (EPEC) INTERNATIONAL UNION OF OPERATING ENGINEERS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "870173b7-b98d-4852-9140-1719fc0bd433",
+  "name": "GENERAL DYNAMICS CORPORATION POLITICAL ACTION COMMITTEE (GDC PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e0d71269-6060-4dca-9a27-2ac5db5f6c0a",
+  "name": "INDEPENDENT COMMUNITY BANKERS OF AMERICA PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4e1b086b-4c71-4371-892f-2a7c9e29473b",
+  "name": "REED COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "556415cb-3262-4ae1-9ed6-9cef7872328b",
+  "name": "WAL-MART STORES INC. PAC FOR RESPONSIBLE GOV'T",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "853d8f02-667e-4a99-b80d-676dedc76ee0",
+  "name": "MISSOURI SENATE VICTORY 2016",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "648db484-d879-4e89-86f3-cab24c9756fe",
+  "name": "IUOE MEMBERSHIP, LOCAL 478",
+  "decision": "retype-org"
+ },
+ {
+  "id": "2a4fa222-15ee-4d7d-8286-4cdec33d68df",
+  "name": "NEW YORK LIFE INSURANCE COMPANY POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3e2974e3-ae8b-4111-a76d-3f89ea284072",
+  "name": "UNITED FOOD & COMMERCIAL WORKERS INTERNATIONAL UNION",
+  "decision": "retype-org"
+ },
+ {
+  "id": "dd28d421-6737-4e71-a9c9-d259885ae4e3",
+  "name": "DEMOCRATIC SENATE VICTORY 2016",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "7455051a-dcd7-402d-954a-def78708e931",
+  "name": "AETNA INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a0bbf9ac-9f24-4d21-8bc0-3fb7aecbd3b7",
+  "name": "ALTRIA GROUP, INC. PAC (ALTRIAPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a6d5c96d-3c9c-4e5b-8be9-3b2d8fb71ed4",
+  "name": "ALZHEIMERS IMPACT MOVEMENT PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "221e21bf-5af1-4048-a027-fe98f729b9b1",
+  "name": "AMERICAN ACADEMY OF DERMATOLOGY ASSOC. PAC(SKINPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d2e43da8-52b1-4930-95bd-79570b8b1ed3",
+  "name": "AMERICAN ASSOCIATION FOR JUSTICE PAC (AAJ PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "57a4f0ff-601f-42c3-8c3f-06899e79d117",
+  "name": "AMERICAN HEALTH CARE ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "94fd786c-22cc-4a42-8dc9-ff831d1389e3",
+  "name": "AMERISOURCEBERGEN CORP. PAC (ABCPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "bb40c00a-55fe-4bc9-8e31-be75baad3dd5",
+  "name": "AMGEN, INC. POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cc605a23-40b7-4848-b937-ea5ee0de4958",
+  "name": "ASSOCIATION FOR ADVANCED LIFE UNDERWRITING PAC (AALU PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "88207c43-13cd-488e-8368-6764dabf0959",
+  "name": "BAE SYSTEMS INC. POLITICAL ACTION COMMITTEE (BAE SYSTEMS USA PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cc3eda49-4f2e-4ec2-aad2-cd1f4e5cdb95",
+  "name": "BASF CORPORATION EMPLOYEES PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d438fa8c-c27e-409f-baeb-f251cb622360",
+  "name": "CIGNA CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "afed3e30-0c4e-4124-974d-8d927c14ef38",
+  "name": "CORY PAC, INC.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "df1b79f8-bdce-4497-a715-5073315d592e",
+  "name": "COX ENTERPRISES PAC (COXPAC INC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "15b6392f-8401-48a5-bb44-975eeaf76368",
+  "name": "DAVITA HEALTHCARE PARTNERS, INC. POLITICAL ACTION COMMITTEE (DAPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "67134706-c699-43c3-9639-d064e34b860a",
+  "name": "DEALERS ELECTION ACTION COMMITTEE OF THE NATIONAL AUTOMOTIVE DEALERS ASSOCIATION",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "df04d3b5-666d-4fec-b751-c0c388f0527f",
+  "name": "DEPOSITORY TRUST & CLEARING CORPORATION PAC - DTCC PAC; THE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "293eda01-0eaa-427a-9684-37319849e6bb",
+  "name": "ECHOSTAR CORPORATION AND DISH NETWORK CORP PAC (ECHOSTAR DISH NETWORK PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8dd4fc66-21a8-4323-bc5a-f9302df8ef45",
+  "name": "EXPERIAN NORTH AMERICA, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "77719bc9-4672-470b-ae7b-880be312e727",
+  "name": "EXPRESS SCRIPTS INC. POLITICAL FUND (A/K/A EXPRESS SCRIPTS PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5fffb981-495b-4f5a-9201-a5e82e8a4885",
+  "name": "GENWORTH FINANCIAL INC POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b5e7021d-980f-4824-8efb-31e5b186bda2",
+  "name": "HOLLAND & KNIGHT COMMITTEE FOR EFFECTIVE GOVT.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a160df59-b641-4516-afe1-5f7e0e497656",
+  "name": "INVESTMENT COMPANY INSTITUTE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "98cc8c78-51f8-40d9-b35c-2ef8a2b1e7cd",
+  "name": "KPMG PARTNERS/PRINCIPALS & EMPLOYEES PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "26e6ce13-bc36-4fc0-bbc1-b7d87ff27500",
+  "name": "MASSACHUSETTS MUTUAL LIFE INSURANCE COMPANY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "961f9936-be1e-4cea-8cf4-e2891c6dea3f",
+  "name": "MCDONALD'S CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0cf9223e-67d8-4352-9110-3f3d767d0af7",
+  "name": "MEDNAX, INC. FEDERAL PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "45f64c1f-fbd7-4d90-94aa-b53a677ada83",
+  "name": "MICROSOFT CORP. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a31cdf61-0bf1-4082-b504-8fae6517b462",
+  "name": "NATIONAL ACTIVE AND RETIRED FEDERAL EMPLOYEES ASSOCIATION PAC (NARFE-PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1d551602-7958-4197-8e27-a79871e1ddcd",
+  "name": "NATIONAL ASSOCIATION OF HEALTH UNDERWRITERS PAC (HUPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d8415622-0864-4f65-8d66-49f49998933a",
+  "name": "NATIONAL ASSOCIATION OF REAL ESTATE INVESTMENT TRUSTS, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "41c1d790-e44a-4134-ab55-84934324a473",
+  "name": "NATIONAL EMERGENCY MEDICINE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "dd3a9e9e-a2fe-46b2-a8fb-211a44cea112",
+  "name": "NATIONAL TREASURY EMPLOYEES PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "11e503dd-394c-4e9e-b1d6-31425adc3aa4",
+  "name": "NORFOLK SOUTHERN CORP. GOOD GOVERNMENT FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "822f381c-5cf5-4f47-9641-a7e645697881",
+  "name": "OFFICE OF THE COMMISSIONER OF MAJOR LEAGUE BASEBALL PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "418575d2-f6a8-4141-85dd-a77a4e5023b2",
+  "name": "PROPERTY CASUALTY INSURERS ASSOCIATION OF AMERICA PAC (PCIPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "79db2fad-2e49-4149-9d71-14e8165cb242",
+  "name": "SEAFARERS POLITICAL ACTIVITY DONATION - SEAFARERS INTERNATIONAL UNION OF NA-AGLIWD/NMU",
+  "decision": "retype-org"
+ },
+ {
+  "id": "595372af-cce8-446b-a18e-d6b612d270c0",
+  "name": "SQUIRE PATTON BOGGS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "41e3eff8-19fa-435b-9021-c12493030ddb",
+  "name": "TEXTRON INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "491a0bf3-fbfa-4bc3-9c83-f92743827e46",
+  "name": "THE AMERICAN CONGRESS OF OB-GYNS PAC (OB-GYN PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "331ac83d-ed98-443b-9410-6d412ca5132a",
+  "name": "THE DOW CHEMICAL COMPANY EMPLOYEES PAC (DOW PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "02413f10-22b0-407c-b883-f03c43c05a5c",
+  "name": "THE HOME DEPOT INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ae379a6c-dd99-4dad-81cd-4ae3477b1b38",
+  "name": "THE TRAVELERS COMPANIES INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e9b444b6-4bdf-4532-a409-dee4ce6e36d3",
+  "name": "THERMO FISHER SCIENTIFIC, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ee669dbb-9d89-401f-af52-ca736313b9f1",
+  "name": "TWENTY-FIRST CENTURY FOX, INC PAC (FOX PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "72f18d05-b3ec-4307-a40b-6580c89e4055",
+  "name": "UNION PACIFIC CORP. FUND FOR EFFECTIVE GOVT.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2534757e-032f-40f5-bfda-d328d1e526e8",
+  "name": "UNITED TECHNOLOGIES CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ec8b8907-40b7-4a1d-87b2-e4712b075d85",
+  "name": "VERIZON COMMUNICATIONS INC. GOOD GOVERNMENT CLUB (VERIZON PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "21bf45a0-c14b-437b-839e-941043e05633",
+  "name": "WINE AND SPIRITS WHOLESALERS OF AMERICA, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "eed47ebf-d1dc-4191-849b-3c07393b69e3",
+  "name": "ZENECA INC. POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2cbcb7d0-b51a-45eb-9d28-223ab1e85f36",
+  "name": "VICTORY 2017",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "520fef98-1736-4c5c-a961-705863c58d7a",
+  "name": "SILICON VALLEY VICTORY 2016",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "aa9115b2-b7f0-4b86-ab7d-4a3871037a5e",
+  "name": "FUND FOR THE MAJORITY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fe073ae3-0e77-4d45-a2c1-b60e98bef815",
+  "name": "GENERAL MOTORS COMPANY PAC (GM PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "dbf882f1-673d-46b0-b025-940e9f1f37a5",
+  "name": "CORPORATION, THE ANSCHUTZ",
+  "decision": "retype-org"
+ },
+ {
+  "id": "c4f63493-8c94-418c-9625-b9e68f8b8e77",
+  "name": "SERVICES INC., CUSTOM MANAGEMENT",
+  "decision": "retype-org"
+ },
+ {
+  "id": "43c0f708-1206-4730-a461-9a92424b2029",
+  "name": "THE COCA-COLA COMPANY NONPARTISAN COMMITTEE FOR GOOD GOVERNMENT",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9e1df19b-296f-46f8-a19e-867acecc09cd",
+  "name": "TRIBAL COUNCIL, PRAIRIE ISLAND",
+  "decision": "retype-org"
+ },
+ {
+  "id": "521013e8-5f0a-42e3-8301-0f9033e6b1d7",
+  "name": "VIRGINIA STATE VICTORY 2018",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c78f5728-a183-4c95-9f72-d8476496ed1c",
+  "name": "CHARTER COMMUNICATIONS INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fcb33102-9e4d-4d36-9b7d-a55b97f5eb2e",
+  "name": "HAGAN FOR U.S. SENATE, INC.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9df28330-6659-41ac-a6bb-9b415da1f266",
+  "name": "ACCENTURE INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9f61e742-6a27-49ad-a7b5-d0c59900ecca",
+  "name": "ACTION COMMITTEE FOR RURAL ELECTRIFICATION (ACRE)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "67e632dd-0a97-474e-bdf7-8db0c6990a3f",
+  "name": "AIRCRAFT OWNERS AND PILOTS ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fd23611f-9f9a-4014-becb-56da62ee06fb",
+  "name": "AMERICAN ACADEMY OF FAMILY PHYSICIANS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "65311f29-4411-405d-94a8-b86cb965a5c1",
+  "name": "AMERICAN COLLEGE OF SURGEONS PROFESSIONAL ASSN. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ede3ce64-4b1e-4ac1-88fb-0926f40d7eeb",
+  "name": "AMERICAN DENTAL ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3a166b08-be73-4c79-a508-01645181770e",
+  "name": "AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES P E O P L E",
+  "decision": "retype-org"
+ },
+ {
+  "id": "ecf9fd57-c523-471f-b96c-72f466065e50",
+  "name": "AMERICAN HOTEL AND LODGING ASSOCIATION PAC ('HOTELPAC')",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "15e4f277-9dc8-44ca-be5a-61f578c9170a",
+  "name": "AMERICAN OSTEOPATHIC INFORMATION ASSOCIATION PAC - OSTEOPATHIC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "bfd64c2e-dea1-4a48-8835-8522804f7add",
+  "name": "AMERICAN PHYSICAL THERAPY ASSOCIATION PHYSICAL THERAPY PAC (PT-PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d6ba0a49-e756-497a-ba23-b494f6bdd298",
+  "name": "ANHEUSER-BUSCH COMPANIES, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "efb7c06d-daed-42fc-a019-f7ee8de21e35",
+  "name": "ASIAN AMERICAN HOTEL OWNER ASSOCIATION (AAHOA PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "359c09dc-c504-4bff-86d2-cdaa98752291",
+  "name": "AT&T INC. FEDERAL POLITICAL ACTION COMMITTE (AT&T FEDERAL PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2d214175-ab3e-4b26-809c-a0eaf3bd7025",
+  "name": "BIPARTISAN POLITICAL ACTION COMMITTEE/THE BANK OF NEW YORK MELLON CORP BIPAC/BNYMC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "90860eb1-46c9-4527-aef2-e8e13d4a723c",
+  "name": "BLACKROCK CAPITAL MANAGEMENT INC. POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "61eff0aa-b6e1-448f-afe4-dde697de2d68",
+  "name": "CME GROUP, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "01417e2e-251e-4502-bfb4-959a1d76017c",
+  "name": "COMCAST CORPORATION & NBCUNIVERSAL PAC - FEDERAL",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "58a849e6-0ca0-44e5-b7d2-faf95e6a6926",
+  "name": "COMMITTEE ON LETTER CARRIERS POLITICAL EDUCATION (LETTER CARRIERS PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4c8aafc5-de0a-434d-bbbc-dc0fb124c9e0",
+  "name": "CREDIT SUISSE SECURITIES (USA) LLC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "7ca87c8e-9a35-457e-9b44-9c3ae6ec4121",
+  "name": "CUBIC CORPORATION EMPLOYEES' PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4c131e4f-39b3-4a81-b445-b23a922dfd14",
+  "name": "D.R.I.V.E.-DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1308df38-4a38-4877-afe7-fe7cd6801d1e",
+  "name": "EXELON CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6d29b777-7aac-42f0-8ced-8e7f25c06c1a",
+  "name": "FMR LLC POLITICAL ACTION COMMITTEE - FEDERAL (FIDELITY PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c0309474-0581-4f51-917d-80be64e4c871",
+  "name": "GREAT LSKRS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b0bc53bc-5df4-4359-a47a-97e3dd0b313f",
+  "name": "HOGAN LOVELLS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a04114a7-b5f5-4ebb-b614-87cd4e19c849",
+  "name": "HUMANE SOCIETY LEGISLATIVE FUND PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9568a58f-ee7a-4f94-a66a-8d385d4bab55",
+  "name": "HUNTINGTON INGALLS INDUSTRIES POLITICAL ACTION COMMITTEE (SHIPPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "671b37e8-02b6-4948-992b-09883db45720",
+  "name": "INTERNATIONAL COUNCIL OF SHOPPING CENTERS INC. PAC (ICSC PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f17cac2c-1fea-4b49-9e3f-4970827ef538",
+  "name": "INTERNATIONAL UNION OF PAINTERS AND ALLIED TRADES POLITICAL ACTION TOGETHER POLITICAL COMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a7fd66b4-5ad5-434f-a439-193683482c93",
+  "name": "KINDRED HEALTHCARE INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a7680fbf-5a56-4a99-b8fb-35532393c87d",
+  "name": "LOCKHEED MARTIN CORPORATION EMPLOYEES' PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1070cb20-4a45-40d1-87e1-060f9367c29f",
+  "name": "METLIFE, INC. EMPLOYEES' POLITICAL PARTICIPATION FUND A",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "470c4288-494e-4aec-b4a9-a9fb0bfad123",
+  "name": "NATIONAL CABLE & TELECOMMUNICATIONS ASSN. PAC (NCTA PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "bada69a5-f4d2-444e-bf11-9b5be798b238",
+  "name": "NATIONAL RURAL LETTER CARRIERS' ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f6e5e017-1d44-4342-ade2-58e84083ed75",
+  "name": "NATIONAL STONE SAND & GRAVEL ASSOCIATION ROCKPAC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "799979d4-f045-4ebf-8385-923c8955079e",
+  "name": "NAVIENT CORPORATION (NAVIENT PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "dc53c774-6428-4d31-a667-d22f7b1d5e38",
+  "name": "POLITICAL ACTION COMMITTEE OF THE AMERICAN ASSOCIATION OF ORTHOPAEDIC SURGEONS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9e43ee4e-f8af-4ee1-96c1-a553c7e799e7",
+  "name": "RAYTHEON COMPANY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fdfc6c31-0ef0-456b-9d3a-9816edc060cb",
+  "name": "SEIU COPE (SERVICE EMPLOYEES INTERNATIONAL UNION COMM. ON POLITICAL EDUCATION)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d2bbfabb-b5e2-4f2a-ba48-13fa7cf0121f",
+  "name": "SOLAR ENERGY INDUSTRIES ASSOCIATION PAC (SOLARPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "13d0c993-37c5-4d34-8651-c1cc0d4ccffa",
+  "name": "TEACHERS INSURANCE ANNUITY ASSOC OF AMERICA COLLEGE RETIREMENT EQUITIES FUND PAC TIAA-CREF",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d0570671-a17b-4111-8c49-811a03e1aff0",
+  "name": "THE GRANT THORNTON LLP PAC LLC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "dcb0ff4e-5203-44ad-ba6d-3c659af2269b",
+  "name": "TRANSPORT WORKERS UNION POLITICAL CONTRIBUTIONS COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "da1b60e7-df10-4bac-9075-11ac492a8fe8",
+  "name": "UNITED PARCEL SERVICE INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4c92693d-b01f-4302-bec2-4ec823362e43",
+  "name": "UNUM CORPORATION POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3332dcef-e951-4dcf-b041-631a79eadc95",
+  "name": "WELLS FARGO AND COMPANY EMPLOYEE PAC (AKA WELLS FARGO EMPLOYEE PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d835d87b-0961-483c-b010-beec5853ecea",
+  "name": "XCEL ENERGY EMPLOYEE PAC (XPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b2c260f5-0cab-4416-9c6b-22aa3b044f06",
+  "name": "BUYING. TIME, LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "19504f2e-9f9b-4019-befa-427e31702fdd",
+  "name": "VOICES FOR PROGRESS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4a924bb9-7561-4dc0-a1d0-3eafc0cd719d",
+  "name": "AMERICAN GAS ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f56b7a00-4210-40c2-a630-be0c213d443e",
+  "name": "BAKER, DONELSON, BEARMAN, CALDWELL & BERKOWITZ, PC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "740f8c07-d134-4d61-a911-45e445454358",
+  "name": "CENTURYLINK INC. EMPLOYEES' PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "46a985df-807b-4ac5-b366-8fca4468d135",
+  "name": "MANAGED FUNDS ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "802de705-8995-4331-9318-83de8e0c878c",
+  "name": "MOTOROLA SOLUTIONS, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "32acbf4d-0fce-4834-887a-f85b9db00f28",
+  "name": "NOVARTIS CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "41a17b86-579e-463c-9eba-7905394d2f17",
+  "name": "US TRAVEL ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "34186bc5-3a72-4a81-8048-84c721f43193",
+  "name": "GRASSROOTS VICTORY FUND 2016",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ebdd408c-e6ab-493f-bf5e-78ff800ffb55",
+  "name": "COLORADO SENATE VICTORY 2016",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ee6f582a-61bb-42cf-b913-cc1310986163",
+  "name": "CENTENE CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "32c1ee01-04fb-4232-b1c6-5f513a5f6649",
+  "name": "MINNESOTA SENATE VICTORY 2018",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f50883f7-b6dd-462d-8e4f-36bb57f79702",
+  "name": "ABBVIE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "01a18225-9cb3-44a2-93f2-3dcb8ae459e8",
+  "name": "AMERICAN WIND ENERGY ASSOCIATION WINDPAC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "01877ce5-57e1-4e40-9b45-b71180014d46",
+  "name": "BUILDING A MAJORITY PAC (BAMPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0f512fb0-2911-4697-a739-fe4257a28b32",
+  "name": "FACEBOOK INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cbd29739-0ee7-4694-986e-62fe84d318da",
+  "name": "FEDEXPAC FEDERAL EXPRESS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "43c9cfb2-5f50-45d8-b11b-a5ff9503740f",
+  "name": "NEVADA LEGACY FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fef70e59-4d82-4384-b6f6-c10d6add7de5",
+  "name": "PAC FOR A CHANGE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0e60ae2a-b450-4fa3-a0cc-856cccd610dc",
+  "name": "AKIN GUMP STRAUSS HAUER & FELD LLP CIVIC ACTION COMMITTEE (AKA AGSH&F CIVIC ACTION COMM)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "082ee578-cb2c-41a0-b292-8618e51453ee",
+  "name": "AMERICAN ACADEMY OF FAMILY PHYSICIANS, PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "bb2ef494-bf40-48b9-b3d6-8de33089c7b1",
+  "name": "AMERICAN DENTAL ASSOCIATION, PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b0d329e8-b56c-49f9-b36e-cf83a5492311",
+  "name": "AMERICAN EXPRESS COMPANY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3c6bc3bf-c356-4455-9039-0c0b619a98d1",
+  "name": "AMERICAN EXPRESS COMPANY PAC (AXPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "44a3e7ff-6b65-496a-9d94-be8be265edc9",
+  "name": "ASTELLAS US LLC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "58d43368-285e-490f-a86d-88b2ecc76291",
+  "name": "BHFS-E,PC PAC (BROWNSTEIN HYATT FARBER SCHRECK PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e1780971-7f91-47c4-afef-88e7fef6d4ba",
+  "name": "COMMUNICATIONS WORKERS OF AMERICA COPE POLITICAL CONTRIBUTIONS COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "25c860ca-f190-49d6-b086-f6a725891965",
+  "name": "D R I V E - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONA",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f0878f80-d4ba-4292-ac2e-ae67aba236ef",
+  "name": "DLA PIPER LLP (US) PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "026023de-582c-469d-98d3-c31b1c4993c3",
+  "name": "DOMINION RESOURCES INC. PAC - DOMINION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fdf6c5ae-2ccb-4b6d-bfc2-3a5fec58acdb",
+  "name": "ELIZABETH FOR MA INC.",
+  "decision": "retype-org"
+ },
+ {
+  "id": "2061e3fb-9dff-4c01-9b8a-1c8b41945fc1",
+  "name": "ENGINEERSPOLITICAL EDUCATION COMMITTEE (EPEC) INTERNATIONAL UNION OF OPERATING ENGINEERS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d38d1689-14ce-41ba-8d75-458c6b2a499a",
+  "name": "FLUOR CORPORATION POLITICAL ACTION COMMITTEE (FLUOR PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a6748d42-128c-46f0-8337-f0d393b2c2fb",
+  "name": "GENENTECH INC. POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9c4b00f4-30cc-4fea-af94-46394428fe3e",
+  "name": "GOLDEN STATE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6524a70c-abdd-42db-b784-c047dd783bc2",
+  "name": "HCA INC GOOD GOVERNMENT FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3393082e-208f-463c-9187-898bc08428f3",
+  "name": "HDR, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "198bc98c-258f-4256-a2cf-707fcc0d4ff0",
+  "name": "IHEARTMEDIA, INC. - CLEAR CHANNEL OUTDOOR PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "29648d7c-bb5c-4afd-bcff-e5ff349f949f",
+  "name": "INDEPENDENT INSURANCE AGENTS & BROKERS OF AMERICA, INC. POLITICAL ACTION COMMITTEE (INSURP",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "90fd5a40-e2f3-49ad-b63d-b99c1716197d",
+  "name": "INT'L. ASSOCIATION OF BRIDGE, STRUCTURAL, ORNAMENTAL & REINFORCING IRON WORKERS (IPAL)",
+  "decision": "retype-org"
+ },
+ {
+  "id": "af8e986b-e650-4951-bd4f-edfd2d71ea20",
+  "name": "JACKSON LEWIS LLP PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a036dc15-b2b9-46bf-b060-8bc23ac2d7b3",
+  "name": "KIDS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "13d641a1-d0a4-4234-bc48-66de2704dbf5",
+  "name": "MACHINISTS NON PARTISAN POLITICAL LEAGUE OF THE INT'L ASSN OF MACHINISTS & AEROPACE WORKER",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "bb7b27ed-321d-48a1-ac86-f0782ef47909",
+  "name": "MCGRAW HILL FINANCIAL INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5d6ea0fe-6612-43db-a6f6-c81a0b0283c8",
+  "name": "MERCK & CO, INC. EMPLOYEES PAC (MERCK PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "716bcf50-33e3-4e22-a5dd-b576f2847b1d",
+  "name": "MICRON TECHNOLOGY INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b16a4c12-9b5e-43b1-871b-1aeb0352c07e",
+  "name": "NATIONAL APARTMENT ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "87f72f75-a8ee-4836-bcba-3c96cf4840e4",
+  "name": "PRICEWATERHOUSECOOPERS POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "16f601cf-f904-4f2c-ba46-4ea78f973edf",
+  "name": "REAL ESTATE ROUNDTABLE POLITICAL ACTION COMMITTEE (REALPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "bd440356-2ba2-4cc2-8307-9a9ffffa303c",
+  "name": "SANOFI PASTEUR INC POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "eeed1184-3c95-4851-be8f-618f60f49281",
+  "name": "SEARCHLIGHT LEADERSHIP FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "dfde6581-3794-43b1-b1a4-49620bdb8145",
+  "name": "SECURITIES INDUSTRY & FINANCIAL MARKETS ASSN. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d13cd092-5501-488e-b5e8-d6ee16f90f3f",
+  "name": "TYCO INTERNATIONAL MANAGEMENT CO EMPLOYEES POLITICAL ACTION COMMITTEE (TYCO EMPLOYEES PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "10744c9b-8a8d-4ecd-a4ea-30f54c2e0edc",
+  "name": "UNISTED FOOD & COMMERCIAL WORKERS INTERNATIONAL UNION",
+  "decision": "retype-org"
+ },
+ {
+  "id": "fa872162-4dcd-4702-8f56-4f3c18413f7b",
+  "name": "UNITEDHEALTH GROUP INC. PAC (UNITED FOR HEALTH)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "93aa961e-11bf-4d45-8f9f-7a8ab12700e6",
+  "name": "BATTLEGROUND VICTORY 2016",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d6dc2ca8-2140-41f3-956c-6389afdfa6fc",
+  "name": "MID-ATLANTIC HEALTH CARE, LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "5e88686d-edf1-4d25-955b-6a293e0e9a86",
+  "name": "T-MOBILE USA, INC. POLITICAL ACTION COMMITTEE (T-PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "49618a4d-2b0c-4561-883e-d3dabd9f42bc",
+  "name": "PLANNED PARENTHOOD ACTION FUND INC, PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fa028eae-7cb6-4e72-9089-4ce8e7ba55a2",
+  "name": "ORACLE AMERICA, INC. PAC (ORACLE PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ef05fdfe-37bc-4e68-9eed-873636913abb",
+  "name": "LEAGUE, KARRIE",
+  "decision": "person-keep"
+ },
+ {
+  "id": "2ef218a6-4ddd-4c38-8ced-e872c7a78953",
+  "name": "AMERICAN ACADEMY OF NEUROLOGY BRAIN PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a4b7a282-58a2-47bb-89f8-0cd54d0857dd",
+  "name": "BWX TECHNOLOGIES INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c1e09dda-7e5e-40e6-a7c3-8c0f0b455939",
+  "name": "CORNING INC. (COREPAC)",
+  "decision": "retype-org"
+ },
+ {
+  "id": "59849d2c-5039-4a4f-8c42-b3418712d00a",
+  "name": "EMPIRE POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "aae66c46-3c25-44f8-99e1-a023a47c6794",
+  "name": "GENESIS HEALTHCARE INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "07f5a23e-728f-463a-8dbc-27f21be2efe4",
+  "name": "HARRIS CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2d8fd7f8-5f4f-48d9-97cf-a033dbc33f57",
+  "name": "HOLLAND GOVERNMENT AFFAIRS LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "76c22d61-9415-49c8-b012-ac020ce20913",
+  "name": "MACANDREWS & FORBES HOLDINGS,INC.PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "7df7ba9b-fefa-4f86-848d-7cff25b465dc",
+  "name": "NATIONAL ASSOCIATION OF POSTAL SUPERVISORS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ce007187-6513-47ef-921a-aec3d6370526",
+  "name": "SAFEWAY, INC. POLITICAL ACTION COMMITTEE (SAFEWAY PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "38a7d4e1-4137-443a-8889-640573d9698c",
+  "name": "SOUTHERN GLAZER'S WINE & SPIRITS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e357ff5c-f234-429e-a290-82eecc19c0a6",
+  "name": "AMERICAN BANKERS ASSOCIATION PAC (BANK PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2051535b-cc10-4329-b60b-b7ad2bb9f687",
+  "name": "AMERICAN COLLEGE OF CARDIOLOGY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8e452693-1cc3-4250-bc93-e6f327f4f39d",
+  "name": "BLUEPAC-BLUE CROSS BLUE SHIELD ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "554810e1-05c9-408e-a63c-3f2f5f64ab0c",
+  "name": "SHEET METAL WORKERS' INTERNATIONAL ASSOCIATION POLITICAL ACTION LEAUGE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5010c3f7-a032-4e44-afb7-bf23bf9999ae",
+  "name": "UNITED TRANSPORTATION UNION PAC (UTU PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9b6c3755-d534-4842-96df-12a7b79cda18",
+  "name": "PRODUCERS RICE MILL, INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "84237ff4-4371-42c5-92e5-95166880f524",
+  "name": "AMERICAN ROAD & TRANSPORTATION BUILDERS ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "27a38deb-841f-4e14-9c53-3d3621432a83",
+  "name": "BERKSHIRE HATHAWAY ENERGY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "dc6dfc19-5e76-4da6-ac24-97fd002871ab",
+  "name": "CEMEX INC EMPLOYEES PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "43249a8e-97a4-4d96-873d-cf8a9eec10eb",
+  "name": "CONTINENTAL AIRLINES INC EMPLOYEE FUND FOR A BETTER AMERICA PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4854c917-3ca9-4091-8ee1-11a05d95a8cd",
+  "name": "ENTERGY CORPORATION PAC (ENPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "99c2ce31-5414-4455-8f0a-9b91a156b3e0",
+  "name": "FRANKLIN SQUARE POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1de7e8ff-7633-4a9f-8f24-611978f49f4e",
+  "name": "HEWLETT-PACKARD ENTERPRISES PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "997531b2-30dd-41e0-9bae-0157619199e6",
+  "name": "LODGE, JOHN W",
+  "decision": "person-keep"
+ },
+ {
+  "id": "18d65cb6-e67d-43c4-8895-12f0919c9785",
+  "name": "PEPSICO INC CONCERNED CITIZENS FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "baa0abed-8399-4b08-a3da-d63e2a275629",
+  "name": "PLANNED PARENTHOOD ACTION FUND INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5c7c73c0-059e-4775-8670-d5d31c28fe12",
+  "name": "SMITH LLC, CATAPULT",
+  "decision": "retype-org"
+ },
+ {
+  "id": "b8d9a9db-18d0-4345-b6a1-7d17de8363d9",
+  "name": "US TRAVEL ASSOCIATION PAC (BUSINESS TRAVEL PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6569f32f-0d7e-4812-9e67-e94292950406",
+  "name": "WALGREEN CO PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "115ae66e-5331-4d0a-85cd-ec2519ab5e93",
+  "name": "PEAKS AND PALMS SENATE VICTORY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b5d63518-87eb-4f15-9f83-146d555de2ef",
+  "name": "WYDEN SENATE VICTORY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "345fd3c7-ed93-4622-b0fb-8ba0a4e0a686",
+  "name": "COMMUNITY ACTION PROGRAM - POLITICAL ACTION COMMITTEE (CAP-PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d4101bc9-107d-4791-a12e-c0cb03d18bb7",
+  "name": "NATIONAL ASSOCIATION OF FEDERAL CREDIT UNIONS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b8504a5d-6f6e-4a5b-a103-6f3f075429f5",
+  "name": "SECURITIES INDUSTRY & FINANCIAL MARKETS ASSN, PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "aaf138dd-5451-467e-b304-59cf8939f420",
+  "name": "ABBOT LABORATORIES EMPLOYEE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "215896f6-97d0-451f-8ae6-91d651f1cc1e",
+  "name": "ACTION COMMITTEE FOR RURAL ELECTRICIFICATION (ACRE)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c464e250-b70d-46b3-8b2d-ef953af60717",
+  "name": "AIRLINES FOR AMERICA (A4A) PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4a872c3c-409e-4184-85db-c580dd219cdc",
+  "name": "AKIM GUMP STRAUSS HAUER & FELD LLP CIVIC ACTION COMMITTEE (AKA AGSH &F CIVIC ACTION COMM)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5d904bc7-4674-48e8-900b-f130777ff941",
+  "name": "ALCOA INC. EMPLOYEES' VOLUNTARY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "11de51d1-8e50-465e-bb8d-4ffb641a9ef0",
+  "name": "ALLY FINANCIAL INC. ADVOCACY POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e9f70737-3486-4137-bf9a-19fa6228adef",
+  "name": "AMAZON.COM HOLDINGS, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ce4f09ec-d07d-4f41-a66e-7708267d6a56",
+  "name": "AMERICA CRYSTAL SUGAR COMPANY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "dbbfb47f-88f7-49a2-82df-977e03ba813a",
+  "name": "AMERICAN ACADEMY OF OPHTHALMOLOGY, INC POLITICAL COMMITTEE (ORTHPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5e3a194a-bf75-4368-a198-b4ebd0072b12",
+  "name": "AMERICAN ACADEMY OF OPTHALMOLOGY,INC.POLITICAL COMMITTEE(OPHTHPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0005f816-1175-4c88-8667-d246b88a33d5",
+  "name": "AMERICAN AIRLINES INC PAC (AAPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0a079957-5349-478c-a359-80e7ca113854",
+  "name": "AMERICAN AIRLINES INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "64bb56fb-7da9-49d0-91db-6ecf4d38b286",
+  "name": "AMERICAN COLLEGE OF SURGEONS PROFESSIONAL ASSN,PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a996b6d3-b8d2-4838-849b-9934a1a664f2",
+  "name": "AMERICAN DENTAL ASOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f1f86269-1d4c-41aa-8b35-c4a3f8fa0368",
+  "name": "AMERICAN DENTAL ASSOICAITION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4f66031d-63a3-4da1-b154-33102a31fdee",
+  "name": "AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLOYEES PEOPLE",
+  "decision": "retype-org"
+ },
+ {
+  "id": "c38a9a19-6ef8-4c0a-9a3c-de87983c5763",
+  "name": "AMERICAN FEDERATION OF STATE COUNTY & MUNICIPAL EMPLYEES P E O P L E",
+  "decision": "retype-org"
+ },
+ {
+  "id": "24bc6940-14e6-4a52-91f6-81798d0f68bf",
+  "name": "AMERICAN HOTEL AND LODGING ASSOCIATION PAC ('HOTEL  PAC')",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "bdc6b828-ae29-4348-b6ae-a999a25fe8c5",
+  "name": "AMERICAN INSTITUE OF CERTIFIED PUBLIC ACCOUNTANTS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a41d199c-490b-433c-92e3-2981bf7944d0",
+  "name": "AMERICAN LAND TITLE ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e4b10265-d287-4359-8009-a656634270c0",
+  "name": "AMERICAN LAND TITLE INDUSTRY ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f48767b5-b27b-4e42-b0ed-9b8b33e3c3b7",
+  "name": "AMERICAN OSTEOPATHIC INFORMATION ASSOCIATION PAC - PSTEOPTHIC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1e3c5076-5220-4194-9cdc-6c712110224c",
+  "name": "AMERICAN PHYSICAL THERAPY ASSOCIATION PHYSICAL THERAPHY PAC (PT-PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b65b514d-c99e-4d6d-86ee-8125574f07fe",
+  "name": "AMERICAN RESORT DEVELOPMENT ASSOCIATION PAC (ARDA ROC-PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8fcb5703-a6d1-46e7-bfb1-398a37cb698e",
+  "name": "AMERICAN RESORT DEVELOPMENT ASSOCIATION POLITICAL ACTION COMMITTEE (ARDA-ROC PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6e1fa794-771f-4207-9440-10890f8272c9",
+  "name": "AMERICAN SOCIETY OF ANESTHESIOLOGLSTS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ca3042f4-1c0f-448a-8a82-faf4e3b4d001",
+  "name": "AMERICSOURCEBERGEN CORP. PAC(ABCPAC).",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e39e553c-004a-4c37-a4bf-5d8eb34e6816",
+  "name": "AMERISOURCEBEGREN CROP. PAC (ABCPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1acf85d7-8a00-4add-a9ef-6c2693ebd8bd",
+  "name": "AON CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "864aff8d-cde8-46a8-8b77-b07ec29ab211",
+  "name": "APOLLO EDUCATION GROUP, INC. POLITICAL ORGANIZATION FOR LEGISLATIVE LEADERSHIP",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "34121092-e37a-4587-bb4b-94cdf7651465",
+  "name": "ASIAN AMERICAN HOTEL OWNER ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a5610f77-e248-4877-93d2-6addf4a34e07",
+  "name": "BEST BUY CO., INC. EMPLOYEE POLITCAL FORUM",
+  "decision": "retype-org"
+ },
+ {
+  "id": "ed237a84-2068-4111-abbc-60d2f7f3bfc1",
+  "name": "BHFS-E PC PA ( BROWNSTEIN HYATT FARBER SCHRECK PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5a390c19-4e3a-4d61-9e28-dc58b4db9457",
+  "name": "BHFS-E, PC PAC (BROWNSTEIN HYATT FARBER SSCHRECK PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "7a231355-1c97-4391-849a-7e6baa45e5c9",
+  "name": "BIPARTISAN POLITICAL ACTION COMMITTE/THE BANK OF NEW YORK MELLON CORP BIPAC/BNYMC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "140773cf-8163-4fb7-a65c-9affa51b4f89",
+  "name": "BUILD PAC OF THE NATIONAL ASS. OF HOME BUILDERS (BUILD PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e5e23abb-f480-4ace-a811-084fc9611295",
+  "name": "C.J.P.MORGAN CHASE & CO. FEDERAL POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0428fbe2-2e02-4a63-b668-63e1588b2a2a",
+  "name": "CARDINAL HEALTH INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "60c5d3ff-2b61-4a54-8d86-5eb4305e3d62",
+  "name": "CH2M HILL COMPANIES LTD PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "87c0e589-da12-4d6a-9761-17ce09c131c4",
+  "name": "CISCO SYSTEMS INC FEDERAL PAC AKA CISCO SYSTEMS EPAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1d411354-05ff-4fe2-a01c-73dd7ea7cad0",
+  "name": "CITIGROUP INC PAC-FEDERAL (CITIGROUP PAC-FEDERAL)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a5cf5fa9-5b56-4421-b798-bfa5368e9100",
+  "name": "COMMUNICATIONS WORKERS OF AMERICA COPE POLITICAL CONTRIBUTTONS COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cc3891d5-8c1a-4a8e-8d17-90231295b575",
+  "name": "CTIA THE WIRELESS ASSOCIATION POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d4b084c4-adb0-4ef2-835f-18bd2fdbe795",
+  "name": "CYPRESS SOLAR PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d1c17a4b-0d1f-4e33-a4b9-7e3e88b16fde",
+  "name": "D.R.I.V.E. - DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER REGISTRATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d439f0b7-6137-407d-9989-2670e39294f9",
+  "name": "D.R.I.V.E.- DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION ( THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8964f61d-8816-40c4-9848-fb74f48821f8",
+  "name": "D.R.I.V.E.- DEMOCRAT.REPUBLICAN. INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTERS)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "781bccfa-a8e9-4743-9cb6-9dc0716c1f49",
+  "name": "D.R.I.V.E.-DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER EDUCATION (THE PAC OF THE INTERNATIONAL BROTHERHOOD OF TEAMSTER)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "72721c43-ec01-41aa-aac0-318c5b26e153",
+  "name": "DAY & ZIMMERMAN INC FEDERAL PAC (AKA 'DAYPAC - FEDERAL')",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "375f79e5-a4c3-4849-b8b6-a9626f8212bb",
+  "name": "DELTA AIRLINES PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "46710f61-4c4e-4fec-8efb-c2b85b5ab7a1",
+  "name": "DOMNION RESOURCES INC.PAC-DOMINION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b566feba-cc68-4c01-a302-de870b52e96f",
+  "name": "EDF RENEWABLE ENERGY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a007b4cb-e963-417f-898b-5587cedf980c",
+  "name": "END CITIZENS UNTIED PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c5fc94c7-02ba-4b37-be56-21226a0e567d",
+  "name": "ENGINEERS POLITICAL EDUCATION COMMITTEE (EPEC)INTERNATIONAL, UNION OF OPERATING ENGINEERS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1d1eef8a-14f1-4aa4-9f2a-41a41f7d96a8",
+  "name": "EQUIPMENT LEASING AND FINANCE ASSN. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4a5f637d-d2b6-41bd-9951-35474a6f0377",
+  "name": "EXELON CORPORATION PAC (EXELONPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3b7bcfde-958e-4668-82c2-389105c41271",
+  "name": "FMR LLC POLITICAL ACTION COMMITTTEE - FEDERAL (FIDELITY PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cfcf429a-1a05-4afd-bdb9-2f35e231d26a",
+  "name": "GENERAL DYNAMICS CORPORATION POLITICAL ACTION COMMITTE (GDC PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "976a7749-0fbc-4218-9295-1e25772f34a9",
+  "name": "GENETECH INC POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9a06a03b-95fa-4960-81dc-1323b3093ac0",
+  "name": "GREENBERG TRAURIGM, P.A., PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6350c235-cf37-45d5-8660-3b301c9e6b6f",
+  "name": "HARSTAD STRATEGIC RESEARCH, INC.",
+  "decision": "retype-org"
+ },
+ {
+  "id": "8b77d5dc-e6fe-44d4-83ec-a2be2e8afeb2",
+  "name": "HAWALL PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "19deea8e-b883-4676-a1f5-ffd025a5808e",
+  "name": "HCR MANOR CARE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "784c06d4-f0dd-4deb-9063-09ada51e149b",
+  "name": "HEALTH CARE SERVICES CORPORATION EMPLOYEES PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1745f26f-35e4-4c38-b4fa-11ac5c6fa64d",
+  "name": "HEWLETT-PACKARD COMPANY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "29e57e03-c546-48aa-8bd1-108f40862f38",
+  "name": "HUNTIOINGTON INGALLIS INDUSTRIES POLITICAL ACTION COMMITTEE(SHIPPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "7bad0268-a164-423b-ab85-bf156a3b8d09",
+  "name": "IHEARTMEDIA INC CLEAR CHANNEL OUTDOOR PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "77c8c7ec-bc43-4ecd-a04e-3c351fcabe0b",
+  "name": "IHEARTMEDIA, INC, - CLEAR CHANNEL OUTDOOR PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "634a9324-29ac-412e-862e-94b7c2faf839",
+  "name": "Inc. Federal Election Committee Matson",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a4bb4741-77c0-4141-9fc1-3a44853a0d58",
+  "name": "INDEPENDENT INSURANCE AGENTS & BROKERS OF AMERICA, INC. POLITICAL ACTION COMMITTEE (INSURPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2ff987b3-85d8-407d-bf8a-7ea85c96a716",
+  "name": "INDEPENDENT INSURANCE AGENTS& BROKERS OF AMERICA, INC. POLITCAL ACTION COMMITTEE (INSURPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a30fbe30-4361-4a88-8595-78b544323596",
+  "name": "INT'L ASSOCIATION OF BRIDGE,STRUCTURAL,ORNAMENTAL&REINFORCING IRON WORKERS",
+  "decision": "retype-org"
+ },
+ {
+  "id": "3c2a5bba-1c24-4f9c-a8f2-42aeb9b96462",
+  "name": "INTERCONTINENTAL EXCHANGE INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "31b2f3bc-b5ea-42c7-8a43-c3d752fbb051",
+  "name": "INTERNATIONAL LONGSHORE AND WAREHOUSE UNION - POLITICAL ACTION FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2f856570-4fa4-4c4b-b464-0fc57f5c3885",
+  "name": "INTERNATIONL UNION PF PAINTERS AND ALLIED TRADES POLITICAL ACTION TOGETHER POLITICAL COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fba065cf-d317-4f8b-a428-36c1d8969915",
+  "name": "INTL ASSOCIATION OF BRIDGE STRUCTURAL ORNAMENTAL & REINFORCING IRON WORKERS (IPAL)",
+  "decision": "retype-org"
+ },
+ {
+  "id": "5aefcdfa-1831-4da8-97cb-099b03ccafd3",
+  "name": "J.P. MORGAN & CHASE CO. FEDERAL POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0c52eb1f-c5de-4652-be5d-2ad0d837ea2b",
+  "name": "JACOBS GOOD GOVERNMENT FUND OF JACOBS ENGINEERING GROUP INC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d0c9cfbf-8118-4ff0-a50a-a840e4b3b1c7",
+  "name": "JOHNSON 7 JOHNSON POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fe388a76-9759-4a8b-9d71-ab9be0326ef6",
+  "name": "JOHNSONS CONTROLS INC.PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6663cc06-9e31-4c34-a6b4-ad6ea00c70cc",
+  "name": "KINDRED HEALTHCARE INC,PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e0e00778-60ca-47d2-ba60-2ea698da0986",
+  "name": "KPMG PARTNERS/PRICIPALS & EMPLOYEES PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c1e59c16-1520-42ee-a9df-af005b5c6983",
+  "name": "LABORER'S INTERNATIONAL UNION OF NORTH AMERICA (LIUNA) PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c3c42700-e519-4632-9ad2-e5788559b797",
+  "name": "LOCKHEED MARTIN CORPORATION EMPLOYEE'S PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b615326f-04a1-4eb0-a5b2-566b8f2f3da4",
+  "name": "MACHINISTS NON PARTISAN POLITICAL LEAGUE OF THE INT'L ASSN OF MACHINISTS & AEROPACE WORKERS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "95f0a625-9d11-4574-9f45-0903e29c131e",
+  "name": "MACHINISTS NON PARTISAN POLITICAL LEAGUE OF THE INTL ASSN OF MACHINISTS & AEROPACE WORKERS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "da968707-6c7d-40f3-88c0-06e90d717047",
+  "name": "MALLINCKRODT LLC PAC.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "281cd8b1-f4ea-4037-b68d-8f523cc681ba",
+  "name": "MERCK & CO INC EMPLOYEES PAC (MERCK PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1b5cccb8-a1b7-4774-be83-82f1b1ffb9e3",
+  "name": "MERCK&CO,INC EMPLYEES PAC (MERCK PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "79969bf3-6436-48cf-be72-f44c1f0d6b9b",
+  "name": "METLIFE,INC,EMPLOYEES' POLITICAK FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "65ad6c10-8239-4254-9083-0e82919b4a39",
+  "name": "MIKULSKI FOR SENATE COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0d0c6f33-d6f6-4847-98ed-08c1b0dbb716",
+  "name": "MORTAGEGE BANKERS ASSOCIATION POLITICAL ACTION COMMITTEE (MORPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8e190c0a-28bd-4d8b-b510-f7a680ed087c",
+  "name": "MYLAN INC. POLITICAL ACTION COMMITTEE (MYPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0eb721ef-04e2-4408-8bf4-1d6d219165d3",
+  "name": "NARAL PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d42013a9-e080-4b8d-b9d3-bf79f304aa80",
+  "name": "NATIONAL ACTIVE AND RETIRED FEDERAL EMPLOYEES ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "14cbc0af-9c40-4b2d-b45f-2b4a59b6e469",
+  "name": "NATIONAL ASSOCIATION OF BROADCASTERS POLITICAL ACTION COMMITEE (NABPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a2686390-dd72-465e-a24f-2f8200b3bb7a",
+  "name": "NATIONAL ASSOCIATION OF REAL ESTATE INVESTMENT TRUST INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2fb342f8-60da-4fc7-8c03-4ca46d7b9ec6",
+  "name": "NATIONAL ASSOCIATION OF REALTORS PCA",
+  "decision": "retype-org"
+ },
+ {
+  "id": "8650f16a-966a-47ec-b60f-60a1c9dd0bbf",
+  "name": "NATIONAL COMMUNITY PHARMACISTS ASSOCITATION-PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2732026b-1efb-48e3-8266-5107e856fd4c",
+  "name": "NOVO NORDISK INC PAC (NMOVO NORDISK PAC )",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "80c86258-848f-4dad-bda0-7b1ffda689d5",
+  "name": "OFFICE AND PROFFESSIONAL EMPLOYEES INT'L UNION (OPEIU) JB MOSS VOICE OF THE ELECTORATE (VOTE)",
+  "decision": "retype-org"
+ },
+ {
+  "id": "68a31425-ac18-4663-89fc-00e408b9ae9f",
+  "name": "PAC FOR LEVEL PLAYING FIELD",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8672be8f-1208-4bd6-97d3-8580468b9e91",
+  "name": "PAC, DOMINION RESOURCES INC PAC -",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ee96e1e9-4746-4a69-80ef-c10f6d1fabde",
+  "name": "PAC, MORGAN",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "802246fa-8590-4f28-a1db-5c69bcf59de8",
+  "name": "PARSONS CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "50ea4f30-f1a3-415b-8d22-a5ba58d1204e",
+  "name": "PG & E CORPORATION EMPLOYEES ENERGY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c5aa762f-da51-4c89-a3a9-b44b469daa34",
+  "name": "PG&E CORPORATION EMPLOYERS ENERGY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f48407f9-c7c9-4be6-adf1-301936f71086",
+  "name": "POLITICAL ACTION COMMITTEE IF THE AMERICAN ASSOCIATION OF ORTHOPAEDIC SURGEONS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "80a4fa88-f7cb-4441-9a09-d174797974f9",
+  "name": "POWERPAC OF THE DESIGN ELECTRIC INSTITUTE",
+  "decision": "retype-org"
+ },
+ {
+  "id": "bebe118e-a9a4-4e34-aabf-7cd60543428c",
+  "name": "PRICEWATERHUSECOOPERS POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2c33aa78-e614-40af-9fdd-c2c71030b142",
+  "name": "PRIORITY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "18ef5b72-2a6e-467c-8d3a-8f80f1afee60",
+  "name": "PROFESSIONAL AVIATION SAFETY SPECIALISTS PAC (PASS PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "55f1fc76-ddfe-48dc-a808-f475fa1cc97c",
+  "name": "PROFESSIONAL AVIATION SAFETY SPECIALISTS PACK (PASS PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "71d23ce0-f640-4145-a515-07ed6d539b14",
+  "name": "PUBLIX SUPER MARKETS INC ASSOCIATES POLITICAL COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ce1ab32d-1b91-4724-abb1-6d7ca751d6ad",
+  "name": "PUBLIX SUPER MARKETS, INC. ASSOCIATES POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f59461e9-91e1-4f92-9a25-dd5572f63663",
+  "name": "REAL ESTATE ROUNDTABLE POLITICAL ACTION COMITTEE (REALPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1da35b7b-37fb-4c30-b3fa-801222f597c7",
+  "name": "REAL ESTATE ROUNDTABLE POLITICAL ACTION COMMITTEE (REAL PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ef557000-715e-4725-a843-5ccc2fabc5f6",
+  "name": "RETAIL INDUSTRY LEADERS ASSOCIATION PAC AKA RETAIL LEADERS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4ddcdbe2-bb6e-4ffb-9cf0-5f1aca2c443a",
+  "name": "S&P GLOBAL INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "87ad2d1f-9767-483e-87e8-676bffaed60d",
+  "name": "SANOFI US SERVICES INC. EMPLOYEE'S PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6082c74e-2c40-4cd5-9788-4910e625c302",
+  "name": "SANOFI US SERVICES INC. EMPLOYEES' PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "50b41caa-a52a-47c7-b125-2d50ec1c97f0",
+  "name": "SANOFI US SERVICES INC. EPLOYEE'S PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9708d791-99bd-4c9a-bd7d-9ce1a247b698",
+  "name": "SENIOR CARE PHARMACIES COALITION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5d518e7c-b6d7-4f6b-884d-070c4633a29c",
+  "name": "SOCIETY OF THORACIC SURGEONS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "115eb23d-1cb6-40fe-b7ba-454d4aec5bb9",
+  "name": "SOLARCITY CORPORATION POLITICAL ACTION COMMITTEE (SOLARCITY PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "73f078b8-92e2-4cdc-9ec8-e65809aeefc0",
+  "name": "SPECIALTY EQUIPMENT MARKET ASSOCIATION PAC SEMAPAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fd91a569-960f-4e85-b7e0-636b10e88b01",
+  "name": "STEPTOE AND JOHNSON LLP PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "125e051e-b378-4a20-9453-7bb842db2fd6",
+  "name": "SYNCHRONY FINANCIAL EMPLOYEES POLITICAL ACTION COMMITTEE-SYNPAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "83654c26-8ba0-4de5-97f5-b77604541ecb",
+  "name": "THE ADT SECURITY CORPORATION POLITICAL ACTION COMMITTEE (ADT PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9e828005-e1b4-415b-a428-2b2d0dd6bb34",
+  "name": "THE GRANT THRONTON LLP PAC LLC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cb5d491d-d8eb-45d9-8891-5fc50bf5eca4",
+  "name": "TIAA-CREF POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4e46dd20-b739-46f9-ac7a-d566e1cc4226",
+  "name": "TIME WARNER CABLE, INC. FEDERAL PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1d97e44e-d745-499e-b336-287a0c9610ec",
+  "name": "TRUCKING POLITICAL ACTION COMMITTEE OF THE AMERICAN TRUCKING ASSOCIATION INC.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "7e14cf94-9bfc-4f2a-b057-6dd45880a8b8",
+  "name": "TRUCKING POLITICAL ACTION COMMITTEE OF THE AMERICAN TRUCKING ASSOCIATIONS INC.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "94682692-4c8d-43c3-9b0a-60c1d0bef976",
+  "name": "TRUCKING POLITICAL ACTION COMMITTEE OF THE AMERICNA TRUCKING ASSOCIATIONS INC.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "136dd4bc-e1fa-44ab-a4d2-185e2c7b9f01",
+  "name": "TUCKING POLITICAL ACTION COMMITTEE OF THE AMERICAN TRUCKING ASSOCIATIONS INC.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e89bc0d4-8310-4dc7-a381-2e1dcc2d9205",
+  "name": "UNITED AIRLINES POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1a7f0372-8e2c-4d2b-842b-59c662f8f244",
+  "name": "UNITED AIRLINES POLITICALACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3cd30ce0-3382-404f-ade4-8dfdca573ce8",
+  "name": "UNITED ASSOCIATION POLITICAL EDUCATION COMMITTEE (UNITE) ASSOCIAT DAPPREI PIPEFITTING INDU",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ba889289-3f37-404b-8094-162871e5d0f3",
+  "name": "UNITED ASSOCIATION POLITICAL EDUCATION COMMITTEE (UNITED ASSOCIATION OF JOURNEYMEN AND APP",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f3ff8622-1d42-486f-988e-ea3624d3a925",
+  "name": "UNITED MINE WORKERS OF AMERICA-COAL MINERS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "09b4d88e-35bc-4853-8542-106829576d22",
+  "name": "UNITED PARCEL SERVICE IN. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3b840277-aea5-44b1-87df-88ed9232abad",
+  "name": "UNITEDHEALTH GROUP INC PAC (UNITEDHEALTH GROUP PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "276523da-23e0-45a6-9e41-359ad1e5c704",
+  "name": "UNITEDHEALTH GROUP INC. PAC (UNITED HEALTH GROUP PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4b0f283c-5af0-4ba4-9cfc-8cf8b345a36d",
+  "name": "UNUM CORPORATION POLITICAL ACTIONCOMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "42211b05-41e1-4b06-b864-d1308900a22b",
+  "name": "WELLCARE HEALTH PLANS INC PAC(WELLCARE PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "29437df0-e666-4256-a04a-341fceb96b08",
+  "name": "XCEL ENERGY EMPLOYEE PAC (XOAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9205dcd7-efe1-4541-a528-b21f22ff2e42",
+  "name": "ZURICH HOLDING COMPANY OF AMERICA COMM. FOR GOOD GOVT. (Z-PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d8b9bd52-2ea8-423d-84dd-61a057477eb1",
+  "name": "HCA, INC. GOOD GOVERNMENT FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1992973e-d965-4954-8d9b-a7b64e97c197",
+  "name": "BLUE CROSS & BLUE SHIELD OF MICHIGAN PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "608a64df-b368-4e89-9cc8-08e328e24873",
+  "name": "BLUE GREEN SENATE VICTORY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ba49ee9a-f47e-4841-81e0-17dada5155b4",
+  "name": "BLUE SHIELD OF CALIFORNIA PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a6c6be1a-2ef5-4614-bacc-30c06dc4bc56",
+  "name": "D.R.I.V.E. DEMOCRAT, REPUBLICAN, INDEPENDENT VOTER DUCATION (THE PAC OF THE INTERNATIONAL",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "afda3f7e-3647-4a3a-b4fc-8a26524b3e5d",
+  "name": "Inc. Votevets",
+  "decision": "retype-org"
+ },
+ {
+  "id": "339ca2c3-f215-4808-86de-a4ba45b0866c",
+  "name": "US, INC., DEFEND",
+  "decision": "retype-org"
+ },
+ {
+  "id": "260d66ad-d860-4a26-b7ec-d9abaeb074b2",
+  "name": "ASSOCIATION OF PROFESSIONAL FLIGHT ATTENDANTS (APFA PAC) PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c6575c24-db39-4480-bd7f-e2d3232b0860",
+  "name": "IRANIAN AMERICAN PAC - PUBLIC AFFAIRS ALLIANCE OF IRANIAN AMERICANS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d2bb3c22-b99b-4cd6-8fdb-439850b07014",
+  "name": "LODGE, JOHN III",
+  "decision": "person-keep"
+ },
+ {
+  "id": "f16ed492-65bd-42e0-aaf8-4a19818493d4",
+  "name": "LOUISIANA RICE PAC, INC.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6463a83f-28d1-4b0a-9477-2fa8ac329426",
+  "name": "LOCAL UNION 665, ANONYMOUS",
+  "decision": "retype-org"
+ },
+ {
+  "id": "2c0d9e37-488f-42a7-b35e-8d711584cb89",
+  "name": "AMERICAN PUBLIC POWER ASSOCIATION PUBLIC OWNERSHIP OF ELECTRIC RESOURCES PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f0e78fbe-8217-4ff1-ae7e-716e56a35193",
+  "name": "AMERICAN OCCUPATIONAL THERAPY ASSN. INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "40d7180d-9332-489e-b44e-75c1e940d1dd",
+  "name": "AREVA INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ebf614f7-6316-46f8-b5c6-b6800b3e5b81",
+  "name": "BRANCH LAW FIRM LEGAL GROUP, LLP",
+  "decision": "retype-org"
+ },
+ {
+  "id": "724e7937-cc4d-4678-8842-74ef0bb48535",
+  "name": "BRIDGESTONE AMERICAS INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "aacb902d-0d03-4074-b002-ce01ea61cbc8",
+  "name": "CHENIERE ENERGY, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4478a53a-293b-46f7-b498-f57dc106b607",
+  "name": "CONGRESSWOMAN SHEILA JACKSON-LEE ELECTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a805c14e-24bd-4b5f-a463-a9e55406ee3e",
+  "name": "COUNCIL, MARTHA LAURIN",
+  "decision": "retype-org"
+ },
+ {
+  "id": "dae52b49-325e-4109-9da5-8bad120a9e2d",
+  "name": "EDGAR LAW FIRM LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "5e176263-0972-4c02-81cf-c7cb8745b13d",
+  "name": "FAEGREBD CONSULTING PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "7303581c-42ea-4d21-90ad-cfc4e58a9572",
+  "name": "FAMILY SECURITIES LLC, LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "3941f011-9d91-4258-9402-d65e84a5e2c8",
+  "name": "FERT PAC(THE POLITICAL ACTION COMMITTEE OF THE FERTILIZER INSTITUTE)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3e1b566c-397d-48f3-aba1-6f7dc4285e8c",
+  "name": "FLORIDA HEALTH PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "52422fef-abfa-4ddd-aa62-9e4e63f71c26",
+  "name": "FOOD MARKETING INSTITUTE PAC FOODPAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9857cf31-daca-4272-8067-cf1e1baf91e5",
+  "name": "FOREST CITY REALTY TRUST, INC. UNITED FOR A SENSIBLE GOVERNMENT (FOCUS)",
+  "decision": "retype-org"
+ },
+ {
+  "id": "c7d3d800-efa9-4ab6-b8d9-e05d56c20dcf",
+  "name": "GENOVA BURNS LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "d121c654-5ec5-43ca-8458-584bfd8f439d",
+  "name": "GILA RIVER INDIAN COMMUNITY COUNCIL",
+  "decision": "retype-org"
+ },
+ {
+  "id": "c9a4403d-39a8-4306-8b87-087e49cd8f6a",
+  "name": "INTERNATIONAL CORPORATION, PROBITY",
+  "decision": "retype-org"
+ },
+ {
+  "id": "370b1329-b047-4561-b965-5cda3b6b9cf4",
+  "name": "JACKSON LEWIS PC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8fa87fc7-954c-48d2-879c-03916544e069",
+  "name": "L-3 COMMUNICATIONS CORPORATION POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3a6308d9-f350-4d3a-8888-74d6d906bdfe",
+  "name": "MARSH & MCLENNAN COMPANIES INC PAC (MMCPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2f291f0e-4eb7-42e6-ab60-f6f5f6ac8aa1",
+  "name": "MARSH & MCLENNAN COMPANIES, INC PAC (MMCPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4dca63fb-2e18-44ba-be54-b04ce12d48f4",
+  "name": "MSA ELM FUND 1, LLP, LLP",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6f326f53-0012-4fa5-b875-822e56665176",
+  "name": "NATIONAL ASSOCIATION OF CHAIN DRUG STORES INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0b685e57-d441-4f51-a12b-38eb68be0ef7",
+  "name": "NATIONAL ASSOCIATION OF CHAIN DRUG STORES, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "473d8c7a-eb7e-450c-9578-719bbf622d1f",
+  "name": "OPPORTUNITY&RENEWAL PAC .,",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e8e5cf25-d416-43c3-9ad3-ac9778a51c1b",
+  "name": "PAC (HOEVEN), DAKOTA",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "89eaeaae-ebc1-498e-a4be-bda7eb99305a",
+  "name": "PLANNED PARENTHOOD ACTION FUND INC.PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "20751dc8-4185-4a0e-a427-4e7304f91adf",
+  "name": "PNEAPPLE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6881af57-68da-4b9d-b1d3-805118d740a1",
+  "name": "PROPERTIES, INC., OLE SOUTH",
+  "decision": "retype-org"
+ },
+ {
+  "id": "ae873c23-1cab-4d3f-a6ee-032543b94383",
+  "name": "R.c. Foundation",
+  "decision": "retype-org"
+ },
+ {
+  "id": "7c378cde-5705-4dca-be41-e117fc3a8502",
+  "name": "SABRE GLBL, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "53a13d37-2e77-4135-82d9-7039ff8c1616",
+  "name": "SABRE GROUP, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cd4052c1-1374-4373-874e-fcd31ff54518",
+  "name": "SOLARCITY CORPORATION POLITICAL ACTION COMMITEE (SOLARCITY PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f7cb883c-5e8c-4e33-a699-88f9fdb43efc",
+  "name": "THE COCA-COLA COMPANY NONPARTISAN COMMITTEE FOR GOOD GOVERMENT",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "760d7aed-fbf6-4f16-b0a9-375865b195b7",
+  "name": "THE GEO GROUP, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b037ff7b-06c0-44fd-a44d-533155cf7cfc",
+  "name": "UNITED FOOD & COMMERCIAL WORKERS INTL UNION ACTIVE BALLOT CLUB",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d2231998-39e3-40fc-95b2-00e06149901c",
+  "name": "UNITED MINE WORKES OF AMERICA-COAL MINERS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1efa0b8d-f7d0-4ce2-9df7-88e761b09b6d",
+  "name": "VULCAN MATERIALS COMPANY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3a854fdc-1125-4607-8fef-7cb6ac090d0d",
+  "name": "LODGE, JOHN",
+  "decision": "person-keep"
+ },
+ {
+  "id": "56751fa3-1330-4b2d-91c8-4d847fca8472",
+  "name": "MASSACHUSETTS SENATE VICTORY MASSACHUSETTS SENATE VICTORY 2018",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "04b3f0c8-6fbd-47e5-810b-3dd513a076d1",
+  "name": "HUNTINGTON BANCSHARES INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4b1319a6-232d-422b-9f41-03591b65f1c3",
+  "name": "ADP, INC.",
+  "decision": "retype-org"
+ },
+ {
+  "id": "883c8779-fbed-4c94-b301-53e56e50d82f",
+  "name": "ACTION MAILING INC.",
+  "decision": "retype-org"
+ },
+ {
+  "id": "2e72dd01-0422-4f6b-8218-76d42c0e51a6",
+  "name": null,
+  "decision": "gone"
+ },
+ {
+  "id": "730bdb22-b001-4692-b20e-d9d42236e2c4",
+  "name": "UNIVERSAL MUSIC GROUP PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b42c4c58-2095-4319-bfd5-4ef24c31aaeb",
+  "name": "HOUSE SENATE VICTORY FUND - UNITEMIZED",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "dcbdb8e5-5c9c-4de5-83e4-a7a8f50c7a33",
+  "name": "NEVADA SENATE VICTORY 2018",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c067e3ae-4b2d-4ab1-9c93-639f24981f45",
+  "name": "ASHLAND INC POLITICAL ACTION COMMITTEE FOR EMPLOYEES (PACE)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "04a88c28-320b-4bc4-b452-2bd36009a11e",
+  "name": "IHG OWNERS ASSOCIATION INN PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0cf402ed-bbd5-4f93-9a91-4ac5b30c6459",
+  "name": "MANAGEMENT AND TRAINING CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4595e58d-e914-4b8d-b09a-97901ab1c55a",
+  "name": "MCKESSON CORPORATION EMPLOYESS POLITICAL FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3d6eec5d-e659-401f-a8fb-b4e91dc6e92a",
+  "name": "OLDCASTLE MATERIALS, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "61750b2d-24b5-4bd8-833a-a6ef6fbd6dca",
+  "name": "ORACLE AMERICA INC PAC (ORACLE PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "74e9274e-724f-4137-9886-50f34bedef32",
+  "name": "ORACLE AMERICA,INC.PAC(ORACLE PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "864dfaeb-ace7-450a-9f9c-c8879a82e6b0",
+  "name": "PAC, ASTA",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "bd07c8c7-ae7d-4af2-811b-7826dd222c9a",
+  "name": "T-MOBILE USA. INC. POLITICAL ACTION COMMITTEE ( T-PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cc4355c2-08e4-4cb2-81a6-62f38403da31",
+  "name": "UC ONCOLOGY INC. NETWORK POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "465c85fd-ed38-4b54-bf10-9488f29c04a7",
+  "name": "US ONCOLOGY INC.NETWORK POLITICAL ACTION COMMITTE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d60b1d19-1f55-4516-b013-175d9f0bbb94",
+  "name": "VIACOM INTERNATIONAL INC. PAC (VIACOM PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ffe5340c-a121-4d1d-a6c2-b071def3198a",
+  "name": "VIACOM, INTERNATION, INC, PAC (VIACOM PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e72d9e8e-65c3-42bf-981b-157b0007241a",
+  "name": "GROUP, ANONYMOUS",
+  "decision": "retype-org"
+ },
+ {
+  "id": "96524732-21a3-4275-92c2-eee1953091a1",
+  "name": "ONCOLOGY PAC, FRIENDS OF COMMUNITY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d1b484e9-97a1-467d-8a51-77f2295f9037",
+  "name": null,
+  "decision": "gone"
+ },
+ {
+  "id": "6640fd26-7a96-40a2-9149-2c617cdb3756",
+  "name": "COLORADO 2014 VICTORY FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a1ffdaeb-0f53-4b86-a132-c606fef6053a",
+  "name": "HIGHMARK PAC OF HIGHMARK INC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6820ccff-d3ce-441b-9728-e9ba35ddd3d9",
+  "name": "LODGE, TED S.",
+  "decision": "person-keep"
+ },
+ {
+  "id": "4c0003ac-c72e-4d85-8e82-91e8febdc6ae",
+  "name": "John Lodge III",
+  "decision": "person-keep"
+ },
+ {
+  "id": "4ab94416-6a9e-4e22-9b4f-04334876f9d9",
+  "name": "PAC, SNC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a4910030-880f-4b7f-8044-c00817a2c068",
+  "name": "LODGE, JAIME",
+  "decision": "person-keep"
+ },
+ {
+  "id": "2fc49bc0-3ad0-4976-99b4-d9b4da9b0d2e",
+  "name": "LODGE, JOHN W. MR. III",
+  "decision": "person-keep"
+ },
+ {
+  "id": "3ac4400c-0940-47d3-b3b6-cb2ed0086f11",
+  "name": "AMERICAN GASTROENTEROLOGICAL ASSOCIATION IN. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c5cda571-b9cc-4972-a353-798c10a89d80",
+  "name": "AMERICAN OCCUPATIONAL THERAPY ASSN INC PAC (AOTPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "beb4f642-c351-4dd6-9b84-054df2467486",
+  "name": "APPLIED MATERIALS INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "863ab974-b8d0-4a2a-8511-795b2ff6bade",
+  "name": "AVIS/BUDGET GROUP, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3f79a14d-2595-49cc-b99f-3b9dd3ec76de",
+  "name": "BIOTECHNOLOGY INNOVATION ORGANIZATION PAC (BIO-PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "485686e7-8bb8-4346-a1de-ff6a5eea538c",
+  "name": "BLANK ROME PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9f7b6c41-2cd5-406a-bd22-eb9bd4112c50",
+  "name": "BLUE CROSS & BLUE SHIELD OF MICHINGAN PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e2bf3d29-cccc-4def-9993-d11ad9c56931",
+  "name": "BMO HARRIS GOVERNMENT AFFAIRS FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "91fbaed7-0b7a-4315-857d-4996c49e34dc",
+  "name": "BOIS FORTE (NETT LAKE) TRIBAL COUNCIL",
+  "decision": "retype-org"
+ },
+ {
+  "id": "91fba354-d6d2-4f5d-8c81-37098587ed16",
+  "name": "BROOKE HOLDINGS LLC & JACKSON NATIONAL LIFE INSURANCE COMPANY SSF (JACKSON NATIONAL PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "750254aa-2e0c-4ef0-913b-047b381eccda",
+  "name": "BUFFALO WILD WINGS INC. PAC (BWWPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8c334ede-44c3-4c0e-b1e6-e6ae997bea94",
+  "name": "CHIPPEWA CREE BUSINESS COMMITTEE ((PLAIN GREEN, LLC))",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c45f1d36-ba34-405d-9e60-bf25bf0e8b00",
+  "name": "CON-WAY INC., PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "262df5e8-e3b3-4db2-a735-b04f6a119edc",
+  "name": "CROPLIFE AMERICA PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "846df8e4-f2cc-4314-92a0-1e0e5a6fb573",
+  "name": "FEDEXPAC PEDERAL EXPRESS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2628546f-8088-4247-be3d-cfb9ab1a3427",
+  "name": "FLAGSTAR BANK FEDERAL PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "46bdb753-85dd-4186-8883-e5224f36b6d5",
+  "name": "FOOD MARKETING INSTITUTE PAC FOOD PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "810ec962-5f82-4f64-a848-300f54fffe8c",
+  "name": "FOOD MARKTING INSTITUTE PAC FOODPAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4c006ea0-4588-4578-bfd1-e3e64cec48b0",
+  "name": "GENERAL DYNAMICS CORPORATION POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a81126f2-143e-4e66-ba00-de86103a3fd8",
+  "name": "GHC ANCILLARY CORPORATION POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a4f68f84-ed51-4209-9983-a63964261733",
+  "name": "GLAXOSMITHLINE LLC PAC (GSK PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "91067ed2-ba89-43c9-9e9d-507c5e1f009e",
+  "name": "GREENBERG TRAURIG, P.A., PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2c74b3e6-1ea0-4689-a180-ae92ccf3eba2",
+  "name": "GROCERY MANUFACTURERS ASSOCIATION PAC ('GMA PAC')",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b3c7983c-1662-4932-9f66-88e3bc925174",
+  "name": "HEALTHINEERS PAC, SIEMENS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c7966228-d69e-4dae-b726-9d73a0c81aaa",
+  "name": "HEARPAC, HEARING INDUSTRIES A",
+  "decision": "retype-org"
+ },
+ {
+  "id": "98b55eea-3ecc-4f4f-b46a-5c65c52c948d",
+  "name": "HERBALIFE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3df3bd40-350a-4f03-b96c-d75ebc2a24fb",
+  "name": "HERMAN, HERMAN, & KATZ, LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "f2032bfd-9aaa-49e7-b64d-b657f0fdbe01",
+  "name": "HP INC.POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f3cec597-ad9e-4eab-8e30-92d0ad3c1f66",
+  "name": "Inc. Pac Vmware",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "83bfdd25-c71f-40f1-9d2d-fc95c413f6ac",
+  "name": "INGRAM BARGE COMPANY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e02f4151-5913-4008-af8f-c2f9f253ac90",
+  "name": "INSTITUTE OF SCRAP RECYCLING INDUSTRIES INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2e82348e-a12c-40fe-9c1f-47e9e3caf58b",
+  "name": "INTERNATIONAL DAIRY FOODS ASSOC. (IDFA) - ICE CREAM, MILK & CHEESE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "da13f8a0-92e4-4a73-8d9d-ca0d1de68b84",
+  "name": "JERSEY VALUES PAC, JERSEY VALUES PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fda0012b-2272-423a-8cd6-c3077c71e51b",
+  "name": "John W Lodge",
+  "decision": "person-keep"
+ },
+ {
+  "id": "81557b1c-605f-47a6-8f9a-0f0da77589b3",
+  "name": "KRAFT FOODS GROUP, INC. POLITICAL ACTION COMMITTEE (KRAFTPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b06fe05b-493e-4ccc-8740-d740a7313567",
+  "name": "L3 TECHNOLOGIES INC PLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5a6e5ff4-9b99-4a4f-9517-617a9b17ee5b",
+  "name": "LEVEL 3 COMMUNICATIONS, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f9822f6d-08d7-438c-8b66-85058bca8b7f",
+  "name": "LIEBERTY MUTUAL INSURANCE COMPANY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8d08b233-ade0-4ad9-9839-a98bd2dfdcc1",
+  "name": "LOWE'S COMPANIES, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f2d24b90-3f5a-4499-9e70-13d9c0064111",
+  "name": "MARYLAND ASSOCIATION OF CONCERNED CITIZENS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e05be387-1365-4fd7-bf13-7f71dffed09a",
+  "name": "MOLINA HEALTHCARE INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b905d908-6196-4881-a6b1-a7e57ad718b8",
+  "name": "MWH AMERICAS INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "43de448f-7c11-4d98-b37c-9e003b4e7b24",
+  "name": "NAT'L TELECOMMUNICATIONS COOPERATIVE ASSN./TELECOMMUNICATIONS EDUCATION COMMITTEE ORG.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e3fd202e-8c23-4592-99ed-503496a557c2",
+  "name": "NATIONAL ASSOCIATION OF INDEPENDENT LIFE BROKERAGE AGENCIES (NAILBA PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cca6599a-5741-4a5e-a3ae-5542ac0fe822",
+  "name": "NATIONAL HEALTH CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d16176fd-01b9-4fd0-863a-3a3546e6eb68",
+  "name": "NATIONAL TELECOMMUNICATION COOPERATIVE ASSICIATION RURAL BROADBAND PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "75def4be-e6c1-4a6b-91a3-3792912efe70",
+  "name": "NATIONAL THOROUGHBRED RACING ASSOCIATION PAC/HORSE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "93c33f40-280b-47d1-8308-ea984968caf0",
+  "name": "NATIONWIDE MUTUAL INSURANCE COMPANY POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cd2f24e5-cf62-430c-95ba-970cc598dce1",
+  "name": "NAVIENT PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c54e4591-641a-4d16-889c-bf5be0eb7b99",
+  "name": "NELSON MULLINS RILEY & SCARBOROUGH, LLP STATE/LOCAL PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e8250871-4dc0-4bcb-841c-c3f00e1bfc7a",
+  "name": "NELSON MULLINS RILEY & SCARBOUROUGH LLP FEDERAL PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e172e65f-40f8-45df-9292-ac196cf1e4b4",
+  "name": "NET JETS INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a0ef8ad9-557a-4ab5-a980-9e04db9a18f3",
+  "name": "PACIFIC LIFE INSURANCE COMPANY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "418ad5ed-2fb4-4d6a-b652-8095a26b8bcd",
+  "name": "PALANTIR TECHNOLOGIES INC PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c2d4acd1-1586-4b7b-b484-274bee5b08ad",
+  "name": "PEPCO HOLDINGS INC. PAC AKA PHI PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a1fb2859-7754-4568-bc7c-49a4efac945c",
+  "name": "PHILLIPS  PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ebe977ff-5436-4c3a-96d9-15c543f16087",
+  "name": "POLITICAL ACTION COMMITTEE, AVMA",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "affedab0-cbab-47c5-b323-bd69de995717",
+  "name": "PUBLIC SERVICE ENTERPRISE GROUP INC. PAC (PEGPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6383a204-a694-43d6-9824-d8fc65c2f13f",
+  "name": "REED ELSEVIER INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ec24ccca-c523-48a4-b5a4-cfaa6fe3eb91",
+  "name": "RELX INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d92e4bfb-5954-4bf1-acc4-0caf51b130e9",
+  "name": "RELX. INC, PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "016f25fd-c086-4b2f-8d31-f757de73b803",
+  "name": "SOUTHWEST AIRLINES PILOTS' ASSOCIATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4a497a71-a8b6-415c-b3a0-c78fd50beed7",
+  "name": "SYNGENTA PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "7fe94902-d1e4-4601-9e36-73a4b365e424",
+  "name": "THE BABCOCK & WILCOX COMPANY PAC (B&W PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8b9bed0c-97d5-4df7-b2aa-5bc5f18de38b",
+  "name": "THE CHUBB CORPORATION POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "dbddbe43-b9c1-48a7-95a7-38d25d35d689",
+  "name": "THE KRAFT HEINZ COMPANY POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "84ebe96e-e9d6-4047-8a1b-8da77727c68a",
+  "name": "TURNING POINT ACTION, TURNING POINT ACTION",
+  "decision": "retype-org"
+ },
+ {
+  "id": "b5ad53d4-43be-4768-9c3f-ad3ac6624fe7",
+  "name": "VENTURES LLC, BANNEKER",
+  "decision": "retype-org"
+ },
+ {
+  "id": "0900fca0-6ff3-4a66-92d9-6f11759b3290",
+  "name": "VHA INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f7a04e9d-adfa-45fb-ab41-793236a1d153",
+  "name": "VIZIENT, INC. POLITICAL ACTION COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d713503d-f391-48eb-8d14-f49ce104c85d",
+  "name": "WASTE MANAGEMENT EMPLOYEES WASTE MANAGEMENT EMPLOYEES BETTER GOVERNMENT FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "97262cc9-4cb9-465b-a76c-d98d68ca9469",
+  "name": "WEYERHAEUSER COMPANY PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "11021e3c-4931-41cc-a02a-ff8f6a14cdd7",
+  "name": "ZURICH HOLDING COMPANY OF AMERICA COMM. FOR GOOD GOVE. (Z-PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5464c498-9da1-46ff-92d0-899141459671",
+  "name": "FAIRMONT CONSTRUCTION MANAGEMENT LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "74e36646-e33c-40db-8db1-e32ee2dcce1c",
+  "name": "LLC, GENOVA",
+  "decision": "retype-org"
+ },
+ {
+  "id": "b2cbda50-97ea-4c46-8281-b95af3183bc0",
+  "name": "VISTRA EMPLOYEE POLITICAL ACTION COMMITTEE OF VISTRA, CROP.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "66a8aee8-3cf8-4e25-ade4-ec9f64f1bb61",
+  "name": "AMERICAN OCCUPATIONAL THERAPY ASSN. INC (AOTPAC)",
+  "decision": "retype-org"
+ },
+ {
+  "id": "c5640210-08c5-4053-b8a1-2ba49477a4a0",
+  "name": "YELP INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "02f1caaf-2c94-42f2-987b-387f51b9b2c4",
+  "name": "ORACLE AMERICA INC PAC(ORACLE PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "401a2d05-273f-4940-9b31-4b91c5d97e10",
+  "name": "ORACLE AMERICA, INC.PAC(ORACLE PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b27e66d5-8b88-4e16-af9f-bf4feb43f51b",
+  "name": "DIRECT CONNECT, LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "b21622ad-9c3e-4861-aaec-13c2dfa47a03",
+  "name": "Inc Pac Dropbox",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "32a173ac-1656-40e2-9705-f7f8ad9f7223",
+  "name": "JOUFFRAY, VICTORY M. JR.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5eabbce6-a688-4f7f-a4f2-cf1afe2054c7",
+  "name": "LODGE, TED S. MR.",
+  "decision": "person-keep"
+ },
+ {
+  "id": "cea3e48a-1126-4f59-a9bb-23651412977d",
+  "name": "TULE RIVER TRIBAL COUNCIL, .",
+  "decision": "retype-org"
+ },
+ {
+  "id": "5a27fb5a-a512-44a6-89f8-057e7a859a57",
+  "name": "VICTORY, MEL",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f40fbe8d-5c7d-412f-900e-48beb1b848bf",
+  "name": "WOMEN'S POLITICAL COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "46bd7ff9-5402-478d-98da-0c67bfffb4b0",
+  "name": "PAC, RAJA",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "88d30121-50cf-44a4-a1eb-e2867396dbe9",
+  "name": "COEUR D'ALENE TRIBAL COUNCIL",
+  "decision": "retype-org"
+ },
+ {
+  "id": "3e8ef274-ff59-46fd-88ed-cd49d3227846",
+  "name": "HOPE PAC, HOPE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "94d60e03-e44f-4076-a52a-4b23e0dc668e",
+  "name": "LABOR FEDERATION, NORTHERN VIRGINIA",
+  "decision": "retype-org"
+ },
+ {
+  "id": "8f9c2d16-33ea-4b0e-b1e4-08fd1fd1ccfc",
+  "name": "LICHTY _PADOSI FOUNDATION, PAMELA",
+  "decision": "retype-org"
+ },
+ {
+  "id": "4f8113fb-91bb-4dbd-b7de-9fb0ab9ef83a",
+  "name": "LOCAL, SF FIREFIGHTERS",
+  "decision": "retype-org"
+ },
+ {
+  "id": "20926c1f-e5ae-4c14-957a-183c56c4a9a3",
+  "name": "PAC, FOREVER YOUNG",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "545dec96-e167-4ffd-b4d7-1d143cd51974",
+  "name": "PAC, TCUSA",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2e606400-987a-4a92-a9f5-f6b9105b0c7d",
+  "name": "SKADDEN ARPS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "74d074b6-3352-4751-8144-4e7d30225864",
+  "name": "COMPANY, TWIN OIL",
+  "decision": "retype-org"
+ },
+ {
+  "id": "53dee365-9d3b-47cc-8900-efdda3051c4b",
+  "name": "REID MAJORITY FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "35dcb074-a924-44be-928c-32223d07addf",
+  "name": "IMPACT FUND, INDIAN AMERICAN",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fb267053-f075-4370-bc98-9f881f3993a8",
+  "name": "BUMBLE BEE FOODS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a3081a10-508b-454c-929e-be9e7b5e9d7d",
+  "name": "CABLE VISION SYSTEMS CORPORATION PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a8ca5e6a-1888-4cbf-8ffa-32567bae1df2",
+  "name": "COALITION FOR HEALTHCARE FINANCE POLITICAL ACTION COMMITTEE (CHFPAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fa25d726-9778-4755-85b8-6799dec9e7bc",
+  "name": "COLLEGE OF AMERICAN PATHOLOGISTS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fb374378-103d-4269-9fce-396877a77c8a",
+  "name": "IHG OWNERS ASSOCIATION IN PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6ef14d6c-16a9-43a8-9cb5-51b57d63ca58",
+  "name": "Inc. Converned Citizens Fund Pepsico",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "49c509f8-fdc0-40ed-ad9a-48912477b3a1",
+  "name": "Inc. Pac Cencora",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d7f0e478-54e6-48b0-b55f-9f1c79918d15",
+  "name": "JOINT ACTION COMMITTEE FOR POLITICAL AFFAIRS-PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "db575bd3-7250-4578-ba66-8caa6482defa",
+  "name": "Karrie League",
+  "decision": "person-keep"
+ },
+ {
+  "id": "e70c5233-73d3-45f4-8d08-44626242feab",
+  "name": "MARATHON PHARMACEUTICALS PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "c926f365-7b30-4f20-9f52-83b15dc73ae1",
+  "name": "Mates And Pilots Political Contribution Fund Masters",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ad557daf-252c-45e6-b994-8b20d88bb48a",
+  "name": "NATIONAL CONFECTINERS ASSOCIATION ( CANDYPAC)",
+  "decision": "retype-org"
+ },
+ {
+  "id": "84799815-7553-4dc7-afe4-b0d87524a775",
+  "name": "NATIONAL CONFECTIONERS ASSOCIATION( CANDYPAC)",
+  "decision": "retype-org"
+ },
+ {
+  "id": "5703e0e8-9041-403b-bf45-ebfc7d410bd5",
+  "name": "NATIONAL MARINE MANUFACTURERS ASSOC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "cfc43064-4f6f-473a-af7e-f141cda8ab1f",
+  "name": "PAC, ACI",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a3e5669e-251d-47cd-b5d8-122e4460135a",
+  "name": "PAC, BACK",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3a2bb5d6-a88f-42a2-a334-38fbe2c466df",
+  "name": "PAC, BUILD AMERICA",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ed624869-b476-46a5-a930-d56d10ed43df",
+  "name": "PAC, COMMON GROUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "019233c5-abc5-49cc-9db4-1c4039cbdcfe",
+  "name": "PAC, EASTMAN",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "92d6c4c3-b37d-4467-9339-8c0c352e89b0",
+  "name": "PARTNERS, INC., DE RITO",
+  "decision": "retype-org"
+ },
+ {
+  "id": "fe5a7eb7-c215-4895-af85-b180d3ad80f3",
+  "name": "PRINTING INDUSTRIES OF AMERICA PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "12ce2bee-887d-447d-8bc0-958449f16dd4",
+  "name": "SECURITIES INDUSTRY & FINANCIAL MARKETS ASSN.PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4bdb781c-781e-4736-978e-54dbb0a13bf9",
+  "name": "Sig Sauer Pac",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "6e98db84-1273-4844-81bb-cea9ab6d6f2b",
+  "name": "TRADE BRIDGE OF CITIZENS TRADE PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "1519d90e-34c4-4fcd-9062-d7139a26d9ac",
+  "name": "TRINET GROUP INC. POLITICAL ACTION COMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "a57165cf-3069-4418-8cf0-6d096cafdaeb",
+  "name": "STARR CATERING GROUP",
+  "decision": "retype-org"
+ },
+ {
+  "id": "b378c4b6-88a4-4f2f-8977-f5908786617d",
+  "name": "RIEGLE FOR SENATE COMMITTEE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "941a90b1-8811-4466-8385-f88408aa3ebe",
+  "name": "BROTHERHOOD OF RAIL ROAD SIIGNALMEN PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0ec77485-9bee-4b7e-b6e0-ff0944254359",
+  "name": "CA LUV PAC, CA LUV PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "d589a0a4-21c7-4c4c-bb3e-3a9435f804f4",
+  "name": "CITIZENS FINANCIAL GROUP, INC. PAC (CITIZENS PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "429937da-6ec2-487b-98ef-ab52d5381514",
+  "name": "EDWARDS WILDMAN PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0e99bf83-7c23-464e-9e25-c4ebe126e198",
+  "name": "FAMILY FOUNDATION, RAPPAPORT",
+  "decision": "retype-org"
+ },
+ {
+  "id": "5b57bfd4-7f28-4917-bc65-d84fcabc69ab",
+  "name": "FOUNDATION, LLC, BETTER",
+  "decision": "retype-org"
+ },
+ {
+  "id": "7f000a13-aa44-4055-9c19-8e631dc9caef",
+  "name": "GENERAL DYNAMICS CORPORATION POLITICAL ACTION COMMITTEE (GOC PAC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "0d44810b-71c2-48d2-905d-b72a40f3ad63",
+  "name": "GOVERNMENT FUND, MARCHANT GOOD",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4d79dc2a-b027-4c57-a7d0-2e6b7c1a9866",
+  "name": "Inc. Employee Political Action Committee Televisaunivision",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "203f34b0-b107-4a4d-9971-febc5c426311",
+  "name": "Inc. Pac Woolpert",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "49aedcdf-ddfb-4dfe-85fd-e3e11772563f",
+  "name": "PAC, BVD",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "e2b9a27c-6957-4904-9c46-93a39f017a12",
+  "name": "PAC, ED",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "7508da22-45cd-4dc2-bbce-aa615889d9ca",
+  "name": "PAC, RMSP",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b9b48903-bde4-459d-ae42-62bffdb09853",
+  "name": "PAC, WOLVERINE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9d103ad3-dede-4763-8687-d406504fd371",
+  "name": "ROHO GROUP PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "da760e0a-fd1d-42c2-8d90-188ce58f196e",
+  "name": "NORGATE LLC, LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "c8f9fa71-d0fa-423f-9baf-80240722de82",
+  "name": "AL PUGH DISTRIBUTING CO INC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "08561fea-f9ef-4c39-a551-f421825d3e1b",
+  "name": "LODGE, MURRAY",
+  "decision": "person-keep"
+ },
+ {
+  "id": "9c397450-5a4a-44fe-b322-3397de7a6c03",
+  "name": "AIPAC, DEMOCRACY ENGINE LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "bb8c0ae9-e230-4280-b4a2-20d34bf91369",
+  "name": "Llc Pac Grail",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "b9b1e908-8662-45c7-96bb-3719c6ab6538",
+  "name": "LLC, PAT",
+  "decision": "retype-org"
+ },
+ {
+  "id": "0641bfb6-1f6d-4a8f-b5ac-e977c5e693f8",
+  "name": "OPEIU LOCAL 277, OPEIU LOCAL 277",
+  "decision": "retype-org"
+ },
+ {
+  "id": "4ceb73a5-97b6-4652-9b35-87e52256224d",
+  "name": "VICTORY PAC, OLD NORTH STATE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2b4fea5c-f010-4e55-aae1-663d8df4c805",
+  "name": "VICTORY, JACK M. MR.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "20e111be-fc1d-4086-9a3e-6a9008a753c3",
+  "name": "DEMOCRATIC CENTRAL COMMITTEE, CARROLL COUNTY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "3ed436a3-9c86-4464-8775-b61793eee829",
+  "name": "NOW PAC, VICTORY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "924c6c2b-d8db-476b-9176-1bee35464018",
+  "name": "Raja Pac",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2200b2c1-7107-4fd8-85b2-749f9088a587",
+  "name": "AMERICA PAC, BUILD",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "46c35d46-ce19-4050-9509-509c0c918b30",
+  "name": "BACARDI USA, INC. PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8a78f6ee-a577-48f7-aa05-bec4487cce43",
+  "name": "Bev Ms. Llc Larson",
+  "decision": "retype-org"
+ },
+ {
+  "id": "3a6267c1-9169-4cce-8bbd-181959e416fa",
+  "name": "COMPANY, WOOD",
+  "decision": "retype-org"
+ },
+ {
+  "id": "41b2ddb5-0c62-40f0-ab02-2e7f6cff40a9",
+  "name": "COUNCIL, LAVERNE",
+  "decision": "retype-org"
+ },
+ {
+  "id": "858fb03e-948a-48df-9375-29fa61364110",
+  "name": "COUNCIL, TONY LUCIDO P.E.",
+  "decision": "retype-org"
+ },
+ {
+  "id": "4ede3a01-164f-4053-8d65-c667a1c29965",
+  "name": "ENTERPRISES, RMR",
+  "decision": "retype-org"
+ },
+ {
+  "id": "6c374afc-885b-43ac-9f5a-9f9b903d707d",
+  "name": "ENTERPRISES, WILLIAM TINNERMAN BA",
+  "decision": "retype-org"
+ },
+ {
+  "id": "ccb6fe5b-0e96-4c46-895b-849bc3ee191e",
+  "name": "GARY CHEN, HH FUND",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "76c5a6f6-5f2c-4033-84f7-fb421d6749a6",
+  "name": "INCORPORATED PAC, HUNTINGTON BANCSHARES",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "36325300-7bc9-4a1e-9ed8-18db0406ef13",
+  "name": "LEAGUE, AIMEE A DR MD",
+  "decision": "person-keep"
+ },
+ {
+  "id": "980cecf0-e9c8-4ef3-9d33-2d933d32582d",
+  "name": "LODGE, JOHN W. III",
+  "decision": "person-keep"
+ },
+ {
+  "id": "54f25d56-6d89-4f58-8651-8ac73b2507e8",
+  "name": "LODGE, SUSAN",
+  "decision": "person-keep"
+ },
+ {
+  "id": "8de8f2e0-0a46-4e02-8510-a324062df7e4",
+  "name": "MAKING A DIFFERENCE PAC, FEC ID C00757344",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "648bb8ed-e574-4500-b2eb-3acfef108e32",
+  "name": "PAC, ALPHA",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ef2b6e4c-059b-4f16-b92a-41141dcbf76b",
+  "name": "PAC, CITY",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "9e1cc201-4e5a-4aef-a4dd-244ccee1efde",
+  "name": "PEDIATRIC DENTISTRY PAC, AMERICAN ACADEMY OF",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "5d0ae145-42cd-4f3c-aa60-90ecbef3a777",
+  "name": "STREET PAC, REPUBLICAN MAIN",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "034e2c49-2486-4ada-9ebe-36e954e4c456",
+  "name": "THE US CAMPAIGN FUND, FEC ID C00575662",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "288c8b60-18a3-47cb-81c2-05f653ce378d",
+  "name": "USA PAC, TURKISH COALITION",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "fbac3481-61f7-42a9-901c-1232b78cdede",
+  "name": "WCM INVESTMENTS LLC, LLC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "e985e534-4d54-4429-a8e2-8aadb52e14bc",
+  "name": "John Lodge",
+  "decision": "person-keep"
+ },
+ {
+  "id": "ca1b2e4b-5b7c-4425-9585-ee9b085f61ee",
+  "name": "LLC, THE OFFICER TATUM",
+  "decision": "retype-org"
+ },
+ {
+  "id": "e64d4133-64d3-4c61-ade6-b906289a5807",
+  "name": "Sullivan & Company Cpa",
+  "decision": "retype-org"
+ },
+ {
+  "id": "4bb35ca3-d4ef-429c-a8b2-f9a5427d44bf",
+  "name": "LEAGUE, STACY",
+  "decision": "person-keep"
+ },
+ {
+  "id": "d7cf0f21-6d79-4a02-8f23-78c82e65ff8b",
+  "name": "BUSHEY LLC, TL",
+  "decision": "retype-org"
+ },
+ {
+  "id": "0e287fa9-376b-4af2-ae69-4623960bc2f6",
+  "name": "Lavada Ms. Llc Mcintyre",
+  "decision": "retype-org"
+ },
+ {
+  "id": "66526f10-dc8e-4011-b9f6-214075000fb0",
+  "name": "CAMPAIGN FUND, TRAVIS MOORE",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ddb13862-576b-4278-b641-65caa5f60876",
+  "name": "NC FARM BUREAU FARM PAC",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "2d4252c5-17a0-4dbe-bd53-62f3ce1fe56a",
+  "name": "SOUTHEAST COTTON COMMITTEE (SECC)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "063a9f63-7ef9-45ba-8034-9da6d02fafb9",
+  "name": "FOUNDATION, BUTTERFLY",
+  "decision": "retype-org"
+ },
+ {
+  "id": "d3690773-a71b-4111-8981-d349eff9e7c9",
+  "name": "CONNETICUT FEDERATION OF DEMOCRATIC WOMEN",
+  "decision": "retype-org"
+ },
+ {
+  "id": "642293d2-28fb-4966-bcda-ff33d294fffc",
+  "name": "CORP, PHILIP",
+  "decision": "retype-org"
+ },
+ {
+  "id": "f220d30a-baf4-43a3-8efd-4c0b32bd3c9d",
+  "name": "COUNCIL, GERALD J.",
+  "decision": "retype-org"
+ },
+ {
+  "id": "d198b13b-1715-4efe-9e82-2b9d02caba1a",
+  "name": "COUNCIL, KIMBERLY",
+  "decision": "retype-org"
+ },
+ {
+  "id": "c0e2a469-c8f8-403b-ae22-eccb6100a16a",
+  "name": "CT FEDERATION OF DEMOCRATIC WOMEN",
+  "decision": "retype-org"
+ },
+ {
+  "id": "781f60fa-1037-4263-8a5e-9d3dc95824cf",
+  "name": "FOR PA PAC, MALCOLM",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4b66446a-cc65-4e3c-9e25-9278c872c52b",
+  "name": "GROUP, ANTONOWICZ",
+  "decision": "retype-org"
+ },
+ {
+  "id": "ba657e3a-54ae-4501-86f2-47071308dc07",
+  "name": "HOLDINGS, JARS",
+  "decision": "retype-org"
+ },
+ {
+  "id": "74e85276-eee2-4345-9a1c-86b9c7aed8c0",
+  "name": "INC, PETER",
+  "decision": "retype-org"
+ },
+ {
+  "id": "b8a3af85-f646-4e2b-bc07-3ff8b79d0a71",
+  "name": "JOE SELF REALTY INC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "0dfb1e79-f12a-495c-a8c7-ab2316b0e216",
+  "name": "JR HINTON & SONS INC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "81374a20-a28b-4bc2-a3e2-32a6e6df2a7f",
+  "name": "LEAGUE, AIMEE ALISABETH DR.",
+  "decision": "person-keep"
+ },
+ {
+  "id": "3796c092-be4b-4d25-b4ee-e3accc7e4aaf",
+  "name": "LODGE, DEBORAH",
+  "decision": "person-keep"
+ },
+ {
+  "id": "a0a64849-6c4a-45af-af86-a3ba7920e9c2",
+  "name": "LODGE, DEBORAH M",
+  "decision": "person-keep"
+ },
+ {
+  "id": "568b933b-cd76-47ce-a3ee-1060cf8b3eaa",
+  "name": "MISSISSIPPI FEDERATION OF DEMOCRATIC WOMEN",
+  "decision": "retype-org"
+ },
+ {
+  "id": "463a9cee-3a77-4587-b2fe-ffde389c0139",
+  "name": "NEVADA FEDERATION OF DEMOCRATIC WOMEN",
+  "decision": "retype-org"
+ },
+ {
+  "id": "e99b5e24-5f3b-4da1-89fd-521079029bf1",
+  "name": "OKLAHOMA FEDERATION OF DEMOCRATIC WOMEN",
+  "decision": "retype-org"
+ },
+ {
+  "id": "d18e7212-e4df-4959-8b30-ff01d3b73dba",
+  "name": "OKLAHOMA FEDERATION OF DEMOCRATIC WOMEN'S CLUBS",
+  "decision": "retype-org"
+ },
+ {
+  "id": "8bc9c010-c71f-4c4d-b6c7-17ded532685d",
+  "name": "PAC - FEDERAL, HEIRS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "f0ac2a95-c5eb-4088-8e92-c4e5dd1bb978",
+  "name": "PAC, MALCOLM FOR PA",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "4dcc071c-c3b6-424e-a471-356c43986b38",
+  "name": "PUERTO RICO FEDERATION OF DEMOCRATIC WOMEN",
+  "decision": "retype-org"
+ },
+ {
+  "id": "b01b6ed4-4c47-4db8-89ad-c4f203b3ff72",
+  "name": "SELF CONCRETE INC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "95b3be0f-e1c6-4515-8cdb-ed3822aacb03",
+  "name": "LLC, MOLDED",
+  "decision": "retype-org"
+ },
+ {
+  "id": "a473d379-d569-47a3-8842-1ea33a1c2984",
+  "name": "Carla Council",
+  "decision": "retype-org"
+ },
+ {
+  "id": "5b4a136b-0461-4667-8ec0-1c75343fc095",
+  "name": "FEDERAL PAC, HEIRS",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "ce3f9d23-9d35-425b-a1fc-6694ba63c06c",
+  "name": "DEVAN ENTERPRISE INC, DBA TRAVELERS INN",
+  "decision": "retype-org"
+ },
+ {
+  "id": "fbdce9e2-1f77-40bf-b2fd-fa3e48251267",
+  "name": "Lori Llc Medeiros",
+  "decision": "retype-org"
+ },
+ {
+  "id": "ffd94be4-4081-431f-bce5-448825955466",
+  "name": "AMEDORE, THE AMEDORE GROUP -",
+  "decision": "retype-org"
+ },
+ {
+  "id": "32a53088-34a7-4915-b1fc-e5c8e3102aa9",
+  "name": "BAUGHAN & NEWSOME INC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "dab28692-f1c3-4d0d-b5fa-a611de320125",
+  "name": "CENTERVIEW FARMS, INC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "2afb9f68-0eb5-4e71-b929-f7d5fb63607d",
+  "name": "CRALLE INSURANCE AGENCY INC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "a0b86b30-80a5-4acc-b32f-f2da84c17592",
+  "name": "ELECT CEDRIC CREAR, COMMITTEE TO",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "60b9bb34-10d0-4af3-aa52-9d0ceaf4e68b",
+  "name": "INC, NOT",
+  "decision": "retype-org"
+ },
+ {
+  "id": "66c064b6-2f4f-4182-817a-15c53284272f",
+  "name": "Kams Inc",
+  "decision": "retype-org"
+ },
+ {
+  "id": "e2c6fa1e-a4bf-4045-beaa-edfb7a968145",
+  "name": "LODGE, SHAMIA",
+  "decision": "person-keep"
+ },
+ {
+  "id": "7f516b56-5ca9-4173-a561-42a554bac5f1",
+  "name": "LODGE, TERRY",
+  "decision": "person-keep"
+ },
+ {
+  "id": "39a3db48-fba2-45a0-871c-e0afac636317",
+  "name": "PIRYX LLC, RALLY",
+  "decision": "retype-org"
+ },
+ {
+  "id": "15a35165-d856-4390-97a5-02fca021458f",
+  "name": "VICTORY, ELIZABETH MRS.",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "dc4458a4-cfc2-45dc-b66b-73220d476520",
+  "name": "Jerry Llc",
+  "decision": "retype-org"
+ },
+ {
+  "id": "249ac4ac-e146-4341-a27c-b2e00c84e8ce",
+  "name": "Eleanor Lodge",
+  "decision": "person-keep"
+ },
+ {
+  "id": "2c02b0ed-63ce-4f35-bda7-32f6bf8a561e",
+  "name": "NATIONAL ASSOCIATION OF SOCIAL WORKERS INC. POLITICAL ACTION FOR CANDIDATE ELECTION (PACE), JOHN V",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "8b06e90f-4bef-4547-a26a-6ac7e769b59f",
+  "name": "ELBOURNE ELECTRICAL SERVICES, INC",
+  "decision": "retype-org"
+ },
+ {
+  "id": "380e432a-0351-46c2-aa76-7d4851c388ac",
+  "name": "Carlyle Group Management L.L.C.",
+  "decision": "retype-org"
+ },
+ {
+  "id": "274208c5-7d52-4fab-9404-ab605628b9e3",
+  "name": "CPA, SULLIVAN & COMPANY",
+  "decision": "retype-org"
+ },
+ {
+  "id": "9fc742c3-afb1-489a-a6c0-eecc1f6ff7a7",
+  "name": "Explorer Coinvest Llc",
+  "decision": "retype-org"
+ },
+ {
+  "id": "b881ba33-abdc-496e-8deb-df1b89a1b5d4",
+  "name": "FOUNDATION, R.C.",
+  "decision": "retype-org"
+ },
+ {
+  "id": "6d709117-7b19-449c-8173-b10c9ce23f9a",
+  "name": "LODGE, ELEANOR",
+  "decision": "person-keep"
+ },
+ {
+  "id": "a906014c-8b8d-4076-b1e9-80c3af463def",
+  "name": "Longview Asset Management, Llc",
+  "decision": "retype-org"
+ },
+ {
+  "id": "4fe99f16-2894-46e7-8c16-9904777b000b",
+  "name": "NRSC (RECOUNT AND LEGAL FUND)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "18844d77-201a-4ddf-bceb-3e3f22c04663",
+  "name": "PAC, SIG SAUER",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "eaab43eb-f452-4431-a137-a8ade74dced1",
+  "name": "WASHINGTON STATE DEMOCRATIC CENTRAL COMMITTEE EXEMPT (NON-FEDERAL)",
+  "decision": "retype-pac"
+ },
+ {
+  "id": "48fa0fb1-f4e5-46c6-b92a-0b4c1524a423",
+  "name": "WASHINGTON STATE DEMOCRATIC CENTRAL COMMITTEE NON EXEMPT (NON-FEDERAL)",
+  "decision": "retype-pac"
+ }
+]
