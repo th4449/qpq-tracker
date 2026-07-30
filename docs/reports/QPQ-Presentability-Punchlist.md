@@ -789,6 +789,30 @@ they key by the individual and put `conduit_committee_id` on the donation row.
 
 **Blocked on nothing.** It is deferred for size, not for uncertainty.
 
+### 16. Person rows with exact committee-name twins (the Klobuchar class)
+
+> **MERGED 2026-07-30, migration 143.** Database-wide sweep for person-typed
+> rows whose exact name exists as a pac/organization entity — a class the
+> item-7 worksheet missed because names like KLOBUCHAR FOR MINNESOTA carry
+> no org keyword. 76 pairs merged where the shared name is org-shaped
+> (candidate committees, tribal governments, law firms): ~$6.7M moved onto
+> canonical rows. 157 pairs PARKED in QPQ-PersonTwin-Parked.csv where the
+> shared name is person-shaped — the NEWLIN lesson: RUFFIN, PHIL ($3.0M)
+> and similar are probably real people whose org twin is the mistyped row,
+> so the merge direction reverses and needs FEC verification per pair.
+
+### 17. WinRed itemization — decision: stays aggregate
+
+> **DECIDED 2026-07-30.** The tracker holds WinRed as 30,440 aggregate rows,
+> $475.0M across 247 recipients, correctly excluded from donor surfaces via
+> is_conduit. Itemizing would recover the individual givers the way the
+> ActBlue/Democracy Engine re-ingest does — but at roughly 20x the volume:
+> several million Schedule A receipts, days of FEC API time at the 1,000/hr
+> cap, and millions of new person entities. Not worth it wholesale. Revisit
+> trigger: if the ActBlue reconciliation (item 13's final step) shows high
+> recovered-dollar yield per API call, consider a top-recipients-only pass
+> (the top ~20 recipients likely carry most of the $475M).
+
 ## Editorial
 
 ### 14. Case study: reproducing the Taylor Farms investigation in QPQ Tracker
