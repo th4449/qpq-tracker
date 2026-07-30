@@ -844,6 +844,16 @@ render in the tracker today, and be honest about which don't.
 nothing else. The article's own FEC/LDA links make most of it verifiable
 without new ingest.
 
+### 15. Redraft the academic outreach email around the lettuce case study
+
+> **DONE 2026-07-29.** Redrafted per Kristofer's chat instructions, replacing
+> the Michigan/OpenSecrets framing with "The Rules Came First". Final text in
+> `docs/reports/QPQ-Academic-Outreach-Email.md`. Requirements: highlight the
+> tracker's research capabilities and what is unique about it (network model,
+> source-linked figures, money-to-policy-outcome mapping), stress beta status,
+> ask colleagues to use it and send feedback, and invite groups interested in
+> partnering to get in touch.
+
 ### 12. Write the Big Sugar paper
 
 **What it is.** A long-form investigative paper on the US sugar industry: how a
