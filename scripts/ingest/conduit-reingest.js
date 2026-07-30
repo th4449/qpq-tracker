@@ -69,11 +69,26 @@ async function fecGet(path, params) {
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
   }
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const res = await fetch(url);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    let res;
+    try {
+      res = await fetch(url);
+    } catch (e) {
+      // network blip; same treatment as a server error
+      console.log(`    fetch error (${e.message}), retrying in 30s`);
+      await sleep(30000);
+      continue;
+    }
     if (res.status === 429) {
       console.log("    429 rate-limited, sleeping 90s");
       await sleep(90000);
+      continue;
+    }
+    if (res.status >= 500) {
+      // FEC 5xx (e.g. "Query timed out") is transient — this killed the first
+      // full run at target 129, so retry with growing backoff instead.
+      console.log(`    FEC ${res.status}, retrying in ${30 * (attempt + 1)}s`);
+      await sleep(30000 * (attempt + 1));
       continue;
     }
     if (!res.ok) {
@@ -82,7 +97,7 @@ async function fecGet(path, params) {
     }
     return res.json();
   }
-  throw new Error("FEC: still rate-limited after 6 attempts");
+  throw new Error("FEC: still failing after 8 attempts");
 }
 
 /** Keyset-paged Schedule A fetch for one (recipient, conduit, cycle). */
