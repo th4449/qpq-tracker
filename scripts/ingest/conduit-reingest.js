@@ -69,14 +69,18 @@ async function fecGet(path, params) {
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
   }
-  for (let attempt = 0; attempt < 8; attempt++) {
+  // The API has shown sustained outage windows (a ~20-minute stretch of 504s
+  // on 2026-07-29 killed run two even with 8 retries, and the same query
+  // returned 200 in 1.6s once the window passed). Waits grow to a 10-minute
+  // cap, 14 attempts, so the run rides out an outage of well over an hour.
+  for (let attempt = 0; attempt < 14; attempt++) {
+    const wait = Math.min(30000 * (attempt + 1), 600000);
     let res;
     try {
       res = await fetch(url);
     } catch (e) {
-      // network blip; same treatment as a server error
-      console.log(`    fetch error (${e.message}), retrying in 30s`);
-      await sleep(30000);
+      console.log(`    fetch error (${e.message}), retrying in ${wait / 1000}s`);
+      await sleep(wait);
       continue;
     }
     if (res.status === 429) {
@@ -85,10 +89,8 @@ async function fecGet(path, params) {
       continue;
     }
     if (res.status >= 500) {
-      // FEC 5xx (e.g. "Query timed out") is transient — this killed the first
-      // full run at target 129, so retry with growing backoff instead.
-      console.log(`    FEC ${res.status}, retrying in ${30 * (attempt + 1)}s`);
-      await sleep(30000 * (attempt + 1));
+      console.log(`    FEC ${res.status}, retrying in ${wait / 1000}s`);
+      await sleep(wait);
       continue;
     }
     if (!res.ok) {
@@ -97,7 +99,7 @@ async function fecGet(path, params) {
     }
     return res.json();
   }
-  throw new Error("FEC: still failing after 8 attempts");
+  throw new Error("FEC: still failing after 14 attempts");
 }
 
 /** Keyset-paged Schedule A fetch for one (recipient, conduit, cycle). */
@@ -332,6 +334,7 @@ async function reconcileReport() {
   if (error) throw error;
 
   let done = 0;
+  let consecutiveFailures = 0;
   for (const t of targets || []) {
     if (done >= LIMIT) break;
     const label = `${t.recipient_cmte} x ${t.conduit} cycle ${t.cycle}`;
@@ -345,27 +348,39 @@ async function reconcileReport() {
       continue;
     }
 
-    const receipts = (await fetchReceipts(t.recipient_cmte, t.conduit, t.cycle))
-      .filter((c) => !nonContributionReason(c));
+    // A target that fails even after fecGet's long backoff is logged and left
+    // unprocessed for a later rerun, rather than killing the whole run. Five
+    // consecutive failures means the API is down hard — stop burning budget.
+    try {
+      const receipts = (await fetchReceipts(t.recipient_cmte, t.conduit, t.cycle))
+        .filter((c) => !nonContributionReason(c));
 
-    let inserted = 0;
-    let total = 0;
-    for (let i = 0; i < receipts.length; i += 500) {
-      const page = receipts.slice(i, i + 500);
-      const keyToId = await resolveDonors(page);
-      const r = await insertDonations(page, keyToId, recipientId, t.conduit, t.cycle);
-      inserted += r.inserted;
-      total += r.total;
+      let inserted = 0;
+      let total = 0;
+      for (let i = 0; i < receipts.length; i += 500) {
+        const page = receipts.slice(i, i + 500);
+        const keyToId = await resolveDonors(page);
+        const r = await insertDonations(page, keyToId, recipientId, t.conduit, t.cycle);
+        inserted += r.inserted;
+        total += r.total;
+      }
+
+      await supabase.from("conduit_reingest_targets")
+        .update({ processed: true, recovered_rows: inserted, recovered_total: total, processed_at: new Date().toISOString() })
+        .eq("recipient_cmte", t.recipient_cmte).eq("conduit", t.conduit).eq("cycle", t.cycle);
+
+      console.log(
+        `OK ${label}: ${receipts.length} receipts, ${inserted} inserted ` +
+          `($${(total / 1000).toFixed(1)}K) vs memo $${(Number(t.memo_total) / 1000).toFixed(1)}K`,
+      );
+      consecutiveFailures = 0;
+    } catch (e) {
+      consecutiveFailures++;
+      console.log(`FAIL ${label}: ${e.message} (left unprocessed for rerun)`);
+      if (consecutiveFailures >= 5) {
+        throw new Error(`${consecutiveFailures} consecutive target failures — aborting run`);
+      }
     }
-
-    await supabase.from("conduit_reingest_targets")
-      .update({ processed: true, recovered_rows: inserted, recovered_total: total, processed_at: new Date().toISOString() })
-      .eq("recipient_cmte", t.recipient_cmte).eq("conduit", t.conduit).eq("cycle", t.cycle);
-
-    console.log(
-      `OK ${label}: ${receipts.length} receipts, ${inserted} inserted ` +
-        `($${(total / 1000).toFixed(1)}K) vs memo $${(Number(t.memo_total) / 1000).toFixed(1)}K`,
-    );
     done++;
   }
 
