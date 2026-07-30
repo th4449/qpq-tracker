@@ -13,6 +13,7 @@ import {
   MichiganSuperPacPrimaryAnalysis,
 } from "./michigan-super-pac-primary";
 import { rulesCameFirstMeta, RulesCameFirstBody } from "./rules-came-first";
+import { twentyTwoMinutesMeta, TwentyTwoMinutesBody } from "./twenty-two-minutes";
 
 export type NewsroomArticleMeta = {
   slug: string;
@@ -53,6 +54,10 @@ export type NewsroomArticle = {
 };
 
 const ARTICLES: NewsroomArticle[] = [
+  {
+    meta: twentyTwoMinutesMeta,
+    Body: TwentyTwoMinutesBody,
+  },
   {
     meta: rulesCameFirstMeta,
     Body: RulesCameFirstBody,
