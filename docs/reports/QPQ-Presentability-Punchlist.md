@@ -893,6 +893,15 @@ without new ingest.
 
 ### 12. Write the Big Sugar paper
 
+> **PUBLISHED 2026-07-30** as /newsroom/twenty-two-minutes (commit 84e40a0),
+> after Google Doc review and editorial additions (Cuban origins, subsidy
+> history, Jamaican H-2 cutters, Siegel health-cost study, Rubio callout,
+> the "one degree short of Dachau" quote located and cited to Vanity Fair
+> Feb. 2001). Every tracker figure entity-linked; WRO issuance and its
+> unexplained March 2025 lifting both linked. Fanjul per-person totals
+> still withheld pending the FEC verification pass.
+
+
 **What it is.** A long-form investigative paper on the US sugar industry: how a
 handful of families and cooperatives converted political money into a protected
 market, what that protection costs in labour conditions, public health and public
