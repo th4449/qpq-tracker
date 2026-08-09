@@ -813,6 +813,54 @@ they key by the individual and put `conduit_committee_id` on the donation row.
 > recovered-dollar yield per API call, consider a top-recipients-only pass
 > (the top ~20 recipients likely carry most of the $475M).
 
+### 18. Members of Congress shown as multimillion-dollar donors — FIXED, with a remainder
+
+> **FLAGGED 2026-08-09, migration 144.** 79,139 rows / $333.59M attached to
+> 208 bioguide-keyed member entities by bare-name FEC matching. Rep. John
+> James appeared to give $37.71M (incl. to the DNC); Jim Jordan $8.55M;
+> Hawley $6.20M; Porter $5.24M; Thune $4.38M. Flagged `unverified_name_match`
+> and excluded from person aggregates + the donor leaderboard. Tracked totals
+> unchanged — the money is real, the giver is not established.
+>
+> **REMAINING WORK, two pieces:**
+> 1. `get_entity_profile_stats()` has NO guard (not memo, not name-match, not
+>    quarantine). A member's own /entity/<id> page can still show flagged
+>    money. The app-side donation reads in `src/lib/queries` need it too.
+>    Careful with PostgREST: `neq` on an absent jsonb key evaluates NULL and
+>    would drop every unflagged row — filter in SQL, not the client.
+> 2. Un-flag the rows that are genuinely the member's own money. David Trone
+>    ($62.99M of $65.18M went to DAVID TRONE FOR MARYLAND) and Rick Scott
+>    both really do self-fund. Needs per-row FEC verification; belongs with
+>    the parked FEC pass.
+>
+> **Root cause is unfixed in the ingest.** `fec_individual_donors` will
+> recreate this on the next run. It must require an identifier or an
+> address/employer agreement before binding a contributor to a bioguide
+> entity — a bioguide-keyed member should probably never be a donor of
+> record for a name-parsed individual contribution at all.
+
+### 19. No robots.txt, and /entity/[id] melts under crawl
+
+> **MITIGATED 2026-08-09** (`src/app/robots.ts`). ~542k entity pages, each
+> on-demand ISR with a ~6s cold RPC, and no crawl policy at all — so bots
+> walked the ID space and produced 1,000 failed requests in five minutes plus
+> 12-21x function CPU spikes. Editorial surface stays crawlable; /entity/,
+> /compare, /money-flow, /israel-lobby, /sectors/ and /api/ are disallowed.
+> **The real fix is still open:** cache the entity RPC the way migration 139
+> cached /trump-inc, then reopen /entity/ to indexing — those pages are what
+> the case studies cite.
+
+### 20. Stale statistics are a recurring outage cause
+
+> **VACUUMED 2026-08-09.** `donations` and `entities` had not been analyzed
+> since Jul 28 despite ~131k inserted rows and migrations 141-143. Effect of
+> `vacuum (analyze)`: get_entity_profile_stats 16.5s → 6.3s,
+> get_israel_lobby_data 22.8s → 5.2s, and `refresh_homepage_stats_cache()`
+> went from timing out to completing. This is the second time stale stats
+> have produced an incident (see item 1). Autovacuum thresholds are already
+> lowered on `donations`; consider the same on `entities`, and run
+> `vacuum (analyze)` as the last step of any large migration wave.
+
 ## Editorial
 
 ### 14. Case study: reproducing the Taylor Farms investigation in QPQ Tracker
