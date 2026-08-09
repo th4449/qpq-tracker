@@ -1,0 +1,58 @@
+// src/app/robots.ts
+// Crawl policy. Added 2026-08-09 in response to a production incident: 1,000
+// failed requests in five minutes on /entity/[id], 504s, and Supabase CPU
+// spikes of 12-21x.
+//
+// The cause is structural rather than a bug. There are ~542,000 entity pages.
+// Each one is on-demand ISR (revalidate 300), so a first hit runs
+// get_entity_profile_stats — about 6 seconds even after vacuuming, previously
+// 16. A crawler walking the entity space therefore generates an unbounded
+// stream of cache misses, each holding a serverless function open for seconds,
+// until functions time out and the database saturates. No amount of caching
+// helps when every URL is unique and cold.
+//
+// So: the editorial and navigational surface stays fully crawlable, because
+// that is what we want found — the newsroom case studies above all. The
+// combinatorially large, per-request-expensive surfaces are closed to bots.
+// Human traffic is unaffected; these routes stay reachable by direct link,
+// which is how the case studies cite them.
+//
+// Revisit once the entity RPC is cached (the trump_inc_cache treatment) — at
+// that point /entity/ can be reopened and would be worth indexing.
+
+import type { MetadataRoute } from "next";
+
+const BASE = "https://www.purchasingpolicy.org";
+
+export default function robots(): MetadataRoute.Robots {
+  const expensive = [
+    "/entity/", // ~542k pages, ~6s uncached RPC each — the incident route
+    "/compare", // pairwise, combinatorial
+    "/money-flow", // heavy graph aggregation
+    "/israel-lobby", // 5.2s RPC after vacuum
+    "/sectors/", // per-sector dashboards, previously 25s
+    "/api/", // never useful to index
+  ];
+
+  return {
+    rules: [
+      {
+        // Well-behaved crawlers: index the editorial surface, skip the
+        // expensive dynamic one.
+        userAgent: "*",
+        allow: "/",
+        disallow: expensive,
+      },
+      {
+        // Aggressive commercial crawlers have repeatedly been the ones to walk
+        // large ID spaces. They get the same rules plus a crawl delay.
+        userAgent: ["AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "Bytespider", "PetalBot"],
+        allow: "/",
+        disallow: expensive,
+        crawlDelay: 10,
+      },
+    ],
+    sitemap: `${BASE}/sitemap.xml`,
+    host: BASE,
+  };
+}
