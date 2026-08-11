@@ -138,6 +138,148 @@ function extractMembersFromXml(parsed, chamber) {
   return members;
 }
 
+// ---------------------------------------------------------------------------
+// Batched roster writes (2026-08-11). The original path wrote each member
+// vote as three REST round-trips (entity upsert, vote upsert, relationship
+// upsert) — ~2,600 calls per roll call, which priced a full-congress sweep
+// at days of wall clock. This writes a whole roster in ~15 calls: batched
+// existence lookups, then bulk inserts of only the missing rows. Same
+// dedup semantics as upsertEntity/upsertVote/upsertRelationship, so the two
+// paths can be mixed freely and re-runs stay idempotent.
+// ---------------------------------------------------------------------------
+function inList(values) {
+  return `(${values.map((v) => `"${String(v).replace(/"/g, '\\"')}"`).join(",")})`;
+}
+
+// bioguide -> entity id, batched. Existing member rows are left untouched;
+// missing ones are bulk-inserted, falling back to per-row upsertEntity if the
+// bulk insert trips entities_name_type_unique (name collision under a
+// different key).
+async function resolveMembers(members) {
+  const wanted = new Map(); // internal_key -> member (first occurrence wins)
+  for (const m of members) {
+    const k = `bioguide:${m.bioguide}`;
+    if (!wanted.has(k)) wanted.set(k, m);
+  }
+  const keys = [...wanted.keys()];
+  const keyToId = new Map();
+
+  for (let i = 0; i < keys.length; i += 80) {
+    const chunk = keys.slice(i, i + 80);
+    const { data, error } = await supabase
+      .from("entities")
+      .select("id, external_ids")
+      .filter("external_ids->>internal_key", "in", inList(chunk));
+    if (error) throw error;
+    for (const row of data || []) keyToId.set(row.external_ids.internal_key, row.id);
+  }
+
+  const missing = keys.filter((k) => !keyToId.has(k));
+  if (missing.length > 0) {
+    const rows = missing.map((k) => {
+      const m = wanted.get(k);
+      return {
+        name: m.name || m.bioguide,
+        type: "person",
+        description: "Member of Congress",
+        external_ids: { internal_key: k, bioguide: m.bioguide },
+        metadata: { party: m.party, state: m.state },
+      };
+    });
+    const { data: inserted, error: insErr } = await supabase
+      .from("entities").insert(rows).select("id, external_ids");
+    if (insErr) {
+      console.log(`      bulk member insert fell back (${String(insErr.message).slice(0, 80)})`);
+      for (const k of missing) {
+        const m = wanted.get(k);
+        const id = await upsertEntity({
+          name: m.name || m.bioguide,
+          type: "person",
+          description: "Member of Congress",
+          internal_key: k,
+          external_ids: { bioguide: m.bioguide },
+          metadata: { party: m.party, state: m.state },
+        });
+        keyToId.set(k, id);
+      }
+    } else {
+      for (const row of inserted || []) keyToId.set(row.external_ids.internal_key, row.id);
+    }
+  }
+  return keyToId;
+}
+
+// Write one roll call's roster: entities, votes, voted_on edges. Returns the
+// number of vote rows written (excluding pre-existing ones).
+async function writeRosterBatched({ outcomeId, congress, session, chamber, rollNumber, voteDate, voteUrl, question, members }) {
+  const keyToId = await resolveMembers(members);
+
+  const perMember = [];
+  for (const m of members) {
+    const id = keyToId.get(`bioguide:${m.bioguide}`);
+    if (id) perMember.push({ id, position: normalizePosition(m.vote) });
+  }
+  const memberIds = perMember.map((p) => p.id);
+
+  // Votes: one existence query for the whole (outcome, roll), insert the rest.
+  const { data: existingVotes, error: evErr } = await supabase
+    .from("votes")
+    .select("member_entity_id")
+    .eq("outcome_id", outcomeId)
+    .eq("roll_number", rollNumber)
+    .limit(2000);
+  if (evErr) throw evErr;
+  const haveVote = new Set((existingVotes || []).map((v) => v.member_entity_id));
+  const voteRows = perMember
+    .filter((p) => !haveVote.has(p.id))
+    .map((p) => ({
+      member_entity_id: p.id,
+      outcome_id: outcomeId,
+      chamber,
+      congress,
+      session: session || null,
+      roll_number: rollNumber,
+      vote_position: p.position,
+      vote_date: voteDate,
+      source_url: voteUrl,
+    }));
+  for (let i = 0; i < voteRows.length; i += 500) {
+    const { error } = await supabase.from("votes").insert(voteRows.slice(i, i + 500));
+    if (error) throw error;
+  }
+
+  // voted_on edges: dedup key is (source, outcome, type) — one edge per
+  // member per outcome regardless of how many rolls the outcome carries.
+  const haveEdge = new Set();
+  for (let i = 0; i < memberIds.length; i += 100) {
+    const chunk = memberIds.slice(i, i + 100);
+    const { data, error } = await supabase
+      .from("relationships")
+      .select("source_entity_id")
+      .eq("target_outcome_id", outcomeId)
+      .eq("relationship_type", "voted_on")
+      .in("source_entity_id", chunk);
+    if (error) throw error;
+    for (const r of data || []) haveEdge.add(r.source_entity_id);
+  }
+  const edgeRows = perMember
+    .filter((p) => !haveEdge.has(p.id))
+    .map((p) => ({
+      source_entity_id: p.id,
+      target_outcome_id: outcomeId,
+      relationship_type: "voted_on",
+      description: `Vote ${p.position} on roll call ${rollNumber}${question ? ` (${question})` : ""}`,
+      date: voteDate,
+      source_url: voteUrl,
+    }));
+  for (let i = 0; i < edgeRows.length; i += 500) {
+    const { error } = await supabase.from("relationships").insert(edgeRows.slice(i, i + 500));
+    if (error) throw error;
+  }
+
+  return voteRows.length;
+}
+
 async function getBillActions(congress, type, number) {
   const data = await cg(
     `/bill/${congress}/${type}/${number}/actions`,
@@ -177,8 +319,16 @@ async function ingestVotesForBill(bill) {
 
   let totalVotes = 0;
 
+  // The same roll call appears in more than one action ("On passage" and
+  // "Motion to reconsider laid on the table" both carry it), so dedup by
+  // (chamber, roll) or every roster gets fetched and written twice.
+  const seenRolls = new Set();
+
   for (const action of voteActions) {
     for (const rv of action.recordedVotes) {
+      const rollKey = `${(rv.chamber || "").toLowerCase()}:${rv.rollNumber || rv.roll_number}`;
+      if (seenRolls.has(rollKey)) continue;
+      seenRolls.add(rollKey);
       const chamber = (rv.chamber || "").toLowerCase() === "senate" ? "senate" : "house";
       const rollNumber = rv.rollNumber || rv.roll_number;
       console.log(`    ${chamber} roll ${rollNumber} (${rv.date || "no date"})`);
@@ -217,47 +367,19 @@ async function ingestVotesForBill(bill) {
         // Extract member votes from House or Senate XML format
         const members = extractMembersFromXml(parsed, chamber);
 
-        for (const m of members) {
-          const bioguide = m.bioguide;
-          const position = normalizePosition(m.vote);
-          const fullName = m.name;
-          if (!bioguide) continue;
-
-          const personId = await upsertEntity({
-            name: fullName || bioguide,
-            type: "person",
-            description: `Member of Congress`,
-            internal_key: `bioguide:${bioguide}`,
-            external_ids: { bioguide },
-            metadata: { party: m.party, state: m.state },
-          });
-
-          // Insert into votes table
-          await upsertVote({
-            member_entity_id: personId,
-            outcome_id: outcomeId,
-            chamber,
-            congress: bill.congress,
-            session: rv.sessionNumber || null,
-            roll_number: rollNumber,
-            vote_position: position,
-            vote_date: rv.date?.slice(0, 10) || null,
-            source_url: voteUrl,
-          });
-
-          // Create relationship edge
-          await upsertRelationship({
-            source_entity_id: personId,
-            target_outcome_id: outcomeId,
-            relationship_type: "voted_on",
-            description: `Vote ${position} on roll call ${rollNumber}`,
-            date: rv.date?.slice(0, 10) || null,
-            source_url: voteUrl,
-          });
-
-          totalVotes++;
-        }
-        console.log(`      ${members.length} member votes ingested`);
+        const written = await writeRosterBatched({
+          outcomeId,
+          congress: bill.congress,
+          session: rv.sessionNumber || null,
+          chamber,
+          rollNumber,
+          voteDate: rv.date?.slice(0, 10) || null,
+          voteUrl,
+          question: null,
+          members,
+        });
+        totalVotes += written;
+        console.log(`      ${members.length} member votes (${written} new)`);
       } catch (e) {
         console.warn(`      vote roster error: ${e.message}`);
       }
@@ -324,7 +446,7 @@ const DIRECT_VOTES = [
     description:
       "House-passed February 2024, 365-36; its licensing-reform provisions were folded into S. 870. Part of the push to expand nuclear generation for large new loads, data centers foremost.",
     official_url: "https://www.congress.gov/bill/118th-congress/house-bill/6544",
-    status: "passed_house",
+    status: "passed",
     date: "2024-02-28",
     votes: [
       { chamber: "house", year: 2024, roll: 55, session: 2, date: "2024-02-28", question: "On Motion to Suspend the Rules and Pass" },
@@ -337,7 +459,7 @@ const DIRECT_VOTES = [
     description:
       "House-passed March 2023. Permitting and transmission provisions of the kind data center and energy clients lobby for; died in the Senate.",
     official_url: "https://www.congress.gov/bill/118th-congress/house-bill/1",
-    status: "passed_house",
+    status: "passed",
     date: "2023-03-30",
     votes: [
       { chamber: "house", year: 2023, roll: 182, session: 1, date: "2023-03-30", question: "On Passage" },
@@ -418,38 +540,19 @@ async function ingestDirectVotes() {
         continue;
       }
 
-      for (const m of members) {
-        const position = normalizePosition(m.vote);
-        const personId = await upsertEntity({
-          name: m.name || m.bioguide,
-          type: "person",
-          description: "Member of Congress",
-          internal_key: `bioguide:${m.bioguide}`,
-          external_ids: { bioguide: m.bioguide },
-          metadata: { party: m.party, state: m.state },
-        });
-        await upsertVote({
-          member_entity_id: personId,
-          outcome_id: outcomeId,
-          chamber: v.chamber,
-          congress: bill.congress,
-          session: v.session || null,
-          roll_number: v.roll,
-          vote_position: position,
-          vote_date: v.date,
-          source_url: voteUrl,
-        });
-        await upsertRelationship({
-          source_entity_id: personId,
-          target_outcome_id: outcomeId,
-          relationship_type: "voted_on",
-          description: `Vote ${position} on roll call ${v.roll} (${v.question})`,
-          date: v.date,
-          source_url: voteUrl,
-        });
-        total++;
-      }
-      console.log(`      ${members.length} member votes ingested`);
+      const written = await writeRosterBatched({
+        outcomeId,
+        congress: bill.congress,
+        session: v.session || null,
+        chamber: v.chamber,
+        rollNumber: v.roll,
+        voteDate: v.date,
+        voteUrl,
+        question: v.question,
+        members,
+      });
+      total += written;
+      console.log(`      ${members.length} member votes (${written} new)`);
     }
   }
   return total;
@@ -464,7 +567,10 @@ async function discoverBills(congress, typeFilter) {
     console.log(`\nDiscovering ${type} bills in ${congress}th Congress ...`);
     let offset = 0;
     let pageCount = 0;
-    const maxPages = 20; // Safety limit
+    // Runaway backstop, not a working limit: the 119th Congress has ~11k
+    // House bills, and the old cap of 20 pages (5,000 bills) silently
+    // truncated the scan. 60 pages covers 15,000 bills per type.
+    const maxPages = 60;
 
     while (pageCount < maxPages) {
       const data = await cg(`/bill/${congress}/${type}`, { limit: 250, offset });
@@ -472,8 +578,14 @@ async function discoverBills(congress, typeFilter) {
       if (bills.length === 0) break;
 
       for (const b of bills) {
-        // Check if this bill had actions with recorded votes
-        if (b.latestAction?.text?.includes("Roll") || b.latestAction?.text?.includes("Passed") || b.latestAction?.text?.includes("Agreed")) {
+        // Candidate filter on the latest action. The old form matched only
+        // "Roll|Passed|Agreed" (case-sensitive) — which misses every bill
+        // whose latest action moved past the floor vote: "Became Public
+        // Law", "Vetoed by President", "Presented to President", etc.
+        // Measured on 119th sjres: 0 of 212 matched despite multiple
+        // roll-call CRA resolutions. Cast wide; the per-bill actions fetch
+        // is the real filter (bills without recordedVotes are skipped).
+        if (/roll|passed|agreed|public law|president|vetoed|enacted|resolving differences/i.test(b.latestAction?.text || "")) {
           discovered.push({
             congress,
             type,
