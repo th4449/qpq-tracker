@@ -17,8 +17,11 @@
 // Human traffic is unaffected; these routes stay reachable by direct link,
 // which is how the case studies cite them.
 //
-// Revisit once the entity RPC is cached (the trump_inc_cache treatment) — at
-// that point /entity/ can be reopened and would be worth indexing.
+// 2026-08-11: /entity/ reopened. Migration 145 put the profile RPC behind a
+// write-through cache (get_entity_profile_stats_cached — ~2ms warm, ~2s on
+// first compute), so a crawler walking the ID space now mostly warms a
+// Postgres cache instead of holding 6-second functions open. The other
+// expensive routes stay closed.
 
 import type { MetadataRoute } from "next";
 
@@ -26,7 +29,6 @@ const BASE = "https://www.purchasingpolicy.org";
 
 export default function robots(): MetadataRoute.Robots {
   const expensive = [
-    "/entity/", // ~542k pages, ~6s uncached RPC each — the incident route
     "/compare", // pairwise, combinatorial
     "/money-flow", // heavy graph aggregation
     "/israel-lobby", // 5.2s RPC after vacuum

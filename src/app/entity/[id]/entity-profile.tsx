@@ -217,18 +217,26 @@ export async function EntityProfile({
   const safeCall = <T,>(fn: () => Promise<T>, fallback: T, ms = 5000): Promise<T> =>
     Promise.race([fn(), new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 
+  // Flag guards on the visible lists, matching migration 145's aggregate
+  // guards. PostgREST `neq` on an absent jsonb key evaluates NULL and would
+  // drop every unflagged row, so each guard is an explicit is-null-or-neq.
   let givenQuery = supabase
     .from("donations")
     .select("id, amount, date, cycle, type, recipient_id")
     .eq("donor_id", id)
+    .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
+    .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
     .order("amount", { ascending: false })
     .limit(50);
   if (validCycle) givenQuery = givenQuery.eq("cycle", validCycle);
 
+  // Memo guard only — a name-match flagged row's recipient really received
+  // the money, so it stays in the received list (see migration 145).
   let receivedQuery = supabase
     .from("donations")
     .select("id, amount, date, cycle, type, donor_id, metadata")
     .eq("recipient_id", id)
+    .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
     .order("amount", { ascending: false })
     .limit(50);
   if (validCycle) receivedQuery = receivedQuery.eq("cycle", validCycle);
@@ -270,7 +278,9 @@ export async function EntityProfile({
     // Helper functions with their own sub-queries, each guarded.
     [directContracts, connectedContractBundles, newsArticles, lobbyingProfile, policyPositions],
   ] = await Promise.all([
-    supabase.rpc("get_entity_profile_stats", {
+    // Write-through cache (migration 145): ~2ms warm, computes-and-stores on
+    // miss. Invalidated by the homepage_stats_cache watermark on every ingest.
+    supabase.rpc("get_entity_profile_stats_cached", {
       p_entity_id: id,
       p_cycle: validCycle ? String(validCycle) : null,
     }),
