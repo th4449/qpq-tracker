@@ -277,11 +277,64 @@ async function ensureRelationship(donorId, recipientId, recipientName, totalAmou
 
 
 // ---------------------------------------------------------------------------
+// Receipt-to-person binding guard (punchlist item 18 root cause, 2026-08-11).
+//
+// The FEC contributor_name search is fuzzy: querying "James" returns every
+// contributor named James anything. This script used to bind every hit to
+// the entity it was searching for — which attached $333.59M across 79,139
+// receipts to 208 bioguide-keyed members of Congress (migration 144 flagged
+// the damage; this prevents its recreation).
+//
+// Rules, in order:
+//   1. A bioguide-keyed member entity is never a donor-of-record for a
+//      name-searched receipt. Members are skipped entirely.
+//   2. A person with fewer than two usable name tokens cannot be safely
+//      matched by name at all — skipped.
+//   3. A receipt binds only if every token of the entity's name appears in
+//      the receipt's contributor_name, AND the states agree when both are
+//      known.
+// ---------------------------------------------------------------------------
+const NAME_NOISE = new Set(["MR", "MRS", "MS", "DR", "JR", "SR", "II", "III", "IV"]);
+
+function nameTokens(s) {
+  return String(s || "")
+    .toUpperCase()
+    .replace(/[^A-Z' -]/g, " ")
+    .split(/[\s,]+/)
+    .filter((t) => t.length > 1 && !NAME_NOISE.has(t));
+}
+
+function isBioguideEntity(person) {
+  return String(person.external_ids?.internal_key || "").startsWith("bioguide:");
+}
+
+function receiptMatchesPerson(receipt, personTokens, personState) {
+  const rt = new Set(nameTokens(receipt.contributor_name));
+  for (const t of personTokens) {
+    if (!rt.has(t)) return false;
+  }
+  const rState = String(receipt.contributor_state || "").toUpperCase();
+  if (personState && rState && personState !== rState) return false;
+  return true;
+}
+
+// ---------------------------------------------------------------------------
 // Process one person entity — search FEC for their contributions.
 // ---------------------------------------------------------------------------
 async function processPerson(person, opts) {
   const { cycle, maxPages, minAmount, dryRun } = opts;
   console.log(`\n  ${person.name}`);
+
+  if (isBioguideEntity(person)) {
+    console.log(`    SKIPPED: bioguide-keyed member entity — never a donor-of-record for name-matched receipts`);
+    return { inserted: 0, totalAmount: 0, recipientCount: 0 };
+  }
+  const personTokens = nameTokens(person.name);
+  if (personTokens.length < 2) {
+    console.log(`    SKIPPED: "${person.name}" has fewer than two usable name tokens — cannot match safely`);
+    return { inserted: 0, totalAmount: 0, recipientCount: 0 };
+  }
+  const personState = String(person.metadata?.state || "").toUpperCase();
 
   let lastIndex = null;
   let lastAmount = null;
@@ -307,6 +360,9 @@ async function processPerson(person, opts) {
     for (const c of results) {
       // Memo duplicates and asset-liquidation rows are not gifts (see _lib.js).
       if (nonContributionReason(c)) { skipped++; continue; }
+
+      // The search is fuzzy; the binding must not be.
+      if (!receiptMatchesPerson(c, personTokens, personState)) { skipped++; continue; }
 
       const committeeId = c.committee_id;
       const committeeName = c.committee?.name || c.committee_name || committeeId;
@@ -369,7 +425,7 @@ async function main() {
     // Single person by name
     const { data, error } = await supabase
       .from("entities")
-      .select("id, name, type")
+      .select("id, name, type, external_ids, metadata")
       .eq("type", "person")
       .ilike("name", `%${opts.name}%`);
     if (error) { console.error("DB error:", error.message); process.exit(1); }
@@ -383,11 +439,11 @@ async function main() {
     // Top N persons by existing outbound donation total
     const { data, error } = await supabase.rpc("exec_sql", {
       query: `
-        SELECT e.id, e.name, e.type, COALESCE(SUM(d.amount), 0) as total_donated
+        SELECT e.id, e.name, e.type, e.external_ids, e.metadata, COALESCE(SUM(d.amount), 0) as total_donated
         FROM entities e
         LEFT JOIN donations d ON d.donor_id = e.id
         WHERE e.type = 'person'
-        GROUP BY e.id, e.name, e.type
+        GROUP BY e.id, e.name, e.type, e.external_ids, e.metadata
         ORDER BY total_donated DESC
         LIMIT ${opts.top}
       `,
@@ -398,7 +454,7 @@ async function main() {
       console.log(`  RPC not available, using simple query...`);
       const { data: fallback, error: fbErr } = await supabase
         .from("entities")
-        .select("id, name, type")
+        .select("id, name, type, external_ids, metadata")
         .eq("type", "person")
         .limit(opts.top);
       if (fbErr) { console.error("DB error:", fbErr.message); process.exit(1); }
@@ -411,7 +467,7 @@ async function main() {
     // All person entities
     const { data, error } = await supabase
       .from("entities")
-      .select("id, name, type")
+      .select("id, name, type, external_ids, metadata")
       .eq("type", "person");
     if (error) { console.error("DB error:", error.message); process.exit(1); }
     if (!data || data.length === 0) {
