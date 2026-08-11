@@ -68,13 +68,13 @@ export const INVESTIGATIONS: Investigation[] = [
         connectionType: "donated_to",
       },
       {
-        entityId: "4c101d4c-5ee2-4dfe-8ec4-b362a19b8300",
+        entityId: "828d5fe0-c8ea-418a-9979-77558c01d4d7",
         headline: "Rep. Katie Porter targeted with $10M+ blitz",
         narrative: "Fairshake spent over $10 million opposing Rep. Katie Porter in the California Senate primary. Porter, a consumer protection advocate, had been critical of crypto industry practices. She lost.",
         amount: 10102784,
       },
       {
-        entityId: "55d07af2-b0a4-4619-a1fd-7d899241d026",
+        entityId: "209284b2-41b2-473b-a8c8-30be59248797",
         headline: "FIT21 passes — crypto gets its regulatory framework",
         narrative: "The Financial Innovation and Technology for the 21st Century Act (FIT21) passed the House with bipartisan support from many recipients of crypto PAC money. The bill shifts primary crypto oversight from the SEC to the CFTC — exactly what Coinbase and Ripple wanted.",
       },
@@ -94,7 +94,7 @@ export const INVESTIGATIONS: Investigation[] = [
     accentColor: "#3B82F6",
     stops: [
       {
-        entityId: "8af7f3df-d326-44a0-a905-1dd7ab4cc84b",
+        entityId: "3bd220d4-aa74-4708-a9dd-7123a791a290",
         headline: "AIPAC builds a spending machine",
         narrative: "The American Israel Public Affairs Committee, long the most powerful foreign-policy lobby in Washington, expanded from traditional lobbying into direct electoral spending through its affiliated super PAC, United Democracy Project.",
       },
@@ -105,7 +105,7 @@ export const INVESTIGATIONS: Investigation[] = [
         connectionType: "donated_to",
       },
       {
-        entityId: "839e8826-8ced-4be7-a32a-f0a105105e4d",
+        entityId: "5951936a-8044-42df-b6e8-c5bb2d6dadfd",
         headline: "Ruben Gallego receives $4.7M in UDP support",
         narrative: "Rep. Ruben Gallego's Arizona Senate campaign received $4.7 million from United Democracy Project, making him one of the top recipients of pro-Israel PAC money in the 2024 cycle.",
         amount: 4700000,
@@ -141,7 +141,7 @@ export const INVESTIGATIONS: Investigation[] = [
         narrative: "The Pharmaceutical Research and Manufacturers of America (PhRMA) is the drug industry's most powerful trade group. It spent hundreds of millions lobbying against Medicare drug price negotiation provisions in the Inflation Reduction Act.",
       },
       {
-        entityId: "3729eb91-7478-4732-a0a1-7129620c1ab7",
+        entityId: "50377dbb-082c-4cdc-ad16-e7823208c9e8",
         headline: "Pfizer supports the effort through its PAC",
         narrative: "Pfizer, one of the world's largest drug companies, channeled money through its corporate PAC to members of Congress who opposed or weakened drug pricing provisions. The company had a direct financial interest in preventing government negotiation of drug prices.",
       },
@@ -169,7 +169,7 @@ export const INVESTIGATIONS: Investigation[] = [
         narrative: "The Pentagon is the world's largest buyer of weapons and military services. Senior officials who oversee contract decisions move between government and the defense industry in a well-documented revolving door.",
       },
       {
-        entityId: "c3a7f636-4a31-4ec6-b02a-872d5baf01f7",
+        entityId: "80ffe896-f011-42ce-8001-891e8dba15f6",
         headline: "Lockheed Martin dominates defense contracting",
         narrative: "Lockheed Martin, the world's largest defense contractor, maintains deep connections to DOD through former officials who become lobbyists and executives. Its PAC is one of the most prolific donors to members of the Armed Services Committees.",
       },
@@ -185,7 +185,7 @@ export const INVESTIGATIONS: Investigation[] = [
         narrative: "RTX Corporation, formerly Raytheon Technologies, is another top-five defense contractor. Together with Lockheed, Boeing, and Northrop Grumman, these four companies receive the majority of Pentagon contract dollars.",
       },
       {
-        entityId: "b2cbc686-b490-403e-be1b-ddecff21a99a",
+        entityId: "88b55cb9-3450-4a11-96e5-14675a6c17da",
         headline: "Boeing's dual role — contractor and political donor",
         narrative: "Boeing simultaneously holds massive defense contracts and donates heavily to the lawmakers who oversee those contracts. This circular flow of money — from taxpayers to Boeing via contracts, then from Boeing back to Congress via PAC donations — epitomizes the military-industrial complex.",
       },

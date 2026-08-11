@@ -24,7 +24,11 @@ const {
 } = require("./_lib");
 
 const BASE = "https://api.congress.gov/v3";
-const KEY = requireEnv("CONGRESS_API_KEY");
+// Only the Congress.gov API needs a key. The vote rosters themselves come
+// from clerk.house.gov / senate.gov, which are public — so --direct mode
+// (explicit roll numbers) must work without one. As of 2026-08-11 the
+// CONGRESS_API_KEY stored in Vercel production is an empty string.
+const KEY = process.env.CONGRESS_API_KEY || null;
 
 // XML parser for House and Senate vote rosters
 const xmlParser = new XMLParser({
@@ -46,6 +50,7 @@ const TRACKED_BILLS = [
 ];
 
 async function cg(pathname, params = {}) {
+  if (!KEY) throw new Error("CONGRESS_API_KEY is required for Congress.gov API lookups (use --direct for keyless roster ingestion)");
   const url = new URL(`${BASE}${pathname}`);
   url.searchParams.set("api_key", KEY);
   url.searchParams.set("format", "json");
@@ -261,6 +266,195 @@ async function ingestVotesForBill(bill) {
   return totalVotes;
 }
 
+// ---------------------------------------------------------------------------
+// Direct roster ingestion — no Congress.gov API key needed.
+//
+// Roll numbers here were read from the chambers' own indexes
+// (clerk.house.gov/evs/<year>/ROLL_*.asp and the senate.gov vote menus) on
+// 2026-08-11, not from memory. At most ONE roll per chamber per outcome:
+// the bill page merges every roll into a single yea/nay roster, so a second
+// same-chamber roll would list each member twice.
+// ---------------------------------------------------------------------------
+const DIRECT_VOTES = [
+  {
+    slug: "hr1-119",
+    congress: 119,
+    name: "One Big Beautiful Bill Act (H.R. 1, 119th)",
+    description:
+      "Budget reconciliation act of July 2025. Carries the energy and permitting provisions the data center build-out depends on, and originally carried a 10-year federal preemption of state AI regulation before the Senate struck it (see the Blackburn amendment vote).",
+    official_url: "https://www.congress.gov/bill/119th-congress/house-bill/1",
+    status: "enacted",
+    date: "2025-07-04",
+    votes: [
+      { chamber: "house", year: 2025, roll: 190, session: 1, date: "2025-07-03", question: "On Motion to Concur in the Senate Amendment" },
+      { chamber: "senate", session: 1, roll: 372, date: "2025-07-01", question: "On Passage" },
+    ],
+  },
+  {
+    slug: "hr1-119-blackburn-2814",
+    congress: 119,
+    name: "Striking the AI-preemption from H.R. 1 (Blackburn Amdt. 2814)",
+    description:
+      "Senate vote of July 1, 2025 on the language most directly about enabling data centers: Blackburn Amdt. 2814 struck H.R. 1's section supporting artificial intelligence and preempting state AI laws for 10 years. Agreed to 99-1 — a 'yea' here is a vote AGAINST the federal AI/data-center preemption.",
+    official_url: "https://www.senate.gov/legislative/LIS/roll_call_votes/vote1191/vote_119_1_00363.htm",
+    status: "enacted",
+    date: "2025-07-01",
+    votes: [
+      { chamber: "senate", session: 1, roll: 363, date: "2025-07-01", question: "On the Amendment" },
+    ],
+  },
+  {
+    slug: "s870-118",
+    congress: 118,
+    name: "ADVANCE Act / Fire Grants and Safety Act (S. 870)",
+    description:
+      "Enacted July 2024. Title II (the ADVANCE Act) rewrote NRC licensing to speed deployment of new nuclear reactors — the always-on generation capacity the data center industry lobbies for.",
+    official_url: "https://www.congress.gov/bill/118th-congress/senate-bill/870",
+    status: "enacted",
+    date: "2024-07-09",
+    votes: [
+      { chamber: "house", year: 2024, roll: 194, session: 2, date: "2024-05-08", question: "On Motion to Suspend the Rules and Pass" },
+      { chamber: "senate", session: 2, roll: 200, date: "2024-06-18", question: "Motion to Concur in the House Amendments" },
+    ],
+  },
+  {
+    slug: "hr6544-118",
+    congress: 118,
+    name: "Atomic Energy Advancement Act (H.R. 6544)",
+    description:
+      "House-passed February 2024, 365-36; its licensing-reform provisions were folded into S. 870. Part of the push to expand nuclear generation for large new loads, data centers foremost.",
+    official_url: "https://www.congress.gov/bill/118th-congress/house-bill/6544",
+    status: "passed_house",
+    date: "2024-02-28",
+    votes: [
+      { chamber: "house", year: 2024, roll: 55, session: 2, date: "2024-02-28", question: "On Motion to Suspend the Rules and Pass" },
+    ],
+  },
+  {
+    slug: "HR-1-118",
+    congress: 118,
+    name: "Lower Energy Costs Act (H.R. 1, 118th)",
+    description:
+      "House-passed March 2023. Permitting and transmission provisions of the kind data center and energy clients lobby for; died in the Senate.",
+    official_url: "https://www.congress.gov/bill/118th-congress/house-bill/1",
+    status: "passed_house",
+    date: "2023-03-30",
+    votes: [
+      { chamber: "house", year: 2023, roll: 182, session: 1, date: "2023-03-30", question: "On Passage" },
+    ],
+  },
+  {
+    slug: "117-chips-science-act",
+    congress: 117,
+    name: "CHIPS and Science Act (H.R. 4346)",
+    description:
+      "Enacted August 2022. Semiconductor manufacturing subsidies underpinning the AI and data center build-out.",
+    official_url: "https://www.congress.gov/bill/117th-congress/house-bill/4346",
+    status: "enacted",
+    date: "2022-08-09",
+    votes: [
+      { chamber: "house", year: 2022, roll: 404, session: 2, date: "2022-07-28", question: "On Motion to Concur" },
+      { chamber: "senate", session: 2, roll: 271, date: "2022-07-27", question: "Motion to Concur" },
+    ],
+  },
+];
+
+function directRollUrl(bill, v) {
+  if (v.chamber === "house") {
+    return `https://clerk.house.gov/evs/${v.year}/roll${String(v.roll).padStart(3, "0")}.xml`;
+  }
+  const c = bill.congress;
+  const s = v.session;
+  return `https://www.senate.gov/legislative/LIS/roll_call_votes/vote${c}${s}/vote_${c}_${s}_${String(v.roll).padStart(5, "0")}.xml`;
+}
+
+async function ingestDirectVotes() {
+  let total = 0;
+  for (const bill of DIRECT_VOTES) {
+    console.log(`\n  ${bill.name}`);
+
+    let outcomeId = await findOutcomeIdBySlug(bill.slug);
+    if (!outcomeId) {
+      outcomeId = await upsertOutcome({
+        title: bill.name,
+        description: bill.description,
+        type: "legislation",
+        date: bill.date,
+        status: bill.status,
+        official_url: bill.official_url,
+        bill_slug: bill.slug,
+      });
+      console.log(`    created policy_outcome ${bill.slug}`);
+    }
+
+    for (const v of bill.votes) {
+      const voteUrl = directRollUrl(bill, v);
+      console.log(`    ${v.chamber} roll ${v.roll} (${v.date}) — ${voteUrl}`);
+
+      await upsertSource({
+        title: `Roll call ${v.chamber} ${v.roll}, ${bill.name}`,
+        url: voteUrl,
+        publication: v.chamber === "senate" ? "Senate Roll Call" : "House Clerk",
+        date: v.date,
+        type: "government_record",
+      });
+
+      const vr = await fetch(voteUrl, {
+        headers: {
+          "User-Agent": "QPQ-Tracker/1.0 (investigative-database; contact: kristofer@dekleptocracy.org)",
+          "Accept": "application/xml, text/xml, */*",
+        },
+        redirect: "follow",
+      });
+      if (!vr.ok) {
+        console.warn(`      roster fetch failed (${vr.status})`);
+        continue;
+      }
+      await sleep(500);
+      const parsed = xmlParser.parse(await vr.text());
+      const members = extractMembersFromXml(parsed, v.chamber);
+      if (members.length === 0) {
+        console.warn("      0 members parsed — roster format unexpected, skipping");
+        continue;
+      }
+
+      for (const m of members) {
+        const position = normalizePosition(m.vote);
+        const personId = await upsertEntity({
+          name: m.name || m.bioguide,
+          type: "person",
+          description: "Member of Congress",
+          internal_key: `bioguide:${m.bioguide}`,
+          external_ids: { bioguide: m.bioguide },
+          metadata: { party: m.party, state: m.state },
+        });
+        await upsertVote({
+          member_entity_id: personId,
+          outcome_id: outcomeId,
+          chamber: v.chamber,
+          congress: bill.congress,
+          session: v.session || null,
+          roll_number: v.roll,
+          vote_position: position,
+          vote_date: v.date,
+          source_url: voteUrl,
+        });
+        await upsertRelationship({
+          source_entity_id: personId,
+          target_outcome_id: outcomeId,
+          relationship_type: "voted_on",
+          description: `Vote ${position} on roll call ${v.roll} (${v.question})`,
+          date: v.date,
+          source_url: voteUrl,
+        });
+        total++;
+      }
+      console.log(`      ${members.length} member votes ingested`);
+    }
+  }
+  return total;
+}
+
 // Discover bills with recorded votes in a given congress
 async function discoverBills(congress, typeFilter) {
   const discovered = [];
@@ -306,6 +500,13 @@ async function discoverBills(congress, typeFilter) {
   const discoverMode = args.includes("--discover");
   let billsToProcess = [...TRACKED_BILLS];
   let totalVotes = 0;
+
+  if (args.includes("--direct")) {
+    console.log("Congress votes ingest (direct rosters, no API key) ...");
+    const count = await ingestDirectVotes();
+    console.log(`\nDirect ingest complete. ${count} individual votes ingested.`);
+    return;
+  }
 
   if (discoverMode) {
     const idx = args.indexOf("--discover");

@@ -35,6 +35,10 @@ export default async function SearchPage({
   const sectorFilter = sector && SECTOR_LABELS[sector] ? sector : null;
   const supabase = createServiceClient();
 
+  // PostgREST .or() uses commas and parens as syntax, so strip them from
+  // user input before embedding it in the filter expression.
+  const likeQuery = `%${query.replace(/[,()]/g, " ")}%`;
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let entities: any[] = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -68,7 +72,7 @@ export default async function SearchPage({
       .limit(50);
 
     if (query.length >= 2) {
-      outcomeQuery = outcomeQuery.ilike("title", `%${query}%`);
+      outcomeQuery = outcomeQuery.or(`title.ilike.${likeQuery},description.ilike.${likeQuery}`);
     }
 
     const { data: outcomeResults } = await outcomeQuery;
@@ -85,7 +89,7 @@ export default async function SearchPage({
     const { data: outcomeResults } = await supabase
       .from("policy_outcomes")
       .select("id, title, type, status, date")
-      .ilike("title", `%${query}%`)
+      .or(`title.ilike.${likeQuery},description.ilike.${likeQuery}`)
       .order("title")
       .limit(20);
     outcomes = outcomeResults ?? [];
@@ -165,7 +169,7 @@ export default async function SearchPage({
                 {outcomes.map((o) => (
                   <Link
                     key={o.id}
-                    href={`/entity/${o.id}`}
+                    href={`/bill/${o.id}`}
                     className="block bg-white border border-[#D9DEE4] rounded px-4 py-3 shadow-sm hover:border-[#1A3656]/40 transition-colors"
                   >
                     <div className="flex items-center gap-2 mb-1">

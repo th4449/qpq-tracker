@@ -20,6 +20,12 @@ const {
 
 const BASE = "https://lda.senate.gov/api/v1";
 
+// Filing years to search. Hardcoding this list once left every 2026 filing
+// invisible for seven months (found 2026-08-11 via the $0 Data Center
+// Coalition dossier) - so derive it from the clock instead.
+const LDA_YEARS = [];
+for (let y = 2023; y <= new Date().getFullYear(); y++) LDA_YEARS.push(y);
+
 
 // ---------------------------------------------------------------------------
 // Sector whitelist patterns. An entity gets a sector tag only if its name
@@ -226,7 +232,7 @@ async function lda(pathname, params = {}, retries = 3) {
 }
 
 // Search filings by specific bill number in lobbying issues text
-async function searchByBill(billNumber, years = [2023, 2024, 2025], maxPages = 3) {
+async function searchByBill(billNumber, years = LDA_YEARS, maxPages = 3) {
   const all = [];
   for (const year of years) {
     for (let page = 1; page <= maxPages; page++) {
@@ -252,7 +258,7 @@ async function searchByBill(billNumber, years = [2023, 2024, 2025], maxPages = 3
 }
 
 // Search filings by general issue keyword
-async function searchByKeyword(keyword, years = [2023, 2024, 2025], maxPages = 2) {
+async function searchByKeyword(keyword, years = LDA_YEARS, maxPages = 2) {
   const all = [];
   for (const year of years) {
     for (let page = 1; page <= maxPages; page++) {
