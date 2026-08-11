@@ -65,12 +65,29 @@ export default async function BillProfilePage({
 
   if (!bill) notFound();
 
-  // Fetch all votes on this bill
-  const { data: allVotes } = await supabase
-    .from("votes")
-    .select("id, member_entity_id, chamber, vote_position, vote_date, roll_number")
-    .eq("outcome_id", id)
-    .order("vote_position");
+  // Fetch all votes on this bill, paginated. Without an explicit loop
+  // PostgREST silently caps the response at 1,000 rows — and a bill with
+  // amendment rolls can carry far more (OBBBA holds 2,532). The truncation
+  // surfaced as a 27-260 "passage" tally on the Rescissions Act page.
+  type VoteRow = {
+    id: string;
+    member_entity_id: string;
+    chamber: string;
+    vote_position: string;
+    vote_date: string | null;
+    roll_number: number | null;
+  };
+  const allVotes: VoteRow[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data: page } = await supabase
+      .from("votes")
+      .select("id, member_entity_id, chamber, vote_position, vote_date, roll_number")
+      .eq("outcome_id", id)
+      .order("id")
+      .range(from, from + 999);
+    allVotes.push(...((page ?? []) as VoteRow[]));
+    if (!page || page.length < 1000) break;
+  }
 
   // A bill can carry many roll calls per chamber (amendments, procedural
   // motions, passage — 48 of 77 voted outcomes do after the 119th sweep).
