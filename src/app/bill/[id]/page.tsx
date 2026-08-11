@@ -66,11 +66,36 @@ export default async function BillProfilePage({
   if (!bill) notFound();
 
   // Fetch all votes on this bill
-  const { data: votes } = await supabase
+  const { data: allVotes } = await supabase
     .from("votes")
     .select("id, member_entity_id, chamber, vote_position, vote_date, roll_number")
     .eq("outcome_id", id)
     .order("vote_position");
+
+  // A bill can carry many roll calls per chamber (amendments, procedural
+  // motions, passage — 48 of 77 voted outcomes do after the 119th sweep).
+  // The roster below is a per-member list, so merging every roll would show
+  // each member once per roll and sum yea/nay across unrelated questions.
+  // Show the DECISIVE roll per chamber instead: the latest by vote date
+  // (final passage, concurrence, or override), roll number as tiebreak.
+  // Roll numbers alone would mislead — they reset each session.
+  const decisive = new Map<string, { date: string; roll: number }>();
+  for (const v of allVotes ?? []) {
+    const cur = decisive.get(v.chamber);
+    const cand = { date: v.vote_date ?? "", roll: v.roll_number ?? 0 };
+    if (!cur || cand.date > cur.date || (cand.date === cur.date && cand.roll > cur.roll)) {
+      decisive.set(v.chamber, cand);
+    }
+  }
+  const votes = (allVotes ?? []).filter((v) => {
+    const d = decisive.get(v.chamber);
+    return d && (v.vote_date ?? "") === d.date && (v.roll_number ?? 0) === d.roll;
+  });
+  const earlierRollCount = new Set(
+    (allVotes ?? [])
+      .filter((v) => !votes.includes(v))
+      .map((v) => `${v.chamber}:${v.roll_number}`)
+  ).size;
 
   // Get unique voter IDs
   const voterIds = Array.from(new Set((votes ?? []).map((v) => v.member_entity_id).filter(Boolean)));
@@ -408,6 +433,13 @@ export default async function BillProfilePage({
           Even legislation pages should hide these until votes are ingested,
           because showing "Total votes: 0, Yea: 0, Nay: 0" is misleading. */}
       {hasVotes && (
+        <>
+        {earlierRollCount > 0 && (
+          <p className="text-xs text-[#64748B] mb-2">
+            Showing the final roll call in each chamber. {earlierRollCount} earlier roll
+            {earlierRollCount === 1 ? " call" : " calls"} (amendments, procedural motions) not shown.
+          </p>
+        )}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
           <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
             <p className="text-xs text-[#64748B] mb-1">Total votes</p>
@@ -431,6 +463,7 @@ export default async function BillProfilePage({
             </p>
           </div>
         </div>
+        </>
       )}
 
       <div className="space-y-10">
