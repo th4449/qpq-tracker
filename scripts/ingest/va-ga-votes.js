@@ -180,15 +180,25 @@ async function ingestSession(session) {
 
   // Floor-vote refid -> { bill, date, description }. Committee refids are
   // longer ("H14V0082"); floor rolls are exactly [HS]V<digits>.
+  // Two refid schemes coexist: legacy floor rolls are "[HS]V<digits>"
+  // (2024-era; their rosters are NOT in this container's VOTE.CSV), and the
+  // new LIS uses bare 7-digit numeric ids for floor votes (2025+, rosters
+  // present). Committee refids ("H14V0082") match neither. For numeric ids
+  // the chamber comes from the history line's "H "/"S " prefix.
   const rollMeta = new Map();
   for (const row of parseCsv(historyText).slice(1)) {
     if (row.length < 4) continue;
     const refid = (row[3] || "").trim();
-    if (!/^[HS]V\d+$/.test(refid)) continue;
+    if (!/^([HS]V\d+|\d{7})$/.test(refid)) continue;
+    const desc = (row[2] || "").trim();
+    const chamber = /^[HS]V/.test(refid)
+      ? (refid[0] === "S" ? "senate" : "house")
+      : (desc.startsWith("S ") ? "senate" : "house");
     rollMeta.set(refid, {
       bill: (row[0] || "").trim(),
       date: (row[1] || "").trim(),
-      description: (row[2] || "").trim(),
+      description: desc,
+      chamber,
     });
   }
 
@@ -197,7 +207,7 @@ async function ingestSession(session) {
   for (const row of parseCsv(voteText)) {
     if (row.length < 3) continue;
     const voteId = (row[0] || "").trim();
-    if (!/^[HS]V\d+$/.test(voteId)) continue;
+    if (!/^([HS]V\d+|\d{7})$/.test(voteId)) continue;
     const roster = [];
     for (let i = 1; i + 1 < row.length; i += 2) {
       const mbrno = (row[i] || "").trim();
@@ -256,7 +266,7 @@ async function ingestSession(session) {
     for (const voteId of rolls) {
       const meta = rollMeta.get(voteId);
       const roster = rosters.get(voteId);
-      const chamber = voteId.startsWith("S") ? "senate" : "house";
+      const chamber = meta.chamber;
       const rollNumber = Number(voteId.replace(/^[HS]V/, ""));
       const voteDate = meta.date ? new Date(meta.date).toISOString().slice(0, 10) : null;
 
