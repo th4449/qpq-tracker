@@ -260,14 +260,18 @@ export default async function BillProfilePage({
     }
   }
 
-  // Look up entity names for everyone with a position.
+  // Look up entity names for everyone with a position. Chunked: a heavily
+  // lobbied bill can carry hundreds of position entities, and an unchunked
+  // .in() overflows the gateway's URL limit ("Request Header Or Cookie Too
+  // Large" — seen live on /bill/ 2026-08-13).
   const positionEntityIds = Array.from(new Set([...supporting, ...opposing, ...engaged].map((p) => p.entityId)));
   const positionEntityMap = new Map<string, { name: string; type: string }>();
-  if (positionEntityIds.length > 0) {
+  for (let i = 0; i < positionEntityIds.length; i += 50) {
+    const chunk = positionEntityIds.slice(i, i + 50);
     const { data: entRows } = await supabase
       .from("entities")
       .select("id, name, type")
-      .in("id", positionEntityIds);
+      .in("id", chunk);
     for (const e of entRows ?? []) positionEntityMap.set(e.id, { name: e.name, type: e.type });
   }
 
