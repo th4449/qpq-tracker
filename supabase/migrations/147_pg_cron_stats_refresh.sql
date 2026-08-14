@@ -16,8 +16,16 @@ create extension if not exists pg_cron;
 
 -- Nightly full refresh at 05:00 UTC — an hour before the Monday ingest
 -- cron, quiet hours for a US audience the rest of the week.
+--
+-- The job command is a two-statement batch, and that is load-bearing: the
+-- pg_cron session runs as postgres, whose Supabase default
+-- statement_timeout is 2 minutes, and a timer armed at statement start
+-- cannot be lifted by a function-level SET (the 05:00 run of 2026-08-14
+-- died exactly this way inside refresh_homepage_stats_cache). Putting the
+-- SET first in the batch changes the session before the SELECT's timer is
+-- armed.
 select cron.schedule(
   'nightly-stats-refresh',
   '0 5 * * *',
-  $$select refresh_all_stats_caches()$$
+  $$SET statement_timeout = 0; SELECT refresh_all_stats_caches();$$
 );
