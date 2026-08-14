@@ -97,6 +97,21 @@ export default async function SearchPage({
 
   const totalResults = entities.length + outcomes.length;
 
+  // Log the search server-side for the daily traffic report (migration
+  // 148). No user identifiers — term, sector, counts, timestamp only.
+  // Fire-and-forget: a logging failure must never break search.
+  if (query.length >= 2 || sectorFilter) {
+    supabase
+      .from("search_queries")
+      .insert({
+        query: query || null,
+        sector: sectorFilter,
+        entity_results: entities.length,
+        outcome_results: outcomes.length,
+      })
+      .then(() => {}, () => {});
+  }
+
   return (
     <div className="max-w-3xl mx-auto">
       <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">
