@@ -52,6 +52,16 @@ export async function refreshStatsCache(
   } catch {
     // Non-critical; skip if function or table is missing.
   }
+  // Best-effort entity-cache pre-warm (migration 146). The homepage refresh
+  // above bumps the watermark that invalidates the entity cache, so this
+  // must run after it. It can exceed PostgREST's timeout on a slow day —
+  // that's fine: the nightly pg_cron job (migration 147) is the guarantee,
+  // and a missed pre-warm only means lazy per-page fills until 05:00 UTC.
+  try {
+    await sb.rpc("refresh_entity_profile_stats_cache");
+  } catch {
+    // Non-critical.
+  }
 }
 
 // Re-export createIngestClient for convenience.

@@ -641,6 +641,17 @@ async function refreshHomepageStatsCache() {
     return false;
   }
   console.log("homepage_stats_cache refreshed");
+
+  // Best-effort entity-cache pre-warm (migration 146), after the watermark
+  // bump above. May exceed the client timeout on a slow day; the nightly
+  // pg_cron job (migration 147) is the guarantee, so a failure here only
+  // means lazy per-page fills until 05:00 UTC.
+  const { error: prewarmErr } = await supabase.rpc("refresh_entity_profile_stats_cache");
+  if (prewarmErr) {
+    console.warn("NOTE, entity cache pre-warm deferred to nightly cron:", prewarmErr.message);
+  } else {
+    console.log("entity_profile_stats_cache pre-warmed");
+  }
   return true;
 }
 
