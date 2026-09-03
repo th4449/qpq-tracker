@@ -10,7 +10,7 @@ import {
   upsertEntity,
   classifyContributor,
   contributorKey,
-  contributorName,
+  contributorDisplayName,
   isConduitAggregateLine,
   conduitCommitteeId,
   conduitFallsBackToCommittee,
@@ -194,7 +194,7 @@ export async function runFecAllCandidates(sb: SupabaseClient, apiKey: string) {
         // contributorName() returns the committee placeholder and preserveName
         // stops an existing, better-named committee row being renamed to it.
         const conduit = isConduitAggregateLine(c);
-        const donorName = contributorName(c);
+        const donorName = contributorDisplayName(c);
         if (!donorName) continue;
 
         const donorId = await upsertEntity(sb, {

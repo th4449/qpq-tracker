@@ -27,7 +27,7 @@
 // requests per hour with the key, so we sleep 600ms between API calls.
 
 const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache,
-        nonContributionReason, receiptAuditMetadata } = require("./_lib");
+        nonContributionReason, receiptAuditMetadata, personDisplayName, personNameKey } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -109,48 +109,75 @@ function normName(n) {
 }
 
 async function findOrCreateIndividual(c) {
-  const name = c.contributor_name || "";
+  const rawName = (c.contributor_name || "").trim();
+  if (!rawName) return null;
   const state = c.contributor_state || "";
-  const key = `${normName(name)}|${state}`;
+  // One person, many FEC spellings: "ANDREESSEN, MARC", "ANDREESSEN, MARC
+  // MR.", "Marc Andreessen". The display form is what this ingest writes and
+  // what migration 149 renamed existing rows to; the raw FEC form still
+  // matches the rows that migration left alone (same-name rows in two
+  // states, which it refused to merge and therefore could not rename).
+  const display = personDisplayName(rawName);
+  const key = `${personNameKey(rawName)}|${state}`;
   if (_personCache.has(key)) return _personCache.get(key);
 
   // Lookup by name (case-insensitive). Don't enforce state match because
   // FEC sometimes has the same person across states or with abbreviated
   // names; we'd rather match a slightly different state than create a
   // new entity for the same person.
-  const { data: existing } = await supabase
-    .from("entities")
-    .select("id")
-    .eq("type", "person")
-    .ilike("name", name)
-    .limit(1)
-    .maybeSingle();
-  if (existing) {
-    _personCache.set(key, existing.id);
-    return existing.id;
+  const candidates = display.toLowerCase() === rawName.toLowerCase() ? [display] : [display, rawName];
+  for (const candidate of candidates) {
+    const { data: existing } = await supabase
+      .from("entities")
+      .select("id")
+      .eq("type", "person")
+      .ilike("name", candidate)
+      .limit(1)
+      .maybeSingle();
+    if (existing) {
+      _personCache.set(key, existing.id);
+      return existing.id;
+    }
   }
 
-  // Create new person entity. Store FEC employer/occupation in metadata.
+  // Create new person entity. Store FEC employer/occupation in metadata and
+  // keep FEC's exact spelling so the source can be cited and audited.
   const insertRow = {
-    name: name,
+    name: display,
     type: "person",
     description: null,
     external_ids: {},
     metadata: {
       source: "fec_pac_inflows",
+      fec_original_name: rawName,
       fec_employer: c.contributor_employer || null,
       fec_occupation: c.contributor_occupation || null,
       fec_state: c.contributor_state || null,
       fec_city: c.contributor_city || null,
       fec_contributor_lookup:
         "https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=" +
-        encodeURIComponent(name),
+        encodeURIComponent(rawName),
     },
   };
   const { data: created, error } = await supabase
     .from("entities").insert(insertRow).select("id").maybeSingle();
   if (error) {
-    console.warn(`  donor entity insert error (${name}): ${error.message.slice(0, 120)}`);
+    // (lower(name), type) is unique. A spelling that normalizes to a name
+    // another row already carries IS that row, not an insert failure.
+    if (error.code === "23505") {
+      const { data: dup } = await supabase
+        .from("entities")
+        .select("id")
+        .eq("type", "person")
+        .ilike("name", display)
+        .limit(1)
+        .maybeSingle();
+      if (dup) {
+        _personCache.set(key, dup.id);
+        return dup.id;
+      }
+    }
+    console.warn(`  donor entity insert error (${rawName}): ${error.message.slice(0, 120)}`);
     return null;
   }
   if (created) {

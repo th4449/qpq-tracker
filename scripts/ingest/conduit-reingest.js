@@ -45,7 +45,7 @@
 const {
   supabase, sleep, requireEnv,
   upsertEntity,
-  classifyContributor, contributorKey, contributorName,
+  classifyContributor, contributorKey, contributorDisplayName,
   conduitCommitteeId, conduitFallsBackToCommittee,
   nonContributionReason,
 } = require("./_lib");
@@ -215,7 +215,7 @@ async function resolveDonors(receipts) {
       const c = wanted.get(k);
       const conduitLine = Boolean(conduitCommitteeId(c));
       return {
-        name: contributorName(c),
+        name: contributorDisplayName(c),
         type: classifyContributor(c),
         description: c.contributor_employer
           ? `Employer at time of contribution, ${c.contributor_employer}`
@@ -242,7 +242,7 @@ async function resolveDonors(receipts) {
       console.log(`    bulk entity insert fell back (${String(insErr.message).slice(0, 80)})`);
       for (const k of missing) {
         const c = wanted.get(k);
-        const name = contributorName(c);
+        const name = contributorDisplayName(c);
         if (!name) continue;
         const id = await upsertEntity({
           name,

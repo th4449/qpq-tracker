@@ -13,7 +13,7 @@ import {
   classifyEntityByName,
   classifyContributor,
   contributorKey,
-  contributorName,
+  contributorDisplayName,
   isConduitAggregateLine,
   conduitCommitteeId,
   conduitFallsBackToCommittee,
@@ -150,7 +150,7 @@ export async function runFecCryptoPacs(sb: SupabaseClient, apiKey: string) {
       // See fec-all-candidates.ts: on a conduit aggregate line the name is the
       // earmarking individual, not the committee the receipt belongs to.
       const conduit = isConduitAggregateLine(c);
-      const donorName = contributorName(c);
+      const donorName = contributorDisplayName(c);
       if (!donorName || !pacEntityId) continue;
 
       const donorId = await upsertEntity(sb, {

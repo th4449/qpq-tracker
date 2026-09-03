@@ -244,6 +244,80 @@ export function contributorName(c: any): string | null {
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// Person name normalization
+//
+// TypeScript twin of personDisplayName()/personNameKey() in
+// scripts/ingest/_lib.js; migration 149's person_display_name() and
+// person_name_key() are the SQL originals. Keep all three in step —
+// scripts/ingest/person-name.test.ts pins JS/TS parity against fixtures the
+// SQL functions produced on production.
+//
+// FEC prints one human several ways across filings ("ANDREESSEN, MARC",
+// "ANDREESSEN, MARC MR.", "ANDREESSEN, MARC LOWELL MR."), and each spelling
+// used to become its own entity row. Rules: drop honorifics (MR, MRS, MS, DR,
+// MISS, HON, REV, SIR, ESQ); keep generational suffixes (JR, SR, II, III, IV)
+// but move them to the end; "LAST, FIRST [MIDDLE]" becomes "FIRST [MIDDLE]
+// LAST"; an all-caps name is title-cased, a mixed-case one keeps its casing.
+// Middle names, initials and spellings are deliberately NOT collapsed: a name
+// alone cannot prove "Marc Andreessen" and "Marc L Andreessen" are one person
+// (migration 144).
+// ---------------------------------------------------------------------------
+const HONORIFIC_RE = /\b(MR|MRS|MS|DR|MISS|HON|REV|SIR|ESQ)\b\.?/gi;
+const NAME_SUFFIX_RE = /\b(JR|SR|II|III|IV)\b\.?/gi;
+
+function personNameParts(raw: string | null | undefined): { cleaned: string; suffix: string | null } {
+  let s = String(raw || "").replace(HONORIFIC_RE, " ");
+  const m = /\b(JR|SR|II|III|IV)\b\.?/i.exec(s);
+  const suffix = m ? m[1].toUpperCase() : null;
+  s = s.replace(NAME_SUFFIX_RE, " ");
+  const comma = s.indexOf(",");
+  if (comma >= 0) s = `${s.slice(comma + 1)} ${s.slice(0, comma)}`;
+  s = s.replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  return { cleaned: s, suffix };
+}
+
+// Postgres initcap() as the production server runs it: first letter of every
+// letter run upper, the rest lower, with the apostrophe NOT a separator
+// ("O'BRIEN" -> "O'brien", measured 2026-09-03) and "MCDONALD" -> "Mcdonald"
+// (066's convention).
+// Letters are the Latin ranges (FEC data is ASCII); the tsconfig target
+// predates the /u flag, so \p{L} is not available here.
+function initcap(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/(^|[^a-z0-9'\u00C0-\u024F])([a-z\u00C0-\u024F])/g, (_, sep: string, ch: string) => sep + ch.toUpperCase());
+}
+
+/** The name a person entity row should carry. */
+export function personDisplayName(raw: string | null | undefined): string {
+  const { cleaned, suffix } = personNameParts(raw);
+  if (!cleaned) return String(raw || "").trim();
+  const base = cleaned === cleaned.toUpperCase() ? initcap(cleaned) : cleaned;
+  const suf = suffix === "JR" ? "Jr." : suffix === "SR" ? "Sr." : suffix;
+  return suf ? `${base} ${suf}` : base;
+}
+
+/** Two spellings with the same key are the same name. */
+export function personNameKey(raw: string | null | undefined): string {
+  const { cleaned, suffix } = personNameParts(raw);
+  return `${cleaned} ${suffix || ""}`
+    .replace(/[^A-Za-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+/** contributorName() in the form the entity row should carry: display form
+ *  for a person, untouched for a committee, organization or the committee
+ *  placeholder a nameless conduit line falls back to. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function contributorDisplayName(c: any): string | null {
+  const name = contributorName(c);
+  if (!name) return null;
+  return classifyContributor(c) === "person" ? personDisplayName(name) : name;
+}
+
 export async function upsertEntity(
   sb: SupabaseClient,
   opts: {
@@ -264,11 +338,29 @@ export async function upsertEntity(
   // when duplicate entities already exist in the database.
   const { data: rows, error: lookupErr } = await sb
     .from("entities")
-    .select("id, name, type, sectors, metadata")
+    .select("id, name, type, sectors, metadata, external_ids")
     .filter("external_ids->>internal_key", "eq", opts.internal_key)
     .limit(1);
   if (lookupErr) throw lookupErr;
-  const existing = rows && rows.length > 0 ? rows[0] : null;
+  let existing = rows && rows.length > 0 ? rows[0] : null;
+
+  // A merged duplicate's key lives on in the survivor's internal_key_aliases
+  // (migration 149). Without this lookup the next weekly run would mint the
+  // duplicate again — which is how "ANDREESSEN, MARC LOWELL MR." came back
+  // with zero donations after every earlier dedup pass.
+  let viaAlias = false;
+  if (!existing) {
+    const { data: aliasRows, error: aliasErr } = await sb
+      .from("entities")
+      .select("id, name, type, sectors, metadata, external_ids")
+      .contains("external_ids", { internal_key_aliases: [opts.internal_key] })
+      .limit(1);
+    if (aliasErr) throw aliasErr;
+    if (aliasRows && aliasRows.length > 0) {
+      existing = aliasRows[0];
+      viaAlias = true;
+    }
+  }
 
   // A quarantined row was deliberately relabelled by a human because its
   // contents are known-wrong — see migrations 127-129, which pulled ~$300M of
@@ -306,18 +398,29 @@ export async function upsertEntity(
     // it also silently drops any field an earlier pipeline set.
     const existingMetaObj =
       (existing as { metadata?: Record<string, unknown> | null }).metadata ?? {};
+    // Merge external_ids rather than replace them: a wholesale replace drops
+    // every id another source attached (bioguide, fec_committee_id, the
+    // aliases above). Through an alias match the survivor keeps its own
+    // internal_key; the caller's key is already recorded as its alias.
+    const existingExt =
+      (existing as { external_ids?: Record<string, unknown> | null }).external_ids ?? {};
+    const mergedExternalIds = viaAlias
+      ? { ...existingExt, ...(opts.external_ids ?? {}) }
+      : { ...existingExt, ...ext };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateFields: Record<string, any> = {
       type: newType,
-      external_ids: ext,
+      external_ids: mergedExternalIds,
       metadata: { ...existingMetaObj, ...(opts.metadata ?? {}) },
     };
     // Only update name if the new name is longer/better than existing
     // (prevents vote ingestion from overwriting full names with last-name-only),
-    // and never on a conduit line, where the incoming name is the earmarking
-    // individual rather than the committee the receipt belongs to.
+    // never on a conduit line, where the incoming name is the earmarking
+    // individual rather than the committee the receipt belongs to, and never
+    // through an alias match, where the incoming name is the merged variant.
     if (
       !opts.preserveName &&
+      !viaAlias &&
       opts.name &&
       opts.name.length > ((existing as { name?: string }).name?.length ?? 0)
     ) {
@@ -350,7 +453,21 @@ export async function upsertEntity(
     .insert(insertFields)
     .select("id")
     .single();
-  if (insErr) throw insErr;
+  if (insErr) {
+    // (lower(name), type) is unique. A name that normalizes to one another
+    // row already carries IS that row — the same fallback scripts/ingest/_lib.js
+    // has had; without it the weekly cron aborted on the first such donor.
+    if ((insErr as { code?: string }).code === "23505") {
+      const { data: dup } = await sb
+        .from("entities")
+        .select("id")
+        .eq("type", opts.type)
+        .ilike("name", opts.name)
+        .limit(1);
+      if (dup && dup.length > 0) return dup[0].id as string;
+    }
+    throw insErr;
+  }
   return inserted.id as string;
 }
 
