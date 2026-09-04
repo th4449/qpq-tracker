@@ -64,13 +64,23 @@
 -- lists LAURA ARRILLAGA-ANDREESSEN FOUNDATION as employer. Survivors are
 -- the rows carrying the money and the internal_keys (e2c56603 and 82c2da98).
 --
--- HOW IT WAS APPLIED. 51,355 clusters / 56,691 excess rows is too much for
--- one statement (073's per-row merge cost puts it near 40 minutes), so on
--- production the setup (sections 1-3) was applied first, _p149_drain() and
--- _p149_rename_batch() were then called in batches until each returned 0,
--- and the curated merge, teardown and cache refresh (sections 5-7) ran last.
--- Replaying this file end to end does the same work in one transaction.
--- Idempotent: rerunning finds no pairs and no raw names and no-ops.
+-- HOW IT WAS APPLIED (2026-09-03/04). 51,355 clusters / 56,691 excess rows
+-- is too much for one API call (about 21 ms per pair), so on production the
+-- setup (sections 1-3) was applied as migration 149a, the section-4 loop was
+-- run as a one-shot pg_cron job with statement_timeout = 0 (the way the
+-- nightly cache refresh runs; 16 minutes, one transaction), the curated
+-- merge (section 5) was run directly, the section-6 rename loop was run as a
+-- second one-shot pg_cron job, and the teardown and cache refresh (section
+-- 7) were applied as migration 149b. Replaying this file end to end does the
+-- same work in one transaction. Idempotent: rerunning finds no pairs and no
+-- raw names and no-ops.
+--
+-- RESULT on production: 56,695 rows merged (56,691 by rule into 51,355
+-- survivors, 4 by hand), 315,842 rows renamed, 7,121 left in raw form
+-- because their display name belongs to a row the guards kept apart;
+-- person rows 438,275 -> 381,580; no orphaned donation or relationship
+-- rows. Marc Andreessen is one row, 106 donations, $42,179,067.02; Laura
+-- Arrillaga-Andreessen one row, 73 donations, $348,916.
 
 -- ── 1. Name rules ────────────────────────────────────────────────────────
 -- Twins: personNameKey()/personDisplayName() in scripts/ingest/_lib.js and
@@ -276,7 +286,9 @@ begin
                       || jsonb_build_array(jsonb_build_object(
                            'id', d.id, 'name', d.name,
                            'internal_key', d.external_ids->'internal_key',
-                           'migration', '149'))),
+                           'migration', '149'))
+                      -- rows the dupe had itself absorbed stay on the record
+                      || coalesce(d.metadata->'merged_from', '[]'::jsonb)),
       description = coalesce(e.description, d.description),
       sectors = (select coalesce(array_agg(distinct s), '{}'::text[])
                  from unnest(coalesce(e.sectors, '{}'::text[]) || coalesce(d.sectors, '{}'::text[])) s),
