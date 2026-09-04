@@ -58,6 +58,11 @@
 --
 -- Idempotent: the repoint set is empty on replay, the flag update is
 -- guarded on the flag it sets, functions are CREATE OR REPLACE.
+--
+-- Applied to production 2026-09-04: 266 rows ($37.9M) repointed to 19
+-- candidate entities, 21 duplicate rows deleted, 388 rows ($33.5M) on 64
+-- private contributor rows flagged. Marc Andreessen's profile now reports
+-- $0 received in every bucket and all 106 of his trail rows are "given".
 
 -- ── 1. Repoint rows that carry the target's FEC candidate id ─────────────
 
