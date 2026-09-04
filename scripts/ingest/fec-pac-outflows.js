@@ -49,7 +49,8 @@
 //
 // Requires FEC_API_KEY in .env.local.
 
-const { supabase, sleep, requireEnv, insertDonationDeduped, refreshHomepageStatsCache } = require("./_lib");
+const { supabase, sleep, requireEnv, insertDonationDeduped, refreshHomepageStatsCache,
+        personDisplayName, canResolveRecipientByName } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -171,24 +172,49 @@ async function findOrCreateRecipient(opts) {
     }
   }
 
-  // 3. Try by name (case-insensitive)
+  // 3. Try by name (case-insensitive). A name alone may resolve to a
+  // committee, an organization, or a person who carries a candidate or
+  // member id, never to a private contributor row: that is how House
+  // Majority PAC's spending against Rep. Mike Garcia landed on a retired
+  // builder named Michael Garcia (migration 150). See canResolveRecipientByName.
   if (recipient_name) {
     const key = normName(recipient_name);
     if (_nameCache.has(key)) return _nameCache.get(key);
-    const { data } = await supabase
-      .from("entities").select("id")
-      .ilike("name", recipient_name)
-      .limit(1).maybeSingle();
-    if (data) {
-      _nameCache.set(key, data.id);
-      return data.id;
+    const candidates = Array.from(new Set([recipient_name, personDisplayName(recipient_name)]));
+    for (const candidate of candidates) {
+      const { data } = await supabase
+        .from("entities").select("id, name, type, external_ids, metadata")
+        .ilike("name", candidate)
+        .limit(5);
+      const safe = (data || []).find(canResolveRecipientByName);
+      if (safe) {
+        _nameCache.set(key, safe.id);
+        return safe.id;
+      }
+      if ((data || []).length > 0) {
+        console.warn(`  name match refused for "${recipient_name}": only private contributor rows carry that name`);
+      }
     }
   }
 
-  // 4. Create a stub
+  // 4. Create a stub. When the name is already taken by a row the guard
+  // above refused, a candidate id makes the stub distinguishable; without
+  // one there is nothing to hang an identity on, so the row is skipped.
   if (!recipient_name) return null;
+  let stubName = type_hint === "person" ? personDisplayName(recipient_name) : recipient_name;
+  const { data: taken } = await supabase
+    .from("entities").select("id, name, type, external_ids, metadata")
+    .ilike("name", stubName)
+    .limit(1);
+  if (taken && taken.length > 0) {
+    if (!fec_candidate_id) {
+      console.warn(`  skipping "${recipient_name}": name taken by a private contributor row and no candidate id to distinguish it`);
+      return null;
+    }
+    stubName = `${stubName} (FEC candidate ${fec_candidate_id})`;
+  }
   const insertRow = {
-    name: recipient_name,
+    name: stubName,
     type: type_hint || "person",
     description: null,
     external_ids: Object.fromEntries(

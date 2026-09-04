@@ -230,13 +230,16 @@ export async function EntityProfile({
     .limit(50);
   if (validCycle) givenQuery = givenQuery.eq("cycle", validCycle);
 
-  // Memo guard only — a name-match flagged row's recipient really received
-  // the money, so it stays in the received list (see migration 145).
+  // A donor-side name-match flag (144) leaves the row here: the money really
+  // reached this recipient, only the giver is unverified. A recipient-side
+  // name-match flag (150) removes it: the money never reached this entity,
+  // its name merely matched the FEC candidate or payee.
   let receivedQuery = supabase
     .from("donations")
     .select("id, amount, date, cycle, type, donor_id, metadata")
     .eq("recipient_id", id)
     .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
+    .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
     .order("amount", { ascending: false })
     .limit(50);
   if (validCycle) receivedQuery = receivedQuery.eq("cycle", validCycle);

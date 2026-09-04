@@ -841,6 +841,33 @@ function personNameKey(raw) {
     .toLowerCase();
 }
 
+// ---------------------------------------------------------------------------
+// Recipient resolution by name
+//
+// May a PAC's disbursement or independent expenditure be attached to this
+// entity on the strength of a name match alone? A committee or
+// organization: yes. A person who carries an FEC candidate id or a
+// bioguide id: yes, the id is the identity and the name only found it. A
+// person row that is itself an FEC contributor record (employer,
+// occupation, zip, a fec_contributor internal_key) and carries no candidate
+// or member id: no. Nothing but a shared name ties that donor to the
+// candidate the PAC actually spent on, and that is how $4.7M of spending
+// against Rep. Mike Garcia landed on a retired builder named Michael
+// Garcia, and three defense-and-oil PAC gifts landed on Marc Andreessen
+// (migration 150). The caller creates a candidate stub instead.
+// ---------------------------------------------------------------------------
+function canResolveRecipientByName(entity) {
+  if (!entity) return false;
+  if (entity.type !== "person") return true;
+  const ext = entity.external_ids || {};
+  if (ext.fec_candidate_id || ext.bioguide || ext.bioguide_id) return true;
+  const m = entity.metadata || {};
+  const isContributorRow =
+    Boolean(m.employer || m.fec_employer || m.occupation || m.fec_occupation || m.zip || m.fec_contributor_lookup) ||
+    String(ext.internal_key || "").startsWith("fec_contributor:");
+  return !isContributorRow;
+}
+
 /** contributorName() in the form the entity row should carry: display form
  *  for a person, untouched for a committee, organization or the committee
  *  placeholder a nameless conduit line falls back to. */
@@ -859,6 +886,7 @@ module.exports = {
   classifyContributor, contributorKey, contributorName, isConduitAggregateLine,
   conduitCommitteeId, conduitFallsBackToCommittee, rawContributorName,
   personDisplayName, personNameKey, contributorDisplayName,
+  canResolveRecipientByName,
   fetchAllByKeyset,
   insertDonationDeduped,
   refreshHomepageStatsCache,

@@ -21,7 +21,7 @@
 const {
   supabase, sleep, requireEnv, upsertEntity,
   classifyEntityByName, insertDonationDeduped,
-} = require("./_lib");
+  personDisplayName, canResolveRecipientByName } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -92,25 +92,37 @@ async function findOrCreateCandidate(name, candidateId, party) {
     if (existing) return existing.id;
   }
 
-  // Try fuzzy name match
-  const { data: byName } = await supabase
-    .from("entities")
-    .select("id, name")
-    .eq("type", "person")
-    .ilike("name", `%${name.split(",")[0].trim()}%`)
-    .limit(3);
-
-  if (byName && byName.length > 0) {
-    // Find best match
-    const nameLower = name.toLowerCase();
-    const match = byName.find((e) => nameLower.includes(e.name.toLowerCase().split(",")[0].trim()));
-    if (match) return match.id;
-    return byName[0].id;
+  // Exact name match only, and never to a private contributor row. This
+  // used to be `ilike '%<surname>%'` with the first hit winning, which
+  // attached candidate money to whichever person shared the surname
+  // (migration 150). See canResolveRecipientByName in _lib.js.
+  const display = personDisplayName(name);
+  for (const candidate of Array.from(new Set([name, display]))) {
+    const { data: byName } = await supabase
+      .from("entities")
+      .select("id, name, type, external_ids, metadata")
+      .eq("type", "person")
+      .ilike("name", candidate)
+      .limit(5);
+    const safe = (byName || []).find(canResolveRecipientByName);
+    if (safe) return safe.id;
   }
 
-  // Create new entity
+  // Create new entity. If the display name is already taken by a row the
+  // guard refused, the candidate id makes the stub distinguishable; without
+  // one nothing ties an identity to the name, so the expenditure is skipped.
+  let stubName = display;
+  const { data: taken } = await supabase
+    .from("entities").select("id").eq("type", "person").ilike("name", stubName).limit(1);
+  if (taken && taken.length > 0) {
+    if (!candidateId) {
+      console.warn(`  skipping "${name}": name taken by a private contributor row and no candidate id`);
+      return null;
+    }
+    stubName = `${display} (FEC candidate ${candidateId})`;
+  }
   const entityId = await upsertEntity({
-    name: name.split(",").reverse().join(" ").trim(), // Convert "LAST, FIRST" to "FIRST LAST"
+    name: stubName,
     type: classifyEntityByName(name, "person"),
     description: `Political candidate. FEC ID: ${candidateId || "unknown"}`,
     internal_key: candidateId ? `fec_candidate_${candidateId}` : `fec_candidate_${name.toLowerCase().replace(/[^a-z0-9]/g, "_")}`,
@@ -283,12 +295,20 @@ async function main() {
         continue;
       }
 
-      // Try to match to an existing entity
-      const { data: match } = await supabase
-        .from("entities")
-        .select("id")
-        .ilike("name", `%${recipientName.split(",")[0].trim().split(" ")[0]}%`)
-        .limit(1);
+      // Match an existing entity by its whole name, never to a private
+      // contributor row. This used to be `ilike '%<first word>%'` with the
+      // first hit winning — "MARC ..." resolved to Marc Andreessen, which is
+      // how three PAC gifts came to show as money he received (migration 150).
+      let match = null;
+      for (const candidate of Array.from(new Set([recipientName, personDisplayName(recipientName)]))) {
+        const { data: rows } = await supabase
+          .from("entities")
+          .select("id, name, type, external_ids, metadata")
+          .ilike("name", candidate)
+          .limit(5);
+        match = (rows || []).filter(canResolveRecipientByName);
+        if (match.length > 0) break;
+      }
 
       if (match && match.length > 0) {
         await insertDonation(pac.id, match[0].id, amount, disb.disbursement_date,
