@@ -78,3 +78,7 @@ data/littlesis/
 
 # donation dedup audit cache (hundreds of MB, regenerable with --refresh)
 logs/donations-dedup-cache.jsonl
+
+# Local assistant and editor configuration
+CLAUDE.md
+.claude/

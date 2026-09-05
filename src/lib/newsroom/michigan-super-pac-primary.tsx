@@ -16,7 +16,7 @@
 // EVERY figure in the analysis section is either (a) an itemized
 // transaction in our database with a primary-source URL, (b) an FEC
 // API receipt checked 2026-07-23, or (c) a cited claim from the
-// OpenSecrets article itself. Credibility invariants (CLAUDE.md)
+// OpenSecrets article itself. Credibility invariants (docs/ENGINEERING.md)
 // apply in full.
 
 import Link from "next/link";

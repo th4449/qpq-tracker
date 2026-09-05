@@ -9,7 +9,7 @@
 --      Schedule A for C00799031 shows ZERO Adelson receipts in any
 --      cycle (checked 2026-07-23 via api.open.fec.gov). The row had
 --      no source_url and metadata {"note": "Adelson to UDP"} —
---      exactly the credibility-invariant violation CLAUDE.md warns
+--      exactly the credibility-invariant violation docs/ENGINEERING.md warns
 --      about, and it rendered as UDP's largest funder site-wide.
 --
 --   2. Repoint the $300,000 Center Forward Committee receipt

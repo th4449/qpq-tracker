@@ -16,7 +16,7 @@
 //
 // Rendered as a Server Component on /entity/[id]. Matches the warm
 // editorial palette: cream paper backgrounds, deep oxblood and
-// aged-gold accents, Instrument Serif for display.
+// aged-gold accents, the serif display face for headings.
 
 import Link from "next/link";
 import type { MoneyTrailRow, Alignment } from "@/lib/queries/money-trail";
@@ -93,7 +93,7 @@ export function MoneyTrail({ entityName, rows }: Props) {
       aria-label="The Money Trail"
       className="relative rounded-xl overflow-hidden mb-10"
       style={{
-        background: "linear-gradient(180deg, #FBF7EF 0%, #F5EFE6 100%)",
+        background: "#FBF7EF",
         border: "1px solid rgba(139, 45, 27, 0.12)",
       }}
     >
@@ -105,8 +105,7 @@ export function MoneyTrail({ entityName, rows }: Props) {
               The Money Trail
             </div>
             <h2
-              className="text-[22px] sm:text-[28px] tracking-[-0.015em] text-[#1F1A17]"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[22px] sm:text-[28px] tracking-[-0.015em] text-[#1F1A17] font-display"
             >
               {trailHeading(scope, entityName)}
             </h2>
@@ -117,8 +116,7 @@ export function MoneyTrail({ entityName, rows }: Props) {
           {totalDollars > 0 && (
             <div className="text-right">
               <div
-                className="text-[28px] sm:text-[34px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none"
-                style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                className="text-[28px] sm:text-[34px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display"
               >
                 {fmtDollar(totalDollars)}
               </div>

@@ -268,7 +268,7 @@ export function ElectionsClient({
             return (
               <div
                 key={race.candidateId + race.electionYear}
-                className="bg-white/90 backdrop-blur-sm border border-[#D9DEE4]/60 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+                className="bg-white border border-[#D9DEE4] rounded-lg overflow-hidden"
               >
                 {/* Card header — candidate info */}
                 <div className="px-5 pt-4 pb-3 border-b border-[#D9DEE4]/30">
@@ -288,12 +288,12 @@ export function ElectionsClient({
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       {!race.won && race.ieOpposingMoney > 0 && (
-                        <span className="text-[9px] px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B] font-medium uppercase tracking-wide">
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#FEE2E2] text-[#991B1B] font-medium uppercase tracking-wide">
                           PAC-targeted defeat
                         </span>
                       )}
                       {hasFullChain && (
-                        <span className="text-[9px] px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] font-medium uppercase tracking-wide">
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#DCFCE7] text-[#166534] font-medium uppercase tracking-wide">
                           Full chain
                         </span>
                       )}
@@ -377,7 +377,7 @@ export function ElectionsClient({
                           {race.donorSectors.slice(0, 4).map((s) => (
                             <span
                               key={s}
-                              className="text-[9px] px-2 py-0.5 rounded-full bg-[#F5F7FA] text-[#64748B] border border-[#D9DEE4]/40"
+                              className="text-[9px] px-1.5 py-0.5 rounded bg-[#F5F7FA] text-[#64748B] border border-[#D9DEE4]/40"
                             >
                               {sectorLabel(s)}
                             </span>
@@ -418,7 +418,7 @@ export function ElectionsClient({
                           {Array.from(new Set(race.topOpposers.flatMap((d) => d.sectors))).slice(0, 4).map((s) => (
                             <span
                               key={s}
-                              className="text-[9px] px-2 py-0.5 rounded-full bg-[#FEE2E2]/50 text-[#991B1B] border border-[#FCA5A5]/40"
+                              className="text-[9px] px-1.5 py-0.5 rounded bg-[#FEE2E2]/50 text-[#991B1B] border border-[#FCA5A5]/40"
                             >
                               {sectorLabel(s)}
                             </span>
@@ -431,11 +431,11 @@ export function ElectionsClient({
                   {/* Connecting arrow */}
                   {race.topDonors.length > 0 && race.keyVotes.length > 0 && (
                     <div className="flex items-center gap-2 py-1">
-                      <div className="h-px flex-1 bg-gradient-to-r from-[#C2A861]/40 to-transparent" />
+                      <div className="h-px flex-1 bg-[#C2A861]/30" />
                       <span className="text-[10px] text-[#94A3B8] italic">
                         gave money, then voted
                       </span>
-                      <div className="h-px flex-1 bg-gradient-to-l from-[#7B2D3A]/40 to-transparent" />
+                      <div className="h-px flex-1 bg-[#7B2D3A]/30" />
                     </div>
                   )}
 

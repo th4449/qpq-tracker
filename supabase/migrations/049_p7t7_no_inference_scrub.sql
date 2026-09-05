@@ -1,6 +1,6 @@
 -- 049_p7t7_no_inference_scrub.sql
 --
--- P7-T7. Enforce credibility invariant 3 from CLAUDE.md:
+-- P7-T7. Enforce credibility invariant 3 from docs/ENGINEERING.md:
 --   "No inferred relationships without citations. Every donated_to,
 --    lobbied_for, gave_money_to, funded_by row must have either a
 --    transactional source_url or an explicit editorial inference tag."

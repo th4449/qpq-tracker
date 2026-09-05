@@ -11,7 +11,7 @@
 --
 -- Run the REPORT sections first (read-only). Only run the APPLY sections after
 -- reviewing the report. Each APPLY section is wrapped in its own transaction so
--- you can ROLLBACK. (Claude can also run these via the Supabase MCP.)
+-- you can ROLLBACK.
 
 ----------------------------------------------------------------------
 -- REPORT 1 — source breakdown

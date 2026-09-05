@@ -45,13 +45,13 @@ export function NetworkGraphModal({ entityId, entityName, onClose }: Props) {
       ref={backdropRef}
       onClick={handleBackdropClick}
       className="fixed inset-0 z-[9999] flex items-center justify-center"
-      style={{ backgroundColor: "rgba(15, 25, 35, 0.85)", backdropFilter: "blur(4px)" }}
+      style={{ backgroundColor: "rgba(15, 25, 35, 0.85)" }}
     >
       {/* Modal container */}
       <div
-        className="relative w-[95vw] h-[90vh] max-w-[1600px] rounded-2xl overflow-hidden shadow-2xl"
+        className="relative w-[95vw] h-[90vh] max-w-[1600px] rounded-lg overflow-hidden shadow-2xl"
         style={{
-          background: "linear-gradient(135deg, rgba(15, 25, 35, 0.97), rgba(26, 54, 86, 0.95))",
+          background: "rgba(15, 25, 35, 0.97)",
           border: "1px solid rgba(255,255,255,0.1)",
           animation: "fadeScaleIn 0.25s ease-out",
         }}

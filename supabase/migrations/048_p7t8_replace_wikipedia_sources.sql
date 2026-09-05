@@ -2,7 +2,7 @@
 --
 -- P7-T8. Replace every wikipedia.org URL stored in
 -- metadata.description_source with a primary source per the
--- credibility hierarchy added to CLAUDE.md:
+-- credibility hierarchy added to docs/ENGINEERING.md:
 --   SEC > FEC > government records > established financial press >
 --   investigative journalism > specialized data providers > company
 --   official "about" pages.
@@ -21,7 +21,7 @@
 -- in 2014 as the crypto liquidity arm, and co-founding Digital Asset --
 -- all of which match the description text we wrote.
 --
--- Per credibility invariant 7 in CLAUDE.md, no wikipedia.org URLs are
+-- Per credibility invariant 7 in docs/ENGINEERING.md, no wikipedia.org URLs are
 -- allowed in description_source. This migration brings the count to zero.
 
 -- Companies (11): official "about" or "company" pages

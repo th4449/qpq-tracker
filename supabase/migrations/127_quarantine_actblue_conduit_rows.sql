@@ -35,7 +35,7 @@
 -- would silently destroy 69,301 real contribution rows. The real fix is the
 -- contributorKey() change plus a re-ingest that gives each individual their own
 -- entity, with ActBlue's rebuilt total reconciled against FEC before it is
--- published (CLAUDE.md credibility invariant 2). See
+-- published (docs/ENGINEERING.md credibility invariant 2). See
 -- docs/reports/QPQ-Presentability-Punchlist.md items 4 and 5.
 --
 -- Everything needed to undo this or to drive the re-ingest is preserved under

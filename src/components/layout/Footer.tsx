@@ -113,18 +113,13 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/api-docs" className="text-[12px] text-slate-400 hover:text-white transition-colors">
-                  API Documentation
+                  API
                 </Link>
               </li>
               <li>
-                <a
-                  href="https://github.com/anticorruptionaction/qpq-tracker"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[12px] text-slate-400 hover:text-white transition-colors"
-                >
-                  GitHub
-                </a>
+                <Link href="/methodology" className="text-[12px] text-slate-400 hover:text-white transition-colors">
+                  Methodology
+                </Link>
               </li>
               <li>
                 <Link

@@ -99,7 +99,7 @@ export default async function InsiderTradingPage() {
       <div
         className="text-white px-4 sm:px-6 lg:px-8 pt-14 pb-12"
         style={{
-          background: "linear-gradient(135deg, #0B1420 0%, #1A0F20 40%, #1E1025 100%)",
+          background: "#0B1420",
         }}
       >
         <div className="max-w-[1200px] mx-auto">
@@ -145,7 +145,7 @@ export default async function InsiderTradingPage() {
       </div>
 
       {/* Main content — client component handles filtering and display */}
-      <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "linear-gradient(180deg, #F0F2F5 0%, #F5F7FA 100%)" }}>
+      <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "#F0F2F5" }}>
         <div className="max-w-[1200px] mx-auto">
           <InsiderTradingClient trades={trades} newsEvents={newsEvents} />
         </div>

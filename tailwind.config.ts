@@ -1,6 +1,6 @@
 // tailwind.config.ts
 // Tailwind configuration. Extended to support shadcn/ui CSS variables
-// and the entity-type color palette from CLAUDE.md.
+// and the entity-type color palette from docs/ENGINEERING.md.
 
 import type { Config } from "tailwindcss";
 
@@ -54,7 +54,7 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // Entity-type palette from CLAUDE.md. Use these so every page that
+        // Entity-type palette from docs/ENGINEERING.md. Use these so every page that
         // colors-by-entity-type stays consistent.
         entity: {
           person: "#3b82f6",
