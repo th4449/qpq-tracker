@@ -91,7 +91,12 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden lg:flex flex-col w-[220px] min-h-screen bg-[#0F1923] text-white border-r border-[#1A3656]/40 fixed top-0 left-0 z-40">
+    // h-screen, not min-h-screen: a fixed aside that is allowed to grow past
+    // the viewport never scrolls (the page scrolls underneath it), so with
+    // 26 links the bottom of the menu, the donate button and the footer were
+    // unreachable on a laptop screen. A bounded height lets the nav below
+    // take the overflow and scroll while the brand, donate and footer stay put.
+    <aside className="hidden lg:flex flex-col w-[220px] h-screen bg-[#0F1923] text-white border-r border-[#1A3656]/40 fixed top-0 left-0 z-40">
       {/* Logo / Brand */}
       <div className="px-4 py-4 border-b border-[#1A3656]/40">
         <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
@@ -115,7 +120,7 @@ export function Sidebar() {
       </div>
 
       {/* Navigation sections */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-4 space-y-5">
         {NAV_SECTIONS.map((section) => (
           <div key={section.title}>
             <div className="px-2 mb-1.5 text-[10px] tracking-[0.15em] uppercase text-slate-500 font-medium">
@@ -146,7 +151,7 @@ export function Sidebar() {
       </nav>
 
       {/* Donate CTA */}
-      <div className="px-3 pb-2">
+      <div className="px-3 pt-2 pb-2 flex-shrink-0 border-t border-[#1A3656]/40">
         <Link
           href="/donate"
           className="flex items-center justify-center gap-2 w-full px-3 py-2.5 text-[12px] font-medium rounded-md bg-[#D93025]/90 text-white hover:bg-[#D93025] transition-colors"
@@ -157,7 +162,7 @@ export function Sidebar() {
       </div>
 
       {/* Footer in sidebar */}
-      <div className="px-5 py-4 border-t border-[#1A3656]/40">
+      <div className="px-5 py-3 flex-shrink-0">
         <a
           href="https://anticorruptionaction.org"
           target="_blank"
