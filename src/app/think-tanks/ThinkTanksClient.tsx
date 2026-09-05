@@ -354,7 +354,7 @@ function PipelineTab({
                   {chain.policyLinks.slice(0, 3).map((link) => (
                     <div key={link.outcomeId} className="flex items-center gap-2">
                       <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-full ${statusColor(link.outcomeStatus)}`}
+                        className={`text-[10px] px-1.5 py-0.5 rounded ${statusColor(link.outcomeStatus)}`}
                       >
                         {link.outcomeStatus ?? "unknown"}
                       </span>
@@ -450,7 +450,7 @@ function ThinkTanksTab({
                     .map((s) => (
                       <span
                         key={s}
-                        className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"
+                        className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600"
                       >
                         {s.replace(/_/g, " ")}
                       </span>
@@ -563,7 +563,7 @@ function ThinkTanksTab({
                           className="flex items-start gap-3 px-3 py-2 rounded bg-red-50/50"
                         >
                           <span
-                            className={`text-[10px] px-1.5 py-0.5 rounded-full mt-0.5 ${statusColor(link.outcomeStatus)}`}
+                            className={`text-[10px] px-1.5 py-0.5 rounded mt-0.5 ${statusColor(link.outcomeStatus)}`}
                           >
                             {link.outcomeStatus ?? "unknown"}
                           </span>
@@ -638,7 +638,7 @@ function FundersTab({
                 >
                   {funder.name}
                 </Link>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                   {funder.type}
                 </span>
                 <span className="text-[13px] text-[#2E8B57] ml-auto mr-4">
@@ -749,7 +749,7 @@ function PolicyTab({
         >
           <div className="flex items-start gap-3">
             <span
-              className={`text-[10px] px-1.5 py-0.5 rounded-full mt-0.5 ${statusColor(outcome.outcomeStatus)}`}
+              className={`text-[10px] px-1.5 py-0.5 rounded mt-0.5 ${statusColor(outcome.outcomeStatus)}`}
             >
               {outcome.outcomeStatus ?? "unknown"}
             </span>
@@ -769,7 +769,7 @@ function PolicyTab({
                     <Link
                       key={tt.id}
                       href={`/entity/${tt.id}`}
-                      className="text-[12px] px-2.5 py-1 rounded-full bg-[#1E3A5F]/5 text-[#1E3A5F] hover:bg-[#1E3A5F]/10 transition-colors"
+                      className="text-[12px] px-2 py-1 rounded bg-[#1E3A5F]/5 text-[#1E3A5F] hover:bg-[#1E3A5F]/10 transition-colors"
                     >
                       {tt.name}
                     </Link>

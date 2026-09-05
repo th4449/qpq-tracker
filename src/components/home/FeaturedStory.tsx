@@ -17,11 +17,7 @@ export function FeaturedStory({ story }: Props) {
     <section
       aria-label="Featured investigation"
       className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-24"
-      style={{
-        // Warm cream paper background, slight gradient for depth.
-        background:
-          "linear-gradient(180deg, #F5EFE6 0%, #EFE7D9 100%)",
-      }}
+      style={{ background: "#F5EFE6" }}
     >
       <div className="max-w-[860px] mx-auto">
         {/* Kicker / section label */}
@@ -34,8 +30,7 @@ export function FeaturedStory({ story }: Props) {
 
         {/* Hero line — serif display */}
         <h2
-          className="text-[34px] sm:text-[44px] md:text-[52px] leading-[1.05] tracking-[-0.02em] text-[#1F1A17] mb-12 sm:mb-16"
-          style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+          className="text-[34px] sm:text-[44px] md:text-[52px] leading-[1.05] tracking-[-0.02em] text-[#1F1A17] mb-12 sm:mb-16 font-display"
         >
           {story.hero}
         </h2>
@@ -71,8 +66,7 @@ export function FeaturedStory({ story }: Props) {
             className="group inline-flex items-baseline gap-3"
           >
             <span
-              className="text-[18px] sm:text-[20px] tracking-[-0.01em] text-[#6B1A1A] group-hover:text-[#8B2D1B] transition-colors"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[18px] sm:text-[20px] tracking-[-0.01em] text-[#6B1A1A] group-hover:text-[#8B2D1B] transition-colors font-display"
             >
               See the full {story.subjectName} trail
             </span>
@@ -111,8 +105,7 @@ function Act({ number, headline, body, bigNumber, bigNumberLabel, bullets }: Act
 
       {/* Headline */}
       <h3
-        className="text-[24px] sm:text-[30px] md:text-[34px] leading-[1.15] tracking-[-0.015em] text-[#1F1A17] mb-5"
-        style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+        className="text-[24px] sm:text-[30px] md:text-[34px] leading-[1.15] tracking-[-0.015em] text-[#1F1A17] mb-5 font-display"
       >
         {headline}
       </h3>
@@ -126,8 +119,7 @@ function Act({ number, headline, body, bigNumber, bigNumberLabel, bullets }: Act
       {bigNumber && (
         <div className="mt-8 pl-6 border-l-2 border-[#8B2D1B]/40">
           <div
-            className="text-[56px] sm:text-[72px] leading-[0.95] tracking-[-0.04em] text-[#6B1A1A] tabular-nums"
-            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            className="text-[56px] sm:text-[72px] leading-[0.95] tracking-[-0.04em] text-[#6B1A1A] tabular-nums font-display"
           >
             {bigNumber}
           </div>

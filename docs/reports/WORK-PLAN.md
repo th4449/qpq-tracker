@@ -2,7 +2,7 @@
 
 The detailed ticket list backing
 [SITE-REDESIGN-PLAN.md](./SITE-REDESIGN-PLAN.md). This file is the
-canonical checklist. When a Cowork session ships work, it updates the
+canonical checklist. When a working session ships work, it updates the
 boxes here and records the commit SHA next to the ticket.
 
 Format. Each ticket has an ID (P0-T1, P1-T1, etc.), a title, a list of
@@ -433,7 +433,7 @@ User feedback (May 9, 2026): the AIPAC profile shows $355,000 net donor across 6
 
 ### P7-T7 · No-inference rule for relationship rows  ·  S  ·  [x]  (migration 049)
 
-- [x] Migration 049 enforces credibility invariant 3 from CLAUDE.md. Two-step approach.
+- [x] Migration 049 enforces credibility invariant 3 from docs/ENGINEERING.md. Two-step approach.
   - Step 1 promoted policy_outcomes.official_url to relationships.source_url for agency-to-outcome rows (issued_rule, proposed_rule, shaped_policy, voted_on, lobbied_for, advocated_for, advocated_against, commented_on, priority_bill_for) so the row now carries a verifiable transactional citation.
   - Step 2 tagged every remaining uncited row with `metadata.editorial_inference = true` plus a per-relationship-type note explaining the inference basis. Different copy for funded_research_at, instrument_of, published_research_for, part_of_coalition_with, oversees, worked_for, advocated_for, member_of, advocated_against, employed_by, donated_to, invested_in.
 - [x] Entity profile (`src/app/entity/[id]/page.tsx`) updated to render an "Editorial" badge (cream chip, oxblood text, border) in the Source column when the relationship has no source_url but is flagged as editorial inference. Hover tooltip carries the inference-basis copy. ESLint clean.
@@ -749,7 +749,7 @@ Proportional apportionment is a model, not a transaction record.
 
 ---
 
-## How to use this file in a Cowork session
+## How to use this file in a working session
 
 1. Open `docs/reports/WORK-PLAN.md` and `docs/reports/SITE-REDESIGN-PLAN.md` at the start of the session.
 2. Pick a ticket marked `[ ]` whose phase prerequisites are done.
@@ -853,7 +853,7 @@ shares the 1,000/hr budget). Must run one at a time going forward.
 - P9-T2: Created migration 088_pac_attribution.sql with table, dedup index, query indexes, GIN path index, RLS policy, and pac_attribution_summary view.
 - Remaining: re-run ingestion to backfill transaction type codes, apply migration 088 to production.
 
-**Completed Jun 10-11 — Dark money review implementation + reform plan week 1 (sessions with Claude):**
+**Completed Jun 10-11 — Dark money review implementation + reform plan week 1:**
 - TEOS ZIP extraction rewrite for 990 XML (fetchIRS990XML), OOM crash fixed (LRU dir cache + streamed downloads). DonorsTrust dry-run extracts 919 grants, 0 errors.
 - Conduit seed repaired and verified: 38/53 EINs verified OK, 0 mismatches, 12 corrected (incl. AEI, LCV, CAP Action, Bloomberg Family Foundation, Omidyar Network Fund, Arnold Foundation, Goldman Sachs Charitable Gift Fund), Emerson Collective + Lambe removed (non-filers), 15 NOT_FOUND are dissolved orgs that safely no-op. Duplicate conduit entities merged in prod.
 - Schedule I guards live: schedule_i_staging (migration 090), EIN-match grantee guard, $50K DAF threshold, Schedule B (990-PF) + Schedule R parsers behind flags.

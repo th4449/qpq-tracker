@@ -537,7 +537,7 @@ export async function EntityProfile({
 
       {/* Dossier header */}
       <div className="bg-white border border-[#D9DEE4] rounded-lg overflow-hidden mb-8">
-        <div className="bg-gradient-to-r from-[#1a1a2e] to-[#16213e] px-6 py-5">
+        <div className="bg-[#1a1a2e] px-6 py-5">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1 flex-wrap">

@@ -48,7 +48,7 @@ export default async function ElectionsPage() {
         className="text-white px-4 sm:px-6 lg:px-8 pt-14 pb-12"
         style={{
           background:
-            "linear-gradient(135deg, #0B1420 0%, #1A1020 40%, #251525 100%)",
+            "#0B1420",
         }}
       >
         <div className="max-w-[1200px] mx-auto">
@@ -113,7 +113,7 @@ export default async function ElectionsPage() {
       <div
         className="px-4 sm:px-6 lg:px-8 py-8"
         style={{
-          background: "linear-gradient(180deg, #F0F2F5 0%, #F5F7FA 100%)",
+          background: "#F0F2F5",
         }}
       >
         <div className="max-w-[1200px] mx-auto">

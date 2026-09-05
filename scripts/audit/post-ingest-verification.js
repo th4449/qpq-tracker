@@ -404,7 +404,7 @@ async function main() {
     p([link("scripts/audit/fec-reconciliation.js", "https://github.com/th4449/qpq-tracker/blob/main/scripts/audit/fec-reconciliation.js")]),
     p([link("scripts/ingest/priority-inflows.js", "https://github.com/th4449/qpq-tracker/blob/main/scripts/ingest/priority-inflows.js")]),
     p([link("scripts/ingest/fec-pac-outflows.js", "https://github.com/th4449/qpq-tracker/blob/main/scripts/ingest/fec-pac-outflows.js")]),
-    p([link("CLAUDE.md credibility invariants", "https://github.com/th4449/qpq-tracker/blob/main/CLAUDE.md")]),
+    p([link("docs/ENGINEERING.md credibility invariants", "https://github.com/th4449/qpq-tracker/blob/main/docs/ENGINEERING.md")]),
   ];
 
   const doc = new Document({

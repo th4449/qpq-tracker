@@ -8,7 +8,7 @@
 // money reshaped, and the laws and regulations that followed — every
 // figure either computed live from the database (and labeled "tracked")
 // or cited to a primary external source (OpenSecrets, Pew Research
-// Center). See CLAUDE.md credibility invariants: no bare dollar figures,
+// Center). See the credibility invariants in docs/ENGINEERING.md: no bare dollar figures,
 // no uncited claims, unambiguous direction.
 //
 // Server Component — all data fetching at the top level.
@@ -30,9 +30,7 @@ export const dynamic = "force-dynamic";
 // (get_sector_investigation_stats, get_hero_donor_cards, etc.) using:
 //   coalesce((d.type), '') not in ('enforcement_fine', ...)
 
-// =============================================================================
 // Types
-// =============================================================================
 
 type SectorCardData = {
   sector: string;
@@ -69,9 +67,7 @@ type DonorCardData = {
   openSecrets2024: number | null;
 };
 
-// =============================================================================
 // Curated hero donors
-// =============================================================================
 //
 // The ten donors featured in "The few" section. IDs are entity UUIDs in
 // this database; tracked totals, top recipients, and the largest tracked
@@ -202,9 +198,7 @@ const SOURCES = {
     "https://www.npr.org/2024/03/05/1236116786/california-senate-primary-schiff-porter-garvey",
 } as const;
 
-// =============================================================================
 // Sector investigation card definitions
-// =============================================================================
 
 const SECTOR_CONFIGS = [
   {
@@ -249,9 +243,7 @@ const SECTOR_CONFIGS = [
   },
 ];
 
-// =============================================================================
 // Data fetching — overview stats
-// =============================================================================
 
 async function getEntryPoints() {
   const supabase = createServiceClient();
@@ -297,9 +289,7 @@ async function getEntryPoints() {
   };
 }
 
-// =============================================================================
 // Data fetching — hero donor cards + case-study rule count
-// =============================================================================
 
 async function getHeroDonorCards(): Promise<DonorCardData[]> {
   const supabase = createServiceClient();
@@ -362,9 +352,7 @@ async function getStablecoinRuleCount(): Promise<number> {
   return count ?? 0;
 }
 
-// =============================================================================
 // Data fetching — investigation cards per sector
-// =============================================================================
 
 async function getSectorInvestigationData(): Promise<SectorCardData[]> {
   // Read the precomputed sector stats (migration 126). Calling
@@ -416,9 +404,7 @@ async function getSectorInvestigationData(): Promise<SectorCardData[]> {
   });
 }
 
-// =============================================================================
 // Helper — format dollar amounts
-// =============================================================================
 
 function fmtDollar(n: number): string {
   if (n >= 1_000_000_000) {
@@ -433,17 +419,14 @@ function fmtDollar(n: number): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 }
 
-// =============================================================================
 // Sub-components (named exports)
-// =============================================================================
 
 // Small editorial stat block used in the warm hero.
 function Stat({ n, label }: { n: string; label: string }) {
   return (
     <div>
       <div
-        className="text-[26px] sm:text-[34px] leading-[1.0] tracking-[-0.01em] text-[#F5EFE6] tabular-nums"
-        style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+        className="text-[26px] sm:text-[34px] leading-[1.0] tracking-[-0.01em] text-[#F5EFE6] tabular-nums font-display"
       >
         {n}
       </div>
@@ -460,10 +443,9 @@ function Stat({ n, label }: { n: string; label: string }) {
 function DonorCard({ donor }: { donor: DonorCardData }) {
   return (
     <Link href={`/entity/${donor.id}`} className="group block h-full">
-      <div className="h-full bg-white rounded-xl border border-[#8B2D1B]/12 px-5 py-4 transition-all duration-300 hover:border-[#8B2D1B]/30 hover:-translate-y-0.5 hover:shadow-md">
+      <div className="h-full bg-white rounded-md border border-[#8B2D1B]/12 px-5 py-4 transition-colors hover:border-[#8B2D1B]/30">
         <div
-          className="text-[19px] leading-[1.15] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors"
-          style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+          className="text-[19px] leading-[1.15] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors font-display"
         >
           {donor.displayName}
         </div>
@@ -473,8 +455,7 @@ function DonorCard({ donor }: { donor: DonorCardData }) {
 
         <div className="mt-3 flex items-baseline gap-2">
           <span
-            className="text-[24px] tabular-nums text-[#6B1A1A] leading-none"
-            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            className="text-[24px] tabular-nums text-[#6B1A1A] leading-none font-display"
           >
             {fmtDollar(donor.trackedTotal)}
           </span>
@@ -518,14 +499,12 @@ function CaseStep({
   return (
     <div className="relative pl-12">
       <div
-        className="absolute left-0 top-0 flex items-center justify-center w-8 h-8 rounded-full bg-[#E0A458]/15 border border-[#E0A458]/40 text-[#E0A458] text-[15px]"
-        style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+        className="absolute left-0 top-0 flex items-center justify-center w-8 h-8 rounded-full bg-[#E0A458]/15 border border-[#E0A458]/40 text-[#E0A458] text-[15px] font-display"
       >
         {step}
       </div>
       <h4
-        className="text-[19px] text-[#F5EFE6] mb-1.5"
-        style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+        className="text-[19px] text-[#F5EFE6] mb-1.5 font-display"
       >
         {title}
       </h4>
@@ -556,7 +535,7 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
   return (
     <Link href={card.href} className="block group">
       <div
-        className="relative h-full bg-[#FBF7EF] rounded-xl border border-[#8B2D1B]/12 overflow-hidden transition-all duration-300 hover:border-[#8B2D1B]/30 hover:-translate-y-0.5 hover:shadow-md"
+        className="relative h-full bg-[#FBF7EF] rounded-md border border-[#8B2D1B]/12 overflow-hidden transition-colors hover:border-[#8B2D1B]/30"
         style={{ borderLeft: `3px solid ${card.accentColor}` }}
       >
         <div className="px-5 py-4 sm:px-6 sm:py-5">
@@ -570,8 +549,7 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
 
           {/* Headline */}
           <h3
-            className="text-[18px] sm:text-[20px] leading-[1.2] tracking-[-0.015em] text-[#1F1A17] mb-3 pr-6 group-hover:text-[#6B1A1A] transition-colors"
-            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            className="text-[18px] sm:text-[20px] leading-[1.2] tracking-[-0.015em] text-[#1F1A17] mb-3 pr-6 group-hover:text-[#6B1A1A] transition-colors font-display"
           >
             {card.headline}
           </h3>
@@ -591,8 +569,7 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
             {card.totalAmount > 0 && (
               <div>
                 <div
-                  className="text-[20px] tabular-nums text-[#6B1A1A] leading-none"
-                  style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                  className="text-[20px] tabular-nums text-[#6B1A1A] leading-none font-display"
                 >
                   {fmtDollar(card.totalAmount)}
                 </div>
@@ -604,8 +581,7 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
             {wonTotal > 0 && (
               <div>
                 <div
-                  className="text-[20px] tabular-nums text-[#6B1A1A] leading-none"
-                  style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                  className="text-[20px] tabular-nums text-[#6B1A1A] leading-none font-display"
                 >
                   {card.wonCount}/{wonTotal}
                 </div>
@@ -617,20 +593,12 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
           </div>
         </div>
 
-        {/* Hover arrow */}
-        <div className="absolute top-4 right-4 text-[#8B2D1B]/35 group-hover:text-[#8B2D1B] group-hover:translate-x-0.5 transition-all">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M6 3l5 5-5 5" />
-          </svg>
-        </div>
       </div>
     </Link>
   );
 }
 
-// =============================================================================
 // Page component
-// =============================================================================
 
 export default async function HomePage() {
   const [entryPoints, donorCards, stablecoinRuleCount, sectorCards, featuredStory, regsUnderReview] =
@@ -655,33 +623,18 @@ export default async function HomePage() {
   // Render helpers for figures that come out of the database. When the read
   // failed, show an em-dash rather than a zero: "0 entities" or "$0 in
   // tracked giving" reads as a finding, and publishing a confident wrong
-  // number is the exact failure mode CLAUDE.md's invariants exist to stop.
+  // number is the exact failure mode the credibility invariants exist to stop.
   const ok = entryPoints.available;
   const num = (n: number) => (ok ? n.toLocaleString() : "—");
   const money = (n: number) => (ok ? fmtDollar(n) : "—");
 
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
-
-      {/* ================================================================== */}
-      {/* Hero — donor concentration is the lead story                        */}
-      {/* ================================================================== */}
+      {/* Hero — donor concentration is the lead story */}
       <div
         className="relative px-4 sm:px-6 lg:px-8 pt-14 pb-16 sm:pt-20 sm:pb-24"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 0%, #2A1A18 0%, #1F1410 60%, #160E0B 100%)",
-        }}
+        style={{ background: "#1F1410" }}
       >
-        {/* Subtle paper grain via inline SVG noise. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.04] mix-blend-screen"
-          style={{
-            backgroundImage:
-              "url(\"data:image/svg+xml;utf8,<svg xmlns=’http://www.w3.org/2000/svg’ width=’160’ height=’160’><filter id=’n’><feTurbulence type=’fractalNoise’ baseFrequency=’0.9’ numOctaves=’2’/></filter><rect width=’100%’ height=’100%’ filter=’url(%23n)’/></svg>\")",
-          }}
-        />
 
         <div className="relative max-w-[1100px] mx-auto">
           {/* Top row — logo + project chip */}
@@ -697,9 +650,6 @@ export default async function HomePage() {
               <span className="text-[13px] tracking-[-0.01em] text-[#F5EFE6]/80">
                 PurchasingPolicy.org
               </span>
-              <span className="text-[9px] uppercase tracking-[0.16em] font-medium text-[#E0A458] px-1.5 py-0.5 rounded border border-[#E0A458]/25">
-                Beta
-              </span>
             </div>
             <div className="hidden sm:block text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/40 font-medium">
               An Anti-Corruption Action project
@@ -708,8 +658,7 @@ export default async function HomePage() {
 
           {/* Lead — the concentration story */}
           <h1
-            className="text-[38px] sm:text-[54px] md:text-[66px] leading-[1.02] tracking-[-0.025em] text-[#F5EFE6] mb-6 max-w-[900px]"
-            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            className="text-[38px] sm:text-[54px] md:text-[66px] leading-[1.02] tracking-[-0.025em] text-[#F5EFE6] mb-6 max-w-[900px] font-display"
           >
             A fraction of one percent of Americans pays for our politics.{" "}
             <span className="italic text-[#E0A458]">See what it buys.</span>
@@ -753,11 +702,7 @@ export default async function HomePage() {
           <div className="flex flex-col sm:flex-row items-start gap-4 mb-12">
             <Link
               href="/explore"
-              className="group inline-flex items-center gap-3 px-8 py-4 rounded-lg text-white text-[17px] transition-all hover:-translate-y-0.5 hover:shadow-xl"
-              style={{
-                background: "linear-gradient(135deg, #E0A458, #C4873A)",
-                fontFamily: "'Instrument Serif', Georgia, serif",
-              }}
+              className="group inline-flex items-center gap-3 px-8 py-4 rounded-md bg-[#E0A458] hover:bg-[#C4873A] text-[#1F1410] text-[17px] transition-colors font-display"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-6 h-6">
                 <circle cx="12" cy="12" r="3" />
@@ -772,21 +717,18 @@ export default async function HomePage() {
               <HomeSearch />
             </div>
           </div>
-
-          {/* ============================================================== */}
-          {/* Case-study callout — what the database adds to reporting that  */}
-          {/* has already been done. Every figure here is quoted from the    */}
+          {/* Case-study callout — what the database adds to reporting that */}
+          {/* has already been done. Every figure here is quoted from the */}
           {/* companion analysis at /newsroom/michigan-super-pac-primary-2026 */}
-          {/* and is itemized there with a primary-source link, so this box   */}
-          {/* asserts nothing the article does not already evidence.          */}
-          {/* ============================================================== */}
+          {/* and is itemized there with a primary-source link, so this box */}
+          {/* asserts nothing the article does not already evidence. */}
           <Link
             href="/newsroom/michigan-super-pac-primary-2026"
             className="group block mb-12 rounded-lg border border-[#E0A458]/30 bg-[#F5EFE6]/[0.04] hover:bg-[#F5EFE6]/[0.07] hover:border-[#E0A458]/50 transition-colors"
           >
             <div className="border-l-2 border-[#E0A458] rounded-l-[3px] p-6 sm:p-7">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
-                <span className="text-[9px] uppercase tracking-[0.16em] font-semibold text-[#E0A458] px-2 py-1 rounded border border-[#E0A458]/30">
+                <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#E0A458]">
                   Case study
                 </span>
                 <span className="text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/45 font-medium">
@@ -795,8 +737,7 @@ export default async function HomePage() {
               </div>
 
               <h2
-                className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[760px]"
-                style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[760px] font-display"
               >
                 OpenSecrets found $52 million of outside money in one Senate
                 primary.{" "}
@@ -853,31 +794,27 @@ export default async function HomePage() {
               </div>
             </div>
           </Link>
-
-          {/* ============================================================== */}
-          {/* Case-study callout — "The Rules Came First". Original ACA      */}
-          {/* investigation of money, lobbying and produce-safety            */}
+          {/* Case-study callout — "The Rules Came First". Original ACA */}
+          {/* investigation of money, lobbying and produce-safety */}
           {/* deregulation. Distinct rust accent so the two case-study boxes */}
-          {/* read as different things at a glance. Figures are quoted from  */}
-          {/* the study, where each is verified against FEC/LDA filings.     */}
-          {/* ============================================================== */}
+          {/* read as different things at a glance. Figures are quoted from */}
+          {/* the study, where each is verified against FEC/LDA filings. */}
           <Link
             href="/newsroom/the-rules-came-first"
             className="group block mb-12 rounded-lg border border-[#C4552D]/40 bg-[#C4552D]/[0.06] hover:bg-[#C4552D]/[0.10] hover:border-[#C4552D]/60 transition-colors"
           >
             <div className="border-l-2 border-[#C4552D] rounded-l-[3px] p-6 sm:p-7">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
-                <span className="text-[9px] uppercase tracking-[0.16em] font-semibold text-[#E8845A] px-2 py-1 rounded border border-[#C4552D]/40">
+                <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#E8845A]">
                   New case study
                 </span>
                 <span className="text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/45 font-medium">
-                  An original QPQ Tracker investigation
+                  An original PurchasingPolicy.org investigation
                 </span>
               </div>
 
               <h2
-                className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[780px]"
-                style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[780px] font-display"
               >
                 The lettuce outbreak story is a million-dollar check and a
                 dinner.{" "}
@@ -955,10 +892,7 @@ export default async function HomePage() {
           </div>
         </div>
       </div>
-
-      {/* ================================================================== */}
-      {/* The few — named donors with tracked totals                          */}
-      {/* ================================================================== */}
+      {/* The few — named donors with tracked totals */}
       <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18" style={{ background: "#FBF7EF" }}>
         <div className="max-w-[1100px] mx-auto">
           <div className="mb-8 max-w-[760px]">
@@ -966,8 +900,7 @@ export default async function HomePage() {
               The few
             </div>
             <h2
-              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3 font-display"
             >
               Ten donors. {money(donorCardsTotal)} in tracked giving.
             </h2>
@@ -992,7 +925,7 @@ export default async function HomePage() {
           ) : (
             /* Say the figures are missing rather than showing an empty grid
                under a headline that promises ten donors. */
-            <div className="rounded-xl border border-[#8B2D1B]/15 bg-white px-5 py-6 text-[13px] leading-[1.6] text-[#3A3530]">
+            <div className="rounded-md border border-[#8B2D1B]/15 bg-white px-5 py-6 text-[13px] leading-[1.6] text-[#3A3530]">
               Donor figures are temporarily unavailable — the database did not
               respond in time for this request. Nothing here is zero; the
               numbers simply could not be read.{" "}
@@ -1021,10 +954,7 @@ export default async function HomePage() {
           </p>
         </div>
       </div>
-
-      {/* ================================================================== */}
-      {/* Case study — the crypto industry, money in to rules out             */}
-      {/* ================================================================== */}
+      {/* Case study — the crypto industry, money in to rules out */}
       <div
         className="px-4 sm:px-6 lg:px-8 py-16 sm:py-20"
         style={{ background: "#1F1410", color: "#F5EFE6" }}
@@ -1032,11 +962,10 @@ export default async function HomePage() {
         <div className="max-w-[1100px] mx-auto">
           <div className="mb-10 max-w-[760px]">
             <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#E0A458] mb-3">
-              Case study — what QPQ data can show
+              Case study — what this data can show
             </div>
             <h2
-              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#F5EFE6] mb-3"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#F5EFE6] mb-3 font-display"
             >
               The crypto industry, 2024–2026: from checks to law in eighteen months.
             </h2>
@@ -1138,11 +1067,7 @@ export default async function HomePage() {
             </p>
             <Link
               href="/explore?start=Fairshake"
-              className="shrink-0 inline-flex items-center gap-2 px-6 py-3 rounded-lg text-[15px] text-[#1F1410] transition-all hover:-translate-y-0.5 hover:shadow-xl"
-              style={{
-                background: "linear-gradient(135deg, #E0A458, #C4873A)",
-                fontFamily: "'Instrument Serif', Georgia, serif",
-              }}
+              className="shrink-0 inline-flex items-center gap-2 px-6 py-3 rounded-md bg-[#E0A458] hover:bg-[#C4873A] text-[15px] text-[#1F1410] transition-colors font-display"
             >
               Open this network in the graph
               <span>→</span>
@@ -1150,10 +1075,7 @@ export default async function HomePage() {
           </div>
         </div>
       </div>
-
-      {/* ================================================================== */}
-      {/* Elections reshaped — who concentrated money removed                 */}
-      {/* ================================================================== */}
+      {/* Elections reshaped — who concentrated money removed */}
       <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18 bg-white">
         <div className="max-w-[1100px] mx-auto">
           <div className="mb-8 max-w-[760px]">
@@ -1161,8 +1083,7 @@ export default async function HomePage() {
               Elections reshaped
             </div>
             <h2
-              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3 font-display"
             >
               Concentrated money doesn&apos;t just elect. It removes.
             </h2>
@@ -1260,11 +1181,10 @@ export default async function HomePage() {
                  The card title is the link instead. */
               <div
                 key={card.name}
-                className="group h-full bg-[#FBF7EF] rounded-xl border border-[#8B2D1B]/10 p-5 hover:border-[#8B2D1B]/30 hover:-translate-y-0.5 hover:shadow-md transition-all"
+                className="group h-full bg-[#FBF7EF] rounded-md border border-[#8B2D1B]/10 p-5 hover:border-[#8B2D1B]/40 transition-colors"
               >
                 <h3
-                  className="text-[18px] leading-[1.2]"
-                  style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                  className="text-[18px] leading-[1.2] font-display"
                 >
                   <Link
                     href={card.href}
@@ -1291,10 +1211,7 @@ export default async function HomePage() {
           </p>
         </div>
       </div>
-
-      {/* ================================================================== */}
-      {/* The gap — what Americans say vs. what the record shows              */}
-      {/* ================================================================== */}
+      {/* The gap — what Americans say vs. what the record shows */}
       <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18" style={{ background: "#FBF7EF" }}>
         <div className="max-w-[1100px] mx-auto">
           <div className="mb-10 max-w-[760px]">
@@ -1302,8 +1219,7 @@ export default async function HomePage() {
               The gap
             </div>
             <h2
-              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3 font-display"
             >
               Americans of both parties think money runs Washington. This data
               lets you check.
@@ -1330,8 +1246,7 @@ export default async function HomePage() {
                 ].map((s) => (
                   <div key={s.n} className="flex items-baseline gap-4">
                     <div
-                      className="text-[34px] leading-none tabular-nums text-[#6B1A1A] w-[86px] shrink-0"
-                      style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                      className="text-[34px] leading-none tabular-nums text-[#6B1A1A] w-[86px] shrink-0 font-display"
                     >
                       {s.n}
                     </div>
@@ -1378,8 +1293,7 @@ export default async function HomePage() {
                 ].map((s) => (
                   <Link key={s.href + s.n} href={s.href} className="group flex items-baseline gap-4">
                     <div
-                      className="text-[34px] leading-none tabular-nums text-[#6B1A1A] w-[86px] shrink-0"
-                      style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                      className="text-[34px] leading-none tabular-nums text-[#6B1A1A] w-[86px] shrink-0 font-display"
                     >
                       {s.n}
                     </div>
@@ -1400,10 +1314,7 @@ export default async function HomePage() {
           </div>
         </div>
       </div>
-
-      {/* ================================================================== */}
-      {/* Investigation paths — show the graph in action                     */}
-      {/* ================================================================== */}
+      {/* Investigation paths — show the graph in action */}
       <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18 bg-white">
         <div className="max-w-[1100px] mx-auto">
           <div className="mb-10 max-w-[720px]">
@@ -1411,8 +1322,7 @@ export default async function HomePage() {
               Start your investigation
             </div>
             <h2
-              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3"
-              style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3 font-display"
             >
               Pick a thread. Pull it.
             </h2>
@@ -1433,47 +1343,28 @@ export default async function HomePage() {
                 subtitle: "See how $100M+ flowed from donors through AIPAC’s PAC network to reshape Congressional primaries",
                 steps: ["Donors", "AIPAC", "United Democracy Project", "Primary challengers", "Votes"],
                 href: "/explore?start=AIPAC",
-                icon: (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
-                    <circle cx="12" cy="5" r="3" /><circle cx="4" cy="19" r="3" /><circle cx="20" cy="19" r="3" />
-                    <path d="M12 8v3M8.5 14.5L5.5 16.5M15.5 14.5l3 2" />
-                  </svg>
-                ),
               },
               {
                 title: "Trace crypto to the Senate",
                 subtitle: "Fairshake and affiliates spent $135M+ backing crypto-friendly candidates — see who gave, who won, and what changed",
                 steps: ["Crypto firms", "Fairshake PAC", "Senate candidates", "Legislation"],
                 href: "/explore?start=Fairshake",
-                icon: (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
-                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-                  </svg>
-                ),
               },
               {
                 title: "Defense contractor loop",
                 subtitle: "Defense companies donate to Armed Services Committee members who approve their contracts — trace the donations and pull the USASpending.gov contract data",
                 steps: ["Lockheed Martin", "PACs", "Armed Services members", "Federal contracts"],
                 href: "/explore?start=Lockheed+Martin",
-                icon: (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
-                    <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
-                    <path d="M16.24 7.76l-4.24 4.24m0 0l-4.24 4.24m4.24-4.24l4.24 4.24m-4.24-4.24L7.76 7.76" />
-                  </svg>
-                ),
               },
             ].map((path) => (
               <Link
                 key={path.title}
                 href={path.href}
-                className="group block bg-[#FBF7EF] rounded-xl border border-[#8B2D1B]/10 p-6 hover:border-[#8B2D1B]/30 hover:-translate-y-0.5 hover:shadow-md transition-all"
+                className="group block bg-[#FBF7EF] rounded-md border border-[#8B2D1B]/10 p-6 hover:border-[#8B2D1B]/40 transition-colors"
               >
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-lg bg-[#1F1410] flex items-center justify-center text-[#E0A458]">{path.icon}</div>
+                <div className="mb-3">
                   <h3
-                    className="text-[18px] leading-[1.2] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors"
-                    style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
+                    className="text-[18px] leading-[1.2] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors font-display"
                   >
                     {path.title}
                   </h3>
@@ -1485,7 +1376,6 @@ export default async function HomePage() {
                 <div className="flex items-center gap-1 text-[10px] text-[#8B2D1B]/50 overflow-hidden whitespace-nowrap">
                   {path.steps.map((step, i) => (
                     <span key={step} className="flex items-center gap-1">
-                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#8B2D1B]/30" />
                       <span className="text-[#3A3530]">{step}</span>
                       {i < path.steps.length - 1 && (
                         <span className="text-[#8B2D1B]/40">→</span>
@@ -1497,63 +1387,11 @@ export default async function HomePage() {
             ))}
           </div>
 
-          {/* How it works — explain the graph in three steps */}
-          <div className="mt-14 pt-12 border-t border-[#8B2D1B]/10">
-            <h3
-              className="text-[22px] sm:text-[26px] text-center text-[#1F1A17] mb-10"
-              style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
-            >
-              Your investigation. The government&apos;s data. We organized it and built the tool so you can explore it.
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-              {[
-                {
-                  step: "1",
-                  title: "Search any name",
-                  body: "Type a donor, PAC, candidate, company, or agency. The graph loads every documented connection — donations, federal contracts, corporate filings, and voting records.",
-                },
-                {
-                  step: "2",
-                  title: "Click any node to dig deeper",
-                  body: "Every node is a doorway. Click a PAC to see who funds it. Click a candidate to see their donors, their votes, and the government contracts awarded to their backers.",
-                },
-                {
-                  step: "3",
-                  title: "Follow the chain wherever it leads",
-                  body: "Trace money from corporate donor to PAC to candidate to federal contract. Pull corporate records from OpenCorporates. Every link cites FEC filings, USASpending.gov, Congressional records, or lobbying disclosures.",
-                },
-              ].map((item) => (
-                <div key={item.step} className="text-center px-4">
-                  <div
-                    className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#1F1410] text-[#E0A458] text-[18px] mb-4"
-                    style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
-                  >
-                    {item.step}
-                  </div>
-                  <h4
-                    className="text-[17px] text-[#1F1A17] mb-2"
-                    style={{ fontFamily: "’Instrument Serif’, Georgia, serif" }}
-                  >
-                    {item.title}
-                  </h4>
-                  <p className="text-[13px] leading-[1.6] text-[#64748B]">
-                    {item.body}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
-
-      {/* ================================================================== */}
-      {/* Featured Story — Bernie Moreno told as 3 acts                      */}
-      {/* ================================================================== */}
+      {/* Featured Story — Bernie Moreno told as 3 acts */}
       <FeaturedStory story={featuredStory} />
-
-      {/* ================================================================== */}
-      {/* Pattern grid — the same QPQ pattern repeats across sectors          */}
-      {/* ================================================================== */}
+      {/* Pattern grid — the same QPQ pattern repeats across sectors */}
       <div className="px-4 sm:px-6 lg:px-8 py-16 sm:py-20" style={{ background: "#FBF7EF" }}>
         <div className="max-w-[1100px] mx-auto">
           <div className="mb-10 max-w-[720px]">
@@ -1561,8 +1399,7 @@ export default async function HomePage() {
               The pattern repeats
             </div>
             <h2
-              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17]"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] font-display"
             >
               Different industry. Same playbook.
             </h2>
@@ -1585,8 +1422,7 @@ export default async function HomePage() {
           <div className="mt-10">
             <Link
               href="/sectors"
-              className="inline-flex items-baseline gap-2 text-[14px] text-[#6B1A1A] hover:text-[#8B2D1B] transition-colors"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="inline-flex items-baseline gap-2 text-[14px] text-[#6B1A1A] hover:text-[#8B2D1B] transition-colors font-display"
             >
               <span className="text-[18px]">View all tracked sectors</span>
               <span>→</span>
@@ -1594,15 +1430,9 @@ export default async function HomePage() {
           </div>
         </div>
       </div>
-
-      {/* ================================================================== */}
-      {/* Regulations Under Review — Phase 5 P5-T1                            */}
-      {/* ================================================================== */}
+      {/* Regulations Under Review — Phase 5 P5-T1 */}
       <RegulationsUnderReview data={regsUnderReview} />
-
-      {/* ================================================================== */}
-      {/* Drill-down strip — entry points to the deeper data                  */}
-      {/* ================================================================== */}
+      {/* Drill-down strip — entry points to the deeper data */}
       <div
         className="px-4 sm:px-6 lg:px-8 py-12"
         style={{ background: "#1F1410", color: "#F5EFE6" }}
@@ -1612,13 +1442,12 @@ export default async function HomePage() {
             Go deeper
           </div>
           <h2
-            className="text-[24px] sm:text-[30px] leading-[1.15] tracking-[-0.015em] text-[#F5EFE6] mb-8 max-w-[720px]"
-            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            className="text-[24px] sm:text-[30px] leading-[1.15] tracking-[-0.015em] text-[#F5EFE6] mb-8 max-w-[720px] font-display"
           >
             {num(entryPoints.totalEntities)} entities. {num(entryPoints.totalRelationships)} connections. Start anywhere.
           </h2>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 sm:gap-6">
+          <ul className="flex flex-wrap gap-x-8 gap-y-3 text-[18px] font-display">
             {[
               { href: "/explore", label: "Connection graph" },
               { href: "/leaderboard", label: "Top donors" },
@@ -1627,23 +1456,16 @@ export default async function HomePage() {
               { href: "/elections", label: "Elections" },
               { href: "/timeline", label: "Timeline" },
             ].map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="group block py-3 border-t border-[#F5EFE6]/15 hover:border-[#E0A458] transition-colors"
-              >
-                <div
-                  className="text-[18px] tracking-[-0.01em] text-[#F5EFE6] group-hover:text-[#E0A458] transition-colors"
-                  style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="text-[#F5EFE6] hover:text-[#E0A458] border-b border-[#F5EFE6]/25 hover:border-[#E0A458] transition-colors"
                 >
                   {link.label}
-                </div>
-                <div className="mt-1 text-[11px] uppercase tracking-[0.12em] text-[#F5EFE6]/40">
-                  Explore →
-                </div>
-              </Link>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
 
           {/* Methodology strip */}
           <div className="mt-12 pt-8 border-t border-[#F5EFE6]/15 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-[12px] text-[#F5EFE6]/55">
@@ -1655,7 +1477,7 @@ export default async function HomePage() {
             <span>·</span>
             <span>{num(entryPoints.totalFara)} FARA filings</span>
             <span>·</span>
-            <Link href="/about" className="hover:text-[#E0A458] transition-colors underline-offset-2">
+            <Link href="/methodology" className="hover:text-[#E0A458] transition-colors underline-offset-2">
               Methodology
             </Link>
           </div>

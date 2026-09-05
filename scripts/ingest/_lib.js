@@ -9,10 +9,10 @@ const { createClient } = require("@supabase/supabase-js");
 
 function loadEnvFile() {
   const envPath = path.resolve(__dirname, "..", "..", ".env.local");
-  if (!fs.existsSync(envPath)) {
-    console.error("ERROR, .env.local not found at", envPath);
-    process.exit(1);
-  }
+  // A missing file is not fatal here: the pure helpers below are unit
+  // tested without one. requireEnv() reports the missing keys when a
+  // script actually needs the database.
+  if (!fs.existsSync(envPath)) return;
   for (const raw of fs.readFileSync(envPath, "utf-8").split("\n")) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
@@ -35,11 +35,25 @@ function requireEnv(name) {
   return v;
 }
 
-const SUPABASE_URL = requireEnv("NEXT_PUBLIC_SUPABASE_URL");
-const SUPABASE_KEY = requireEnv("SUPABASE_SERVICE_ROLE_KEY");
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { autoRefreshToken: false, persistSession: false },
+// The admin client is built on first use so that requiring this module
+// for its pure helpers does not demand database credentials.
+let adminClient = null;
+function getSupabase() {
+  if (!adminClient) {
+    adminClient = createClient(
+      requireEnv("NEXT_PUBLIC_SUPABASE_URL"),
+      requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
+      { auth: { autoRefreshToken: false, persistSession: false } }
+    );
+  }
+  return adminClient;
+}
+const supabase = new Proxy({}, {
+  get(_target, prop) {
+    const client = getSupabase();
+    const value = client[prop];
+    return typeof value === "function" ? value.bind(client) : value;
+  },
 });
 
 // Polite delay between API calls so we never burst past rate limits.

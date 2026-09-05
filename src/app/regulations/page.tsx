@@ -89,15 +89,14 @@ export default async function RegulationCostPage() {
         className="rounded-xl overflow-hidden mb-10 px-6 sm:px-10 py-8 sm:py-12"
         style={{
           background:
-            "linear-gradient(135deg, #1F1410 0%, #3A1510 50%, #1F1410 100%)",
+            "#1F1410",
         }}
       >
         <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#D4A574] mb-2">
           Regulation Cost Tracker
         </div>
         <h1
-          className="text-[28px] sm:text-[38px] tracking-[-0.02em] text-white leading-[1.15] mb-4"
-          style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+          className="text-[28px] sm:text-[38px] tracking-[-0.02em] text-white leading-[1.15] mb-4 font-display"
         >
           How much do industry-lobbied regulations cost?
         </h1>
@@ -112,8 +111,7 @@ export default async function RegulationCostPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div>
             <div
-              className="text-[24px] sm:text-[30px] tabular-nums text-[#D4A574] leading-none"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[24px] sm:text-[30px] tabular-nums text-[#D4A574] leading-none font-display"
             >
               {fmtDollar(totalLobbyDollars)}
             </div>
@@ -123,8 +121,7 @@ export default async function RegulationCostPage() {
           </div>
           <div>
             <div
-              className="text-[24px] sm:text-[30px] tabular-nums text-white leading-none"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[24px] sm:text-[30px] tabular-nums text-white leading-none font-display"
             >
               {totalRegulations.toLocaleString()}
             </div>
@@ -134,8 +131,7 @@ export default async function RegulationCostPage() {
           </div>
           <div>
             <div
-              className="text-[24px] sm:text-[30px] tabular-nums text-white leading-none"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[24px] sm:text-[30px] tabular-nums text-white leading-none font-display"
             >
               {totalSignificant}
             </div>
@@ -145,8 +141,7 @@ export default async function RegulationCostPage() {
           </div>
           <div>
             <div
-              className="text-[24px] sm:text-[30px] tabular-nums text-white leading-none"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[24px] sm:text-[30px] tabular-nums text-white leading-none font-display"
             >
               {regulations.length}
             </div>
@@ -161,8 +156,7 @@ export default async function RegulationCostPage() {
       {sectorSummaries.length > 0 && (
         <section className="mb-10">
           <h2
-            className="text-[22px] tracking-[-0.015em] text-[#1F1A17] mb-5"
-            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            className="text-[22px] tracking-[-0.015em] text-[#1F1A17] mb-5 font-display"
           >
             Lobbying spend by sector
           </h2>
@@ -182,7 +176,7 @@ export default async function RegulationCostPage() {
                   <div
                     className="text-[22px] tabular-nums text-[#6B1A1A] leading-none mb-2"
                     style={{
-                      fontFamily: "'Instrument Serif', Georgia, serif",
+                      fontFamily: "var(--font-serif), Georgia, serif",
                     }}
                   >
                     {fmtDollar(s.totalLobbyingDollars)}
@@ -201,8 +195,7 @@ export default async function RegulationCostPage() {
       {/* Most-lobbied regulations */}
       <section>
         <h2
-          className="text-[22px] tracking-[-0.015em] text-[#1F1A17] mb-2"
-          style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+          className="text-[22px] tracking-[-0.015em] text-[#1F1A17] mb-2 font-display"
         >
           Most-lobbied regulations
         </h2>
@@ -277,7 +270,7 @@ export default async function RegulationCostPage() {
                         className="text-[20px] tabular-nums text-[#6B1A1A] leading-none"
                         style={{
                           fontFamily:
-                            "'Instrument Serif', Georgia, serif",
+                            "var(--font-serif), Georgia, serif",
                         }}
                       >
                         {fmtDollar(reg.estimatedCost)}

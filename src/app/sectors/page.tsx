@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Sectors",
   description:
-    "Browse the PurchasingPolicy.org by industry sector — crypto, Israel lobby, energy, defense, pharmaceuticals, and more.",
+    "Browse PurchasingPolicy.org by industry sector — crypto, Israel lobby, energy, defense, pharmaceuticals, and more.",
 };
 
 // Sector definitions with display metadata

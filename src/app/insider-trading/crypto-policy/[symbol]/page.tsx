@@ -73,7 +73,7 @@ export default async function TokenDetailPage({ params }: { params: { symbol: st
 
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
-      <div className="text-white px-4 sm:px-6 lg:px-8 pt-14 pb-10" style={{ background: "linear-gradient(135deg, #0B1420 0%, #1A0F20 40%, #241026 100%)" }}>
+      <div className="text-white px-4 sm:px-6 lg:px-8 pt-14 pb-10" style={{ background: "#0B1420" }}>
         <div className="max-w-[1200px] mx-auto">
           <BackLink href="/insider-trading/crypto-policy" label="Back to Crypto Influence Watch" />
           <div className="text-[11px] text-amber-400 uppercase tracking-[0.12em] font-semibold mb-3">Crypto · token detail</div>
@@ -86,7 +86,7 @@ export default async function TokenDetailPage({ params }: { params: { symbol: st
         </div>
       </div>
 
-      <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "linear-gradient(180deg, #F0F2F5 0%, #F5F7FA 100%)" }}>
+      <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "#F0F2F5" }}>
         <div className="max-w-[1200px] mx-auto">
           {chart && (
             <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 mb-6">

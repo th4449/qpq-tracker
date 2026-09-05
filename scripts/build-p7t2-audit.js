@@ -106,7 +106,7 @@ const doc = new Document({
       p([t("P7-T2 is functionally complete on production. The work plan ticket can be marked done. A consistency pass is recommended as a follow-up but is not credibility-blocking.")]),
 
       h("Sources"),
-      p([link("CLAUDE.md credibility invariant 1", "https://github.com/th4449/qpq-tracker/blob/main/CLAUDE.md")]),
+      p([link("docs/ENGINEERING.md credibility invariant 1", "https://github.com/th4449/qpq-tracker/blob/main/docs/ENGINEERING.md")]),
       p([link("money-labels.ts", "https://github.com/th4449/qpq-tracker/blob/main/src/lib/utils/money-labels.ts")]),
       p([link("MoneyTile component", "https://github.com/th4449/qpq-tracker/blob/main/src/components/entity/MoneyTile.tsx")]),
       p([link("Production deployment 96cd47c", "https://vercel.com/kristofer-2389s-projects/qpq-tracker/9tXr8abMmjwazGa1VbVSqxj6i7qA")]),

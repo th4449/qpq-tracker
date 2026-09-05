@@ -60,7 +60,7 @@ export default async function CryptoPolicyPage() {
 
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
-      <div className="text-white px-4 sm:px-6 lg:px-8 pt-14 pb-12" style={{ background: "linear-gradient(135deg, #0B1420 0%, #1A0F20 40%, #241026 100%)" }}>
+      <div className="text-white px-4 sm:px-6 lg:px-8 pt-14 pb-12" style={{ background: "#0B1420" }}>
         <div className="max-w-[1200px] mx-auto">
           <BackLink href="/insider-trading" label="Back to Insider Trading" />
           <div className="text-[11px] text-amber-400 uppercase tracking-[0.12em] font-semibold mb-3">Conflict of Interest · Crypto</div>
@@ -81,7 +81,7 @@ export default async function CryptoPolicyPage() {
         </div>
       </div>
 
-      <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "linear-gradient(180deg, #F0F2F5 0%, #F5F7FA 100%)" }}>
+      <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "#F0F2F5" }}>
         <div className="max-w-[1200px] mx-auto">
           <div className="rounded-lg border border-[#8B2D1B]/15 bg-[#FBF7EF] px-5 py-4 mb-6 text-[13px] leading-[1.6] text-[#3A3530]">
             An abnormal token move around a favorable decision is a triage signal, not proof of coordination or insider

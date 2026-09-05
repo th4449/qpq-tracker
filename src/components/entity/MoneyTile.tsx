@@ -5,7 +5,7 @@
 // optional FEC committee link so the reader can verify the QPQ-tracked
 // number against the official cycle total.
 //
-// Per credibility invariant 1 in CLAUDE.md: every dollar figure must
+// Per credibility invariant 1 in docs/ENGINEERING.md: every dollar figure must
 // either reconcile to the official source or carry a disclosure of
 // what it measures. This component enforces that pattern.
 

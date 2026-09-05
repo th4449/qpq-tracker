@@ -48,7 +48,7 @@ const DRY_RUN = process.argv.includes("--dry-run");
 // ============================================================================
 // Well-known entity source URLs
 // Each entry: [name pattern (exact, case-insensitive), source URL, source label]
-// These are hand-verified primary sources per CLAUDE.md invariant 7.
+// These are hand-verified primary sources per docs/ENGINEERING.md invariant 7.
 // ============================================================================
 const KNOWN_SOURCES = [
   // Major persons (candidates, donors, political figures)

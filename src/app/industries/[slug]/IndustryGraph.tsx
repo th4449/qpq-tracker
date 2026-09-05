@@ -5,7 +5,7 @@
 // drag, zoom, hover tooltips, and click-to-navigate.
 //
 // Visual design: matches the editorial style — oxblood accents, warm
-// cream backgrounds, Instrument Serif for headings. Nodes are colored
+// cream backgrounds, serif display headings. Nodes are colored
 // by entity type using the same palette as ExploreClient.
 
 "use client";

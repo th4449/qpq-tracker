@@ -441,8 +441,7 @@ export function ExploreClient() {
       {/* Header */}
       <div className="mb-6">
         <h1
-          className="text-[26px] sm:text-[32px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-2"
-          style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+          className="text-[26px] sm:text-[32px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-2 font-display"
         >
           Explore the Connection Graph
         </h1>
@@ -649,7 +648,7 @@ export function ExploreClient() {
               <circle cx="8" cy="36" r="4" /><circle cx="40" cy="36" r="4" />
               <path d="M12 14l8 6M28 20l8-6M12 34l8-6M28 28l8 6" />
             </svg>
-            <p className="text-[15px] text-[#1F1A17] mb-1" style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}>
+            <p className="text-[15px] text-[#1F1A17] mb-1 font-display">
               Start an investigation
             </p>
             <p className="text-[13px] text-[#64748B]">

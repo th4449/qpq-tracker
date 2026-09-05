@@ -20,7 +20,7 @@
 -- 127-129 (provenance key as identity) and 143 (exact committee-name twins),
 -- but pointed at named public officials, which makes it the worst instance:
 -- a large dollar figure asserted about a real, identifiable person who did
--- not give it. CLAUDE.md credibility invariant 1.
+-- not give it. docs/ENGINEERING.md credibility invariant 1.
 --
 -- WHY FLAG RATHER THAN DELETE OR REPOINT. The contributions are real — the
 -- money reached the recipient committees. Only the *giver* is unverified.

@@ -29,8 +29,7 @@ export function RegulationsUnderReview({ data }: Props) {
             Up for grabs right now
           </div>
           <h2
-            className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17]"
-            style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+            className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] font-display"
           >
             Rules being written. Rules being torn up.
           </h2>

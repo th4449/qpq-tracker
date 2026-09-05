@@ -1,6 +1,6 @@
 -- 070_p7t24_backfill_description_sources.sql
 --
--- Per credibility invariant 7 in CLAUDE.md, every editorial description
+-- Per credibility invariant 7 in docs/ENGINEERING.md, every editorial description
 -- on an entity row should cite a primary source URL. Today's audit
 -- found 8,690 entities with descriptions but no description_source.
 -- Most have an ingest_source in metadata that points to where the

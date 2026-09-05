@@ -1,7 +1,7 @@
 # PurchasingPolicy.org — Site Redesign Plan
 
 Working draft for review. Once Kristofer approves, this becomes the
-project memory roadmap that future Cowork sessions update.
+roadmap that future working sessions update.
 
 ---
 
@@ -252,7 +252,7 @@ runs first.
 ## What goes into project memory
 
 Once Kristofer approves this, save it as `docs/reports/SITE-REDESIGN-PLAN.md`
-and add a one-line pointer to `CLAUDE.md`:
+and add a one-line pointer to `docs/ENGINEERING.md`:
 
 ```
 - The current site redesign roadmap lives in
@@ -260,7 +260,7 @@ and add a one-line pointer to `CLAUDE.md`:
   complete phases.
 ```
 
-Each future Cowork session reads CLAUDE.md, sees the pointer, opens
+Each future working session reads docs/ENGINEERING.md, sees the pointer, opens
 the plan, and updates the checkboxes as it ships work.
 
 ---

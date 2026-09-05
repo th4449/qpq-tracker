@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /*
- * Global styles for the QPQ Tracker.
+ * Global styles for PurchasingPolicy.org.
  *
  * Visual direction: Anti-Corruption Action brand identity meets
  * OpenSecrets-style data-forward layout. Deep navy and near-black
@@ -77,13 +77,17 @@
   .text-balance {
     text-wrap: balance;
   }
+  /* Serif display face used for editorial headings and large figures */
+  .font-display {
+    font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+  }
   /* Institutional thin rule dividers */
   .rule-top {
     @apply border-t;
-    border-color: hsl(var(--qpq-rule));
+    border-color: hsl(var(--aca-rule));
   }
   .rule-bottom {
     @apply border-b;
-    border-color: hsl(var(--qpq-rule));
+    border-color: hsl(var(--aca-rule));
   }
 }

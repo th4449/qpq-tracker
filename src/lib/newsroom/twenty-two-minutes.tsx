@@ -423,7 +423,7 @@ export function TwentyTwoMinutesBody() {
 
         <H2>What the defense costs</H2>
         <P>
-          Although the QPQ Tracker&apos;s lobbying coverage is currently limited to 2023
+          Although this site&apos;s lobbying coverage is currently limited to 2023
           through 2025, that period captures the current farm bill fight from filings under
           the Lobbying Disclosure Act. The{" "}
           <T href={ENTITY.beetAssn}>U.S. Beet Sugar Association</T> reported at least{" "}

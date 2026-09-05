@@ -133,10 +133,9 @@ function SankeyTooltip({ data, containerRect }: { data: TooltipData; containerRe
       }}
     >
       <div
-        className="rounded-xl px-4 py-3 shadow-xl max-w-[280px]"
+        className="rounded-md px-4 py-3 shadow-lg max-w-[280px]"
         style={{
           background: "rgba(15, 25, 35, 0.94)",
-          backdropFilter: "blur(12px)",
           border: "1px solid rgba(255,255,255,0.12)",
         }}
       >
@@ -596,7 +595,7 @@ export function SankeyView({
 
   if (!data) {
     return (
-      <div className="rounded-2xl border border-[#D9DEE4]/60 bg-white/60 backdrop-blur-sm p-8">
+      <div className="rounded-lg border border-[#D9DEE4] bg-white p-8">
         <div className="flex items-center gap-3">
           <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
           <span className="text-[#64748B] text-sm">Loading money flow data...</span>
@@ -607,7 +606,7 @@ export function SankeyView({
 
   if (!layout) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#D9DEE4] bg-white/40 backdrop-blur-sm p-10 text-center">
+      <div className="rounded-lg border border-dashed border-[#D9DEE4] bg-white p-10 text-center">
         <p className="text-[#64748B] text-sm mb-1">No money flow data available for this sector yet.</p>
         <p className="text-[#94A3B8] text-xs">Run the FEC donation ingestion pipeline to populate donation edges.</p>
       </div>
@@ -670,7 +669,7 @@ export function SankeyView({
 
       {/* Total flow banner */}
       {(totalFlow > 0 || totalOppose > 0) && (
-        <div className="flex items-center gap-3 mb-5 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0F1923] to-[#1A3656]">
+        <div className="flex items-center gap-3 mb-5 px-5 py-3 rounded-lg bg-[#0F1923]">
           {totalFlow > 0 && (
             <>
               <div className="text-[10px] text-white/50 uppercase tracking-wider font-medium">Total support flow</div>
@@ -692,11 +691,9 @@ export function SankeyView({
       {/* Sankey diagram container — frosted glass card with tooltip overlay */}
       <div
         ref={wrapperRef}
-        className="relative rounded-2xl overflow-hidden shadow-lg transition-shadow hover:shadow-xl"
+        className="relative rounded-lg overflow-hidden border border-[#D9DEE4]"
         style={{
-          background: "linear-gradient(135deg, rgba(255,255,255,0.97), rgba(250,251,252,0.92))",
-          border: "1px solid rgba(217, 222, 228, 0.6)",
-          backdropFilter: "blur(12px)",
+          background: "#FFFFFF",
         }}
         onMouseLeave={() => {
           setHoveredNode(null);
@@ -708,7 +705,7 @@ export function SankeyView({
         <div
           className="flex justify-between px-12 py-3 border-b"
           style={{
-            background: "linear-gradient(135deg, #0F1923 0%, #1A3656 100%)",
+            background: "#0F1923",
             borderColor: "rgba(255,255,255,0.06)",
           }}
         >
