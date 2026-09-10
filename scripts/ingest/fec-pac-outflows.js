@@ -91,16 +91,41 @@ async function fetchScheduleBPage(committeeId, cycle, lastIndex, lastAmount) {
   if (lastAmount !== null && lastAmount !== undefined) {
     url.searchParams.set("last_disbursement_amount", String(lastAmount));
   }
-  const r = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": "qpq-tracker/1.0" },
-    signal: AbortSignal.timeout(90000),
-  });
-  if (!r.ok) {
-    const body = await r.text().catch(() => "");
-    throw new Error(`FEC ${r.status}: ${body.slice(0, 200)}`);
+  return fecFetch(url);
+}
+
+// One FEC request with the waits a multi-hour sweep needs: the key allows
+// ~1,000 requests an hour, so a 429 means wait out the window, not skip the
+// PAC's remaining pages; transient network and 5xx failures are retried.
+async function fecFetch(url) {
+  for (let attempt = 0; ; attempt++) {
+    let r;
+    try {
+      r = await fetch(url, {
+        headers: { Accept: "application/json", "User-Agent": "qpq-tracker/1.0" },
+        signal: AbortSignal.timeout(90000),
+      });
+    } catch (e) {
+      if (attempt >= 4) throw e;
+      await sleep(5000 * (attempt + 1));
+      continue;
+    }
+    if (r.status === 429 && attempt < 10) {
+      console.warn("  FEC rate limit reached — waiting 120s");
+      await sleep(120000);
+      continue;
+    }
+    if (r.status >= 500 && attempt < 4) {
+      await sleep(5000 * (attempt + 1));
+      continue;
+    }
+    if (!r.ok) {
+      const body = await r.text().catch(() => "");
+      throw new Error(`FEC ${r.status}: ${body.slice(0, 200)}`);
+    }
+    await sleep(SLEEP_MS);
+    return r.json();
   }
-  await sleep(SLEEP_MS);
-  return r.json();
 }
 
 
@@ -118,16 +143,7 @@ async function fetchScheduleEPage(committeeId, cycle, lastIndex, lastAmount) {
   if (lastAmount !== null && lastAmount !== undefined) {
     url.searchParams.set("last_expenditure_amount", String(lastAmount));
   }
-  const r = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": "qpq-tracker/1.0" },
-    signal: AbortSignal.timeout(90000),
-  });
-  if (!r.ok) {
-    const body = await r.text().catch(() => "");
-    throw new Error(`FEC ${r.status}: ${body.slice(0, 200)}`);
-  }
-  await sleep(SLEEP_MS);
-  return r.json();
+  return fecFetch(url);
 }
 
 

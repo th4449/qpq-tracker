@@ -32,7 +32,7 @@ const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
 const PER_PAGE = 100;
-const SLEEP_MS = 600;
+const SLEEP_MS = 4000;   // 4s between calls keeps us under FEC's 1000/hr cap
 
 const fmt = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -75,14 +75,24 @@ async function fetchScheduleAPage(committeeId, cycle, lastIndex, lastAmount) {
   };
 
   let payload;
-  try {
-    payload = await doFetch(90000);
-  } catch (e) {
-    if (/timeout|aborted|ECONNRESET|ETIMEDOUT|fetch failed/i.test(String(e.message))) {
-      console.warn(`  retrying after timeout: ${e.message}`);
-      await sleep(2000);
-      payload = await doFetch(120000);
-    } else {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      payload = await doFetch(attempt === 0 ? 90000 : 120000);
+      break;
+    } catch (e) {
+      const msg = String(e.message);
+      // The key allows ~1,000 requests an hour; on 429 wait out the window
+      // rather than abandon the PAC's remaining pages.
+      if (/FEC 429/.test(msg) && attempt < 10) {
+        console.warn("  FEC rate limit reached — waiting 120s");
+        await sleep(120000);
+        continue;
+      }
+      if (/timeout|aborted|ECONNRESET|ETIMEDOUT|fetch failed|FEC 5\d\d/i.test(msg) && attempt < 4) {
+        console.warn(`  retrying after ${msg.slice(0, 80)}`);
+        await sleep(5000 * (attempt + 1));
+        continue;
+      }
       throw e;
     }
   }
