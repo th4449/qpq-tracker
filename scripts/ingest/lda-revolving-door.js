@@ -52,6 +52,22 @@ function parseArgs(argv) {
   return opts;
 }
 
+// The sweep runs for hours; a dropped connection to lda.gov or to the
+// database must not end it. Everything inside is idempotent (upserts keyed
+// on (filing_uuid, lobbyist_id), a progress upsert), so a batch is redone.
+async function withRetry(label, fn) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt >= 30) throw err;
+      const wait = Math.min(120000, 10000 * (attempt + 1));
+      console.log(`  ${label}: ${err.message || err} — retrying in ${wait / 1000}s (${attempt + 1}/30)`);
+      await sleep(wait);
+    }
+  }
+}
+
 async function ldaFilings(params, attempt = 0) {
   const url = new URL(`${BASE}/filings/`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
@@ -174,7 +190,7 @@ async function saveProgress(year, fields, dryRun) {
 }
 
 async function sweepYear(year, opts) {
-  const progress = await getProgress(year);
+  const progress = await withRetry(`${year} progress read`, () => getProgress(year));
   if (progress && progress.completed_at && !opts.force) {
     console.log(`${year}: already complete (${progress.total_filings} filings) — skipping`);
     return;
@@ -200,34 +216,43 @@ async function sweepYear(year, opts) {
     }
     if (pageNums.length === 0) break;
 
-    const results = await Promise.all(
-      pageNums.map((p) => ldaFilings({ filing_year: year, page_size: PAGE_SIZE, page: p })),
-    );
-
-    const rows = [];
-    let reachedEnd = false;
-    for (const data of results) {
-      if (typeof data.count === "number") {
-        totalFilings = data.count;
-        totalPages = Math.max(1, Math.ceil(data.count / PAGE_SIZE));
+    const label = `${year} pages ${pageNums[0]}-${pageNums[pageNums.length - 1]}`;
+    const batch = await withRetry(label, async () => {
+      const results = await Promise.all(
+        pageNums.map((p) => ldaFilings({ filing_year: year, page_size: PAGE_SIZE, page: p })),
+      );
+      const rows = [];
+      let reachedEnd = false;
+      let count = null;
+      for (const data of results) {
+        if (typeof data.count === "number") count = data.count;
+        for (const filing of data.results || []) rows.push(...rowsFromFiling(filing));
+        if (!data.next) reachedEnd = true;
       }
-      for (const filing of data.results || []) rows.push(...rowsFromFiling(filing));
-      if (!data.next) reachedEnd = true;
+      const n = await writeRows(rows, opts.dryRun);
+      return { n, reachedEnd, count };
+    });
+
+    if (batch.count !== null) {
+      totalFilings = batch.count;
+      totalPages = Math.max(1, Math.ceil(batch.count / PAGE_SIZE));
     }
-    written += await writeRows(rows, opts.dryRun);
+    written += batch.n;
     pagesDone += pageNums.length;
     page = pageNums[pageNums.length - 1] + 1;
-    const done = reachedEnd || (totalPages !== null && page > totalPages);
+    const done = batch.reachedEnd || (totalPages !== null && page > totalPages);
 
-    await saveProgress(
-      year,
-      {
-        next_page: page,
-        total_pages: totalPages,
-        total_filings: totalFilings,
-        completed_at: done ? new Date().toISOString() : null,
-      },
-      opts.dryRun,
+    await withRetry(`${year} progress save`, () =>
+      saveProgress(
+        year,
+        {
+          next_page: page,
+          total_pages: totalPages,
+          total_filings: totalFilings,
+          completed_at: done ? new Date().toISOString() : null,
+        },
+        opts.dryRun,
+      ),
     );
 
     if (pagesDone % 40 < opts.concurrency || done) {
@@ -252,10 +277,13 @@ async function sweepSince(since, opts) {
   let written = 0;
   console.log(`Sweeping filings posted since ${since}`);
   for (;;) {
-    const data = await ldaFilings({ filing_dt_posted_after: since, page_size: PAGE_SIZE, page });
-    const rows = [];
-    for (const filing of data.results || []) rows.push(...rowsFromFiling(filing));
-    written += await writeRows(rows, opts.dryRun);
+    const data = await withRetry(`since ${since} page ${page}`, async () => {
+      const d = await ldaFilings({ filing_dt_posted_after: since, page_size: PAGE_SIZE, page });
+      const rows = [];
+      for (const filing of d.results || []) rows.push(...rowsFromFiling(filing));
+      written += await writeRows(rows, opts.dryRun);
+      return d;
+    });
     if (page === 1) console.log(`  ${data.count} filings to scan`);
     if (!data.next) break;
     page++;
