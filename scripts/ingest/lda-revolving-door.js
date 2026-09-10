@@ -62,8 +62,10 @@ async function ldaFilings(params, attempt = 0) {
       signal: AbortSignal.timeout(45000),
     });
   } catch (err) {
-    if (attempt >= 5) throw err;
-    await sleep(5000 * (attempt + 1));
+    // A multi-hour sweep will see a network outage; wait it out (up to ~15
+    // minutes) rather than exit — progress is saved per page either way.
+    if (attempt >= 20) throw err;
+    await sleep(Math.min(60000, 5000 * (attempt + 1)));
     return ldaFilings(params, attempt + 1);
   }
   if (r.status === 429) {
