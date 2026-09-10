@@ -763,7 +763,7 @@ production the same day through the Supabase connector.
 - [x] cron_log: every fec_* sector pipeline and fara_filings failed on every run from 2026-06-01 to 2026-09-07 with `duplicate key value violates unique constraint "entities_name_type_unique"` (fec_crypto_pacs since Apr 20). Net effect: 12 donation rows dated 2025 and 4 dated 2026 in the whole table, so every 2025–26 policy event showed $0 tracked giving.
 - [x] Cause: `upsertEntity` in src/lib/ingest/db.ts renamed an existing row to the longer incoming spelling with no handling for a collision with another row (the JS twin in scripts/ingest/_lib.js had the guard). Fixed both the update and insert paths; two regression tests added (db.test.ts, 21 passing).
 - [ ] Verify the Monday 06:00 UTC run succeeds after deploy (cron_log).
-- [ ] The 2026-cycle FEC data is still mostly unloaded: run `node scripts/ingest/fec-pac-inflows.js --cycle 2026` and `fec-pac-outflows.js --cycle 2026` (rate-limited, hours).
+- [~] The 2026-cycle FEC data was mostly unloaded (16 rows). Sept 10: both loaders re-paced to 4 s/call with 429 waits (the inflow loader ran at 600 ms and treated a 429 as end-of-data), 37 duplicate `fec_committee_id` clusters merged so the loader's ambiguity guard passes (migration 158), then `node scripts/ingest/fec-pac-inflows.js --cycle 2026 && node scripts/ingest/fec-pac-outflows.js --cycle 2026` started against all 1,000 PACs with FEC ids (hours). The nightly pg_cron refresh picks the results up into the policy-event figures.
 
 ### P11-T2 · Policy-event spending caches frozen since July 13 · S · [x]  migration 151
 
