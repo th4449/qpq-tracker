@@ -491,9 +491,18 @@ async function upsertTransaction({ member_entity_id, ticker, asset_name, transac
 async function upsertLobbyingFiling({ registrant_entity_id, client_entity_id, filing_type, filing_year, filing_period, amount, issue_area_codes, specific_issues, bills_referenced, lobbyists, source_url, filing_uuid, metadata = {} }) {
   if (filing_uuid) {
     const { data: lobbyRows, error: lookupErr } = await supabase
-      .from("lobbying_filings").select("id").eq("filing_uuid", filing_uuid).limit(1);
+      .from("lobbying_filings").select("id, lobbyists").eq("filing_uuid", filing_uuid).limit(1);
     if (lookupErr) throw lookupErr;
-    if (lobbyRows && lobbyRows.length > 0) return lobbyRows[0].id;
+    if (lobbyRows && lobbyRows.length > 0) {
+      // Rows written before 2026-09 carry an empty lobbyist list (the script
+      // read a `name` field the LDA API never returned); backfill in place.
+      const existing = lobbyRows[0];
+      const hadNone = !Array.isArray(existing.lobbyists) || existing.lobbyists.length === 0;
+      if (hadNone && Array.isArray(lobbyists) && lobbyists.length > 0) {
+        await supabase.from("lobbying_filings").update({ lobbyists }).eq("id", existing.id);
+      }
+      return existing.id;
+    }
   }
   const { data: inserted, error: insErr } = await supabase
     .from("lobbying_filings")

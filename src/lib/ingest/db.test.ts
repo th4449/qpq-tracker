@@ -170,6 +170,113 @@ describe("upsertEntity quarantine guard", () => {
 });
 
 // ---------------------------------------------------------------------------
+// (lower(name), type) uniqueness
+//
+// entities_name_type_unique made a second spelling of a name an error. The
+// insert path learned to resolve to the row that owns the spelling; the update
+// path did not, so a longer incoming spelling that matched another row's name
+// killed every fec_* and fara_filings cron run from 2026-06-01 to 2026-09-07
+// (cron_log: "duplicate key value violates unique constraint
+// entities_name_type_unique").
+// ---------------------------------------------------------------------------
+describe("upsertEntity name/type uniqueness", () => {
+  it("keeps the row's own name and type when the incoming spelling collides", async () => {
+    const existing = { id: "row-1", name: "ACME", type: "organization", sectors: [], metadata: { a: 1 } };
+    const updates: Record<string, unknown>[] = [];
+    const sb = {
+      from() {
+        return {
+          select() {
+            return {
+              filter() {
+                return { limit: async () => ({ data: [existing], error: null }) };
+              },
+              contains() {
+                return { limit: async () => ({ data: [], error: null }) };
+              },
+            };
+          },
+          update(fields: Record<string, unknown>) {
+            return {
+              eq: async () => {
+                updates.push({ ...fields });
+                // The first attempt carries the colliding name; refuse it.
+                return {
+                  error: updates.length === 1 ? { code: "23505", message: "duplicate key" } : null,
+                };
+              },
+            };
+          },
+        };
+      },
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const id = await upsertEntity(sb as any, {
+      name: "ACME INC",
+      type: "organization",
+      internal_key: "lda_client:ACME",
+      metadata: { b: 2 },
+    });
+
+    expect(id).toBe("row-1");
+    expect(updates).toHaveLength(2);
+    expect(updates[0].name).toBe("ACME INC");
+    expect(updates[1].name).toBeUndefined();
+    expect(updates[1].type).toBeUndefined();
+    expect(updates[1].metadata).toEqual({ a: 1, b: 2 });
+  });
+
+  it("resolves an insert collision to the row that owns the spelling, as a literal", async () => {
+    const ilikeArgs: string[] = [];
+    const sb = {
+      from() {
+        return {
+          select() {
+            return {
+              filter() {
+                return { limit: async () => ({ data: [], error: null }) };
+              },
+              contains() {
+                return { limit: async () => ({ data: [], error: null }) };
+              },
+              eq() {
+                return {
+                  ilike(_col: string, pattern: string) {
+                    ilikeArgs.push(pattern);
+                    return { limit: async () => ({ data: [{ id: "owner-1" }], error: null }) };
+                  },
+                };
+              },
+            };
+          },
+          insert() {
+            return {
+              select: () => ({
+                single: async () => ({
+                  data: null,
+                  error: { code: "23505", message: "duplicate key" },
+                }),
+              }),
+            };
+          },
+        };
+      },
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const id = await upsertEntity(sb as any, {
+      name: "100% PAC_A",
+      type: "pac",
+      internal_key: "fec_committee:C1",
+    });
+
+    expect(id).toBe("owner-1");
+    expect(ilikeArgs[0]).toBe("100\\% PAC\\_A");
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Merged-duplicate aliases
 //
 // Migration 149 merged 56K person rows that were spelling variants of one

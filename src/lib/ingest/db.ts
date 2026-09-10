@@ -435,7 +435,21 @@ export async function upsertEntity(
       .from("entities")
       .update(updateFields)
       .eq("id", existing.id);
-    if (updateErr) throw updateErr;
+    if (updateErr) {
+      // (lower(name), type) is unique. When the longer incoming spelling (or a
+      // type change) collides with a different row, that row owns the spelling;
+      // this one keeps its own name and type and still receives the merge.
+      // Without this every fec_* and fara_filings cron run died on the first
+      // such collision (2026-06-01 through 2026-09-07).
+      if ((updateErr as { code?: string }).code !== "23505") throw updateErr;
+      delete updateFields.name;
+      delete updateFields.type;
+      const { error: retryErr } = await sb
+        .from("entities")
+        .update(updateFields)
+        .eq("id", existing.id);
+      if (retryErr && (retryErr as { code?: string }).code !== "23505") throw retryErr;
+    }
     return existing.id as string;
   }
 
@@ -458,13 +472,18 @@ export async function upsertEntity(
     // row already carries IS that row — the same fallback scripts/ingest/_lib.js
     // has had; without it the weekly cron aborted on the first such donor.
     if ((insErr as { code?: string }).code === "23505") {
-      const { data: dup } = await sb
-        .from("entities")
-        .select("id")
-        .eq("type", opts.type)
-        .ilike("name", opts.name)
-        .limit(1);
-      if (dup && dup.length > 0) return dup[0].id as string;
+      // ilike reads % _ \ as pattern characters; the name is a literal.
+      const literal = opts.name.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const { data: dup } = await sb
+          .from("entities")
+          .select("id")
+          .eq("type", opts.type)
+          .ilike("name", literal)
+          .limit(1);
+        if (dup && dup.length > 0) return dup[0].id as string;
+        await sleep(500);
+      }
     }
     throw insErr;
   }

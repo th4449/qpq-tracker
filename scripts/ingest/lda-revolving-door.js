@@ -1,0 +1,281 @@
+// scripts/ingest/lda-revolving-door.js
+// Sweeps Senate Lobbying Disclosure Act filings and records every lobbyist
+// who disclosed a covered government position — the primary-source
+// revolving-door dataset behind /lobbying/revolving-door.
+//
+// Why this exists: the LobbyView bulk files this site loaded never included a
+// lobbyists dataset, so lobbyview_lobbyists stayed empty and the page showed
+// "0 former officials" from the day it shipped. LDA filings carry each
+// lobbyist's covered_position field directly (2 U.S.C. 1603(b)(6)), and the
+// public API at lda.gov needs no key.
+//
+// Scale: ~109,000 filings a year, 25 per page (the API maximum), so a full
+// year is ~4,400 requests. Progress per year is kept in lda_sweep_progress so
+// a stopped run resumes where it left off; rows are idempotent on
+// (filing_uuid, lobbyist_id).
+//
+// Usage (from the repo root, .env.local present):
+//   node scripts/ingest/lda-revolving-door.js                     # 2023..current year, newest first
+//   node scripts/ingest/lda-revolving-door.js --years 2026,2025
+//   node scripts/ingest/lda-revolving-door.js --since 2026-08-01  # incremental, by posting date
+//   node scripts/ingest/lda-revolving-door.js --max-pages 40      # cap per year (smoke test)
+//   node scripts/ingest/lda-revolving-door.js --concurrency 3 --dry-run
+
+const { supabase, sleep, personDisplayName } = require("./_lib");
+
+const BASE = "https://lda.gov/api/v1";
+const PAGE_SIZE = 25;
+const USER_AGENT = "PurchasingPolicy.org research bot (contact: info@anticorruptionaction.org)";
+// Placeholders filers type into the covered-position field.
+const NOISE = /^\s*(n\/?a|none|no|not applicable|nothing|null|n\.a\.|-+)([^a-z]|$)/i;
+
+function parseArgs(argv) {
+  const opts = { years: null, since: null, maxPages: 0, concurrency: 3, dryRun: false, pauseMs: 250, force: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--years") opts.years = argv[++i].split(",").map((y) => parseInt(y, 10)).filter(Boolean);
+    else if (a === "--since") opts.since = argv[++i];
+    else if (a === "--max-pages") opts.maxPages = parseInt(argv[++i], 10) || 0;
+    else if (a === "--concurrency") opts.concurrency = Math.max(1, Math.min(6, parseInt(argv[++i], 10) || 3));
+    else if (a === "--pause-ms") opts.pauseMs = parseInt(argv[++i], 10) || 0;
+    else if (a === "--dry-run") opts.dryRun = true;
+    else if (a === "--force") opts.force = true;
+    else if (a === "--help" || a === "-h") {
+      console.log("See the header comment of this file for usage.");
+      process.exit(0);
+    }
+  }
+  if (!opts.years) {
+    opts.years = [];
+    for (let y = new Date().getFullYear(); y >= 2023; y--) opts.years.push(y);
+  }
+  return opts;
+}
+
+async function ldaFilings(params, attempt = 0) {
+  const url = new URL(`${BASE}/filings/`);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+  let r;
+  try {
+    r = await fetch(url, {
+      headers: { Accept: "application/json", "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(45000),
+    });
+  } catch (err) {
+    if (attempt >= 5) throw err;
+    await sleep(5000 * (attempt + 1));
+    return ldaFilings(params, attempt + 1);
+  }
+  if (r.status === 429) {
+    console.log("  Rate limited (429) — waiting 60s");
+    await sleep(60000);
+    return ldaFilings(params, attempt);
+  }
+  if (r.status >= 500) {
+    if (attempt >= 5) throw new Error(`LDA ${r.status} for ${url}`);
+    await sleep(5000 * (attempt + 1));
+    return ldaFilings(params, attempt + 1);
+  }
+  if (!r.ok) {
+    const body = await r.text().catch(() => "");
+    throw new Error(`LDA ${r.status} for ${url}: ${body.slice(0, 200)}`);
+  }
+  return r.json();
+}
+
+function lobbyistName(entry) {
+  const p = entry.lobbyist || {};
+  const base = [p.first_name, p.middle_name, p.last_name].filter(Boolean).join(" ").trim();
+  if (!base) return null;
+  const suffix = p.suffix_display || p.suffix;
+  return personDisplayName(suffix ? `${base} ${suffix}` : base);
+}
+
+// One row per lobbyist on the filing who disclosed a covered position.
+function rowsFromFiling(f) {
+  const byLobbyist = new Map();
+  for (const activity of f.lobbying_activities || []) {
+    const code = activity.general_issue_code || null;
+    for (const entry of activity.lobbyists || []) {
+      const id = entry.lobbyist && entry.lobbyist.id;
+      const position = (entry.covered_position || "").trim();
+      if (!id || !position || NOISE.test(position)) continue;
+      const name = lobbyistName(entry);
+      if (!name) continue;
+      const cur = byLobbyist.get(id) || { id, name, positions: new Set(), codes: new Set() };
+      cur.positions.add(position);
+      if (code) cur.codes.add(code);
+      byLobbyist.set(id, cur);
+    }
+  }
+  const rows = [];
+  for (const v of byLobbyist.values()) {
+    rows.push({
+      filing_uuid: f.filing_uuid,
+      filing_year: f.filing_year,
+      filing_period: f.filing_period_display || f.filing_period || null,
+      filing_type: f.filing_type_display || f.filing_type || null,
+      dt_posted: f.dt_posted || null,
+      filing_document_url: f.filing_document_url || null,
+      registrant_id: f.registrant ? f.registrant.id : null,
+      registrant_name: f.registrant ? f.registrant.name : null,
+      client_id: f.client ? f.client.id : null,
+      client_name: f.client ? f.client.name : null,
+      lobbyist_id: v.id,
+      lobbyist_name: v.name,
+      covered_position: Array.from(v.positions).join("; ").slice(0, 2000),
+      issue_codes: Array.from(v.codes),
+      income: f.income != null ? Number(f.income) : null,
+      expenses: f.expenses != null ? Number(f.expenses) : null,
+    });
+  }
+  return rows;
+}
+
+async function writeRows(rows, dryRun) {
+  if (dryRun || rows.length === 0) return rows.length;
+  for (let i = 0; i < rows.length; i += 200) {
+    const chunk = rows.slice(i, i + 200);
+    let lastErr = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const { error } = await supabase
+        .from("lda_lobbyist_positions")
+        .upsert(chunk, { onConflict: "filing_uuid,lobbyist_id", ignoreDuplicates: true });
+      if (!error) {
+        lastErr = null;
+        break;
+      }
+      lastErr = error;
+      await sleep(2000 * (attempt + 1));
+    }
+    if (lastErr) throw new Error(`lda_lobbyist_positions upsert failed: ${lastErr.message}`);
+  }
+  return rows.length;
+}
+
+async function getProgress(year) {
+  const { data, error } = await supabase
+    .from("lda_sweep_progress")
+    .select("*")
+    .eq("filing_year", year)
+    .maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
+async function saveProgress(year, fields, dryRun) {
+  if (dryRun) return;
+  const { error } = await supabase
+    .from("lda_sweep_progress")
+    .upsert({ filing_year: year, ...fields, updated_at: new Date().toISOString() }, { onConflict: "filing_year" });
+  if (error) throw error;
+}
+
+async function sweepYear(year, opts) {
+  const progress = await getProgress(year);
+  if (progress && progress.completed_at && !opts.force) {
+    console.log(`${year}: already complete (${progress.total_filings} filings) — skipping`);
+    return;
+  }
+  let page = progress ? progress.next_page : 1;
+  let totalPages = progress ? progress.total_pages : null;
+  let totalFilings = progress ? progress.total_filings : null;
+  let written = 0;
+  let pagesDone = 0;
+  const started = Date.now();
+  console.log(`${year}: starting at page ${page}${totalPages ? ` of ${totalPages}` : ""}`);
+
+  for (;;) {
+    if (opts.maxPages && pagesDone >= opts.maxPages) {
+      console.log(`${year}: reached --max-pages ${opts.maxPages}; next page is ${page}`);
+      break;
+    }
+    const pageNums = [];
+    for (let i = 0; i < opts.concurrency; i++) {
+      const p = page + i;
+      if (totalPages && p > totalPages) break;
+      pageNums.push(p);
+    }
+    if (pageNums.length === 0) break;
+
+    const results = await Promise.all(
+      pageNums.map((p) => ldaFilings({ filing_year: year, page_size: PAGE_SIZE, page: p })),
+    );
+
+    const rows = [];
+    let reachedEnd = false;
+    for (const data of results) {
+      if (typeof data.count === "number") {
+        totalFilings = data.count;
+        totalPages = Math.max(1, Math.ceil(data.count / PAGE_SIZE));
+      }
+      for (const filing of data.results || []) rows.push(...rowsFromFiling(filing));
+      if (!data.next) reachedEnd = true;
+    }
+    written += await writeRows(rows, opts.dryRun);
+    pagesDone += pageNums.length;
+    page = pageNums[pageNums.length - 1] + 1;
+    const done = reachedEnd || (totalPages !== null && page > totalPages);
+
+    await saveProgress(
+      year,
+      {
+        next_page: page,
+        total_pages: totalPages,
+        total_filings: totalFilings,
+        completed_at: done ? new Date().toISOString() : null,
+      },
+      opts.dryRun,
+    );
+
+    if (pagesDone % 40 < opts.concurrency || done) {
+      const perSec = pagesDone / ((Date.now() - started) / 1000);
+      const left = totalPages ? Math.round((totalPages - page + 1) / perSec / 60) : null;
+      console.log(
+        `${year}: page ${page - 1}/${totalPages || "?"} — ${written} position rows this run` +
+          (left !== null && !done ? `, ~${left} min left` : ""),
+      );
+    }
+    if (done) {
+      console.log(`${year}: complete.`);
+      break;
+    }
+    if (opts.pauseMs) await sleep(opts.pauseMs);
+  }
+}
+
+// Incremental mode: everything posted on or after a date, no progress table.
+async function sweepSince(since, opts) {
+  let page = 1;
+  let written = 0;
+  console.log(`Sweeping filings posted since ${since}`);
+  for (;;) {
+    const data = await ldaFilings({ filing_dt_posted_after: since, page_size: PAGE_SIZE, page });
+    const rows = [];
+    for (const filing of data.results || []) rows.push(...rowsFromFiling(filing));
+    written += await writeRows(rows, opts.dryRun);
+    if (page === 1) console.log(`  ${data.count} filings to scan`);
+    if (!data.next) break;
+    page++;
+    if (opts.maxPages && page > opts.maxPages) break;
+    if (opts.pauseMs) await sleep(opts.pauseMs);
+  }
+  console.log(`Done: ${written} position rows${opts.dryRun ? " (dry run, nothing written)" : ""}.`);
+}
+
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  console.log("=== LDA revolving-door sweep ===");
+  console.log(`  ${opts.dryRun ? "DRY RUN — " : ""}concurrency ${opts.concurrency}, pause ${opts.pauseMs}ms`);
+  if (opts.since) {
+    await sweepSince(opts.since, opts);
+    return;
+  }
+  for (const year of opts.years) await sweepYear(year, opts);
+  console.log("All requested years processed.");
+}
+
+main().catch((err) => {
+  console.error("Fatal:", err.message || err);
+  process.exit(1);
+});

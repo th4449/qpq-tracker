@@ -749,6 +749,57 @@ Proportional apportionment is a model, not a transaction record.
 
 ---
 
+## Phase 11 — Site zeros audit: pipelines, caches, officials, revolving door, think tanks (Sept 9, 2026)
+
+User report (Sept 9, 2026): "lots of 0s" across policy-event pages, the Vote
+Breakdown, Revolving Door and Regulatory Capture; too few think tanks; no
+tracked officials; add an all-agencies view; change the public contact
+address. Root causes found and fixed in one pass on branch `site-data-fixes`
+(worktree based on origin/main 51e93e6). Every migration below was applied to
+production the same day through the Supabase connector.
+
+### P11-T1 · Weekly ingest crons failing since June 1 · S · [x]
+
+- [x] cron_log: every fec_* sector pipeline and fara_filings failed on every run from 2026-06-01 to 2026-09-07 with `duplicate key value violates unique constraint "entities_name_type_unique"` (fec_crypto_pacs since Apr 20). Net effect: 12 donation rows dated 2025 and 4 dated 2026 in the whole table, so every 2025–26 policy event showed $0 tracked giving.
+- [x] Cause: `upsertEntity` in src/lib/ingest/db.ts renamed an existing row to the longer incoming spelling with no handling for a collision with another row (the JS twin in scripts/ingest/_lib.js had the guard). Fixed both the update and insert paths; two regression tests added (db.test.ts, 21 passing).
+- [ ] Verify the Monday 06:00 UTC run succeeds after deploy (cron_log).
+- [ ] The 2026-cycle FEC data is still mostly unloaded: run `node scripts/ingest/fec-pac-inflows.js --cycle 2026` and `fec-pac-outflows.js --cycle 2026` (rate-limited, hours).
+
+### P11-T2 · Policy-event spending caches frozen since July 13 · S · [x]  migration 151
+
+- [x] `policy_events.spending_cache` had no refresh path. Added `refresh_policy_event_spending_cache()` to the nightly pg_cron `refresh_all_stats_caches()`; recomputed all 44 events (FDIC resolution rule lobbying $535M → $1.36B; 897 → 3,841 filings).
+- [x] The cache now stamps `computed_at`, `donations_through`, `lobbying_through`; the detail page states the giving window and says when that window runs past the donation records held.
+
+### P11-T3 · Vote Breakdown read positions out of graph-edge text · M · [x]  migration 152
+
+- [x] Rebuilt on the votes table (537,865 positions, 3,145 outcomes): `get_vote_outcomes`, `get_outcome_roll_calls`, `get_roll_call_votes`; new src/lib/queries/votes.ts; /votes is server-rendered with a URL-selectable bill and roll call, and each roll call links its official record. NDAA FY2024 now shows its 12 roll calls instead of "0 yea, 0 nay, 18 not voting".
+
+### P11-T4 · Regulatory Capture: 1,000-row truncation, sector-overlap "dismissals", all-agencies view · M · [~]  migrations 153, 154, 156, 157
+
+- [x] `get_regulatory_capture_data()` aggregates in SQL (the page had read 4,400 inbound edges through a 1,000-row PostgREST cap, keeping 5 of 22 officials). Dismissed enforcement is now edge-linked only (144 → 2, against 7 dismissed enforcement outcomes in the table).
+- [x] "All agencies" tab: sortable table of every agency with officials, ties, dismissals, industry contacts, commenters and rules issued; deep-linkable (`?agency=`, `?view=all`).
+- [x] Migration 154 corrected four seeded officials (Bessent listed under the Federal Reserve, Wright under EPA, Kennedy under FDA and CMS, Brooks cited to Wikipedia) with verified official sources.
+- [x] Migration 157 merged ~40 duplicate agency rows ("Treasury Department" / "Department of the Treasury" / "TREAS") through the new `merge_entities()` helper (156), stripping the crypto tag the acronym rows were minted with.
+- [~] OPM PLUM political-appointee loader `scripts/ingest/opm-plum-officials.js` (1,748 filled PAS/PA/NA positions across 167 agencies, data as of June 15, 2026). Same-name donor rows are never reused; see the identity rule in the script header. Re-run after each OPM update.
+
+### P11-T5 · Revolving Door had no data source · M · [~]  migration 155
+
+- [x] lobbyview_lobbyists was never loaded (the LobbyView bulk files carry no lobbyist dataset) and lobbying_filings.lobbyists was empty on all 56,052 rows (lda-all-sectors.js read a field the API does not return; fixed, with in-place backfill in _lib.js).
+- [x] New table lda_lobbyist_positions plus `get_revolving_door()` / `get_revolving_door_stats()`, fed by `scripts/ingest/lda-revolving-door.js`, which sweeps every Senate LDA filing for a year (25 per page, ~4,400 pages a year, resumable through lda_sweep_progress). Page rewritten to quote the disclosed covered position and link the latest filing.
+- [~] Sweep of 2023–2026 running; re-run `node scripts/ingest/lda-revolving-door.js --concurrency 2 --pause-ms 600` to resume, `--since YYYY-MM-DD` for weekly increments.
+
+### P11-T6 · Think tanks: 1,318 mis-typed grantees, 8 on the page · M · [x]  migration 156
+
+- [x] propublica-schedule-i.js typed every grantee named "…Institute" or "…Policy" as a think tank; heuristic removed, 1,282 rows retyped to organization, 18 same-name think_tank/organization pairs merged.
+- [x] Curated seed rewritten: 86 think tanks matched by EIN (each verified against ProPublica search), tagged `think_tanks` plus orientation, IRS 990 revenue attached. The uncited "funded_research_at" seed edges are no longer created.
+- [x] `get_think_tank_data()` selects by type or tag and separates IRS 990 Schedule I grants (cited) from press estimates (uncited, never totaled); the page shows each organization's own 990 revenue.
+
+### P11-T7 · Contact address · S · [x]
+
+- [x] kristofer@ → info@anticorruptionaction.org on the About page and in the three ingest User-Agent strings. The request said info@anticorruption.org; that domain is registered to an unrelated company and publishes no mail records, so the org's own domain was used — flagged for confirmation.
+
+---
+
 ## How to use this file in a working session
 
 1. Open `docs/reports/WORK-PLAN.md` and `docs/reports/SITE-REDESIGN-PLAN.md` at the start of the session.

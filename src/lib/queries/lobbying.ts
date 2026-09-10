@@ -41,12 +41,33 @@ export type LobbyingIssueBreakdown = {
 };
 
 export type RevolvingDoorPerson = {
+  lobbyist_id: number;
   lobbyist_name: string;
   covered_position: string | null;
+  // Branch label derived from the disclosed position text (migration 155).
   government_entity: string | null;
   registrant_name: string | null;
   report_count: number;
+  client_count: number;
+  first_year: number | null;
+  last_year: number | null;
+  latest_filing_url: string | null;
   clients: string[];
+};
+
+export type RevolvingDoorStats = {
+  former_officials: number;
+  filings: number;
+  registrants: number;
+  first_year: number | null;
+  last_year: number | null;
+  sweep: {
+    year: number;
+    next_page: number;
+    total_pages: number | null;
+    total_filings: number | null;
+    completed_at: string | null;
+  }[];
 };
 
 export type BillLobbyingActivity = {
@@ -432,83 +453,36 @@ export async function getIssueBreakdown(limit = 20): Promise<LobbyingIssueBreakd
 // Revolving Door — former officials now lobbying
 // ---------------------------------------------------------------------------
 
-export async function getRevolvingDoor(limit = 50): Promise<RevolvingDoorPerson[]> {
+// Former officials now lobbying, from the covered-position field of Senate
+// LDA filings (lda_lobbyist_positions, migration 155). The earlier LobbyView
+// source never had a lobbyists dataset loaded, so this list was always empty.
+export async function getRevolvingDoor(limit = 100): Promise<RevolvingDoorPerson[]> {
   const supabase = createServiceClient();
-
-  const { data: lobbyists } = await supabase
-    .from("lobbyview_lobbyists")
-    .select("lobbyist_name, covered_position, government_entity, registrant_name, report_uuid")
-    .eq("is_former_official", true)
-    .limit(5000);
-
-  if (!lobbyists || lobbyists.length === 0) return [];
-
-  // Aggregate by lobbyist name
-  const byName = new Map<string, {
-    position: string | null;
-    govt_entity: string | null;
-    registrants: Set<string>;
-    report_count: number;
-    clients: Set<string>;
-  }>();
-
-  // Collect report UUIDs to look up client names
-  const reportUuids = new Set<string>();
-  for (const l of lobbyists) {
-    if (l.report_uuid) reportUuids.add(l.report_uuid);
-
-    const name = l.lobbyist_name;
-    if (!byName.has(name)) {
-      byName.set(name, {
-        position: l.covered_position,
-        govt_entity: l.government_entity,
-        registrants: new Set(),
-        report_count: 0,
-        clients: new Set(),
-      });
-    }
-    const entry = byName.get(name)!;
-    entry.report_count += 1;
-    if (l.registrant_name) entry.registrants.add(l.registrant_name);
-    // Keep first non-null position
-    if (!entry.position && l.covered_position) entry.position = l.covered_position;
-    if (!entry.govt_entity && l.government_entity) entry.govt_entity = l.government_entity;
+  const { data, error } = await supabase.rpc("get_revolving_door", { p_limit: limit });
+  if (error) {
+    console.error("get_revolving_door RPC error:", error);
+    return [];
   }
+  return ((data ?? []) as RevolvingDoorPerson[]).map((p) => ({
+    ...p,
+    report_count: Number(p.report_count ?? 0),
+    client_count: Number(p.client_count ?? 0),
+    clients: p.clients ?? [],
+  }));
+}
 
-  // Look up client names from reports
-  const uuidArr = Array.from(reportUuids);
-  const reportClients = new Map<string, string>();
-  for (let i = 0; i < uuidArr.length; i += 200) {
-    const batch = uuidArr.slice(i, i + 200);
-    const { data } = await supabase
-      .from("lobbyview_reports")
-      .select("report_uuid, client_name")
-      .in("report_uuid", batch);
-    for (const r of data ?? []) {
-      reportClients.set(r.report_uuid, r.client_name);
-    }
-  }
-
-  // Map clients back to lobbyists
-  for (const l of lobbyists) {
-    const name = l.lobbyist_name;
-    const entry = byName.get(name);
-    if (entry && l.report_uuid && reportClients.has(l.report_uuid)) {
-      entry.clients.add(reportClients.get(l.report_uuid)!);
-    }
-  }
-
-  return Array.from(byName.entries())
-    .sort((a, b) => b[1].report_count - a[1].report_count)
-    .slice(0, limit)
-    .map(([name, stats]) => ({
-      lobbyist_name: name,
-      covered_position: stats.position,
-      government_entity: stats.govt_entity,
-      registrant_name: Array.from(stats.registrants)[0] || null,
-      report_count: stats.report_count,
-      clients: Array.from(stats.clients).slice(0, 5),
-    }));
+export async function getRevolvingDoorStats(): Promise<RevolvingDoorStats | null> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase.rpc("get_revolving_door_stats");
+  if (error || !data) return null;
+  const s = data as RevolvingDoorStats;
+  return {
+    ...s,
+    former_officials: Number(s.former_officials ?? 0),
+    filings: Number(s.filings ?? 0),
+    registrants: Number(s.registrants ?? 0),
+    sweep: s.sweep ?? [],
+  };
 }
 
 // ---------------------------------------------------------------------------

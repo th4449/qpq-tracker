@@ -401,10 +401,10 @@ export default function AboutPage() {
         For questions, corrections, or partnership inquiries, contact
         Anti-Corruption Action at{" "}
         <a
-          href="mailto:kristofer@anticorruptionaction.org"
+          href="mailto:info@anticorruptionaction.org"
           className="text-[#2563EB] hover:text-[#1A3656]"
         >
-          kristofer@anticorruptionaction.org
+          info@anticorruptionaction.org
         </a>
         .
       </p>

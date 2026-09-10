@@ -377,9 +377,32 @@ async function processFiling(filing, sectorConfig, outcomeId, billInfo) {
     });
   }
 
-  // Populate the lobbying_filings table for structured filing data
-  const lobbyistNames = (filing.lobbying_activities || [])
-    .flatMap((a) => (a.lobbyists || []).map((l) => l.lobbyist?.name || l.name).filter(Boolean));
+  // Populate the lobbying_filings table for structured filing data. The API
+  // gives each lobbyist as {lobbyist: {id, first_name, last_name, ...},
+  // covered_position}; the covered position is the revolving-door disclosure
+  // (2 U.S.C. 1603(b)(6)). One object per lobbyist, positions merged across
+  // the filing's activities.
+  const lobbyistMap = new Map();
+  for (const a of filing.lobbying_activities || []) {
+    for (const l of a.lobbyists || []) {
+      const p = l.lobbyist || {};
+      const name = [p.first_name, p.middle_name, p.last_name].filter(Boolean).join(" ").trim();
+      if (!name) continue;
+      const key = p.id || name.toUpperCase();
+      const cur = lobbyistMap.get(key) || { id: p.id || null, name, covered_position: null };
+      const cp = (l.covered_position || "").trim();
+      if (cp && !/^(n\/?a|none|no)$/i.test(cp)) {
+        cur.covered_position = cur.covered_position && !cur.covered_position.includes(cp)
+          ? `${cur.covered_position}; ${cp}`
+          : cur.covered_position || cp;
+      }
+      lobbyistMap.set(key, cur);
+    }
+  }
+  const lobbyistEntries = Array.from(lobbyistMap.values()).map((l) => ({
+    ...l,
+    is_former_official: Boolean(l.covered_position),
+  }));
   const issueCodes = (filing.lobbying_activities || [])
     .map((a) => a.general_issue_code).filter(Boolean);
   const specificIssues = (filing.lobbying_activities || [])
@@ -396,7 +419,7 @@ async function processFiling(filing, sectorConfig, outcomeId, billInfo) {
     issue_area_codes: [...new Set(issueCodes)],
     specific_issues: specificIssues || null,
     bills_referenced: billsReferenced,
-    lobbyists: [...new Set(lobbyistNames)],
+    lobbyists: lobbyistEntries,
     source_url: sourceUrl,
     filing_uuid: filing.filing_uuid || null,
     metadata: {

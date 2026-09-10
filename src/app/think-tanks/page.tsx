@@ -1,6 +1,9 @@
 // src/app/think-tanks/page.tsx
-// Think Tank influence investigation page. All aggregation pushed to
-// get_think_tank_data() RPC — no fetchAll needed.
+// Think Tank influence investigation page. All aggregation is in the
+// get_think_tank_data() RPC (migration 156), which keeps funding separated by
+// provenance: IRS 990 Schedule I grants (cited to the grantor's filing) versus
+// press-reported estimates seeded without a citation. Only the former counts
+// toward any total.
 
 import type { Metadata } from "next";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -14,12 +17,25 @@ export const metadata: Metadata = {
     "Track how corporate and billionaire donors fund think tanks that produce research shaping policy outcomes. Follow the influence pipeline from funding to legislation.",
 };
 
+// Where a funding figure comes from. Only irs_990_schedule_i and
+// tracked_donation carry a citation; press_estimate never enters a total.
+export type FundingSource = "irs_990_schedule_i" | "press_estimate" | "tracked_donation";
+
 // Types shared with client component
 export type ThinkTank = {
   id: string;
   name: string;
   description: string | null;
   sectors: string[];
+  ein: string | null;
+  revenue990: number | null;
+  revenueYear: string | null;
+  scheduleITotal: number;
+  scheduleIGrants: number;
+  scheduleIFrom: string | null;
+  scheduleITo: string | null;
+  estimatedFunding: number;
+  trackedDonations: number;
   totalFunding: number;
   funderCount: number;
   publicationCount: number;
@@ -31,7 +47,10 @@ export type ThinkTankFunder = {
   name: string;
   type: string;
   totalDonated: number;
-  thinkTanks: { name: string; amount: number }[];
+  grantsTotal: number;
+  estimatedTotal: number;
+  donationsTotal: number;
+  thinkTanks: { id: string; name: string; amount: number; source: FundingSource; tax_year: string | null }[];
 };
 
 export type ThinkTankPublication = {
@@ -58,6 +77,7 @@ export type ThinkTankInfluenceChain = {
   thinkTankName: string;
   thinkTankId: string;
   amount: number;
+  source: FundingSource;
   policyLinks: {
     outcomeTitle: string;
     outcomeId: string;
@@ -66,44 +86,16 @@ export type ThinkTankInfluenceChain = {
 };
 
 type ThinkTankRpc = {
-  thinkTanks: {
-    id: string;
-    name: string;
-    description: string | null;
-    sectors: string[] | null;
-    totalFunding: number;
-    funderCount: number;
-    publicationCount: number;
-    policyLinkCount: number;
-  }[];
-  funders: {
-    id: string;
-    name: string;
-    type: string;
-    totalDonated: number;
-    thinkTanks: { name: string; amount: number }[];
-  }[];
-  policyLinks: {
-    thinkTankName: string;
-    thinkTankId: string;
-    outcomeTitle: string;
-    outcomeId: string;
-    outcomeStatus: string | null;
-    description: string | null;
-  }[];
-  chains: {
-    funderName: string;
-    funderId: string;
-    thinkTankName: string;
-    thinkTankId: string;
-    amount: number;
-    policyLinks: {
-      outcomeTitle: string;
-      outcomeId: string;
-      outcomeStatus: string | null;
-    }[];
-  }[];
+  thinkTanks: (Omit<ThinkTank, "sectors"> & { sectors: string[] | null })[];
+  funders: ThinkTankFunder[];
+  policyLinks: ThinkTankPolicyLink[];
+  chains: ThinkTankInfluenceChain[];
 };
+
+function num(v: unknown): number {
+  const n = Number(v ?? 0);
+  return Number.isFinite(n) ? n : 0;
+}
 
 export default async function ThinkTanksPage() {
   const supabase = createServiceClient();
@@ -122,36 +114,52 @@ export default async function ThinkTanksPage() {
   }) as ThinkTankRpc;
 
   // Ensure numeric types from jsonb and map to exported types
-  const thinkTanks: ThinkTank[] = rpc.thinkTanks.map((tt) => ({
+  const thinkTanks: ThinkTank[] = (rpc.thinkTanks ?? []).map((tt) => ({
     id: tt.id,
     name: tt.name,
     description: tt.description,
     sectors: tt.sectors ?? [],
-    totalFunding: Number(tt.totalFunding || 0),
-    funderCount: Number(tt.funderCount || 0),
-    publicationCount: Number(tt.publicationCount || 0),
-    policyLinkCount: Number(tt.policyLinkCount || 0),
+    ein: tt.ein ?? null,
+    revenue990: tt.revenue990 == null ? null : num(tt.revenue990),
+    revenueYear: tt.revenueYear ? String(tt.revenueYear) : null,
+    scheduleITotal: num(tt.scheduleITotal),
+    scheduleIGrants: num(tt.scheduleIGrants),
+    scheduleIFrom: tt.scheduleIFrom ? String(tt.scheduleIFrom) : null,
+    scheduleITo: tt.scheduleITo ? String(tt.scheduleITo) : null,
+    estimatedFunding: num(tt.estimatedFunding),
+    trackedDonations: num(tt.trackedDonations),
+    totalFunding: num(tt.totalFunding),
+    funderCount: num(tt.funderCount),
+    publicationCount: num(tt.publicationCount),
+    policyLinkCount: num(tt.policyLinkCount),
   }));
 
-  const funders: ThinkTankFunder[] = rpc.funders.map((f) => ({
+  const funders: ThinkTankFunder[] = (rpc.funders ?? []).map((f) => ({
     id: f.id,
     name: f.name,
     type: f.type,
-    totalDonated: Number(f.totalDonated || 0),
+    totalDonated: num(f.totalDonated),
+    grantsTotal: num(f.grantsTotal),
+    estimatedTotal: num(f.estimatedTotal),
+    donationsTotal: num(f.donationsTotal),
     thinkTanks: (f.thinkTanks ?? []).map((t) => ({
+      id: t.id,
       name: t.name,
-      amount: Number(t.amount || 0),
+      amount: num(t.amount),
+      source: t.source,
+      tax_year: t.tax_year ? String(t.tax_year) : null,
     })),
   }));
 
-  const policyLinks: ThinkTankPolicyLink[] = rpc.policyLinks;
+  const policyLinks: ThinkTankPolicyLink[] = rpc.policyLinks ?? [];
 
-  const chains: ThinkTankInfluenceChain[] = rpc.chains.map((c) => ({
+  const chains: ThinkTankInfluenceChain[] = (rpc.chains ?? []).map((c) => ({
     funderName: c.funderName,
     funderId: c.funderId,
     thinkTankName: c.thinkTankName,
     thinkTankId: c.thinkTankId,
-    amount: Number(c.amount || 0),
+    amount: num(c.amount),
+    source: c.source,
     policyLinks: c.policyLinks ?? [],
   }));
 

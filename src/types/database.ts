@@ -463,6 +463,10 @@ export interface PolicyEventSpending {
   donation_count: number;
   lobbying_total: number;
   lobbying_count: number;
+  // Provenance stamped by refresh_policy_event_spending_cache (migration 151).
+  computed_at?: string;
+  donations_through?: string;
+  lobbying_through?: number;
 }
 
 // A policy_event enriched with everything the detail view needs, drawn from

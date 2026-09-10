@@ -1,10 +1,11 @@
 // src/app/lobbying/revolving-door/page.tsx
-// Revolving Door Explorer — shows former government officials who are
-// now registered lobbyists. Data from LobbyView covered position fields.
+// Revolving Door Explorer — former government officials who are now
+// registered lobbyists, from the covered-position field each lobbyist must
+// disclose on Senate LDA filings.
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getRevolvingDoor } from "@/lib/queries/lobbying";
+import { getRevolvingDoor, getRevolvingDoorStats } from "@/lib/queries/lobbying";
 import { RevolvingDoorClient } from "./RevolvingDoorClient";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +16,14 @@ export const metadata: Metadata = {
     "Former government officials now working as federal lobbyists. Track who left government and which industries they now serve.",
 };
 
+function formatDate(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+}
+
 export default async function RevolvingDoorPage() {
-  const revolvingDoor = await getRevolvingDoor(100);
+  const [revolvingDoor, stats] = await Promise.all([getRevolvingDoor(150), getRevolvingDoorStats()]);
+  const sweep = stats?.sweep ?? [];
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -39,21 +46,34 @@ export default async function RevolvingDoorPage() {
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl leading-relaxed">
           Former government officials who are now registered federal lobbyists.
-          These individuals held covered positions in government before moving
-          to the private sector to lobby on behalf of paying clients.
+          Every registered lobbyist must disclose covered government positions
+          held in the prior twenty years on each Lobbying Disclosure Act filing;
+          this page reads that field directly from the Senate&rsquo;s filings.
         </p>
       </div>
 
       {/* Stats */}
-      <div className="flex items-center gap-4 mb-6">
+      <div className="flex flex-wrap items-center gap-4 mb-6">
         <div className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-3">
-          <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
-            Former Officials
-          </p>
-          <p className="text-[18px] text-[#10132A]">
-            {revolvingDoor.length}
-          </p>
+          <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">Former officials on record</p>
+          <p className="text-[18px] text-[#10132A]">{(stats?.former_officials ?? 0).toLocaleString()}</p>
         </div>
+        <div className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-3">
+          <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">Filings naming them</p>
+          <p className="text-[18px] text-[#10132A]">{(stats?.filings ?? 0).toLocaleString()}</p>
+        </div>
+        <div className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-3">
+          <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">Lobbying firms</p>
+          <p className="text-[18px] text-[#10132A]">{(stats?.registrants ?? 0).toLocaleString()}</p>
+        </div>
+        {stats?.first_year && stats?.last_year && (
+          <div className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-3">
+            <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">Filing years covered</p>
+            <p className="text-[18px] text-[#10132A]">
+              {stats.first_year === stats.last_year ? stats.first_year : `${stats.first_year}–${stats.last_year}`}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Client component with search/filter */}
@@ -61,28 +81,42 @@ export default async function RevolvingDoorPage() {
 
       {/* Methodology */}
       <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-        <p className="text-[11px] text-[#64748B] uppercase tracking-wider mb-2">
-          Methodology
-        </p>
+        <p className="text-[11px] text-[#64748B] uppercase tracking-wider mb-2">Methodology</p>
         <div className="text-[10px] text-[#94A3B8] leading-relaxed space-y-2">
           <p>
-            Revolving door data is derived from the{" "}
+            Source: Senate Office of Public Records, Lobbying Disclosure Act filings
+            (
             <a
-              href="https://www.lobbyview.org/"
+              href="https://lda.senate.gov/"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#2563EB] hover:underline"
             >
-              LobbyView
-            </a>{" "}
-            dataset (MIT/NSF, CC-BY-4.0). A lobbyist is flagged as
-            a former government official when their lobbying disclosure
-            indicates a covered position in government. Covered positions
-            include senior executive service, political appointees, and
-            congressional staff above a salary threshold. This data does not
-            capture all government-to-lobbying transitions — only those
-            disclosed in LDA filings.
+              lda.senate.gov
+            </a>
+            ). A lobbyist appears here when a filing lists a covered government
+            position for them (2 U.S.C. 1603(b)(6)); the position text is quoted
+            as filed. The branch label is derived from that text and is a rough
+            grouping, not a disclosed field. Filings count each quarterly report
+            naming the lobbyist. The list shows the {revolvingDoor.length} former
+            officials named on the most filings; a person&rsquo;s own filings link
+            to the Senate record.
           </p>
+          {sweep.length > 0 && (
+            <p>
+              Coverage of the filing archive:{" "}
+              {sweep
+                .map((s) =>
+                  s.completed_at
+                    ? `${s.year} complete (${formatDate(s.completed_at)})`
+                    : s.total_pages
+                      ? `${s.year} ${Math.min(100, Math.round(((s.next_page - 1) / s.total_pages) * 100))}% swept`
+                      : `${s.year} starting`,
+                )
+                .join(" · ")}
+              . Years not listed have not been swept yet.
+            </p>
+          )}
         </div>
       </div>
     </div>

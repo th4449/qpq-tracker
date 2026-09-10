@@ -26,6 +26,28 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
+const SOURCE_LABEL: Record<string, string> = {
+  irs_990_schedule_i: "IRS 990 Schedule I",
+  press_estimate: "press estimate, uncited",
+  tracked_donation: "tracked donation",
+};
+
+// Every funding figure carries its provenance; an uncited estimate is
+// visibly different from a filing.
+function SourceBadge({ source }: { source: string | undefined }) {
+  if (!source) return null;
+  const uncited = source === "press_estimate";
+  return (
+    <span
+      className={`text-[9px] px-1 py-0.5 rounded whitespace-nowrap ${
+        uncited ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600"
+      }`}
+    >
+      {SOURCE_LABEL[source] ?? source}
+    </span>
+  );
+}
+
 function statusColor(status: string | null): string {
   switch (status) {
     case "enacted":
@@ -64,7 +86,7 @@ export function ThinkTanksClient({
   const [expandedFunder, setExpandedFunder] = useState<string | null>(null);
   const [selectedTank, setSelectedTank] = useState<string>("all");
 
-  const totalFunding = funders.reduce((sum, f) => sum + f.totalDonated, 0);
+  const scheduleITotal = thinkTanks.reduce((sum, t) => sum + t.scheduleITotal, 0);
   const totalPolicyLinks = policyLinks.length;
 
   // Unique policy outcomes
@@ -82,7 +104,7 @@ export function ThinkTanksClient({
     ThinkTankInfluenceChain & { totalAmount: number }
   >();
   for (const c of filteredChains) {
-    const key = `${c.funderId}-${c.thinkTankId}`;
+    const key = `${c.funderId}-${c.thinkTankId}-${c.source}`;
     const existing = chainMap.get(key);
     if (existing) {
       existing.totalAmount += c.amount;
@@ -127,7 +149,7 @@ export function ThinkTanksClient({
         </div>
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <div className="text-[11px] uppercase tracking-wider text-[#64748B] mb-1">
-            Corporate/Billionaire Funders
+            Funders on record
           </div>
           <div className="text-[22px] font-semibold text-[#10132A]">
             {funders.length}
@@ -135,10 +157,13 @@ export function ThinkTanksClient({
         </div>
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <div className="text-[11px] uppercase tracking-wider text-[#64748B] mb-1">
-            Tracked Funding
+            IRS 990 Schedule I grants tracked
           </div>
           <div className="text-[22px] font-semibold text-[#2E8B57]">
-            {formatCurrency(totalFunding)}
+            {formatCurrency(scheduleITotal)}
+          </div>
+          <div className="text-[10px] text-[#94A3B8] mt-0.5">
+            from grantor filings ingested so far
           </div>
         </div>
         <div className="bg-white rounded-lg border border-gray-200 p-4">
@@ -222,12 +247,18 @@ export function ThinkTanksClient({
       {/* Methodology note */}
       <div className="mt-12 pt-6 border-t border-gray-200">
         <p className="text-[11px] text-[#94A3B8]">
-          Data sourced from IRS 990 filings, OpenSecrets, corporate disclosure
-          reports, and think tank annual reports. Funding estimates may not
-          capture all donations, especially those routed through donor-advised
-          funds like DonorsTrust. &quot;Policy links&quot; indicate a think tank
-          produced research or advocacy that aligns with a specific policy
-          outcome — not proof of direct causation.
+          Think tanks are identified by EIN from a curated list. Revenue figures
+          are each organization&rsquo;s own IRS Form 990 total revenue for the most
+          recent filing available through ProPublica Nonprofit Explorer.
+          &quot;Schedule I grants&quot; are grants the grantor reported on its own
+          IRS Form 990 Schedule I, so they cover only grantors whose filings have
+          been ingested (foundations and donor-advised-fund sponsors; a DAF
+          sponsor is the legal grantor, not the original donor). &quot;Press
+          estimates&quot; are figures from investigative reporting seeded without
+          a filing citation; they are shown for context and never added to any
+          total. &quot;Policy links&quot; indicate a think tank produced research
+          or advocacy aligned with a specific policy outcome — not proof of
+          causation.
         </p>
       </div>
     </div>
@@ -318,8 +349,9 @@ function PipelineTab({
               >
                 {chain.funderName}
               </Link>
-              <div className="text-[11px] text-[#2E8B57] mt-0.5">
+              <div className="text-[11px] text-[#2E8B57] mt-0.5 flex items-center gap-1.5 flex-wrap">
                 {formatCurrency(chain.totalAmount)}
+                <SourceBadge source={chain.source} />
               </div>
             </div>
 
@@ -423,7 +455,7 @@ function ThinkTanksTab({
         const ttPubs = publications.filter((p) => p.thinkTankId === tt.id);
         const ttLinks = policyLinks.filter((l) => l.thinkTankId === tt.id);
         const ttFunders = funders.filter((f) =>
-          f.thinkTanks.some((t) => t.name === tt.name),
+          f.thinkTanks.some((t) => t.id === tt.id),
         );
 
         return (
@@ -461,15 +493,29 @@ function ThinkTanksTab({
                     {tt.description}
                   </p>
                 )}
-                <div className="flex gap-6 mt-2">
-                  <span className="text-[12px] text-[#2E8B57]">
-                    {formatCurrency(tt.totalFunding)} funding
-                  </span>
+                <div className="flex flex-wrap gap-x-6 gap-y-1 mt-2">
+                  {tt.revenue990 != null && (
+                    <span className="text-[12px] text-[#10132A]">
+                      {formatCurrency(tt.revenue990)} IRS 990 revenue
+                      {tt.revenueYear ? ` (${tt.revenueYear})` : ""}
+                    </span>
+                  )}
+                  {tt.scheduleITotal > 0 && (
+                    <span className="text-[12px] text-[#2E8B57]">
+                      {formatCurrency(tt.scheduleITotal)} in {tt.scheduleIGrants} Schedule I grant
+                      {tt.scheduleIGrants === 1 ? "" : "s"}
+                      {tt.scheduleIFrom
+                        ? ` (${tt.scheduleIFrom === tt.scheduleITo ? tt.scheduleIFrom : `${tt.scheduleIFrom}–${tt.scheduleITo}`})`
+                        : ""}
+                    </span>
+                  )}
+                  {tt.estimatedFunding > 0 && (
+                    <span className="text-[12px] text-amber-700">
+                      {formatCurrency(tt.estimatedFunding)} press-reported estimates, uncited
+                    </span>
+                  )}
                   <span className="text-[12px] text-[#64748B]">
-                    {tt.funderCount} funders
-                  </span>
-                  <span className="text-[12px] text-[#64748B]">
-                    {tt.publicationCount} publications
+                    {tt.funderCount} funders on record
                   </span>
                   <span className="text-[12px] text-[#C62828]">
                     {tt.policyLinkCount} policy links
@@ -491,13 +537,17 @@ function ThinkTanksTab({
                     </h3>
                     <div className="space-y-1">
                       {ttFunders.slice(0, 10).map((f) => {
-                        const ttDonation = f.thinkTanks.find(
-                          (t) => t.name === tt.name,
-                        );
+                        const entries = f.thinkTanks.filter((t) => t.id === tt.id);
+                        const cited = entries
+                          .filter((t) => t.source !== "press_estimate")
+                          .reduce((s, t) => s + t.amount, 0);
+                        const estimated = entries
+                          .filter((t) => t.source === "press_estimate")
+                          .reduce((s, t) => s + t.amount, 0);
                         return (
                           <div
                             key={f.id}
-                            className="flex items-center justify-between py-1.5 px-3 rounded bg-gray-50"
+                            className="flex items-center justify-between gap-3 py-1.5 px-3 rounded bg-gray-50"
                           >
                             <Link
                               href={`/entity/${f.id}`}
@@ -505,8 +555,19 @@ function ThinkTanksTab({
                             >
                               {f.name}
                             </Link>
-                            <span className="text-[12px] text-[#2E8B57]">
-                              {formatCurrency(ttDonation?.amount ?? 0)}
+                            <span className="text-[12px] text-[#2E8B57] flex items-center gap-1.5 flex-wrap justify-end">
+                              {cited > 0 && (
+                                <>
+                                  {formatCurrency(cited)}
+                                  <SourceBadge source={entries.find((t) => t.source !== "press_estimate")?.source} />
+                                </>
+                              )}
+                              {estimated > 0 && (
+                                <>
+                                  <span className="text-amber-700">{formatCurrency(estimated)}</span>
+                                  <SourceBadge source="press_estimate" />
+                                </>
+                              )}
                             </span>
                           </div>
                         );
@@ -641,8 +702,13 @@ function FundersTab({
                 <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                   {funder.type}
                 </span>
-                <span className="text-[13px] text-[#2E8B57] ml-auto mr-4">
+                <span className="text-[13px] text-[#2E8B57] ml-auto mr-4 text-right">
                   {formatCurrency(funder.totalDonated)}
+                  {funder.estimatedTotal > 0 && (
+                    <span className="block text-[10px] text-amber-700">
+                      +{formatCurrency(funder.estimatedTotal)} press estimates, uncited
+                    </span>
+                  )}
                 </span>
                 <span className="text-[12px] text-[#64748B]">
                   {funder.thinkTanks.length} think tank
@@ -657,16 +723,27 @@ function FundersTab({
             {isExpanded && (
               <div className="border-t border-gray-100 px-5 py-3">
                 <div className="space-y-1">
-                  {funder.thinkTanks.map((tt) => (
+                  {funder.thinkTanks.map((tt, i) => (
                     <div
-                      key={tt.name}
-                      className="flex items-center justify-between py-1.5 px-3 rounded bg-gray-50"
+                      key={`${tt.id}-${tt.source}-${tt.tax_year ?? ""}-${i}`}
+                      className="flex items-center justify-between gap-3 py-1.5 px-3 rounded bg-gray-50"
                     >
-                      <span className="text-[13px] text-[#10132A]">
+                      <Link
+                        href={`/entity/${tt.id}`}
+                        className="text-[13px] text-[#10132A] hover:underline"
+                      >
                         {tt.name}
-                      </span>
-                      <span className="text-[12px] text-[#2E8B57]">
+                      </Link>
+                      <span
+                        className={`text-[12px] flex items-center gap-1.5 ${
+                          tt.source === "press_estimate" ? "text-amber-700" : "text-[#2E8B57]"
+                        }`}
+                      >
                         {formatCurrency(tt.amount)}
+                        {tt.tax_year && (
+                          <span className="text-[10px] text-[#94A3B8]">tax year {tt.tax_year}</span>
+                        )}
+                        <SourceBadge source={tt.source} />
                       </span>
                     </div>
                   ))}
