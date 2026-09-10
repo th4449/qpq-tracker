@@ -40,6 +40,7 @@ declare
     ['US DEPARTMENT OF TREASURY', 'Department of the Treasury'],
     ['TREAS', 'Department of the Treasury'],
     ['Veterans Affairs Department', 'Department of Veterans Affairs'],
+    ['Office of the Secretary of War', 'Department of Defense'],
     ['Centers for Medicare and Medicaid Services', 'Centers for Medicare & Medicaid Services'],
     ['Federal Reserve', 'Federal Reserve System'],
     ['Government Ethics Office', 'Office of Government Ethics'],

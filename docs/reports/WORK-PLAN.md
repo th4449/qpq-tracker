@@ -780,7 +780,7 @@ production the same day through the Supabase connector.
 - [x] "All agencies" tab: sortable table of every agency with officials, ties, dismissals, industry contacts, commenters and rules issued; deep-linkable (`?agency=`, `?view=all`).
 - [x] Migration 154 corrected four seeded officials (Bessent listed under the Federal Reserve, Wright under EPA, Kennedy under FDA and CMS, Brooks cited to Wikipedia) with verified official sources.
 - [x] Migration 157 merged ~40 duplicate agency rows ("Treasury Department" / "Department of the Treasury" / "TREAS") through the new `merge_entities()` helper (156), stripping the crypto tag the acronym rows were minted with.
-- [~] OPM PLUM political-appointee loader `scripts/ingest/opm-plum-officials.js` (1,748 filled PAS/PA/NA positions across 167 agencies, data as of June 15, 2026). Same-name donor rows are never reused; see the identity rule in the script header. Re-run after each OPM update.
+- [x] OPM PLUM political-appointee loader `scripts/ingest/opm-plum-officials.js` ran Sept 9: 1,748 filled PAS/PA/NA positions (data as of June 15, 2026) → 1,748 employed_by rows, 1,721 officials across 171 of 236 agencies (Justice 171, State 145, Defense 119, HHS 101). 41 people matched by PLUM id, 17 by existing government record, 1,246 created, 444 created with a disambiguated name because a same-name donor row existed. 38 small commissions/EOP offices added as agency rows. Re-run after each OPM update.
 
 ### P11-T5 · Revolving Door had no data source · M · [~]  migration 155
 

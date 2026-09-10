@@ -119,6 +119,9 @@ const AGENCY_OVERRIDES = {
   "executive office of the president": "executive office of the president",
   "office of the united states trade representative": "trade representative office of united states",
   "united states trade representative": "trade representative office of united states",
+  // PLUM files the Pentagon's appointees under the office's 2025 name.
+  "office of the secretary of war": "department of defense",
+  "office of the secretary of defense": "department of defense",
 };
 
 function parseArgs(argv) {
