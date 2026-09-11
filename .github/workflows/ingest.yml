@@ -1,0 +1,62 @@
+# Run one ingest script on a GitHub-hosted runner.
+#
+# Why: api.open.fec.gov and lda.gov both hard-block a residential IP after a
+# day of sustained crawling (HTML 403, key-independent; 2026-09-10). Long
+# loads such as the 2026-cycle PAC outflows or an LDA year sweep can run
+# from here instead. Manual trigger only; nothing runs on push.
+#
+# Required repository secrets: NEXT_PUBLIC_SUPABASE_URL,
+# SUPABASE_SERVICE_ROLE_KEY, FEC_API_KEY. The scripts read process.env first
+# and only fall back to .env.local, so no env file is written.
+#
+# Examples (Actions tab -> "Run an ingest script"):
+#   script: fec-pac-outflows.js     args: --cycle 2026
+#   script: lda-revolving-door.js   args: --years 2023 --concurrency 1 --pause-ms 4000
+
+name: Run an ingest script
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "File under scripts/ingest (e.g. fec-pac-outflows.js)"
+        required: true
+        default: "fec-pac-outflows.js"
+      args:
+        description: "Arguments (e.g. --cycle 2026)"
+        required: false
+        default: "--cycle 2026"
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    # GitHub caps a job at 6 hours; a full-cycle PAC sweep takes two to three.
+    timeout-minutes: 350
+    env:
+      SCRIPT: ${{ inputs.script }}
+      ARGS: ${{ inputs.args }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Validate inputs
+        run: |
+          if [[ ! "$SCRIPT" =~ ^[a-z0-9-]+\.js$ ]] || [[ ! -f "scripts/ingest/$SCRIPT" ]]; then
+            echo "script must be a file name under scripts/ingest"; exit 1
+          fi
+          if [[ ! "$ARGS" =~ ^[A-Za-z0-9=, ._-]*$ ]]; then
+            echo "args may contain only letters, digits, spaces and = , . _ -"; exit 1
+          fi
+
+      - name: Run the script
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FEC_API_KEY: ${{ secrets.FEC_API_KEY }}
+        run: node "scripts/ingest/$SCRIPT" $ARGS
