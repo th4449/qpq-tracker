@@ -762,7 +762,8 @@ production the same day through the Supabase connector.
 
 - [x] cron_log: every fec_* sector pipeline and fara_filings failed on every run from 2026-06-01 to 2026-09-07 with `duplicate key value violates unique constraint "entities_name_type_unique"` (fec_crypto_pacs since Apr 20). Net effect: 12 donation rows dated 2025 and 4 dated 2026 in the whole table, so every 2025–26 policy event showed $0 tracked giving.
 - [x] Cause: `upsertEntity` in src/lib/ingest/db.ts renamed an existing row to the longer incoming spelling with no handling for a collision with another row (the JS twin in scripts/ingest/_lib.js had the guard). Fixed both the update and insert paths; two regression tests added (db.test.ts, 21 passing).
-- [ ] Verify the Monday 06:00 UTC run succeeds after deploy (cron_log).
+- [x] Triggered `/api/cron/refresh` once after the Sept 10 deploy: `fec_crypto_pacs` logged its first success since April 20, then `fec_all_candidates` and `fec_israel_lobby` — and the 17-pipeline route hit Vercel's 300 s function limit (504) before the rest ran, which the always-fast failures had hidden. The weekly schedule now calls the existing per-pipeline routes one every ten minutes from 06:00 UTC Monday (vercel.json), each with the full 300 s budget (was 60 s); `/api/cron/refresh` stays for manual use.
+- [ ] Verify the first split Monday run (Sept 14) in cron_log: every pipeline should log once.
 - [~] The 2026-cycle FEC data was mostly unloaded (16 rows). Sept 10: both loaders re-paced to 4 s/call with 429 waits (the inflow loader ran at 600 ms and treated a 429 as end-of-data), 37 duplicate `fec_committee_id` clusters merged so the loader's ambiguity guard passes (migration 158). `fec-pac-inflows.js --cycle 2026` then completed against all 1,000 PACs with FEC ids: 52,390 receipts, $263M (31,338 rows dated 2025, 20,013 dated 2026). The outflow pass that followed got an HTML 403 on every call — api.open.fec.gov started refusing this machine's IP outright (even `DEMO_KEY`), and lda.gov did the same minutes later — so `fec-pac-outflows.js --cycle 2026` is queued behind a 15-minute probe and runs itself once the block lifts. The nightly pg_cron refresh picks the results up into the policy-event figures; `refresh_homepage_stats_cache` timed out from the script and is left to the same nightly job.
 
 ### P11-T2 · Policy-event spending caches frozen since July 13 · S · [x]  migration 151
@@ -793,6 +794,7 @@ production the same day through the Supabase connector.
 - [x] propublica-schedule-i.js typed every grantee named "…Institute" or "…Policy" as a think tank; heuristic removed, 1,282 rows retyped to organization, 18 same-name think_tank/organization pairs merged.
 - [x] Curated seed rewritten: 86 think tanks matched by EIN (each verified against ProPublica search), tagged `think_tanks` plus orientation, IRS 990 revenue attached. The uncited "funded_research_at" seed edges are no longer created.
 - [x] `get_think_tank_data()` selects by type or tag and separates IRS 990 Schedule I grants (cited) from press estimates (uncited, never totaled); the page shows each organization's own 990 revenue.
+- [x] Measured on production after deploy: the think-tank RPC took 23.7 s and the revolving-door RPC 12.2 s per call (cold pages 27 s / 43 s). Migration 159 moves both behind `page_payload_cache`, refreshed by the nightly pg_cron job and by the seed/sweep scripts; the revolving-door compute drops its per-lobbyist client subquery (3.6 s for 500 rows). Cold pages now 0.7–1.0 s.
 
 ### P11-T7 · Contact address · S · [x]
 

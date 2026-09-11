@@ -327,7 +327,15 @@ async function main() {
   console.log("\n--- Summary ---");
   console.log(`Created: ${counts.create}  Updated: ${counts.update}  Retyped from organization: ${counts.retype}  Merged pairs: ${counts.merge}`);
   console.log(`ProPublica financials attached: ${counts.propublica}/${THINK_TANKS.length}`);
-  if (opts.dryRun) console.log("Dry run — nothing written.");
+  if (opts.dryRun) {
+    console.log("Dry run — nothing written.");
+    return;
+  }
+  // The page reads a cached payload (migration 159); rebuild it now rather
+  // than wait for the nightly job. Best effort.
+  const { error } = await supabase.rpc("refresh_page_payload_caches");
+  if (error) console.warn(`Page cache refresh left to the nightly job: ${error.message}`);
+  else console.log("Page cache refreshed.");
 }
 
 main().catch((err) => {
