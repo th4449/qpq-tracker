@@ -6,8 +6,18 @@
 // Why this exists: the LobbyView bulk files this site loaded never included a
 // lobbyists dataset, so lobbyview_lobbyists stayed empty and the page showed
 // "0 former officials" from the day it shipped. LDA filings carry each
-// lobbyist's covered_position field directly (2 U.S.C. 1603(b)(6)), and the
-// public API at lda.gov needs no key.
+// lobbyist's covered_position field directly (2 U.S.C. 1603(b)(6)).
+//
+// Access: the API needs no key, but anonymous callers get about 15 requests
+// a minute and, after a day of sustained crawling, lda.gov refused this
+// project's address outright (2026-09-10 and 11; the 2023 sweep stopped at
+// page 3,293 of 3,813). A registered key raises the limit to 120 a minute.
+// Register at https://lda.senate.gov/api/register/, log in at
+// https://lda.senate.gov/api/auth/login/ to read the key, and set LDA_API_KEY
+// in .env.local or the environment. The script sends it as
+// "Authorization: Token <key>" and paces itself to whichever limit applies
+// (concurrency 2 and a 1s pause with a key, 1 and 4s without) unless
+// --concurrency / --pause-ms say otherwise.
 //
 // Scale: ~109,000 filings a year, 25 per page (the API maximum), so a full
 // year is ~4,400 requests. Progress per year is kept in lda_sweep_progress so
@@ -16,7 +26,7 @@
 //
 // Usage (from the repo root, .env.local present):
 //   node scripts/ingest/lda-revolving-door.js                     # 2023..current year, newest first
-//   node scripts/ingest/lda-revolving-door.js --years 2026,2025
+//   node scripts/ingest/lda-revolving-door.js --years 2023        # resume the interrupted 2023 sweep
 //   node scripts/ingest/lda-revolving-door.js --since 2026-08-01  # incremental, by posting date
 //   node scripts/ingest/lda-revolving-door.js --max-pages 40      # cap per year (smoke test)
 //   node scripts/ingest/lda-revolving-door.js --concurrency 3 --dry-run
@@ -26,17 +36,27 @@ const { supabase, sleep, personDisplayName } = require("./_lib");
 const BASE = "https://lda.gov/api/v1";
 const PAGE_SIZE = 25;
 const USER_AGENT = "PurchasingPolicy.org research bot (contact: info@anticorruptionaction.org)";
+const API_KEY = (process.env.LDA_API_KEY || "").trim() || null;
 // Placeholders filers type into the covered-position field.
 const NOISE = /^\s*(n\/?a|none|no|not applicable|nothing|null|n\.a\.|-+)([^a-z]|$)/i;
 
 function parseArgs(argv) {
-  const opts = { years: null, since: null, maxPages: 0, concurrency: 3, dryRun: false, pauseMs: 250, force: false };
+  const opts = {
+    years: null,
+    since: null,
+    maxPages: 0,
+    // 120/min with a key, ~15/min without.
+    concurrency: API_KEY ? 2 : 1,
+    pauseMs: API_KEY ? 1000 : 4000,
+    dryRun: false,
+    force: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--years") opts.years = argv[++i].split(",").map((y) => parseInt(y, 10)).filter(Boolean);
     else if (a === "--since") opts.since = argv[++i];
     else if (a === "--max-pages") opts.maxPages = parseInt(argv[++i], 10) || 0;
-    else if (a === "--concurrency") opts.concurrency = Math.max(1, Math.min(6, parseInt(argv[++i], 10) || 3));
+    else if (a === "--concurrency") opts.concurrency = Math.max(1, Math.min(6, parseInt(argv[++i], 10) || opts.concurrency));
     else if (a === "--pause-ms") opts.pauseMs = parseInt(argv[++i], 10) || 0;
     else if (a === "--dry-run") opts.dryRun = true;
     else if (a === "--force") opts.force = true;
@@ -55,12 +75,14 @@ function parseArgs(argv) {
 // The sweep runs for hours; a dropped connection to lda.gov or to the
 // database must not end it. Everything inside is idempotent (upserts keyed
 // on (filing_uuid, lobbyist_id), a progress upsert), so a batch is redone.
+// An error marked fatal (lda.gov refusing us) ends the run at once instead
+// of retrying against a closed door for an hour.
 async function withRetry(label, fn) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await fn();
     } catch (err) {
-      if (attempt >= 30) throw err;
+      if (err.fatal || attempt >= 30) throw err;
       const wait = Math.min(120000, 10000 * (attempt + 1));
       console.log(`  ${label}: ${err.message || err} — retrying in ${wait / 1000}s (${attempt + 1}/30)`);
       await sleep(wait);
@@ -71,12 +93,11 @@ async function withRetry(label, fn) {
 async function ldaFilings(params, attempt = 0) {
   const url = new URL(`${BASE}/filings/`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+  const headers = { Accept: "application/json", "User-Agent": USER_AGENT };
+  if (API_KEY) headers.Authorization = `Token ${API_KEY}`;
   let r;
   try {
-    r = await fetch(url, {
-      headers: { Accept: "application/json", "User-Agent": USER_AGENT },
-      signal: AbortSignal.timeout(45000),
-    });
+    r = await fetch(url, { headers, signal: AbortSignal.timeout(45000) });
   } catch (err) {
     // A multi-hour sweep will see a network outage; wait it out (up to ~15
     // minutes) rather than exit — progress is saved per page either way.
@@ -88,6 +109,17 @@ async function ldaFilings(params, attempt = 0) {
     console.log("  Rate limited (429) — waiting 60s");
     await sleep(60000);
     return ldaFilings(params, attempt);
+  }
+  if (r.status === 401 || r.status === 403) {
+    const body = await r.text().catch(() => "");
+    const err = new Error(
+      `LDA ${r.status} for ${url}: ${body.slice(0, 200)} — ` +
+        (API_KEY
+          ? "the key in LDA_API_KEY was refused; check it at https://lda.senate.gov/api/auth/login/"
+          : "lda.gov is refusing anonymous requests from this address; set LDA_API_KEY (see the header comment) or wait for the block to lift"),
+    );
+    err.fatal = true;
+    throw err;
   }
   if (r.status >= 500) {
     if (attempt >= 5) throw new Error(`LDA ${r.status} for ${url}`);
@@ -296,6 +328,7 @@ async function sweepSince(since, opts) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   console.log("=== LDA revolving-door sweep ===");
+  console.log(`  ${API_KEY ? "API key set (120 requests/min)" : "no LDA_API_KEY (anonymous, ~15 requests/min)"}`);
   console.log(`  ${opts.dryRun ? "DRY RUN — " : ""}concurrency ${opts.concurrency}, pause ${opts.pauseMs}ms`);
   if (opts.since) {
     await sweepSince(opts.since, opts);
