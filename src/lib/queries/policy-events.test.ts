@@ -2,9 +2,9 @@
 // Unit tests for the finance->policy query module. A lightweight chainable fake
 // of the Supabase query builder stands in for a live database.
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { listPolicyEvents, stanceFromRelationshipType } from "./policy-events";
+import { getPolicyEventBySlug, listPolicyEvents, stanceFromRelationshipType } from "./policy-events";
 
 // A chainable stand-in for the Supabase query builder. Every builder method
 // records the call and returns `this`; awaiting the builder resolves to the
@@ -98,5 +98,70 @@ describe("listPolicyEvents", () => {
   it("throws a descriptive error when Supabase returns an error", async () => {
     const { client } = makeFakeClient({ error: { message: "boom" } });
     await expect(listPolicyEvents(client)).rejects.toThrow(/Failed to list policy events: boom/);
+  });
+});
+
+describe("getPolicyEventBySlug", () => {
+  // None of the four post-event-row queries had a timeout guard, so one
+  // query stalled behind a saturated database (the 2026-09-09 03:00 UTC
+  // pattern: 45s statement timeouts, gateway 520s) held the whole request
+  // until Vercel's 60s limit. Every table but policy_events "hangs" here
+  // (never resolves) to stand in for that; a fake-timer advance past the
+  // guard's window proves the page still returns instead of waiting forever.
+  it("falls back to empty sections instead of hanging when a query never resolves", async () => {
+    vi.useFakeTimers();
+    try {
+      const eventRow = {
+        id: "evt-1",
+        slug: "test-event",
+        outcome_id: "out-1",
+        taxonomy_slugs: ["gsib"],
+        lda_issue_codes: [],
+        event_date: null,
+      };
+      const hangingBuilder = () => {
+        const builder: Record<string, unknown> = {};
+        const chain = () => builder;
+        for (const m of [
+          "select", "order", "range", "eq", "contains", "overlaps",
+          "gte", "lte", "limit", "maybeSingle", "in", "not",
+        ]) {
+          builder[m] = chain;
+        }
+        // Never resolves — simulates a query stuck behind a sequential scan.
+        builder.then = () => new Promise(() => {});
+        return builder;
+      };
+      const client = {
+        from(table: string) {
+          if (table !== "policy_events") return hangingBuilder();
+          const builder: Record<string, unknown> = {};
+          const chain = () => builder;
+          for (const m of ["select", "order", "range", "eq", "contains", "overlaps", "gte", "lte", "limit", "in", "not"]) {
+            builder[m] = chain;
+          }
+          builder.maybeSingle = () => Promise.resolve({ data: eventRow, error: null });
+          return builder;
+        },
+        rpc: () => new Promise(() => {}),
+      };
+
+      const resultPromise = getPolicyEventBySlug(
+        client as unknown as SupabaseClient,
+        "test-event",
+      );
+      await vi.advanceTimersByTimeAsync(6000);
+      const result = await resultPromise;
+
+      expect(result).not.toBeNull();
+      expect(result?.outcome).toBeNull();
+      expect(result?.issuing_agencies).toEqual([]);
+      expect(result?.derived_positions).toEqual([]);
+      expect(result?.curated_positions).toEqual([]);
+      expect(result?.top_lobbying_clients).toEqual([]);
+      expect(result?.spending.total_giving).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

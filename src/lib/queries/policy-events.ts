@@ -47,6 +47,21 @@ export type PolicyEventFilters = {
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 
+// Bounds one query so a slow or hung one degrades the page instead of holding
+// the whole request open — the pattern /entity/[id] adopted after its July
+// 2026 outage. The service role's statement_timeout is 45s and Vercel kills
+// the function at 60s, so two stalled queries in sequence are a 504; during
+// the 2026-09-09 03:00 UTC saturation the Supabase gateway also answered
+// some requests with a 520 page. The four secondary queries below had no
+// guard at all. The event-row query above still throws on a Supabase error
+// by design: without the event there is nothing to render.
+function withTimeout<T>(fn: () => Promise<T>, fallback: T, ms = 6000): Promise<T> {
+  return Promise.race([
+    fn(),
+    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
+  ]);
+}
+
 // The relationship_type values that represent a stance on a rule/bill, and how
 // each maps to a support/oppose/neutral reading. The signal lives in the
 // relationship_type itself, not in metadata.
@@ -118,11 +133,18 @@ export async function getPolicyEventBySlug(
   if (!eventRow) return null;
   const event = eventRow as PolicyEvent;
 
-  const [spendingRaw, outcomeAndEdges, curated, lobbying] = await Promise.all([
-    supabase.rpc("get_policy_event_spending", { p_event_slug: slug }),
-    getOutcomeAndEdges(supabase, event.outcome_id),
-    getCuratedPositions(supabase, event.id),
-    getTopLobbyingClients(supabase, event),
+  const [spendingData, outcomeAndEdges, curated, lobbying] = await Promise.all([
+    withTimeout(async () => {
+      const { data } = await supabase.rpc("get_policy_event_spending", { p_event_slug: slug });
+      return data as unknown;
+    }, null),
+    withTimeout(() => getOutcomeAndEdges(supabase, event.outcome_id), {
+      outcome: null,
+      issuing_agencies: [],
+      derived_positions: [],
+    } as Awaited<ReturnType<typeof getOutcomeAndEdges>>),
+    withTimeout(() => getCuratedPositions(supabase, event.id), [] as PolicyPositionWithEntity[]),
+    withTimeout(() => getTopLobbyingClients(supabase, event), [] as LobbyingClient[]),
   ]);
 
   return {
@@ -132,7 +154,7 @@ export async function getPolicyEventBySlug(
     derived_positions: outcomeAndEdges.derived_positions,
     curated_positions: curated,
     top_lobbying_clients: lobbying,
-    spending: parseSpending(spendingRaw.data),
+    spending: parseSpending(spendingData),
   };
 }
 
