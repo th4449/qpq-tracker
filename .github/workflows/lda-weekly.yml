@@ -1,0 +1,40 @@
+# Weekly increment of the revolving-door dataset: every Senate LDA filing
+# posted in the last nine days (two days of overlap; the upserts are
+# idempotent), after which the script rebuilds the page payload cache
+# itself, so /lobbying/revolving-door shows the new rows the same morning.
+#
+# Runs on a GitHub-hosted runner because lda.gov blocks the project's own
+# address after sustained crawling (2026-09-10). Anonymous access, about 15
+# requests a minute, covers a week's ~2,000 filings (~85 pages) in a few
+# minutes; the LDA_API_KEY repository secret, if set, raises that to 120.
+#
+# Required repository secrets: NEXT_PUBLIC_SUPABASE_URL and
+# SUPABASE_SERVICE_ROLE_KEY (shared with ingest.yml). Optional: LDA_API_KEY.
+
+name: Weekly LDA revolving-door increment
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays 07:00 UTC
+  workflow_dispatch:
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Sweep filings posted in the last nine days
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LDA_API_KEY: ${{ secrets.LDA_API_KEY }}
+        run: node scripts/ingest/lda-revolving-door.js --since "$(date -u -d '9 days ago' +%F)"
