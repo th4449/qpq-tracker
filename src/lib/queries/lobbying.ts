@@ -1,10 +1,14 @@
 // src/lib/queries/lobbying.ts
 //
-// Query functions for lobbying data. Uses two data sources:
+// Query functions for lobbying data. Uses three data sources:
 //   1. lobbying_filings — structured LDA filings linked to QPQ entities
 //   2. lobbyview_* tables — raw LobbyView CSV data (reports, bills,
-//      lobbyists, issues) for richer detail like revolving door flags
-//      and bill-level lobbying activity.
+//      issues) for bill-level lobbying activity. LobbyView's bulk CSVs
+//      carry no lobbyist-level data, so lobbyview_lobbyists is always
+//      empty and nothing here may count on it.
+//   3. lda_lobbyist_positions — the covered-position field of Senate LDA
+//      filings (migration 155), the only revolving-door source, read
+//      through the page_payload_cache-backed get_revolving_door* RPCs.
 //
 // All functions use the service client to bypass RLS for aggregation.
 
@@ -213,11 +217,11 @@ export async function getLobbyingStats(): Promise<LobbyingStats> {
     .not("registrant_entity_id", "is", null);
   const uniqueRegistrants = new Set((regIds ?? []).map(r => r.registrant_entity_id)).size;
 
-  // Revolving door count from LobbyView
-  const { count: revolvingCount } = await supabase
-    .from("lobbyview_lobbyists")
-    .select("*", { count: "exact", head: true })
-    .eq("is_former_official", true);
+  // Revolving door count: the same cached figure the Explorer shows, from
+  // lda_lobbyist_positions. This card used to count lobbyview_lobbyists,
+  // which is always empty, so it read 0 even after migration 155 filled
+  // the Explorer.
+  const revolving = await getRevolvingDoorStats();
 
   // Year range
   const { data: yearData } = await supabase
@@ -239,7 +243,7 @@ export async function getLobbyingStats(): Promise<LobbyingStats> {
     total_spent: totalSpent,
     unique_clients: uniqueClients,
     unique_registrants: uniqueRegistrants,
-    revolving_door_count: revolvingCount || 0,
+    revolving_door_count: revolving?.former_officials ?? 0,
     year_range: {
       min: yearData?.[0]?.filing_year || 0,
       max: yearDataMax?.[0]?.filing_year || 0,
