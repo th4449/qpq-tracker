@@ -1,20 +1,26 @@
 {
   "crons": [
-    {
-      "path": "/api/cron/refresh",
-      "schedule": "0 6 * * 1"
-    },
-    {
-      "path": "/api/cron/regulations-gov",
-      "schedule": "0 8 * * 3"
-    },
-    {
-      "path": "/api/cron/news-gdelt",
-      "schedule": "0 */6 * * *"
-    },
-    {
-      "path": "/api/cron/lobbyview-refresh",
-      "schedule": "0 6 1 */3 *"
-    }
+    { "path": "/api/cron/fec-crypto-pacs", "schedule": "0 6 * * 1" },
+    { "path": "/api/cron/fec-all-candidates", "schedule": "10 6 * * 1" },
+    { "path": "/api/cron/fec-israel-lobby", "schedule": "20 6 * * 1" },
+    { "path": "/api/cron/congress-votes", "schedule": "30 6 * * 1" },
+    { "path": "/api/cron/fara-filings", "schedule": "40 6 * * 1" },
+    { "path": "/api/cron/opencorporates", "schedule": "50 6 * * 1" },
+    { "path": "/api/cron/opensanctions", "schedule": "0 7 * * 1" },
+    { "path": "/api/cron/fec-energy", "schedule": "10 7 * * 1" },
+    { "path": "/api/cron/fec-defense", "schedule": "20 7 * * 1" },
+    { "path": "/api/cron/fec-pharma", "schedule": "30 7 * * 1" },
+    { "path": "/api/cron/fec-tech", "schedule": "40 7 * * 1" },
+    { "path": "/api/cron/fec-finance", "schedule": "50 7 * * 1" },
+    { "path": "/api/cron/fec-sugar", "schedule": "0 8 * * 1" },
+    { "path": "/api/cron/fec-corn", "schedule": "10 8 * * 1" },
+    { "path": "/api/cron/fec-utilities", "schedule": "20 8 * * 1" },
+    { "path": "/api/cron/fec-insurance", "schedule": "30 8 * * 1" },
+    { "path": "/api/cron/propublica-990", "schedule": "40 8 * * 1" },
+    { "path": "/api/cron/usa-spending", "schedule": "50 8 * * 1" },
+    { "path": "/api/cron/refresh-stats", "schedule": "30 9 * * 1" },
+    { "path": "/api/cron/regulations-gov", "schedule": "0 8 * * 3" },
+    { "path": "/api/cron/news-gdelt", "schedule": "0 */6 * * *" },
+    { "path": "/api/cron/lobbyview-refresh", "schedule": "0 6 1 */3 *" }
   ]
 }

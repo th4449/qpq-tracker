@@ -332,10 +332,21 @@ async function main() {
   console.log(`  ${opts.dryRun ? "DRY RUN — " : ""}concurrency ${opts.concurrency}, pause ${opts.pauseMs}ms`);
   if (opts.since) {
     await sweepSince(opts.since, opts);
-    return;
+  } else {
+    for (const year of opts.years) await sweepYear(year, opts);
+    console.log("All requested years processed.");
   }
-  for (const year of opts.years) await sweepYear(year, opts);
-  console.log("All requested years processed.");
+  await refreshPageCache(opts);
+}
+
+// The page reads a cached payload (migration 159); rebuild it now rather
+// than wait for the nightly job. Best effort: the nightly job is the
+// guarantee if this exceeds the API's statement timeout.
+async function refreshPageCache(opts) {
+  if (opts.dryRun) return;
+  const { error } = await supabase.rpc("refresh_page_payload_caches");
+  if (error) console.warn(`  page cache refresh left to the nightly job: ${error.message}`);
+  else console.log("  page cache refreshed.");
 }
 
 main().catch((err) => {
