@@ -63,6 +63,9 @@ export async function runFecCorn(
         const data = await fec(fecKey, "/schedules/schedule_b/", {
           committee_id: pac.committee_id,
           two_year_transaction_period: cycle,
+          // Only political giving. Without this filter every vendor payment on
+          // Schedule B (merch, subscriptions, bank fees) became a donated_to edge.
+          disbursement_purpose_category: "CONTRIBUTIONS",
           per_page: 100,
           page,
           sort: "-disbursement_amount",

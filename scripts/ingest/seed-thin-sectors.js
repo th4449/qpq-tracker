@@ -62,7 +62,7 @@ async function getIndependentExpenditures(committeeId, cycle = 2024) {
 
 async function getDisbursements(committeeId, cycle = 2024) {
   if (!FEC_API_KEY) return [];
-  const url = `${FEC_BASE}/schedules/schedule_b/?api_key=${FEC_API_KEY}&committee_id=${committeeId}&two_year_transaction_period=${cycle}&per_page=100&sort=-disbursement_amount`;
+  const url = `${FEC_BASE}/schedules/schedule_b/?api_key=${FEC_API_KEY}&committee_id=${committeeId}&two_year_transaction_period=${cycle}&per_page=100&sort=-disbursement_amount&disbursement_purpose_category=CONTRIBUTIONS`;
   try {
     const res = await fetch(url);
     if (!res.ok) return [];

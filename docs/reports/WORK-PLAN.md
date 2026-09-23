@@ -747,6 +747,54 @@ Proportional apportionment is a model, not a transaction record.
 - [x] Keep the selected entity centered and positions stable across redraws.
 - [x] Acceptance: AIPAC looks organic rather than uniform at desktop and mobile widths, with no reintroduced label collisions; 30 tests, lint, typecheck, and production build pass.
 
+### M-T3 · Government contract data: per-year actions, PAC repoint, vendor edges · L · [x]  (0622830)
+
+Reported Sep 23, 2026. Three defects in the federal-contract layer, all
+fixed globally (invariant 6), write-up in
+`docs/reports/QPQ-Government-Contracts-Rebuild.md`.
+
+- [x] **Thin, undated award table.** `government_contracts` held 574 base awards
+      with lifetime totals (Sandia M&O contract: started 1993, $48B). Migration
+      149 adds `government_contract_years` (exact per-fiscal-year obligations
+      from USASpending) and `government_contract_actions` (individual contract
+      actions with dates, amounts, mod numbers, award ids). New ingest
+      `scripts/ingest/usa-spending-actions.js` keys on USASpending's parent
+      recipient id, never a name search, for FY2015–FY2025 — the fiscal years
+      covering the election cycles the tracker holds FEC data for (2016–2024,
+      ≥1,000 donation rows each).
+- [x] **Contracts attached to PACs.** 279 award rows / $706B sat on 14 PAC
+      entities ("Lockheed Martin Employees PAC" $286B, "BOEING POLITICAL ACTION
+      COMMITTEE MISSOURI PAC" $202B) because the old ingest matched
+      `ilike('%name%')` with no type filter. Migration 149 repoints every row
+      to the parent company (asserting names before each update), creates the
+      missing Anduril Industries company, and adds the `instrument_of` edges
+      the politician-side walk needs. Both legacy ingest paths now match
+      organizations only, by recipient id.
+- [x] **Vendor payments as `donated_to`.** The nine sector pipelines
+      (`src/lib/ingest/fec-*.ts`) and nine seed scripts pulled every Schedule B
+      row with no purpose filter, so Vineyard Vines ($302K donor gifts), the Cook
+      Political Report ($192K) and National Journal ($456K) became "donations"
+      from Lockheed's PAC. All 18 now request
+      `disbursement_purpose_category=CONTRIBUTIONS`.
+      `scripts/cleanup/verify-pac-disbursement-edges.js` audits the 3,770 edges
+      already written: targets with an FEC committee id are political; the 710
+      without are checked pair-by-pair against the FEC API's purpose categories,
+      with campaign-named recipients and contribution-worded rows kept for review
+      rather than deleted (state-candidate gifts land in OTHER).
+- [x] **On-demand detail.** `/api/v1/contracts/award?gid=…` proxies the full
+      USASpending award record plus its modification history; the entity page's
+      new `ContractActionsBrowser` opens it inline per action.
+- [x] **Legacy rows verified.** `scripts/cleanup/verify-legacy-contract-recipients.js`
+      looked every remaining award up on USASpending; migrations 150 and 151
+      removed 79 rows that belong to other recipients (Brave Group holding
+      Home of the Brave Foundation grants, Tesla holding a Nikola Tesla
+      innovation-centre grant, IBM holding CribMaster awards).
+- [x] Acceptance: no PAC-typed recipient in `government_contracts`; Lockheed
+      Martin's profile shows FY2015–FY2025 totals ($521B) and dated actions
+      with a working Details panel; Vineyard Vines / Cook Political Report /
+      National Journal carry no `donated_to` edge; 17,628 actions across 23
+      companies; typecheck, lint, build and 59 tests pass.
+
 ---
 
 ## How to use this file in a Cowork session

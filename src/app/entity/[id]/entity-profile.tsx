@@ -24,7 +24,7 @@ import { MoneyTile } from "@/components/entity/MoneyTile";
 import { CoalitionView } from "@/components/entity/CoalitionView";
 import { CycleSelector } from "@/components/entity/CycleSelector";
 import { getCoalitionStats } from "@/lib/queries/coalition";
-import { getDirectContracts, getConnectedCompanyContracts } from "@/lib/queries/government-contracts";
+import { getCompanyContractProfile, getConnectedCompanyContracts } from "@/lib/queries/government-contracts";
 import { GovernmentContractsSection } from "@/components/entity/ContractHoverCard";
 import { getEntityNews } from "@/lib/queries/entity-news";
 import { getEntityLobbyingProfile } from "@/lib/queries/lobbying";
@@ -276,7 +276,7 @@ export async function EntityProfile({
     // for the first 8 — both guarded.
     { pacSummary, pacPaths },
     // Helper functions with their own sub-queries, each guarded.
-    [directContracts, connectedContractBundles, newsArticles, lobbyingProfile, policyPositions],
+    [contractProfile, connectedContractBundles, newsArticles, lobbyingProfile, policyPositions],
   ] = await Promise.all([
     // Write-through cache (migration 145): ~2ms warm, computes-and-stores on
     // miss. Invalidated by the homepage_stats_cache watermark on every ingest.
@@ -391,9 +391,11 @@ export async function EntityProfile({
       return { pacSummary, pacPaths };
     })(),
     Promise.all([
+      // Per-fiscal-year federal awards (migration 149), with the legacy
+      // award rows as a fallback; 8s because it fans out one query per year.
       isCompanyProfile
-        ? safeCall(() => getDirectContracts(id), [])
-        : Promise.resolve([]),
+        ? safeCall(() => getCompanyContractProfile(id), null, 8000)
+        : Promise.resolve(null),
       !isCompanyProfile
         ? safeCall(() => getConnectedCompanyContracts(id), [])
         : Promise.resolve([]),
@@ -1185,13 +1187,14 @@ export async function EntityProfile({
       {/* Government Contracts — shows direct contracts for companies,
           or connected-company contracts for politicians via stock
           holdings, donations, and employment relationships. */}
-      {(directContracts.length > 0 || connectedContractBundles.length > 0) && (
+      {((contractProfile && (contractProfile.years.length > 0 || contractProfile.legacyAwards.length > 0)) ||
+        connectedContractBundles.length > 0) && (
         <div className="mb-10">
           <GovernmentContractsSection
             bundles={connectedContractBundles}
             entityName={entity.name}
             isCompanyProfile={isCompanyProfile}
-            directContracts={directContracts}
+            profile={contractProfile}
           />
         </div>
       )}

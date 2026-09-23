@@ -10,6 +10,8 @@
 
 import { useState, useRef } from "react";
 import Link from "next/link";
+import type { CompanyContractProfile } from "@/lib/queries/government-contracts";
+import { ContractActionsBrowser } from "./ContractActionsBrowser";
 
 interface AgencySummary {
   name: string;
@@ -33,9 +35,12 @@ export interface ContractBundle {
   connection_type: "stock_holding" | "donation" | "employment" | "contract_recipient";
   connection_detail: string | null;
   total_contract_value: number;
+  // What total_contract_value measures, e.g. "federal obligations FY2015–FY2025".
+  total_label: string;
   contract_count: number;
   contracts: ContractRow[];
   agencies: AgencySummary[];
+  window: { start: number; end: number } | null;
 }
 
 function formatCurrency(n: number): string {
@@ -130,7 +135,7 @@ export function ContractHoverCard({ bundle }: { bundle: ContractBundle }) {
                 <div className="flex items-baseline justify-between mb-2">
                   <div>
                     <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide">
-                      Government contracts
+                      {bundle.total_label}
                     </p>
                     <p className="text-[18px] font-mono text-amber-700">
                       {formatCurrency(bundle.total_contract_value)}
@@ -138,7 +143,7 @@ export function ContractHoverCard({ bundle }: { bundle: ContractBundle }) {
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide">
-                      Awards
+                      {bundle.window ? "Actions on file" : "Awards"}
                     </p>
                     <p className="text-[16px] font-mono text-[#10132A]">
                       {bundle.contract_count}
@@ -183,7 +188,7 @@ export function ContractHoverCard({ bundle }: { bundle: ContractBundle }) {
                   }}
                   className="text-[11px] text-[#2563EB] hover:text-[#1A3656] transition-colors"
                 >
-                  {expanded ? "Hide contracts" : `Show top ${Math.min(bundle.contracts.length, 5)} contracts`}
+                  {expanded ? "Hide" : `Show ${Math.min(bundle.contracts.length, 5)} largest ${bundle.window ? "actions" : "awards"}`}
                 </button>
 
                 {expanded && (
@@ -259,81 +264,92 @@ export function ContractHoverCard({ bundle }: { bundle: ContractBundle }) {
   );
 }
 
-// Wrapper that shows a section of company contract bundles
-// on an entity profile page.
+// Section on an entity profile page.
+//
+// Company profiles: per-fiscal-year obligation totals and the largest
+// contract actions of each year (ContractActionsBrowser), falling back to
+// the legacy award-level rows, labeled as lifetime totals, for companies
+// the per-year ingest has not covered.
+//
+// Politician profiles: one bundle per connected company (stock holding,
+// employer, donor PAC's sponsor) with that company's federal obligations.
 export function GovernmentContractsSection({
   bundles,
   entityName,
   isCompanyProfile,
-  directContracts,
+  profile,
 }: {
   bundles: ContractBundle[];
   entityName: string;
   isCompanyProfile?: boolean;
-  directContracts?: {
-    id: string;
-    amount: number;
-    award_date: string | null;
-    award_type: string | null;
-    description: string | null;
-    agency_name: string | null;
-    agency_id: string | null;
-    source_url: string | null;
-  }[];
+  profile?: CompanyContractProfile | null;
 }) {
-  const hasDirectContracts = (directContracts?.length ?? 0) > 0;
+  const years = profile?.years ?? [];
+  const legacy = profile?.legacyAwards ?? [];
+  const hasYearData = years.length > 0;
+  const hasLegacy = legacy.length > 0;
   const hasConnectedContracts = bundles.length > 0;
 
-  if (!hasDirectContracts && !hasConnectedContracts) return null;
+  if (isCompanyProfile && !hasYearData && !hasLegacy) return null;
+  if (!isCompanyProfile && !hasConnectedContracts) return null;
 
-  const totalDirect = (directContracts || []).reduce((s, c) => s + c.amount, 0);
+  const totalLegacy = legacy.reduce((s, c) => s + c.amount, 0);
 
   return (
     <section>
       <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-        {isCompanyProfile ? "Government Contracts Received" : "Connected Government Contracts"}
+        {isCompanyProfile ? "Federal Contracts and Awards" : "Connected Government Contracts"}
       </h2>
 
-      {isCompanyProfile && !hasDirectContracts && (
-        <p className="text-[12px] text-[#94A3B8] mb-3">
-          No government contracts found for {entityName} in our USASpending.gov data.
-        </p>
+      {/* Per-year view (company profiles) */}
+      {isCompanyProfile && hasYearData && profile && (
+        <div className="mb-6">
+          <ContractActionsBrowser
+            years={years}
+            actionsByYear={profile.actionsByYear}
+            entityName={entityName}
+            recipientName={profile.recipientName}
+            recipientUrl={profile.recipientUrl}
+          />
+        </div>
       )}
 
-      {/* Direct contracts table (company profiles) */}
-      {isCompanyProfile && hasDirectContracts && (
+      {/* Legacy award rows (company profiles without per-year data) */}
+      {isCompanyProfile && !hasYearData && hasLegacy && (
         <div className="mb-6">
-          <div className="flex items-baseline gap-4 mb-3">
+          <div className="flex items-baseline gap-4 mb-1 flex-wrap">
             <p className="text-[13px] text-[#64748B]">
-              Total tracked contract value
+              Tracked awards, lifetime obligation totals
             </p>
             <p className="text-[18px] font-mono text-amber-700">
-              {formatCurrency(totalDirect)}
+              {formatCurrency(totalLegacy)}
             </p>
             <p className="text-[11px] text-[#94A3B8]">
-              ({directContracts?.length} awards)
+              ({legacy.length} awards)
             </p>
           </div>
+          <p className="text-[11px] text-[#94A3B8] mb-3 max-w-2xl">
+            These are base awards with the total obligated over the life of each award, not
+            spending in any one year. Per-year figures for this company have not been ingested yet.
+          </p>
           <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
             <table className="w-full text-sm">
               <thead className="bg-[#1A3656] text-left text-white/80">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Agency</th>
-                  <th className="px-4 py-2.5 font-medium text-right">Amount</th>
+                  <th className="px-4 py-2.5 font-medium text-right">Lifetime obligation</th>
                   <th className="px-4 py-2.5 font-medium">Type</th>
-                  <th className="px-4 py-2.5 font-medium">Date</th>
+                  <th className="px-4 py-2.5 font-medium">Award start</th>
+                  <th className="px-4 py-2.5 font-medium">Award ID</th>
                   <th className="px-4 py-2.5 font-medium">Source</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D9DEE4]/50">
-                {(directContracts || []).map((c) => (
+                {legacy.map((c) => (
                   <tr key={c.id} className="hover:bg-[#F5F7FA]">
                     <td className="px-4 py-2.5 text-[#10132A] max-w-[200px] truncate">
                       {c.agency_id ? (
-                        <Link
-                          href={`/entity/${c.agency_id}`}
-                          className="text-[#2563EB] hover:text-[#1A3656]"
-                        >
+                        <Link href={`/entity/${c.agency_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                           {c.agency_name || "Unknown"}
                         </Link>
                       ) : (
@@ -343,20 +359,12 @@ export function GovernmentContractsSection({
                     <td className="px-4 py-2.5 text-right font-mono text-amber-700">
                       {formatCurrency(c.amount)}
                     </td>
-                    <td className="px-4 py-2.5 text-[#64748B] text-xs">
-                      {c.award_type || "—"}
-                    </td>
-                    <td className="px-4 py-2.5 text-[#64748B]">
-                      {formatDate(c.award_date)}
-                    </td>
+                    <td className="px-4 py-2.5 text-[#64748B] text-xs">{c.award_type || "—"}</td>
+                    <td className="px-4 py-2.5 text-[#64748B]">{formatDate(c.award_date)}</td>
+                    <td className="px-4 py-2.5 font-mono text-[11px] text-[#10132A]">{c.award_id || "—"}</td>
                     <td className="px-4 py-2.5">
                       {c.source_url ? (
-                        <a
-                          href={c.source_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#2563EB] hover:text-[#1A3656] text-xs"
-                        >
+                        <a href={c.source_url} target="_blank" rel="noopener noreferrer" className="text-[#2563EB] hover:text-[#1A3656] text-xs">
                           USASpending
                         </a>
                       ) : null}
@@ -367,7 +375,7 @@ export function GovernmentContractsSection({
             </table>
           </div>
           <p className="text-[10px] text-[#94A3B8] mt-2">
-            Data from USASpending.gov. Amounts reflect award values at time of obligation.
+            Data from USASpending.gov. Amounts are total obligations over the life of each award.
           </p>
         </div>
       )}
@@ -377,8 +385,9 @@ export function GovernmentContractsSection({
         <div>
           <p className="text-[12px] text-[#64748B] mb-3 leading-relaxed max-w-2xl">
             Companies that {entityName} holds stock in, is employed by, or receives
-            donations from may also receive government contracts. The connections
-            below show which companies have federal awards.
+            donations from (through a corporate PAC) that also receive federal awards.
+            Figures are each company&apos;s total federal obligations over the fiscal
+            years this tracker holds FEC data for, as reported by USASpending.gov.
           </p>
           <div className="space-y-3">
             {bundles.map((b) => (
@@ -401,24 +410,13 @@ export function GovernmentContractsSection({
                     )}
                   </div>
                   <div className="text-right flex-shrink-0">
-                    {b.total_contract_value > 0 ? (
-                      <>
-                        <p className="text-[16px] font-mono text-amber-700">
-                          {formatCurrency(b.total_contract_value)}
-                        </p>
-                        <p className="text-[10px] text-[#94A3B8]">
-                          {b.contract_count} contract{b.contract_count !== 1 ? "s" : ""}
-                        </p>
-                      </>
-                    ) : (
-                      <p className="text-[11px] text-[#94A3B8]">
-                        No contracts found
-                      </p>
-                    )}
+                    <p className="text-[16px] font-mono text-amber-700">
+                      {formatCurrency(b.total_contract_value)}
+                    </p>
+                    <p className="text-[10px] text-[#94A3B8]">{b.total_label}</p>
                   </div>
                 </div>
 
-                {/* Inline agency breakdown for companies with contracts */}
                 {b.agencies.length > 0 && (
                   <div className="mt-2 pt-2 border-t border-[#F0F2F4] flex flex-wrap gap-x-4 gap-y-1">
                     {b.agencies.slice(0, 3).map((a) => (

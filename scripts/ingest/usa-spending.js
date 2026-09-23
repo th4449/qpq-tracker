@@ -3,6 +3,11 @@
 // scripts/ingest/usa-spending.js
 // Ingests federal contract and grant data from the USASpending.gov API.
 //
+// SUPERSEDED for tracked contractors by scripts/ingest/usa-spending-actions.js,
+// which keys on USASpending's recipient id and stores per-fiscal-year totals
+// and individual contract actions. This script stores one row per base award
+// with its lifetime obligation total. Keep it for one-off lookups only.
+//
 // The USASpending API is completely open and keyless — no authentication
 // required. This script fetches awards (contracts, grants, loans, direct
 // payments) and links them to existing entities in the QPQ Tracker database
@@ -202,12 +207,24 @@ async function searchAwards(recipientName, options = {}) {
 
 // Find or create an entity in the database
 async function findOrCreateRecipient(name, sectors) {
-  // Try to find existing entity by name (fuzzy match)
-  const { data: existing } = await supabase
+  // Only ever attach awards to an organization. An unfiltered ilike here is
+  // how "Lockheed Martin" matched "Lockheed Martin Employees PAC" and left
+  // $286B of federal awards on a political committee (fixed in migration
+  // 149). Prefer an exact name match, then a contains match, orgs only.
+  const { data: exact } = await supabase
     .from("entities")
     .select("id, name, sectors")
-    .ilike("name", `%${name}%`)
+    .eq("type", "organization")
+    .ilike("name", name)
     .limit(1);
+  const { data: existing } = exact && exact.length > 0
+    ? { data: exact }
+    : await supabase
+        .from("entities")
+        .select("id, name, sectors")
+        .eq("type", "organization")
+        .ilike("name", `%${name}%`)
+        .limit(1);
 
   if (existing && existing.length > 0) {
     // Update sectors if needed

@@ -22,15 +22,11 @@ const AWARD_TYPE_GROUPS: Record<string, string[]> = {
   grants: ["02", "03", "04", "05"],
 };
 
-// Common words to skip when fuzzy-matching recipient names
-const SKIP_WORDS = new Set([
-  "the", "inc", "llc", "corp", "corporation", "company", "companies",
-  "group", "technologies", "services", "systems", "industries",
-]);
-
-// Fetch awards for one award type group
+// Fetch awards for one award type group, keyed on USASpending's recipient
+// id (a hash of UEI/DUNS + name at the parent level) rather than a name
+// search.
 async function fetchAwardGroup(
-  recipientName: string,
+  recipientId: string,
   awardTypeCodes: string[],
   fiscalYear?: number,
 ): Promise<Record<string, unknown>[]> {
@@ -42,7 +38,7 @@ async function fetchAwardGroup(
     order: "desc",
     filters: {
       award_type_codes: awardTypeCodes,
-      recipient_search_text: [recipientName],
+      recipient_id: recipientId,
       ...(fiscalYear
         ? {
             time_period: [
@@ -83,30 +79,18 @@ async function fetchAwardGroup(
   }
 }
 
-// Search for awards by recipient name across contracts and grants
+// Search for awards by USASpending recipient id across contracts and grants
 async function searchAwards(
-  recipientName: string,
+  recipientId: string,
   fiscalYear?: number,
 ): Promise<Record<string, unknown>[]> {
   let allResults: Record<string, unknown>[] = [];
 
   for (const [, codes] of Object.entries(AWARD_TYPE_GROUPS)) {
-    const results = await fetchAwardGroup(recipientName, codes, fiscalYear);
+    const results = await fetchAwardGroup(recipientId, codes, fiscalYear);
     allResults = allResults.concat(results);
     if (results.length > 0) await sleep(300);
   }
-
-  // Filter to only results where the recipient name actually contains
-  // a distinctive word from our search (API does fuzzy matching)
-  const distinctWords = recipientName
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((w) => w.length > 2 && !SKIP_WORDS.has(w));
-
-  allResults = allResults.filter((r) => {
-    const rName = (String(r["Recipient Name"] || "")).toLowerCase();
-    return distinctWords.some((w) => rName.includes(w));
-  });
 
   // Sort by amount descending
   allResults.sort(
@@ -194,10 +178,15 @@ export async function runUsaSpending(
   // entities every run.
   const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
+  // Only companies that have been resolved to a USASpending recipient id
+  // (scripts/ingest/usa-spending-actions.js --resolve). Running the fuzzy
+  // name search over every organization is what produced award rows for
+  // "Brave Group", "Caspian Group" and every nonprofit with a generic name.
   const { data: orgs } = await sb
     .from("entities")
-    .select("id, name, sectors")
+    .select("id, name, sectors, external_ids")
     .eq("type", "organization")
+    .not("external_ids->>usaspending_recipient_id", "is", null)
     .or(
       `metadata->>usaspending_checked_at.is.null,metadata->>usaspending_checked_at.lt.${cutoff}`,
     )
@@ -211,7 +200,9 @@ export async function runUsaSpending(
   const agencyCache = new Map<string, string>();
 
   for (const org of orgList) {
-    const awards = await searchAwards(org.name);
+    const recipientId = String((org.external_ids as Record<string, unknown>)?.usaspending_recipient_id || "");
+    if (!recipientId) continue;
+    const awards = await searchAwards(recipientId);
     totalFound += awards.length;
 
     for (const award of awards) {
