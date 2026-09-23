@@ -747,7 +747,7 @@ Proportional apportionment is a model, not a transaction record.
 - [x] Keep the selected entity centered and positions stable across redraws.
 - [x] Acceptance: AIPAC looks organic rather than uniform at desktop and mobile widths, with no reintroduced label collisions; 30 tests, lint, typecheck, and production build pass.
 
-### M-T3 · Government contract data: per-year actions, PAC repoint, vendor edges · L · [x]  (0622830)
+### M-T3 · Government contract data: per-year actions, PAC repoint, vendor edges · L · [x]  (769df7e)
 
 Reported Sep 23, 2026. Three defects in the federal-contract layer, all
 fixed globally (invariant 6), write-up in
