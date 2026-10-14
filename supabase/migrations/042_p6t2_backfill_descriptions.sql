@@ -27,7 +27,7 @@
 --     stores the FEC search URL so the entity page can render
 --     "View FEC contribution records" in place of a description.
 --
--- Per the credibility invariants in CLAUDE.md, every description
+-- Per the credibility invariants in docs/ENGINEERING.md, every description
 -- written here either points to a verifiable public source or is
 -- nulled. No biographical detail is asserted without a citation.
 -- Hyperlinks land on the specific URL backing the cited fact.

@@ -115,10 +115,21 @@ export async function getMoneyTrail(
   const supabase = createServiceClient();
 
   // Step 1 — pull every donation that touches the entity.
+  //
+  // Flag guards, matching migration 145's aggregate guards: conduit memo
+  // annotations are not gifts (134); a row whose GIVER is a bare name match
+  // must not narrate a legislator directing money (144); a row whose
+  // RECIPIENT is a bare name match must not narrate money flowing to a
+  // private donor (150). PostgREST `neq` on an absent jsonb key evaluates
+  // NULL and would drop every unflagged row, so each guard is an explicit
+  // is-null-or-neq.
   const { data: rawDonations } = await supabase
     .from("donations")
     .select("id, donor_id, recipient_id, amount, date, type, metadata")
     .or(`donor_id.eq.${entityId},recipient_id.eq.${entityId}`)
+    .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
+    .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
+    .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
     .order("amount", { ascending: false })
     .limit(150);
 

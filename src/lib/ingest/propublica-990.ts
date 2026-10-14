@@ -28,7 +28,7 @@ async function ppFetch(path: string): Promise<unknown> {
   const r = await fetch(url, {
     headers: {
       "User-Agent":
-        "QPQ-Tracker/1.0 (investigative-database; contact: kristofer@anticorruptionaction.org)",
+        "QPQ-Tracker/1.0 (investigative-database; contact: info@anticorruptionaction.org)",
     },
   });
   apiCalls++;

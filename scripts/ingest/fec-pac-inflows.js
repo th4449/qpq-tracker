@@ -27,12 +27,12 @@
 // requests per hour with the key, so we sleep 600ms between API calls.
 
 const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache,
-        nonContributionReason, receiptAuditMetadata, fecDisplayName } = require("./_lib");
+        nonContributionReason, receiptAuditMetadata, personDisplayName, personNameKey } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
 const PER_PAGE = 100;
-const SLEEP_MS = 600;
+const SLEEP_MS = 4000;   // 4s between calls keeps us under FEC's 1000/hr cap
 
 const fmt = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -75,14 +75,24 @@ async function fetchScheduleAPage(committeeId, cycle, lastIndex, lastAmount) {
   };
 
   let payload;
-  try {
-    payload = await doFetch(90000);
-  } catch (e) {
-    if (/timeout|aborted|ECONNRESET|ETIMEDOUT|fetch failed/i.test(String(e.message))) {
-      console.warn(`  retrying after timeout: ${e.message}`);
-      await sleep(2000);
-      payload = await doFetch(120000);
-    } else {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      payload = await doFetch(attempt === 0 ? 90000 : 120000);
+      break;
+    } catch (e) {
+      const msg = String(e.message);
+      // The key allows ~1,000 requests an hour; on 429 wait out the window
+      // rather than abandon the PAC's remaining pages.
+      if (/FEC 429/.test(msg) && attempt < 10) {
+        console.warn("  FEC rate limit reached — waiting 120s");
+        await sleep(120000);
+        continue;
+      }
+      if (/timeout|aborted|ECONNRESET|ETIMEDOUT|fetch failed|FEC 5\d\d/i.test(msg) && attempt < 4) {
+        console.warn(`  retrying after ${msg.slice(0, 80)}`);
+        await sleep(5000 * (attempt + 1));
+        continue;
+      }
       throw e;
     }
   }
@@ -109,78 +119,81 @@ function normName(n) {
 }
 
 async function findOrCreateIndividual(c) {
-  const name = c.contributor_name || "";
+  const rawName = (c.contributor_name || "").trim();
+  if (!rawName) return null;
   const state = c.contributor_state || "";
-  const key = `${normName(name)}|${state}`;
+  // One person, many FEC spellings: "ANDREESSEN, MARC", "ANDREESSEN, MARC
+  // MR.", "Marc Andreessen". The display form is what this ingest writes and
+  // what migration 149 renamed existing rows to; the raw FEC form still
+  // matches the rows that migration left alone (same-name rows in two
+  // states, which it refused to merge and therefore could not rename).
+  const display = personDisplayName(rawName);
+  const key = `${personNameKey(rawName)}|${state}`;
   if (_personCache.has(key)) return _personCache.get(key);
 
   // Lookup by name (case-insensitive). Don't enforce state match because
   // FEC sometimes has the same person across states or with abbreviated
   // names; we'd rather match a slightly different state than create a
   // new entity for the same person.
-  const { data: existing } = await supabase
-    .from("entities")
-    .select("id")
-    .eq("type", "person")
-    .ilike("name", name)
-    .limit(1)
-    .maybeSingle();
-  if (existing) {
-    _personCache.set(key, existing.id);
-    return existing.id;
-  }
-
-  // Stored rows were normalised to "First Last" (migrations 066, 149), so the
-  // FEC's "LAST, FIRST" rarely matches them. Try the display form, accepting
-  // the match only when exactly one row has it AND its state agrees - the same
-  // evidence 149 used by hand for the Andreessen / Arrillaga-Andreessen rows.
-  const display = fecDisplayName(name);
-  if (display && display.toLowerCase() !== name.toLowerCase()) {
-    const { data: byDisplay } = await supabase
+  const candidates = display.toLowerCase() === rawName.toLowerCase() ? [display] : [display, rawName];
+  for (const candidate of candidates) {
+    const { data: existing } = await supabase
       .from("entities")
-      .select("id, metadata")
+      .select("id")
       .eq("type", "person")
-      .ilike("name", display)
-      .limit(2);
-    if (byDisplay && byDisplay.length === 1) {
-      const rowState = (byDisplay[0].metadata?.fec_state || byDisplay[0].metadata?.state || "").toUpperCase();
-      if (rowState && state && rowState === state.toUpperCase()) {
-        _personCache.set(key, byDisplay[0].id);
-        return byDisplay[0].id;
-      }
+      .ilike("name", candidate)
+      .limit(1)
+      .maybeSingle();
+    if (existing) {
+      _personCache.set(key, existing.id);
+      return existing.id;
     }
   }
 
-  // Create new person entity. Store FEC employer/occupation in metadata.
-  // Born with the display name and the FEC original kept in metadata, the
-  // convention migration 149 left behind.
+  // Create new person entity. Store FEC employer/occupation in metadata and
+  // keep FEC's exact spelling so the source can be cited and audited.
   const insertRow = {
-    name: display || name,
+    name: display,
     type: "person",
     description: null,
     external_ids: {},
     metadata: {
       source: "fec_pac_inflows",
-      fec_original_name: name,
+      fec_original_name: rawName,
       fec_employer: c.contributor_employer || null,
       fec_occupation: c.contributor_occupation || null,
       fec_state: c.contributor_state || null,
       fec_city: c.contributor_city || null,
       fec_contributor_lookup:
         "https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=" +
-        encodeURIComponent(name),
+        encodeURIComponent(rawName),
     },
   };
   let { data: created, error } = await supabase
     .from("entities").insert(insertRow).select("id").maybeSingle();
-  if (error && /duplicate|unique/i.test(error.message) && insertRow.name !== name) {
+  if (error && /duplicate|unique/i.test(error.message) && insertRow.name !== rawName) {
     // Another person already owns this display name (different state). Keep
     // the FEC original as the row name so the two stay distinguishable.
-    insertRow.name = name;
+    insertRow.name = rawName;
     ({ data: created, error } = await supabase.from("entities").insert(insertRow).select("id").maybeSingle());
   }
   if (error) {
-    console.warn(`  donor entity insert error (${name}): ${error.message.slice(0, 120)}`);
+    // (lower(name), type) is unique. A spelling that normalizes to a name
+    // another row already carries IS that row, not an insert failure.
+    if (error.code === "23505") {
+      const { data: dup } = await supabase
+        .from("entities")
+        .select("id")
+        .eq("type", "person")
+        .ilike("name", display)
+        .limit(1)
+        .maybeSingle();
+      if (dup) {
+        _personCache.set(key, dup.id);
+        return dup.id;
+      }
+    }
+    console.warn(`  donor entity insert error (${rawName}): ${error.message.slice(0, 120)}`);
     return null;
   }
   if (created) {

@@ -126,8 +126,8 @@ export default async function LobbyingPage() {
             data is from the MIT/NSF-funded LobbyView project, provided under
             CC-BY-4.0 license. Dollar
             figures represent disclosed lobbying expenditures only and may not
-            capture all influence activity. Revolving door flags are based on
-            LobbyView covered position data. Bill-level lobbying shows which
+            capture all influence activity. Revolving door figures come from the
+            covered-position field of Senate LDA filings. Bill-level lobbying shows which
             bills were referenced in lobbying filings, not whether the lobbying
             supported or opposed the bill.
           </p>

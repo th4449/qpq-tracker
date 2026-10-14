@@ -1,28 +1,15 @@
 "use client";
 
 // src/components/graph/BillVoteView.tsx
-// Bill-centric voting visualization. Shows a single bill at center with
-// yea voters on the left, nay voters on the right, and connected PAC
-// donors above. Uses D3 force simulation constrained to columns.
+// Bill-centric voting visualization: one roll call at a time, yea voters on
+// the left and nay voters on the right, colored by party. All data arrives as
+// props from the server page; choosing a bill or roll call updates the URL so
+// the server re-renders with the new selection.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-// d3 import removed — not currently used in this component
-
-type VoteRecord = {
-  member_entity_id: string;
-  member_name: string;
-  vote_position: string;
-  party: string | null;
-  state: string | null;
-  chamber: string;
-};
-
-type BillData = {
-  id: string;
-  title: string;
-  status: string | null;
-  votes: VoteRecord[];
-};
+import { usePathname, useRouter } from "next/navigation";
+import type { MemberVote, RollCall, VoteOutcome } from "@/lib/queries/votes";
+import { rollCallKey } from "@/lib/queries/votes";
 
 const PARTY_COLOR: Record<string, string> = {
   R: "#ef4444",
@@ -30,115 +17,85 @@ const PARTY_COLOR: Record<string, string> = {
   I: "#a855f7",
 };
 
-export function BillVoteView() {
+const PARTY_LABEL: Record<string, string> = {
+  R: "Republican",
+  D: "Democrat",
+  I: "Independent",
+};
+
+function chamberLabel(chamber: string): string {
+  return chamber.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatDate(iso: string | null): string {
+  if (!iso) return "date unknown";
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+type Props = {
+  outcomes: VoteOutcome[];
+  selected: VoteOutcome | null;
+  rollCalls: RollCall[];
+  selectedRoll: RollCall | null;
+  members: MemberVote[];
+};
+
+export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, members }: Props) {
+  const router = useRouter();
+  const pathname = usePathname();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [bills, setBills] = useState<{ id: string; title: string; status: string | null }[]>([]);
-  const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
-  const [billData, setBillData] = useState<BillData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [hoveredMember, setHoveredMember] = useState<string | null>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
+  const [filter, setFilter] = useState("");
+  const [hoveredMember, setHoveredMember] = useState<string | null>(null);
 
-  // Fetch list of bills with votes
-  useEffect(() => {
-    fetch("/api/v1/graph?sector=all", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((data) => {
-        const outcomes = (data.nodes || []).filter(
-          (n: { kind: string }) => n.kind === "outcome"
-        );
-        // Find outcomes that have voted_on edges
-        const votedOnTargets = new Set(
-          (data.edges || [])
-            .filter((e: { type: string }) => e.type === "voted_on")
-            .map((e: { target: string }) => e.target)
-        );
-        const billsWithVotes = outcomes.filter(
-          (n: { id: string }) => votedOnTargets.has(n.id)
-        );
-        setBills(billsWithVotes);
-        if (billsWithVotes.length > 0 && !selectedBillId) {
-          setSelectedBillId(billsWithVotes[0].id);
-        }
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  function navigate(outcomeId: string, roll?: string) {
+    const params = new URLSearchParams();
+    params.set("outcome", outcomeId);
+    if (roll) params.set("roll", roll);
+    router.push(`${pathname}?${params.toString()}`);
+  }
 
-  // Fetch vote data for selected bill
-  useEffect(() => {
-    if (!selectedBillId) return;
-    setLoading(true);
-    fetch("/api/v1/graph?sector=all", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((data) => {
-        const bill = (data.nodes || []).find(
-          (n: { id: string }) => n.id === selectedBillId
-        );
-        if (!bill) return;
+  // The bill list filtered by the search box; the current bill always stays.
+  const visibleOutcomes = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    if (!q) return outcomes;
+    return outcomes.filter((o) => o.id === selected?.id || o.title.toLowerCase().includes(q));
+  }, [outcomes, filter, selected]);
 
-        // Find all voted_on edges pointing to this bill
-        const voteEdges = (data.edges || []).filter(
-          (e: { type: string; target: string }) =>
-            e.type === "voted_on" && e.target === selectedBillId
-        );
-
-        // Build vote records from edges + node data
-        const nodeMap = new Map<string, { label: string; metadata?: Record<string, unknown> }>();
-        for (const n of data.nodes || []) nodeMap.set(n.id, n);
-
-        const votes: VoteRecord[] = voteEdges.map((e: { source: string; description: string | null }) => {
-          const member = nodeMap.get(e.source);
-          const desc = e.description || "";
-          let position = "not_voting";
-          if (/vote\s+yea/i.test(desc)) position = "yea";
-          else if (/vote\s+nay/i.test(desc)) position = "nay";
-          else if (/vote\s+present/i.test(desc)) position = "present";
-
-          return {
-            member_entity_id: e.source,
-            member_name: member?.label || e.source,
-            vote_position: position,
-            party: (member?.metadata as Record<string, string>)?.party || null,
-            state: (member?.metadata as Record<string, string>)?.state || null,
-            chamber: "unknown",
-          };
-        });
-
-        setBillData({ id: bill.id, title: bill.label, status: bill.status, votes });
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, [selectedBillId]);
-
-  // Vote counts
   const counts = useMemo(() => {
-    if (!billData) return { yea: 0, nay: 0, present: 0, notVoting: 0 };
-    const yea = billData.votes.filter((v) => v.vote_position === "yea").length;
-    const nay = billData.votes.filter((v) => v.vote_position === "nay").length;
-    const present = billData.votes.filter((v) => v.vote_position === "present").length;
-    const notVoting = billData.votes.filter((v) => v.vote_position === "not_voting").length;
-    return { yea, nay, present, notVoting };
-  }, [billData]);
+    const c = { yea: 0, nay: 0, present: 0, notVoting: 0 };
+    for (const m of members) {
+      if (m.vote_position === "yea") c.yea++;
+      else if (m.vote_position === "nay") c.nay++;
+      else if (m.vote_position === "present") c.present++;
+      else c.notVoting++;
+    }
+    return c;
+  }, [members]);
 
-  // Party breakdown
   const partyBreakdown = useMemo(() => {
-    if (!billData) return { R: { yea: 0, nay: 0 }, D: { yea: 0, nay: 0 }, I: { yea: 0, nay: 0 } };
-    const result: Record<string, { yea: number; nay: number }> = { R: { yea: 0, nay: 0 }, D: { yea: 0, nay: 0 }, I: { yea: 0, nay: 0 } };
-    for (const v of billData.votes) {
-      const p = v.party || "I";
-      if (!(p in result)) result[p] = { yea: 0, nay: 0 };
-      if (v.vote_position === "yea") result[p].yea++;
-      if (v.vote_position === "nay") result[p].nay++;
+    const result: Record<string, { yea: number; nay: number }> = {
+      R: { yea: 0, nay: 0 },
+      D: { yea: 0, nay: 0 },
+      I: { yea: 0, nay: 0 },
+    };
+    for (const m of members) {
+      const p = m.party && m.party in result ? m.party : "I";
+      if (m.vote_position === "yea") result[p].yea++;
+      if (m.vote_position === "nay") result[p].nay++;
     }
     return result;
-  }, [billData]);
+  }, [members]);
 
-  // Render the visual vote grid
+  // Draw the dot grid for the selected roll call.
   useEffect(() => {
-    if (!billData || !canvasRef.current || !containerRef.current) return;
+    if (!selected || !selectedRoll || !canvasRef.current || !containerRef.current) return;
     const canvas = canvasRef.current;
     const container = containerRef.current;
     const width = container.clientWidth;
@@ -151,35 +108,34 @@ export function BillVoteView() {
     const ctx = canvas.getContext("2d")!;
     ctx.scale(dpr, dpr);
 
-    const yeaVotes = billData.votes.filter((v) => v.vote_position === "yea");
-    const nayVotes = billData.votes.filter((v) => v.vote_position === "nay");
-    // Sort by party
-    const sortByParty = (a: VoteRecord, b: VoteRecord) => (a.party || "Z").localeCompare(b.party || "Z");
-    yeaVotes.sort(sortByParty);
-    nayVotes.sort(sortByParty);
+    const sortByParty = (a: MemberVote, b: MemberVote) =>
+      (a.party || "Z").localeCompare(b.party || "Z");
+    const yeaVotes = members.filter((v) => v.vote_position === "yea").sort(sortByParty);
+    const nayVotes = members.filter((v) => v.vote_position === "nay").sort(sortByParty);
 
     const midX = width / 2;
     const dotR = 5;
     const dotSpacing = 14;
     const startY = 60;
 
-    // Position storage for hit testing
-    type DotPos = { x: number; y: number; vote: VoteRecord };
+    type DotPos = { x: number; y: number; vote: MemberVote };
     const dots: DotPos[] = [];
 
     ctx.clearRect(0, 0, width, height);
 
-    // Header
     ctx.fillStyle = "#0f172a";
     ctx.font = "bold 14px Arial";
     ctx.textAlign = "center";
-    ctx.fillText(billData.title, midX, 25);
+    ctx.fillText(selected.title, midX, 25);
 
     ctx.font = "11px Arial";
     ctx.fillStyle = "#64748b";
-    ctx.fillText(`${counts.yea} Yea \u2014 ${counts.nay} Nay \u2014 ${counts.present + counts.notVoting} Other`, midX, 42);
+    ctx.fillText(
+      `${chamberLabel(selectedRoll.chamber)} roll call ${selectedRoll.roll_number} · ${formatDate(selectedRoll.vote_date)} · ${counts.yea} Yea — ${counts.nay} Nay — ${counts.present + counts.notVoting} Other`,
+      midX,
+      42,
+    );
 
-    // Draw "YEA" and "NAY" headers
     ctx.font = "bold 12px Arial";
     ctx.fillStyle = "#22c55e";
     ctx.textAlign = "right";
@@ -188,7 +144,6 @@ export function BillVoteView() {
     ctx.textAlign = "left";
     ctx.fillText("NAY", midX + 20, startY - 5);
 
-    // Divider line
     ctx.strokeStyle = "#D9DEE4";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -196,37 +151,25 @@ export function BillVoteView() {
     ctx.lineTo(midX, height - 20);
     ctx.stroke();
 
-    // Draw yea dots (left side, right-aligned toward center)
-    const yeaCols = Math.ceil(Math.sqrt(yeaVotes.length * 1.5));
-    yeaVotes.forEach((v, i) => {
-      const col = i % yeaCols;
-      const row = Math.floor(i / yeaCols);
-      const x = midX - 30 - col * dotSpacing;
-      const y = startY + 10 + row * dotSpacing;
-      const color = PARTY_COLOR[v.party || "I"] || "#94a3b8";
-      ctx.beginPath();
-      ctx.fillStyle = v.member_entity_id === hoveredMember ? "#0f172a" : color;
-      ctx.arc(x, y, v.member_entity_id === hoveredMember ? dotR + 2 : dotR, 0, Math.PI * 2);
-      ctx.fill();
-      dots.push({ x, y, vote: v });
-    });
+    const drawDots = (votes: MemberVote[], direction: 1 | -1) => {
+      const cols = Math.ceil(Math.sqrt(votes.length * 1.5));
+      votes.forEach((v, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = midX + direction * (30 + col * dotSpacing);
+        const y = startY + 10 + row * dotSpacing;
+        const color = PARTY_COLOR[v.party || "I"] || "#94a3b8";
+        const hovered = v.member_entity_id === hoveredMember;
+        ctx.beginPath();
+        ctx.fillStyle = hovered ? "#0f172a" : color;
+        ctx.arc(x, y, hovered ? dotR + 2 : dotR, 0, Math.PI * 2);
+        ctx.fill();
+        dots.push({ x, y, vote: v });
+      });
+    };
+    drawDots(yeaVotes, -1);
+    drawDots(nayVotes, 1);
 
-    // Draw nay dots (right side)
-    const nayCols = Math.ceil(Math.sqrt(nayVotes.length * 1.5));
-    nayVotes.forEach((v, i) => {
-      const col = i % nayCols;
-      const row = Math.floor(i / nayCols);
-      const x = midX + 30 + col * dotSpacing;
-      const y = startY + 10 + row * dotSpacing;
-      const color = PARTY_COLOR[v.party || "I"] || "#94a3b8";
-      ctx.beginPath();
-      ctx.fillStyle = v.member_entity_id === hoveredMember ? "#0f172a" : color;
-      ctx.arc(x, y, v.member_entity_id === hoveredMember ? dotR + 2 : dotR, 0, Math.PI * 2);
-      ctx.fill();
-      dots.push({ x, y, vote: v });
-    });
-
-    // Party legend at bottom
     ctx.font = "10px Arial";
     ctx.textAlign = "left";
     const legendY = height - 15;
@@ -237,28 +180,35 @@ export function BillVoteView() {
       ctx.arc(legendX, legendY, 4, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#64748B";
-      const label = party === "R" ? "Republican" : party === "D" ? "Democrat" : "Independent";
+      const label = PARTY_LABEL[party];
       ctx.fillText(label, legendX + 8, legendY + 3);
       legendX += ctx.measureText(label).width + 24;
     }
 
-    // Hit testing for hover
     function onMouseMove(event: MouseEvent) {
       const rect = canvas.getBoundingClientRect();
       const mx = event.clientX - rect.left;
       const my = event.clientY - rect.top;
-      let found: VoteRecord | null = null;
+      let found: MemberVote | null = null;
       for (const dot of dots) {
-        const dx = dot.x - mx;
-        const dy = dot.y - my;
-        if (Math.hypot(dx, dy) < dotR + 4) { found = dot.vote; break; }
+        if (Math.hypot(dot.x - mx, dot.y - my) < dotR + 4) {
+          found = dot.vote;
+          break;
+        }
       }
       canvas.style.cursor = found ? "pointer" : "default";
       setHoveredMember(found?.member_entity_id ?? null);
 
       const tooltip = tooltipRef.current;
       if (tooltip && found) {
-        tooltip.innerHTML = `<div class="font-medium">${found.member_name}</div><div class="text-[#64748B]">${found.party || "?"}-${found.state || "?"} \u00b7 ${found.vote_position}</div>`;
+        tooltip.textContent = "";
+        const name = document.createElement("div");
+        name.className = "font-medium";
+        name.textContent = found.member_name;
+        const detail = document.createElement("div");
+        detail.className = "text-[#64748B]";
+        detail.textContent = `${found.party || "?"}-${found.state || "?"} · ${found.vote_position.replace(/_/g, " ")}`;
+        tooltip.append(name, detail);
         tooltip.style.left = `${event.clientX - container.getBoundingClientRect().left + 12}px`;
         tooltip.style.top = `${event.clientY - container.getBoundingClientRect().top - 10}px`;
         tooltip.style.display = "block";
@@ -267,28 +217,98 @@ export function BillVoteView() {
       }
     }
 
+    function onClick(event: MouseEvent) {
+      const rect = canvas.getBoundingClientRect();
+      const mx = event.clientX - rect.left;
+      const my = event.clientY - rect.top;
+      const hit = dots.find((d) => Math.hypot(d.x - mx, d.y - my) < dotR + 4);
+      if (hit) router.push(`/entity/${hit.vote.member_entity_id}`);
+    }
+
     canvas.addEventListener("mousemove", onMouseMove);
-    return () => canvas.removeEventListener("mousemove", onMouseMove);
-  }, [billData, hoveredMember, counts]);
+    canvas.addEventListener("click", onClick);
+    return () => {
+      canvas.removeEventListener("mousemove", onMouseMove);
+      canvas.removeEventListener("click", onClick);
+    };
+  }, [selected, selectedRoll, members, hoveredMember, counts, router]);
+
+  if (outcomes.length === 0 || !selected) {
+    return (
+      <div className="text-[#64748B] p-8 text-center border border-dashed border-[#D9DEE4] rounded-lg">
+        No bills with recorded roll-call votes found. Run the congress-votes ingestion pipeline first.
+      </div>
+    );
+  }
 
   return (
     <div className="w-full">
-      <div className="flex items-center gap-3 mb-4">
-        <h2 className="text-lg font-semibold text-[#10132A]">Bill Vote Breakdown</h2>
+      {/* Bill picker */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+        <h2 className="text-lg font-semibold text-[#10132A] shrink-0">Bill</h2>
+        <input
+          type="text"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder="Filter bills by title..."
+          aria-label="Filter bills by title"
+          className="text-sm border border-[#D9DEE4] rounded-md px-3 py-1.5 bg-white sm:w-56"
+        />
         <select
-          value={selectedBillId || ""}
-          onChange={(e) => setSelectedBillId(e.target.value)}
-          className="text-sm border border-[#D9DEE4] rounded-md px-3 py-1.5 bg-white flex-1 max-w-md"
+          value={selected.id}
+          onChange={(e) => navigate(e.target.value)}
+          aria-label="Select a bill"
+          className="text-sm border border-[#D9DEE4] rounded-md px-3 py-1.5 bg-white flex-1 min-w-0"
         >
-          {bills.map((b) => (
-            <option key={b.id} value={b.id}>{b.title} ({b.status || "unknown"})</option>
+          {visibleOutcomes.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.title}
+              {o.last_vote ? ` — last vote ${formatDate(o.last_vote)}` : ""}
+              {o.roll_calls > 1 ? ` (${o.roll_calls} roll calls)` : ""}
+            </option>
           ))}
         </select>
       </div>
+      <p className="text-[11px] text-[#94A3B8] mb-4">
+        Showing the {outcomes.length} most recently voted bills. Status on record:{" "}
+        {selected.status || "unknown"}.
+      </p>
 
-      {loading && <div className="text-[#64748B] p-4">Loading vote data ...</div>}
+      {/* Roll-call picker */}
+      {rollCalls.length > 0 && (
+        <div className="mb-4">
+          <p className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-2">
+            Roll calls on this bill
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {rollCalls.map((rc) => {
+              const key = rollCallKey(rc);
+              const active = selectedRoll ? rollCallKey(selectedRoll) === key : false;
+              return (
+                <button
+                  key={key}
+                  onClick={() => navigate(selected.id, key)}
+                  className={`text-left text-[12px] border rounded-md px-3 py-1.5 transition-colors ${
+                    active
+                      ? "border-[#2563EB] bg-blue-50/60 text-[#10132A]"
+                      : "border-[#D9DEE4] bg-white text-[#334155] hover:border-[#2563EB]/40"
+                  }`}
+                >
+                  <span className="font-medium">
+                    {chamberLabel(rc.chamber)} #{rc.roll_number}
+                  </span>
+                  <span className="text-[#94A3B8]"> · {formatDate(rc.vote_date)}</span>
+                  <span className="block text-[11px] text-[#64748B]">
+                    {rc.yea} yea — {rc.nay} nay
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
-      {!loading && billData && (
+      {selectedRoll ? (
         <>
           {/* Summary cards */}
           <div className="grid grid-cols-4 gap-3 mb-4">
@@ -311,14 +331,13 @@ export function BillVoteView() {
           </div>
 
           {/* Party breakdown */}
-          <div className="flex gap-4 mb-4 text-xs">
+          <div className="flex flex-wrap gap-4 mb-4 text-xs">
             {Object.entries(partyBreakdown).map(([party, { yea, nay }]) => {
               if (yea === 0 && nay === 0) return null;
-              const label = party === "R" ? "Republican" : party === "D" ? "Democrat" : "Independent";
               return (
                 <div key={party} className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full" style={{ backgroundColor: PARTY_COLOR[party] }} />
-                  <span className="text-[#10132A]">{label}</span>
+                  <span className="text-[#10132A]">{PARTY_LABEL[party]}</span>
                   <span className="text-green-600">{yea}Y</span>
                   <span className="text-red-600">{nay}N</span>
                 </div>
@@ -327,7 +346,10 @@ export function BillVoteView() {
           </div>
 
           {/* Canvas vote grid */}
-          <div ref={containerRef} className="relative border border-[#D9DEE4] rounded-md bg-white overflow-hidden shadow-sm">
+          <div
+            ref={containerRef}
+            className="relative border border-[#D9DEE4] rounded-md bg-white overflow-hidden shadow-sm"
+          >
             <canvas ref={canvasRef} />
             <div
               ref={tooltipRef}
@@ -337,15 +359,27 @@ export function BillVoteView() {
           </div>
 
           <p className="text-xs text-[#64748B] mt-2">
-            Each dot is one member of Congress. Color indicates party. Left side voted yea, right side voted nay.
-            Hover for member details.
+            Each dot is one member of Congress; color indicates party. Hover for details, click to
+            open the member&rsquo;s profile.
+            {selectedRoll.source_url && (
+              <>
+                {" "}
+                Official record:{" "}
+                <a
+                  href={selectedRoll.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#2563EB] hover:underline break-all"
+                >
+                  {selectedRoll.source_url}
+                </a>
+              </>
+            )}
           </p>
         </>
-      )}
-
-      {!loading && !billData && bills.length === 0 && (
+      ) : (
         <div className="text-[#64748B] p-8 text-center border border-dashed border-[#D9DEE4] rounded-lg">
-          No bills with tracked votes found. Run the congress-votes ingestion pipeline first.
+          No roll-call positions are recorded for this bill yet.
         </div>
       )}
     </div>

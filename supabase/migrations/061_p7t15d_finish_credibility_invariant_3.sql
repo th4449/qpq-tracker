@@ -2,13 +2,13 @@
 --
 -- Closes the remaining 7 relationship rows that have null source_url
 -- and no editorial_inference flag, violating credibility invariant 3
--- in CLAUDE.md. The 7 split into two buckets:
+-- in docs/ENGINEERING.md. The 7 split into two buckets:
 --
 --   (a) 5 legitimate corporate PACs whose fec_committee_id is not yet
 --       in the structured external_ids field and cannot be
 --       auto-extracted from internal_key. American Farm Bureau
 --       Federation PAC, J Street PAC, Leidos PAC, Nvidia PAC, PhRMA
---       PAC. We do NOT hallucinate FEC IDs here (per CLAUDE.md). We
+--       PAC. We do NOT hallucinate FEC IDs here (per docs/ENGINEERING.md). We
 --       stamp metadata.needs_fec_lookup = true on the entity AND on
 --       the instrument_of edge so future passes can find and fix
 --       them, and we describe the relationship as editorially-

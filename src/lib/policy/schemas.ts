@@ -26,6 +26,10 @@ export const policyEventSpendingSchema = z.object({
   donation_count: numberish,
   lobbying_total: numberish,
   lobbying_count: numberish,
+  // Provenance stamped by refresh_policy_event_spending_cache (migration 151).
+  computed_at: z.string().optional().catch(undefined),
+  donations_through: z.string().optional().catch(undefined),
+  lobbying_through: z.coerce.number().int().optional().catch(undefined),
 });
 
 // Parse an unknown RPC payload into a typed, safe PolicyEventSpending.

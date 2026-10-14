@@ -140,6 +140,15 @@ function formatDate(date: string | null): string {
 
 type ServiceClient = ReturnType<typeof createServiceClient>;
 
+// Every query on this page runs behind an abort timer. The service role's
+// statement_timeout is 45s and Vercel ends the function at 60s, so one
+// unguarded query behind a saturated database (2026-09-09 0300 UTC: 45s
+// cancels, gateway 520s, a server restart at 0304) was enough to 504 the
+// page even though the slow sections had JS-side guards. abortSignal cancels
+// the HTTP request, which PostgREST turns into a cancelled statement, so the
+// database stops working on it too; the client returns { data: null, error }.
+const deadline = (ms = 8000) => AbortSignal.timeout(ms);
+
 // Resolve entity names for a set of ids in parallel 50-id chunks
 // (chunked to stay under PostgREST URL length limits). Previously each
 // caller ran its own sequential chunk loop.
@@ -152,7 +161,9 @@ async function fetchEntityNames(
   const chunks: string[][] = [];
   for (let i = 0; i < idArr.length; i += 50) chunks.push(idArr.slice(i, i + 50));
   const results = await Promise.all(
-    chunks.map((chunk) => supabase.from("entities").select("id, name").in("id", chunk)),
+    chunks.map((chunk) =>
+      supabase.from("entities").select("id, name").in("id", chunk).abortSignal(deadline()),
+    ),
   );
   for (const { data } of results) {
     for (const n of data ?? []) map.set(n.id, n.name);
@@ -169,7 +180,8 @@ async function fetchOutcomeTitles(
   const { data } = await supabase
     .from("policy_outcomes")
     .select("id, title")
-    .in("id", Array.from(ids));
+    .in("id", Array.from(ids))
+    .abortSignal(deadline());
   for (const o of data ?? []) map.set(o.id, o.title);
   return map;
 }
@@ -180,6 +192,7 @@ export async function entityProfileMetadata(id: string): Promise<Metadata> {
     .from("entities")
     .select("name, type")
     .eq("id", id)
+    .abortSignal(deadline(5000))
     .maybeSingle();
 
   if (!data) return { title: "Entity Not Found" };
@@ -201,12 +214,16 @@ export async function EntityProfile({
   const validCycle = cycle;
 
   // ── Phase 1: the entity row (everything else keys off it) ────────────
-  const { data: entity } = await supabase
+  const { data: entity, error: entityError } = await supabase
     .from("entities")
     .select("*")
     .eq("id", id)
+    .abortSignal(deadline(10000))
     .maybeSingle();
 
+  // A failed read is not a missing entity: throw so the error page renders
+  // rather than a 404 for a row that exists.
+  if (entityError) throw new Error(`Failed to load entity: ${entityError.message}`);
   if (!entity) notFound();
 
   // Metadata fields
@@ -227,18 +244,23 @@ export async function EntityProfile({
     .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
     .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
     .order("amount", { ascending: false })
-    .limit(50);
+    .limit(50)
+    .abortSignal(deadline());
   if (validCycle) givenQuery = givenQuery.eq("cycle", validCycle);
 
-  // Memo guard only — a name-match flagged row's recipient really received
-  // the money, so it stays in the received list (see migration 145).
+  // A donor-side name-match flag (144) leaves the row here: the money really
+  // reached this recipient, only the giver is unverified. A recipient-side
+  // name-match flag (150) removes it: the money never reached this entity,
+  // its name merely matched the FEC candidate or payee.
   let receivedQuery = supabase
     .from("donations")
     .select("id, amount, date, cycle, type, donor_id, metadata")
     .eq("recipient_id", id)
     .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
+    .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
     .order("amount", { ascending: false })
-    .limit(50);
+    .limit(50)
+    .abortSignal(deadline());
   if (validCycle) receivedQuery = receivedQuery.eq("cycle", validCycle);
 
   // ── Phase 2: every query that needs only the entity, in ONE parallel
@@ -247,7 +269,7 @@ export async function EntityProfile({
     // Aggregated stats via RPC (migration 094): SUM/DISTINCT server-side
     // in Postgres — replaced the "fetch ALL rows" queries that caused an
     // earlier round of 504s once donations passed 500K rows.
-    { data: statsRaw },
+    { data: statsRaw, error: statsError },
     // Display queries (all LIMITed, on indexed columns)
     [
       { data: donationsGiven },
@@ -280,10 +302,13 @@ export async function EntityProfile({
   ] = await Promise.all([
     // Write-through cache (migration 145): ~2ms warm, computes-and-stores on
     // miss. Invalidated by the homepage_stats_cache watermark on every ingest.
+    // The page's headline figures. Given a longer window than the lists
+    // because a cold compute is ~2s; on failure the page throws (below)
+    // rather than rendering $0 for money that exists.
     supabase.rpc("get_entity_profile_stats_cached", {
       p_entity_id: id,
       p_cycle: validCycle ? String(validCycle) : null,
-    }),
+    }).abortSignal(deadline(15000)),
     Promise.all([
       givenQuery,
       receivedQuery,
@@ -292,19 +317,20 @@ export async function EntityProfile({
         .select("id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url, metadata")
         .eq("source_entity_id", id)
         .limit(100)
-        .abortSignal(AbortSignal.timeout(8000)),
+        .abortSignal(deadline()),
       supabase
         .from("relationships")
         .select("id, source_entity_id, relationship_type, description, date, source_url, metadata")
         .eq("target_entity_id", id)
         .limit(100)
-        .abortSignal(AbortSignal.timeout(8000)),
+        .abortSignal(deadline()),
       supabase
         .from("votes")
         .select("id, outcome_id, chamber, vote_position, vote_date, roll_number")
         .eq("member_entity_id", id)
         .order("vote_date", { ascending: false })
-        .limit(50),
+        .limit(50)
+        .abortSignal(deadline()),
       supabase
         .from("election_results")
         // NB: no vote_share here — that column never existed
@@ -313,39 +339,55 @@ export async function EntityProfile({
         // the Election Results section silently never appeared.
         .select("id, election_year, office, state, party, won, total_raised, total_pac_money")
         .eq("candidate_entity_id", id)
-        .order("election_year", { ascending: false }),
+        .order("election_year", { ascending: false })
+        .abortSignal(deadline()),
     ]),
     Promise.all([
       supabase.from("donations")
         .select("id, amount, date, recipient_id, metadata, type")
         .eq("donor_id", id).eq("type", "independent_expenditure")
-        .order("amount", { ascending: false }).limit(50),
+        .order("amount", { ascending: false }).limit(50)
+        .abortSignal(deadline()),
       supabase.from("donations")
         .select("id, amount, date, recipient_id, metadata, type")
         .eq("donor_id", id).eq("type", "electioneering_communication")
-        .order("amount", { ascending: false }).limit(50),
+        .order("amount", { ascending: false }).limit(50)
+        .abortSignal(deadline()),
       supabase.from("donations")
         .select("id, amount, date, donor_id, metadata, type")
         .eq("recipient_id", id).eq("type", "independent_expenditure")
-        .order("amount", { ascending: false }).limit(50),
+        .order("amount", { ascending: false }).limit(50)
+        .abortSignal(deadline()),
       supabase.from("donations")
         .select("id, amount, date, donor_id, metadata, type")
         .eq("recipient_id", id).eq("type", "electioneering_communication")
-        .order("amount", { ascending: false }).limit(50),
+        .order("amount", { ascending: false }).limit(50)
+        .abortSignal(deadline()),
       supabase.from("relationships")
         .select("id, target_entity_id, description, date, source_url, metadata")
         .eq("source_entity_id", id).eq("relationship_type", "gave_money_to")
         .not("metadata->>source_type", "is", null)
         .eq("metadata->>source_type", "irs_990_schedule_i")
-        .order("date", { ascending: false }).limit(50),
+        .order("date", { ascending: false }).limit(50)
+        .abortSignal(deadline()),
       supabase.from("relationships")
         .select("id, source_entity_id, description, date, source_url, metadata")
         .eq("target_entity_id", id).eq("relationship_type", "gave_money_to")
         .not("metadata->>source_type", "is", null)
         .eq("metadata->>source_type", "irs_990_schedule_i")
-        .order("date", { ascending: false }).limit(50),
+        .order("date", { ascending: false }).limit(50)
+        .abortSignal(deadline()),
     ]),
-    getCoalitionStats(supabase, id),
+    // Walks coalition edges with its own sub-queries; degrades to no
+    // coalition section rather than holding the page.
+    safeCall(() => getCoalitionStats(supabase, id), {
+      members: [],
+      total_tracked_giving: 0,
+      total_tracked_receipts: 0,
+      total_tracked_ie: 0,
+      total_tracked_oppose: 0,
+      total_lobbying: 0,
+    }),
     (async (): Promise<Awaited<ReturnType<typeof getMoneyTrail>>> => {
       try {
         return await Promise.race([
@@ -406,6 +448,7 @@ export async function EntityProfile({
     ]),
   ]);
 
+  if (statsError) throw new Error(`Failed to load entity stats: ${statsError.message}`);
   const stats = (statsRaw ?? {}) as Record<string, unknown>;
   const availableCycles = (
     (Array.isArray(stats.available_cycles) ? stats.available_cycles : []) as number[]
@@ -472,7 +515,8 @@ export async function EntityProfile({
         .from("lobbying_filings")
         .select("amount, filing_year, filing_period, source_url, client_entity_id")
         .in("client_entity_id", Array.from(lobbyingClientIds))
-        .order("filing_year", { ascending: false }),
+        .order("filing_year", { ascending: false })
+        .abortSignal(deadline()),
       isLegislator
         ? safeCall<Awaited<ReturnType<typeof computeQPQScore>> | null>(
             () => computeQPQScore(id), null, 8000)
@@ -539,7 +583,7 @@ export async function EntityProfile({
 
       {/* Dossier header */}
       <div className="bg-white border border-[#D9DEE4] rounded-lg overflow-hidden mb-8">
-        <div className="bg-gradient-to-r from-[#1a1a2e] to-[#16213e] px-6 py-5">
+        <div className="bg-[#1a1a2e] px-6 py-5">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1 flex-wrap">

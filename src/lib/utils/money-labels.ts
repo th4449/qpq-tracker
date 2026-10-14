@@ -1,6 +1,6 @@
 // src/lib/utils/money-labels.ts
 //
-// Centralised money labeling per the credibility invariants in CLAUDE.md.
+// Centralised money labeling per the credibility invariants in docs/ENGINEERING.md.
 // Every dollar figure rendered to the user must either reconcile to the
 // official source within 10% or carry a disclosure of what it measures.
 //

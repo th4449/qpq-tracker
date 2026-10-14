@@ -29,10 +29,14 @@ type UpdateCall = { fields: Record<string, unknown>; id: string };
 /**
  * Minimal stub of the supabase client surface upsertEntity uses:
  *   from("entities").select(...).filter(...).limit(1)   -> lookup
+ *   from("entities").select(...).contains(...).limit(1) -> alias lookup
  *   from("entities").update(fields).eq("id", id)        -> update
  *   from("entities").insert(fields).select("id").maybeSingle() -> insert
  */
-function makeStub(existingRow: Record<string, unknown> | null) {
+function makeStub(
+  existingRow: Record<string, unknown> | null,
+  aliasRow: Record<string, unknown> | null = null,
+) {
   const updates: UpdateCall[] = [];
   const inserts: Record<string, unknown>[] = [];
 
@@ -44,6 +48,12 @@ function makeStub(existingRow: Record<string, unknown> | null) {
             filter() {
               return {
                 limit: async () => ({ data: existingRow ? [existingRow] : [], error: null }),
+              };
+            },
+            // internal_key_aliases lookup (migration 149)
+            contains() {
+              return {
+                limit: async () => ({ data: aliasRow ? [aliasRow] : [], error: null }),
               };
             },
           };
@@ -137,6 +147,175 @@ describe("upsertEntity quarantine guard", () => {
       await upsertEntity(sb as any, INCOMING);
       expect(updates).toHaveLength(1);
     }
+  });
+
+  it("keeps ids another source attached instead of replacing external_ids", async () => {
+    const member = {
+      id: "member-uuid",
+      name: "John Smith",
+      type: "person",
+      sectors: [],
+      metadata: {},
+      external_ids: { bioguide: "S000000", internal_key: INCOMING.internal_key },
+    };
+    const { sb, updates } = makeStub(member);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await upsertEntity(sb as any, INCOMING);
+    expect(updates).toHaveLength(1);
+    expect(updates[0].fields.external_ids).toEqual({
+      bioguide: "S000000",
+      internal_key: INCOMING.internal_key,
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// (lower(name), type) uniqueness
+//
+// entities_name_type_unique made a second spelling of a name an error. The
+// insert path learned to resolve to the row that owns the spelling; the update
+// path did not, so a longer incoming spelling that matched another row's name
+// killed every fec_* and fara_filings cron run from 2026-06-01 to 2026-09-07
+// (cron_log: "duplicate key value violates unique constraint
+// entities_name_type_unique").
+// ---------------------------------------------------------------------------
+describe("upsertEntity name/type uniqueness", () => {
+  it("keeps the row's own name and type when the incoming spelling collides", async () => {
+    const existing = { id: "row-1", name: "ACME", type: "organization", sectors: [], metadata: { a: 1 } };
+    const updates: Record<string, unknown>[] = [];
+    const sb = {
+      from() {
+        return {
+          select() {
+            return {
+              filter() {
+                return { limit: async () => ({ data: [existing], error: null }) };
+              },
+              contains() {
+                return { limit: async () => ({ data: [], error: null }) };
+              },
+            };
+          },
+          update(fields: Record<string, unknown>) {
+            return {
+              eq: async () => {
+                updates.push({ ...fields });
+                // The first attempt carries the colliding name; refuse it.
+                return {
+                  error: updates.length === 1 ? { code: "23505", message: "duplicate key" } : null,
+                };
+              },
+            };
+          },
+        };
+      },
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const id = await upsertEntity(sb as any, {
+      name: "ACME INC",
+      type: "organization",
+      internal_key: "lda_client:ACME",
+      metadata: { b: 2 },
+    });
+
+    expect(id).toBe("row-1");
+    expect(updates).toHaveLength(2);
+    expect(updates[0].name).toBe("ACME INC");
+    expect(updates[1].name).toBeUndefined();
+    expect(updates[1].type).toBeUndefined();
+    expect(updates[1].metadata).toEqual({ a: 1, b: 2 });
+  });
+
+  it("resolves an insert collision to the row that owns the spelling, as a literal", async () => {
+    const ilikeArgs: string[] = [];
+    const sb = {
+      from() {
+        return {
+          select() {
+            return {
+              filter() {
+                return { limit: async () => ({ data: [], error: null }) };
+              },
+              contains() {
+                return { limit: async () => ({ data: [], error: null }) };
+              },
+              eq() {
+                return {
+                  ilike(_col: string, pattern: string) {
+                    ilikeArgs.push(pattern);
+                    return { limit: async () => ({ data: [{ id: "owner-1" }], error: null }) };
+                  },
+                };
+              },
+            };
+          },
+          insert() {
+            return {
+              select: () => ({
+                single: async () => ({
+                  data: null,
+                  error: { code: "23505", message: "duplicate key" },
+                }),
+              }),
+            };
+          },
+        };
+      },
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const id = await upsertEntity(sb as any, {
+      name: "100% PAC_A",
+      type: "pac",
+      internal_key: "fec_committee:C1",
+    });
+
+    expect(id).toBe("owner-1");
+    expect(ilikeArgs[0]).toBe("100\\% PAC\\_A");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Merged-duplicate aliases
+//
+// Migration 149 merged 56K person rows that were spelling variants of one
+// name. A merged row's internal_key is kept on the survivor as
+// external_ids.internal_key_aliases so the weekly FEC cron resolves to the
+// survivor. Before this, every dedup pass was undone by the next ingest: the
+// key missed, a fresh row was inserted, and "ANDREESSEN, MARC LOWELL MR."
+// came back with zero donations.
+// ---------------------------------------------------------------------------
+describe("upsertEntity internal_key_aliases", () => {
+  it("resolves a merged key to the survivor and keeps the survivor's own key", async () => {
+    const survivor = {
+      id: "survivor-uuid",
+      name: "Marc Andreessen",
+      type: "person",
+      sectors: [],
+      metadata: {},
+      external_ids: {
+        internal_key: "fec_contributor:ANDREESSEN,_MARC|AH_CAPITAL_MANAGEMENT_LLC|94025",
+        internal_key_aliases: ["fec_contributor:ANDREESSEN,_MARC_LOWELL|ANDREESSEN_HOROWITZ|940257022"],
+      },
+    };
+    const { sb, updates, inserts } = makeStub(null, survivor);
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const id = await upsertEntity(sb as any, {
+      name: "Marc Lowell Andreessen",
+      type: "person",
+      internal_key: "fec_contributor:ANDREESSEN,_MARC_LOWELL|ANDREESSEN_HOROWITZ|940257022",
+      metadata: { state: "CA" },
+    });
+
+    expect(id).toBe(survivor.id);
+    expect(inserts).toHaveLength(0);
+    expect(updates).toHaveLength(1);
+    // Own key kept; the caller's key is already the alias.
+    expect(updates[0].fields.external_ids).toEqual(survivor.external_ids);
+    // A longer variant never renames the survivor through an alias match.
+    expect(updates[0].fields.name).toBeUndefined();
   });
 });
 

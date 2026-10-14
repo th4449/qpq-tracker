@@ -1,17 +1,18 @@
 // src/app/layout.tsx
-// Root layout for the PurchasingPolicy.org.
+// Root layout for PurchasingPolicy.org.
 // This wraps every page with the site header and a max-width content container.
 // The header uses client components for navigation; everything else is server-rendered.
 
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { Sidebar, MobileTopBar } from "@/components/layout/Sidebar";
 import { Footer } from "@/components/layout/Footer";
 import { Analytics } from "@vercel/analytics/next";
 
-// Premium typography: Inter for body, JetBrains Mono for data
+// Inter for body text, JetBrains Mono for tabular data, Instrument Serif
+// for editorial headings and large figures.
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
@@ -21,6 +22,13 @@ const inter = Inter({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-serif",
   display: "swap",
 });
 
@@ -57,7 +65,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${inter.variable} ${jetbrainsMono.variable} ${geistSans.variable} ${geistMono.variable} antialiased bg-[#F7F8FA] text-[#1a1a2e]`}
+        className={`${inter.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable} antialiased bg-[#F7F8FA] text-[#1a1a2e]`}
       >
         {/* Sidebar — fixed on desktop, hidden on mobile */}
         <Sidebar />

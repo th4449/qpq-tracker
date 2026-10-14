@@ -82,7 +82,8 @@
 //
 // Requires FEC_API_KEY in .env.local.
 
-const { supabase, sleep, requireEnv, insertDonationDeduped, refreshHomepageStatsCache, fecDisplayName } = require("./_lib");
+const { supabase, sleep, requireEnv, insertDonationDeduped, refreshHomepageStatsCache,
+        personDisplayName, canResolveRecipientByName } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -124,16 +125,41 @@ async function fetchScheduleBPage(committeeId, cycle, lastIndex, lastAmount) {
   if (lastAmount !== null && lastAmount !== undefined) {
     url.searchParams.set("last_disbursement_amount", String(lastAmount));
   }
-  const r = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": "qpq-tracker/1.0" },
-    signal: AbortSignal.timeout(90000),
-  });
-  if (!r.ok) {
-    const body = await r.text().catch(() => "");
-    throw new Error(`FEC ${r.status}: ${body.slice(0, 200)}`);
+  return fecFetch(url);
+}
+
+// One FEC request with the waits a multi-hour sweep needs: the key allows
+// ~1,000 requests an hour, so a 429 means wait out the window, not skip the
+// PAC's remaining pages; transient network and 5xx failures are retried.
+async function fecFetch(url) {
+  for (let attempt = 0; ; attempt++) {
+    let r;
+    try {
+      r = await fetch(url, {
+        headers: { Accept: "application/json", "User-Agent": "qpq-tracker/1.0" },
+        signal: AbortSignal.timeout(90000),
+      });
+    } catch (e) {
+      if (attempt >= 4) throw e;
+      await sleep(5000 * (attempt + 1));
+      continue;
+    }
+    if (r.status === 429 && attempt < 10) {
+      console.warn("  FEC rate limit reached — waiting 120s");
+      await sleep(120000);
+      continue;
+    }
+    if (r.status >= 500 && attempt < 4) {
+      await sleep(5000 * (attempt + 1));
+      continue;
+    }
+    if (!r.ok) {
+      const body = await r.text().catch(() => "");
+      throw new Error(`FEC ${r.status}: ${body.slice(0, 200)}`);
+    }
+    await sleep(SLEEP_MS);
+    return r.json();
   }
-  await sleep(SLEEP_MS);
-  return r.json();
 }
 
 
@@ -151,16 +177,7 @@ async function fetchScheduleEPage(committeeId, cycle, lastIndex, lastAmount) {
   if (lastAmount !== null && lastAmount !== undefined) {
     url.searchParams.set("last_expenditure_amount", String(lastAmount));
   }
-  const r = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": "qpq-tracker/1.0" },
-    signal: AbortSignal.timeout(90000),
-  });
-  if (!r.ok) {
-    const body = await r.text().catch(() => "");
-    throw new Error(`FEC ${r.status}: ${body.slice(0, 200)}`);
-  }
-  await sleep(SLEEP_MS);
-  return r.json();
+  return fecFetch(url);
 }
 
 
@@ -222,40 +239,49 @@ async function findOrCreateRecipient(opts) {
     }
   }
 
-  // 3. Try by name (case-insensitive), then by the display form of an FEC
-  //    "LAST, FIRST" name against person rows (stored names were normalised
-  //    to "First Last" by migrations 066/149). A Schedule E line with no
-  //    candidate_id ("BORES, ALEXANDER", Think Big, 2026-02-06) otherwise
-  //    mints a stub beside the existing row.
+  // 3. Try by name (case-insensitive). A name alone may resolve to a
+  // committee, an organization, or a person who carries a candidate or
+  // member id, never to a private contributor row: that is how House
+  // Majority PAC's spending against Rep. Mike Garcia landed on a retired
+  // builder named Michael Garcia (migration 150). See canResolveRecipientByName.
   if (recipient_name) {
     const key = normName(recipient_name);
     if (_nameCache.has(key)) return _nameCache.get(key);
-    const { data } = await supabase
-      .from("entities").select("id")
-      .ilike("name", recipient_name)
-      .limit(1).maybeSingle();
-    if (data) {
-      _nameCache.set(key, data.id);
-      return data.id;
-    }
-    const display = (type_hint || "person") === "person" ? fecDisplayName(recipient_name) : null;
-    if (display && display.toLowerCase() !== recipient_name.toLowerCase()) {
-      const { data: byDisplay } = await supabase
-        .from("entities").select("id")
-        .eq("type", "person")
-        .ilike("name", display)
-        .limit(2);
-      if (byDisplay && byDisplay.length === 1) {
-        _nameCache.set(key, byDisplay[0].id);
-        return byDisplay[0].id;
+    const candidates = Array.from(new Set([recipient_name, personDisplayName(recipient_name)]));
+    for (const candidate of candidates) {
+      const { data } = await supabase
+        .from("entities").select("id, name, type, external_ids, metadata")
+        .ilike("name", candidate)
+        .limit(5);
+      const safe = (data || []).find(canResolveRecipientByName);
+      if (safe) {
+        _nameCache.set(key, safe.id);
+        return safe.id;
+      }
+      if ((data || []).length > 0) {
+        console.warn(`  name match refused for "${recipient_name}": only private contributor rows carry that name`);
       }
     }
   }
 
-  // 4. Create a stub
+  // 4. Create a stub. When the name is already taken by a row the guard
+  // above refused, a candidate id makes the stub distinguishable; without
+  // one there is nothing to hang an identity on, so the row is skipped.
   if (!recipient_name) return null;
+  let stubName = type_hint === "person" ? personDisplayName(recipient_name) : recipient_name;
+  const { data: taken } = await supabase
+    .from("entities").select("id, name, type, external_ids, metadata")
+    .ilike("name", stubName)
+    .limit(1);
+  if (taken && taken.length > 0) {
+    if (!fec_candidate_id) {
+      console.warn(`  skipping "${recipient_name}": name taken by a private contributor row and no candidate id to distinguish it`);
+      return null;
+    }
+    stubName = `${stubName} (FEC candidate ${fec_candidate_id})`;
+  }
   const insertRow = {
-    name: recipient_name,
+    name: stubName,
     type: type_hint || "person",
     description: null,
     external_ids: Object.fromEntries(

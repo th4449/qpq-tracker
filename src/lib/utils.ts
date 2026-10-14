@@ -10,7 +10,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 // Format a number as US dollars. Used throughout the app to keep currency
-// presentation consistent, per CLAUDE.md conventions.
+// presentation consistent, per docs/ENGINEERING.md conventions.
 export function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",

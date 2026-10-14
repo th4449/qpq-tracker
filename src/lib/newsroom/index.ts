@@ -13,7 +13,8 @@ import {
   MichiganSuperPacPrimaryAnalysis,
 } from "./michigan-super-pac-primary";
 import { rulesCameFirstMeta, RulesCameFirstBody } from "./rules-came-first";
-import { twentyTwoMinutesMeta, TwentyTwoMinutesBody } from "./twenty-two-minutes";
+// "Twenty-Two Minutes" is temporarily unpublished — pulled from ARTICLES
+// below but the source in ./twenty-two-minutes.tsx is kept as-is.
 
 export type NewsroomArticleMeta = {
   slug: string;
@@ -54,10 +55,6 @@ export type NewsroomArticle = {
 };
 
 const ARTICLES: NewsroomArticle[] = [
-  {
-    meta: twentyTwoMinutesMeta,
-    Body: TwentyTwoMinutesBody,
-  },
   {
     meta: rulesCameFirstMeta,
     Body: RulesCameFirstBody,

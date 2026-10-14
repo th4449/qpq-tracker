@@ -16,10 +16,16 @@
 //
 // Rendered as a Server Component on /entity/[id]. Matches the warm
 // editorial palette: cream paper backgrounds, deep oxblood and
-// aged-gold accents, Instrument Serif for display.
+// aged-gold accents, the serif display face for headings.
 
 import Link from "next/link";
 import type { MoneyTrailRow, Alignment } from "@/lib/queries/money-trail";
+import {
+  remainderPhrase,
+  trailHeading,
+  trailScope,
+  trailSubtitle,
+} from "./money-trail-heading";
 
 type Props = {
   entityName: string;
@@ -76,14 +82,18 @@ export function MoneyTrail({ entityName, rows }: Props) {
   const remainder = groups.slice(5);
   const remainderTotal = remainder.reduce((s, g) => s + g.totalAmount, 0);
 
-  const direction = rows[0].direction;
+  // The heading describes every trail under it. Deriving it from the
+  // strongest row alone put "How money flowed to Marc Andreessen" above a
+  // page of his own giving (see money-trail-heading.ts).
+  const scope = trailScope(groups.map((g) => g.direction));
+  const subtitle = trailSubtitle(scope, entityName);
 
   return (
     <section
       aria-label="The Money Trail"
       className="relative rounded-xl overflow-hidden mb-10"
       style={{
-        background: "linear-gradient(180deg, #FBF7EF 0%, #F5EFE6 100%)",
+        background: "#FBF7EF",
         border: "1px solid rgba(139, 45, 27, 0.12)",
       }}
     >
@@ -95,26 +105,18 @@ export function MoneyTrail({ entityName, rows }: Props) {
               The Money Trail
             </div>
             <h2
-              className="text-[22px] sm:text-[28px] tracking-[-0.015em] text-[#1F1A17]"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[22px] sm:text-[28px] tracking-[-0.015em] text-[#1F1A17] font-display"
             >
-              {direction === "via_relation"
-                ? <>Money connected to {entityName}</>
-                : <>How money flowed {direction === "given" ? "from" : "to"} {entityName}</>}
+              {trailHeading(scope, entityName)}
             </h2>
-            {direction === "via_relation" && (
-              <p className="text-[12px] text-[#3A3530]/70 mt-1">
-                These trails are from entities directly connected to{" "}
-                {entityName} through ownership, employment, or
-                organizational ties.
-              </p>
+            {subtitle && (
+              <p className="text-[12px] text-[#3A3530]/70 mt-1">{subtitle}</p>
             )}
           </div>
           {totalDollars > 0 && (
             <div className="text-right">
               <div
-                className="text-[28px] sm:text-[34px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none"
-                style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                className="text-[28px] sm:text-[34px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display"
               >
                 {fmtDollar(totalDollars)}
               </div>
@@ -136,12 +138,7 @@ export function MoneyTrail({ entityName, rows }: Props) {
 
           {remainder.length > 0 && (
             <p className="text-[14px] leading-[1.55] text-[#3A3530]/80 pl-4 border-l-2 border-[#8B2D1B]/15">
-              {entityName} also{" "}
-              {direction === "given"
-                ? "gave to"
-                : direction === "received"
-                ? "received from"
-                : "is connected to"}{" "}
+              {entityName} also {remainderPhrase(scope)}{" "}
               {remainder.length} other{" "}
               {remainder.length === 1 ? "entity" : "entities"} totaling{" "}
               <span className="tabular-nums text-[#6B1A1A]">

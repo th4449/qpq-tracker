@@ -2,7 +2,7 @@
 
 The detailed ticket list backing
 [SITE-REDESIGN-PLAN.md](./SITE-REDESIGN-PLAN.md). This file is the
-canonical checklist. When a Cowork session ships work, it updates the
+canonical checklist. When a working session ships work, it updates the
 boxes here and records the commit SHA next to the ticket.
 
 Format. Each ticket has an ID (P0-T1, P1-T1, etc.), a title, a list of
@@ -433,7 +433,7 @@ User feedback (May 9, 2026): the AIPAC profile shows $355,000 net donor across 6
 
 ### P7-T7 · No-inference rule for relationship rows  ·  S  ·  [x]  (migration 049)
 
-- [x] Migration 049 enforces credibility invariant 3 from CLAUDE.md. Two-step approach.
+- [x] Migration 049 enforces credibility invariant 3 from docs/ENGINEERING.md. Two-step approach.
   - Step 1 promoted policy_outcomes.official_url to relationships.source_url for agency-to-outcome rows (issued_rule, proposed_rule, shaped_policy, voted_on, lobbied_for, advocated_for, advocated_against, commented_on, priority_bill_for) so the row now carries a verifiable transactional citation.
   - Step 2 tagged every remaining uncited row with `metadata.editorial_inference = true` plus a per-relationship-type note explaining the inference basis. Different copy for funded_research_at, instrument_of, published_research_for, part_of_coalition_with, oversees, worked_for, advocated_for, member_of, advocated_against, employed_by, donated_to, invested_in.
 - [x] Entity profile (`src/app/entity/[id]/page.tsx`) updated to render an "Editorial" badge (cream chip, oxblood text, border) in the Source column when the relationship has no source_url but is flagged as editorial inference. Hover tooltip carries the inference-basis copy. ESLint clean.
@@ -797,13 +797,76 @@ fixed globally (invariant 6), write-up in
 
 ---
 
+## Phase 11 — Site zeros audit: pipelines, caches, officials, revolving door, think tanks (Sept 9, 2026)
+
+User report (Sept 9, 2026): "lots of 0s" across policy-event pages, the Vote
+Breakdown, Revolving Door and Regulatory Capture; too few think tanks; no
+tracked officials; add an all-agencies view; change the public contact
+address. Root causes found and fixed in one pass on branch `site-data-fixes`
+(worktree based on origin/main 51e93e6). Every migration below was applied to
+production the same day through the Supabase connector.
+
+### P11-T1 · Weekly ingest crons failing since June 1 · S · [x]
+
+- [x] cron_log: every fec_* sector pipeline and fara_filings failed on every run from 2026-06-01 to 2026-09-07 with `duplicate key value violates unique constraint "entities_name_type_unique"` (fec_crypto_pacs since Apr 20). Net effect: 12 donation rows dated 2025 and 4 dated 2026 in the whole table, so every 2025–26 policy event showed $0 tracked giving.
+- [x] Cause: `upsertEntity` in src/lib/ingest/db.ts renamed an existing row to the longer incoming spelling with no handling for a collision with another row (the JS twin in scripts/ingest/_lib.js had the guard). Fixed both the update and insert paths; two regression tests added (db.test.ts, 21 passing).
+- [x] Triggered `/api/cron/refresh` once after the Sept 10 deploy: `fec_crypto_pacs` logged its first success since April 20, then `fec_all_candidates` and `fec_israel_lobby` — and the 17-pipeline route hit Vercel's 300 s function limit (504) before the rest ran, which the always-fast failures had hidden. The weekly schedule now calls the existing per-pipeline routes one every ten minutes from 06:00 UTC Monday (vercel.json), each with the full 300 s budget (was 60 s); `/api/cron/refresh` stays for manual use.
+- [ ] Verify the first split Monday run (Sept 14) in cron_log: every pipeline should log once.
+- [~] The 2026-cycle FEC data was mostly unloaded (16 rows). Sept 10: both loaders re-paced to 4 s/call with 429 waits (the inflow loader ran at 600 ms and treated a 429 as end-of-data), 37 duplicate `fec_committee_id` clusters merged so the loader's ambiguity guard passes (migration 158). `fec-pac-inflows.js --cycle 2026` then completed against all 1,000 PACs with FEC ids: 52,390 receipts, $263M (31,338 rows dated 2025, 20,013 dated 2026). The outflow pass that followed got an HTML 403 on every call — api.open.fec.gov started refusing this machine's IP outright (even `DEMO_KEY`), and lda.gov did the same minutes later — so `fec-pac-outflows.js --cycle 2026` was queued behind a 15-minute probe. Sept 11: the probe passed once after ~8 quiet hours, the load started, and every one of its 1,990 calls got 403 again — the block re-arms on any sustained traffic from this IP. Run it from another network: `.github/workflows/ingest.yml` (manual trigger; needs the NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and FEC_API_KEY repository secrets) with script `fec-pac-outflows.js`, args `--cycle 2026`. The nightly pg_cron refresh picks the results up into the policy-event figures; `refresh_homepage_stats_cache` timed out from the script and is left to the same nightly job.
+
+### P11-T2 · Policy-event spending caches frozen since July 13 · S · [x]  migration 151
+
+- [x] `policy_events.spending_cache` had no refresh path. Added `refresh_policy_event_spending_cache()` to the nightly pg_cron `refresh_all_stats_caches()`; recomputed all 44 events (FDIC resolution rule lobbying $535M → $1.36B; 897 → 3,841 filings).
+- [x] The cache now stamps `computed_at`, `donations_through`, `lobbying_through`; the detail page states the giving window and says when that window runs past the donation records held.
+
+### P11-T3 · Vote Breakdown read positions out of graph-edge text · M · [x]  migration 152
+
+- [x] Rebuilt on the votes table (537,865 positions, 3,145 outcomes): `get_vote_outcomes`, `get_outcome_roll_calls`, `get_roll_call_votes`; new src/lib/queries/votes.ts; /votes is server-rendered with a URL-selectable bill and roll call, and each roll call links its official record. NDAA FY2024 now shows its 12 roll calls instead of "0 yea, 0 nay, 18 not voting".
+
+### P11-T4 · Regulatory Capture: 1,000-row truncation, sector-overlap "dismissals", all-agencies view · M · [~]  migrations 153, 154, 156, 157
+
+- [x] `get_regulatory_capture_data()` aggregates in SQL (the page had read 4,400 inbound edges through a 1,000-row PostgREST cap, keeping 5 of 22 officials). Dismissed enforcement is now edge-linked only (144 → 2, against 7 dismissed enforcement outcomes in the table).
+- [x] "All agencies" tab: sortable table of every agency with officials, ties, dismissals, industry contacts, commenters and rules issued; deep-linkable (`?agency=`, `?view=all`).
+- [x] Migration 154 corrected four seeded officials (Bessent listed under the Federal Reserve, Wright under EPA, Kennedy under FDA and CMS, Brooks cited to Wikipedia) with verified official sources.
+- [x] Migration 157 merged ~40 duplicate agency rows ("Treasury Department" / "Department of the Treasury" / "TREAS") through the new `merge_entities()` helper (156), stripping the crypto tag the acronym rows were minted with.
+- [x] OPM PLUM political-appointee loader `scripts/ingest/opm-plum-officials.js` ran Sept 9: 1,748 filled PAS/PA/NA positions (data as of June 15, 2026) → 1,748 employed_by rows, 1,721 officials across 171 of 236 agencies (Justice 171, State 145, Defense 119, HHS 101). 41 people matched by PLUM id, 17 by existing government record, 1,246 created, 444 created with a disambiguated name because a same-name donor row existed. 38 small commissions/EOP offices added as agency rows. Re-run after each OPM update.
+
+### P11-T5 · Revolving Door had no data source · M · [~]  migration 155
+
+- [x] lobbyview_lobbyists was never loaded (the LobbyView bulk files carry no lobbyist dataset) and lobbying_filings.lobbyists was empty on all 56,052 rows (lda-all-sectors.js read a field the API does not return; fixed, with in-place backfill in _lib.js).
+- [x] New table lda_lobbyist_positions plus `get_revolving_door()` / `get_revolving_door_stats()`, fed by `scripts/ingest/lda-revolving-door.js`, which sweeps every Senate LDA filing for a year (25 per page, ~4,400 pages a year, resumable through lda_sweep_progress). Page rewritten to quote the disclosed covered position and link the latest filing.
+- [~] Sweep: 2024, 2025 and 2026 complete, 2023 at page 3,292 of 3,813 when lda.gov began returning 403 to this machine (7,075 former officials, 131,865 filings, 2,744 firms on record). Anonymous access tolerates about 15 requests a minute and, after a day of sustained crawling, blocks the IP for a while. Resume with `node scripts/ingest/lda-revolving-door.js --years 2023 --concurrency 1 --pause-ms 5000` from another network — the Sept 11 retry from this IP re-tripped the block within minutes; the `ingest.yml` GitHub Actions workflow runs it from a GitHub runner. `--since YYYY-MM-DD` for weekly increments. An LDA API key (registration at lda.senate.gov) raises the limit to 120/min.
+
+### P11-T6 · Think tanks: 1,318 mis-typed grantees, 8 on the page · M · [x]  migration 156
+
+- [x] propublica-schedule-i.js typed every grantee named "…Institute" or "…Policy" as a think tank; heuristic removed, 1,282 rows retyped to organization, 18 same-name think_tank/organization pairs merged.
+- [x] Curated seed rewritten: 86 think tanks matched by EIN (each verified against ProPublica search), tagged `think_tanks` plus orientation, IRS 990 revenue attached. The uncited "funded_research_at" seed edges are no longer created.
+- [x] `get_think_tank_data()` selects by type or tag and separates IRS 990 Schedule I grants (cited) from press estimates (uncited, never totaled); the page shows each organization's own 990 revenue.
+- [x] Measured on production after deploy: the think-tank RPC took 23.7 s and the revolving-door RPC 12.2 s per call (cold pages 27 s / 43 s). Migration 159 moves both behind `page_payload_cache`, refreshed by the nightly pg_cron job and by the seed/sweep scripts; the revolving-door compute drops its per-lobbyist client subquery (3.6 s for 500 rows). Cold pages now 0.7–1.0 s.
+
+### P11-T7 · Contact address · S · [x]
+
+- [x] kristofer@ → info@anticorruptionaction.org on the About page and in the three ingest User-Agent strings. The request said info@anticorruption.org; that domain is registered to an unrelated company and publishes no mail records, so the org's own domain was used — flagged for confirmation.
+
+### P11-T8 · 0300 UTC cron, entity-page deadlines, LDA key, load evidence (Sept 12) · M · [~]  migration 160
+
+- [x] Evidence (Supabase logs, Vercel runtime logs, pg_stat_statements, read Sept 12): PostgREST statement timeouts run 200–800 an hour, every hour, Sept 9–12. In the 0300 hour of Sept 9 Vercel rendered /policy 14,052 times, /entity/[id] 2,780 and ~400 each for 45 other routes, a uniform, automated pattern. Since the Sept 9 stats reset: 398,792 /policy list queries and ~141,750 entity-page renders. Web Analytics is not enabled on the project, so the human share is unmeasured. Connections are not the constraint (25 of 90 in use).
+- [x] Sept 9 sequence: /api/cron/anomaly-detection ran at 0300:28 and read donations (twice), votes and entities whole through PostgREST; Postgres cancelled statements at 0302:36 and 0303:42; `pg_postmaster_start_time()` is 0304:22, so the server restarted (the logs reachable through the connector do not say why); the hour's largest timeout burst (75) came at 0304; supabase.co answered 520 pages; /policy threw "Failed to list taxonomy / policy events" 220× and /policy/[slug] "Failed to load policy event" 32×. Both Vercel alerts of that morning fired on this. The route reported 200 throughout because each algorithm swallows its own error, and PostgREST's row cap meant it had been scoring 1,000-row slices of each table.
+- [x] Migration 160: `detect_anomalies()` reimplements the five algorithms in SQL (same thresholds and text; lobbying_outcome now requires the sector overlap its comment described; the 30-day suppression works for lobbying_outcome and sector_concentration, whose keys never matched history before), logs to cron_log as `anomaly_detection`, scheduled by pg_cron at 0400 UTC. The Vercel route and its 0300 schedule are removed. Not yet applied to production: apply 160 and deploy the vercel.json change together, or the 0300 job keeps running until the deploy lands.
+- [x] /entity/[id]: every query now carries an abort deadline (8s for lists and lookups, 10s for the entity row, 15s for the stats RPC); coalition stats are guarded; a failed entity or stats read throws instead of rendering a 404 or $0. Worst case is now ~33s against Vercel's 60s.
+- [x] lda-revolving-door.js: LDA_API_KEY support (`Authorization: Token`, 120/min), pacing by limit (concurrency 2 / 1s with a key, 1 / 4s without), and a 401/403 ends the run instead of retrying against the block for an hour. Resume 2023 (page 3,293 of 3,813 since Sept 11) with `LDA_API_KEY=... node scripts/ingest/lda-revolving-door.js --years 2023`.
+- [x] /lobbying stat card "Revolving Door" read 0 (Sept 13): `getLobbyingStats` still counted `lobbyview_lobbyists`, which LobbyView's bulk CSVs never fill (lobbyview-bulk.js says so), while migration 155 had moved only the Explorer to `lda_lobbyist_positions`. The card now reads `former_officials` from `get_revolving_door_stats()` (cache-first, refreshed nightly and after every sweep), so both pages show one number. Regression test in `src/lib/queries/lobbying.test.ts` fails if any lobbying stats query touches `lobbyview_lobbyists` again.
+- [ ] Tier: before resizing, cache the pages bots hit hardest (/policy and /policy/[slug] are `force-dynamic` with `revalidate = 0`, so every hit is a fresh query) and consider rate limiting; the load is request volume on uncached pages, not a capacity shortfall a bigger instance would fix on its own. Not done here.
+
+---
+
 ## Study — Data center money and policy (DC tickets)
 
 Backs [QPQ-Data-Center-Study.md](./QPQ-Data-Center-Study.md) (started
 2026-10-14). The study's narrative chains are sourced to VPAP, LIS,
-state portals and press and can be cited now; none of the money can be
-rendered as entity-page numbers until these land. Evidence files live
-in `docs/reports/data-center-study/`.
+state portals and press; the Virginia, Texas, Ohio and Wisconsin money
+and the federal committee map are ingested and labelled as of
+2026-10-14. Evidence files live in `docs/reports/data-center-study/`.
 
 ### DC-1 · Committee→candidate map for federal campaign committees · M · [x]  commit 0326936 (migrations 159, 160 applied live 2026-10-14)
 
@@ -854,7 +917,9 @@ in `docs/reports/data-center-study/`.
 
 - [x] The site's only LDA tile uses the `lobbying_client_spend` label ("LDA reported lobbying spend"); its explainer in `src/lib/utils/money-labels.ts` now states that an LDA amount covers every issue on the filing and is never spend on a single issue. The study's data-center-filtered totals carry "lobbying client spend on filings that mention data centers (LDA)" in the document and in the `methodology_label` of the migration-163 edges.
 
-## How to use this file in a Cowork session
+---
+
+## How to use this file in a working session
 
 1. Open `docs/reports/WORK-PLAN.md` and `docs/reports/SITE-REDESIGN-PLAN.md` at the start of the session.
 2. Pick a ticket marked `[ ]` whose phase prerequisites are done.
@@ -958,7 +1023,7 @@ shares the 1,000/hr budget). Must run one at a time going forward.
 - P9-T2: Created migration 088_pac_attribution.sql with table, dedup index, query indexes, GIN path index, RLS policy, and pac_attribution_summary view.
 - Remaining: re-run ingestion to backfill transaction type codes, apply migration 088 to production.
 
-**Completed Jun 10-11 — Dark money review implementation + reform plan week 1 (sessions with Claude):**
+**Completed Jun 10-11 — Dark money review implementation + reform plan week 1:**
 - TEOS ZIP extraction rewrite for 990 XML (fetchIRS990XML), OOM crash fixed (LRU dir cache + streamed downloads). DonorsTrust dry-run extracts 919 grants, 0 errors.
 - Conduit seed repaired and verified: 38/53 EINs verified OK, 0 mismatches, 12 corrected (incl. AEI, LCV, CAP Action, Bloomberg Family Foundation, Omidyar Network Fund, Arnold Foundation, Goldman Sachs Charitable Gift Fund), Emerson Collective + Lambe removed (non-filers), 15 NOT_FOUND are dissolved orgs that safely no-op. Duplicate conduit entities merged in prod.
 - Schedule I guards live: schedule_i_staging (migration 090), EIN-match grantee guard, $50K DAF threshold, Schedule B (990-PF) + Schedule R parsers behind flags.

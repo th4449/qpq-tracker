@@ -103,16 +103,24 @@ export async function GET(request: NextRequest) {
       .select("source_entity_id, target_entity_id, target_outcome_id, relationship_type, description")
       .or(`target_entity_id.eq.${id},target_outcome_id.eq.${id}`)
       .limit(200),
+    // Flag guards as on the entity profile (migrations 134, 144, 150):
+    // memo annotations are not gifts; a bare-name-matched giver must not
+    // draw an edge out of a legislator; a bare-name-matched recipient must
+    // not draw an edge into a private donor.
     supabase
       .from("donations")
       .select("donor_id, recipient_id, amount, type, metadata")
       .eq("donor_id", id)
+      .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
+      .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
       .order("amount", { ascending: false })
       .limit(200),
     supabase
       .from("donations")
       .select("donor_id, recipient_id, amount, type, metadata")
       .eq("recipient_id", id)
+      .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
+      .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
       .order("amount", { ascending: false })
       .limit(200),
     supabase

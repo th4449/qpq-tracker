@@ -131,7 +131,7 @@ async function regFetch(
     headers: {
       "X-Api-Key": apiKey,
       "User-Agent":
-        "QPQ-Tracker/1.0 (investigative-database; contact: kristofer@anticorruptionaction.org)",
+        "QPQ-Tracker/1.0 (investigative-database; contact: info@anticorruptionaction.org)",
     },
   });
 

@@ -9,10 +9,10 @@ const { createClient } = require("@supabase/supabase-js");
 
 function loadEnvFile() {
   const envPath = path.resolve(__dirname, "..", "..", ".env.local");
-  if (!fs.existsSync(envPath)) {
-    console.error("ERROR, .env.local not found at", envPath);
-    process.exit(1);
-  }
+  // A missing file is not fatal here: the pure helpers below are unit
+  // tested without one. requireEnv() reports the missing keys when a
+  // script actually needs the database.
+  if (!fs.existsSync(envPath)) return;
   for (const raw of fs.readFileSync(envPath, "utf-8").split("\n")) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
@@ -35,11 +35,25 @@ function requireEnv(name) {
   return v;
 }
 
-const SUPABASE_URL = requireEnv("NEXT_PUBLIC_SUPABASE_URL");
-const SUPABASE_KEY = requireEnv("SUPABASE_SERVICE_ROLE_KEY");
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { autoRefreshToken: false, persistSession: false },
+// The admin client is built on first use so that requiring this module
+// for its pure helpers does not demand database credentials.
+let adminClient = null;
+function getSupabase() {
+  if (!adminClient) {
+    adminClient = createClient(
+      requireEnv("NEXT_PUBLIC_SUPABASE_URL"),
+      requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
+      { auth: { autoRefreshToken: false, persistSession: false } }
+    );
+  }
+  return adminClient;
+}
+const supabase = new Proxy({}, {
+  get(_target, prop) {
+    const client = getSupabase();
+    const value = client[prop];
+    return typeof value === "function" ? value.bind(client) : value;
+  },
 });
 
 // Polite delay between API calls so we never burst past rate limits.
@@ -231,11 +245,29 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
   // rather than throwing "multiple rows returned".
   const { data: rows, error: lookupErr } = await supabase
     .from("entities")
-    .select("id, name, type, sectors, metadata")
+    .select("id, name, type, sectors, metadata, external_ids")
     .filter("external_ids->>internal_key", "eq", internal_key)
     .limit(1);
   if (lookupErr) throw lookupErr;
-  const existing = rows && rows.length > 0 ? rows[0] : null;
+  let existing = rows && rows.length > 0 ? rows[0] : null;
+
+  // A merged duplicate's key lives on in the survivor's internal_key_aliases
+  // (migration 149). Without this lookup the next weekly run would mint the
+  // duplicate again — which is how "ANDREESSEN, MARC LOWELL MR." came back
+  // with zero donations after every earlier dedup pass.
+  let viaAlias = false;
+  if (!existing) {
+    const { data: aliasRows, error: aliasErr } = await supabase
+      .from("entities")
+      .select("id, name, type, sectors, metadata, external_ids")
+      .contains("external_ids", { internal_key_aliases: [internal_key] })
+      .limit(1);
+    if (aliasErr) throw aliasErr;
+    if (aliasRows && aliasRows.length > 0) {
+      existing = aliasRows[0];
+      viaAlias = true;
+    }
+  }
 
   // A quarantined row was deliberately relabelled by a human because its
   // contents are known-wrong — see migrations 127-129, which pulled ~$300M of
@@ -270,8 +302,17 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
     // preserveName: on a conduit aggregate line the incoming name is the
     // individual who earmarked the gift, not the committee the receipt belongs
     // to, so an existing well-named committee row must keep its own name.
-    const updateFields = { type: resolvedType, description, external_ids: ext, metadata: mergedMetadata };
-    if (!preserveName && name) updateFields.name = name;
+    // Merge external_ids rather than replace them: a wholesale replace drops
+    // every id another source attached (bioguide, fec_committee_id, the
+    // aliases above). Through an alias match the survivor keeps its own
+    // internal_key; the caller's key is already recorded as its alias.
+    const mergedExternalIds = viaAlias
+      ? { ...(existing.external_ids || {}), ...external_ids }
+      : { ...(existing.external_ids || {}), ...ext };
+    const updateFields = { type: resolvedType, description, external_ids: mergedExternalIds, metadata: mergedMetadata };
+    // ...and never through an alias match, where the incoming name is the
+    // merged variant of a survivor that was chosen on purpose.
+    if (!preserveName && !viaAlias && name) updateFields.name = name;
     if (sectors.length > 0) updateFields.sectors = merged;
     const { error: updateErr } = await supabase
       .from("entities")
@@ -472,9 +513,18 @@ async function upsertTransaction({ member_entity_id, ticker, asset_name, transac
 async function upsertLobbyingFiling({ registrant_entity_id, client_entity_id, filing_type, filing_year, filing_period, amount, issue_area_codes, specific_issues, bills_referenced, lobbyists, source_url, filing_uuid, metadata = {} }) {
   if (filing_uuid) {
     const { data: lobbyRows, error: lookupErr } = await supabase
-      .from("lobbying_filings").select("id").eq("filing_uuid", filing_uuid).limit(1);
+      .from("lobbying_filings").select("id, lobbyists").eq("filing_uuid", filing_uuid).limit(1);
     if (lookupErr) throw lookupErr;
-    if (lobbyRows && lobbyRows.length > 0) return lobbyRows[0].id;
+    if (lobbyRows && lobbyRows.length > 0) {
+      // Rows written before 2026-09 carry an empty lobbyist list (the script
+      // read a `name` field the LDA API never returned); backfill in place.
+      const existing = lobbyRows[0];
+      const hadNone = !Array.isArray(existing.lobbyists) || existing.lobbyists.length === 0;
+      if (hadNone && Array.isArray(lobbyists) && lobbyists.length > 0) {
+        await supabase.from("lobbying_filings").update({ lobbyists }).eq("id", existing.id);
+      }
+      return existing.id;
+    }
   }
   const { data: inserted, error: insErr } = await supabase
     .from("lobbying_filings")
@@ -816,6 +866,108 @@ function receiptAuditMetadata(receipt) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Person name normalization
+//
+// FEC prints one human several ways across filings: "ANDREESSEN, MARC",
+// "ANDREESSEN, MARC MR.", "ANDREESSEN, MARC LOWELL MR.". Each spelling used
+// to become its own entity row (migration 149 merged 56K of them) because
+// the ingest matched on the exact string. These functions define the
+// display form an ingest writes and the key it matches on. Migration 149's
+// person_display_name() / person_name_key() implement the same rules in
+// SQL and src/lib/ingest/db.ts carries the TypeScript copy; keep all three
+// in step — scripts/ingest/person-name.test.ts pins JS/TS parity against
+// fixtures the SQL functions produced on production.
+//
+// Rules: drop honorifics (MR, MRS, MS, DR, MISS, HON, REV, SIR, ESQ); keep
+// generational suffixes (JR, SR, II, III, IV) but move them to the end;
+// "LAST, FIRST [MIDDLE]" becomes "FIRST [MIDDLE] LAST"; an all-caps name is
+// title-cased, a mixed-case one keeps its casing ("Ann McDonald"). The key
+// is the display form lower-cased with punctuation removed. Middle names,
+// initials and spellings are deliberately NOT collapsed: "Marc Andreessen"
+// and "Marc L Andreessen" stay distinct, because a name alone cannot prove
+// they are one person (migration 144).
+// ---------------------------------------------------------------------------
+const HONORIFIC_RE = /\b(MR|MRS|MS|DR|MISS|HON|REV|SIR|ESQ)\b\.?/gi;
+const NAME_SUFFIX_RE = /\b(JR|SR|II|III|IV)\b\.?/gi;
+
+function personNameParts(raw) {
+  let s = String(raw || "").replace(HONORIFIC_RE, " ");
+  const m = /\b(JR|SR|II|III|IV)\b\.?/i.exec(s);
+  const suffix = m ? m[1].toUpperCase() : null;
+  s = s.replace(NAME_SUFFIX_RE, " ");
+  const comma = s.indexOf(",");
+  if (comma >= 0) s = `${s.slice(comma + 1)} ${s.slice(0, comma)}`;
+  s = s.replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  return { cleaned: s, suffix };
+}
+
+// Postgres initcap() as the production server runs it: first letter of
+// every letter run upper, the rest lower, with the apostrophe NOT a
+// separator ("O'BRIEN" -> "O'brien", measured 2026-09-03) and "MCDONALD"
+// -> "Mcdonald" (066's convention; a mixed-case input never reaches this). Letters are the Latin
+// ranges, matching the TypeScript twin, whose tsconfig target predates /u.
+function initcap(s) {
+  return s
+    .toLowerCase()
+    .replace(/(^|[^a-z0-9'\u00C0-\u024F])([a-z\u00C0-\u024F])/g, (_, sep, ch) => sep + ch.toUpperCase());
+}
+
+/** The name a person entity row should carry. */
+function personDisplayName(raw) {
+  const { cleaned, suffix } = personNameParts(raw);
+  if (!cleaned) return String(raw || "").trim();
+  const base = cleaned === cleaned.toUpperCase() ? initcap(cleaned) : cleaned;
+  const suf = suffix === "JR" ? "Jr." : suffix === "SR" ? "Sr." : suffix;
+  return suf ? `${base} ${suf}` : base;
+}
+
+/** Two spellings with the same key are the same name. */
+function personNameKey(raw) {
+  const { cleaned, suffix } = personNameParts(raw);
+  return `${cleaned} ${suffix || ""}`
+    .replace(/[^A-Za-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+// ---------------------------------------------------------------------------
+// Recipient resolution by name
+//
+// May a PAC's disbursement or independent expenditure be attached to this
+// entity on the strength of a name match alone? A committee or
+// organization: yes. A person who carries an FEC candidate id or a
+// bioguide id: yes, the id is the identity and the name only found it. A
+// person row that is itself an FEC contributor record (employer,
+// occupation, zip, a fec_contributor internal_key) and carries no candidate
+// or member id: no. Nothing but a shared name ties that donor to the
+// candidate the PAC actually spent on, and that is how $4.7M of spending
+// against Rep. Mike Garcia landed on a retired builder named Michael
+// Garcia, and three defense-and-oil PAC gifts landed on Marc Andreessen
+// (migration 150). The caller creates a candidate stub instead.
+// ---------------------------------------------------------------------------
+function canResolveRecipientByName(entity) {
+  if (!entity) return false;
+  if (entity.type !== "person") return true;
+  const ext = entity.external_ids || {};
+  if (ext.fec_candidate_id || ext.bioguide || ext.bioguide_id) return true;
+  const m = entity.metadata || {};
+  const isContributorRow =
+    Boolean(m.employer || m.fec_employer || m.occupation || m.fec_occupation || m.zip || m.fec_contributor_lookup) ||
+    String(ext.internal_key || "").startsWith("fec_contributor:");
+  return !isContributorRow;
+}
+
+/** contributorName() in the form the entity row should carry: display form
+ *  for a person, untouched for a committee, organization or the committee
+ *  placeholder a nameless conduit line falls back to. */
+function contributorDisplayName(c) {
+  const name = contributorName(c);
+  if (!name) return null;
+  return classifyContributor(c) === "person" ? personDisplayName(name) : name;
+}
+
 module.exports = {
   supabase, sleep, requireEnv,
   upsertEntity, findEntityIdByKey, findOutcomeIdBySlug,
@@ -825,6 +977,8 @@ module.exports = {
   fecDisplayName,
   classifyContributor, contributorKey, contributorName, isConduitAggregateLine,
   conduitCommitteeId, conduitFallsBackToCommittee, rawContributorName,
+  personDisplayName, personNameKey, contributorDisplayName,
+  canResolveRecipientByName,
   fetchAllByKeyset,
   insertDonationDeduped,
   refreshHomepageStatsCache,

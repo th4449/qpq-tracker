@@ -259,7 +259,7 @@ export function InvestigationBuilder() {
             {selectedEntities.map((entity) => (
               <div
                 key={entity.id}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-white text-[12px]"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[#E2E8F0] bg-white text-[12px]"
               >
                 <div
                   className="w-2 h-2 rounded-full flex-shrink-0"

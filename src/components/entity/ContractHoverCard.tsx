@@ -114,7 +114,7 @@ export function ContractHoverCard({ bundle }: { bundle: ContractBundle }) {
           onMouseLeave={handleMouseLeave}
         >
           {/* Header */}
-          <div className="px-4 py-3 bg-gradient-to-r from-[#1a1a2e] to-[#16213e] rounded-t-lg">
+          <div className="px-4 py-3 bg-[#1a1a2e] rounded-t-lg">
             <p className="text-[10px] text-white/50 uppercase tracking-widest mb-0.5">
               {connectionLabel}
             </p>

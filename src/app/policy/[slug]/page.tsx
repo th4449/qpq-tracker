@@ -81,6 +81,16 @@ export default async function PolicyEventDetailPage({
   const s = event.spending;
   const sectorList = s.sector_slugs.map((x) => x.replace(/_/g, " ")).join(", ") || "financial-sector";
   const codeList = s.issue_codes.join(", ");
+  const windowStart = event.event_date
+    ? new Date(new Date(`${event.event_date}T00:00:00Z`).getTime() - 365 * 86400000)
+        .toISOString()
+        .slice(0, 10)
+    : null;
+  // The giving window reaches past the donation records held here, so a low
+  // figure reflects coverage, not the absence of giving.
+  const coverageGap = Boolean(
+    event.event_date && s.donations_through && event.event_date > s.donations_through,
+  );
   const positions = [
     ...event.curated_positions.map((c) => ({
       key: `c-${c.id}`,
@@ -179,10 +189,24 @@ export default async function PolicyEventDetailPage({
       <h2 className="text-[15px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1 border-b border-[#D9DEE4] pb-2">
         Traceable spending around this event
       </h2>
-      <p className="text-[12px] text-[#94A3B8] mb-4">
+      <p className="text-[12px] text-[#94A3B8] mb-2">
         Tracked giving from {sectorList} donors in the year before the event, and lobbying on{" "}
         {codeList || "related"} issue codes in the surrounding window. These are partial, tracked
         figures scoped to a window, not totals for the industry.
+      </p>
+      <p className="text-[12px] text-[#94A3B8] mb-4">
+        {windowStart
+          ? `Giving window: ${formatDate(windowStart)} – ${formatDate(event.event_date)}.`
+          : "Giving window: the year before the event."}
+        {s.donations_through
+          ? ` Donation records in this database currently run through ${formatDate(s.donations_through)}`
+          : ""}
+        {s.lobbying_through ? `; lobbying filings through ${s.lobbying_through}` : ""}
+        {s.donations_through || s.lobbying_through ? "." : ""}
+        {coverageGap
+          ? " This window extends past the donation records held here, so tracked giving is incomplete for coverage reasons, not because no giving occurred."
+          : ""}
+        {s.computed_at ? ` Figures computed ${formatDate(s.computed_at.slice(0, 10))}.` : ""}
       </p>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
         <Tile label={`Tracked giving (${sectorList})`} value={formatCurrency(s.total_giving)} sub={`${s.donation_count.toLocaleString()} donations`} />

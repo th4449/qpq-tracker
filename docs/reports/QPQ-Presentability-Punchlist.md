@@ -302,7 +302,7 @@ ActBlue.** A third row, `Actblue` (organization, `fec_committee_id: C00401224`,
 $71.2M), is the legitimate one. So ~$269.7M of ActBlue conduit pass-through is
 attributed to two named private individuals on the most visible page of the site.
 
-This is CLAUDE.md credibility invariant 1 in its worst form: a large bare dollar
+This is docs/ENGINEERING.md credibility invariant 1 in its worst form: a large bare dollar
 figure attached to a real named person who did not give it.
 
 > **INGEST FIXED 2026-07-28 — but the prescription below was wrong.**

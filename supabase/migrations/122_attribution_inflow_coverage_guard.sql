@@ -28,7 +28,7 @@
 -- confidence 'high'/'medium' — the confidence field does not detect this.
 -- src/lib/queries/pac-attribution.ts orders by attributed_amount descending,
 -- so the most inflated rows surfaced first on entity pages. This is
--- CLAUDE.md credibility invariant 5 (no PAC top-line without inflows)
+-- docs/ENGINEERING.md credibility invariant 5 (no PAC top-line without inflows)
 -- reappearing in the attribution layer.
 --
 -- THE FIX HERE is data-only and conservative: delete attribution rows whose

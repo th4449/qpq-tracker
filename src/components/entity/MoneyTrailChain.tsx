@@ -118,7 +118,7 @@ export function MoneyTrailChain({
       aria-label="PAC Money Chain"
       className="relative rounded-xl overflow-hidden mb-10"
       style={{
-        background: "linear-gradient(180deg, #FBF7EF 0%, #F5EFE6 100%)",
+        background: "#FBF7EF",
         border: "1px solid rgba(139, 45, 27, 0.12)",
       }}
     >
@@ -130,8 +130,7 @@ export function MoneyTrailChain({
               PAC Chain Attribution
             </div>
             <h2
-              className="text-[22px] sm:text-[28px] tracking-[-0.015em] text-[#1F1A17]"
-              style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+              className="text-[22px] sm:text-[28px] tracking-[-0.015em] text-[#1F1A17] font-display"
             >
               {primaryRole === "origin"
                 ? <>Where {entityName}&rsquo;s money ended up</>
@@ -153,8 +152,7 @@ export function MoneyTrailChain({
           {totalAttributed > 0 && (
             <div className="text-right">
               <div
-                className="text-[28px] sm:text-[34px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none"
-                style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+                className="text-[28px] sm:text-[34px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display"
               >
                 {fmtDollar(totalAttributed)}
               </div>
@@ -250,8 +248,7 @@ function ChainCard({
       {/* Main summary line */}
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span
-          className="text-[20px] sm:text-[22px] tracking-[-0.01em] text-[#6B1A1A] tabular-nums"
-          style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
+          className="text-[20px] sm:text-[22px] tracking-[-0.01em] text-[#6B1A1A] tabular-nums font-display"
         >
           {fmtDollar(row.totalAttributed)}
         </span>

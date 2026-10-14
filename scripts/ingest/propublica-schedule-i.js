@@ -1655,10 +1655,10 @@ function classifyGrantee(name, ircSection) {
   if (/\bPAC\b/.test(upper) && !/PAC(IFIC|HECO|KARD)/.test(upper)) return "pac";
   if (/POLITICAL ACTION/.test(upper)) return "pac";
   if (/VICTORY FUND/.test(upper)) return "pac";
-  // Think tank patterns
-  if (/INSTITUTE\b/.test(upper) || /\bPOLICY\b/.test(upper)) return "think_tank";
-  if (/HERITAGE|CATO|BROOKINGS|HOOVER|MANHATTAN/.test(upper)) return "think_tank";
-  // Default to organization for nonprofits
+  // No name heuristic for think tanks: "INSTITUTE" / "POLICY" matched 1,318
+  // grantees that were sports institutes, convents, museums and NIST, all
+  // rendered as think tanks. The curated seed (scripts/ingest/think-tanks.js)
+  // sets that type by EIN.
   return "organization";
 }
 

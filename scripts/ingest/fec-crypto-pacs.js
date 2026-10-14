@@ -14,7 +14,7 @@ const {
   supabase, sleep, requireEnv,
   upsertEntity, findEntityIdByKey, upsertSource, upsertRelationship,
   refreshHomepageStatsCache, nonContributionReason,
-  classifyContributor, contributorKey, contributorName, isConduitAggregateLine,
+  classifyContributor, contributorKey, contributorDisplayName, isConduitAggregateLine,
   conduitCommitteeId, conduitFallsBackToCommittee,
 } = require("./_lib");
 
@@ -131,7 +131,7 @@ async function independentExpenditures(committeeId, cycle, maxPages = 5) {
       // On a conduit aggregate line the FEC names the ORIGINAL INDIVIDUAL and
       // contributor_id is the conduit; the gift is the individual's. See _lib.js.
       const conduit = isConduitAggregateLine(c);
-      const donorName = contributorName(c);
+      const donorName = contributorDisplayName(c);
       if (!donorName || !pacEntityId) continue;
       const donorKey = contributorKey(c);
       const donorId = await upsertEntity({

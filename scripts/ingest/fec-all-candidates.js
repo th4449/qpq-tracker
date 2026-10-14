@@ -19,7 +19,7 @@ const {
   supabase, sleep, requireEnv,
   upsertEntity, findEntityIdByKey, upsertSource, upsertRelationship,
   refreshHomepageStatsCache, nonContributionReason,
-  classifyContributor, contributorKey, contributorName, isConduitAggregateLine,
+  classifyContributor, contributorKey, contributorDisplayName, isConduitAggregateLine,
   conduitCommitteeId, conduitFallsBackToCommittee,
 } = require("./_lib");
 
@@ -195,7 +195,7 @@ function saveCursor(cursor) {
         // field, which is what the occupation marker announces. So the gift is
         // attributed to the person and the conduit goes on the donation row.
         const conduit = isConduitAggregateLine(c);
-        const donorName = contributorName(c);
+        const donorName = contributorDisplayName(c);
         if (!donorName) continue;
 
         const donorId = await upsertEntity({

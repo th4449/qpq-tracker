@@ -179,7 +179,7 @@ async function ingestVotesForBill(
 
         const vr = await fetch(voteUrl, {
           headers: {
-            "User-Agent": "QPQ-Tracker/1.0 (investigative-database; contact: kristofer@anticorruptionaction.org)",
+            "User-Agent": "QPQ-Tracker/1.0 (investigative-database; contact: info@anticorruptionaction.org)",
             Accept: "application/xml, text/xml, */*",
           },
           redirect: "follow",

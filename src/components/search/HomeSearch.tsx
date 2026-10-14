@@ -32,7 +32,7 @@ const TYPE_LABELS: Record<SearchResult["type"], string> = {
 /**
  * HomeSearch — live autocomplete search bar for the homepage hero section.
  * Fetches results from the internal search API as the user types (debounced)
- * and displays them in a frosted-glass dropdown grouped by entity type.
+ * and lists them in a dropdown grouped by entity type.
  */
 export function HomeSearch() {
   const router = useRouter();
@@ -203,7 +203,7 @@ export function HomeSearch() {
       {/* Dropdown results overlay */}
       {showDropdown && (
         <div
-          className="absolute z-50 w-full mt-2 bg-[#0F1923]/95 backdrop-blur-xl border border-white/15 rounded-lg shadow-2xl max-h-[400px] overflow-y-auto"
+          className="absolute z-50 w-full mt-2 bg-[#0F1923] border border-white/15 rounded-lg shadow-lg max-h-[400px] overflow-y-auto"
           role="listbox"
           id="search-results-listbox"
         >
@@ -229,7 +229,7 @@ export function HomeSearch() {
                       <span className="text-[14px] text-white font-medium">
                         {result.name}
                       </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white/60 shrink-0">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-white/60 shrink-0">
                         {TYPE_LABELS[result.type]}
                       </span>
                     </div>

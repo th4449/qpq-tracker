@@ -14,7 +14,7 @@ export const metadata = {
     "Two kinds of insider trading, corporate Form 4 trades and Congressional stock trades, explained and tracked side by side.",
 };
 
-const serif = { fontFamily: "'Instrument Serif', Georgia, serif" } as const;
+const serif = { fontFamily: "var(--font-serif), Georgia, serif" } as const;
 
 const HERO_INTRO =
   "Two kinds of insider live in this section. Corporate insiders trading their own company's stock, and members of Congress trading the companies they oversee. Both are required to disclose. Both leave a trail in the timing. Start with whichever thread you want to pull.";
@@ -148,7 +148,7 @@ export default async function InsiderTradingLanding() {
 
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
-      <div className="px-4 sm:px-6 lg:px-8 pt-14 pb-12 sm:pt-16 sm:pb-14" style={{ background: "radial-gradient(ellipse at 50% 0%, #2A1A18 0%, #1F1410 60%, #160E0B 100%)" }}>
+      <div className="px-4 sm:px-6 lg:px-8 pt-14 pb-12 sm:pt-16 sm:pb-14" style={{ background: "#2A1A18" }}>
         <div className="max-w-[1000px] mx-auto">
           <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#E0A458] mb-3">
             Conflict of interest
@@ -167,7 +167,7 @@ export default async function InsiderTradingLanding() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {cards.map((card) => (
               <Link key={card.href} href={card.href} className="group block">
-                <div className="h-full rounded-xl border border-[#8B2D1B]/12 bg-[#FBF7EF] overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:border-[#8B2D1B]/30" style={{ borderLeft: `3px solid ${card.accent}` }}>
+                <div className="h-full rounded-xl border border-[#8B2D1B]/12 bg-[#FBF7EF] overflow-hidden" style={{ borderLeft: `3px solid ${card.accent}` }}>
                   <div className="p-6 sm:p-7">
                     <div className="flex items-center gap-3 mb-3">
                       <div className="w-10 h-10 rounded-lg bg-[#1F1410] flex items-center justify-center text-[#E0A458]">
@@ -199,7 +199,7 @@ export default async function InsiderTradingLanding() {
 
           {/* Where the two connect — co-trading */}
           <Link href="/insider-trading/co-trading" className="group block mt-5">
-            <div className="rounded-xl border border-[#7E22CE]/20 bg-gradient-to-br from-[#1F1410] to-[#241226] text-[#F5EFE6] overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md" style={{ borderLeft: "3px solid #B07CD6" }}>
+            <div className="rounded-xl border border-[#7E22CE]/20 bg-[#1F1410] text-[#F5EFE6] overflow-hidden" style={{ borderLeft: "3px solid #B07CD6" }}>
               <div className="p-6 sm:p-7 sm:flex sm:items-center sm:justify-between sm:gap-6">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-lg bg-black/30 flex items-center justify-center text-[#D9A8F0] shrink-0">
@@ -229,7 +229,7 @@ export default async function InsiderTradingLanding() {
 
           {/* Crypto influence watch */}
           <Link href="/insider-trading/crypto-policy" className="group block mt-5">
-            <div className="rounded-xl border border-[#C5A028]/25 bg-gradient-to-br from-[#1F1410] to-[#241026] text-[#F5EFE6] overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md" style={{ borderLeft: "3px solid #E0A458" }}>
+            <div className="rounded-xl border border-[#C5A028]/25 bg-[#1F1410] text-[#F5EFE6] overflow-hidden" style={{ borderLeft: "3px solid #E0A458" }}>
               <div className="p-6 sm:p-7 sm:flex sm:items-center sm:justify-between sm:gap-6">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-lg bg-black/30 flex items-center justify-center text-[#E0A458] shrink-0">
