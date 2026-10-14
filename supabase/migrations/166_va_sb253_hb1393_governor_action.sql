@@ -1,4 +1,4 @@
--- 159_va_sb253_hb1393_governor_action.sql
+-- 166_va_sb253_hb1393_governor_action.sql
 --
 -- DC-5 follow-up. SB 253 and HB 1393 (2026) are the data center
 -- cost-allocation vehicle the study follows (docs/reports/
@@ -8,6 +8,11 @@
 -- only the introduced description, so the title keeps that text and
 -- gains the chapter it became; what the enrolled bill does is recorded
 -- in the description and metadata.enrolled with its source.
+--
+-- Numbered 166: 159 was taken by the federal session's
+-- 159_dc1_merge_pairs_table.sql (applied live the same day), and 160-165
+-- belong to the study's other sessions. The live ledger entry is named
+-- 159_va_sb253_hb1393_governor_action and needs no re-apply.
 --
 -- From https://lis.blob.core.windows.net/lisfiles/20261/HISTORY.CSV
 -- (read 2026-10-14):
