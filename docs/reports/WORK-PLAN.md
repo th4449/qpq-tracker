@@ -827,6 +827,7 @@ in `docs/reports/data-center-study/`.
 ### DC-5 · Governor action on Virginia outcomes · S · [x] d7a9d3e
 
 - [x] From LIS `HISTORY.CSV`: set HB 1601 / SB 1449 (2025) status to `failed` with the May 2, 2025 veto, SB 960 to `failed` (conference), and record signature dates for HB 153, SB 94, HB 507, HB 496, SB 553 (2026). Rolls labelled 2026-10-14 in the study. Done in migration 157 (d7a9d3e), applied live 2026-10-14 via the Supabase connector: `policy_outcomes.date` = final-action date, `metadata.governor_action` = {action, governor, date, chapter, effective, source_url}, `metadata.final_action` = the LIS row.
+- [x] SB 253 / HB 1393 (2026), the cost-allocation vehicle, had no date or governor action and still read as weatherization pilots: migration 159 (614b04f, applied live 2026-10-14) sets the May 14, 2026 signature (Chapters 1124 / 1123), the April 22 adoption of amendments 7, 9 and 10, and `metadata.enrolled` with a verified Virginia Mercury source.
 
 ### DC-6 · Policy outcomes for the data center chains · M · [ ]
 
