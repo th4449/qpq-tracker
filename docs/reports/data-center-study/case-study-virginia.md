@@ -278,14 +278,18 @@ and the gubernatorial election did what the legislature would not.
 ## 8. Readiness and what is still open
 
 - The money above is in the QPQ database as of 2026-10-14 (ticket
-  DC-4, commit 8aeac75): 1,150 rows, $30,118,374, 169 recipients, 156
-  of the 163 General Assembly members (the other seven appear in no
-  payer's 2023–2026 listing). The Speaker's reconciliation test passed
-  at 92.8% of VPAP's all-time total, and every itemized page sums to
-  its listing amount. Dominion's per-recipient itemization is complete
-  for every member reached ($24.5M of its $33.8M net); the remaining
-  620 recipient pages are smaller recipients and leadership committees
-  and can be added by a cache-only re-run.
+  DC-4, commits 8aeac75 and 9023b74): 2,541 rows, $90,856,554, 334
+  recipient entities, 156 of the 163 General Assembly members (the
+  other seven appear in no payer's 2023–2026 listing). The Speaker's
+  reconciliation test passed at 92.8% of VPAP's all-time total, and
+  every payer's itemized rows sum to its listing total within VPAP's
+  own $1–$4 rounding: Dominion $72.1M gross, of which the 52
+  self-transfer rows are exactly the $38.4M self-transfer, leaving
+  $33.8M net; Clean Virginia $15.5M; Amazon $1.3M; the five data center
+  developers and the Data Center Coalition PAC to the dollar. The 620
+  lower-priority recipient and committee pages were fetched through the
+  Firecrawl connector and loaded from the cache the same evening, so no
+  recipient is left un-itemized.
 - The nine subcommittee members who tabled HB 155 now carry their
   Dominion rows; the per-member figures in this document were checked
   against the ingested rows where both exist.
