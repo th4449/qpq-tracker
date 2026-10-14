@@ -82,3 +82,6 @@ logs/donations-dedup-cache.jsonl
 # Local assistant and editor configuration
 CLAUDE.md
 .claude/
+
+# DC-7 session: primary-record PDFs fetched for verification (minutes, roll calls, orders)
+logs/dc7-pdfs/
