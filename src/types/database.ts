@@ -25,7 +25,11 @@ export type DonationType =
   | "individual"
   | "pac"
   | "party"
-  | "independent_expenditure";
+  | "independent_expenditure"
+  | "electioneering_communication"
+  // Direct corporate treasury giving, legal in Virginia and reported by
+  // VPAP under the corporation's own name (scripts/ingest/vpap-contributions.js).
+  | "corporate";
 
 export type OutcomeType =
   | "legislation"
