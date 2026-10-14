@@ -780,7 +780,12 @@ async function ingestPayer(p, members) {
   console.log(`\n=== ${p.name} (VPAP donor ${p.vpap_id}) ${START_YEAR}-${END_YEAR} ===`);
   const donorId = await ensurePayerEntity(p);
   const { rows: recipients, total: listingTotal } = await listRecipients(p);
-  console.log(`  ${recipients.length} recipient committees; VPAP page total ${listingTotal == null ? "n/a" : "$" + listingTotal.toLocaleString()}`);
+  // Headline figures straight from the listing, so the payer-level totals
+  // do not wait on every recipient being itemized.
+  const listingGross = recipients.reduce((s, r) => s + r.amount, 0);
+  const listingSelf = recipients.filter((r) => r.committee_id === p.vpap_id).reduce((s, r) => s + r.amount, 0);
+  console.log(`  ${recipients.length} recipient committees; VPAP page total ${listingTotal == null ? "n/a" : "$" + listingTotal.toLocaleString()}; ` +
+    `listing rows sum $${listingGross.toLocaleString()}, self-transfer $${listingSelf.toLocaleString()}, net $${(listingGross - listingSelf).toLocaleString()}`);
 
   const counts = { inserted: 0, duplicate: 0, updated: 0, superseded: 0, error: 0, skipped_federal: 0, rows: 0 };
   let gross = 0, selfTransfer = 0, mismatches = 0;
@@ -967,6 +972,7 @@ async function printUrls() {
     needed.push({ priority, url, amount });
   };
   let cachedCount = 0, recipientsSeen = 0;
+  const coveredMembers = new Set(); // GA member entity ids with an itemized page cached or already queued
   for (const p of payers) {
     const recipients = [];
     let page = 1;
@@ -994,15 +1000,22 @@ async function printUrls() {
       if (seen.has(r.committee_id)) continue;
       seen.add(r.committee_id);
       recipientsSeen++;
-      const pri = PRIORITY_NAMES.test(r.name) ? 1 : 2;
+      // Tiers: 1 = the study's gatekeepers; 2 = the first uncached page that
+      // puts a row on a General Assembly member nobody else has reached yet
+      // (the >=150-of-163 acceptance check); 3 = everything else.
+      const member = memberFromCommitteeName(r.name, members);
+      let pri = PRIORITY_NAMES.test(r.name) ? 1 : 3;
+      if (member && pri === 3 && !coveredMembers.has(member.member.id)) pri = 2;
       // Committee page only when the name alone does not settle the member.
-      if (!memberFromCommitteeName(r.name, members)) add(pri, committeeUrl(r.committee_id), r.amount);
+      if (!member) add(pri, committeeUrl(r.committee_id), r.amount);
+      let complete = false;
       for (let k = 1; k <= 500; k++) {
         const c = cachedPage(itemizedUrl(p.vpap_id, r.committee_id, k));
         if (!c) { add(pri, itemizedUrl(p.vpap_id, r.committee_id, k), r.amount); break; }
         cachedCount++;
-        if (parseItemized(c).rows.length < 20) break;
+        if (parseItemized(c).rows.length < 20) { complete = true; break; }
       }
+      if (member && (complete || pri === 2)) coveredMembers.add(member.member.id);
     }
   }
   needed.sort((a, b) => a.priority - b.priority || b.amount - a.amount);
@@ -1010,8 +1023,10 @@ async function printUrls() {
   const lines = ["priority\turl\tcache_file_base (append .html for raw HTML or .md for markdown)"];
   for (const n of needed) lines.push(`${n.priority}\t${n.url}\t${path.basename(cacheBase(n.url))}`);
   fs.writeFileSync(URLS_OUT, lines.join("\n") + "\n");
+  const tier = (t) => needed.filter((n) => n.priority === t).length;
   console.log(`cache ${CACHE_DIR}: ${cachedCount} pages cached, ${recipientsSeen} recipient committees known; ${needed.length} pages still needed ` +
-    `(${needed.filter((n) => n.priority === 0).length} listing, ${needed.filter((n) => n.priority === 1).length} priority, ${needed.filter((n) => n.priority === 2).length} other) -> ${URLS_OUT}`);
+    `(${tier(0)} listing, ${tier(1)} gatekeeper, ${tier(2)} GA coverage, ${tier(3)} other) -> ${URLS_OUT}; ` +
+    `GA members reachable from cached listings: ${coveredMembers.size} of ${members.length}`);
 }
 
 // ---------------------------------------------------------------------------
