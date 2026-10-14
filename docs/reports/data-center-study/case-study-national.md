@@ -343,11 +343,13 @@ made.
 
 ## 8. What would make this publishable on the site
 
-- The Virginia and Texas money rows are ingested from VPAP and the
-  Texas Ethics Commission (tickets DC-4 and DC-7 TX, 2026-10-14) with
-  per-row methodology labels; Wisconsin's 1,026 rows have landed and
-  Ohio's pull is in progress (DC-7 OH/WI), so every state figure in this
-  document can be rendered from a labelled row once the Ohio pull closes
+- The Virginia, Texas, Ohio and Wisconsin money rows are ingested from
+  VPAP, the Texas Ethics Commission, the Ohio Secretary of State and
+  the Wisconsin Ethics Commission (tickets DC-4 and DC-7, 2026-10-14)
+  with per-row methodology labels, so every figure for those four
+  states in this document can be rendered from a labelled row; Georgia,
+  Louisiana, Pennsylvania, Indiana, Arizona, Tennessee and North
+  Carolina still rest on the sourced tallies named in the text
 - Every callout needs the district-to-impact statement checked against
   a map of operating data centers by locality (JLARC Report 598,
   Appendix) before it is rendered.
