@@ -413,22 +413,24 @@ the district analysis, is in
 [case-study-virginia.md](./data-center-study/case-study-virginia.md).
 
 **Readiness.** The Virginia money is in the database as of the evening
-of 2026-10-14 (DC-4, Virginia session, commit 8aeac75): 1,150 rows,
-$30,118,374, 169 recipients, every row labelled "corporate direct
-giving (VPAP, reported by recipient)" or "committee direct giving (VPAP,
-reported by recipient)". 156 of the 163 General Assembly members carry
-rows; the other seven appear in no payer's 2023–2026 listing. Speaker
-Scott reconciles at $2,885,409 ($1,720,409 campaign plus $1,165,000 to
-his Virginia Future Generations PAC), 92.8% of VPAP's all-time
-$3,110,308, and every itemized page sums to its listing amount. Payer
-headline totals come from the listing pages (Dominion $33,755,562 net of
-its $38,390,000 self-transfer; Amazon $1,314,080; Google $610,000; DCC
-PAC $405,000; STACK $250,000; CloudHQ $435,500; Vantage $192,250; Clean
-Virginia $15,504,167); the per-recipient itemization behind them is
-complete for every member reached and partial for the 620 lower-priority
-recipient pages not yet fetched (Dominion $24,495,514 itemized of the
-net, Clean Virginia $3,799,610, Amazon $895,000, Google $510,000, DCC
-$221,500, CloudHQ $174,500, Vantage $22,250, STACK $0). Inaugural
+of 2026-10-14 (DC-4, Virginia session, commits 8aeac75 and 9023b74):
+2,541 rows, $90,856,554, 334 distinct recipient entities, every row
+labelled "corporate direct giving (VPAP, reported by recipient)" or
+"committee direct giving (VPAP, reported by recipient)". 156 of the 163
+General Assembly members carry rows; the other seven appear in no
+payer's 2023–2026 listing. Speaker Scott reconciles at $2,885,409
+($1,720,409 campaign plus $1,165,000 to his Virginia Future Generations
+PAC), 92.8% of VPAP's all-time $3,110,308. The itemization is now
+complete for every recipient in every payer's listing (the first load
+reached 169 recipients; the 620 remaining recipient and committee pages
+were gathered through the Firecrawl connector and loaded from the cache
+the same evening), and the itemized rows sum to each payer's listing
+total to within VPAP's own $1–$4 rounding: Dominion $72,145,558 itemized
+against $72,145,562 listed, of which 52 self-transfer rows are exactly
+the $38,390,000 self-transfer, leaving $33,755,558 net; Amazon
+$1,314,079 against $1,314,080; Google $610,000, DCC PAC $405,000, STACK
+$250,000, CloudHQ $435,500 and Vantage $192,250 exact; Clean Virginia
+$15,504,167 exact. Inaugural
 committees are committee entities linked to the person by
 `affiliated_with`, so Spanberger's profile shows $0 campaign money from
 the payer set and her inaugural committee shows the $100,000 cheques,
@@ -578,7 +580,7 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
 | DC-1 committee→candidate map | **done**, migrations 159–160 applied live; commit pending in the federal worktree | federal session | merge the branch | Blackburn join: 60 of 100 senators, $1,007,200 (was 8) |
 | DC-2 2026-cycle PAC outflows | **done**, migration 161 applied live; 4,529 Schedule B rows with `cycle = 2026`; commit pending | federal session | merge the branch; read `DC2-Payer-PAC-2026-Reconciliation.md` | — |
 | DC-3 AI super PAC entities and Schedule E | **done**; 11 committees, all within 10% of FEC totals; commit pending | federal session | merge the branch; 527s (Form 8872) and 501(c)(4)s remain a separate ingest | — |
-| DC-4 VPAP ingestion | **done**, commit 8aeac75 (Virginia session): 1,150 rows, $30,118,374, 169 recipients, 156 of 163 GA members, Scott 92.8%, zero listing/itemized mismatches, second run inserted 0; 620 lower-priority recipient pages unfetched (itemization only; a cache-only re-run adds just the new rows) | Virginia session + this session | merge the branch (its SB 253 migration is now 166, commit bee25e9; the live ledger keeps the name it was applied under); fetch the tier-3 pages later for full itemization | met: 156 of 163 ≥ 150; Scott within 10% ✓ |
+| DC-4 VPAP ingestion | **done**, commits 8aeac75 and 9023b74 (Virginia session): 2,541 rows, $90,856,554, 334 recipient entities, 156 of 163 GA members, Scott 92.8%, zero listing/itemized mismatches beyond VPAP's $1–$4 rounding; all 620 lower-priority recipient and committee pages fetched through Firecrawl and loaded cache-only (the committee pages are cached in a reduced form that keeps name, party, committee type and associated candidates) | Virginia session + this session | merge the branch (migrations 166 and 205 live; the live ledger keeps the names they were applied under) | met: 156 of 163 ≥ 150; Scott within 10% ✓; every payer reconciles to its listing ✓ |
 | DC-5 Virginia governor actions | **done**, migrations 157 and 166 (applied live under its original name 159, renumbered in commit bee25e9), d7a9d3e and 614b04f; SB 253 / HB 1393 now carry the May 14, 2026 signature, chapters 1124 and 1123 and the governor's amendment record | Virginia session | merge the branch | — |
 | DC-6 federal outcomes | **done for federal** (163, 164, 165 applied live; 165 adds the FERC co-location order, the RM26-4 ANOPR and the June 18, 2026 show-cause orders); state outcomes assigned to DC-7 sessions | this session | commit | every outcome in §6.1 has a row with `data_center_study = true` ✓ |
 | DC-7 Texas | **done**, commit 078d03e; migrations 170–171 applied live; 8,531 TEC rows, $314.5M, 2023–2026 | Texas session | merge the branch; Nye name variants resolved by migration 172 (applied live, commit a1612d0 in the Texas worktree): the TEC employer field separates Oncor CEO E. Allen Nye Jr. (28 rows, $1,290,000) from his father Erle A. Nye of EN Consulting / former TXU chairman (18 rows, $485,000); `tx-tec-contributions.js` now carries the identity override | Abbott and King rows reconcile to KSAT/Transparency USA ✓ |
@@ -635,7 +637,7 @@ session, and how it was checked.
 | RM26-4 ANOPR | ferc.gov/rm26-4 | DOE section 403 directive Oct 23, 2025; accession 20251027-4001 |
 | Blackburn join, independent re-run | this session, SQL via `fec_candidate_id` on the principal committees | 59 of 100 senators, $984,200 with a hyperscaler-only PAC regex (federal session's broader payer set: 60, $1,007,200); 99 yeas carried $964,200 of it |
 | Virginia governor actions (DC-5) | SQL after migration 157 | HB 1601 / SB 1449 `failed`, vetoed 2025-05-02; SB 960 `failed`, no governor action; HB 153, SB 94, HB 507, HB 496, SB 553 `enacted` with April 2026 approval dates; SB 253 / HB 1393 still carry introduced titles and no date (sent back to the Virginia session) |
-| VPAP ingest totals (DC-4) | SQL, `metadata.source` like 'vpap%' | 1,150 rows, $30,118,374, 169 recipients; labels "corporate direct giving (VPAP, reported by recipient)" and "committee direct giving (VPAP, reported by recipient)" only; by donor: Dominion $24,495,514 (736 rows), Clean Virginia $3,799,610, Amazon $895,000, Google $510,000, DCC PAC $221,500, CloudHQ $174,500, Vantage $22,250 (itemized so far) |
+| VPAP ingest totals (DC-4) | SQL, `metadata.source` = 'vpap', re-run after the second load | 2,541 rows, $90,856,554, 334 recipient entities; labels "corporate direct giving (VPAP, reported by recipient)" and "committee direct giving (VPAP, reported by recipient)" only; itemized by donor: Dominion $72,145,558 (52 self-transfer rows = $38,390,000, net $33,755,558), Clean Virginia $15,504,167, Amazon $1,314,079, Google $610,000, CloudHQ $435,500, DCC PAC $405,000, STACK $250,000, Vantage $192,250, each within $4 of its listing total |
 | VPAP name matching | Virginia session's second pass | the dry run's last-name-only rule had matched Rise Hayes to Cliff Hayes, Jay Jones to Michael J. Jones, Glenn Davis to Will Davis, Cindy Green to Chad Green, Andrew Ward to Jeion Ward and Jarris Taylor to Kim Taylor; rule removed (commit 8aeac75), those committees now resolve only from their own VPAP page |
 | SB 253 / HB 1393 governor action | Virginia session, LIS 20261 HISTORY.CSV | signed May 14, 2026, chapters 1124 and 1123, governor's amendments of April 13, 2026 recorded (migration 166, commits 614b04f and bee25e9) |
 | Case-study Dominion figures against ingested rows | SQL, vpap rows, donor Dominion Energy | Herring $971,469, Surovell $940,000, Kilgore $695,000, Torian $651,619, McDougle $645,000 match the case study exactly; Scott campaign $1,720,409 (23 rows) plus VFG PAC $1,165,000; Locke $1,350,000; Lucas $863,727; Ward $391,471 |
