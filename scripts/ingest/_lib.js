@@ -170,6 +170,28 @@ function contributorName(c) {
 // Classify an entity type based on its name using common naming patterns.
 // Campaign committees, party organizations, and PACs follow predictable
 // naming conventions in FEC data.
+// "KAINE, TIMOTHY MICHAEL" -> "Timothy Michael Kaine"; "CARL, JERRY LEE, JR" ->
+// "Jerry Lee Carl Jr.". The FEC files names surname-first in upper case;
+// migrations 066 and 149 normalised stored rows to "First Last", and new rows
+// should be born that way so the same contributor is not minted twice.
+// Honorifics (MR, MRS, DR, SEN, REP ...) are dropped; suffixes kept.
+function fecDisplayName(fecName) {
+  if (!fecName) return null;
+  const parts = String(fecName).split(",").map((s) => s.trim()).filter(Boolean);
+  const cap = (w) => w.toLowerCase()
+    .replace(/(^|[\s\-'’.])([a-z])/g, (m, p, c) => p + c.toUpperCase())
+    .replace(/\bMc([a-z])/g, (m, c) => "Mc" + c.toUpperCase());
+  const titles = /^(MR|MRS|MS|DR|SEN|REP|HON|MISS|MX|SENATOR|REPRESENTATIVE)\.?$/i;
+  const suffixes = /^(JR|SR|II|III|IV|V)\.?$/i;
+  if (parts.length === 1) return cap(parts[0]);
+  const last = parts[0];
+  const rest = parts.slice(1).join(" ").split(/\s+/).filter((w) => w && !titles.test(w));
+  const suffix = rest.filter((w) => suffixes.test(w))
+    .map((w) => (/^(II|III|IV|V)\.?$/i.test(w) ? w.replace(/\.$/, "").toUpperCase() : cap(w.replace(/\.$/, "")) + "."));
+  const given = rest.filter((w) => !suffixes.test(w));
+  return [...given.map(cap), cap(last), ...suffix].join(" ").trim();
+}
+
 function classifyEntityByName(name, fallback = "person") {
   const upper = (name || "").toUpperCase().trim();
   const campaignPats = [
@@ -588,6 +610,38 @@ async function insertDonationDeduped(row) {
     return "duplicate";
   }
 
+  // One payment, two filers. A PAC-to-PAC transfer is on the payer's Schedule
+  // B (fec-pac-outflows) and the recipient's Schedule A (fec-pac-inflows); when
+  // both committees file on the same day the filing-date rule below cannot
+  // tell them apart and the transfer was counted twice (Leading the Future's
+  // $5M to American Mission and to Think Big, 2026-10-14). Same tuple from the
+  // other side of the ledger is the same money.
+  // The two sides rarely agree on the date: the payer books the check when it
+  // is cut, the recipient when it is deposited, four to fifteen days later in
+  // the rows checked on 2026-10-14 (8,178 such pairs, $32.1M, before this).
+  // So the other side is looked for within a two-week window.
+  const ledgerSide = (m) => (m && m.source === "fec_pac_outflows") ? "payer" : (m && m.source === "fec_pac_inflows") ? "recipient" : null;
+  const incomingSide = ledgerSide(row.metadata);
+  if (incomingSide && twins.some((r) => { const s = ledgerSide(r.metadata); return s && s !== incomingSide; })) {
+    return "duplicate";
+  }
+  if (incomingSide && row.date && (row.type || "") !== "independent_expenditure") {
+    const d = new Date(row.date + "T00:00:00Z");
+    const shift = (days) => new Date(d.getTime() + days * 86400000).toISOString().slice(0, 10);
+    const { data: near } = await supabase
+      .from("donations")
+      .select("id, metadata")
+      .eq("donor_id", row.donor_id)
+      .eq("recipient_id", row.recipient_id)
+      .eq("amount", row.amount)
+      .gte("date", shift(-14))
+      .lte("date", shift(14))
+      .limit(50);
+    if ((near || []).some((r) => { const s = ledgerSide(r.metadata); return s && s !== incomingSide; })) {
+      return "duplicate";
+    }
+  }
+
   // Same contribution, reported in a different filing.
   const otherFiling = twins.filter((r) => filingDateOf(r.metadata) !== incomingFiling);
   if (otherFiling.length > 0) {
@@ -724,9 +778,22 @@ const EARMARK_MEMO_RE = /\bEARMARKED\s+THROUGH\s+THIS\s+ORGANIZATION\b/i;
 // used because some filers supply it without the memo text.
 const CONDUIT_TOTAL_RE = /^\s*CONDUIT\s+TOTAL\b/i;
 
+// A partnership or LLC gift is itemised twice: the entity's own line, whose
+// memo text says "SEE ATTRIBUTION BELOW", and one memo-coded line per partner
+// ("PARTNERSHIP ATTRIBUTION"). The FEC's receipts total counts the money once.
+// We keep the partner lines - they name who actually gave, which is what the
+// site is for, and they are what OpenSecrets and the FEC trackers report - and
+// drop the parent line. Found 2026-10-14 on Leading the Future, where A16Z
+// Capital Management's two $25M lines sat beside Andreessen's and Horowitz's
+// four $12.5M attributions and the committee read $125.8M against FEC's $75.8M.
+const ATTRIBUTED_PARENT_RE = /\bSEE\s+(PARTNERSHIP\s+)?ATTRIBUTIONS?\s+BELOW\b|\bATTRIBUTED\s+TO\s+PARTNERS\b/i;
+
 function nonContributionReason(receipt) {
   const text = `${receipt.receipt_type_full || ""} ${receipt.memo_text || ""}`;
   if (LIQUIDATION_RE.test(text)) return "liquidation";
+  if (String(receipt.memo_code || "").toUpperCase() !== "X" && ATTRIBUTED_PARENT_RE.test(receipt.memo_text || "")) {
+    return "partnership_parent";
+  }
   // Restatements are memo rows that say they are restatements. A memo with
   // no text is an attribution and must be kept — see the note above.
   if (String(receipt.memo_code || "").toUpperCase() === "X" && RESTATEMENT_RE.test(text)) {
@@ -744,6 +811,7 @@ function receiptAuditMetadata(receipt) {
   return {
     fec_line_number: receipt.line_number || null,
     fec_memo_code: receipt.memo_code || null,
+    fec_memo_text: receipt.memo_text || null,
     fec_receipt_type: receipt.receipt_type_full || receipt.receipt_type_desc || null,
   };
 }
@@ -754,6 +822,7 @@ module.exports = {
   upsertSource, upsertRelationship, upsertOutcome,
   upsertVote, upsertTransaction, upsertLobbyingFiling,
   classifyEntityByName,
+  fecDisplayName,
   classifyContributor, contributorKey, contributorName, isConduitAggregateLine,
   conduitCommitteeId, conduitFallsBackToCommittee, rawContributorName,
   fetchAllByKeyset,
