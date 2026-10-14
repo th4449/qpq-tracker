@@ -1,0 +1,3656 @@
+[
+ {
+  "dup_id": "07d86c61-a0b8-489f-8338-3407c51f1fd1",
+  "canon_id": "b4fa2c2f-4a52-4e03-8220-10dbc083ea5c",
+  "dup_name": "Mitch McConnell",
+  "dup_key": "bioguide:S174",
+  "canon_name": "McConnell, Mitch",
+  "canon_key": "bioguide:M000355",
+  "reason": "senate.gov LIS roster row S174 = Congress.gov bioguide M000355 (Mitch McConnell)"
+ },
+ {
+  "dup_id": "08ac2d66-70c6-4247-bf2e-ee69f061e2eb",
+  "canon_id": "cb214dc2-45ea-48d0-b4f0-ed7b8f58d882",
+  "dup_name": "Dan Sullivan",
+  "dup_key": "bioguide:S383",
+  "canon_name": "Sen. Sullivan, Dan [R-AK]",
+  "canon_key": "bioguide:S001198",
+  "reason": "senate.gov LIS roster row S383 = Congress.gov bioguide S001198 (Dan Sullivan)"
+ },
+ {
+  "dup_id": "0a9c951a-1ae0-44c8-b090-1005e190f486",
+  "canon_id": "e5494482-2b37-421f-a4f7-c446adfb66ea",
+  "dup_name": "Adam Schiff",
+  "dup_key": "bioguide:S427",
+  "canon_name": "Schiff",
+  "canon_key": "bioguide:S001150",
+  "reason": "senate.gov LIS roster row S427 = Congress.gov bioguide S001150 (Adam B. Schiff)"
+ },
+ {
+  "dup_id": "0adc6ba4-6171-44d7-a990-297bb51fffb8",
+  "canon_id": "dbe7e21f-75df-4eff-bf49-1fdc1f06a838",
+  "dup_name": "Lindsey Graham",
+  "dup_key": "bioguide:S293",
+  "canon_name": "Graham, Lindsey",
+  "canon_key": "bioguide:G000359",
+  "reason": "senate.gov LIS roster row S293 = Congress.gov bioguide G000359 (Lindsey Graham)"
+ },
+ {
+  "dup_id": "0b8abe3f-cc62-4e2f-beba-bf2a0304fbce",
+  "canon_id": "54e9e4de-74d6-4b2a-8d6d-61ff360b017c",
+  "dup_name": "John Hoeven",
+  "dup_key": "bioguide:S344",
+  "canon_name": "Hoeven, John",
+  "canon_key": "bioguide:H001061",
+  "reason": "senate.gov LIS roster row S344 = Congress.gov bioguide H001061 (John Hoeven)"
+ },
+ {
+  "dup_id": "0c6cd9fe-c840-414d-950c-e873244c7721",
+  "canon_id": "30bc8337-524f-4a44-9b51-a2f15023e170",
+  "dup_name": "Edward Markey",
+  "dup_key": "bioguide:S369",
+  "canon_name": "Markey, Edward J.",
+  "canon_key": "bioguide:M000133",
+  "reason": "senate.gov LIS roster row S369 = Congress.gov bioguide M000133 (Edward J. Markey)"
+ },
+ {
+  "dup_id": "0d873e6c-f945-453a-92f5-1572c8a6321b",
+  "canon_id": "90f8219d-7784-44ae-a854-fbda68a33d5f",
+  "dup_name": "Charles Schumer",
+  "dup_key": "bioguide:S270",
+  "canon_name": "Schumer, Charles E.",
+  "canon_key": "bioguide:S000148",
+  "reason": "senate.gov LIS roster row S270 = Congress.gov bioguide S000148 (Charles E. Schumer)"
+ },
+ {
+  "dup_id": "10db15ce-0b3e-4952-93cd-e69673901691",
+  "canon_id": "39db48b5-ed35-4cbc-b1c4-adea7b076042",
+  "dup_name": "Chris Van Hollen",
+  "dup_key": "bioguide:S390",
+  "canon_name": "Van Hollen, Chris",
+  "canon_key": "bioguide:V000128",
+  "reason": "senate.gov LIS roster row S390 = Congress.gov bioguide V000128 (Chris Van Hollen)"
+ },
+ {
+  "dup_id": "120cab56-ec73-4650-ad31-8b28d1e897e6",
+  "canon_id": "ad583804-ca27-46ca-bf57-dd3b89dfe30b",
+  "dup_name": "Tina Smith",
+  "dup_key": "bioguide:S394",
+  "canon_name": "Smith, Tina",
+  "canon_key": "bioguide:S001203",
+  "reason": "senate.gov LIS roster row S394 = Congress.gov bioguide S001203 (Tina Smith)"
+ },
+ {
+  "dup_id": "122e9649-935c-4e21-8d69-724a403801d2",
+  "canon_id": "bfd0a3fd-81c8-4fcc-baba-0cca300a566c",
+  "dup_name": "Alex Padilla",
+  "dup_key": "bioguide:S413",
+  "canon_name": "Padilla, Alex",
+  "canon_key": "bioguide:P000145",
+  "reason": "senate.gov LIS roster row S413 = Congress.gov bioguide P000145 (Alex Padilla)"
+ },
+ {
+  "dup_id": "1841d28f-2d18-4071-9271-b34d07039c63",
+  "canon_id": "f81f522f-dbcf-4c85-b13c-01e1f7117bad",
+  "dup_name": "Lisa Blunt Rochester",
+  "dup_key": "bioguide:S430",
+  "canon_name": "Blunt Rochester",
+  "canon_key": "bioguide:B001303",
+  "reason": "senate.gov LIS roster row S430 = Congress.gov bioguide B001303 (Lisa Blunt Rochester)"
+ },
+ {
+  "dup_id": "1b20d42a-4e81-42ba-be7f-2f5ebfc1ace9",
+  "canon_id": "431da9c9-0cb1-4486-bbbd-d5a042bd5968",
+  "dup_name": "Joni Ernst",
+  "dup_key": "bioguide:S376",
+  "canon_name": "Ernst, Joni",
+  "canon_key": "bioguide:E000295",
+  "reason": "senate.gov LIS roster row S376 = Congress.gov bioguide E000295 (Joni Ernst)"
+ },
+ {
+  "dup_id": "1d325f89-9023-4e82-bee8-4250721a7344",
+  "canon_id": "085c97c2-1d5b-42f0-b71b-0a444b1a400a",
+  "dup_name": "Jon Husted",
+  "dup_key": "bioguide:S438",
+  "canon_name": "Husted, Jon",
+  "canon_key": "bioguide:H001104",
+  "reason": "senate.gov LIS roster row S438 = Congress.gov bioguide H001104 (Jon Husted)"
+ },
+ {
+  "dup_id": "1e0e644d-5623-45a0-9a25-e0a06bdf7176",
+  "canon_id": "6dca045d-f949-4f97-b1e4-6ff3708da01f",
+  "dup_name": "Mark Warner",
+  "dup_key": "bioguide:S327",
+  "canon_name": "Warner, Mark R.",
+  "canon_key": "bioguide:W000805",
+  "reason": "senate.gov LIS roster row S327 = Congress.gov bioguide W000805 (Mark R. Warner)"
+ },
+ {
+  "dup_id": "200b6c42-8523-43ec-a855-08dcb9ae08d1",
+  "canon_id": "340b2e0d-8df8-4dfe-866c-c48eab4110ad",
+  "dup_name": "Mike Crapo",
+  "dup_key": "bioguide:S266",
+  "canon_name": "Crapo, Mike",
+  "canon_key": "bioguide:C000880",
+  "reason": "senate.gov LIS roster row S266 = Congress.gov bioguide C000880 (Mike Crapo)"
+ },
+ {
+  "dup_id": "224d76d8-3721-4c30-91af-acb9440e0ba3",
+  "canon_id": "8e59c1df-9745-4039-85c3-ae311d6c350a",
+  "dup_name": "Mike Rounds",
+  "dup_key": "bioguide:S381",
+  "canon_name": "Rounds, Mike",
+  "canon_key": "bioguide:R000605",
+  "reason": "senate.gov LIS roster row S381 = Congress.gov bioguide R000605 (Mike Rounds)"
+ },
+ {
+  "dup_id": "22eb3bfe-98fc-4124-b772-54e492ffa98b",
+  "canon_id": "246a9a6d-b32d-4208-ba79-73a6ebc4f85f",
+  "dup_name": "J. Vance",
+  "dup_key": "bioguide:S421",
+  "canon_name": "Vance, J. D.",
+  "canon_key": "bioguide:V000137",
+  "reason": "senate.gov LIS roster row S421 = Congress.gov bioguide V000137 (J.D. Vance)"
+ },
+ {
+  "dup_id": "2a686296-06ef-45ee-bf2e-dbecccfbceec",
+  "canon_id": "c98c750b-1f8f-418c-a961-60a56570f670",
+  "dup_name": "Timothy Kaine",
+  "dup_key": "bioguide:S362",
+  "canon_name": "Kaine, Tim",
+  "canon_key": "bioguide:K000384",
+  "reason": "senate.gov LIS roster row S362 = Congress.gov bioguide K000384 (Tim Kaine)"
+ },
+ {
+  "dup_id": "2b7072ac-d1d2-4279-8e40-60144f1e1a04",
+  "canon_id": "3d1fa076-4ce2-4320-815b-04278c389045",
+  "dup_name": "Josh Hawley",
+  "dup_key": "bioguide:S399",
+  "canon_name": "Hawley, Josh",
+  "canon_key": "bioguide:H001089",
+  "reason": "senate.gov LIS roster row S399 = Congress.gov bioguide H001089 (Josh Hawley)"
+ },
+ {
+  "dup_id": "2c591c41-f134-48ca-bd42-a21ad96a45ba",
+  "canon_id": "d68a3360-10b2-4a40-ba87-50836b7704ee",
+  "dup_name": "Andy Kim",
+  "dup_key": "bioguide:S426",
+  "canon_name": "Kim (NJ)",
+  "canon_key": "bioguide:K000394",
+  "reason": "senate.gov LIS roster row S426 = Congress.gov bioguide K000394 (Andy Kim)"
+ },
+ {
+  "dup_id": "37559208-7487-46d5-a96d-83d3f678d7d4",
+  "canon_id": "e658cb04-67ad-46e8-b246-adca2c89b142",
+  "dup_name": "Bill Hagerty",
+  "dup_key": "bioguide:S407",
+  "canon_name": "Hagerty, Bill",
+  "canon_key": "bioguide:H000601",
+  "reason": "senate.gov LIS roster row S407 = Congress.gov bioguide H000601 (Bill Hagerty)"
+ },
+ {
+  "dup_id": "386169f2-2c1b-428f-b5b8-5283db291005",
+  "canon_id": "81982fc0-ae9d-4986-9f10-c05385fc6755",
+  "dup_name": "Deb Fischer",
+  "dup_key": "bioguide:S357",
+  "canon_name": "Fischer, Deb",
+  "canon_key": "bioguide:F000463",
+  "reason": "senate.gov LIS roster row S357 = Congress.gov bioguide F000463 (Deb Fischer)"
+ },
+ {
+  "dup_id": "39275846-6cf3-48f5-b050-394413ed2e5d",
+  "canon_id": "5f3cdf7e-ccb1-4fa2-9271-1fea17723ea3",
+  "dup_name": "David McCormick",
+  "dup_key": "bioguide:S433",
+  "canon_name": "McCormick, David",
+  "canon_key": "bioguide:M001243",
+  "reason": "senate.gov LIS roster row S433 = Congress.gov bioguide M001243 (David McCormick)"
+ },
+ {
+  "dup_id": "3e7e1d3f-ca58-4c8d-a86a-69f8ed7567b9",
+  "canon_id": "0e623e29-a4ad-41a7-a59c-ac7af360fae4",
+  "dup_name": "Richard Blumenthal",
+  "dup_key": "bioguide:S341",
+  "canon_name": "Blumenthal, Richard",
+  "canon_key": "bioguide:B001277",
+  "reason": "senate.gov LIS roster row S341 = Congress.gov bioguide B001277 (Richard Blumenthal)"
+ },
+ {
+  "dup_id": "3f6d5298-3bb4-44b8-98d1-dc4afdf08e98",
+  "canon_id": "cbba2232-3713-4bd9-9985-c7991822d714",
+  "dup_name": "Cynthia Lummis",
+  "dup_key": "bioguide:S410",
+  "canon_name": "Lummis, Cynthia M.",
+  "canon_key": "bioguide:L000571",
+  "reason": "senate.gov LIS roster row S410 = Congress.gov bioguide L000571 (Cynthia M. Lummis)"
+ },
+ {
+  "dup_id": "44fe1830-92b7-432b-93d2-eb83aee25a85",
+  "canon_id": "444e2f86-b482-4246-a737-5dbd970252a1",
+  "dup_name": "Kirsten Gillibrand",
+  "dup_key": "bioguide:S331",
+  "canon_name": "Gillibrand, Kirsten E.",
+  "canon_key": "bioguide:G000555",
+  "reason": "senate.gov LIS roster row S331 = Congress.gov bioguide G000555 (Kirsten E. Gillibrand)"
+ },
+ {
+  "dup_id": "47aa0e06-3b20-40b6-823c-98adf57a7876",
+  "canon_id": "5509b98d-04a0-4d9e-9a33-2391c8b0c440",
+  "dup_name": "John Reed",
+  "dup_key": "bioguide:S259",
+  "canon_name": "Reed, Jack",
+  "canon_key": "bioguide:R000122",
+  "reason": "senate.gov LIS roster row S259 = Congress.gov bioguide R000122 (Jack Reed)"
+ },
+ {
+  "dup_id": "4803561d-8812-48de-8e44-d4c39d95dfcf",
+  "canon_id": "38d8c98a-5f64-48f6-9148-224812c4e838",
+  "dup_name": "Elizabeth Warren",
+  "dup_key": "bioguide:S366",
+  "canon_name": "Warren, Elizabeth",
+  "canon_key": "bioguide:W000817",
+  "reason": "senate.gov LIS roster row S366 = Congress.gov bioguide W000817 (Elizabeth Warren)"
+ },
+ {
+  "dup_id": "4f20ec54-29d5-4662-8e54-99bf129f85de",
+  "canon_id": "35a0d7af-dacd-4b8f-8489-18d7d563d035",
+  "dup_name": "Ashley Moody",
+  "dup_key": "bioguide:S439",
+  "canon_name": "Moody, Ashley",
+  "canon_key": "bioguide:M001244",
+  "reason": "senate.gov LIS roster row S439 = Congress.gov bioguide M001244 (Ashley Moody)"
+ },
+ {
+  "dup_id": "4f3b9fb7-7d56-4879-a9c8-96c2ff9c05a9",
+  "canon_id": "e41cef6e-c192-4e2d-b92f-eba27586fa70",
+  "dup_name": "Kevin Cramer",
+  "dup_key": "bioguide:S398",
+  "canon_name": "Cramer, Kevin",
+  "canon_key": "bioguide:C001096",
+  "reason": "senate.gov LIS roster row S398 = Congress.gov bioguide C001096 (Kevin Cramer)"
+ },
+ {
+  "dup_id": "51b16cb8-9ae1-49da-a8aa-5dfab7ab378f",
+  "canon_id": "e941b87a-edc4-40f7-9074-ce4c0d948eea",
+  "dup_name": "Sherrod Brown",
+  "dup_key": "bioguide:S307",
+  "canon_name": "Sen. Brown, Sherrod [D-OH]",
+  "canon_key": "bioguide:B000944",
+  "reason": "senate.gov LIS roster row S307 = Congress.gov bioguide B000944 (Sherrod Brown)"
+ },
+ {
+  "dup_id": "54aceae7-3231-46bc-98e2-b910ff17c71c",
+  "canon_id": "16b8de15-1e52-48c3-a64b-3f81b6d1b46f",
+  "dup_name": "Bernie Moreno",
+  "dup_key": "bioguide:S434",
+  "canon_name": "Sen. Moreno, Bernie [R-OH]",
+  "canon_key": "bioguide:M001242",
+  "reason": "senate.gov LIS roster row S434 = Congress.gov bioguide M001242 (Bernie Moreno)"
+ },
+ {
+  "dup_id": "55d526a7-629b-4618-acae-5533ca5e52de",
+  "canon_id": "c0af8cd3-cdf7-4368-b602-cf0ef9b5af90",
+  "dup_name": "John Boozman",
+  "dup_key": "bioguide:S343",
+  "canon_name": "Boozman, John",
+  "canon_key": "bioguide:B001236",
+  "reason": "senate.gov LIS roster row S343 = Congress.gov bioguide B001236 (John Boozman)"
+ },
+ {
+  "dup_id": "5884c463-fe29-43b1-a287-6bbc68922363",
+  "canon_id": "e3baf6f7-6485-4a37-a482-5b2d54b4805e",
+  "dup_name": "Catherine Cortez Masto",
+  "dup_key": "bioguide:S385",
+  "canon_name": "Cortez Masto, Catherine",
+  "canon_key": "bioguide:C001113",
+  "reason": "senate.gov LIS roster row S385 = Congress.gov bioguide C001113 (Catherine Cortez Masto)"
+ },
+ {
+  "dup_id": "5acfb082-4f95-4f35-b335-93994ab46897",
+  "canon_id": "598e0301-5a3d-4af4-b441-932ef8188552",
+  "dup_name": "John Hickenlooper",
+  "dup_key": "bioguide:S408",
+  "canon_name": "Hickenlooper, John W.",
+  "canon_key": "bioguide:H000273",
+  "reason": "senate.gov LIS roster row S408 = Congress.gov bioguide H000273 (John W. Hickenlooper)"
+ },
+ {
+  "dup_id": "5c1ccd2e-3d6b-4f7a-b551-b49291889643",
+  "canon_id": "3662c593-ac7f-4efd-a74c-7cf5eb9a5b11",
+  "dup_name": "Charles Grassley",
+  "dup_key": "bioguide:S153",
+  "canon_name": "Grassley, Chuck",
+  "canon_key": "bioguide:G000386",
+  "reason": "senate.gov LIS roster row S153 = Congress.gov bioguide G000386 (Chuck Grassley)"
+ },
+ {
+  "dup_id": "5cdc93a9-ab21-4bdd-8638-fe56c63c8a0a",
+  "canon_id": "425463eb-7abf-46c0-9058-0073dcdde4f2",
+  "dup_name": "Tammy Baldwin",
+  "dup_key": "bioguide:S354",
+  "canon_name": "Baldwin, Tammy",
+  "canon_key": "bioguide:B001230",
+  "reason": "senate.gov LIS roster row S354 = Congress.gov bioguide B001230 (Tammy Baldwin)"
+ },
+ {
+  "dup_id": "5f5bb880-0fca-4e48-ae7c-957a29a7354d",
+  "canon_id": "e62b92ae-4fb9-4a0e-a726-ca54922129b8",
+  "dup_name": "Marco Rubio",
+  "dup_key": "bioguide:S350",
+  "canon_name": "Rubio, Marco",
+  "canon_key": "bioguide:R000595",
+  "reason": "senate.gov LIS roster row S350 = Congress.gov bioguide R000595 (Marco Rubio)"
+ },
+ {
+  "dup_id": "601ffbee-e7d6-493b-8b0a-7b488140d88e",
+  "canon_id": "e0b3b5b4-9110-4f4c-9e5d-438ec16f5657",
+  "dup_name": "Elissa Slotkin",
+  "dup_key": "bioguide:S436",
+  "canon_name": "Slotkin",
+  "canon_key": "bioguide:S001208",
+  "reason": "senate.gov LIS roster row S436 = Congress.gov bioguide S001208 (Elissa Slotkin)"
+ },
+ {
+  "dup_id": "60e662a5-12b9-485b-ad48-832a82e348ff",
+  "canon_id": "5286a04e-1601-4c6b-a23b-be287dfbb8eb",
+  "dup_name": "Raphael Warnock",
+  "dup_key": "bioguide:S415",
+  "canon_name": "Warnock, Raphael G.",
+  "canon_key": "bioguide:W000790",
+  "reason": "senate.gov LIS roster row S415 = Congress.gov bioguide W000790 (Raphael G. Warnock)"
+ },
+ {
+  "dup_id": "67453301-2a80-47c8-b2d7-515fb6079292",
+  "canon_id": "8962a251-d4f6-4d9b-b59f-fc43e1f0c1c8",
+  "dup_name": "Martin Heinrich",
+  "dup_key": "bioguide:S359",
+  "canon_name": "Heinrich, Martin",
+  "canon_key": "bioguide:H001046",
+  "reason": "senate.gov LIS roster row S359 = Congress.gov bioguide H001046 (Martin Heinrich)"
+ },
+ {
+  "dup_id": "6a53fac6-2fdb-4697-a600-e24bc6b225fa",
+  "canon_id": "01e77a50-39a5-4145-b0dd-0c4efbf25dd7",
+  "dup_name": "Tammy Duckworth",
+  "dup_key": "bioguide:S386",
+  "canon_name": "Duckworth, Tammy",
+  "canon_key": "bioguide:D000622",
+  "reason": "senate.gov LIS roster row S386 = Congress.gov bioguide D000622 (Tammy Duckworth)"
+ },
+ {
+  "dup_id": "6dc4c423-eacc-49fb-b912-31ad2032abb1",
+  "canon_id": "09d8fc5a-dccf-4e4e-b85f-594e2b4f2480",
+  "dup_name": "Ted Budd",
+  "dup_key": "bioguide:S417",
+  "canon_name": "Budd",
+  "canon_key": "bioguide:B001305",
+  "reason": "senate.gov LIS roster row S417 = Congress.gov bioguide B001305 (Ted Budd)"
+ },
+ {
+  "dup_id": "725f8dc5-b5d5-4615-af12-467f4968dd71",
+  "canon_id": "1eb77944-eb86-4730-88f8-7eb65a579775",
+  "dup_name": "Ben Lujan",
+  "dup_key": "bioguide:S409",
+  "canon_name": "Luján, Ben Ray",
+  "canon_key": "bioguide:L000570",
+  "reason": "senate.gov LIS roster row S409 = Congress.gov bioguide L000570 (Ben Ray Luján)"
+ },
+ {
+  "dup_id": "72b1f2ed-9935-4031-bed3-28a69c9c6ab1",
+  "canon_id": "cef6be13-0260-4a8a-8cf5-851b01f8d71b",
+  "dup_name": "Roger Marshall",
+  "dup_key": "bioguide:S411",
+  "canon_name": "Marshall, Roger",
+  "canon_key": "bioguide:M001198",
+  "reason": "senate.gov LIS roster row S411 = Congress.gov bioguide M001198 (Roger Marshall)"
+ },
+ {
+  "dup_id": "7344f0a6-d3fb-4360-9ad0-a0a838d8b4d7",
+  "canon_id": "931d1163-2e02-4d87-a885-c01c2bbc5429",
+  "dup_name": "Roger Wicker",
+  "dup_key": "bioguide:S318",
+  "canon_name": "Wicker, Roger F.",
+  "canon_key": "bioguide:W000437",
+  "reason": "senate.gov LIS roster row S318 = Congress.gov bioguide W000437 (Roger F. Wicker)"
+ },
+ {
+  "dup_id": "73c452e8-8bc0-48c8-b1e2-ac4d1aa048e1",
+  "canon_id": "b3019eab-9868-4f45-be31-290631f4f75e",
+  "dup_name": "Thomas Tillis",
+  "dup_key": "bioguide:S384",
+  "canon_name": "Tillis, Thomas",
+  "canon_key": "bioguide:T000476",
+  "reason": "senate.gov LIS roster row S384 = Congress.gov bioguide T000476 (Thom Tillis)"
+ },
+ {
+  "dup_id": "76e7f70b-7dec-47d5-b834-37b3576b82fe",
+  "canon_id": "ffd07c11-4aa0-4f30-ac59-cde6b0ccc704",
+  "dup_name": "Christopher Coons",
+  "dup_key": "bioguide:S337",
+  "canon_name": "Coons, Christopher A.",
+  "canon_key": "bioguide:C001088",
+  "reason": "senate.gov LIS roster row S337 = Congress.gov bioguide C001088 (Christopher A. Coons)"
+ },
+ {
+  "dup_id": "79692e79-56ac-442c-a31c-07a9433b8d4f",
+  "canon_id": "01809a33-b2cb-4ef9-b0da-df2aff5a4e9d",
+  "dup_name": "Alan Armstrong",
+  "dup_key": "bioguide:S440",
+  "canon_name": "Armstrong, Alan",
+  "canon_key": "bioguide:A000383",
+  "reason": "senate.gov LIS roster row S440 = Congress.gov bioguide A000383 (Alan Armstrong)"
+ },
+ {
+  "dup_id": "7c50ff2a-4325-4f25-8646-3c51c7006481",
+  "canon_id": "41626533-bb01-45d5-8c37-3b7a5eda7c5f",
+  "dup_name": "Angela Alsobrooks",
+  "dup_key": "bioguide:S428",
+  "canon_name": "Alsobrooks, Angela D.",
+  "canon_key": "bioguide:A000382",
+  "reason": "senate.gov LIS roster row S428 = Congress.gov bioguide A000382 (Angela D. Alsobrooks)"
+ },
+ {
+  "dup_id": "7d951f9c-3425-41f5-a0e7-1a1c1aeea816",
+  "canon_id": "2c73fc8b-725c-451c-b701-437c06999de2",
+  "dup_name": "Brian Schatz",
+  "dup_key": "bioguide:S353",
+  "canon_name": "Schatz, Brian",
+  "canon_key": "bioguide:S001194",
+  "reason": "senate.gov LIS roster row S353 = Congress.gov bioguide S001194 (Brian Schatz)"
+ },
+ {
+  "dup_id": "7e01db4c-7bec-4a80-bef9-e6787819dd04",
+  "canon_id": "58aea8d7-2693-427d-8d96-9fcf151515d9",
+  "dup_name": "James Lankford",
+  "dup_key": "bioguide:S378",
+  "canon_name": "Lankford, James",
+  "canon_key": "bioguide:L000575",
+  "reason": "senate.gov LIS roster row S378 = Congress.gov bioguide L000575 (James Lankford)"
+ },
+ {
+  "dup_id": "803180a2-820a-43f9-9e4a-0ac62b1711a0",
+  "canon_id": "f9173a7a-4e36-48fd-8cc0-b591777de0cb",
+  "dup_name": "Lisa Murkowski",
+  "dup_key": "bioguide:S288",
+  "canon_name": "Murkowski, Lisa",
+  "canon_key": "bioguide:M001153",
+  "reason": "senate.gov LIS roster row S288 = Congress.gov bioguide M001153 (Lisa Murkowski)"
+ },
+ {
+  "dup_id": "80c348d1-d87b-4fe9-b28d-51f70e60f6fb",
+  "canon_id": "d4bb4679-e57f-483f-87e1-af29b7df588e",
+  "dup_name": "Richard Durbin",
+  "dup_key": "bioguide:S253",
+  "canon_name": "Durbin, Richard J.",
+  "canon_key": "bioguide:D000563",
+  "reason": "senate.gov LIS roster row S253 = Congress.gov bioguide D000563 (Richard J. Durbin)"
+ },
+ {
+  "dup_id": "86dbedef-224e-4b83-bc93-057ac0b71da2",
+  "canon_id": "6deb565b-7d9c-4cd7-912e-9248867f0494",
+  "dup_name": "Jon Ossoff",
+  "dup_key": "bioguide:S414",
+  "canon_name": "Ossoff, Jon",
+  "canon_key": "bioguide:O000174",
+  "reason": "senate.gov LIS roster row S414 = Congress.gov bioguide O000174 (Jon Ossoff)"
+ },
+ {
+  "dup_id": "8b718289-7cbe-4740-9bb7-80a91d9e9ae5",
+  "canon_id": "21f8a61c-3491-4b7b-9f7b-93c83373de0c",
+  "dup_name": "Jerry Moran",
+  "dup_key": "bioguide:S347",
+  "canon_name": "Moran, Jerry",
+  "canon_key": "bioguide:M000934",
+  "reason": "senate.gov LIS roster row S347 = Congress.gov bioguide M000934 (Jerry Moran)"
+ },
+ {
+  "dup_id": "8e422014-ae45-4c37-b229-f7b81a8d8c6a",
+  "canon_id": "47321036-1948-48c9-aefc-3995ca138e66",
+  "dup_name": "Ron Wyden",
+  "dup_key": "bioguide:S247",
+  "canon_name": "Wyden, Ron",
+  "canon_key": "bioguide:W000779",
+  "reason": "senate.gov LIS roster row S247 = Congress.gov bioguide W000779 (Ron Wyden)"
+ },
+ {
+  "dup_id": "91849f45-9795-42ad-8263-b3a73ddc2ed0",
+  "canon_id": "c7381496-2ae5-43f2-a73c-7afbe06fcad7",
+  "dup_name": "Ron Johnson",
+  "dup_key": "bioguide:S345",
+  "canon_name": "Johnson, Ron",
+  "canon_key": "bioguide:J000293",
+  "reason": "senate.gov LIS roster row S345 = Congress.gov bioguide J000293 (Ron Johnson)"
+ },
+ {
+  "dup_id": "96e498db-9206-417a-89a2-2983b57de96c",
+  "canon_id": "196db9f9-cb68-4ada-85a5-7b85df090ace",
+  "dup_name": "Jeanne Shaheen",
+  "dup_key": "bioguide:S324",
+  "canon_name": "Shaheen, Jeanne",
+  "canon_key": "bioguide:S001181",
+  "reason": "senate.gov LIS roster row S324 = Congress.gov bioguide S001181 (Jeanne Shaheen)"
+ },
+ {
+  "dup_id": "96f0444a-9d03-4db1-aa52-288568793193",
+  "canon_id": "96ab1c59-a6af-4e8b-a39f-c4920dcbda4c",
+  "dup_name": "Eric Schmitt",
+  "dup_key": "bioguide:S420",
+  "canon_name": "Schmitt, Eric",
+  "canon_key": "bioguide:S001227",
+  "reason": "senate.gov LIS roster row S420 = Congress.gov bioguide S001227 (Eric Schmitt)"
+ },
+ {
+  "dup_id": "9840e9ad-109d-4bc2-a41c-5eee3af112d0",
+  "canon_id": "d82705af-89b1-49ab-84f0-df5431590584",
+  "dup_name": "Rick Scott",
+  "dup_key": "bioguide:S404",
+  "canon_name": "Scott, Rick",
+  "canon_key": "bioguide:S001217",
+  "reason": "senate.gov LIS roster row S404 = Congress.gov bioguide S001217 (Rick Scott)"
+ },
+ {
+  "dup_id": "98440e51-88f6-4dc1-82d1-6c5423b8f33d",
+  "canon_id": "ed3c00be-2bd8-49b1-a706-f58039fab79a",
+  "dup_name": "Patty Murray",
+  "dup_key": "bioguide:S229",
+  "canon_name": "Murray, Patty",
+  "canon_key": "bioguide:M001111",
+  "reason": "senate.gov LIS roster row S229 = Congress.gov bioguide M001111 (Patty Murray)"
+ },
+ {
+  "dup_id": "a15c0f57-fb3a-4fdc-a1c6-314daaaa2eb8",
+  "canon_id": "15ad9cea-b6eb-4567-806c-d19ed2b35807",
+  "dup_name": "Cory Booker",
+  "dup_key": "bioguide:S370",
+  "canon_name": "Booker, Cory A.",
+  "canon_key": "bioguide:B001288",
+  "reason": "senate.gov LIS roster row S370 = Congress.gov bioguide B001288 (Cory A. Booker)"
+ },
+ {
+  "dup_id": "a2e0ebe9-960b-41ae-95b9-431874c3d056",
+  "canon_id": "96e71725-9b54-440a-866d-50bed54fb935",
+  "dup_name": "Jacklyn Rosen",
+  "dup_key": "bioguide:S402",
+  "canon_name": "Rosen, Jacky",
+  "canon_key": "bioguide:R000608",
+  "reason": "senate.gov LIS roster row S402 = Congress.gov bioguide R000608 (Jacky Rosen)"
+ },
+ {
+  "dup_id": "a2e80c12-da49-4a96-9a68-c2622ffc6dba",
+  "canon_id": "12b82ca4-7402-419b-812b-078d0cb49a58",
+  "dup_name": "Sheldon Whitehouse",
+  "dup_key": "bioguide:S316",
+  "canon_name": "Whitehouse, Sheldon",
+  "canon_key": "bioguide:W000802",
+  "reason": "senate.gov LIS roster row S316 = Congress.gov bioguide W000802 (Sheldon Whitehouse)"
+ },
+ {
+  "dup_id": "a503ef2e-ae4c-4e8b-b0b8-44fdbff025b8",
+  "canon_id": "a067bc80-95ad-4f14-b8e6-18c105f693e3",
+  "dup_name": "Rand Paul",
+  "dup_key": "bioguide:S348",
+  "canon_name": "Paul, Rand",
+  "canon_key": "bioguide:P000603",
+  "reason": "senate.gov LIS roster row S348 = Congress.gov bioguide P000603 (Rand Paul)"
+ },
+ {
+  "dup_id": "a5abb3cb-a52e-437f-9c85-9464d0551618",
+  "canon_id": "5951936a-8044-42df-b6e8-c5bb2d6dadfd",
+  "dup_name": "Ruben Gallego",
+  "dup_key": "bioguide:S432",
+  "canon_name": "Gallego",
+  "canon_key": "bioguide:G000574",
+  "reason": "senate.gov LIS roster row S432 = Congress.gov bioguide G000574 (Ruben Gallego)"
+ },
+ {
+  "dup_id": "a5e57d9c-81af-4b1c-a30c-5a6c111caee9",
+  "canon_id": "6f2f2071-2012-4776-a46f-fffcf27dba8d",
+  "dup_name": "John Kennedy",
+  "dup_key": "bioguide:S389",
+  "canon_name": "Kennedy, John",
+  "canon_key": "bioguide:K000393",
+  "reason": "senate.gov LIS roster row S389 = Congress.gov bioguide K000393 (John Kennedy)"
+ },
+ {
+  "dup_id": "a638805c-a836-463c-a6d3-afb1ab154b02",
+  "canon_id": "6aa80cba-8d6f-4f9f-92ed-56b8a69746fd",
+  "dup_name": "Jeff Merkley",
+  "dup_key": "bioguide:S322",
+  "canon_name": "Merkley, Jeff",
+  "canon_key": "bioguide:M001176",
+  "reason": "senate.gov LIS roster row S322 = Congress.gov bioguide M001176 (Jeff Merkley)"
+ },
+ {
+  "dup_id": "a6c3dab3-a72d-40a0-bbe7-0e6bb5df8b65",
+  "canon_id": "1ae3fafd-ff4d-46d5-9766-8f2c57f2889c",
+  "dup_name": "Tommy Tuberville",
+  "dup_key": "bioguide:S412",
+  "canon_name": "Tuberville, Tommy",
+  "canon_key": "bioguide:T000278",
+  "reason": "senate.gov LIS roster row S412 = Congress.gov bioguide T000278 (Tommy Tuberville)"
+ },
+ {
+  "dup_id": "a8dc51ef-2753-46b1-b6ab-d4f7a5b97135",
+  "canon_id": "c2b2c86a-c5af-44c7-9956-cd58cd6e727f",
+  "dup_name": "Christopher Murphy",
+  "dup_key": "bioguide:S364",
+  "canon_name": "Murphy, Christopher",
+  "canon_key": "bioguide:M001169",
+  "reason": "senate.gov LIS roster row S364 = Congress.gov bioguide M001169 (Christopher Murphy)"
+ },
+ {
+  "dup_id": "aaba3858-045a-4361-a632-2489618a8c61",
+  "canon_id": "204f190f-de3a-40c8-81ee-47435664d45c",
+  "dup_name": "Mazie Hirono",
+  "dup_key": "bioguide:S361",
+  "canon_name": "Hirono, Mazie K.",
+  "canon_key": "bioguide:H001042",
+  "reason": "senate.gov LIS roster row S361 = Congress.gov bioguide H001042 (Mazie K. Hirono)"
+ },
+ {
+  "dup_id": "aaf85496-5ea5-4270-8f7f-1c287706e1f9",
+  "canon_id": "154bd556-29f7-4d34-b5b7-75f8ab945aaa",
+  "dup_name": "Michael Bennet",
+  "dup_key": "bioguide:S330",
+  "canon_name": "Bennet, Michael F.",
+  "canon_key": "bioguide:B001267",
+  "reason": "senate.gov LIS roster row S330 = Congress.gov bioguide B001267 (Michael F. Bennet)"
+ },
+ {
+  "dup_id": "afe65be8-458d-40a5-a70c-b1a3ab63c39b",
+  "canon_id": "c44357c5-8d4b-4c71-ab54-56548450cac8",
+  "dup_name": "Maggie Hassan",
+  "dup_key": "bioguide:S388",
+  "canon_name": "Hassan, Margaret Wood",
+  "canon_key": "bioguide:H001076",
+  "reason": "senate.gov LIS roster row S388 = Congress.gov bioguide H001076 (Margaret Wood Hassan)"
+ },
+ {
+  "dup_id": "b09cf947-6c51-4ee5-9a80-1e37945096bb",
+  "canon_id": "142bdce4-c9b5-4a42-b024-ac12026fc911",
+  "dup_name": "Shelley Capito",
+  "dup_key": "bioguide:S372",
+  "canon_name": "Capito, Shelley Moore",
+  "canon_key": "bioguide:C001047",
+  "reason": "senate.gov LIS roster row S372 = Congress.gov bioguide C001047 (Shelley Moore Capito)"
+ },
+ {
+  "dup_id": "b109838c-4c1c-474b-883a-6d9720e5e7c2",
+  "canon_id": "2458f60f-eb84-4e63-8a2f-20dddf5b2bf1",
+  "dup_name": "Katie Britt",
+  "dup_key": "bioguide:S416",
+  "canon_name": "Britt, Katie Boyd",
+  "canon_key": "bioguide:B001319",
+  "reason": "senate.gov LIS roster row S416 = Congress.gov bioguide B001319 (Katie Boyd Britt)"
+ },
+ {
+  "dup_id": "b690c8a4-a728-4d74-b9fd-a6acb2047d57",
+  "canon_id": "29368a4f-f496-4b7d-a74b-1f29b69c8ec0",
+  "dup_name": "Tim Scott",
+  "dup_key": "bioguide:S365",
+  "canon_name": "Scott, Tim",
+  "canon_key": "bioguide:S001184",
+  "reason": "senate.gov LIS roster row S365 = Congress.gov bioguide S001184 (Tim Scott)"
+ },
+ {
+  "dup_id": "b9c10b1b-e0f0-4a98-9004-5d0d06a41532",
+  "canon_id": "3c8165dc-95a6-4014-a3b7-c3955d1f265b",
+  "dup_name": "Bernard Sanders",
+  "dup_key": "bioguide:S313",
+  "canon_name": "Sanders, Bernard",
+  "canon_key": "bioguide:S000033",
+  "reason": "senate.gov LIS roster row S313 = Congress.gov bioguide S000033 (Bernard Sanders)"
+ },
+ {
+  "dup_id": "ba6127a6-7135-4b5b-9038-16b979ed8a61",
+  "canon_id": "c1a85a86-5445-4c4e-805f-c138a7c8c4e9",
+  "dup_name": "Peter Welch",
+  "dup_key": "bioguide:S422",
+  "canon_name": "Welch",
+  "canon_key": "bioguide:W000800",
+  "reason": "senate.gov LIS roster row S422 = Congress.gov bioguide W000800 (Peter Welch)"
+ },
+ {
+  "dup_id": "bf156b46-29c3-44d8-92c4-a16a269e0bed",
+  "canon_id": "f95dc9f0-56f6-4df8-99fd-5e7ffdb0b681",
+  "dup_name": "John Cornyn",
+  "dup_key": "bioguide:S287",
+  "canon_name": "Cornyn, John",
+  "canon_key": "bioguide:C001056",
+  "reason": "senate.gov LIS roster row S287 = Congress.gov bioguide C001056 (John Cornyn)"
+ },
+ {
+  "dup_id": "c29bc160-510b-4093-9496-707acdea647d",
+  "canon_id": "dc5a46e9-71c3-45ea-9032-0d7cb84b5f11",
+  "dup_name": "James Justice",
+  "dup_key": "bioguide:S437",
+  "canon_name": "Justice, James C.",
+  "canon_key": "bioguide:J000312",
+  "reason": "senate.gov LIS roster row S437 = Congress.gov bioguide J000312 (James C. Justice)"
+ },
+ {
+  "dup_id": "c4186ff2-f3ff-4f4d-a2b7-56f22de4ac9a",
+  "canon_id": "f5351756-40f8-462c-a617-87e60af5700b",
+  "dup_name": "Jim Banks",
+  "dup_key": "bioguide:S429",
+  "canon_name": "Banks",
+  "canon_key": "bioguide:B001299",
+  "reason": "senate.gov LIS roster row S429 = Congress.gov bioguide B001299 (Jim Banks)"
+ },
+ {
+  "dup_id": "c4b72f49-c9bd-4a48-bb00-2107133eae64",
+  "canon_id": "d03431ca-5a0d-4d01-856f-5a068379eb31",
+  "dup_name": "Ted Cruz",
+  "dup_key": "bioguide:S355",
+  "canon_name": "Cruz, Ted",
+  "canon_key": "bioguide:C001098",
+  "reason": "senate.gov LIS roster row S355 = Congress.gov bioguide C001098 (Ted Cruz)"
+ },
+ {
+  "dup_id": "c5118130-0264-4a0d-a363-3089e6437538",
+  "canon_id": "a16d1d06-a0fb-4044-ae6e-53b54731c8a2",
+  "dup_name": "John Curtis",
+  "dup_key": "bioguide:S431",
+  "canon_name": "Curtis",
+  "canon_key": "bioguide:C001114",
+  "reason": "senate.gov LIS roster row S431 = Congress.gov bioguide C001114 (John R. Curtis)"
+ },
+ {
+  "dup_id": "c5c05f5b-0db6-4261-809c-f857b1cacf88",
+  "canon_id": "83615a07-08f0-455f-8e09-47e24752ac1a",
+  "dup_name": "Todd Young",
+  "dup_key": "bioguide:S391",
+  "canon_name": "Young, Todd",
+  "canon_key": "bioguide:Y000064",
+  "reason": "senate.gov LIS roster row S391 = Congress.gov bioguide Y000064 (Todd Young)"
+ },
+ {
+  "dup_id": "ce9334eb-30b2-44bb-b56d-26714e913503",
+  "canon_id": "48563991-185e-4437-8da3-b7b8babdebe7",
+  "dup_name": "Cindy Hyde-Smith",
+  "dup_key": "bioguide:S395",
+  "canon_name": "Hyde-Smith, Cindy",
+  "canon_key": "bioguide:H001079",
+  "reason": "senate.gov LIS roster row S395 = Congress.gov bioguide H001079 (Cindy Hyde-Smith)"
+ },
+ {
+  "dup_id": "d146f0b7-1017-41a3-a844-d8a01f9bb5ca",
+  "canon_id": "6664bc26-8258-4e64-b0e5-c5616f5578d1",
+  "dup_name": "Gary Peters",
+  "dup_key": "bioguide:S380",
+  "canon_name": "Peters, Gary C.",
+  "canon_key": "bioguide:P000595",
+  "reason": "senate.gov LIS roster row S380 = Congress.gov bioguide P000595 (Gary C. Peters)"
+ },
+ {
+  "dup_id": "da502a4e-2a28-4652-898a-ec29a3f4de4a",
+  "canon_id": "87296e77-eddf-4b0f-9c31-52253257e119",
+  "dup_name": "John Fetterman",
+  "dup_key": "bioguide:S418",
+  "canon_name": "Fetterman, John",
+  "canon_key": "bioguide:F000479",
+  "reason": "senate.gov LIS roster row S418 = Congress.gov bioguide F000479 (John Fetterman)"
+ },
+ {
+  "dup_id": "da688dbd-5b9d-4bd5-a960-4563fcd5c96e",
+  "canon_id": "c6d20e86-98a9-429d-bd2a-248079641a5d",
+  "dup_name": "Pete Ricketts",
+  "dup_key": "bioguide:S423",
+  "canon_name": "Ricketts, Pete",
+  "canon_key": "bioguide:R000618",
+  "reason": "senate.gov LIS roster row S423 = Congress.gov bioguide R000618 (Pete Ricketts)"
+ },
+ {
+  "dup_id": "dd17807e-735a-4e9b-be54-e4589898c51d",
+  "canon_id": "2d45b296-6bb1-444d-a055-57e92dc750ad",
+  "dup_name": "Mark Kelly",
+  "dup_key": "bioguide:S406",
+  "canon_name": "Kelly, Mark",
+  "canon_key": "bioguide:K000377",
+  "reason": "senate.gov LIS roster row S406 = Congress.gov bioguide K000377 (Mark Kelly)"
+ },
+ {
+  "dup_id": "dfbbdf4c-4663-4225-bb99-28221d298d2b",
+  "canon_id": "9e4f5c2c-6b20-418d-9b13-166e84158e2d",
+  "dup_name": "Tom Cotton",
+  "dup_key": "bioguide:S374",
+  "canon_name": "Cotton, Tom",
+  "canon_key": "bioguide:C001095",
+  "reason": "senate.gov LIS roster row S374 = Congress.gov bioguide C001095 (Tom Cotton)"
+ },
+ {
+  "dup_id": "e18abf09-04e9-49fc-9efa-4eb0272b2387",
+  "canon_id": "1928c32f-aff3-48a7-bfdd-0e3a6b0eb116",
+  "dup_name": "Susan Collins",
+  "dup_key": "bioguide:S252",
+  "canon_name": "Collins, Susan M.",
+  "canon_key": "bioguide:C001035",
+  "reason": "senate.gov LIS roster row S252 = Congress.gov bioguide C001035 (Susan M. Collins)"
+ },
+ {
+  "dup_id": "e257751c-c96d-4e34-be7c-a12d06fe3b08",
+  "canon_id": "a2772a39-c2e4-43eb-85c6-8bd70d87eb42",
+  "dup_name": "Bill Cassidy",
+  "dup_key": "bioguide:S373",
+  "canon_name": "Cassidy, Bill",
+  "canon_key": "bioguide:C001075",
+  "reason": "senate.gov LIS roster row S373 = Congress.gov bioguide C001075 (Bill Cassidy)"
+ },
+ {
+  "dup_id": "e2ecba13-d886-462f-9d0a-724fcad9bfea",
+  "canon_id": "d9f427f5-55bc-4633-955d-0b4ccbd04600",
+  "dup_name": "Maria Cantwell",
+  "dup_key": "bioguide:S275",
+  "canon_name": "Cantwell, Maria",
+  "canon_key": "bioguide:C000127",
+  "reason": "senate.gov LIS roster row S275 = Congress.gov bioguide C000127 (Maria Cantwell)"
+ },
+ {
+  "dup_id": "e3f12b16-0d51-46b7-8ae8-27de5e1564a0",
+  "canon_id": "2529a065-d62b-44c0-82ae-cf04eaa6893d",
+  "dup_name": "Tim Sheehy",
+  "dup_key": "bioguide:S435",
+  "canon_name": "Sheehy, Tim",
+  "canon_key": "bioguide:S001232",
+  "reason": "senate.gov LIS roster row S435 = Congress.gov bioguide S001232 (Tim Sheehy)"
+ },
+ {
+  "dup_id": "e621c5ac-eb27-4239-a789-4be05c83ad80",
+  "canon_id": "07d491fc-5ed1-4bc6-bd77-276c4a1889e0",
+  "dup_name": "James Risch",
+  "dup_key": "bioguide:S323",
+  "canon_name": "Risch, James E.",
+  "canon_key": "bioguide:R000584",
+  "reason": "senate.gov LIS roster row S323 = Congress.gov bioguide R000584 (James E. Risch)"
+ },
+ {
+  "dup_id": "e7b73a45-ec9a-4cd2-a326-ea8d606f632f",
+  "canon_id": "683dd9ec-866e-4b67-bb23-ca03b56f49b5",
+  "dup_name": "Angus King",
+  "dup_key": "bioguide:S363",
+  "canon_name": "King, Angus S., Jr.",
+  "canon_key": "bioguide:K000383",
+  "reason": "senate.gov LIS roster row S363 = Congress.gov bioguide K000383 (Angus S. King, Jr.)"
+ },
+ {
+  "dup_id": "e7f1ecbd-b196-4e02-96d8-15bb5cf2ad54",
+  "canon_id": "049a0a1e-7c11-4837-92d3-b6a6ea79997c",
+  "dup_name": "Markwayne Mullin",
+  "dup_key": "bioguide:S419",
+  "canon_name": "Mullin, Markwayne",
+  "canon_key": "bioguide:M001190",
+  "reason": "senate.gov LIS roster row S419 = Congress.gov bioguide M001190 (Markwayne Mullin)"
+ },
+ {
+  "dup_id": "ee03307f-9dc8-408a-a5c9-f9aab13eaa9e",
+  "canon_id": "64e87cdb-7f35-454a-a8d1-ef7f28e9aaa0",
+  "dup_name": "Steve Daines",
+  "dup_key": "bioguide:S375",
+  "canon_name": "Daines, Steve",
+  "canon_key": "bioguide:D000618",
+  "reason": "senate.gov LIS roster row S375 = Congress.gov bioguide D000618 (Steve Daines)"
+ },
+ {
+  "dup_id": "f33d080b-79b7-4071-93a3-991c35a60879",
+  "canon_id": "f3f70752-1123-4b7f-8bc4-b70851164556",
+  "dup_name": "John Thune",
+  "dup_key": "bioguide:S303",
+  "canon_name": "Thune, John",
+  "canon_key": "bioguide:T000250",
+  "reason": "senate.gov LIS roster row S303 = Congress.gov bioguide T000250 (John Thune)"
+ },
+ {
+  "dup_id": "f4ab51e3-4d97-43e0-ba3f-d206cc84df33",
+  "canon_id": "8846c1b4-5b18-46fc-9713-c6ae9432a05f",
+  "dup_name": "Mike Lee",
+  "dup_key": "bioguide:S346",
+  "canon_name": "Lee, Mike",
+  "canon_key": "bioguide:L000577",
+  "reason": "senate.gov LIS roster row S346 = Congress.gov bioguide L000577 (Mike Lee)"
+ },
+ {
+  "dup_id": "f539764d-0d1f-4c65-bb99-6322eea11a13",
+  "canon_id": "2c57f64e-6c5e-4e84-be36-fe093510c750",
+  "dup_name": "Amy Klobuchar",
+  "dup_key": "bioguide:S311",
+  "canon_name": "Klobuchar, Amy",
+  "canon_key": "bioguide:K000367",
+  "reason": "senate.gov LIS roster row S311 = Congress.gov bioguide K000367 (Amy Klobuchar)"
+ },
+ {
+  "dup_id": "f68dbb3e-d274-458c-9769-07afcd84abc7",
+  "canon_id": "8053623c-19e7-4de0-a6b1-66d0ceff685e",
+  "dup_name": "Marsha Blackburn",
+  "dup_key": "bioguide:S396",
+  "canon_name": "Blackburn, Marsha",
+  "canon_key": "bioguide:B001243",
+  "reason": "senate.gov LIS roster row S396 = Congress.gov bioguide B001243 (Marsha Blackburn)"
+ },
+ {
+  "dup_id": "fc93ee3e-fe27-419f-a642-fa888264b55d",
+  "canon_id": "180f0f73-446e-4f89-80fa-ee0a7ccf07ed",
+  "dup_name": "John Barrasso",
+  "dup_key": "bioguide:S317",
+  "canon_name": "Barrasso, John",
+  "canon_key": "bioguide:B001261",
+  "reason": "senate.gov LIS roster row S317 = Congress.gov bioguide B001261 (John Barrasso)"
+ },
+ {
+  "dup_id": "001d83c8-95cd-47e1-83ee-1a7b22d51b19",
+  "canon_id": "e68c1fbd-1b5a-4559-a225-1adb1b5ca09e",
+  "dup_name": "Lance Gooden",
+  "dup_key": null,
+  "canon_name": "Gooden (TX)",
+  "canon_key": "bioguide:G000589",
+  "reason": "FEC candidate H8TX05144 = Lance Gooden (bioguide G000589)"
+ },
+ {
+  "dup_id": "008b2023-bf6e-49c8-84ab-9608a9e3f643",
+  "canon_id": "d03431ca-5a0d-4d01-856f-5a068379eb31",
+  "dup_name": "Ted Sen. Cruz",
+  "dup_key": null,
+  "canon_name": "Cruz, Ted",
+  "canon_key": "bioguide:C001098",
+  "reason": "FEC candidate S2TX00312 = Ted Cruz (bioguide C001098)"
+ },
+ {
+  "dup_id": "01e02593-4743-40af-83fd-14edfb01d2bd",
+  "canon_id": "76828c65-a583-41b9-9529-80eaf23ef8aa",
+  "dup_name": "Jennifer Mcclellan",
+  "dup_key": null,
+  "canon_name": "McClellan",
+  "canon_key": "bioguide:M001227",
+  "reason": "FEC candidate H4VA04066 = Jennifer L. McClellan (bioguide M001227)"
+ },
+ {
+  "dup_id": "02c3ea39-099d-4120-a9d8-594b40328a72",
+  "canon_id": "7508334c-c860-482e-ba9f-5b30af1ff584",
+  "dup_name": "Robert Edward Latta",
+  "dup_key": null,
+  "canon_name": "Latta",
+  "canon_key": "bioguide:L000566",
+  "reason": "FEC candidate H8OH05036 = Robert E. Latta (bioguide L000566)"
+ },
+ {
+  "dup_id": "0522407f-7347-4365-8350-ef5c9ab78875",
+  "canon_id": "7856021e-d476-4a02-8b48-67325ff7a398",
+  "dup_name": "Scott Fitzgerald",
+  "dup_key": null,
+  "canon_name": "Fitzgerald",
+  "canon_key": "bioguide:F000471",
+  "reason": "FEC candidate H0WI05113 = Scott Fitzgerald (bioguide F000471)"
+ },
+ {
+  "dup_id": "0590857a-0ade-4d4c-853d-81edf482dc27",
+  "canon_id": "74a53f5e-5ebe-4fa2-b029-0ff0aa96612b",
+  "dup_name": "FALLON, PATRICK",
+  "dup_key": null,
+  "canon_name": "Fallon",
+  "canon_key": "bioguide:F000246",
+  "reason": "FEC candidate H0TX04219 = Pat Fallon (bioguide F000246)"
+ },
+ {
+  "dup_id": "06164612-fc4c-498e-8b9f-7c3530b97469",
+  "canon_id": "1474bb11-6675-44fe-8476-c1f21ad64f12",
+  "dup_name": "Gregory W. Meeks",
+  "dup_key": "fec_candidate:H8NY06048",
+  "canon_name": "Meeks",
+  "canon_key": "bioguide:M001137",
+  "reason": "FEC candidate H8NY06048 = Gregory W. Meeks (bioguide M001137)"
+ },
+ {
+  "dup_id": "08d7a188-3971-4aa4-8c63-c13ed9b24507",
+  "canon_id": "c6d20e86-98a9-429d-bd2a-248079641a5d",
+  "dup_name": "Pete Sen. Ricketts",
+  "dup_key": null,
+  "canon_name": "Ricketts, Pete",
+  "canon_key": "bioguide:R000618",
+  "reason": "FEC candidate S6NE00129 = Pete Ricketts (bioguide R000618)"
+ },
+ {
+  "dup_id": "08e63c7f-9c3d-44ce-b367-8a3b1e4a6de9",
+  "canon_id": "de26d5ad-a56b-4db5-b5a7-4cd1d015b4d0",
+  "dup_name": "Summer Lee",
+  "dup_key": null,
+  "canon_name": "Lee (PA)",
+  "canon_key": "bioguide:L000602",
+  "reason": "FEC candidate H2PA18200 = Summer L. Lee (bioguide L000602)"
+ },
+ {
+  "dup_id": "09b10541-6b91-41dd-9edc-b779ac40b9f7",
+  "canon_id": "b0157146-173b-4045-9268-27c424e5140e",
+  "dup_name": "Sam T. Liccardo",
+  "dup_key": null,
+  "canon_name": "Liccardo",
+  "canon_key": "bioguide:L000607",
+  "reason": "FEC candidate H4CA16197 = Sam T. Liccardo (bioguide L000607)"
+ },
+ {
+  "dup_id": "0be97427-f242-4d42-9c0f-1753860d5f26",
+  "canon_id": "b8e59976-cf0b-408e-b15b-d3bf352352b8",
+  "dup_name": "MOORE, TIM",
+  "dup_key": "fec_candidate:H4NC14015",
+  "canon_name": "Moore (NC)",
+  "canon_key": "bioguide:M001236",
+  "reason": "FEC candidate H4NC14015 = Tim Moore (bioguide M001236)"
+ },
+ {
+  "dup_id": "0bfaf8b9-07a0-418b-8501-83317b1d7c9a",
+  "canon_id": "0187b7ef-6ae2-436f-a361-57593f7927be",
+  "dup_name": "LEE, SUSIE",
+  "dup_key": null,
+  "canon_name": "Lee (NV)",
+  "canon_key": "bioguide:L000590",
+  "reason": "FEC candidate H6NV04020 = Susie Lee (bioguide L000590)"
+ },
+ {
+  "dup_id": "0bff01a2-6576-4f52-b0bf-d29eff40a2d0",
+  "canon_id": "f1245a8b-c739-4d54-9a2d-b06defe30075",
+  "dup_name": "ANSARI, YASSAMIN",
+  "dup_key": "fec_candidate:H4AZ03109",
+  "canon_name": "Ansari",
+  "canon_key": "bioguide:A000381",
+  "reason": "FEC candidate H4AZ03109 = Yassamin Ansari (bioguide A000381)"
+ },
+ {
+  "dup_id": "0ce91878-b187-4f1b-a8ae-403a403c7b68",
+  "canon_id": "fed0d1a3-934a-4515-87a2-430f3a28486e",
+  "dup_name": "Diana Degette",
+  "dup_key": null,
+  "canon_name": "DeGette",
+  "canon_key": "bioguide:D000197",
+  "reason": "FEC candidate H6CO01141 = Diana DeGette (bioguide D000197)"
+ },
+ {
+  "dup_id": "0dbfa3f4-6fed-4d80-b682-8ee0eec00e11",
+  "canon_id": "8962a251-d4f6-4d9b-b59f-fc43e1f0c1c8",
+  "dup_name": "Martin Sen. Heinrich",
+  "dup_key": null,
+  "canon_name": "Heinrich, Martin",
+  "canon_key": "bioguide:H001046",
+  "reason": "FEC candidate S2NM00088 = Martin Heinrich (bioguide H001046)"
+ },
+ {
+  "dup_id": "0dfb34ee-d6ec-4ba9-bcd9-ed822c2a8798",
+  "canon_id": "d39c889d-7109-4dac-93e6-eb40a9b3f102",
+  "dup_name": "George Latimer",
+  "dup_key": null,
+  "canon_name": "Latimer",
+  "canon_key": "bioguide:L000606",
+  "reason": "FEC candidate H4NY16087 = George Latimer (bioguide L000606)"
+ },
+ {
+  "dup_id": "0ec44885-b10a-4aac-9b0b-d2d994064ac0",
+  "canon_id": "3a65322c-c54d-4c79-913c-97a353e0dcc3",
+  "dup_name": "Zach Nunn",
+  "dup_key": null,
+  "canon_name": "Nunn (IA)",
+  "canon_key": "bioguide:N000193",
+  "reason": "FEC candidate H2IA03119 = Zachary Nunn (bioguide N000193)"
+ },
+ {
+  "dup_id": "0ecc6c6b-79c1-41b0-abce-c39419210b31",
+  "canon_id": "c8cdb8bd-b37c-4c26-af92-53b38d741fe6",
+  "dup_name": "George Anthony Devolder-Santos",
+  "dup_key": null,
+  "canon_name": "Santos",
+  "canon_key": "bioguide:S001222",
+  "reason": "FEC candidate H0NY03083 = George Santos (bioguide S001222)"
+ },
+ {
+  "dup_id": "0f4b5968-84c4-468d-86f6-6d8a69631ad2",
+  "canon_id": "a89f8e64-96ff-4e3c-bb3e-2539adcd193b",
+  "dup_name": "Eli Crane",
+  "dup_key": null,
+  "canon_name": "Crane",
+  "canon_key": "bioguide:C001132",
+  "reason": "FEC candidate H2AZ01354 = Elijah Crane (bioguide C001132)"
+ },
+ {
+  "dup_id": "0fd0e867-2a75-4a41-a8ad-1eeca05becda",
+  "canon_id": "4ce620a2-dccb-4c76-ae53-744c918272e8",
+  "dup_name": "Brittany Louise Pettersen",
+  "dup_key": "fec_candidate:H8CO07045",
+  "canon_name": "Pettersen",
+  "canon_key": "bioguide:P000620",
+  "reason": "FEC candidate H8CO07045 = Brittany Pettersen (bioguide P000620)"
+ },
+ {
+  "dup_id": "8b2667d9-b9d4-4c41-81a1-648da3514b22",
+  "canon_id": "4ce620a2-dccb-4c76-ae53-744c918272e8",
+  "dup_name": "Brittany Pettersen",
+  "dup_key": null,
+  "canon_name": "Pettersen",
+  "canon_key": "bioguide:P000620",
+  "reason": "FEC candidate H8CO07045 = Brittany Pettersen (bioguide P000620)"
+ },
+ {
+  "dup_id": "0ff242f0-e2e8-49e0-98e9-58c71ae7cc1b",
+  "canon_id": "65b3441f-3a4f-4607-ac78-f10fec80b92a",
+  "dup_name": "Benjamin Lee Cline",
+  "dup_key": null,
+  "canon_name": "Cline",
+  "canon_key": "bioguide:C001118",
+  "reason": "FEC candidate H8VA06104 = Ben Cline (bioguide C001118)"
+ },
+ {
+  "dup_id": "10acb4d3-7ac4-4402-80cd-a146b8962c8a",
+  "canon_id": "a1473ba2-8672-4a49-86c6-9242aa47dc96",
+  "dup_name": "Eric Sorensen",
+  "dup_key": null,
+  "canon_name": "Sorensen",
+  "canon_key": "bioguide:S001225",
+  "reason": "FEC candidate H2IL17147 = Eric Sorensen (bioguide S001225)"
+ },
+ {
+  "dup_id": "12449a30-cce0-4985-a311-4dfc0e14aa41",
+  "canon_id": "8b44cf5d-35a2-4b4c-8b97-ae3bd0960a5e",
+  "dup_name": "JOHNSON, JULIE REP.",
+  "dup_key": "fec_candidate:H4TX32089",
+  "canon_name": "Johnson (TX)",
+  "canon_key": "bioguide:J000310",
+  "reason": "FEC candidate H4TX32089 = Julie Johnson (bioguide J000310)"
+ },
+ {
+  "dup_id": "12ea68df-fc05-4108-91f3-d3455cbb83d8",
+  "canon_id": "76e08a2a-de1c-49a1-8c1f-145e98df92a4",
+  "dup_name": "David Rep. Valadao",
+  "dup_key": null,
+  "canon_name": "Valadao",
+  "canon_key": "bioguide:V000129",
+  "reason": "FEC candidate H2CA20094 = David G. Valadao (bioguide V000129)"
+ },
+ {
+  "dup_id": "137bb46d-b609-4c4a-ab93-f5c50b46e98d",
+  "canon_id": "2c883ccf-ea96-4a6b-ba51-4c96236bc0d1",
+  "dup_name": "Gabriel F Amo",
+  "dup_key": null,
+  "canon_name": "Amo",
+  "canon_key": "bioguide:A000380",
+  "reason": "FEC candidate H4RI01265 = Gabe Amo (bioguide A000380)"
+ },
+ {
+  "dup_id": "140ab95a-bd31-4ea9-8864-e09c525c5af9",
+  "canon_id": "6262606a-dc1e-4c86-99f9-469150a0759f",
+  "dup_name": "Valerie Hoyle",
+  "dup_key": null,
+  "canon_name": "Hoyle (OR)",
+  "canon_key": "bioguide:H001094",
+  "reason": "FEC candidate H2OR04095 = Val T. Hoyle (bioguide H001094)"
+ },
+ {
+  "dup_id": "152e5ca4-7301-4891-a366-a55af9541989",
+  "canon_id": "8bd90d9a-29d1-43fa-8a51-a82584451786",
+  "dup_name": "Brendan F. Boyle",
+  "dup_key": null,
+  "canon_name": "Boyle (PA)",
+  "canon_key": "bioguide:B001296",
+  "reason": "FEC candidate H4PA13199 = Brendan F. Boyle (bioguide B001296)"
+ },
+ {
+  "dup_id": "157d0a6b-1d8d-4b60-aa89-63b5885d0b75",
+  "canon_id": "1355cdae-01ad-4c9d-aa01-48cf2396f8bd",
+  "dup_name": "Kevin Kiley",
+  "dup_key": null,
+  "canon_name": "Kiley (CA)",
+  "canon_key": "bioguide:K000401",
+  "reason": "FEC candidate H2CA03157 = Kevin Kiley (bioguide K000401)"
+ },
+ {
+  "dup_id": "17103711-63ea-4935-8100-858cf37c076b",
+  "canon_id": "897e6211-b7f3-4a5e-b245-cc1571840030",
+  "dup_name": "Andrew Rep. Garbarino",
+  "dup_key": null,
+  "canon_name": "Garbarino",
+  "canon_key": "bioguide:G000597",
+  "reason": "FEC candidate H0NY02234 = Andrew R. Garbarino (bioguide G000597)"
+ },
+ {
+  "dup_id": "189aa336-b05d-40c4-aedd-386c16055ce2",
+  "canon_id": "927b99e8-3aea-48f5-873b-764ee41012ef",
+  "dup_name": "Frank J. Mrvan",
+  "dup_key": null,
+  "canon_name": "Mrvan",
+  "canon_key": "bioguide:M001214",
+  "reason": "FEC candidate H0IN01150 = Frank J. Mrvan (bioguide M001214)"
+ },
+ {
+  "dup_id": "195206e8-b161-46fd-bf0a-a188a520d5d6",
+  "canon_id": "26a498c9-b4db-4934-9a53-7fb91a9335b9",
+  "dup_name": "Rebecca Becca Balint",
+  "dup_key": null,
+  "canon_name": "Balint",
+  "canon_key": "bioguide:B001318",
+  "reason": "FEC candidate H2VT01076 = Becca Balint (bioguide B001318)"
+ },
+ {
+  "dup_id": "1a700814-8af7-4b82-8ca1-cf6b8c0a0948",
+  "canon_id": "fd152aa1-1225-4055-9a84-197cdc9af1b7",
+  "dup_name": "Tom Malinowski",
+  "dup_key": null,
+  "canon_name": "Malinowski",
+  "canon_key": "bioguide:M001203",
+  "reason": "FEC candidate H8NJ07223 = Tom Malinowski (bioguide M001203)"
+ },
+ {
+  "dup_id": "1cc1358b-1b78-416e-a897-a3f7c0d0a1dd",
+  "canon_id": "5f57f07b-9f3e-4381-837b-9004fd545691",
+  "dup_name": "Dan Rep. Newhouse",
+  "dup_key": null,
+  "canon_name": "Newhouse",
+  "canon_key": "bioguide:N000189",
+  "reason": "FEC candidate H4WA04104 = Dan Newhouse (bioguide N000189)"
+ },
+ {
+  "dup_id": "1e29e832-96a9-4cdc-a9cc-6d981c560e9e",
+  "canon_id": "e4bb0f02-4360-474c-8043-be1976190892",
+  "dup_name": "Mike Rep. Garcia",
+  "dup_key": null,
+  "canon_name": "Garcia, Mike",
+  "canon_key": "bioguide:G000061",
+  "reason": "FEC candidate H0CA25105 = Mike Garcia (bioguide G000061)"
+ },
+ {
+  "dup_id": "1ee8247f-0cfc-4163-8126-35bf54207832",
+  "canon_id": "71e89e0a-541a-4a34-92ac-a0fbc1d056e3",
+  "dup_name": "JACK, BRIAN",
+  "dup_key": "fec_candidate:H4GA03126",
+  "canon_name": "Jack",
+  "canon_key": "bioguide:J000311",
+  "reason": "FEC candidate H4GA03126 = Brian Jack (bioguide J000311)"
+ },
+ {
+  "dup_id": "1f0c1f22-0527-4419-b86e-c9550a288ce1",
+  "canon_id": "99fd1e54-badb-4ea7-85b9-41176f7d038f",
+  "dup_name": "Lloyd K. Smucker",
+  "dup_key": null,
+  "canon_name": "Smucker",
+  "canon_key": "bioguide:S001199",
+  "reason": "FEC candidate H6PA16320 = Lloyd Smucker (bioguide S001199)"
+ },
+ {
+  "dup_id": "1f2c572e-00db-41e8-b18c-c6897c24999e",
+  "canon_id": "57b9dca6-7c01-40bc-9cac-61e25ad688f4",
+  "dup_name": "Janelle Bynum",
+  "dup_key": null,
+  "canon_name": "Bynum",
+  "canon_key": "bioguide:B001326",
+  "reason": "FEC candidate H4OR05304 = Janelle S. Bynum (bioguide B001326)"
+ },
+ {
+  "dup_id": "2152104f-5ea8-4a00-9fea-1ed7bfe1dcef",
+  "canon_id": "642850e5-6daa-4ad6-9b06-a96e0e2b5d5b",
+  "dup_name": "GOTTHEIMER, JOSHUA S. REP.",
+  "dup_key": "fec_candidate:H6NJ05171",
+  "canon_name": "Gottheimer",
+  "canon_key": "bioguide:G000583",
+  "reason": "FEC candidate H6NJ05171 = Josh Gottheimer (bioguide G000583)"
+ },
+ {
+  "dup_id": "22181977-665f-4458-ad9d-dde0a73145d3",
+  "canon_id": "f786fa38-2a3c-4610-9b3f-9ad5f5620c78",
+  "dup_name": "Mike Flood",
+  "dup_key": "rep_flood_mike",
+  "canon_name": "Flood",
+  "canon_key": "bioguide:F000474",
+  "reason": "FEC candidate H2NE01118 = Mike Flood (bioguide F000474)"
+ },
+ {
+  "dup_id": "5bbfe046-4c39-4950-8f03-d6c6eda3b688",
+  "canon_id": "f786fa38-2a3c-4610-9b3f-9ad5f5620c78",
+  "dup_name": "Mike Rep. Flood",
+  "dup_key": null,
+  "canon_name": "Flood",
+  "canon_key": "bioguide:F000474",
+  "reason": "FEC candidate H2NE01118 = Mike Flood (bioguide F000474)"
+ },
+ {
+  "dup_id": "22860f60-7fbc-49b1-b742-f35d50899d2c",
+  "canon_id": "1c8acd8c-4327-4ce5-986e-8659f7026902",
+  "dup_name": "Monica De La Cruz",
+  "dup_key": null,
+  "canon_name": "De La Cruz",
+  "canon_key": "bioguide:D000594",
+  "reason": "FEC candidate H0TX15124 = Monica De La Cruz (bioguide D000594)"
+ },
+ {
+  "dup_id": "cfaff1d1-0363-4982-8ec4-8a619645dd7d",
+  "canon_id": "1c8acd8c-4327-4ce5-986e-8659f7026902",
+  "dup_name": "Monica Rep. De La Cruz Hernandez",
+  "dup_key": "fec_candidate:H0TX15124",
+  "canon_name": "De La Cruz",
+  "canon_key": "bioguide:D000594",
+  "reason": "FEC candidate H0TX15124 = Monica De La Cruz (bioguide D000594)"
+ },
+ {
+  "dup_id": "22c4448a-da80-497d-9b61-eff27185b4a2",
+  "canon_id": "16b8de15-1e52-48c3-a64b-3f81b6d1b46f",
+  "dup_name": "MORENO, BERNIE",
+  "dup_key": "fec_candidate:S4OH00192",
+  "canon_name": "Sen. Moreno, Bernie [R-OH]",
+  "canon_key": "bioguide:M001242",
+  "reason": "FEC candidate S4OH00192 = Bernie Moreno (bioguide M001242)"
+ },
+ {
+  "dup_id": "22cec853-b015-406b-b0e9-2ecb7cb19d25",
+  "canon_id": "60707c7d-c441-4150-94e9-36a6694c4eb9",
+  "dup_name": "John A Yarmuth",
+  "dup_key": "fec_cand_H6KY03124",
+  "canon_name": "Yarmuth",
+  "canon_key": "bioguide:Y000062",
+  "reason": "FEC candidate H6KY03124 = John A. Yarmuth (bioguide Y000062)"
+ },
+ {
+  "dup_id": "23a703d0-23af-4c1d-b1ef-9005ccdff864",
+  "canon_id": "d21ae14f-6590-490e-9785-36b41f58aee9",
+  "dup_name": "Rashida Tlaib",
+  "dup_key": null,
+  "canon_name": "Tlaib",
+  "canon_key": "bioguide:T000481",
+  "reason": "FEC candidate H8MI13250 = Rashida Tlaib (bioguide T000481)"
+ },
+ {
+  "dup_id": "23d756f4-9347-4376-94f7-7c35d8582bcf",
+  "canon_id": "7f887671-8af3-4851-b90d-6c9f0d16352a",
+  "dup_name": "Young Rep. Kim",
+  "dup_key": null,
+  "canon_name": "Kim (CA)",
+  "canon_key": "bioguide:K000397",
+  "reason": "FEC candidate H8CA39240 = Young Kim (bioguide K000397)"
+ },
+ {
+  "dup_id": "241889a9-4ef5-46c3-84f1-08cd4fc23f31",
+  "canon_id": "a1329d9f-33f6-4641-b035-d147d2f91bd9",
+  "dup_name": "SUBRAMANYAM, SUHAS SEN.",
+  "dup_key": "fec_candidate:H4VA10279",
+  "canon_name": "Subramanyam",
+  "canon_key": "bioguide:S001230",
+  "reason": "FEC candidate H4VA10279 = Suhas Subramanyam (bioguide S001230)"
+ },
+ {
+  "dup_id": "246ecec0-049c-4b94-942d-e76f705ea7fd",
+  "canon_id": "5db92acb-59ec-43bd-983e-9d11f3106e1d",
+  "dup_name": "Daniel Meuser",
+  "dup_key": null,
+  "canon_name": "Meuser",
+  "canon_key": "bioguide:M001204",
+  "reason": "FEC candidate H8PA10147 = Daniel Meuser (bioguide M001204)"
+ },
+ {
+  "dup_id": "256cb0b0-1158-4fda-8af1-3f9695bc7c2c",
+  "canon_id": "058db0c1-e738-46bc-903c-0e619c380bf5",
+  "dup_name": "Ritchie John Torres",
+  "dup_key": null,
+  "canon_name": "Torres (NY)",
+  "canon_key": "bioguide:T000486",
+  "reason": "FEC candidate H0NY15160 = Ritchie Torres (bioguide T000486)"
+ },
+ {
+  "dup_id": "ee72a99e-d542-4ead-88a5-dce200fb0901",
+  "canon_id": "058db0c1-e738-46bc-903c-0e619c380bf5",
+  "dup_name": "TORRES, RITCHIE J. REP.",
+  "dup_key": "fec_candidate:H0NY15160",
+  "canon_name": "Torres (NY)",
+  "canon_key": "bioguide:T000486",
+  "reason": "FEC candidate H0NY15160 = Ritchie Torres (bioguide T000486)"
+ },
+ {
+  "dup_id": "260b520c-7c77-4cbd-ac4d-511fe61bfe16",
+  "canon_id": "a2b3f5a7-fb4e-4224-9e1c-67e217c0c165",
+  "dup_name": "Patrick Timothy Mchenry",
+  "dup_key": "fec_candidate:H4NC10047",
+  "canon_name": "McHenry",
+  "canon_key": "bioguide:M001156",
+  "reason": "FEC candidate H4NC10047 = Patrick T. McHenry (bioguide M001156)"
+ },
+ {
+  "dup_id": "26276523-3e7b-4d99-9c7d-bbf9aaf946c3",
+  "canon_id": "b6504d45-9241-4c51-9f6b-af4ad22df330",
+  "dup_name": "Lori Chavez-Deremer",
+  "dup_key": null,
+  "canon_name": "Chavez-DeRemer",
+  "canon_key": "bioguide:C001135",
+  "reason": "FEC candidate H2OR05209 = Lori Chavez-DeRemer (bioguide C001135)"
+ },
+ {
+  "dup_id": "26dedb6d-d573-4373-8a77-f772da92f991",
+  "canon_id": "9923a325-0efd-46c5-b4b4-49a8316bccad",
+  "dup_name": "GOLDMAN, DANIEL REP.",
+  "dup_key": "fec_candidate:H2NY10308",
+  "canon_name": "Goldman (NY)",
+  "canon_key": "bioguide:G000599",
+  "reason": "FEC candidate H2NY10308 = Daniel S. Goldman (bioguide G000599)"
+ },
+ {
+  "dup_id": "27dc314a-9b93-41b0-a255-8a2621c1e57d",
+  "canon_id": "0d897140-cdfe-4271-88c4-289b4d7eb63a",
+  "dup_name": "COLE, TOM",
+  "dup_key": "fec_candidate:H2OK04055",
+  "canon_name": "Cole",
+  "canon_key": "bioguide:C001053",
+  "reason": "FEC candidate H2OK04055 = Tom Cole (bioguide C001053)"
+ },
+ {
+  "dup_id": "68e9a2b1-5121-43ac-901c-387f3c8f2ae3",
+  "canon_id": "0d897140-cdfe-4271-88c4-289b4d7eb63a",
+  "dup_name": "Tom Rep. Cole",
+  "dup_key": null,
+  "canon_name": "Cole",
+  "canon_key": "bioguide:C001053",
+  "reason": "FEC candidate H2OK04055 = Tom Cole (bioguide C001053)"
+ },
+ {
+  "dup_id": "27ed31aa-f047-4db2-9e6c-e9fb679367a0",
+  "canon_id": "04867903-25d6-4c9b-a4d4-b2b70acec868",
+  "dup_name": "PELOSI, NANCY",
+  "dup_key": null,
+  "canon_name": "Pelosi",
+  "canon_key": "bioguide:P000197",
+  "reason": "FEC candidate H8CA05035 = Nancy Pelosi (bioguide P000197)"
+ },
+ {
+  "dup_id": "28356955-ec7d-42e9-8fa6-af661309fe9f",
+  "canon_id": "f11ba7df-a166-43fd-a862-b8ba62dcabcd",
+  "dup_name": "Mary Gay Scanlon",
+  "dup_key": null,
+  "canon_name": "Scanlon",
+  "canon_key": "bioguide:S001205",
+  "reason": "FEC candidate H8PA07200 = Mary Gay Scanlon (bioguide S001205)"
+ },
+ {
+  "dup_id": "290ba262-9c9d-4592-a015-d3c74aac4a7e",
+  "canon_id": "b67b1043-c576-4a14-94b0-c4e52c95f0dd",
+  "dup_name": "Henry Rep. Cuellar",
+  "dup_key": null,
+  "canon_name": "Cuellar",
+  "canon_key": "bioguide:C001063",
+  "reason": "FEC candidate H2TX23082 = Henry Cuellar (bioguide C001063)"
+ },
+ {
+  "dup_id": "2b7d0b06-c478-49b3-b971-22df50b7953c",
+  "canon_id": "37b67643-a54e-4390-ad6f-259d9fabe423",
+  "dup_name": "Daniel Crenshaw",
+  "dup_key": null,
+  "canon_name": "Crenshaw",
+  "canon_key": "bioguide:C001120",
+  "reason": "FEC candidate H8TX02166 = Dan Crenshaw (bioguide C001120)"
+ },
+ {
+  "dup_id": "2bf91bfb-d36a-473a-9192-53e8b9cd0865",
+  "canon_id": "389e5e27-5c19-4fd8-8cf9-2c2fdce48680",
+  "dup_name": "Keith Alan Self",
+  "dup_key": null,
+  "canon_name": "Self",
+  "canon_key": "bioguide:S001224",
+  "reason": "FEC candidate H2TX03290 = Keith Self (bioguide S001224)"
+ },
+ {
+  "dup_id": "2cc7c4b1-dbef-4776-b7e6-34700693e313",
+  "canon_id": "935a5330-121a-4130-9278-516efc1d45f9",
+  "dup_name": "Diana Harshbarger",
+  "dup_key": null,
+  "canon_name": "Harshbarger",
+  "canon_key": "bioguide:H001086",
+  "reason": "FEC candidate H0TN01118 = Diana Harshbarger (bioguide H001086)"
+ },
+ {
+  "dup_id": "2ddd6750-8326-468e-a56a-df997560fe47",
+  "canon_id": "ee15011a-59b8-4b1b-944b-2a0428a7766d",
+  "dup_name": "Thomas Barrett",
+  "dup_key": null,
+  "canon_name": "Barrett",
+  "canon_key": "bioguide:B001321",
+  "reason": "FEC candidate H2MI07123 = Tom Barrett (bioguide B001321)"
+ },
+ {
+  "dup_id": "2e6143fd-b831-4fe3-92c5-da8d706c5de8",
+  "canon_id": "9a2f9991-b18d-4fde-8ecf-424e6fb72ca6",
+  "dup_name": "Suzanne Rep. Bonamici",
+  "dup_key": null,
+  "canon_name": "Bonamici",
+  "canon_key": "bioguide:B001278",
+  "reason": "FEC candidate H2OR01133 = Suzanne Bonamici (bioguide B001278)"
+ },
+ {
+  "dup_id": "2f801476-e2ce-4b6a-81af-1ae420b354eb",
+  "canon_id": "bea584db-5b79-41e8-bb4f-8c9defc9f7a9",
+  "dup_name": "Matt Gaetz",
+  "dup_key": null,
+  "canon_name": "Gaetz",
+  "canon_key": "bioguide:G000578",
+  "reason": "FEC candidate H6FL01119 = Matt Gaetz (bioguide G000578)"
+ },
+ {
+  "dup_id": "3102caa6-39f0-42c9-bbf4-f4244248ac3f",
+  "canon_id": "db07c252-22e4-4678-9a31-1a2d8bfba803",
+  "dup_name": "KENNEDY, TIMOTHY M. SEN.",
+  "dup_key": "fec_candidate:H4NY26078",
+  "canon_name": "Kennedy (NY)",
+  "canon_key": "bioguide:K000402",
+  "reason": "FEC candidate H4NY26078 = Timothy M. Kennedy (bioguide K000402)"
+ },
+ {
+  "dup_id": "318e0bc9-0f37-4122-9d90-5c5d8f75615b",
+  "canon_id": "0d1f0366-75e6-4e66-97cb-4375b0bb48b2",
+  "dup_name": "Andrea Salinas",
+  "dup_key": null,
+  "canon_name": "Salinas",
+  "canon_key": "bioguide:S001226",
+  "reason": "FEC candidate H2OR06066 = Andrea Salinas (bioguide S001226)"
+ },
+ {
+  "dup_id": "31e2a500-d114-4387-a14c-340fea3552a9",
+  "canon_id": "cfcdd3d4-20b1-4c4c-9981-c33fb4d742f0",
+  "dup_name": "Tony Wied",
+  "dup_key": null,
+  "canon_name": "Wied",
+  "canon_key": "bioguide:W000829",
+  "reason": "FEC candidate H4WI08119 = Tony Wied (bioguide W000829)"
+ },
+ {
+  "dup_id": "322594c8-e568-478b-8efb-ae568ea2d0c5",
+  "canon_id": "438fa37a-f737-4e36-9a86-8a0b4a32a5ec",
+  "dup_name": "Wiley Nickel",
+  "dup_key": "fec_candidate:H2NC14019",
+  "canon_name": "Nickel",
+  "canon_key": "bioguide:N000194",
+  "reason": "FEC candidate H2NC14019 = Wiley Nickel (bioguide N000194)"
+ },
+ {
+  "dup_id": "35b07186-282e-4d28-9d1c-d04e24da62e2",
+  "canon_id": "e975e626-c1d8-40ed-8b3e-6d1eb5fae67b",
+  "dup_name": "Thomas Earl Emmer, Jr.",
+  "dup_key": "fec_candidate:H4MN06087",
+  "canon_name": "Emmer",
+  "canon_key": "bioguide:E000294",
+  "reason": "FEC candidate H4MN06087 = Tom Emmer (bioguide E000294)"
+ },
+ {
+  "dup_id": "36516767-49c4-4652-9ead-fe8cbca13870",
+  "canon_id": "023bfe7c-120e-49af-bfe3-46b5e77df3f1",
+  "dup_name": "Scott Desjarlais",
+  "dup_key": null,
+  "canon_name": "DesJarlais",
+  "canon_key": "bioguide:D000616",
+  "reason": "FEC candidate H0TN04195 = Scott DesJarlais (bioguide D000616)"
+ },
+ {
+  "dup_id": "37413a58-b748-4846-93ba-26b66ae01660",
+  "canon_id": "e694d2f9-3093-41ac-9666-d156f1526b0b",
+  "dup_name": "Danny K. Rep. Davis",
+  "dup_key": null,
+  "canon_name": "Davis, Danny K.",
+  "canon_key": "bioguide:D000096",
+  "reason": "FEC candidate H4IL07037 = Danny K. Davis (bioguide D000096)"
+ },
+ {
+  "dup_id": "3781bd0e-bb45-46f7-8e11-dd5318a52daf",
+  "canon_id": "527fddc9-f951-48c1-b036-b6a4e2831f86",
+  "dup_name": "Laurel Rep. Lee",
+  "dup_key": null,
+  "canon_name": "Lee (FL)",
+  "canon_key": "bioguide:L000597",
+  "reason": "FEC candidate H2FL15241 = Laurel M. Lee (bioguide L000597)"
+ },
+ {
+  "dup_id": "3c354697-f8f8-4597-831c-ad86b969b643",
+  "canon_id": "892a9af8-1d30-4016-a6bd-505e7ef0c40c",
+  "dup_name": "John James",
+  "dup_key": null,
+  "canon_name": "James",
+  "canon_key": "bioguide:J000307",
+  "reason": "FEC candidate H2MI10150 = John James (bioguide J000307)"
+ },
+ {
+  "dup_id": "3cf85683-cd6a-49e3-b195-c26c06c08149",
+  "canon_id": "633f1329-2095-4a3f-92fa-8a47733cecfa",
+  "dup_name": "GOLDMAN, CRAIG",
+  "dup_key": "fec_candidate:H4TX12065",
+  "canon_name": "Goldman (TX)",
+  "canon_key": "bioguide:G000601",
+  "reason": "FEC candidate H4TX12065 = Craig A. Goldman (bioguide G000601)"
+ },
+ {
+  "dup_id": "46d1d9fa-b8dd-4a54-be1a-46156a561f9c",
+  "canon_id": "633f1329-2095-4a3f-92fa-8a47733cecfa",
+  "dup_name": "Craig Rep. Goldman",
+  "dup_key": null,
+  "canon_name": "Goldman (TX)",
+  "canon_key": "bioguide:G000601",
+  "reason": "FEC candidate H4TX12065 = Craig A. Goldman (bioguide G000601)"
+ },
+ {
+  "dup_id": "3e2721be-838e-41ba-8631-905317c8279d",
+  "canon_id": "ce573a14-645d-47d7-afc7-ecf1b91f843d",
+  "dup_name": "Beth Rep. Van Duyne",
+  "dup_key": null,
+  "canon_name": "Van Duyne",
+  "canon_key": "bioguide:V000134",
+  "reason": "FEC candidate H0TX24209 = Beth Van Duyne (bioguide V000134)"
+ },
+ {
+  "dup_id": "3f8e4578-01a7-4933-8dce-0f50b554e208",
+  "canon_id": "96e71725-9b54-440a-866d-50bed54fb935",
+  "dup_name": "Jacky Sen. Rosen",
+  "dup_key": null,
+  "canon_name": "Rosen, Jacky",
+  "canon_key": "bioguide:R000608",
+  "reason": "FEC candidate S8NV00156 = Jacky Rosen (bioguide R000608)"
+ },
+ {
+  "dup_id": "3fa3eb4d-a5ff-44ec-8f53-ffeaff13cd0f",
+  "canon_id": "91f55a80-f016-4cdc-83b4-dee2726d778b",
+  "dup_name": "Chris Rep. Pappas",
+  "dup_key": null,
+  "canon_name": "Pappas",
+  "canon_key": "bioguide:P000614",
+  "reason": "FEC candidate H8NH01210 = Chris Pappas (bioguide P000614)"
+ },
+ {
+  "dup_id": "40c4dd18-dcc2-4e50-81d9-b3001c40429f",
+  "canon_id": "07575d32-6412-4206-bebd-c5aaeec67d49",
+  "dup_name": "John Kevin Ellzey Sr.",
+  "dup_key": null,
+  "canon_name": "Ellzey",
+  "canon_key": "bioguide:E000071",
+  "reason": "FEC candidate H8TX06266 = Jake Ellzey (bioguide E000071)"
+ },
+ {
+  "dup_id": "42cb3c1f-aa45-4f30-9c8c-1dcebeae4c70",
+  "canon_id": "1ded1b8e-95da-4e32-ba71-516e6ea685cb",
+  "dup_name": "Glenn F. Rep. Ivey",
+  "dup_key": null,
+  "canon_name": "Ivey",
+  "canon_key": "bioguide:I000058",
+  "reason": "FEC candidate H2MD04315 = Glenn Ivey (bioguide I000058)"
+ },
+ {
+  "dup_id": "44b2ee09-707c-4b33-8f8f-620bf29d885e",
+  "canon_id": "a48a748c-c5d1-43c6-9701-4da2cd3404e6",
+  "dup_name": "Timothy Gabriel Joseph Evans",
+  "dup_key": null,
+  "canon_name": "Evans (CO)",
+  "canon_key": "bioguide:E000300",
+  "reason": "FEC candidate H4CO08034 = Gabe Evans (bioguide E000300)"
+ },
+ {
+  "dup_id": "4562701b-5e76-440e-b847-e72080a6b2e8",
+  "canon_id": "f5351756-40f8-462c-a617-87e60af5700b",
+  "dup_name": "BANKS, JAMES E. HON.",
+  "dup_key": "fec_candidate:S4IN00196",
+  "canon_name": "Banks",
+  "canon_key": "bioguide:B001299",
+  "reason": "FEC candidate S4IN00196 = Jim Banks (bioguide B001299)"
+ },
+ {
+  "dup_id": "45641c4f-94ec-47a9-8380-3839b5476a9e",
+  "canon_id": "37e70c51-f8b5-4f3f-8092-4c64a95110fa",
+  "dup_name": "BARR, GARLAND ANDY",
+  "dup_key": "fec_candidate:H0KY06104",
+  "canon_name": "Barr",
+  "canon_key": "bioguide:B001282",
+  "reason": "FEC candidate H0KY06104 = Andy Barr (bioguide B001282)"
+ },
+ {
+  "dup_id": "4695aa66-9c50-49e8-9ede-d49d7c8bc101",
+  "canon_id": "edaaf893-0e1d-4831-a8e9-6957f1a5b7ff",
+  "dup_name": "David Schweikert",
+  "dup_key": null,
+  "canon_name": "Schweikert",
+  "canon_key": "bioguide:S001183",
+  "reason": "FEC candidate H4AZ06045 = David Schweikert (bioguide S001183)"
+ },
+ {
+  "dup_id": "4845da74-3101-45ed-ae81-9673afae661d",
+  "canon_id": "5b7ecb23-852f-4e1f-a7c8-2167eebef8f0",
+  "dup_name": "Morgan Joe Luttrell",
+  "dup_key": null,
+  "canon_name": "Luttrell",
+  "canon_key": "bioguide:L000603",
+  "reason": "FEC candidate H2TX08182 = Morgan Luttrell (bioguide L000603)"
+ },
+ {
+  "dup_id": "485ef762-2c2c-44ba-9557-96c96404c4d0",
+  "canon_id": "26b1f101-84f1-4e96-bf41-30999786c348",
+  "dup_name": "Yevgeny Vindman",
+  "dup_key": null,
+  "canon_name": "Vindman",
+  "canon_key": "bioguide:V000138",
+  "reason": "FEC candidate H4VA07234 = Eugene Simon Vindman (bioguide V000138)"
+ },
+ {
+  "dup_id": "bbfb4482-09dd-4a26-8a78-5ca4b3d8e617",
+  "canon_id": "26b1f101-84f1-4e96-bf41-30999786c348",
+  "dup_name": "VINDMAN, Y. EUGENE",
+  "dup_key": "fec_candidate:H4VA07234",
+  "canon_name": "Vindman",
+  "canon_key": "bioguide:V000138",
+  "reason": "FEC candidate H4VA07234 = Eugene Simon Vindman (bioguide V000138)"
+ },
+ {
+  "dup_id": "498fcada-92e9-4114-bddc-6f029747a391",
+  "canon_id": "12fe6924-e8c1-40d2-8e0b-405c15491745",
+  "dup_name": "Nick Rep. Lalota",
+  "dup_key": null,
+  "canon_name": "LaLota",
+  "canon_key": "bioguide:L000598",
+  "reason": "FEC candidate H2NY01190 = Nick LaLota (bioguide L000598)"
+ },
+ {
+  "dup_id": "49c77087-545d-4f8a-90ca-84e90dfe9822",
+  "canon_id": "fd9b0264-3c68-4f9b-bb26-39b5ae825d75",
+  "dup_name": "MENENDEZ, ROBERT J. REP. JR.",
+  "dup_key": "fec_candidate:H2NJ08232",
+  "canon_name": "Menendez",
+  "canon_key": "bioguide:M001226",
+  "reason": "FEC candidate H2NJ08232 = Robert Menendez (bioguide M001226)"
+ },
+ {
+  "dup_id": "e7b2913e-1067-4a0b-a118-03a365ff0841",
+  "canon_id": "fd9b0264-3c68-4f9b-bb26-39b5ae825d75",
+  "dup_name": "Robert J. Menendez",
+  "dup_key": null,
+  "canon_name": "Menendez",
+  "canon_key": "bioguide:M001226",
+  "reason": "FEC candidate H2NJ08232 = Robert Menendez (bioguide M001226)"
+ },
+ {
+  "dup_id": "4a4fa17a-0126-494a-8f30-3060f8cba4b7",
+  "canon_id": "444e2f86-b482-4246-a737-5dbd970252a1",
+  "dup_name": "Kirsten Elizabeth Gillibrand",
+  "dup_key": "fec_cand_H6NY20167",
+  "canon_name": "Gillibrand, Kirsten E.",
+  "canon_key": "bioguide:G000555",
+  "reason": "FEC candidate H6NY20167 = Kirsten E. Gillibrand (bioguide G000555)"
+ },
+ {
+  "dup_id": "4a7cab27-1039-4a25-91ed-305529313356",
+  "canon_id": "10d03943-fa3f-42a0-9385-51a677e6dba2",
+  "dup_name": "Bryan George Steil",
+  "dup_key": null,
+  "canon_name": "Steil",
+  "canon_key": "bioguide:S001213",
+  "reason": "FEC candidate H8WI01156 = Bryan Steil (bioguide S001213)"
+ },
+ {
+  "dup_id": "4d6deb50-81d2-45ab-b382-d81f01f24170",
+  "canon_id": "1af40e6c-a0ae-4df7-a9ea-3bcf3017a662",
+  "dup_name": "LOFGREN, ZOE",
+  "dup_key": null,
+  "canon_name": "Lofgren",
+  "canon_key": "bioguide:L000397",
+  "reason": "FEC candidate H4CA16049 = Zoe Lofgren (bioguide L000397)"
+ },
+ {
+  "dup_id": "4d7c1c0c-933b-4cab-b251-bc9eecb8fdae",
+  "canon_id": "57ea1455-9153-4412-8782-1fe95ac8342a",
+  "dup_name": "Andy Ogles IV",
+  "dup_key": null,
+  "canon_name": "Ogles",
+  "canon_key": "bioguide:O000175",
+  "reason": "FEC candidate H2TN05446 = Andrew Ogles (bioguide O000175)"
+ },
+ {
+  "dup_id": "4e86901e-882f-49b6-ba59-649ed32c36d2",
+  "canon_id": "5e29e18c-2f1b-4af7-bea2-88ccb8183125",
+  "dup_name": "William R Timmons, IV",
+  "dup_key": "fec_candidate:H8SC04250",
+  "canon_name": "Timmons",
+  "canon_key": "bioguide:T000480",
+  "reason": "FEC candidate H8SC04250 = William R. Timmons IV (bioguide T000480)"
+ },
+ {
+  "dup_id": "96e36307-57ae-4d3b-b464-67ed175fb17e",
+  "canon_id": "5e29e18c-2f1b-4af7-bea2-88ccb8183125",
+  "dup_name": "William Rep. Timmons IV",
+  "dup_key": null,
+  "canon_name": "Timmons",
+  "canon_key": "bioguide:T000480",
+  "reason": "FEC candidate H8SC04250 = William R. Timmons IV (bioguide T000480)"
+ },
+ {
+  "dup_id": "4f37ad51-1260-4fb8-b30a-b0f4677c9732",
+  "canon_id": "5fab0b2a-70fa-4c97-a4f6-e9ea60403ac4",
+  "dup_name": "Stella Yvette Herrell",
+  "dup_key": null,
+  "canon_name": "Herrell",
+  "canon_key": "bioguide:H001084",
+  "reason": "FEC candidate H8NM02156 = Yvette Herrell (bioguide H001084)"
+ },
+ {
+  "dup_id": "4fd3a3a8-c726-48ba-9155-2fc72dbbfe16",
+  "canon_id": "81982fc0-ae9d-4986-9f10-c05385fc6755",
+  "dup_name": "Deb Sen. Fischer",
+  "dup_key": null,
+  "canon_name": "Fischer, Deb",
+  "canon_key": "bioguide:F000463",
+  "reason": "FEC candidate S2NE00094 = Deb Fischer (bioguide F000463)"
+ },
+ {
+  "dup_id": "5010145a-59e0-4061-a074-18e53144d5c7",
+  "canon_id": "b7e4a286-dfcb-43dc-ac98-4654c8355eda",
+  "dup_name": "Marie Gluesenkamp Perez",
+  "dup_key": null,
+  "canon_name": "Perez",
+  "canon_key": "bioguide:G000600",
+  "reason": "FEC candidate H2WA03217 = Marie Gluesenkamp Perez (bioguide G000600)"
+ },
+ {
+  "dup_id": "511f2ea3-6152-4b1e-8b4a-521dd96d4c47",
+  "canon_id": "6fb84a99-41e1-4f32-aec1-499fb5c09ddb",
+  "dup_name": "David Rep. Scott",
+  "dup_key": null,
+  "canon_name": "Scott, David",
+  "canon_key": "bioguide:S001157",
+  "reason": "FEC candidate H2GA13012 = David Scott (bioguide S001157)"
+ },
+ {
+  "dup_id": "512703de-7e43-42b1-9e61-d1c9182055a0",
+  "canon_id": "bd117eb4-421c-46a3-800e-1748d23be62a",
+  "dup_name": "John R Bradford III",
+  "dup_key": null,
+  "canon_name": "John R Bradford, III",
+  "canon_key": "fec_candidate:H4NC08090",
+  "reason": "duplicate stub for FEC candidate H4NC08090"
+ },
+ {
+  "dup_id": "5193112e-1cdd-4382-866e-e9738f21bf22",
+  "canon_id": "8d23d00b-7793-43f0-b8ff-9dec1273253d",
+  "dup_name": "Lucia Kay Mcbath",
+  "dup_key": null,
+  "canon_name": "McBath",
+  "canon_key": "bioguide:M001208",
+  "reason": "FEC candidate H8GA06393 = Lucy McBath (bioguide M001208)"
+ },
+ {
+  "dup_id": "521279b6-aa41-4e28-97a7-eee3cb995e14",
+  "canon_id": "1fbba103-126e-4299-bf18-ba074311b18c",
+  "dup_name": "Robert P Casey Jr.",
+  "dup_key": null,
+  "canon_name": "Bob Casey",
+  "canon_key": "bioguide:C001070",
+  "reason": "FEC candidate S6PA00217 = Robert P. Casey, Jr. (bioguide C001070)"
+ },
+ {
+  "dup_id": "54894dbb-2a68-4549-a22c-e5cf87424959",
+  "canon_id": "e0b3b5b4-9110-4f4c-9e5d-438ec16f5657",
+  "dup_name": "SLOTKIN, ELISSA REP.",
+  "dup_key": "fec_candidate:S4MI00470",
+  "canon_name": "Slotkin",
+  "canon_key": "bioguide:S001208",
+  "reason": "FEC candidate S4MI00470 = Elissa Slotkin (bioguide S001208)"
+ },
+ {
+  "dup_id": "54e21472-2b7d-4482-9665-21ca53daf7a2",
+  "canon_id": "6bc16dc4-0c55-4a75-8d3d-c30846ac0cfd",
+  "dup_name": "SHREVE, JEFFERSON",
+  "dup_key": null,
+  "canon_name": "Shreve",
+  "canon_key": "bioguide:S001229",
+  "reason": "FEC candidate H4IN06185 = Jefferson Shreve (bioguide S001229)"
+ },
+ {
+  "dup_id": "5501f7af-fd69-47f4-a06a-99064179d8c6",
+  "canon_id": "83b49d75-ddf0-401a-8d17-76715ade0ee3",
+  "dup_name": "Nick Begich",
+  "dup_key": null,
+  "canon_name": "Begich",
+  "canon_key": "bioguide:B001323",
+  "reason": "FEC candidate H2AK01083 = Nicholas J. Begich III (bioguide B001323)"
+ },
+ {
+  "dup_id": "57348f2f-82cb-49d0-9d25-f88b79305210",
+  "canon_id": "ccb382ac-9a3d-4be8-a162-d19c923a007d",
+  "dup_name": "Derrick F. Van Orden",
+  "dup_key": null,
+  "canon_name": "Van Orden",
+  "canon_key": "bioguide:V000135",
+  "reason": "FEC candidate H0WI03175 = Derrick Van Orden (bioguide V000135)"
+ },
+ {
+  "dup_id": "5b5ec693-9420-4ca7-8764-b0358433c9e1",
+  "canon_id": "230c1969-4639-4eee-b8de-d0f0c688e9db",
+  "dup_name": "Max Miller",
+  "dup_key": null,
+  "canon_name": "Miller (OH)",
+  "canon_key": "bioguide:M001222",
+  "reason": "FEC candidate H2OH16051 = Max L. Miller (bioguide M001222)"
+ },
+ {
+  "dup_id": "5e3274c3-4229-4b4d-af36-3b3362dc0be1",
+  "canon_id": "dc607b46-446d-4d3b-b06b-3c4a2f98c626",
+  "dup_name": "Thomas Suozzi",
+  "dup_key": null,
+  "canon_name": "Suozzi",
+  "canon_key": "bioguide:S001201",
+  "reason": "FEC candidate H6NY03247 = Thomas R. Suozzi (bioguide S001201)"
+ },
+ {
+  "dup_id": "5f233494-b82e-4e31-b4a1-81c8dd8ea554",
+  "canon_id": "41d5512b-08c0-4995-82b4-32832d1eefdb",
+  "dup_name": "Chrissy Houlahan",
+  "dup_key": null,
+  "canon_name": "Houlahan",
+  "canon_key": "bioguide:H001085",
+  "reason": "FEC candidate H8PA06087 = Chrissy Houlahan (bioguide H001085)"
+ },
+ {
+  "dup_id": "5f9e33ff-883d-4409-8482-553066f38ba5",
+  "canon_id": "12d64ce9-9f4f-48bd-8d89-c987b0383385",
+  "dup_name": "Chip Roy",
+  "dup_key": null,
+  "canon_name": "Roy",
+  "canon_key": "bioguide:R000614",
+  "reason": "FEC candidate H8TX21307 = Chip Roy (bioguide R000614)"
+ },
+ {
+  "dup_id": "5fc204bb-8f21-408e-bd5d-43f169ca180e",
+  "canon_id": "8f6e4c79-ea51-402c-b184-d242cb89762c",
+  "dup_name": "HILL, JAMES FRENCH",
+  "dup_key": "fec_candidate:H4AR02141",
+  "canon_name": "Hill (AR)",
+  "canon_key": "bioguide:H001072",
+  "reason": "FEC candidate H4AR02141 = J. French Hill (bioguide H001072)"
+ },
+ {
+  "dup_id": "600bcf68-6679-4622-aeae-a6053e4bd973",
+  "canon_id": "3b3114ad-3eea-4378-9c86-a215f5c14b00",
+  "dup_name": "EVANS, DWIGHT",
+  "dup_key": null,
+  "canon_name": "Evans (PA)",
+  "canon_key": "bioguide:E000296",
+  "reason": "FEC candidate H6PA02171 = Dwight Evans (bioguide E000296)"
+ },
+ {
+  "dup_id": "610a693d-9028-4332-b51b-ff8f4040abe9",
+  "canon_id": "ee251177-a5f8-4da7-ab7b-422285402cc4",
+  "dup_name": "Robert For Onder Jr.",
+  "dup_key": "fec_candidate:H4MO03221",
+  "canon_name": "Onder",
+  "canon_key": "bioguide:O000177",
+  "reason": "FEC candidate H4MO03221 = Robert F. Onder, Jr. (bioguide O000177)"
+ },
+ {
+  "dup_id": "62817872-b2ab-4baa-b171-c8a14869ae55",
+  "canon_id": "5d8cfd57-209c-41dd-ad37-3e1bba3a9994",
+  "dup_name": "Matt Rosendale",
+  "dup_key": null,
+  "canon_name": "Rosendale",
+  "canon_key": "bioguide:R000103",
+  "reason": "FEC candidate H4MT00050 = Matthew M. Rosendale, Sr. (bioguide R000103)"
+ },
+ {
+  "dup_id": "64c1ca1d-4a0d-44d5-a8b9-cf8fb9f2bc87",
+  "canon_id": "5f3cdf7e-ccb1-4fa2-9271-1fea17723ea3",
+  "dup_name": "Dave Mccormick",
+  "dup_key": null,
+  "canon_name": "McCormick, David",
+  "canon_key": "bioguide:M001243",
+  "reason": "FEC candidate S2PA00661 = David McCormick (bioguide M001243)"
+ },
+ {
+  "dup_id": "657ac939-bd6e-471d-9248-e0a2e3f3441a",
+  "canon_id": "89e906b3-dbdc-4264-8e5b-379aeefc88e3",
+  "dup_name": "Valerie P. Rep. Foushee",
+  "dup_key": null,
+  "canon_name": "Foushee",
+  "canon_key": "bioguide:F000477",
+  "reason": "FEC candidate H2NC06114 = Valerie P. Foushee (bioguide F000477)"
+ },
+ {
+  "dup_id": "6764b752-cbe1-4692-b5c9-6811482f05fb",
+  "canon_id": "4edaeab1-0c36-4b24-88a4-95e5cc1c7c9f",
+  "dup_name": "Debbie Lesko",
+  "dup_key": null,
+  "canon_name": "Lesko",
+  "canon_key": "bioguide:L000589",
+  "reason": "FEC candidate H8AZ08158 = Debbie Lesko (bioguide L000589)"
+ },
+ {
+  "dup_id": "67fa68b5-ae3c-45a1-bc3a-3edd86b842f7",
+  "canon_id": "133a90c1-67df-49f1-9ce6-1047a46a80e3",
+  "dup_name": "Ronny Lynn Jackson",
+  "dup_key": null,
+  "canon_name": "Jackson (TX)",
+  "canon_key": "bioguide:J000304",
+  "reason": "FEC candidate H0TX13228 = Ronny Jackson (bioguide J000304)"
+ },
+ {
+  "dup_id": "67fbbeeb-194c-48c4-803c-2f8005efaad0",
+  "canon_id": "8a2f8370-894c-48d8-8240-c94cf59ececa",
+  "dup_name": "August Lee Pfluger II",
+  "dup_key": null,
+  "canon_name": "Pfluger",
+  "canon_key": "bioguide:P000048",
+  "reason": "FEC candidate H0TX11230 = August Pfluger (bioguide P000048)"
+ },
+ {
+  "dup_id": "6823cc2e-383a-4b70-9daf-a5ed7adb2234",
+  "canon_id": "7868c2b6-26f5-4262-9063-c783a213aaf9",
+  "dup_name": "Mariannette Jane Miller-Meeks",
+  "dup_key": null,
+  "canon_name": "Miller-Meeks",
+  "canon_key": "bioguide:M001215",
+  "reason": "FEC candidate H8IA02043 = Mariannette Miller-Meeks (bioguide M001215)"
+ },
+ {
+  "dup_id": "68306db3-5a86-402a-abc2-1981a4611b63",
+  "canon_id": "5e7f4cc2-7744-478d-b609-48625c5c2fb9",
+  "dup_name": "DONALDS, BYRON",
+  "dup_key": null,
+  "canon_name": "Donalds",
+  "canon_key": "bioguide:D000032",
+  "reason": "FEC candidate H2FL14186 = Byron Donalds (bioguide D000032)"
+ },
+ {
+  "dup_id": "688451fa-2fdb-4baf-9345-a1ddc041657e",
+  "canon_id": "a4cbe37e-7ba5-4777-b8e5-6d04008294df",
+  "dup_name": "Thomas Rep. Massie",
+  "dup_key": null,
+  "canon_name": "Massie",
+  "canon_key": "bioguide:M001184",
+  "reason": "FEC candidate H2KY04121 = Thomas Massie (bioguide M001184)"
+ },
+ {
+  "dup_id": "69df24e4-0166-4535-899b-9b3caeb8cf68",
+  "canon_id": "718d534f-5b2a-41b8-8c00-e4e080e76bfd",
+  "dup_name": "Mayra Nohemi Flores",
+  "dup_key": null,
+  "canon_name": "Flores",
+  "canon_key": "bioguide:F000473",
+  "reason": "FEC candidate H2TX34113 = Mayra Flores (bioguide F000473)"
+ },
+ {
+  "dup_id": "6a33e255-7c58-41ad-8531-cc65a57e5346",
+  "canon_id": "05906d81-0c98-484a-a386-65c0479934c4",
+  "dup_name": "Josh Riley",
+  "dup_key": null,
+  "canon_name": "Riley (NY)",
+  "canon_key": "bioguide:R000622",
+  "reason": "FEC candidate H8NY22177 = Josh Riley (bioguide R000622)"
+ },
+ {
+  "dup_id": "6b0a0262-980b-4ac0-897f-c31269b0c10e",
+  "canon_id": "24fc1000-740a-4d2d-bc09-aea9086e0be7",
+  "dup_name": "Ken Calvert",
+  "dup_key": null,
+  "canon_name": "Calvert",
+  "canon_key": "bioguide:C000059",
+  "reason": "FEC candidate H2CA37023 = Ken Calvert (bioguide C000059)"
+ },
+ {
+  "dup_id": "6b43f33d-63ea-4ee6-b09d-626f951b9d66",
+  "canon_id": "c5408f97-48fe-4979-a835-2261ba8e87fc",
+  "dup_name": "Scott Perry",
+  "dup_key": null,
+  "canon_name": "Perry",
+  "canon_key": "bioguide:P000605",
+  "reason": "FEC candidate H2PA04135 = Scott Perry (bioguide P000605)"
+ },
+ {
+  "dup_id": "6c160dbf-0741-4c7b-acb2-6c3c5efd006e",
+  "canon_id": "05950ea4-338d-4012-863c-ffeba06f5c45",
+  "dup_name": "John Rep. Carter",
+  "dup_key": null,
+  "canon_name": "Carter (TX)",
+  "canon_key": "bioguide:C001051",
+  "reason": "FEC candidate H2TX31044 = John R. Carter (bioguide C001051)"
+ },
+ {
+  "dup_id": "6c531e2e-d182-452d-8b3b-5f5b6ed4a33e",
+  "canon_id": "750ddef5-071e-42a0-9d13-2e612650e15f",
+  "dup_name": "Dina Titus",
+  "dup_key": null,
+  "canon_name": "Titus",
+  "canon_key": "bioguide:T000468",
+  "reason": "FEC candidate H8NV03036 = Dina Titus (bioguide T000468)"
+ },
+ {
+  "dup_id": "712272fa-1513-476e-beae-0bcee728c312",
+  "canon_id": "7bac0ef4-f960-4bd0-a14b-765ab3c7ee81",
+  "dup_name": "Carol Devine Miller",
+  "dup_key": null,
+  "canon_name": "Miller (WV)",
+  "canon_key": "bioguide:M001205",
+  "reason": "FEC candidate H8WV03097 = Carol D. Miller (bioguide M001205)"
+ },
+ {
+  "dup_id": "715837ea-dda5-43c8-965e-afddd4d0ff8d",
+  "canon_id": "7d70da8d-37d5-439c-a162-d311d70f19c8",
+  "dup_name": "Jahana Hayes",
+  "dup_key": null,
+  "canon_name": "Hayes",
+  "canon_key": "bioguide:H001081",
+  "reason": "FEC candidate H8CT05245 = Jahana Hayes (bioguide H001081)"
+ },
+ {
+  "dup_id": "716fb72d-391c-4088-8018-a0e100d01325",
+  "canon_id": "9c54a765-fc0c-4359-82d1-582e5c69107c",
+  "dup_name": "Cori Rep. Bush",
+  "dup_key": null,
+  "canon_name": "Bush",
+  "canon_key": "bioguide:B001224",
+  "reason": "FEC candidate H8MO01143 = Cori Bush (bioguide B001224)"
+ },
+ {
+  "dup_id": "71e970f4-a494-457f-a4b5-45146124ff92",
+  "canon_id": "58ec4a85-0e56-420e-91a0-82ce8d49a137",
+  "dup_name": "Brian Fitzpatrick",
+  "dup_key": null,
+  "canon_name": "Fitzpatrick",
+  "canon_key": "bioguide:F000466",
+  "reason": "FEC candidate H6PA08277 = Brian K. Fitzpatrick (bioguide F000466)"
+ },
+ {
+  "dup_id": "728f560b-09f7-4a90-acee-346df0f7bf0c",
+  "canon_id": "87296e77-eddf-4b0f-9c31-52253257e119",
+  "dup_name": "John Karl Fetterman",
+  "dup_key": null,
+  "canon_name": "Fetterman, John",
+  "canon_key": "bioguide:F000479",
+  "reason": "FEC candidate S6PA00274 = John Fetterman (bioguide F000479)"
+ },
+ {
+  "dup_id": "74958bfd-2a44-474f-a3e3-5c4bee6f2dcf",
+  "canon_id": "3c632e07-4669-4636-885d-59edd3b1336f",
+  "dup_name": "Chuck Rep. Edwards",
+  "dup_key": null,
+  "canon_name": "Edwards",
+  "canon_key": "bioguide:E000246",
+  "reason": "FEC candidate H2NC14050 = Chuck Edwards (bioguide E000246)"
+ },
+ {
+  "dup_id": "750fe955-2556-41cf-8b79-403a76217f30",
+  "canon_id": "d10a5ffe-6740-4074-bdcc-fbebf062781d",
+  "dup_name": "Kenneth R Buck",
+  "dup_key": null,
+  "canon_name": "Buck",
+  "canon_key": "bioguide:B001297",
+  "reason": "FEC candidate H4CO04090 = Ken Buck (bioguide B001297)"
+ },
+ {
+  "dup_id": "7517a784-ebf9-4be5-a955-80a2ef53ad86",
+  "canon_id": "570aabe2-06d5-43b9-913e-67e2b0b9fbfc",
+  "dup_name": "Jamie Raskin",
+  "dup_key": null,
+  "canon_name": "Raskin",
+  "canon_key": "bioguide:R000606",
+  "reason": "FEC candidate H6MD08457 = Jamie Raskin (bioguide R000606)"
+ },
+ {
+  "dup_id": "754006ec-f48e-43d1-b3fe-341aec58fd3c",
+  "canon_id": "808f3fbb-1049-4f83-91c9-f464c7317a3d",
+  "dup_name": "Jill Naomi Tokuda",
+  "dup_key": null,
+  "canon_name": "Tokuda",
+  "canon_key": "bioguide:T000487",
+  "reason": "FEC candidate H2HI02581 = Jill N. Tokuda (bioguide T000487)"
+ },
+ {
+  "dup_id": "7586de9d-2f13-4ad3-90a8-6ba0fba9dd8d",
+  "canon_id": "d2b57f5d-f610-47af-8bf8-40aa718083a4",
+  "dup_name": "Jerry Mcnerney",
+  "dup_key": "fec_cand_H4CA11081",
+  "canon_name": "McNerney",
+  "canon_key": "bioguide:M001166",
+  "reason": "FEC candidate H4CA11081 = Jerry McNerney (bioguide M001166)"
+ },
+ {
+  "dup_id": "762fd1aa-e313-4a75-94ce-7165f38be5d0",
+  "canon_id": "154bd556-29f7-4d34-b5b7-75f8ab945aaa",
+  "dup_name": "Michael F Bennet",
+  "dup_key": null,
+  "canon_name": "Bennet, Michael F.",
+  "canon_key": "bioguide:B001267",
+  "reason": "FEC candidate S0CO00211 = Michael F. Bennet (bioguide B001267)"
+ },
+ {
+  "dup_id": "76a95970-b160-4866-986d-cfc53fa5adce",
+  "canon_id": "41b62227-9d0a-441f-9ac4-88f5f5e3ba2b",
+  "dup_name": "William Troy Balderson",
+  "dup_key": null,
+  "canon_name": "Balderson",
+  "canon_key": "bioguide:B001306",
+  "reason": "FEC candidate H8OH12180 = Troy Balderson (bioguide B001306)"
+ },
+ {
+  "dup_id": "76e035df-affe-4d68-a1d8-52c8da72c097",
+  "canon_id": "e5163e7f-3ac3-41d5-ba3e-a25c7c1cb1b4",
+  "dup_name": "Kristen Mcdonald Rivet",
+  "dup_key": null,
+  "canon_name": "McDonald Rivet",
+  "canon_key": "bioguide:M001237",
+  "reason": "FEC candidate H4MI08218 = Kristen McDonald Rivet (bioguide M001237)"
+ },
+ {
+  "dup_id": "7c4547f9-39eb-4314-9088-8b457c7a5658",
+  "canon_id": "e3e44437-2d17-4465-b347-789d88e2149b",
+  "dup_name": "Mike Carey",
+  "dup_key": null,
+  "canon_name": "Carey",
+  "canon_key": "bioguide:C001126",
+  "reason": "FEC candidate H2OH15228 = Mike Carey (bioguide C001126)"
+ },
+ {
+  "dup_id": "7db37e0a-3a91-48cb-9672-1340c4a7d0d6",
+  "canon_id": "828d5fe0-c8ea-418a-9979-77558c01d4d7",
+  "dup_name": "Katie Porter",
+  "dup_key": null,
+  "canon_name": "Porter",
+  "canon_key": "bioguide:P000618",
+  "reason": "FEC candidate H8CA45130 = Katie Porter (bioguide P000618)"
+ },
+ {
+  "dup_id": "7dea4fae-49f0-457c-97a3-2dbb7cdcd9c0",
+  "canon_id": "df7855e7-7554-40cf-b9e5-0fe090b6e4f7",
+  "dup_name": "Laura Gillen",
+  "dup_key": null,
+  "canon_name": "Gillen",
+  "canon_key": "bioguide:G000602",
+  "reason": "FEC candidate H4NY04158 = Laura Gillen (bioguide G000602)"
+ },
+ {
+  "dup_id": "7e8ab586-9ff1-4090-93f1-c53fb96c2314",
+  "canon_id": "532a0f74-f7f0-4dfa-adad-c26d1f730828",
+  "dup_name": "Joseph Neguse",
+  "dup_key": null,
+  "canon_name": "Neguse",
+  "canon_key": "bioguide:N000191",
+  "reason": "FEC candidate H8CO02160 = Joe Neguse (bioguide N000191)"
+ },
+ {
+  "dup_id": "7faf4f52-9606-4dea-b33e-b6856f40a0a4",
+  "canon_id": "429ff241-a4c9-46f7-89d4-0c2110958723",
+  "dup_name": "Jennifer Kiggans",
+  "dup_key": null,
+  "canon_name": "Kiggans (VA)",
+  "canon_key": "bioguide:K000399",
+  "reason": "FEC candidate H2VA02064 = Jennifer A. Kiggans (bioguide K000399)"
+ },
+ {
+  "dup_id": "81dade89-7615-41ed-81ec-4ad6d7f0e927",
+  "canon_id": "683dd9ec-866e-4b67-bb23-ca03b56f49b5",
+  "dup_name": "Angus Sen. King JR",
+  "dup_key": null,
+  "canon_name": "King, Angus S., Jr.",
+  "canon_key": "bioguide:K000383",
+  "reason": "FEC candidate S2ME00109 = Angus S. King, Jr. (bioguide K000383)"
+ },
+ {
+  "dup_id": "82291730-0fb2-40fd-a142-429a12e0fe2c",
+  "canon_id": "8c888bca-fb9c-4465-824c-dab100d73e9f",
+  "dup_name": "Donald J. Bacon",
+  "dup_key": null,
+  "canon_name": "Bacon",
+  "canon_key": "bioguide:B001298",
+  "reason": "FEC candidate H6NE02125 = Don Bacon (bioguide B001298)"
+ },
+ {
+  "dup_id": "82d0750c-739b-4aea-b6e3-c006854a6836",
+  "canon_id": "9be3be66-cfac-472b-945b-f36f27ee3210",
+  "dup_name": "Hillary Scholten",
+  "dup_key": null,
+  "canon_name": "Scholten",
+  "canon_key": "bioguide:S001221",
+  "reason": "FEC candidate H0MI03316 = Hillary J. Scholten (bioguide S001221)"
+ },
+ {
+  "dup_id": "85135f99-fc96-46a5-827a-0e5f9c42a23d",
+  "canon_id": "dc231783-560a-4c52-b252-06565c22ccde",
+  "dup_name": "John Duarte",
+  "dup_key": null,
+  "canon_name": "Duarte",
+  "canon_key": "bioguide:D000633",
+  "reason": "FEC candidate H2CA13131 = John S. Duarte (bioguide D000633)"
+ },
+ {
+  "dup_id": "86ce228e-ab01-47ff-b53e-3fc5eb21245a",
+  "canon_id": "ee251177-a5f8-4da7-ab7b-422285402cc4",
+  "dup_name": "Robert Onder Jr.",
+  "dup_key": null,
+  "canon_name": "Onder",
+  "canon_key": "bioguide:O000177",
+  "reason": "FEC candidate H8MO09146 = Robert F. Onder, Jr. (bioguide O000177)"
+ },
+ {
+  "dup_id": "c69da362-dea4-4264-9de7-fcb14670d9ec",
+  "canon_id": "ee251177-a5f8-4da7-ab7b-422285402cc4",
+  "dup_name": "ONDER, ROBERT FOR JR.",
+  "dup_key": "fec_candidate:H8MO09146",
+  "canon_name": "Onder",
+  "canon_key": "bioguide:O000177",
+  "reason": "FEC candidate H8MO09146 = Robert F. Onder, Jr. (bioguide O000177)"
+ },
+ {
+  "dup_id": "87d2533b-a315-4bb2-97cf-d8b731c831a1",
+  "canon_id": "f9b27b62-d724-408f-9f2d-f818cc5bafbc",
+  "dup_name": "Yadira Rep. Caraveo",
+  "dup_key": null,
+  "canon_name": "Caraveo",
+  "canon_key": "bioguide:C001134",
+  "reason": "FEC candidate H2CO08020 = Yadira Caraveo (bioguide C001134)"
+ },
+ {
+  "dup_id": "883dc542-9d9e-4656-8830-40b18ed975aa",
+  "canon_id": "95a1eb3f-251f-4c1f-8476-2e77207945d7",
+  "dup_name": "HUIZENGA, WILLIAM P",
+  "dup_key": "fec_candidate:H0MI02094",
+  "canon_name": "Huizenga",
+  "canon_key": "bioguide:H001058",
+  "reason": "FEC candidate H0MI02094 = Bill Huizenga (bioguide H001058)"
+ },
+ {
+  "dup_id": "dc9454a0-f610-4a8a-a252-f57424031e10",
+  "canon_id": "95a1eb3f-251f-4c1f-8476-2e77207945d7",
+  "dup_name": "Bill Rep. Huizenga",
+  "dup_key": null,
+  "canon_name": "Huizenga",
+  "canon_key": "bioguide:H001058",
+  "reason": "FEC candidate H0MI02094 = Bill Huizenga (bioguide H001058)"
+ },
+ {
+  "dup_id": "8a769759-ecdf-4562-84bc-313601eb98a8",
+  "canon_id": "e63f153d-6ea8-4f09-8746-1a6e8c399f25",
+  "dup_name": "Marjorie Taylor Greene",
+  "dup_key": null,
+  "canon_name": "Greene (GA)",
+  "canon_key": "bioguide:G000596",
+  "reason": "FEC candidate H0GA06192 = Marjorie Taylor Greene (bioguide G000596)"
+ },
+ {
+  "dup_id": "8ab75102-a0fe-4919-a5ff-9edc189fab44",
+  "canon_id": "576f06f1-3084-4988-a86f-085172bd8693",
+  "dup_name": "Lisa Mcclain",
+  "dup_key": null,
+  "canon_name": "McClain",
+  "canon_key": "bioguide:M001136",
+  "reason": "FEC candidate H0MI10287 = Lisa C. McClain (bioguide M001136)"
+ },
+ {
+  "dup_id": "8c089866-a9d8-4128-8423-fcdbf5b2f8a2",
+  "canon_id": "808ad43c-b4f3-49e7-af32-0de3238db603",
+  "dup_name": "Emilia Sykes",
+  "dup_key": null,
+  "canon_name": "Sykes",
+  "canon_key": "bioguide:S001223",
+  "reason": "FEC candidate H2OH13264 = Emilia Strong Sykes (bioguide S001223)"
+ },
+ {
+  "dup_id": "8d03d3f4-e82d-4139-afec-188647b25d6e",
+  "canon_id": "ceaab3e3-5f10-4382-9ff1-8d58d3e40380",
+  "dup_name": "Kim Schrier",
+  "dup_key": null,
+  "canon_name": "Schrier",
+  "canon_key": "bioguide:S001216",
+  "reason": "FEC candidate H8WA08189 = Kim Schrier (bioguide S001216)"
+ },
+ {
+  "dup_id": "8d0de858-3a38-401a-808b-7ca4ff0a855f",
+  "canon_id": "57e95801-4505-4b84-90ea-9066bbb2bfa0",
+  "dup_name": "DELANEY, APRIL",
+  "dup_key": null,
+  "canon_name": "McClain Delaney",
+  "canon_key": "bioguide:M001232",
+  "reason": "FEC candidate H4MD06340 = April McClain Delaney (bioguide M001232)"
+ },
+ {
+  "dup_id": "8f0dc3dc-cfb1-40d4-8cc3-f4439a5caaa2",
+  "canon_id": "f724ac98-0ca5-4e57-85dc-cf1c19331648",
+  "dup_name": "Jared Rep. Golden",
+  "dup_key": null,
+  "canon_name": "Golden (ME)",
+  "canon_key": "bioguide:G000592",
+  "reason": "FEC candidate H8ME02185 = Jared F. Golden (bioguide G000592)"
+ },
+ {
+  "dup_id": "8f639452-aac0-4af4-8fb0-a7c8c2f528c6",
+  "canon_id": "0fccd534-9114-4ed8-9911-0647c5a30acc",
+  "dup_name": "Mark Takano",
+  "dup_key": null,
+  "canon_name": "Takano",
+  "canon_key": "bioguide:T000472",
+  "reason": "FEC candidate H2CA43245 = Mark Takano (bioguide T000472)"
+ },
+ {
+  "dup_id": "8f7b0744-761a-4e95-8c43-c763be549cd4",
+  "canon_id": "62a557a6-bc32-4066-a00d-a3fefb0b0012",
+  "dup_name": "Adam Gray",
+  "dup_key": null,
+  "canon_name": "Gray",
+  "canon_key": "bioguide:G000605",
+  "reason": "FEC candidate H2CA13115 = Adam Gray (bioguide G000605)"
+ },
+ {
+  "dup_id": "9334b6d7-bba5-4970-af76-6d82c7c17e18",
+  "canon_id": "431da9c9-0cb1-4486-bbbd-d5a042bd5968",
+  "dup_name": "Joni K Ernst",
+  "dup_key": "fec_cand_S4IA00129",
+  "canon_name": "Ernst, Joni",
+  "canon_key": "bioguide:E000295",
+  "reason": "FEC candidate S4IA00129 = Joni Ernst (bioguide E000295)"
+ },
+ {
+  "dup_id": "936267ca-90f2-4243-b358-2503996baafb",
+  "canon_id": "042c72d7-eb12-4bd1-bdf6-1ee59e9cd506",
+  "dup_name": "Shontel Rep. Brown",
+  "dup_key": null,
+  "canon_name": "Brown (OH)",
+  "canon_key": "bioguide:B001313",
+  "reason": "FEC candidate H2OH11169 = Shontel M. Brown (bioguide B001313)"
+ },
+ {
+  "dup_id": "941e33b8-d62b-4bb4-9898-c740c7ae6ea7",
+  "canon_id": "8ea38865-89d1-4ab8-9eef-cb51bcb2a725",
+  "dup_name": "Sheila Jackson Lee",
+  "dup_key": null,
+  "canon_name": "Jackson Lee",
+  "canon_key": "bioguide:J000032",
+  "reason": "FEC candidate H4TX18054 = Sheila Jackson Lee (bioguide J000032)"
+ },
+ {
+  "dup_id": "9474ce3c-03d8-4f83-9c6b-8f5641d7420a",
+  "canon_id": "f8042dfe-b83f-4302-af30-94c586c83e48",
+  "dup_name": "Bill Posey",
+  "dup_key": null,
+  "canon_name": "Posey",
+  "canon_key": "bioguide:P000599",
+  "reason": "FEC candidate H8FL15107 = Bill Posey (bioguide P000599)"
+ },
+ {
+  "dup_id": "96c9d2c2-ec01-4eee-86f2-c806e15e8d2b",
+  "canon_id": "f0617d1c-7d9d-4119-bbf4-22e1d78f47f1",
+  "dup_name": "Madeleine Dean",
+  "dup_key": null,
+  "canon_name": "Dean (PA)",
+  "canon_key": "bioguide:D000631",
+  "reason": "FEC candidate H8PA04116 = Madeleine Dean (bioguide D000631)"
+ },
+ {
+  "dup_id": "97ede51f-9d63-4537-91a6-332ea210f143",
+  "canon_id": "ded0a8b7-4469-4a74-8bed-3e1bae30a56f",
+  "dup_name": "Wesley Mr Bell",
+  "dup_key": null,
+  "canon_name": "Bell",
+  "canon_key": "bioguide:B001324",
+  "reason": "FEC candidate H4MO01134 = Wesley Bell (bioguide B001324)"
+ },
+ {
+  "dup_id": "98bd40ad-3859-4ee3-827a-4bf33913c32e",
+  "canon_id": "8d362ccb-dcc1-4993-a6a3-2b702a8a5d5c",
+  "dup_name": "Clay Captain Higgins",
+  "dup_key": null,
+  "canon_name": "Higgins (LA)",
+  "canon_key": "bioguide:H001077",
+  "reason": "FEC candidate H6LA03148 = Clay Higgins (bioguide H001077)"
+ },
+ {
+  "dup_id": "9921b888-5caa-499d-866a-6fbc1ba95770",
+  "canon_id": "47321036-1948-48c9-aefc-3995ca138e66",
+  "dup_name": "Ronald Lee Wyden",
+  "dup_key": "fec_cand_S6OR00110",
+  "canon_name": "Wyden, Ron",
+  "canon_key": "bioguide:W000779",
+  "reason": "FEC candidate S6OR00110 = Ron Wyden (bioguide W000779)"
+ },
+ {
+  "dup_id": "995dc082-fc52-4824-96bb-c4a84b025baf",
+  "canon_id": "a6fcb525-9124-427f-9246-ad9c11af59a0",
+  "dup_name": "Greg Rep. Landsman",
+  "dup_key": null,
+  "canon_name": "Landsman",
+  "canon_key": "bioguide:L000601",
+  "reason": "FEC candidate H2OH01194 = Greg Landsman (bioguide L000601)"
+ },
+ {
+  "dup_id": "9ac04fb2-4534-4f41-b79c-84cb2ca0a885",
+  "canon_id": "b648c990-4206-4ddb-a9eb-5a5fb99e95fb",
+  "dup_name": "Maggie Goodlander",
+  "dup_key": null,
+  "canon_name": "Goodlander",
+  "canon_key": "bioguide:G000604",
+  "reason": "FEC candidate H4NH02399 = Maggie Goodlander (bioguide G000604)"
+ },
+ {
+  "dup_id": "9b5cb377-2af6-4dc4-86ba-ddbf87245a3f",
+  "canon_id": "d72518d3-1fb3-44be-8f6b-b31eb2023b2e",
+  "dup_name": "Ilhan Omar",
+  "dup_key": null,
+  "canon_name": "Omar",
+  "canon_key": "bioguide:O000173",
+  "reason": "FEC candidate H8MN05239 = Ilhan Omar (bioguide O000173)"
+ },
+ {
+  "dup_id": "9bbf6d97-fa40-4088-88de-6857c349ad1d",
+  "canon_id": "86b575bb-8ace-490d-8c60-ae3762d59b05",
+  "dup_name": "Seth Moulton",
+  "dup_key": "fec_cand_H4MA06090",
+  "canon_name": "Moulton",
+  "canon_key": "bioguide:M001196",
+  "reason": "FEC candidate H4MA06090 = Seth Moulton (bioguide M001196)"
+ },
+ {
+  "dup_id": "9e464c67-fcfb-4e34-b409-efcf18684840",
+  "canon_id": "fdd61a1e-9c26-4d53-8537-69e5bacc44ba",
+  "dup_name": "Thomas H. Kean",
+  "dup_key": null,
+  "canon_name": "Kean (NJ)",
+  "canon_key": "bioguide:K000398",
+  "reason": "FEC candidate H0NJ07261 = Thomas H. Kean, Jr. (bioguide K000398)"
+ },
+ {
+  "dup_id": "9f2f5ab4-46aa-4b23-9e65-1e6d6475c30a",
+  "canon_id": "dc5a46e9-71c3-45ea-9032-0d7cb84b5f11",
+  "dup_name": "James Conley Justice, II",
+  "dup_key": "fec_candidate:S4WV00332",
+  "canon_name": "Justice, James C.",
+  "canon_key": "bioguide:J000312",
+  "reason": "FEC candidate S4WV00332 = James C. Justice (bioguide J000312)"
+ },
+ {
+  "dup_id": "b341cdc1-2856-486c-9c24-1f3c11d2a6f8",
+  "canon_id": "dc5a46e9-71c3-45ea-9032-0d7cb84b5f11",
+  "dup_name": "James Conley Justice II",
+  "dup_key": null,
+  "canon_name": "Justice, James C.",
+  "canon_key": "bioguide:J000312",
+  "reason": "FEC candidate S4WV00332 = James C. Justice (bioguide J000312)"
+ },
+ {
+  "dup_id": "9f6a990e-74d2-44dc-ad69-d203958422a3",
+  "canon_id": "3884f8a4-b39d-47f6-844c-41c942dcca9d",
+  "dup_name": "THANEDAR, SHRI REP.",
+  "dup_key": "fec_candidate:H2MI13204",
+  "canon_name": "Thanedar",
+  "canon_key": "bioguide:T000488",
+  "reason": "FEC candidate H2MI13204 = Shri Thanedar (bioguide T000488)"
+ },
+ {
+  "dup_id": "a0f0ceb9-6ba4-4e66-8dcd-8eb25020da1c",
+  "canon_id": "d82705af-89b1-49ab-84f0-df5431590584",
+  "dup_name": "Rick Sen. Scott",
+  "dup_key": null,
+  "canon_name": "Scott, Rick",
+  "canon_key": "bioguide:S001217",
+  "reason": "FEC candidate S8FL00273 = Rick Scott (bioguide S001217)"
+ },
+ {
+  "dup_id": "a2a5f8c5-b51b-49df-a1a7-df1e3059e1a5",
+  "canon_id": "56e587c7-d983-46f6-8935-b13b189c9290",
+  "dup_name": "Andrew Clyde",
+  "dup_key": null,
+  "canon_name": "Clyde",
+  "canon_key": "bioguide:C001116",
+  "reason": "FEC candidate H0GA09246 = Andrew S. Clyde (bioguide C001116)"
+ },
+ {
+  "dup_id": "a3be6438-94cb-4eac-8d66-04043a31d6d5",
+  "canon_id": "64e58889-e96f-4788-ac73-424cb344b2f8",
+  "dup_name": "Steny Hoyer",
+  "dup_key": null,
+  "canon_name": "Hoyer",
+  "canon_key": "bioguide:H000874",
+  "reason": "FEC candidate H2MD05155 = Steny H. Hoyer (bioguide H000874)"
+ },
+ {
+  "dup_id": "a3dda40a-4ab9-4ec8-a7a2-0a2424ad5e55",
+  "canon_id": "3bb49967-6b14-4303-8cde-eb7e4ab59ae9",
+  "dup_name": "John Mannion",
+  "dup_key": null,
+  "canon_name": "Mannion",
+  "canon_key": "bioguide:M001231",
+  "reason": "FEC candidate H4NY22085 = John W. Mannion (bioguide M001231)"
+ },
+ {
+  "dup_id": "a3e57ba1-b820-467a-8047-4bb4a80f15ad",
+  "canon_id": "e177def7-4763-4930-9623-fe4780ecfc78",
+  "dup_name": "James Michael Johnson",
+  "dup_key": null,
+  "canon_name": "Johnson (LA)",
+  "canon_key": "bioguide:J000299",
+  "reason": "FEC candidate H6LA04138 = Mike Johnson (bioguide J000299)"
+ },
+ {
+  "dup_id": "a3f8e01d-e5eb-4de9-a670-78964af94ebc",
+  "canon_id": "78732d14-9b4a-47d0-8f98-af637a550899",
+  "dup_name": "Gerry Connolly",
+  "dup_key": "fec_cand_H8VA11062",
+  "canon_name": "Connolly",
+  "canon_key": "bioguide:C001078",
+  "reason": "FEC candidate H8VA11062 = Gerald E. Connolly (bioguide C001078)"
+ },
+ {
+  "dup_id": "cfc32fca-8d36-4ad6-865d-fd6edd5c973f",
+  "canon_id": "5951936a-8044-42df-b6e8-c5bb2d6dadfd",
+  "dup_name": "GALLEGO, RUBEN M. REP.",
+  "dup_key": "fec_candidate:S4AZ00139",
+  "canon_name": "Gallego",
+  "canon_key": "bioguide:G000574",
+  "reason": "FEC candidate S4AZ00139 = Ruben Gallego (bioguide G000574)"
+ },
+ {
+  "dup_id": "a7cbd68a-057b-4426-bf31-c43c6a4fe74f",
+  "canon_id": "6be337c0-ddf8-498a-81c2-e3ee8cfe1135",
+  "dup_name": "Andrew P Harris",
+  "dup_key": null,
+  "canon_name": "Harris (MD)",
+  "canon_key": "bioguide:H001052",
+  "reason": "FEC candidate H8MD01094 = Andy Harris (bioguide H001052)"
+ },
+ {
+  "dup_id": "a8e10b2d-5bb3-450b-b752-f1355386b487",
+  "canon_id": "7d1e6774-3e0d-457e-98df-8469cc30810e",
+  "dup_name": "DOWNING, TROY",
+  "dup_key": "fec_candidate:H4MT02098",
+  "canon_name": "Downing",
+  "canon_key": "bioguide:D000634",
+  "reason": "FEC candidate H4MT02098 = Troy Downing (bioguide D000634)"
+ },
+ {
+  "dup_id": "a9fcc9a8-7c71-4edb-a8d8-d74e9bab2c29",
+  "canon_id": "c2b2c86a-c5af-44c7-9956-cd58cd6e727f",
+  "dup_name": "Christopher S Murphy",
+  "dup_key": null,
+  "canon_name": "Murphy, Christopher",
+  "canon_key": "bioguide:M001169",
+  "reason": "FEC candidate S2CT00132 = Christopher Murphy (bioguide M001169)"
+ },
+ {
+  "dup_id": "aa06c280-a16d-4e40-b17f-f3d42d0afc99",
+  "canon_id": "61048e27-9cb3-49bd-98c3-7c6adbcb3e9c",
+  "dup_name": "Jamaal Rep. Bowman",
+  "dup_key": null,
+  "canon_name": "Bowman",
+  "canon_key": "bioguide:B001223",
+  "reason": "FEC candidate H0NY16143 = Jamaal Bowman (bioguide B001223)"
+ },
+ {
+  "dup_id": "aa7636e7-8a88-4121-9113-2a1237044849",
+  "canon_id": "9f37c5fc-c223-4c32-81ff-d76ff68eb056",
+  "dup_name": "Bill Rep. Pascrell JR",
+  "dup_key": null,
+  "canon_name": "Pascrell",
+  "canon_key": "bioguide:P000096",
+  "reason": "FEC candidate H6NJ08118 = Bill Pascrell, Jr. (bioguide P000096)"
+ },
+ {
+  "dup_id": "ace15c5e-8af6-4481-bc77-b96c60dd1e5a",
+  "canon_id": "64557a6b-1c86-4a41-876e-f1e80d7dd623",
+  "dup_name": "Ryan K Zinke",
+  "dup_key": null,
+  "canon_name": "Zinke",
+  "canon_key": "bioguide:Z000018",
+  "reason": "FEC candidate H4MT01041 = Ryan K. Zinke (bioguide Z000018)"
+ },
+ {
+  "dup_id": "ad17ce31-50e8-4d85-b99d-2cb27f96ed78",
+  "canon_id": "345d47e8-1a3a-4448-b16f-6e82579751b6",
+  "dup_name": "Josh Harder",
+  "dup_key": null,
+  "canon_name": "Harder (CA)",
+  "canon_key": "bioguide:H001090",
+  "reason": "FEC candidate H8CA10126 = Josh Harder (bioguide H001090)"
+ },
+ {
+  "dup_id": "ae5553c2-dbf0-4a0d-8b54-2044ba33e175",
+  "canon_id": "a0645d62-200d-43ed-a873-51589f02a464",
+  "dup_name": "Mike Rep. Bost",
+  "dup_key": null,
+  "canon_name": "Bost",
+  "canon_key": "bioguide:B001295",
+  "reason": "FEC candidate H4IL12060 = Mike Bost (bioguide B001295)"
+ },
+ {
+  "dup_id": "aed66ae6-d1ff-4da8-92b0-7bc60ecf6a9f",
+  "canon_id": "7096bd20-15c2-4030-9c61-f4fd0c8c77c5",
+  "dup_name": "MCBRIDE, SARAH SEN.",
+  "dup_key": "fec_candidate:H4DE00045",
+  "canon_name": "McBride",
+  "canon_key": "bioguide:M001238",
+  "reason": "FEC candidate H4DE00045 = Sarah McBride (bioguide M001238)"
+ },
+ {
+  "dup_id": "afc27baf-255f-49d1-b88a-4a2f8bdcb747",
+  "canon_id": "15e1f60f-7b78-4265-9a35-edab4cd74025",
+  "dup_name": "Jodey Rep. Arrington",
+  "dup_key": null,
+  "canon_name": "Arrington",
+  "canon_key": "bioguide:A000375",
+  "reason": "FEC candidate H6TX19099 = Jodey C. Arrington (bioguide A000375)"
+ },
+ {
+  "dup_id": "b035044d-8bff-43b5-b3c7-7646e0cc96ee",
+  "canon_id": "12bbc62e-66b2-4778-9217-6a5534b88966",
+  "dup_name": "Brandon Gill",
+  "dup_key": null,
+  "canon_name": "Gill (TX)",
+  "canon_key": "bioguide:G000603",
+  "reason": "FEC candidate H4TX26149 = Brandon Gill (bioguide G000603)"
+ },
+ {
+  "dup_id": "b15ebed4-e79e-4e59-b54a-f6287ffe70c6",
+  "canon_id": "8053623c-19e7-4de0-a6b1-66d0ceff685e",
+  "dup_name": "BLACKBURN, MARSHA MRS.",
+  "dup_key": "fec_cand_S8TN00337",
+  "canon_name": "Blackburn, Marsha",
+  "canon_key": "bioguide:B001243",
+  "reason": "FEC candidate S8TN00337 = Marsha Blackburn (bioguide B001243)"
+ },
+ {
+  "dup_id": "b1d1287d-29d2-454a-81da-70a6eaea4e57",
+  "canon_id": "0be6114b-c0d7-4f8f-9cf1-ddb954334e0e",
+  "dup_name": "Jennifer Wexton",
+  "dup_key": null,
+  "canon_name": "Wexton",
+  "canon_key": "bioguide:W000825",
+  "reason": "FEC candidate H8VA10106 = Jennifer Wexton (bioguide W000825)"
+ },
+ {
+  "dup_id": "b2bbaf3c-1f8c-4c8c-988a-ca414d2b5ed2",
+  "canon_id": "0b492a08-2950-4a4a-a9e9-6a62190218a4",
+  "dup_name": "Susan Wild",
+  "dup_key": null,
+  "canon_name": "Wild",
+  "canon_key": "bioguide:W000826",
+  "reason": "FEC candidate H8PA15229 = Susan Wild (bioguide W000826)"
+ },
+ {
+  "dup_id": "b331465c-0e36-4135-9a41-381c4f4c0f5d",
+  "canon_id": "8f5a9a35-d934-472d-80ff-bedb3cdc796a",
+  "dup_name": "Daniel Rep. Webster",
+  "dup_key": null,
+  "canon_name": "Webster (FL)",
+  "canon_key": "bioguide:W000806",
+  "reason": "FEC candidate H0FL08208 = Daniel Webster (bioguide W000806)"
+ },
+ {
+  "dup_id": "b36444d9-ed88-4026-8e0b-01d7f65dd9e4",
+  "canon_id": "f0d6d248-9076-4dbf-b440-0be00beead74",
+  "dup_name": "Vicente Rep. Gonzalez",
+  "dup_key": null,
+  "canon_name": "Gonzalez, Vicente",
+  "canon_key": "bioguide:G000581",
+  "reason": "FEC candidate H6TX15162 = Vicente Gonzalez (bioguide G000581)"
+ },
+ {
+  "dup_id": "b4173b58-bb60-4c9b-9a68-ec3116a67190",
+  "canon_id": "d87a4184-bb2f-4f5b-ac57-0ea6e7a9df28",
+  "dup_name": "Jeffrey D Duncan",
+  "dup_key": null,
+  "canon_name": "Duncan",
+  "canon_key": "bioguide:D000615",
+  "reason": "FEC candidate H0SC03077 = Jeff Duncan (bioguide D000615)"
+ },
+ {
+  "dup_id": "b505ca6a-29b6-45b7-a465-90776841435b",
+  "canon_id": "9e9700f8-480f-4eab-8284-f1b317786ef2",
+  "dup_name": "Brandon M. Williams",
+  "dup_key": null,
+  "canon_name": "Williams (NY)",
+  "canon_key": "bioguide:W000828",
+  "reason": "FEC candidate H2NY22212 = Brandon Williams (bioguide W000828)"
+ },
+ {
+  "dup_id": "b5ee935b-f008-42bf-a77a-a7f526497b5b",
+  "canon_id": "c9e18b0e-4d67-43be-8a40-4f927e08452c",
+  "dup_name": "Mark E Harris",
+  "dup_key": null,
+  "canon_name": "Harris (NC)",
+  "canon_key": "bioguide:H001102",
+  "reason": "FEC candidate H6NC09200 = Mark Harris (bioguide H001102)"
+ },
+ {
+  "dup_id": "b69bb7fb-4d7b-45a6-81d5-8fa96ec85739",
+  "canon_id": "ca9ae32b-7258-45fb-952a-2abc89d814be",
+  "dup_name": "Anna Paulina Luna",
+  "dup_key": null,
+  "canon_name": "Luna",
+  "canon_key": "bioguide:L000596",
+  "reason": "FEC candidate H0FL13158 = Anna Paulina Luna (bioguide L000596)"
+ },
+ {
+  "dup_id": "b702bbc6-71d2-42c4-8424-a3552a8e2bb8",
+  "canon_id": "8a3b6078-99e0-4b0f-9e40-65999f7c78c1",
+  "dup_name": "Mike Rep. Levin",
+  "dup_key": null,
+  "canon_name": "Levin (CA)",
+  "canon_key": "bioguide:L000593",
+  "reason": "FEC candidate H8CA49058 = Mike Levin (bioguide L000593)"
+ },
+ {
+  "dup_id": "b734b7b6-4fc2-4574-af82-b9d4de7f2e47",
+  "canon_id": "98b8a63f-b45b-450d-84cb-50687d0ae832",
+  "dup_name": "Felix Barry Moore",
+  "dup_key": null,
+  "canon_name": "Moore (AL)",
+  "canon_key": "bioguide:M001212",
+  "reason": "FEC candidate H8AL02171 = Barry Moore (bioguide M001212)"
+ },
+ {
+  "dup_id": "b8243fab-bcfe-435f-af4b-dc7cd2fb1fb6",
+  "canon_id": "08039782-0aee-4c3b-9478-9a95799bb86e",
+  "dup_name": "Brian Babin",
+  "dup_key": null,
+  "canon_name": "Babin",
+  "canon_key": "bioguide:B001291",
+  "reason": "FEC candidate H6TX02079 = Brian Babin (bioguide B001291)"
+ },
+ {
+  "dup_id": "b83abe0c-90b1-4259-9121-e10b88c5b76a",
+  "canon_id": "ceb92bb2-be79-4d4a-b3f5-609d641b39ee",
+  "dup_name": "Jimmy Rep. Gomez",
+  "dup_key": null,
+  "canon_name": "Gomez",
+  "canon_key": "bioguide:G000585",
+  "reason": "FEC candidate H8CA34266 = Jimmy Gomez (bioguide G000585)"
+ },
+ {
+  "dup_id": "ef2b1a4e-42ba-4c0f-b7d4-c0e77f5342a9",
+  "canon_id": "ceb92bb2-be79-4d4a-b3f5-609d641b39ee",
+  "dup_name": "GOMEZ, JIMMY REP.",
+  "dup_key": "fec_candidate:H8CA34266",
+  "canon_name": "Gomez",
+  "canon_key": "bioguide:G000585",
+  "reason": "FEC candidate H8CA34266 = Jimmy Gomez (bioguide G000585)"
+ },
+ {
+  "dup_id": "b8d77dc7-ec5d-4263-9843-545de09e9e52",
+  "canon_id": "6b7578ba-038a-4044-8367-d4dacdac095e",
+  "dup_name": "Andy Levin",
+  "dup_key": null,
+  "canon_name": "Levin (MI)",
+  "canon_key": "bioguide:L000592",
+  "reason": "FEC candidate H8MI09118 = Andy Levin (bioguide L000592)"
+ },
+ {
+  "dup_id": "b9ecc06f-2b99-4d44-9354-050ddd7543dc",
+  "canon_id": "9265653d-6126-44d4-8aad-61d812a488a4",
+  "dup_name": "Warren Davidson",
+  "dup_key": null,
+  "canon_name": "Davidson",
+  "canon_key": "bioguide:D000626",
+  "reason": "FEC candidate H6OH08315 = Warren Davidson (bioguide D000626)"
+ },
+ {
+  "dup_id": "ba1b0a80-9c70-4625-aeaa-8cbd8edf0b61",
+  "canon_id": "5078f1cf-fbc5-4049-b074-de532553c74c",
+  "dup_name": "Michelle Steel",
+  "dup_key": null,
+  "canon_name": "Steel",
+  "canon_key": "bioguide:S001135",
+  "reason": "FEC candidate H0CA48198 = Michelle Steel (bioguide S001135)"
+ },
+ {
+  "dup_id": "bd561ff1-35ea-4c64-b304-a482f4f57104",
+  "canon_id": "b3019eab-9868-4f45-be31-290631f4f75e",
+  "dup_name": "Thom R Tillis",
+  "dup_key": "fec_cand_S4NC00162",
+  "canon_name": "Tillis, Thomas",
+  "canon_key": "bioguide:T000476",
+  "reason": "FEC candidate S4NC00162 = Thom Tillis (bioguide T000476)"
+ },
+ {
+  "dup_id": "bddeca7d-8a2f-47e5-b80e-bd4ba7b66c7a",
+  "canon_id": "9cc682e5-262e-4f4f-9941-aee4177f4b71",
+  "dup_name": "Angela Dawn Craig",
+  "dup_key": null,
+  "canon_name": "Craig",
+  "canon_key": "bioguide:C001119",
+  "reason": "FEC candidate H6MN02131 = Angie Craig (bioguide C001119)"
+ },
+ {
+  "dup_id": "be179e86-6d3d-4320-b1c5-97468dfc9536",
+  "canon_id": "4753a8c0-e9aa-406f-97dc-9c0ab41e0fd4",
+  "dup_name": "Derek Tran",
+  "dup_key": null,
+  "canon_name": "Tran",
+  "canon_key": "bioguide:T000491",
+  "reason": "FEC candidate H4CA45170 = Derek Tran (bioguide T000491)"
+ },
+ {
+  "dup_id": "be20c4b5-3e6f-407e-a9be-4d32af039d2b",
+  "canon_id": "8f64ae96-04aa-4a68-a8bb-93103bd6b62b",
+  "dup_name": "Mark Eugene Amodei",
+  "dup_key": null,
+  "canon_name": "Amodei (NV)",
+  "canon_key": "bioguide:A000369",
+  "reason": "FEC candidate H2NV02395 = Mark E. Amodei (bioguide A000369)"
+ },
+ {
+  "dup_id": "bf09e7c4-e8e2-4d54-bcf2-cf7af39c70be",
+  "canon_id": "e3baf6f7-6485-4a37-a482-5b2d54b4805e",
+  "dup_name": "MASTO, CATHERINE CORTEZ",
+  "dup_key": null,
+  "canon_name": "Cortez Masto, Catherine",
+  "canon_key": "bioguide:C001113",
+  "reason": "FEC candidate S6NV00200 = Catherine Cortez Masto (bioguide C001113)"
+ },
+ {
+  "dup_id": "c0481610-bce0-4bc5-8928-260c07654333",
+  "canon_id": "13b25d5e-1076-4abf-b876-f5021c7f270b",
+  "dup_name": "Ryan Mackenzie",
+  "dup_key": null,
+  "canon_name": "Mackenzie",
+  "canon_key": "bioguide:M001230",
+  "reason": "FEC candidate H8PA15195 = Ryan Mackenzie (bioguide M001230)"
+ },
+ {
+  "dup_id": "c0683ec5-04b1-4848-ac85-c1543713e259",
+  "canon_id": "35229e75-145d-4ee0-a211-d313586415b9",
+  "dup_name": "Jason Crow",
+  "dup_key": null,
+  "canon_name": "Crow",
+  "canon_key": "bioguide:C001121",
+  "reason": "FEC candidate H8CO06229 = Jason Crow (bioguide C001121)"
+ },
+ {
+  "dup_id": "c153e486-3a61-4d8f-9359-964564ac0e0b",
+  "canon_id": "ed05e343-5663-4f85-a719-34dd9975a280",
+  "dup_name": "Mondaire Jones",
+  "dup_key": null,
+  "canon_name": "Jones",
+  "canon_key": "bioguide:J000306",
+  "reason": "FEC candidate H0NY17174 = Mondaire Jones (bioguide J000306)"
+ },
+ {
+  "dup_id": "c1f21f9a-2556-4611-8fc9-2098dbe84642",
+  "canon_id": "f9ee654b-b5f5-4673-ad3a-9b15ff5f9854",
+  "dup_name": "MOOLENAAR, JOHN MR.",
+  "dup_key": null,
+  "canon_name": "Moolenaar",
+  "canon_key": "bioguide:M001194",
+  "reason": "FEC candidate H4MI04126 = John R. Moolenaar (bioguide M001194)"
+ },
+ {
+  "dup_id": "c355d137-ecb7-4483-ab6b-85dbbf2920f8",
+  "canon_id": "8028a046-d994-4cb1-9b35-ef5e49a77136",
+  "dup_name": "Glenn S. Grothman",
+  "dup_key": null,
+  "canon_name": "Grothman",
+  "canon_key": "bioguide:G000576",
+  "reason": "FEC candidate H4WI06048 = Glenn Grothman (bioguide G000576)"
+ },
+ {
+  "dup_id": "c49abf7c-1226-4d32-a8ae-952f7f0ea2cb",
+  "canon_id": "35a24439-41fc-40b0-bce6-633efde0c078",
+  "dup_name": "Matthew Cartwright",
+  "dup_key": null,
+  "canon_name": "Cartwright",
+  "canon_key": "bioguide:C001090",
+  "reason": "FEC candidate H2PA17079 = Matt Cartwright (bioguide C001090)"
+ },
+ {
+  "dup_id": "c4d782ee-b0d6-43ba-8e1e-ecfa36e2284d",
+  "canon_id": "ea6b6b48-a941-4bff-8ab8-c0b80d522a00",
+  "dup_name": "Maxwell Alejandro Frost",
+  "dup_key": null,
+  "canon_name": "Frost",
+  "canon_key": "bioguide:F000476",
+  "reason": "FEC candidate H2FL10259 = Maxwell Frost (bioguide F000476)"
+ },
+ {
+  "dup_id": "c635576f-bd91-4a59-bfc1-4a8ce8495ed7",
+  "canon_id": "96b417ca-69ea-42d1-b61e-cdd66f65eeea",
+  "dup_name": "FIGURES, SHOMARI C.",
+  "dup_key": "fec_candidate:H4AL02170",
+  "canon_name": "Figures",
+  "canon_key": "bioguide:F000481",
+  "reason": "FEC candidate H4AL02170 = Shomari Figures (bioguide F000481)"
+ },
+ {
+  "dup_id": "c6794427-ce00-4ae0-8c8f-53173152f98e",
+  "canon_id": "ea52432a-e285-4dc1-8b66-9d1af7af7898",
+  "dup_name": "Troy Nehls",
+  "dup_key": null,
+  "canon_name": "Nehls",
+  "canon_key": "bioguide:N000026",
+  "reason": "FEC candidate H0TX22302 = Troy E. Nehls (bioguide N000026)"
+ },
+ {
+  "dup_id": "c7cf98be-046d-4cae-ae43-44b490054731",
+  "canon_id": "3a470e8a-7c0b-4298-bf2e-e35d2124e69b",
+  "dup_name": "Tom Tiffany",
+  "dup_key": null,
+  "canon_name": "Tiffany",
+  "canon_key": "bioguide:T000165",
+  "reason": "FEC candidate H0WI07101 = Thomas P. Tiffany (bioguide T000165)"
+ },
+ {
+  "dup_id": "c87d0986-d688-47df-a889-c95a193eb05c",
+  "canon_id": "dfcfdc92-3365-4605-b50e-06c1d4af19c0",
+  "dup_name": "Michelle Rep. Fischbach",
+  "dup_key": null,
+  "canon_name": "Fischbach",
+  "canon_key": "bioguide:F000470",
+  "reason": "FEC candidate H0MN07091 = Michelle Fischbach (bioguide F000470)"
+ },
+ {
+  "dup_id": "c9ef0aeb-8d77-4467-995e-0ef3a338344e",
+  "canon_id": "5bb59a58-9670-4d8b-9f2c-dee52678eec0",
+  "dup_name": "KHANNA, ROHIT REP.",
+  "dup_key": "fec_candidate:H4CA12055",
+  "canon_name": "Khanna",
+  "canon_key": "bioguide:K000389",
+  "reason": "FEC candidate H4CA12055 = Ro Khanna (bioguide K000389)"
+ },
+ {
+  "dup_id": "ccf387b0-f1ae-4c2e-b66e-20ae7a3f9627",
+  "canon_id": "7dbf398d-47ca-4fa0-9c84-4f7f7c8dda03",
+  "dup_name": "Michael Lawler",
+  "dup_key": null,
+  "canon_name": "Lawler",
+  "canon_key": "bioguide:L000599",
+  "reason": "FEC candidate H2NY17162 = Michael Lawler (bioguide L000599)"
+ },
+ {
+  "dup_id": "ce0fc430-e9f3-4473-b302-3eba9bbc379a",
+  "canon_id": "c98c750b-1f8f-418c-a961-60a56570f670",
+  "dup_name": "Timothy Michael Kaine",
+  "dup_key": null,
+  "canon_name": "Kaine, Tim",
+  "canon_key": "bioguide:K000384",
+  "reason": "FEC candidate S2VA00142 = Tim Kaine (bioguide K000384)"
+ },
+ {
+  "dup_id": "cfcc4f15-069b-4b94-8f48-83ffd0d4b235",
+  "canon_id": "8afaef07-8a52-4713-8a17-a45e37ff377b",
+  "dup_name": "Rob Bresnahan",
+  "dup_key": null,
+  "canon_name": "Bresnahan",
+  "canon_key": "bioguide:B001327",
+  "reason": "FEC candidate H4PA08124 = Robert P. Bresnahan, Jr. (bioguide B001327)"
+ },
+ {
+  "dup_id": "d1f4f914-93cb-4bb3-a038-3f2fda7140e7",
+  "canon_id": "4bc8bfdf-e9f2-4442-8607-d36adbad9839",
+  "dup_name": "Melanie Stansbury",
+  "dup_key": null,
+  "canon_name": "Stansbury",
+  "canon_key": "bioguide:S001218",
+  "reason": "FEC candidate H2NM01144 = Melanie A. Stansbury (bioguide S001218)"
+ },
+ {
+  "dup_id": "d2e1fdcc-4d04-4431-ab23-8c0a8c9d7fd6",
+  "canon_id": "fb3cdb67-5328-44cb-ab79-c359ad800979",
+  "dup_name": "Russ Fulcher",
+  "dup_key": null,
+  "canon_name": "Fulcher",
+  "canon_key": "bioguide:F000469",
+  "reason": "FEC candidate H8ID01124 = Russ Fulcher (bioguide F000469)"
+ },
+ {
+  "dup_id": "d43eecbe-d152-4bce-9086-de26f2989921",
+  "canon_id": "a396fef8-db03-4dc1-ac87-8cebeeadfd4f",
+  "dup_name": "MESSMER, MARK MR.",
+  "dup_key": "fec_candidate:H4IN08249",
+  "canon_name": "Messmer",
+  "canon_key": "bioguide:M001233",
+  "reason": "FEC candidate H4IN08249 = Mark B. Messmer (bioguide M001233)"
+ },
+ {
+  "dup_id": "d5108787-b75e-4a45-a1b2-668b087963cf",
+  "canon_id": "63dcaf5c-221a-4645-9a9e-45dc30f83804",
+  "dup_name": "Gabe Vasquez",
+  "dup_key": null,
+  "canon_name": "Vasquez",
+  "canon_key": "bioguide:V000136",
+  "reason": "FEC candidate H2NM02191 = Gabe Vasquez (bioguide V000136)"
+ },
+ {
+  "dup_id": "d825e97f-6c3d-4f92-a1ee-7ba00e4943f6",
+  "canon_id": "94a62323-171b-4f78-a3cb-a3d7c17838f6",
+  "dup_name": "James Daniel Bishop",
+  "dup_key": null,
+  "canon_name": "Bishop (NC)",
+  "canon_key": "bioguide:B001311",
+  "reason": "FEC candidate H0NC09187 = Dan Bishop (bioguide B001311)"
+ },
+ {
+  "dup_id": "dac5101f-3025-4f7d-a485-5227e342f840",
+  "canon_id": "d601ed74-5f3d-4248-9ed1-e0a2b845c610",
+  "dup_name": "Darren Soto",
+  "dup_key": null,
+  "canon_name": "Soto",
+  "canon_key": "bioguide:S001200",
+  "reason": "FEC candidate H6FL09179 = Darren Soto (bioguide S001200)"
+ },
+ {
+  "dup_id": "dbfadbd7-286e-4e7f-bcab-04b71b0f668e",
+  "canon_id": "c8486be0-25f0-48dc-b467-35ab3be4946f",
+  "dup_name": "Anthony Desposito",
+  "dup_key": null,
+  "canon_name": "D'Esposito",
+  "canon_key": "bioguide:D000632",
+  "reason": "FEC candidate H2NY04277 = Anthony D’Esposito (bioguide D000632)"
+ },
+ {
+  "dup_id": "dc353319-3b5e-4fbe-a42a-e1c3eced5216",
+  "canon_id": "a7f385b8-db5e-4402-9e5c-06df30f1c6b9",
+  "dup_name": "Ann Mclane Kuster",
+  "dup_key": "fec_cand_H0NH02181",
+  "canon_name": "Kuster",
+  "canon_key": "bioguide:K000382",
+  "reason": "FEC candidate H0NH02181 = Ann M. Kuster (bioguide K000382)"
+ },
+ {
+  "dup_id": "dc8d98bb-5c7b-42f0-b9d6-c3af0b5b9b9f",
+  "canon_id": "349505c1-a5cb-421a-b6da-6e4ae26172d7",
+  "dup_name": "Kevin Rep. Mullin",
+  "dup_key": null,
+  "canon_name": "Mullin",
+  "canon_key": "bioguide:M001225",
+  "reason": "FEC candidate H2CA14162 = Kevin Mullin (bioguide M001225)"
+ },
+ {
+  "dup_id": "dcc7cbb7-36ec-4b7a-8ade-1de3131abf32",
+  "canon_id": "e288d279-8c2f-4d1e-8ccb-e95a0894a93e",
+  "dup_name": "MOORE, RILEY",
+  "dup_key": "fec_candidate:H4WV02205",
+  "canon_name": "Moore (WV)",
+  "canon_key": "bioguide:M001235",
+  "reason": "FEC candidate H4WV02205 = Riley M. Moore (bioguide M001235)"
+ },
+ {
+  "dup_id": "dea73917-2727-466d-a396-1c4bb51c4c14",
+  "canon_id": "e1cd17ad-9146-428a-8b55-d40779c43f46",
+  "dup_name": "Johnny Olszewski, Jr.",
+  "dup_key": "fec_candidate:H4MD02232",
+  "canon_name": "Olszewski",
+  "canon_key": "bioguide:O000176",
+  "reason": "FEC candidate H4MD02232 = Johnny Olszewski, Jr. (bioguide O000176)"
+ },
+ {
+  "dup_id": "f063728f-f65f-4069-b250-95ccd6d71bca",
+  "canon_id": "e1cd17ad-9146-428a-8b55-d40779c43f46",
+  "dup_name": "Johnny Olszewski Jr.",
+  "dup_key": null,
+  "canon_name": "Olszewski",
+  "canon_key": "bioguide:O000176",
+  "reason": "FEC candidate H4MD02232 = Johnny Olszewski, Jr. (bioguide O000176)"
+ },
+ {
+  "dup_id": "df2fcebd-c9e4-4b75-a71e-e19720e7df8b",
+  "canon_id": "30fc9f7e-78c1-4157-9402-07233f4d8bed",
+  "dup_name": "Teresa Leger Fernandez",
+  "dup_key": null,
+  "canon_name": "Leger Fernandez",
+  "canon_key": "bioguide:L000273",
+  "reason": "FEC candidate H0NM03102 = Teresa Leger Fernandez (bioguide L000273)"
+ },
+ {
+  "dup_id": "dfb0a67a-1c8c-43b8-a7ab-42072123ae2f",
+  "canon_id": "d652000c-c635-4ab8-b3f1-4e7d8e6e7d5e",
+  "dup_name": "ALLRED, COLIN",
+  "dup_key": null,
+  "canon_name": "Allred",
+  "canon_key": "bioguide:A000376",
+  "reason": "FEC candidate H8TX32098 = Colin Z. Allred (bioguide A000376)"
+ },
+ {
+  "dup_id": "dfb78e5d-df56-4cd8-9b84-53b75f7f2f1b",
+  "canon_id": "85cb9a3a-3373-4bb0-a1f7-ffec202cea0d",
+  "dup_name": "Randy Rep. Feenstra",
+  "dup_key": null,
+  "canon_name": "Feenstra",
+  "canon_key": "bioguide:F000446",
+  "reason": "FEC candidate H0IA04145 = Randy Feenstra (bioguide F000446)"
+ },
+ {
+  "dup_id": "dfcfc09e-9526-470b-ac6f-9fad5dc861f0",
+  "canon_id": "87b4e339-b4c9-491e-bbb0-5a2e14fb66f5",
+  "dup_name": "James D Jordan",
+  "dup_key": null,
+  "canon_name": "Jordan",
+  "canon_key": "bioguide:J000289",
+  "reason": "FEC candidate H6OH04082 = Jim Jordan (bioguide J000289)"
+ },
+ {
+  "dup_id": "dfdc099b-5c80-47c8-8571-fc08cbfdc3d8",
+  "canon_id": "6165e31e-6663-443b-a3e2-333ee8a60b7c",
+  "dup_name": "Michael Cloud",
+  "dup_key": null,
+  "canon_name": "Cloud",
+  "canon_key": "bioguide:C001115",
+  "reason": "FEC candidate H8TX27049 = Michael Cloud (bioguide C001115)"
+ },
+ {
+  "dup_id": "e28de623-b0e6-40e0-a1de-f1efcb5933b4",
+  "canon_id": "a16d1d06-a0fb-4044-ae6e-53b54731c8a2",
+  "dup_name": "CURTIS, JOHN",
+  "dup_key": "fec_candidate:S4UT00282",
+  "canon_name": "Curtis",
+  "canon_key": "bioguide:C001114",
+  "reason": "FEC candidate S4UT00282 = John R. Curtis (bioguide C001114)"
+ },
+ {
+  "dup_id": "e29946ce-295a-461d-8304-18d8977399ab",
+  "canon_id": "dbae7667-8dd9-4f75-97f7-091ffe3b0e81",
+  "dup_name": "Joe Manchin III",
+  "dup_key": "fec_cand_S0WV00090",
+  "canon_name": "Joseph Manchin",
+  "canon_key": "bioguide:M001183",
+  "reason": "FEC candidate S0WV00090 = Joe Manchin, III (bioguide M001183)"
+ },
+ {
+  "dup_id": "e30a9588-ff51-495b-9b5d-17cb2d0f0f58",
+  "canon_id": "672743ca-0287-4dd2-b4a1-a0adafa0ca35",
+  "dup_name": "Adrian Rep. Smith",
+  "dup_key": null,
+  "canon_name": "Smith (NE)",
+  "canon_key": "bioguide:S001172",
+  "reason": "FEC candidate H6NE03115 = Adrian Smith (bioguide S001172)"
+ },
+ {
+  "dup_id": "e44df4ff-c8ea-4db0-9ad9-be9e7909a32a",
+  "canon_id": "60a950d6-b292-45d2-937e-74ab9b206474",
+  "dup_name": "Dave Min",
+  "dup_key": null,
+  "canon_name": "Min",
+  "canon_key": "bioguide:M001241",
+  "reason": "FEC candidate H4CA47085 = Dave Min (bioguide M001241)"
+ },
+ {
+  "dup_id": "e5e878aa-b100-46d2-8cea-af45094bfa46",
+  "canon_id": "922d81a9-204a-454c-9ec1-d3d3f79ea927",
+  "dup_name": "Timothy L Rep. Walberg",
+  "dup_key": null,
+  "canon_name": "Walberg",
+  "canon_key": "bioguide:W000798",
+  "reason": "FEC candidate H4MI07103 = Tim Walberg (bioguide W000798)"
+ },
+ {
+  "dup_id": "e847fe09-1301-4598-ac17-7c3c05b5ff4b",
+  "canon_id": "5f07f464-e90c-4b7f-b97b-d315db933276",
+  "dup_name": "Christopher Deluzio",
+  "dup_key": null,
+  "canon_name": "Deluzio",
+  "canon_key": "bioguide:D000530",
+  "reason": "FEC candidate H2PA17103 = Christopher R. Deluzio (bioguide D000530)"
+ },
+ {
+  "dup_id": "ea1758e6-f5f0-43a9-8a35-27cac1b5d808",
+  "canon_id": "7f44bf7b-842a-4766-b5fa-972f1e33371f",
+  "dup_name": "Lizzie Rep. Fletcher",
+  "dup_key": null,
+  "canon_name": "Fletcher",
+  "canon_key": "bioguide:F000468",
+  "reason": "FEC candidate H8TX07140 = Lizzie Fletcher (bioguide F000468)"
+ },
+ {
+  "dup_id": "ea1ad8e4-708c-48ef-9ba1-488c0bc6a1d2",
+  "canon_id": "c2cf5d53-7471-45a5-8569-c1b0ceaf9a25",
+  "dup_name": "Bob Rep. Good",
+  "dup_key": null,
+  "canon_name": "Good (VA)",
+  "canon_key": "bioguide:G000595",
+  "reason": "FEC candidate H0VA05160 = Bob Good (bioguide G000595)"
+ },
+ {
+  "dup_id": "ea1bce37-b1bd-4ce5-9b96-b95d74c6de83",
+  "canon_id": "a636ee8f-661a-4f94-9204-e885e204f331",
+  "dup_name": "Marcy Kaptur",
+  "dup_key": null,
+  "canon_name": "Kaptur",
+  "canon_key": "bioguide:K000009",
+  "reason": "FEC candidate H2OH09031 = Marcy Kaptur (bioguide K000009)"
+ },
+ {
+  "dup_id": "ea48af31-aea8-4bf2-a71b-2c07a65e2c84",
+  "canon_id": "c05fb263-5e9b-4dc5-824f-d6670a10ea13",
+  "dup_name": "Marcus Molinaro",
+  "dup_key": null,
+  "canon_name": "Molinaro",
+  "canon_key": "bioguide:M001221",
+  "reason": "FEC candidate H2NY19127 = Marcus J. Molinaro (bioguide M001221)"
+ },
+ {
+  "dup_id": "eaa5905d-f3ec-4450-afc8-b5b42c77c82f",
+  "canon_id": "d5d4e77a-97b1-4489-b260-ab5441aaa9cd",
+  "dup_name": "George J. Kelly Jr.",
+  "dup_key": null,
+  "canon_name": "Kelly (PA)",
+  "canon_key": "bioguide:K000376",
+  "reason": "FEC candidate H0PA03271 = Mike Kelly (bioguide K000376)"
+ },
+ {
+  "dup_id": "ec0e6dbe-9349-499a-a930-0c16cd66bc49",
+  "canon_id": "ddfcfba1-08a5-493d-8676-bcb25bd03173",
+  "dup_name": "Herb Md Conaway",
+  "dup_key": "fec_cand_H4NJ03080",
+  "canon_name": "Conaway",
+  "canon_key": "bioguide:C001136",
+  "reason": "FEC candidate H4NJ03080 = Herbert C. Conaway, Jr. (bioguide C001136)"
+ },
+ {
+  "dup_id": "eccc7cd9-f3e3-4247-a60d-f3c335d0a3b8",
+  "canon_id": "63437e2c-c27c-43bf-8207-00d725a65f69",
+  "dup_name": "SCALISE, STEVE MR",
+  "dup_key": "fec_cand_H0LA01087",
+  "canon_name": "Scalise",
+  "canon_key": "bioguide:S001176",
+  "reason": "FEC candidate H0LA01087 = Steve Scalise (bioguide S001176)"
+ },
+ {
+  "dup_id": "ed5d8fe2-611e-4f72-a34a-e4b96b50a54b",
+  "canon_id": "e941b87a-edc4-40f7-9074-ce4c0d948eea",
+  "dup_name": "Sherrod Sen. Brown",
+  "dup_key": null,
+  "canon_name": "Sen. Brown, Sherrod [D-OH]",
+  "canon_key": "bioguide:B000944",
+  "reason": "FEC candidate H2OH13033 = Sherrod Brown (bioguide B000944)"
+ },
+ {
+  "dup_id": "f00a4cee-55ea-483d-a9f6-fe30ff7c5163",
+  "canon_id": "ea6ad29a-c91d-4009-9dcf-9d258066dbad",
+  "dup_name": "Guy Reschenthaler",
+  "dup_key": null,
+  "canon_name": "Reschenthaler",
+  "canon_key": "bioguide:R000610",
+  "reason": "FEC candidate H8PA18199 = Guy Reschenthaler (bioguide R000610)"
+ },
+ {
+  "dup_id": "f042a5c2-8d4e-4535-b4e6-606c4910a019",
+  "canon_id": "f41598ff-ac9c-4127-b378-09d0fe7dcd5a",
+  "dup_name": "Tony Rep. Gonzales II",
+  "dup_key": null,
+  "canon_name": "Gonzales, Tony",
+  "canon_key": "bioguide:G000594",
+  "reason": "FEC candidate H0TX35015 = Tony Gonzales (bioguide G000594)"
+ },
+ {
+  "dup_id": "f2597719-3f6c-4c37-9b75-8f1ea757febe",
+  "canon_id": "5ee78538-8aac-422a-8b2a-0ce766fe01d3",
+  "dup_name": "Haley Rep. Stevens",
+  "dup_key": null,
+  "canon_name": "Stevens",
+  "canon_key": "bioguide:S001215",
+  "reason": "FEC candidate H8MI11254 = Haley M. Stevens (bioguide S001215)"
+ },
+ {
+  "dup_id": "f2e245c8-8853-446d-a876-1ab62e2df8e7",
+  "canon_id": "0632c36e-af5e-4355-9c7a-a8e24c93858e",
+  "dup_name": "RYAN, PAT",
+  "dup_key": null,
+  "canon_name": "Ryan",
+  "canon_key": "bioguide:R000579",
+  "reason": "FEC candidate H8NY19223 = Patrick Ryan (bioguide R000579)"
+ },
+ {
+  "dup_id": "f450dfe9-1c4f-4a42-80bf-8c9f854f057e",
+  "canon_id": "99b25322-ff3d-4faf-ab36-61c1bf0c81a4",
+  "dup_name": "Marlin Stutzman",
+  "dup_key": null,
+  "canon_name": "Stutzman",
+  "canon_key": "bioguide:S001188",
+  "reason": "FEC candidate H0IN03198 = Marlin A. Stutzman (bioguide S001188)"
+ },
+ {
+  "dup_id": "f7215d33-a8bf-4205-97be-4289f10a3ad2",
+  "canon_id": "3ada0bcc-ee51-4317-b37f-a0efc748eb2e",
+  "dup_name": "Maxine Dextor",
+  "dup_key": null,
+  "canon_name": "Dexter",
+  "canon_key": "bioguide:D000635",
+  "reason": "FEC candidate H4OR03192 = Maxine Dexter (bioguide D000635)"
+ },
+ {
+  "dup_id": "facdb3dc-3152-4214-afd7-055d4f706f46",
+  "canon_id": "d4779e29-1186-4cb5-b839-d2f0ed1ea1ef",
+  "dup_name": "Sharice Davids",
+  "dup_key": "fec_cand_H8KS03155",
+  "canon_name": "Davids (KS)",
+  "canon_key": "bioguide:D000629",
+  "reason": "FEC candidate H8KS03155 = Sharice Davids (bioguide D000629)"
+ },
+ {
+  "dup_id": "fcaceb29-90a3-4449-9c6d-a53fcecb1443",
+  "canon_id": "33d2a6f7-1e54-40ea-b7bd-621391f0a5c6",
+  "dup_name": "Wesley Hunt",
+  "dup_key": null,
+  "canon_name": "Hunt",
+  "canon_key": "bioguide:H001095",
+  "reason": "FEC candidate H0TX07170 = Wesley Hunt (bioguide H001095)"
+ },
+ {
+  "dup_id": "fe807853-ca6d-4a35-bd41-aebb3c0869ad",
+  "canon_id": "31892317-0e80-496e-9a9f-29f7a51881b3",
+  "dup_name": "Lauren Boebert",
+  "dup_key": null,
+  "canon_name": "Boebert",
+  "canon_key": "bioguide:B000825",
+  "reason": "FEC candidate H0CO03165 = Lauren Boebert (bioguide B000825)"
+ },
+ {
+  "dup_id": "ff6455ce-e5dd-418f-a7d7-cee3b4f267d4",
+  "canon_id": "fd3dca89-dd39-4c02-bc52-01f721770f09",
+  "dup_name": "RANDALL, EMILY SEN.",
+  "dup_key": "fec_candidate:H4WA06117",
+  "canon_name": "Randall",
+  "canon_key": "bioguide:R000621",
+  "reason": "FEC candidate H4WA06117 = Emily Randall (bioguide R000621)"
+ },
+ {
+  "dup_id": "ffa4d45d-6ae7-48f2-9c66-c750297b5eb3",
+  "canon_id": "1891ca4e-dc0f-4a77-9b02-d40ae1d18fb4",
+  "dup_name": "Steven Horsford",
+  "dup_key": null,
+  "canon_name": "Horsford",
+  "canon_key": "bioguide:H001066",
+  "reason": "FEC candidate H2NV04011 = Steven Horsford (bioguide H001066)"
+ },
+ {
+  "dup_id": "0510aaa3-f640-4ef3-a1be-4265c92b7ff4",
+  "canon_id": "ffd07c11-4aa0-4f30-ac59-cde6b0ccc704",
+  "dup_name": "Christopher A Coons",
+  "dup_key": null,
+  "canon_name": "Coons, Christopher A.",
+  "canon_key": "bioguide:C001088",
+  "reason": "stock-watcher row senate:christopher_coons = Christopher A. Coons (bioguide C001088, DE)"
+ },
+ {
+  "dup_id": "092a7234-4bbc-42ce-a7c6-5b8fef401a04",
+  "canon_id": "b3019eab-9868-4f45-be31-290631f4f75e",
+  "dup_name": "Thomas R Tillis",
+  "dup_key": null,
+  "canon_name": "Tillis, Thomas",
+  "canon_key": "bioguide:T000476",
+  "reason": "stock-watcher row senate:thomas_tillis = Thom Tillis (bioguide T000476, NC)"
+ },
+ {
+  "dup_id": "10ecfe57-48c3-4f49-9901-52d379740fd9",
+  "canon_id": "47321036-1948-48c9-aefc-3995ca138e66",
+  "dup_name": "Ron L Wyden",
+  "dup_key": null,
+  "canon_name": "Wyden, Ron",
+  "canon_key": "bioguide:W000779",
+  "reason": "stock-watcher row senate:ron_wyden = Ron Wyden (bioguide W000779, OR)"
+ },
+ {
+  "dup_id": "1daa92e8-3c22-4435-b180-914020ae2183",
+  "canon_id": "1928c32f-aff3-48a7-bfdd-0e3a6b0eb116",
+  "dup_name": "Susan M Collins",
+  "dup_key": null,
+  "canon_name": "Collins, Susan M.",
+  "canon_key": "bioguide:C001035",
+  "reason": "stock-watcher row senate:susan_collins = Susan M. Collins (bioguide C001035, ME)"
+ },
+ {
+  "dup_id": "2c681def-57b2-41f9-8ad0-753fe7beda1b",
+  "canon_id": "142bdce4-c9b5-4a42-b024-ac12026fc911",
+  "dup_name": "Shelley M Capito",
+  "dup_key": null,
+  "canon_name": "Capito, Shelley Moore",
+  "canon_key": "bioguide:C001047",
+  "reason": "stock-watcher row senate:shelley_capito = Shelley Moore Capito (bioguide C001047, WV)"
+ },
+ {
+  "dup_id": "4c5fe800-5072-4847-9058-f2a402badb18",
+  "canon_id": "822c252d-5956-45a8-a8dc-2e461a0bc667",
+  "dup_name": "Richard C Shelby",
+  "dup_key": null,
+  "canon_name": "Richard Shelby",
+  "canon_key": "bioguide:S000320",
+  "reason": "stock-watcher row senate:richard_shelby = Richard C. Shelby (bioguide S000320, )"
+ },
+ {
+  "dup_id": "50ba5a33-0443-4e12-8fbc-025e04a5f056",
+  "canon_id": "683dd9ec-866e-4b67-bb23-ca03b56f49b5",
+  "dup_name": "Angus S King",
+  "dup_key": null,
+  "canon_name": "King, Angus S., Jr.",
+  "canon_key": "bioguide:K000383",
+  "reason": "stock-watcher row senate:angus_king = Angus S. King, Jr. (bioguide K000383, )"
+ },
+ {
+  "dup_id": "5c8a2cf9-29b6-4daa-a637-99820b57f443",
+  "canon_id": "15ad9cea-b6eb-4567-806c-d19ed2b35807",
+  "dup_name": "Cory A Booker",
+  "dup_key": null,
+  "canon_name": "Booker, Cory A.",
+  "canon_key": "bioguide:B001288",
+  "reason": "stock-watcher row senate:cory_booker = Cory A. Booker (bioguide B001288, NJ)"
+ },
+ {
+  "dup_id": "5f163a22-24f4-4c74-9944-2016f1811205",
+  "canon_id": "cb214dc2-45ea-48d0-b4f0-ed7b8f58d882",
+  "dup_name": "Daniel S Sullivan",
+  "dup_key": null,
+  "canon_name": "Sen. Sullivan, Dan [R-AK]",
+  "canon_key": "bioguide:S001198",
+  "reason": "stock-watcher row senate:daniel_sullivan = Dan Sullivan (bioguide S001198, AK)"
+ },
+ {
+  "dup_id": "62e82627-744c-4645-8871-578ba731a9f5",
+  "canon_id": "d9f427f5-55bc-4633-955d-0b4ccbd04600",
+  "dup_name": "Maria E Cantwell",
+  "dup_key": null,
+  "canon_name": "Cantwell, Maria",
+  "canon_key": "bioguide:C000127",
+  "reason": "stock-watcher row senate:maria_cantwell = Maria Cantwell (bioguide C000127, WA)"
+ },
+ {
+  "dup_id": "71bddaaf-1766-4564-9acc-3a587858a1d7",
+  "canon_id": "6f2f2071-2012-4776-a46f-fffcf27dba8d",
+  "dup_name": "John N Kennedy",
+  "dup_key": null,
+  "canon_name": "Kennedy, John",
+  "canon_key": "bioguide:K000393",
+  "reason": "stock-watcher row senate:john_kennedy = John Kennedy (bioguide K000393, LA)"
+ },
+ {
+  "dup_id": "7217e827-b863-4c7e-b186-2c7202e8d59a",
+  "canon_id": "5509b98d-04a0-4d9e-9a33-2391c8b0c440",
+  "dup_name": "John F Reed",
+  "dup_key": null,
+  "canon_name": "Reed, Jack",
+  "canon_key": "bioguide:R000122",
+  "reason": "stock-watcher row senate:john_reed = Jack Reed (bioguide R000122, RI)"
+ },
+ {
+  "dup_id": "7af3bc54-1efe-4f98-ad37-f5b7798f8a68",
+  "canon_id": "340b2e0d-8df8-4dfe-866c-c48eab4110ad",
+  "dup_name": "Michael D Crapo",
+  "dup_key": null,
+  "canon_name": "Crapo, Mike",
+  "canon_key": "bioguide:C000880",
+  "reason": "stock-watcher row senate:michael_crapo = Mike Crapo (bioguide C000880, ID)"
+ },
+ {
+  "dup_id": "7cc1c086-4c89-429e-811b-4357cf3598fa",
+  "canon_id": "47321036-1948-48c9-aefc-3995ca138e66",
+  "dup_name": "Ronald L Wyden",
+  "dup_key": null,
+  "canon_name": "Wyden, Ron",
+  "canon_key": "bioguide:W000779",
+  "reason": "stock-watcher row senate:ronald_wyden = Ron Wyden (bioguide W000779, )"
+ },
+ {
+  "dup_id": "7cc90bd3-0869-4342-a6de-cac8e9c7862b",
+  "canon_id": "558a6a8f-d655-41b1-99ed-d120c7a668d8",
+  "dup_name": "James M Inhofe",
+  "dup_key": null,
+  "canon_name": "Jim Inhofe",
+  "canon_key": "bioguide:I000024",
+  "reason": "stock-watcher row senate:james_inhofe = James M. Inhofe (bioguide I000024, OK)"
+ },
+ {
+  "dup_id": "7fceef8d-a1af-4231-be9c-1ce5d2c6037a",
+  "canon_id": "74b7e50f-8182-4ff3-884c-66266f95201f",
+  "dup_name": "Patrick J Toomey",
+  "dup_key": null,
+  "canon_name": "Patrick Toomey",
+  "canon_key": "bioguide:T000461",
+  "reason": "stock-watcher row senate:patrick_toomey = Patrick J. Toomey (bioguide T000461, PA)"
+ },
+ {
+  "dup_id": "b059ac7b-ec2e-4301-9b90-355cd10be0d7",
+  "canon_id": "a71a23a9-8fc9-4228-b678-a0cf99553c33",
+  "dup_name": "Benjamin L Cardin",
+  "dup_key": null,
+  "canon_name": "Ben Cardin",
+  "canon_key": "bioguide:C000141",
+  "reason": "stock-watcher row senate:benjamin_cardin = Benjamin L. Cardin (bioguide C000141, MD)"
+ },
+ {
+  "dup_id": "b4136f75-c7e9-47b5-8f58-ba5a6cf87d87",
+  "canon_id": "931d1163-2e02-4d87-a885-c01c2bbc5429",
+  "dup_name": "Roger F Wicker",
+  "dup_key": null,
+  "canon_name": "Wicker, Roger F.",
+  "canon_key": "bioguide:W000437",
+  "reason": "stock-watcher row senate:roger_wicker = Roger F. Wicker (bioguide W000437, MS)"
+ },
+ {
+  "dup_id": "c1dcd75b-add9-46e8-8ecb-e1a69ea2e328",
+  "canon_id": "6664bc26-8258-4e64-b0e5-c5616f5578d1",
+  "dup_name": "Gary C Peters",
+  "dup_key": null,
+  "canon_name": "Peters, Gary C.",
+  "canon_key": "bioguide:P000595",
+  "reason": "stock-watcher row senate:gary_peters = Gary C. Peters (bioguide P000595, MI)"
+ },
+ {
+  "dup_id": "c2d9c463-c4ef-4cf3-9d30-0462b0ab0db6",
+  "canon_id": "5509b98d-04a0-4d9e-9a33-2391c8b0c440",
+  "dup_name": "Jack Reed",
+  "dup_key": null,
+  "canon_name": "Reed, Jack",
+  "canon_key": "bioguide:R000122",
+  "reason": "stock-watcher row senate:jack_reed = Jack Reed (bioguide R000122, )"
+ },
+ {
+  "dup_id": "c797b42b-3567-4ad7-a7f1-abdd6ef10167",
+  "canon_id": "6dca045d-f949-4f97-b1e4-6ff3708da01f",
+  "dup_name": "Mark R Warner",
+  "dup_key": null,
+  "canon_name": "Warner, Mark R.",
+  "canon_key": "bioguide:W000805",
+  "reason": "stock-watcher row senate:mark_warner = Mark R. Warner (bioguide W000805, VA)"
+ },
+ {
+  "dup_id": "c84cb707-04b9-433c-afdc-3ed1b459141c",
+  "canon_id": "c98c750b-1f8f-418c-a961-60a56570f670",
+  "dup_name": "Timothy M Kaine",
+  "dup_key": null,
+  "canon_name": "Kaine, Tim",
+  "canon_key": "bioguide:K000384",
+  "reason": "stock-watcher row senate:timothy_kaine = Tim Kaine (bioguide K000384, VA)"
+ },
+ {
+  "dup_id": "f1df10a9-dcf4-4608-a0bf-dd2f99e32349",
+  "canon_id": "180f0f73-446e-4f89-80fa-ee0a7ccf07ed",
+  "dup_name": "John A Barrasso",
+  "dup_key": null,
+  "canon_name": "Barrasso, John",
+  "canon_key": "bioguide:B001261",
+  "reason": "stock-watcher row senate:john_barrasso = John Barrasso (bioguide B001261, WY)"
+ },
+ {
+  "dup_id": "f84c95a1-4e8f-4736-a32a-a5a44ae2059c",
+  "canon_id": "66a54a48-84a1-437e-a8e5-70e1aff9b4fa",
+  "dup_name": "Thomas R Carper",
+  "dup_key": null,
+  "canon_name": "Thomas Carper",
+  "canon_key": "bioguide:C000174",
+  "reason": "stock-watcher row senate:thomas_carper = Thomas R. Carper (bioguide C000174, DE)"
+ }
+]

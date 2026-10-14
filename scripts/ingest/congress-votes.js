@@ -22,6 +22,7 @@ const {
   upsertEntity, upsertOutcome, findOutcomeIdBySlug,
   upsertSource, upsertRelationship, upsertVote,
 } = require("./_lib");
+const { buildIndex } = require("./legislator-ids");
 
 const BASE = "https://api.congress.gov/v3";
 // Only the Congress.gov API needs a key. The vote rosters themselves come
@@ -156,6 +157,19 @@ function inList(values) {
 // bulk insert trips entities_name_type_unique (name collision under a
 // different key).
 async function resolveMembers(members) {
+  // senate.gov roll-call XML identifies senators by LIS id ("S362"), not by
+  // bioguide id. Until DC-1 (2026-10-14) that id was stored under the bioguide
+  // key, which minted a second person row per senator beside the Congress.gov
+  // row and hung every Senate vote off the twin. Translate through the
+  // unitedstates/congress-legislators crosswalk; a senator the crosswalk does
+  // not know keeps the LIS key (logged) rather than being guessed by name.
+  const idx = await buildIndex();
+  for (const m of members) {
+    if (!/^S[0-9]{3}$/.test(m.bioguide)) continue;
+    const entry = idx.byLis.get(m.bioguide);
+    if (entry) { m.lis = m.bioguide; m.bioguide = entry.bioguide; }
+    else console.warn(`      LIS id ${m.bioguide} (${m.name}) not in the legislators crosswalk; keeping LIS key`);
+  }
   const wanted = new Map(); // internal_key -> member (first occurrence wins)
   for (const m of members) {
     const k = `bioguide:${m.bioguide}`;
@@ -182,7 +196,7 @@ async function resolveMembers(members) {
         name: m.name || m.bioguide,
         type: "person",
         description: "Member of Congress",
-        external_ids: { internal_key: k, bioguide: m.bioguide },
+        external_ids: { internal_key: k, bioguide: m.bioguide, ...(m.lis ? { lis: m.lis } : {}) },
         metadata: { party: m.party, state: m.state },
       };
     });
@@ -197,7 +211,7 @@ async function resolveMembers(members) {
           type: "person",
           description: "Member of Congress",
           internal_key: k,
-          external_ids: { bioguide: m.bioguide },
+          external_ids: { bioguide: m.bioguide, ...(m.lis ? { lis: m.lis } : {}) },
           metadata: { party: m.party, state: m.state },
         });
         keyToId.set(k, id);

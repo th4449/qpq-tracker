@@ -27,7 +27,7 @@
 // requests per hour with the key, so we sleep 600ms between API calls.
 
 const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache,
-        nonContributionReason, receiptAuditMetadata } = require("./_lib");
+        nonContributionReason, receiptAuditMetadata, fecDisplayName } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -130,14 +130,38 @@ async function findOrCreateIndividual(c) {
     return existing.id;
   }
 
+  // Stored rows were normalised to "First Last" (migrations 066, 149), so the
+  // FEC's "LAST, FIRST" rarely matches them. Try the display form, accepting
+  // the match only when exactly one row has it AND its state agrees - the same
+  // evidence 149 used by hand for the Andreessen / Arrillaga-Andreessen rows.
+  const display = fecDisplayName(name);
+  if (display && display.toLowerCase() !== name.toLowerCase()) {
+    const { data: byDisplay } = await supabase
+      .from("entities")
+      .select("id, metadata")
+      .eq("type", "person")
+      .ilike("name", display)
+      .limit(2);
+    if (byDisplay && byDisplay.length === 1) {
+      const rowState = (byDisplay[0].metadata?.fec_state || byDisplay[0].metadata?.state || "").toUpperCase();
+      if (rowState && state && rowState === state.toUpperCase()) {
+        _personCache.set(key, byDisplay[0].id);
+        return byDisplay[0].id;
+      }
+    }
+  }
+
   // Create new person entity. Store FEC employer/occupation in metadata.
+  // Born with the display name and the FEC original kept in metadata, the
+  // convention migration 149 left behind.
   const insertRow = {
-    name: name,
+    name: display || name,
     type: "person",
     description: null,
     external_ids: {},
     metadata: {
       source: "fec_pac_inflows",
+      fec_original_name: name,
       fec_employer: c.contributor_employer || null,
       fec_occupation: c.contributor_occupation || null,
       fec_state: c.contributor_state || null,
@@ -147,8 +171,14 @@ async function findOrCreateIndividual(c) {
         encodeURIComponent(name),
     },
   };
-  const { data: created, error } = await supabase
+  let { data: created, error } = await supabase
     .from("entities").insert(insertRow).select("id").maybeSingle();
+  if (error && /duplicate|unique/i.test(error.message) && insertRow.name !== name) {
+    // Another person already owns this display name (different state). Keep
+    // the FEC original as the row name so the two stay distinguishable.
+    insertRow.name = name;
+    ({ data: created, error } = await supabase.from("entities").insert(insertRow).select("id").maybeSingle());
+  }
   if (error) {
     console.warn(`  donor entity insert error (${name}): ${error.message.slice(0, 120)}`);
     return null;
@@ -299,7 +329,7 @@ function donationType(c) {
 // contribution re-reported in a later filing, the existing row is updated
 // rather than a second row inserted.
 // ---------------------------------------------------------------------------
-async function insertReceipt(receipt, donorId, recipientId, dryRun) {
+async function insertReceipt(receipt, donorId, recipientId, dryRun, cycle = null) {
   const amount = Math.abs(Number(receipt.contribution_receipt_amount || 0));
   if (amount <= 0) return false;
   const date = receipt.contribution_receipt_date || null;
@@ -312,6 +342,7 @@ async function insertReceipt(receipt, donorId, recipientId, dryRun) {
     recipient_id: recipientId,
     amount,
     date,
+    cycle,   // DC-2: two_year_transaction_period the receipt was pulled under
     type: donationType(receipt),
     source_url: `https://www.fec.gov/data/receipts/individual-contributions/?committee_id=${receipt.committee_id}&contributor_name=${encodeURIComponent(receipt.contributor_name || "")}`,
     metadata: {
@@ -344,7 +375,7 @@ async function processPac(pac, opts) {
   let inserted = 0;
   let skipped = 0;
   let totalAmount = 0;
-  const nonContributionSkips = { restatement: 0, liquidation: 0 };
+  const nonContributionSkips = { restatement: 0, liquidation: 0, conduit_earmark_memo: 0, partnership_parent: 0 };
 
   while (pageNum < maxPages) {
     pageNum++;
@@ -393,7 +424,7 @@ async function processPac(pac, opts) {
       // Avoid self-donation
       if (donorId === pac.recipient_id) { skipped++; continue; }
 
-      const ok = await insertReceipt(r, donorId, pac.recipient_id, dryRun);
+      const ok = await insertReceipt(r, donorId, pac.recipient_id, dryRun, cycle);
       if (ok) { inserted++; totalAmount += amount; }
       else skipped++;
     }
@@ -414,10 +445,11 @@ async function processPac(pac, opts) {
   }
 
   console.log(`\n  done: ${inserted} inserted, ${skipped} skipped, ${fmt(totalAmount)} total`);
-  if (nonContributionSkips.restatement || nonContributionSkips.liquidation) {
+  if (Object.values(nonContributionSkips).some(Boolean)) {
     console.log(
       `  non-contribution rows excluded: ${nonContributionSkips.restatement} restatement, ` +
-      `${nonContributionSkips.liquidation} asset-liquidation`,
+      `${nonContributionSkips.liquidation} asset-liquidation, ${nonContributionSkips.conduit_earmark_memo} conduit earmark memo, ` +
+      `${nonContributionSkips.partnership_parent} partnership parent line`,
     );
   }
   return { inserted, skipped, totalAmount, nonContributionSkips };
@@ -544,7 +576,11 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error("Fatal:", err);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error("Fatal:", err);
+    process.exit(1);
+  });
+}
+
+module.exports = { processPac };
