@@ -9,10 +9,12 @@
 -- gains the chapter it became; what the enrolled bill does is recorded
 -- in the description and metadata.enrolled with its source.
 --
--- Numbered 166: 159 was taken by the federal session's
--- 159_dc1_merge_pairs_table.sql (applied live the same day), and 160-165
--- belong to the study's other sessions. The live ledger entry is named
--- 159_va_sb253_hb1393_governor_action and needs no re-apply.
+-- Numbered 166: 159 was taken by the federal session's dc1_merge_pairs
+-- staging table (applied live the same day; that file is now
+-- 208_dc1_merge_pairs_table.sql after the 2026-10-14 renumbering), and
+-- 160-165 belong to the study's other sessions. The live ledger entry is
+-- named 159_va_sb253_hb1393_governor_action and needs no re-apply. See
+-- docs/reports/data-center-study/migration-ledger.md.
 --
 -- From https://lis.blob.core.windows.net/lisfiles/20261/HISTORY.CSV
 -- (read 2026-10-14):

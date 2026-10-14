@@ -1,0 +1,135 @@
+# Migration ledger, files 149–209 (checked 2026-10-14)
+
+What is live in the Supabase project `nutvmlnldtsvpqamrurt` versus what is in
+`supabase/migrations/` on main. The live ledger is
+`supabase_migrations.schema_migrations`, read with the connector's
+`list_migrations` on 2026-10-14 ~22:30 UTC (167 rows). Its entries are keyed
+by a timestamp version and a free-text name, and the name was typed by
+whoever applied the file, so it does not always match the file name. The
+repo numbers files `NNN_`; the Supabase CLI never sees these as applied
+(WORK-PLAN, P9 notes), so this table is the only map.
+
+"Applied" dates are the ledger version timestamps (UTC). Nothing in this
+document was re-applied; the renumbering on 2026-10-14 touched file names
+and comments only.
+
+## Why 206–209 exist
+
+Two independent streams used the same numbers:
+
+- origin/main added `157_government_body_dedup`, `158_fec_committee_id_dedup`,
+  `159_page_payload_cache` (Sept 9–10, 2026) and
+  `160_anomaly_detection_in_postgres` (Sept 12, 2026);
+- the data-center study sessions, numbering from the live ledger (which then
+  ended at `156_fec_verbatim_spelling_notes`), applied their Virginia and
+  federal migrations live as 157, 158, 159 and 160 on 2026-10-14.
+
+When the branches merged, main carried two files for each of 157–160. The
+study-side files were renumbered on disk to 206–209 on 2026-10-14 (the next
+free numbers above the 205 the VA SCC session had taken). Each carries a
+header note with its ledger name. 161 (`fec_donation_cycle_backfill`) did
+not collide and keeps its number.
+
+| File now | Was | Ledger name | Applied (UTC) |
+|---|---|---|---|
+| `206_va_data_center_bills_governor_action.sql` | 157 | `157_va_data_center_bills_governor_action` | 2026-10-14 17:17 |
+| `207_donations_type_corporate.sql` | 158 | `158_donations_type_corporate` | 2026-10-14 17:17 |
+| `208_dc1_merge_pairs_table.sql` | 159 | `159_dc1_merge_pairs_table` | 2026-10-14 17:30 |
+| `209_dc1_candidate_person_twin_merges.sql` | 160 | `160_dc1_candidate_person_twin_merges` | 2026-10-14 17:57 |
+
+`166_va_sb253_hb1393_governor_action.sql` had already been renumbered from
+159 by the Virginia session (commit bee25e9); its ledger name is still
+`159_va_sb253_hb1393_governor_action`. So the ledger has two `159_` entries,
+and they are two different migrations (the DC-1 staging table and the
+SB 253 governor action), not one migration applied twice.
+
+## File → ledger, 149 to 209
+
+Ledger name is `—` where the object is live but the apply was never
+recorded (the September files were run from the SQL editor or psql; the
+objects they create were checked live on 2026-10-14 and are present).
+
+| File on main | Ledger name | Applied (UTC) | Note |
+|---|---|---|---|
+| `149_person_name_variant_dedup.sql` | `149a_person_name_variant_dedup_setup`, `149b_person_name_variant_dedup_finish` | 2026-09-03 23:44, 2026-09-04 00:20 | one file, applied in two halves |
+| `149_contract_actions_and_pac_repoint.sql` | `contract_actions_and_pac_repoint` | 2026-09-23 11:56 | number shared with the file above (both September; left as is) |
+| `150_recipient_name_match_flag.sql` | `150_recipient_name_match_flag` | 2026-09-04 20:06 | |
+| `150_remove_misattributed_legacy_awards.sql` | `remove_misattributed_legacy_awards` | 2026-09-23 12:31 | number shared with the file above (left as is) |
+| `151_policy_spending_cache_refresh.sql` | — | not recorded | `refresh_policy_event_spending_cache()` is live; WORK-PLAN P11-T2 |
+| `151_remove_misattributed_legacy_awards_round2.sql` | `remove_misattributed_legacy_awards_round2` | 2026-09-23 13:47 | number shared with the file above (left as is) |
+| `152_vote_breakdown_rpcs.sql` | — | not recorded | `get_vote_outcomes()` is live; P11-T3 |
+| `153_regulatory_capture_rpc.sql` | — | not recorded | `get_regulatory_capture_data()` is live; P11-T4 |
+| `154_agency_official_edges_fix.sql` | — | not recorded | data fix, P11-T4 |
+| `155_lda_lobbyist_positions.sql` | — | not recorded | table `lda_lobbyist_positions` is live; P11-T5 |
+| `156_merge_entities_and_think_tank_cleanup.sql` | — | not recorded | `merge_entities(uuid,uuid)` is live; P11-T6 |
+| `157_government_body_dedup.sql` | — | not recorded | no "Treasury Department" / "TREAS" rows remain; P11-T4 |
+| `158_fec_committee_id_dedup.sql` | — | not recorded | `fec_committee_dedup_pass(boolean)` is live; P11-T1 |
+| `159_page_payload_cache.sql` | — | not recorded | table `page_payload_cache` is live; P11-T6 |
+| `160_anomaly_detection_in_postgres.sql` | `160_anomaly_detection_in_postgres` | 2026-09-13 01:48 | WORK-PLAN P11-T8 still says "not yet applied"; the ledger says it is |
+| `161_fec_donation_cycle_backfill.sql` | `161_fec_donation_cycle_backfill` | 2026-10-14 19:02 | DC-2, federal session |
+| `162_data_center_coalition_tag_and_meta_pac_merge.sql` | `162_data_center_coalition_tag_and_meta_pac_merge` | 2026-10-14 17:53 | DC-8 |
+| `163_data_center_federal_outcomes.sql` | `163_data_center_federal_outcomes` | 2026-10-14 17:50 | DC-6 |
+| `164_data_center_hr9340_positions_and_turbine_rule.sql` | `164_data_center_hr9340_positions_and_turbine_rule` | 2026-10-14 17:53 | DC-6 |
+| `165_data_center_ferc_large_load_orders.sql` | `165_data_center_ferc_large_load_orders` | 2026-10-14 18:48 | DC-6 |
+| `166_va_sb253_hb1393_governor_action.sql` | `159_va_sb253_hb1393_governor_action` | 2026-10-14 18:47 | DC-5; file renumbered 159→166 by the Virginia session |
+| `170_tx_data_center_outcomes.sql` | `170_tx_data_center_outcomes` | 2026-10-14 18:31 | DC-7 Texas |
+| `171_entities_internal_key_index.sql` | `171_entities_internal_key_index` | 2026-10-14 18:24 | DC-7 Texas |
+| `172_tx_nye_identity_split.sql` | `172_tx_nye_identity_split` | 2026-10-14 18:48 | DC-7 Texas |
+| `175_oh_wi_data_center_outcomes.sql` | `175_oh_wi_data_center_outcomes` | 2026-10-14 18:55 | DC-7 Ohio/Wisconsin |
+| `176_wi_cfis_candidate_name_collisions.sql` | `176_wi_cfis_candidate_name_collisions` | 2026-10-14 19:01 | DC-7 Ohio/Wisconsin |
+| `206_va_data_center_bills_governor_action.sql` | `157_va_data_center_bills_governor_action` | 2026-10-14 17:17 | DC-5; was 157 |
+| `207_donations_type_corporate.sql` | `158_donations_type_corporate` | 2026-10-14 17:17 | DC-4; was 158 |
+| `208_dc1_merge_pairs_table.sql` | `159_dc1_merge_pairs_table` | 2026-10-14 17:30 | DC-1; was 159 |
+| `209_dc1_candidate_person_twin_merges.sql` | `160_dc1_candidate_person_twin_merges` | 2026-10-14 17:57 | DC-1; was 160 |
+
+## Applied live, file not yet on main
+
+These ledger entries belong to study branches that had not merged when this
+table was written. Their files exist on the named branch.
+
+| Ledger name | Applied (UTC) | Branch |
+|---|---|---|
+| `185_la_pa_official_name_collisions` | 2026-10-14 21:42 | `claude/dc7-la-pa-f0f7ec` |
+| `186_la_data_center_outcomes` | 2026-10-14 21:50 | `claude/dc7-la-pa-f0f7ec` |
+| `187_pa_data_center_outcomes` | 2026-10-14 21:48 | `claude/dc7-la-pa-f0f7ec` |
+| `188_entities_external_ids_gin_index` | 2026-10-14 21:58 | `claude/dc7-la-pa-f0f7ec` |
+| `205_va_scc_biennial_review_and_cerc_orders` | 2026-10-14 21:31 | `claude/va-scc-biennial-order` |
+
+On a branch but not in the ledger at the time of this check:
+`193_in_az_tn_data_center_outcomes` (`claude/dc7-in-az-tn-6f0dd5`) and
+`201_drop_dc2_void_sweep_log` (`claude/dc-followups-2026-inflows-2024-voids`;
+`dc2_void_sweep_log` still exists live).
+
+## Ledger entries with no file anywhere on main
+
+Applied from another checkout on 2026-09-23 (the PAC merge work the study
+sessions numbered around). If the files turn up, they belong under these
+numbers; do not reuse 152–156 for anything else.
+
+| Ledger name | Applied (UTC) |
+|---|---|
+| `qpq_fix_20260923_remove_misattributed_disbursement_edges` | 2026-09-23 17:46 |
+| `qpq_20260923_proximity_study_tables` | 2026-09-23 17:48 |
+| `qpq_20260923_remove_load_staging` | 2026-09-23 18:28 |
+| `152_pac_fec_ids_and_duplicate_merges` | 2026-09-23 22:23 |
+| `153_trade_association_pac_merges` | 2026-09-23 22:26 |
+| `154_instrument_of_neutral_wording` | 2026-09-23 22:28 |
+| `156_fec_verbatim_spelling_notes` | 2026-09-23 23:33 |
+
+## Numbers reserved by sessions still open on 2026-10-14
+
+167–169 and 173–174 unused; 177–184 GA/NC session; 189–200 IN/AZ/TN session
+(193 used so far); 201–204 federal follow-ups (201 used); 205 VA SCC. The
+next free number for new work is 210.
+
+## Checking this again
+
+```bash
+ls supabase/migrations | sed -E 's/^([0-9]+)_.*/\1/' | sort | uniq -d
+```
+
+lists every number two files share (075–079, 084, 090 and 149–151 are
+older, pre-study duplicates and were left alone). Then compare the
+connector's `list_migrations` output with the tables above; a new ledger
+row whose name is not a file on main goes in the "not yet on main" table
+until its branch merges.
