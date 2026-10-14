@@ -219,24 +219,45 @@ async function loadFilers() {
 // ---------------------------------------------------------------------------
 // Entities
 // ---------------------------------------------------------------------------
+
+// Transient network failures (ECONNRESET, fetch failed) killed a 13,000-row
+// run two thousand rows in; every lookup and write here is retried a few
+// times with a pause before it is allowed to throw.
+async function withRetry(label, fn, attempts = 5) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) {
+      const msg = String(e && (e.message || e.details || e));
+      const transient = /fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|terminat|timeout|503|502|521/i.test(msg);
+      if (!transient || i >= attempts - 1) throw e;
+      console.warn(`  ${label}: ${msg.slice(0, 100)}; retry ${i + 1}/${attempts}`);
+      await new Promise((r) => setTimeout(r, 3000 * (i + 1)));
+    }
+  }
+}
 const entityCache = new Map();
 async function findByKey(key) {
+  return withRetry("findByKey", async () => {
   const { data, error } = await supabase.from("entities").select("id, name").filter("external_ids->>internal_key", "eq", key).limit(1);
   if (error) throw error; return data && data.length ? data[0] : null;
+  });
 }
 async function patchEntity(id, extraIds, extraMeta) {
   if (DRY) return;
+  return withRetry("patchEntity", async () => {
   const { data, error } = await supabase.from("entities").select("external_ids, metadata").eq("id", id).single();
   if (error) throw error;
   const ids = { ...(data.external_ids || {}) };
   for (const [k, v] of Object.entries(extraIds || {})) if (ids[k] == null) ids[k] = v;
   const { error: upErr } = await supabase.from("entities").update({ external_ids: ids, metadata: { ...(data.metadata || {}), ...(extraMeta || {}) } }).eq("id", id);
   if (upErr) throw upErr;
+  });
 }
 async function uniqueName(name, type, suffix) {
+  return withRetry("uniqueName", async () => {
   const { data, error } = await supabase.from("entities").select("id").eq("type", type).ilike("name", name).limit(1);
   if (error) throw error;
   return data && data.length ? `${name} (${suffix})` : name;
+  });
 }
 async function ensurePolitician(p) {
   const key = `pa_dos_candidate:${p.slug}`;
@@ -245,8 +266,8 @@ async function ensurePolitician(p) {
   const existing = await findByKey(key);
   if (existing) id = existing.id;
   else if (DRY) id = `dry:${key}`;
-  else id = await upsertEntity({ name: await uniqueName(p.name, "person", "Pennsylvania"), type: "person", description: `${p.office} (${p.party}); principal committee ${p.committee} (Pennsylvania DOS filer ${p.filers[0]}).`, internal_key: key,
-    external_ids: { pa_dos_filer_ids: p.filers.join(",") }, metadata: { state: "PA", pa_dos_filer_ids: p.filers, pa_dos_committee: p.committee, pa_dos_office: p.office, pa_dos_party: p.party, data_center_study: true } });
+  else id = await withRetry("upsertEntity", async () => upsertEntity({ name: await uniqueName(p.name, "person", "Pennsylvania"), type: "person", description: `${p.office} (${p.party}); principal committee ${p.committee} (Pennsylvania DOS filer ${p.filers[0]}).`, internal_key: key,
+    external_ids: { pa_dos_filer_ids: p.filers.join(",") }, metadata: { state: "PA", pa_dos_filer_ids: p.filers, pa_dos_committee: p.committee, pa_dos_office: p.office, pa_dos_party: p.party, data_center_study: true } }));
   entityCache.set(key, id);
   return id;
 }
@@ -261,9 +282,9 @@ async function ensureOtherFiler(filerId, info) {
   const name = isCandidate ? titleCase(rawName.includes(",") ? rawName.split(",").reverse().map((s) => s.trim()).join(" ") : rawName) : (/[a-z]/.test(rawName) ? rawName : titleCase(rawName));
   if (existing) id = existing.id;
   else if (DRY) id = `dry:${key}`;
-  else id = await upsertEntity({ name: await uniqueName(name, type, "Pennsylvania"), type,
+  else id = await withRetry("upsertEntity", async () => upsertEntity({ name: await uniqueName(name, type, "Pennsylvania"), type,
     description: `Pennsylvania ${isCandidate ? "candidate" : "political committee"} filer ${filerId}${info && info.office ? ` (${info.office}${info.district && info.district !== "-1" ? ` ${info.district}` : ""}${info.party ? `, ${info.party}` : ""})` : ""}; name as filed: ${rawName}.`,
-    internal_key: key, metadata: { state: "PA", pa_dos_filer_id: filerId, pa_dos_filer_type: info ? info.type : null, pa_dos_filer_name: rawName, pa_dos_office: info ? info.office : null, pa_dos_district: info ? info.district : null, pa_dos_party: info ? info.party : null } });
+    internal_key: key, metadata: { state: "PA", pa_dos_filer_id: filerId, pa_dos_filer_type: info ? info.type : null, pa_dos_filer_name: rawName, pa_dos_office: info ? info.office : null, pa_dos_district: info ? info.district : null, pa_dos_party: info ? info.party : null } }));
   entityCache.set(key, id);
   return id;
 }
@@ -276,7 +297,7 @@ async function ensurePayerEntity(p, asOrg) {
   if (existing) id = existing.id;
   else if (spec.entity_id) { id = spec.entity_id; await patchEntity(id, { internal_key_alias_pa: key }, { pa_dos_payer_key: spec.key, data_center_study: true, ...(p.note ? { pa_dos_note: p.note } : {}) }); }
   else if (DRY) id = `dry:${key}`;
-  else id = await upsertEntity({ name: await uniqueName(spec.name, spec.type, "Pennsylvania filings"), type: spec.type, description: spec.description || null, internal_key: key, metadata: { pa_dos_payer_key: spec.key, study_role: "data_center_payer", data_center_study: true }, sectors: spec.sectors });
+  else id = await withRetry("upsertEntity", async () => upsertEntity({ name: await uniqueName(spec.name, spec.type, "Pennsylvania filings"), type: spec.type, description: spec.description || null, internal_key: key, metadata: { pa_dos_payer_key: spec.key, study_role: "data_center_payer", data_center_study: true }, sectors: spec.sectors }));
   entityCache.set(key, id);
   return id;
 }
@@ -292,11 +313,11 @@ async function ensureContributor(r, kind, payer) {
   else {
     const place = [titleCase(r.CITY || ""), r.STATE || ""].filter(Boolean).join(", ");
     const display = type === "person" ? titleCase(raw) : (/[a-z]/.test(raw) ? raw : titleCase(raw));
-    id = await upsertEntity({ name: await uniqueName(display, type, place || "Pennsylvania filings"), type,
+    id = await withRetry("upsertEntity", async () => upsertEntity({ name: await uniqueName(display, type, place || "Pennsylvania filings"), type,
       description: `Pennsylvania campaign contributor as named in Department of State filings${place ? `, ${place}` : ""}${r.OCCUPATION ? `; occupation reported as "${decode(r.OCCUPATION)}"` : ""}${r.ENAME ? `, employer "${decode(r.ENAME)}"` : ""}.`,
       internal_key: key, metadata: { state: "PA", pa_dos_contributor_name: raw, pa_dos_city: r.CITY || null, pa_dos_state: r.STATE || null, pa_dos_zip: r.ZIPCODE || null, pa_dos_occupation: decode(r.OCCUPATION || "") || null, pa_dos_employer: decode(r.ENAME || "") || null,
         ...(payer ? { pa_dos_employer_payer_key: payer.key, employer_match: "employer field as filed (Pennsylvania DOS); not a statement by the employer" } : {}) },
-      ...(payer ? { sectors: payer.sectors } : {}) });
+      ...(payer ? { sectors: payer.sectors } : {}) }));
   }
   entityCache.set(key, id);
   return id;
@@ -354,7 +375,7 @@ async function loadIngestedKeys() {
   const keys = new Set();
   if (DRY) return keys;
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from("donations").select("metadata->>pa_dos_row_key").filter("metadata->>source", "eq", "pa_dos").range(from, from + 999);
+    const { data, error } = await supabase.from("donations").select("metadata->>pa_dos_row_key").filter("metadata->>source", "eq", "pa_dos").order("id").range(from, from + 999);
     if (error) throw error;
     for (const d of data || []) keys.add(d.pa_dos_row_key);
     if (!data || data.length < 1000) break;
@@ -364,6 +385,9 @@ async function loadIngestedKeys() {
 
 async function load(rows) {
   const ingested = await loadIngestedKeys();
+  // Pages are read in id order: PostgREST .range() without .order() has no
+  // stable order, and a 2,718-key preload read that way missed 1,049 keys on
+  // 2026-10-14, so the resumed run inserted those rows twice.
   if (ingested.size) console.log(`${ingested.size} pa_dos rows already in the database`);
   const counts = { inserted: 0, duplicate: 0, updated: 0, superseded: 0, error: 0, skipped: 0 };
   let n = 0;
@@ -395,7 +419,7 @@ async function load(rows) {
       },
     };
     if (DRY) { counts.inserted++; continue; }
-    const outcome = await insertDonationDeduped(donation);
+    const outcome = await withRetry("insertDonation", () => insertDonationDeduped(donation));
     counts[outcome] = (counts[outcome] || 0) + 1;
     if (n % 500 === 0) console.log(`  ${n.toLocaleString()} rows: ${JSON.stringify(counts)}`);
   }
@@ -412,7 +436,7 @@ async function reconcile(rows) {
   if (RECONCILE_ONLY) {
     flat = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await supabase.from("donations").select("amount, date, metadata").filter("metadata->>source", "eq", "pa_dos").range(from, from + 999);
+      const { data, error } = await supabase.from("donations").select("amount, date, metadata").filter("metadata->>source", "eq", "pa_dos").order("id").range(from, from + 999);
       if (error) throw error;
       for (const d of data || []) flat.push({ amount: Number(d.amount), date: d.date, report: d.metadata.pa_dos_report_id, filer: d.metadata.pa_dos_filer_id, payer_key: d.metadata.payer_key || null, selection: d.metadata.selection, name: d.metadata.pa_dos_contributor_name, employer: d.metadata.pa_dos_employer, candidate: d.metadata.pa_dos_candidate || null });
       if (!data || data.length < 1000) break;

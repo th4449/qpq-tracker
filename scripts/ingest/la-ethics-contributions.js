@@ -299,28 +299,49 @@ function entityTypeFor(code, name) {
 // ---------------------------------------------------------------------------
 // Entities
 // ---------------------------------------------------------------------------
+
+// Transient network failures (ECONNRESET, fetch failed) killed a 13,000-row
+// run two thousand rows in; every lookup and write here is retried a few
+// times with a pause before it is allowed to throw.
+async function withRetry(label, fn, attempts = 5) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) {
+      const msg = String(e && (e.message || e.details || e));
+      const transient = /fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|terminat|timeout|503|502|521/i.test(msg);
+      if (!transient || i >= attempts - 1) throw e;
+      console.warn(`  ${label}: ${msg.slice(0, 100)}; retry ${i + 1}/${attempts}`);
+      await new Promise((r) => setTimeout(r, 3000 * (i + 1)));
+    }
+  }
+}
 const entityCache = new Map();
 async function findByKey(key) {
+  return withRetry("findByKey", async () => {
   const { data, error } = await supabase.from("entities").select("id, name").filter("external_ids->>internal_key", "eq", key).limit(1);
   if (error) throw error;
   return data && data.length ? data[0] : null;
+  });
 }
 async function patchEntity(id, extraIds, extraMeta) {
   if (DRY) return;
+  return withRetry("patchEntity", async () => {
   const { data, error } = await supabase.from("entities").select("external_ids, metadata").eq("id", id).single();
   if (error) throw error;
   const ids = { ...(data.external_ids || {}) };
   for (const [k, v] of Object.entries(extraIds || {})) if (ids[k] == null) ids[k] = v;
   const { error: upErr } = await supabase.from("entities").update({ external_ids: ids, metadata: { ...(data.metadata || {}), ...(extraMeta || {}) } }).eq("id", id);
   if (upErr) throw upErr;
+  });
 }
 // entities has a unique (lower(name), type) index and upsertEntity's
 // duplicate fallback would hand back an unrelated same-name row; suffix the
 // place instead (the Wisconsin lesson, migration 176).
 async function uniqueName(name, type, suffix) {
+  return withRetry("uniqueName", async () => {
   const { data, error } = await supabase.from("entities").select("id").eq("type", type).ilike("name", name).limit(1);
   if (error) throw error;
   return data && data.length ? `${name} (${suffix})` : name;
+  });
 }
 
 async function ensureRecipient(filerNumber) {
@@ -333,7 +354,7 @@ async function ensureRecipient(filerNumber) {
   if (existing) id = existing.id;
   else if (r.entity_id) { id = r.entity_id; await patchEntity(id, { internal_key: key, la_ethics_filer_can_id: r.can_id, la_ethics_filer_number: filerNumber }, meta); }
   else if (DRY) id = `dry:${key}`;
-  else id = await upsertEntity({ name: r.name, type: "person", description: `${r.office} (${r.party}); Louisiana Ethics Administration filer ${r.can_id}.`, internal_key: key, external_ids: { la_ethics_filer_can_id: r.can_id, la_ethics_filer_number: filerNumber }, metadata: meta });
+  else id = await withRetry("upsertEntity", async () => upsertEntity({ name: r.name, type: "person", description: `${r.office} (${r.party}); Louisiana Ethics Administration filer ${r.can_id}.`, internal_key: key, external_ids: { la_ethics_filer_can_id: r.can_id, la_ethics_filer_number: filerNumber }, metadata: meta }));
   entityCache.set(key, id);
   return id;
 }
@@ -346,7 +367,7 @@ async function ensurePayer(p) {
   if (existing) id = existing.id;
   else if (p.entity_id) { id = p.entity_id; await patchEntity(id, { internal_key_aliases_la: key }, { la_ethics_payer_key: p.key, data_center_study: true, ...(p.note ? { la_ethics_note: p.note } : {}) }); }
   else if (DRY) id = `dry:${key}`;
-  else id = await upsertEntity({ name: await uniqueName(p.name, p.type, "Louisiana"), type: p.type, description: p.description || null, internal_key: key, metadata: { state: "LA", la_ethics_payer_key: p.key, sponsor: p.sponsor, study_role: "data_center_payer", data_center_study: true }, sectors: p.sectors });
+  else id = await withRetry("upsertEntity", async () => upsertEntity({ name: await uniqueName(p.name, p.type, "Louisiana"), type: p.type, description: p.description || null, internal_key: key, metadata: { state: "LA", la_ethics_payer_key: p.key, sponsor: p.sponsor, study_role: "data_center_payer", data_center_study: true }, sectors: p.sectors }));
   entityCache.set(key, id);
   return id;
 }
@@ -363,14 +384,14 @@ async function ensureContributor(row, exec) {
   else {
     const place = [titleCase(row.ContributorCity || ""), row.ContributorrState || row.ContributorState || ""].filter(Boolean).join(", ");
     const display = type === "person" ? titleCase(raw) : (/[a-z]/.test(raw) ? raw : titleCase(raw));
-    id = await upsertEntity({
+    id = await withRetry("upsertEntity", async () => upsertEntity({
       name: await uniqueName(display, type, place || "Louisiana filings"), type,
       description: `Louisiana campaign contributor (${code}) as named in Ethics Administration e-filings${place ? `, ${place}` : ""}${exec ? `; ${exec.role}` : ""}.`,
       internal_key: key,
       metadata: { state: "LA", la_ethics_contributor_type_code: code, la_ethics_contributor_name: raw, la_ethics_contributor_city: row.ContributorCity || null, la_ethics_contributor_state: row.ContributorrState || row.ContributorState || null, la_ethics_contributor_zip: row.ContributorZip || null,
         ...(exec ? { entergy_executive: exec.who, entergy_role: exec.role, entergy_match: "editorial: contributor name matches the Entergy executive list in scripts/ingest/la-ethics-contributions.js; Louisiana filings carry no employer field" } : {}) },
       ...(exec ? { sectors: ["utilities"] } : {}),
-    });
+    }));
   }
   entityCache.set(key, id);
   return id;
@@ -442,7 +463,7 @@ async function loadIngestedKeys() {
   const keys = new Set();
   if (DRY) return keys;
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from("donations").select("metadata->>la_ethics_row_key").filter("metadata->>source", "eq", "la_ethics").range(from, from + 999);
+    const { data, error } = await supabase.from("donations").select("metadata->>la_ethics_row_key").filter("metadata->>source", "eq", "la_ethics").order("id").range(from, from + 999);
     if (error) throw error;
     for (const d of data || []) keys.add(d.la_ethics_row_key);
     if (!data || data.length < 1000) break;
@@ -460,11 +481,11 @@ async function ensureOtherFiler(row) {
   const name = isCommittee ? row.FilerLastName.trim() : `${row.FilerFirstName.trim()} ${row.FilerLastName.trim()}`.replace(/\s+/g, " ");
   if (existing) id = existing.id;
   else if (DRY) id = `dry:${key}`;
-  else id = await upsertEntity({
+  else id = await withRetry("upsertEntity", async () => upsertEntity({
     name: await uniqueName(name, isCommittee ? "pac" : "person", "Louisiana"), type: isCommittee ? "pac" : "person",
     description: `Louisiana ${isCommittee ? "political committee" : "candidate"} filer ${row.FilerNumber} (Ethics Administration e-filings; name as filed: ${row.FilerLastName}${row.FilerFirstName ? ", " + row.FilerFirstName : ""}).`,
     internal_key: key, metadata: { state: "LA", la_ethics_filer_number: row.FilerNumber, la_ethics_filer_name: `${row.FilerLastName}${row.FilerFirstName ? ", " + row.FilerFirstName : ""}`, la_ethics_filer_kind: isCommittee ? "committee" : "candidate" },
-  });
+  }));
   entityCache.set(key, id);
   unresolvedRecipients.set(row.FilerNumber, name);
   return id;
@@ -472,6 +493,9 @@ async function ensureOtherFiler(row) {
 
 async function load(selected) {
   const ingested = await loadIngestedKeys();
+  // Pages are read in id order: PostgREST .range() without .order() has no
+  // stable order, and a 2,718-key preload read that way missed 1,049 keys on
+  // 2026-10-14, so the resumed run inserted those rows twice.
   if (ingested.size) console.log(`${ingested.size} la_ethics rows already in the database`);
   const counts = { inserted: 0, duplicate: 0, updated: 0, superseded: 0, error: 0, skipped: 0 };
   let n = 0;
@@ -505,7 +529,7 @@ async function load(selected) {
       },
     };
     if (DRY) { counts.inserted++; continue; }
-    const outcome = await insertDonationDeduped(donation);
+    const outcome = await withRetry("insertDonation", () => insertDonationDeduped(donation));
     counts[outcome] = (counts[outcome] || 0) + 1;
     if (n % 500 === 0) console.log(`  ${n.toLocaleString()} rows: ${JSON.stringify(counts)}`);
   }
@@ -525,7 +549,7 @@ async function rowsForReconciliation(selected) {
   }
   const out = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from("donations").select("amount, date, metadata").filter("metadata->>source", "eq", "la_ethics").range(from, from + 999);
+    const { data, error } = await supabase.from("donations").select("amount, date, metadata").filter("metadata->>source", "eq", "la_ethics").order("id").range(from, from + 999);
     if (error) throw error;
     for (const d of data || []) out.push({ filer: d.metadata.la_ethics_filer_number, date: d.date, amount: Number(d.amount), payer_key: d.metadata.payer_key || null, exec: !!d.metadata.entergy_executive, cls: d.metadata.sector_class, name: (d.metadata.la_ethics_contributor_name || "").toUpperCase() });
     if (!data || data.length < 1000) break;

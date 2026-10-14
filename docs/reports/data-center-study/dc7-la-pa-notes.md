@@ -188,7 +188,7 @@ investigation" vote the evidence file dates Feb 26; not loaded.
 | Superseded (amended) report rows skipped | 29,381 |
 | Selected and inserted | 3,234 (0 duplicates, 0 errors) |
 | of which payer-name rows / employer rows / politician-set rows | 1,196 / 84 / 1,954 |
-| New `pa_dos_*` entities | 694 (825 individual donors, 336 committees, 40 organizations across all rows; 242 recipient committees received payer money) |
+| New `pa_dos_*` entities | 1,436 (825 individual donors, 336 committees, 40 organizations across all rows; 242 recipient committees received payer money) |
 | Donation types | pac 2,026 rows $27.9M; individual 1,152 rows $44.0M; corporate 56 rows $1.4M |
 
 Payer money to the politician set since 2023-01-01: Shapiro $684,050 in 94
@@ -208,6 +208,71 @@ Robert G. Clark $100,000 6/22/2026 (p. 4143), Vincent R. McGuinness
 $10,000 9/14/2026 (p. 3885). `refresh_homepage_stats_cache()` hit the
 statement timeout at the end of the run (pg_cron refreshes it).
 
-### Louisiana (`la-ethics-contributions.js`)
+### Louisiana (`la-ethics-contributions.js`, loads of 22:09-23:55 UTC)
 
-(filled from the run log below)
+| Count | |
+|---|---|
+| Rows scanned, four CSVs | 3,033,660 |
+| Amendment copies dropped (same filer, contributor, date, amount on a later report) | 508 |
+| "Atmos / Chesapeake Entergy" misspellings excluded | 58 |
+| Selected | 13,137 (2,448 payer rows, 10,689 recipient-set rows) |
+| Loaded | 13,137 (see below for the two runs) |
+| New `la_ethics_*` entities | 6,898 plus the 12 people and agency rows of migration 186 (6,469 distinct donors over all rows; 457 recipient filers, 391 of them outside the hand-made directory, created as `la_ethics_filer_number:<n>` pac/person rows because payer money reached them) |
+| Donation types | corporate 4,667 rows $20.6M; individual 5,345 rows $10.0M; pac 3,123 rows $3.0M |
+
+The first live run died at 2,718 rows on a TLS `ECONNRESET` thrown from an
+entity lookup; the resumed run preloaded the 2,718 row keys with an
+unordered PostgREST `.range()` read, missed 1,049 of them and inserted those
+rows twice. The doubles were deleted by `la_ethics_row_key` (keeping the
+first copy), both scripts now read key pages in `id` order and retry
+transient network errors, and a third run added the two rows the crash and
+one lock-timeout error had left out. Migration 186 also created a second
+"Jeff Landry (Louisiana)" row because the Plum Book row already carried a
+key; migration 189 folds it back (1,713 donation rows and the HB 827
+signature edge repointed, duplicate deleted, filer key kept as an alias).
+
+Recipient-set totals (all contributions of $250+ since 2015 for the PSC
+set, $5,000+ since 2023 for the governor and HB 827 set; rows / total /
+payer-set rows): Landry 1,715 / $18.98M / $81,500 (ENPAC $24,000 on
+2025-09-15 as two $12,000 rows plus $7,500 in 2020, Meta Platforms Inc.
+$24,000 on 2025-10-27 as two $12,000 rows on report LA-132570, Cleco
+Corporate Holdings $10,000, Facebook Inc. $5,000 in 2016, Cleco PAC $2,000);
+Greene 1,999 / $2.66M / $75,500; Young 1,727 / $2.50M / $17,000 (ENPAC
+$5,000 2026-03-20 and $10,000 2026-06-12); Coussan 1,694 / $1.63M /
+$25,001; Francis 1,072 / $1.50M / $49,500; Skrmetta 920 / $1.28M / $60,632;
+Campbell 855 / $1.23M / $18,500; Hilferty 1,108 / $1.17M / $36,707; Atkins
+357 / $0.73M / $0; Lewis 254 / $0.34M / $5,000; Justin 61 / $0.17M / $0;
+Norris 3 / $11,390 / $0; Foil 20 / $37,500 / $8,500; Emerson 16 / $27,000 /
+$5,000; McFarland 26 / $24,260 / $8,260; Turner 14 / $9,243 / $9,243.
+Meta's other Louisiana rows since 2023: $76,000 to the Republican Party of
+Louisiana (2025-10-31), $10,000 each to the Republican Legislative
+Delegation Campaign Committee (2025-06-24) and CameronPac (2026-08-25).
+Laidley LLC and the Data Center Coalition have no Louisiana row; Kiewit
+($6,912) and Burns & McDonnell ($10,000) are small.
+
+Payer totals to every Louisiana filer since 2015: ENPAC $1,441,951 (1,691
+rows), Cleco corporate $439,286, Bernhard Capital Partners $327,000, Cleco
+PAC $260,361, Meta/Facebook $139,554, Jim Bernhard personally $137,500
+(incl. $100,000 to LA Democrats 2019-10-09), Entergy corporate $65,488,
+GENENPAC $20,250.
+
+Floodlight (Nov 3, 2024), window 2014-11-01 to 2024-10-31, five
+commissioners, contributions of $250 or more:
+
+| Floodlight figure | Filed rows this script can classify | Gap |
+|---|---|---|
+| Entergy Louisiana, executives and families ~$350,000 | $139,437 (ENPAC/GENENPAC $83,437; Entergy corporate $1,000; named executives $55,000) = 40% | Louisiana filings carry no employer; Floodlight identified executives and their family members by its own research. The named-executive list here is eleven officers |
+| Cleco and executives $206,000 | $72,078 (PAC + corporate) = 35% | same: Cleco executives (Fontenot, Hilton and others) are individuals with no employer field |
+| Bernhard Capital >$200,000 over seven years; $149,000 (71%) to Greene | $42,500 (firm $25,000, Jim Bernhard $17,500); Greene $30,000 | Floodlight's figure spans Bernhard's affiliates and executives (Bernhard LLC, Bernhard MCC, Bernhard Energy and family members, ~90 Bernhard-named rows in the file), which this script does not attribute to the PE firm |
+| Share of each commissioner's decade from utility/fossil sources: Campbell 34%, Lewis 11%, Greene 34%, Francis ~50%, Skrmetta ~50% | by keyword on the contributor name: Campbell 15% ($177,718 of $1,199,867), Lewis 9% ($29,060 of $338,908), Greene 17% ($354,374 of $2,083,306), Francis 30% ($407,578 of $1,346,211), Skrmetta 29% ($350,236 of $1,222,812) | Lewis within 10 points; the other four are 17-21 points under Floodlight because individuals (lawyers, lobbyists, executives) can only be classed when their name or firm name says so. The ordering (Francis and Skrmetta highest, Lewis lowest) reproduces |
+
+The acceptance ("within 10% or the gap explained") is met by explanation,
+not by reproduction: the primary file cannot carry Floodlight's hand
+classification. Three rows re-read on the portal's own search: Landry /
+Meta Platforms Inc. $12,000 x2 on 2025-10-27 (LA-132570), Young / ENPAC
+$5,000 on 2026-03-20 (LA-133761), Campbell / Bernhard Capital $2,500 on
+2019-05-28 (LA-87884; the portal shows ENPAC money to Campbell only before
+2023, matching the file). EPI (May 13, 2026): Young ENPAC $5,000 on
+2026-03-20 ✓; Hilferty State Capital Solutions $500 on 2026-02-24 ✓; Atkins
+AEP $1,000 on 2025-04-04 ✓ (the refund is an expenditure, not in this
+file).
