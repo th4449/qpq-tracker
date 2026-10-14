@@ -467,10 +467,26 @@ async function findExistingTexasPerson(name) {
   return hits.length === 1 ? hits[0].id : null;
 }
 
+// Donors whose TEC name variants collide across two real people. The
+// name+city key cannot tell Oncor CEO E. Allen Nye Jr. (filed as "Nye, Erle",
+// "Nye Jr., Erle", "Nye, Allen", ...) from his father Erle A. Nye (former TXU
+// chairman, filed as "Nye, Erle", "Nye, Earl"); the TEC employer field can.
+// Migration 172 split the rows already ingested; this keeps re-runs right.
+const IDENTITY_OVERRIDES = [
+  { last: /^NYE\b/i, first: /^(ERLE|EARL|EARLE|ALLEN|E\.?\s*ALLEN)\b/i, employer: /ONCOR/i,
+    key: "tec:person:NYE_E_ALLEN_JR", name: "E. Allen Nye Jr." },
+  { last: /^NYE\b/i, first: /^(ERLE|EARL)\b/i, employer: /EN\s*CONSULT|TEXAS UTILITIES|\bTXU\b|^RETIRED$/i,
+    key: "tec:person:NYE_ERLE_A_DALLAS", name: "Erle A. Nye" },
+];
+
 function resolveIndividual(row, payer) {
-  const name = personDisplayName(row);
+  let name = personDisplayName(row);
   const city = (row.contributorStreetCity || "").trim();
-  const key = `tec:person:${normKey(row.contributorNameLast)}_${normKey(row.contributorNameFirst)}_${normKey(city) || "NOCITY"}`;
+  let key = `tec:person:${normKey(row.contributorNameLast)}_${normKey(row.contributorNameFirst)}_${normKey(city) || "NOCITY"}`;
+  const override = IDENTITY_OVERRIDES.find((o) =>
+    o.last.test((row.contributorNameLast || "").trim()) && o.first.test((row.contributorNameFirst || "").trim())
+    && o.employer.test((row.contributorEmployer || row.contributorOccupation || "").trim()));
+  if (override) { key = override.key; name = override.name; }
   return cached(key, async () => {
     let existing = await findEntityIdByKey(key);
     let matched = false;
