@@ -1,4 +1,10 @@
--- 157_va_data_center_bills_governor_action.sql
+-- 206_va_data_center_bills_governor_action.sql
+--
+-- Applied live on 2026-10-14 under the ledger name 157_va_data_center_bills_governor_action;
+-- renumbered from 157 on 2026-10-14 because 157 was also the number of
+-- 157_government_body_dedup.sql (September 2026, origin/main). The live ledger
+-- keeps the old name; nothing here needs re-applying. Full map:
+-- docs/reports/data-center-study/migration-ledger.md.
 --
 -- DC-5 (docs/reports/WORK-PLAN.md, "Study — Data center money and
 -- policy"). scripts/ingest/va-ga-votes.js loaded the 2025 and 2026
