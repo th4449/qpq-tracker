@@ -440,11 +440,19 @@ entity-page numbers with those labels.
 ### 6.3 Georgia, Texas, Louisiana, Arizona, Ohio, Pennsylvania, Indiana, Wisconsin, Tennessee
 
 Evidence file: [evidence-states.md](./data-center-study/evidence-states.md).
-Several money links here come from Energy and Policy Institute (EPI),
-Floodlight and Food & Water Watch tallies of state filings. Those are
-labelled as such and must be re-pulled from the state portals (DC-7)
-before any figure is rendered on the site. Items checked directly
-against the primary document on 2026-10-14 are marked ✓.
+Every money figure in this table now comes from the state's own filing
+system, pulled on 2026-10-14 by the DC-7 sessions (Texas Ethics Commission,
+Ohio Secretary of State, Wisconsin Ethics Commission, Indiana Election
+Division, Arizona See The Money, Tennessee Registry of Election Finance,
+Louisiana Ethics Administration, Pennsylvania Department of State, Georgia
+Ethics Commission, North Carolina State Board of Elections). The Energy and
+Policy Institute (EPI), Floodlight and Food & Water Watch tallies that
+supplied the leads are kept in the Status column as the figures each pull
+was reconciled against; where a press figure could not be reproduced
+(Floodlight's Louisiana decade shares, which rest on an employer
+classification the filings do not carry) the row says so and the session
+notes explain the gap. Items checked directly against the primary document
+on 2026-10-14 are marked ✓.
 
 | State | Payer → politician (money type) | Action | Policy result | Status |
 |---|---|---|---|---|
@@ -592,7 +600,7 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
 | DC-9 LDA labels | **done** | this session | commit | — |
 | New: locality map | checked, no primary per-locality table exists: JLARC Report 598 (127 pages, read by query 2026-10-14) prints no counts by locality; Appendix L states that sites in Loudoun, Prince William and Fairfax are 80% of the state's data centers, and the presentation gives Loudoun $733M (31% of local revenue) and Prince William $110M (7%) | this session | the callouts cite the 80% statement and the revenue figures; per-locality counts would have to come from the three counties' own GIS or assessor records, a separate ingest | every callout's district statement cites JLARC's 80% figure or a county record |
 
-Merged into main on 2026-10-14 in this order: 162–165 (this session, d37c9da) → 157–158 and 166 (Virginia, 1b2e934) → 159–161 (federal, 1eaf744) → 170–172 (Texas, 58d6443) → 175–176 (Ohio/Wisconsin, 5661519). Every migration in the set is applied live; nothing is pushed. The numbers were assigned in advance so the branches do not collide with each other, but 157–160 collided with files origin/main had added in September under the same numbers (157_government_body_dedup, 158_fec_committee_id_dedup, 159_page_payload_cache, 160_anomaly_detection_in_postgres). On 2026-10-14 the four study files were renumbered on disk to 206–209 (157→206 Virginia governor actions, 158→207 corporate donation type, 159→208 DC-1 merge-pairs table, 160→209 DC-1 twin merges); the live ledger keeps the names they ran under and nothing was re-applied. The file-to-ledger map for 149–205 is `docs/reports/data-center-study/migration-ledger.md`.
+Merged into main on 2026-10-14 in this order: 162–165 (this session, d37c9da) → 157–158 and 166 (Virginia, 1b2e934) → 159–161 (federal, 1eaf744) → 170–172 (Texas, 58d6443) → 175–176 (Ohio/Wisconsin, 5661519) → 205 (Virginia SCC, bd094ed) → the 206–209 renumbering (fe506d5) → 193–195 (Indiana/Arizona/Tennessee, df4bbec) → 185–189 (Louisiana/Pennsylvania, 6815b65) → 177–178 (Georgia/North Carolina, 0037c20). Every migration in the set is applied live; nothing is pushed. The numbers were assigned in advance so the branches do not collide with each other, but 157–160 collided with files origin/main had added in September under the same numbers (157_government_body_dedup, 158_fec_committee_id_dedup, 159_page_payload_cache, 160_anomaly_detection_in_postgres). On 2026-10-14 the four study files were renumbered on disk to 206–209 (157→206 Virginia governor actions, 158→207 corporate donation type, 159→208 DC-1 merge-pairs table, 160→209 DC-1 twin merges); the live ledger keeps the names they ran under and nothing was re-applied. The file-to-ledger map for 149–209 is `docs/reports/data-center-study/migration-ledger.md` (177–178, 185–189 and 193–195 were applied after it was written and are listed there as reserved; their ledger names match their file names except 195, which was applied through the project's Supabase client and recorded by hand).
 
 ## 11. Verification log
 
@@ -672,17 +680,22 @@ Money links that are reported but not yet pulled from a primary portal:
    Holdings giving to Abbott, Patrick, King, Schwertner and Hunter. The
    "$2.5M in Q3 2026" and "$600K from Energy Transfer co-CEOs" figures
    are campaign claims.
-3. **Louisiana.** Meta/Laidley and Entergy/ENPAC giving to Gov. Landry
-   and to each commissioner, 2023–2026 (ethics.la.gov). Floodlight's
-   $350K is a ten-year aggregate.
-4. **Georgia.** Georgia Power State Employee PAC recipient list
-   2022–2026; Southern Company giving to Kemp and the HB 1192
-   conferees; the docket number and threshold of the Jan 2025
-   large-load rule.
-5. **Ohio, Pennsylvania, Indiana, Wisconsin, Tennessee, Arizona.** Utility
-   and hyperscaler PAC giving to the named legislators, governors and
-   commissioners from each state's portal (the evidence file lists the
-   portal for each).
+3. **Louisiana.** Pulled (13,137 rows). Still open: Floodlight-style
+   attribution of executives and family members, which needs an employer
+   source the Ethics filings do not carry; the Feb 2026 LPSC "ratepayer-
+   risk investigation" vote (not in the Feb 25 minutes); office mapping
+   for the 391 other filers that received payer money; ENPAC's three PAC
+   rows in the database need a DC-1-style merge.
+4. **Georgia.** Pulled (4,505 rows); the Jan 2025 rule is PSC docket 44280
+   (order Jan 28, 2025). Still open: Georgia legislators' individual
+   roll-call votes on HB 1192 (tallies only); a whole-state run from
+   PeachFile's bulk CSV.
+5. **Ohio, Pennsylvania, Indiana, Wisconsin, Tennessee, Arizona, North
+   Carolina.** Pulled. Still open: Arizona per-legislator votes on
+   HB 4168; the NC Utilities Commission's Oct 7, 2026 large-load
+   settlement order (DC-6); a twin review for the state-suffixed
+   politicians and the "(Indiana)" federal PACs the state loads created
+   beside their FEC rows; DeWine's 2026 exemption "pause" page (404).
 6. **Causation.** Every chain above is a dated sequence. The only
    documents that establish intent are the Entergy ghost-written
    motions (WWNO) and the Oncor–Select Mat payments (Texas Monthly).

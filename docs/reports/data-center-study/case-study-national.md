@@ -56,8 +56,8 @@ the record shows, and that is how it is written here.
 | Corporate direct giving to state candidates (legal in Virginia) | Dominion Energy | about $33.8M net to Virginia candidates and committees, 2023 to Oct 2026 (VPAP gross $72.1M less $38.4M transferred into its own committee) | VPAP donor 120206, verified 2026-10-14 |
 | Corporate direct giving | Amazon | $1.31M in Virginia, 2023–2026, mostly $100K cheques to the four caucus committees and the governor's inaugural | VPAP donor 110961 |
 | Trade-association PAC | Data Center Coalition PAC (STACK $250K, CloudHQ $175K, Vantage $100K, Amazon $75K) | $405K given; largest recipient the Speaker's leadership PAC | VPAP committee 352969 |
-| Executive and counsel giving (utilities barred from giving directly) | Georgia Power's law firm, executives and contractors | 61% of Commissioner Echols's and 87% of Commissioner Fitz Johnson's money since Jan 2024 | EPI reading of Georgia ethics filings, Aug 13, 2025, re-read 2026-10-14 |
-| Utility and executive giving to regulators | Entergy, Cleco, Bernhard Capital | about $350K to Louisiana commissioners over a decade | Floodlight, Nov 3, 2024 |
+| Executive and counsel giving (utilities barred from giving directly) | Georgia Power's law firm, executives and contractors | Georgia Power's corporate treasury $1,125,000 to Gov. Kemp's leadership committee (2025–26); Georgia Power State Employee PAC $509,400 since 2023; Troutman Pepper Locke's PAC $425,550, with $15,000 each to Commissioners Echols, Fitz Johnson and Pridemore, and its attorneys $104,600 personally. EPI classified 61% of Echols's and 87% of Fitz Johnson's money since Jan 2024 as regulated-entity associated; the narrower payer rules reach $47,296 and $56,550 of the same windows | Georgia Ethics Commission rows (4,505, migration 177 session, 2026-10-14; EPI's six totals reconciled within 10%) |
+| Utility and executive giving to regulators | Entergy (ENPAC), Cleco, Bernhard Capital | ENPAC $1.44M to Louisiana filers since 2015; payer-set money to the sitting commissioners Greene $75,500, Skrmetta $60,632, Francis $49,500, Coussan $25,001, Campbell $18,500, Lewis $5,000. Floodlight's "about $350K to commissioners over a decade" rests on its own employer research; the filings carry no employer field and the name-classifiable rows reach 40% of it | Louisiana Ethics Administration rows (13,137, migration 186 session, 2026-10-14); Floodlight, Nov 3, 2024, gap explained in `dc7-la-pa-notes.md` |
 | PAC and personal giving plus a business relationship | Oncor's state PAC, Oncor's chief executive, the NRG, Vistra and CenterPoint PACs; Oncor's $31M in contracts to Select Mat | $30,000 Oncor PAC, $40,000 personal from Oncor's CEO, $25,000 from the three other utility PACs, to Sen. Phil King, 2023–2026 | TEC rows (migration 170, 2026-10-14); Texas Monthly, Oct 31, 2024, re-read 2026-10-14 |
 | Super PAC receipts | Leading the Future (a16z founders $50M, the Brockmans $25M) | $75.8M through June 30, 2026, $0 direct spending; $45M to affiliates | FEC C00916114, verified 2026-10-14 |
 | Super PAC independent expenditure | Think Big (Leading the Future's Democratic arm) | $8.16M against Alex Bores, author of New York's AI safety law; he lost | FEC C00923417 Schedule E, verified |
@@ -177,20 +177,29 @@ primary portal named; the act is from the official record.
 > (FEC C00896019; Ohio Capital Journal; Axios, Aug 19, 2026.)
 
 > **Foster Campbell (D), Louisiana Public Service Commissioner,
-> District 5.** About a third of his decade of contributions came from
-> utility and fossil sources. On August 20, 2025 the motion read into
-> the record as his, approving three gas plants for Meta, was a Word
-> file authored by Entergy's vice president of regulatory affairs and
-> emailed to him two days earlier. The vote was 4-1. (Floodlight;
+> District 5.** Floodlight put about a third of his decade of
+> contributions down to utility and fossil sources; the Ethics
+> Administration filings, which carry no employer field, let the study
+> classify 15% of his $1.2M since 2015 by name alone, with $18,500 from
+> the payer set (ENPAC's gifts to him stop before 2023). On August 20,
+> 2025 the motion read into the record as his, approving three gas
+> plants for Meta, was a Word file authored by Entergy's vice president
+> of regulatory affairs and emailed to him two days earlier. The vote
+> was 4-1, Campbell moving. (Ethics rows, migration 186; Floodlight;
 > WWNO, Aug 11, 2026, verified against the article.)
 
 > **Tim Echols and Fitz Johnson (R), Georgia Public Service
-> Commissioners.** 61% and 87% of their money since January 2024 came
-> from Georgia Power's law firm, Southern Company executives, gas
-> contractors and allied PACs (utilities may not give directly). Both
-> voted for the January 2025 large-load rules; both lost on November
-> 4, 2025; the lame-duck commission then certified 9,985 MW, about 80%
-> of it for data centers, 5-0 on December 19, 2025. (EPI, Aug 13, 2025;
+> Commissioners.** Echols raised $792,580 and Fitz Johnson $490,613 in
+> 2023–2026. Georgia Power may not give to them directly; its law firm's
+> PAC gave each $15,000 and Troutman Pepper attorneys gave Echols
+> $34,050 and Fitz Johnson $33,000 personally, the EPI-named gas
+> contractors $8,400 apiece, and Meta's PAC $11,600 to Echols. EPI
+> classified 61% and 87% of their money since January 2024 as
+> regulated-entity associated by employer and lobbying ties. Both voted
+> for the January 2025 large-load rules (docket 44280, 5-0); both lost
+> on November 4, 2025; the lame-duck commission then certified 9,985 MW,
+> about 80% of it for data centers, 5-0 on December 19, 2025. (Ethics
+> Commission rows, migration 177, reconciled to EPI's totals within 10%;
 > AJC; GPB.)
 
 > **Phil King (R), Texas Senator, Weatherford.** Texas Ethics Commission
@@ -223,30 +232,43 @@ primary portal named; the act is from the official record.
 > not any change in who was paying. (TEC rows, migration 170; the
 > KSAT/Transparency USA figures of August 2026 reconcile to them.)
 
-> **Josh Shapiro (D), Governor of Pennsylvania.** $100,000 from
-> Anthropic-associated donors in the week before his August 18, 2026
-> order, $100,000 from Clayco (a data center builder), $25,000 from
-> Constellation, $25,000 from Talen's counsel. The order tightened the
-> rules. This is the counter-case the study keeps on the page: money
-> and policy pointed in opposite directions, and the donors' identities
-> suggest the industry is now buying both sides of the rule-making.
-> (Food & Water Watch reading of the filing; pa.gov, verified.)
+> **Josh Shapiro (D), Governor of Pennsylvania.** $100,000 from four
+> Anthropic employees in the week before his August 18, 2026 order,
+> $100,000 from Clayco's founder (a data center builder), $25,000 from
+> Constellation's PAC, $25,000 from Cozen O'Connor's partners and PAC
+> (Talen's counsel); since 2023 the same payers total $684,050 to him
+> (Clayco $230,000, Cozen $161,300, Constellation $113,250). The order
+> tightened the rules. This is the counter-case the study keeps on the
+> page: money and policy pointed in opposite directions, and the donors'
+> identities suggest the industry is now buying both sides of the
+> rule-making. (Department of State rows, migration 187 session: Food &
+> Water Watch's four figures match report 444035 to the dollar; pa.gov,
+> verified.)
 
 > **Carla Cunningham, Nasif Majeed and Shelly Willingham (D), North
-> Carolina House.** $5,000 each from Duke Energy's PAC on January 5,
-> 2026, after they supplied the Democratic votes to override the
-> governor's veto of SB 266 on July 29, 2025, repealing the carbon
-> target and letting Duke recover construction costs for the plants
-> that serve its 7.8 GW of data center agreements. All three lost their
-> March 3, 2026 primaries. (EPI; NRDC.)
+> Carolina House.** $5,000 each from Duke Energy's PAC on their 2026
+> First Quarter reports (received January 5, 21 and 29, 2026; $11,000,
+> $13,000 and $7,000 from the PAC since 2023), after they supplied the
+> Democratic votes to override the governor's veto of SB 266 on July 29,
+> 2025, repealing the carbon target and letting Duke recover
+> construction costs for the plants that serve its 7.8 GW of data center
+> agreements. All three lost their March 3, 2026 primaries (2,404 to
+> 7,727; 1,896 to 4,966; 4,161 to 5,231). (NCSBE rows and precinct
+> results, migration 178; EPI; NRDC.)
 
 > **Brian Kemp (R), Governor of Georgia, and Mike DeWine (R), Governor
 > of Ohio.** Each vetoed the bill that would have ended or suspended
 > the exemption (May 7, 2024; July 1, 2025). The Data Center Coalition
-> urged Kemp's veto. **No contribution from the industry or its
-> utilities to either governor was found in this study**; the callout
-> is here for the act, with the money link marked open. (GPB; Ohio
-> Statehouse News Bureau.)
+> urged Kemp's veto. Georgia Power's corporate treasury gave Kemp's
+> leadership committee, Georgians First, $1,125,000 in 2025–2026
+> ($525,000 and $550,000), with Amazon $30,000, Switch $15,000, the
+> Georgia Utility Contractors PAC $100,000 and Troutman Pepper's PAC
+> $28,400 alongside; the committee is attributed to Kemp in the
+> database with that attribution noted. For DeWine no contribution from
+> the industry or its utilities was found in the Ohio record, and his
+> callout is here for the act alone. (Georgia Ethics Commission rows,
+> migration 177 session; Ohio SOS rows; GPB; Ohio Statehouse News
+> Bureau.)
 
 ## 5. Deciding for other people
 
