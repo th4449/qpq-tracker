@@ -10,8 +10,10 @@ politicians, edges), `194_donations_source_index.sql` (index on
 `donations.metadata->>'source'`) and `195_tn_tref_candidate_name_suffixes.sql`
 (five Tennessee candidates whose Registry names carry a mid-name suffix or
 nickname were loaded as pac rows before the parser was fixed; repointed to
-person rows), all applied live through the Supabase connector on
-2026-10-14. Numbers 196-200 were reserved and are unused.
+person rows), all applied live on 2026-10-14: 193 and 194 through the
+Supabase connector, 195 through the project's Supabase client after the
+connector's apply_migration stopped responding (its ledger row was inserted
+by hand). Numbers 196-200 were reserved and are unused.
 
 ## Counts (live, 2026-10-14)
 
