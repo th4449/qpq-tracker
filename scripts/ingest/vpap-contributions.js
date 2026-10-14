@@ -633,7 +633,32 @@ async function committeeInfo(committeeId) {
   return info;
 }
 
+// A legislative campaign committee is named "<Last> for Delegate - <First>"
+// or "<Last> for Senate - <First>" on VPAP. When that name alone resolves
+// to exactly one General Assembly member (same chamber), the committee page
+// adds nothing we need, so it is not fetched. Returns { member, how,
+// chamber } or null.
+function memberFromCommitteeName(name, members) {
+  const m = String(name || "").match(/^(.+?)\s+for\s+(Delegate|House of Delegates|Senate|State Senate)\s+-\s+(.+)$/i);
+  if (!m) return null;
+  const chamber = /senate/i.test(m[2]) ? "senate" : "house";
+  const hit = matchMember(`${m[1]}, ${m[3]}`, chamber, members);
+  return hit ? { ...hit, chamber } : null;
+}
+
 async function resolveRecipient(committeeId, listingName, payer, members) {
+  const byName = memberFromCommitteeName(listingName, members);
+  if (byName) {
+    matchLog.push(`${listingName} -> ${byName.member.name} [name:${byName.how}]`);
+    if (!DRY) {
+      const ids = Array.from(new Set([...(byName.member.vpap_committee_ids || []), committeeId]));
+      await patchEntity(byName.member.id, {}, { vpap_committee_ids: ids });
+      byName.member.vpap_committee_ids = ids;
+    }
+    resolution.member++;
+    const info = { name: listingName, committee_type: byName.chamber === "senate" ? "Senate" : "House", party: null, candidates: [] };
+    return { kind: "member", entity_id: byName.member.id, candidate_id: null, info };
+  }
   const info = await committeeInfo(committeeId);
   if (!info.name) info.name = listingName;
   if (isFederalCommitteeType(info.committee_type)) {
@@ -810,7 +835,11 @@ async function ingestPayer(p, members) {
       gross += r.amount;
       if (isSelf) selfTransfer += r.amount;
       if (resolved.kind === "member") memberIds.add(resolved.entity_id);
-      if (resolved.candidate_id) candidateTotals.set(resolved.candidate_id, (candidateTotals.get(resolved.candidate_id) || 0) + r.amount);
+      // Totals per person for the reconciliation: a member's own committee
+      // rows under the entity id, a leadership PAC's rows under the
+      // candidate id VPAP associates with it.
+      if (resolved.kind === "member") candidateTotals.set(resolved.entity_id, (candidateTotals.get(resolved.entity_id) || 0) + r.amount);
+      if (resolved.kind === "committee" && resolved.candidate_id) candidateTotals.set(resolved.candidate_id, (candidateTotals.get(resolved.candidate_id) || 0) + r.amount);
       const row = {
         donor_id: donorId,
         recipient_id: resolved.entity_id,
@@ -872,23 +901,25 @@ const SCOTT_VPAP_ALL_TIME = 3_110_308; // https://www.vpap.org/candidates/161511
 async function reconcile(members) {
   console.log("\n=== Reconciliation ===");
   const dominion = PAYERS.find((p) => p.vpap_id === "120206");
+  const scottHit = matchMember("Scott, Don", "house", members);
+  const scottEntityId = scottHit ? scottHit.member.id : null;
   let scottTotal = 0;
   let covered = 0;
   if (DRY) {
     const s = summary.find((x) => x.payer === dominion);
-    if (s) scottTotal = s.candidateTotals.get(SCOTT_VPAP_CANDIDATE) || 0;
+    if (s) scottTotal = (s.candidateTotals.get(SCOTT_VPAP_CANDIDATE) || 0) + (scottEntityId ? (s.candidateTotals.get(scottEntityId) || 0) : 0);
     const all = new Set();
     for (const x of summary) for (const id of x.memberIds) all.add(id);
     covered = all.size;
   } else {
     const donorRow = await findByKey(dominion.internal_key);
     if (donorRow) {
-      const { data, error } = await supabase.from("donations").select("amount, metadata")
+      const { data, error } = await supabase.from("donations").select("amount, recipient_id, metadata")
         .eq("donor_id", donorRow.id).filter("metadata->>source", "eq", "vpap").limit(100000);
       if (error) throw error;
       for (const d of data || []) {
         const m = d.metadata || {};
-        if (m.vpap_candidate_id === SCOTT_VPAP_CANDIDATE || m.vpap_associated_candidate_id === SCOTT_VPAP_CANDIDATE) scottTotal += Number(d.amount);
+        if (d.recipient_id === scottEntityId || m.vpap_associated_candidate_id === SCOTT_VPAP_CANDIDATE) scottTotal += Number(d.amount);
       }
     }
     const ids = members.map((m) => m.id);
@@ -919,7 +950,8 @@ async function reconcile(members) {
 // ---------------------------------------------------------------------------
 const PRIORITY_NAMES = /Scott for Delegate - Don|Torian|Herring for|Lopez for|Kilgore|Surovell|Lucas for|Ward for Delegate - Jeion|King for Delegate - Candi|Miyares|Earle-Sears|Spanberger|Spirit of Virginia|Future Generations|Moving Mountains|House Democratic Caucus|House Republican Campaign|Senate Democratic Caucus|Senate Republican Caucus|Legislative Black Caucus|Inaugural/i;
 
-function printUrls() {
+async function printUrls() {
+  const members = await loadGaMembers();
   const payers = PAYER_FILTER.length ? PAYERS.filter((p) => PAYER_FILTER.includes(p.vpap_id)) : PAYERS;
   const needed = []; // { priority, url, amount }
   const listed = new Map(); // url -> index in needed (a committee page is shared across payers)
@@ -963,7 +995,8 @@ function printUrls() {
       seen.add(r.committee_id);
       recipientsSeen++;
       const pri = PRIORITY_NAMES.test(r.name) ? 1 : 2;
-      add(pri, committeeUrl(r.committee_id), r.amount);
+      // Committee page only when the name alone does not settle the member.
+      if (!memberFromCommitteeName(r.name, members)) add(pri, committeeUrl(r.committee_id), r.amount);
       for (let k = 1; k <= 500; k++) {
         const c = cachedPage(itemizedUrl(p.vpap_id, r.committee_id, k));
         if (!c) { add(pri, itemizedUrl(p.vpap_id, r.committee_id, k), r.amount); break; }
@@ -983,7 +1016,7 @@ function printUrls() {
 
 // ---------------------------------------------------------------------------
 async function main() {
-  if (PRINT_URLS) { printUrls(); return; }
+  if (PRINT_URLS) { await printUrls(); return; }
   console.log(`VPAP contributions ${START_YEAR}-${END_YEAR}${DRY ? " [DRY RUN]" : ""}${CACHE_ONLY ? " [CACHE ONLY]" : ""}; cache ${CACHE_DIR}; ` +
     `${process.env.FIRECRAWL_API_KEY ? "Firecrawl" : "direct fetch"} with ${DELAY_MS}ms between requests`);
   const members = await loadGaMembers();
