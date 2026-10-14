@@ -426,6 +426,20 @@ const DIRECT_VOTES = [
     ],
   },
   {
+    slug: "hr9340-119",
+    congress: 119,
+    name: "Ratepayer Protection Act (H.R. 9340)",
+    description:
+      "The only data-center bill to pass a chamber in the 119th Congress. Amends PURPA so that states and utilities must 'consider' making large-load customers such as data centers pay the full incremental cost of the grid upgrades that serve them, codifying the voluntary White House Ratepayer Protection Pledge signed by Amazon, Google, Meta, Microsoft, OpenAI, Oracle and xAI on March 4, 2026. Passed the House 417-3 on September 16, 2026 (Roll 312). Cloture on the motion to proceed failed in the Senate 57-43 on September 30, 2026 (Vote 254); Democrats objected that it carried no requirement that data centers actually pay. A 'yea' on the Senate roll is a vote to take up the bill.",
+    official_url: "https://www.congress.gov/bill/119th-congress/house-bill/9340",
+    status: "passed",
+    date: "2026-09-16",
+    votes: [
+      { chamber: "house", year: 2026, roll: 312, session: 2, date: "2026-09-16", question: "On Motion to Suspend the Rules and Pass, as Amended" },
+      { chamber: "senate", session: 2, roll: 254, date: "2026-09-30", question: "On Cloture on the Motion to Proceed" },
+    ],
+  },
+  {
     slug: "s870-118",
     congress: 118,
     name: "ADVANCE Act / Fire Grants and Safety Act (S. 870)",

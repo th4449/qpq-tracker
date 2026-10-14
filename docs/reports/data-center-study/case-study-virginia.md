@@ -1,0 +1,297 @@
+# Data Center Alley: $34 million, 163 legislators, and the bills that never passed
+
+A QPQ case study of Virginia. Draft of 2026-10-14. Companion to
+[QPQ-Data-Center-Study.md](../QPQ-Data-Center-Study.md) and
+[case-study-national.md](./case-study-national.md). Money figures are
+corporate direct contributions as reported by the recipient committee
+to the Virginia Public Access Project (VPAP) unless marked; the
+Speaker's total and Dominion's 2025 page were re-read on VPAP on
+2026-10-14. Bill actions are from the Legislative Information System's
+history files. Districts are from the House and Senate member rosters.
+
+---
+
+## 1. How much Virginia has
+
+Virginia is the largest data center market in the world, and the
+numbers behind that phrase are the state's own:
+
+| Measure | Figure | Source |
+|---|---|---|
+| Share of global data center operational capacity in Northern Virginia | 13% (25% of the Americas) | JLARC Report 598, Dec 9, 2024 |
+| Sites and buildings statewide | about 150 sites, about 340 buildings | JLARC Report 598 as reported by WJLA, Dec 10, 2024 |
+| Share of the industry in Loudoun, Prince William and Fairfax | about 80% | same |
+| Capital investment in FY2023 | $24 billion | JLARC presentation, slide 16 |
+| Local tax revenue, Loudoun / Prince William | $733M (31% of county revenue) / $110M (7%) | JLARC presentation, slide 19 |
+| Sales-and-use tax exemption, FY2023 | $928 million forgone; about 90% of the industry uses it; expires 2035 | JLARC |
+| Exemption now | about $1.6B (2026 fiscal note) to $1.9B (industry's own 2025 figure) a year | Virginia Mercury, Feb and Apr 2026 |
+| Energy | unconstrained demand doubles within ten years; one large gas plant every 1.5 years to 2040 under the unconstrained scenario | JLARC presentation, slides 26–29 |
+| Cost to a typical Dominion residential customer by 2040 | $14 to $37 a month, constant dollars | JLARC |
+| Share of data centers near residential areas | one-third | JLARC |
+
+Eighty percent of the buildings sit in three counties. The exemption
+is forgone state revenue, so its cost is statewide. The bill impact
+lands on every Dominion customer in the state.
+
+## 2. How much money went into Virginia politics
+
+Virginia is one of five states that allow unlimited corporate
+contributions directly to candidates. The industry used that, but the
+company that used it most is not a data center company.
+
+| Payer | 2023 | 2024 | 2025 | 2026 to Oct | Total | Note |
+|---|---|---|---|---|---|---|
+| **Dominion Energy** (net of transfers into its own committee) | $10.7M | $5.2M | $13.6M | $4.3M | **about $33.8M** | VPAP gross is $72.1M; $38.4M of it is Dominion moving money into its own PAC. Dominion gave $8.9M in the three years before 2023 (VPAP via Prince William Times) |
+| Amazon | | | | | $1.31M | $100K each to the House Democratic Caucus, House Republican Campaign Committee, Senate Democratic Caucus, Senate Republican Caucus and the Spanberger inaugural; $75K to the Data Center Coalition PAC |
+| Data Center Coalition PAC (STACK $250K, CloudHQ $175K, Vantage $100K, Amazon $75K, CyrusOne $30K) | | $490K raised | $150K raised | $0 | $405K given | Largest recipient: the Speaker's Virginia Future Generations PAC, $65K |
+| Google / Alphabet | | | | | $610,000 | $125K each to the House Democratic Caucus and Senate Republican Caucus, $100K each to the Republican Commonwealth Leadership PAC and Senate Democratic Caucus, $85K to the Legislative Black Caucus, $50K inaugural, $25K to the Speaker's PAC (VPAP donor 127224, 2023–2026, re-read 2026-10-14) |
+| CloudHQ (direct) | | | | | $435,500 | $175K to the DCC PAC, $50K inaugural, $25K Earle-Sears, $22.5K Scott, $20K Commonwealth Victory Fund, $10K each to Herring, Torian, Surovell, McDougle, McPike, Moving Mountains and the Senate Republican Caucus, $10K to PWC Supervisor Angry; plus its executives' local giving in Prince William |
+| Vantage Data Centers (direct) | | | | | $192,250 | $100K to the DCC PAC; the rest in $500–$5,000 cheques to about 50 legislators of both parties, including $4,500 Herring, $2,000 each Kilgore, Lucas, Lopez, Surovell, Ward |
+| Microsoft, Meta, QTS, Compass, Equinix, Digital Realty | | | | | **$0 under their own names** | the developers' money surfaces through landowners and executives in county races |
+| **Clean Virginia** (Michael Bills; funds only candidates who refuse Dominion money) | | | | | $15.5M (2023–2026; $24.0M all-time) | $1.2M to Spanberger; $1.11M to Jay Jones; $681K to Perry; $472K to Josh Thomas; $292K to Roem; $115K to McAuliff (VPAP donor 322501, re-read 2026-10-14) |
+
+Dominion's own regulatory vice president told the SCC in 2025 that
+data centers could soon be half of the company's revenue. The $33.8M
+is, on that account, data center money.
+
+## 3. The correlation
+
+Two groups of legislators handled every data center bill of 2025 and
+2026. One group sponsored the bills that would have constrained the
+build-out: Del. Josh Thomas (site assessment, SCC certificate), Sen.
+Russet Perry (cost allocation), Sen. Danica Roem (site assessment,
+demand response), Sen. Creigh Deeds (conditioning the exemption), Del.
+Rip Sullivan (conditioning the exemption), Del. John McAuliff (no cost
+recovery from other ratepayers; Tier 4 generators), Del. Ian Lovejoy
+(setbacks, local authority). **Every one of them had pledged to take no
+Dominion money, and none appears on Dominion's recipient lists.**
+
+The other group held the gavels when those bills died or were
+rewritten. Here is what Dominion gave each of them from 2023 to
+October 2026, their rank among Dominion's roughly 200 recipients in
+that period, and what they did.
+
+| Gatekeeper | Party, district | Dominion 2023–26 | Rank | The move |
+|---|---|---|---|---|
+| Don Scott, Speaker | D, HD-88 Portsmouth | $3,110,308 (campaign + leadership PAC) | 1 | House budget kept the exemption through 2035; "I don't want to kill the golden goose" |
+| Jason Miyares, Attorney General | R, statewide | $1,445,966 | 2 | Consumer counsel in the rate case that approved $565.7M and the Chesterfield gas plant |
+| Mamie Locke | D, SD-23 Hampton | $1,350,000 | 3 | Senate leadership; no reform sponsorship |
+| Charniele Herring, Majority Leader | D, HD-4 Alexandria/Fairfax | $971,469 | 5 | Tabled HB 2578 with Lopez, 4-1, Jan 30, 2025 |
+| Scott Surovell, Majority Leader | D, SD-34 Fairfax/Prince William | $940,000 | 6 | Senate conferee on SB 253; leadership "did not respond" on stalled bills |
+| Louise Lucas, Finance chair | D, SD-18 Portsmouth | $863,728 | 7 | **Sponsored the repeal of the exemption** and SB 253 (the counter-example) |
+| Terry Kilgore, Minority Leader | R, HD-45 Lee/Scott/Wise | $695,000 | 11 | Amendment to extend the exemption to 2050; conferee when SB 960 died; voted to table HB 155 |
+| Luke Torian, Appropriations chair | D, HD-24 Prince William | $651,619 | 13 | Budget conferee; conferee on SB 253/HB 1393 |
+| Candi King | D, HD-23 Prince William | $460,000 | 19 | Voted with leadership; no reform sponsorship |
+| Jeion Ward, Labor & Commerce chair 2024–25 | D, HD-87 Hampton | $391,472 (2023–2026; $138,893 of it in 2024) | — | House conferee when SB 960 died |
+| Winsome Earle-Sears | R, governor nominee | $260,272 | — | "All of the above"; lost |
+| Glenn Youngkin, Governor | R | — (Amazon $125K campaign, $50K PAC) | — | Vetoed HB 1601 and SB 1449, May 2, 2025 |
+| Abigail Spanberger, Governor | D | $0 campaign; $100K inaugural (+ Amazon $100K, Google $50K, CloudHQ $50K, DCC $25K inaugural) | — | April 2026 amendments stripped the explicit cost-shift mechanism; kept the exemption |
+
+Nine of Dominion's twenty largest recipients in the period are on
+this list. Among the reform sponsors, none is. That is the
+correlation the record supports, and it has one loud exception:
+Louise Lucas, Dominion's seventh-largest recipient, is the legislator
+who tried hardest to end the exemption. The exception matters, and it
+cuts both ways: it shows money does not determine every vote, and it
+shows the exemption survived even when the Senate's most powerful
+Democrat opposed it, because the House, under the largest recipient,
+would not move.
+
+**Timing.** Dominion's cheques cluster around the moments that
+mattered:
+
+| Cheque | Date | Within 30 days of |
+|---|---|---|
+| $200,000 to Scott's campaign; $200,000 and $200,000 to his PAC | Oct 10, 14 and Nov 21, 2025 | the November 4 election that produced the 2026 trifecta |
+| $100,000 to Kilgore; $100,000 and $100,000 to Surovell | Dec 17 and 30, 2025 | the January 14 start of the 2026 session |
+| $100,000 to Herring | Jan 9, 2026 | the 2026 session, in which HB 155 and HB 503 died |
+| $100,000 to Torian; $100,000 to Surovell; $100,000 to Lucas | May 1 and 5, 2026 | the May 14 signing of SB 253/HB 1393 with its $900,000-a-mile undergrounding intact |
+| $100,000 to Scott; $100,000 to his PAC; $100,000 to Herring | May 7, 21 and 26, 2026 | the budget conference that kept the exemption |
+
+Correlation is not causation, and Virginia law makes every one of
+these cheques legal. The study's claim is narrower: on data center
+policy in 2025 and 2026, the legislators who held the money held the
+gavels, and the bills died in their hands.
+
+## 4. The moves, mapped
+
+| Date | The move | Who made it | Industry money to that person |
+|---|---|---|---|
+| Jan 30, 2025 | HB 2578 (condition the exemption on clean energy and cleaner generators) laid on the table 4-1 in a House subcommittee | Herring, Lopez and three Republicans | Herring $971,469 Dominion; Lopez unverified (VPAP page unavailable) |
+| Feb 22, 2025 | SB 960 (end the data-center cross-subsidy) "failed to pass from conference" | Conferees Perry, Deeds, Obenshain / Shin, Ward, Kilgore | Kilgore $695,000; Ward $391,472 (2023–2026); Obenshain Amazon $14,000 |
+| Mar 24 – May 2, 2025 | HB 1601 / SB 1449 (site assessment) amended, amendments rejected, then vetoed | Gov. Youngkin | Amazon $125,000 to Youngkin for Governor, $50,000 to Spirit of Virginia |
+| 2025 budget | Amendment to extend the exemption to 2050 unconditionally | Kilgore | $695,000 Dominion |
+| Nov 25, 2025 | SCC approves $565.7M rate increase, 944 MW Chesterfield gas plant, and creates the GS-5 large-load class | SCC (appointed); AG as consumer counsel | Miyares $1,445,966 Dominion |
+| Feb 10, 2026 | HB 155 (SCC certificate for new >25 MW loads) tabled 9-0; HB 503 (no cost recovery from other ratepayers) continued to 2027 | Labor & Commerce Subcommittee #3: Sullivan, Shin, Feggans, Clark, Anthony, Nivar, Kilgore, Wilt, Williams | Kilgore $695,000; others not itemized; Dominion's lobbyist and the DCC testified against |
+| Feb 26–27, 2026 | House budget keeps the exemption; Senate budget ends it Jan 1, 2027 | Scott and Torian vs Lucas | Scott $3.11M, Torian $651,619 (and Lucas $863,728, on the other side) |
+| Mar 2026 | Industry counter-offer of $1.1B over two years in closed-door meetings | Microsoft and Amazon government-relations staff, DCC's Josh Levi | DCC $65K to Scott's PAC; Amazon $24K to Scott |
+| Apr 13, 2026 | Governor's amendments remove SB 253's explicit cost-shift mechanism | Spanberger | $100K Dominion, $100K Amazon, $50K Google, $50K CloudHQ, $25K DCC, all to the inaugural |
+| May 14, 2026 | SB 253/HB 1393 signed with $900,000-a-mile undergrounding and fuel securitization | Spanberger; conferees Lucas, Surovell, McDougle / LeVere Bolling, Torian, Kilgore | Surovell $940,000; Torian $651,619; Kilgore $695,000; McDougle $645,000 |
+| Jun 22, 2026 | Budget retains the exemption; adds a temporary $0.011/kWh consumption tax capped at $600M/yr | General Assembly 23-16 / 71-22 | — |
+| Sep 18, 2026 | EO 22: NDA ban, noise rules, a task force; the exemption untouched | Spanberger | as above |
+
+## 5. Callouts
+
+> **Don Scott (D), Speaker, HD-88, Portsmouth.** Dominion's largest
+> Virginia recipient: $3,110,308 to his campaign and his Virginia
+> Future Generations PAC since 2023, including three $200,000 cheques
+> in the five weeks around the 2025 election; the Data Center
+> Coalition PAC's largest recipient ($65,000); $24,000 from Amazon,
+> $25,000 from Google, $10,000 from CloudHQ. His chamber kept the
+> exemption in both budgets, and his subcommittees tabled the
+> certificate and cost-recovery bills. Portsmouth is on the other
+> side of the state from Loudoun. On taking Dominion's money while
+> regulating it: "If you
+> can't take their money, eat their food and tell them no, then you
+> need to go home."
+
+> **Terry Kilgore (R), Minority Leader, HD-45, Lee, Scott and Wise
+> counties.** $695,000 from Dominion, $14,500 from Amazon. Moved to
+> extend the exemption to 2050; sat on the conference that killed the
+> cost-allocation bill; voted to table the certificate bill and called
+> it "anti-data center"; "We've made promises to these data centers."
+> His district is the far southwestern corner of the state.
+
+> **Charniele Herring (D), Majority Leader, HD-4, Alexandria and
+> Fairfax.** $971,469 from Dominion, with $100,000 arriving on January
+> 9, 2026, in session. Her vote tabled the 2025 bill to condition the
+> exemption; she took $20,000 from the Data Center Coalition PAC,
+> $12,500 from Amazon and $4,500 from Vantage.
+
+> **Luke Torian (D), Appropriations chair, HD-24, Prince William.**
+> $651,619 from Dominion, including $100,000 nine days before the
+> governor signed the bill he conferenced. Unlike most on this list, he
+> represents a county with data centers; his constituents are the
+> ones paying the $110M local windfall and living next to the
+> buildings.
+
+> **Scott Surovell (D), Senate Majority Leader, SD-34.** $940,000 from
+> Dominion in six $100,000 cheques, four of them in 2025 and one in
+> the week before the 2026 session. Senate conferee on SB 253.
+
+> **Jason Miyares (R), Attorney General.** $1,445,966 from Dominion
+> in 2024–2025, the most Dominion has ever put into one Virginia race,
+> three of the cheques $250,000 each in the summer of 2025. His office
+> is the statutory consumer counsel in Dominion's rate cases.
+
+> **Glenn Youngkin (R), Governor 2022–2026.** $125,000 from Amazon to
+> his campaign committee and $50,000 to his PAC. Vetoed the only 2025
+> data center bill with teeth, citing "red tape," and said siting
+> should "absolutely not" be decided in Richmond.
+
+> **Abigail Spanberger (D), Governor.** Took nothing from Dominion for
+> her campaign and $1.2M from Clean Virginia; then her inaugural
+> committee took $100,000 from Dominion, $100,000 from Amazon, $50,000
+> from Google, $50,000 from CloudHQ and $25,000 from the Data Center
+> Coalition. Two months later her amendments removed the explicit
+> requirement that Dominion make data centers pay capacity-market and
+> substation costs, and she called Virginia "a reliable partner" on
+> the exemption.
+
+> **Louise Lucas (D), Senate Finance chair, SD-18, Portsmouth. The
+> counter-example.** $863,728 from Dominion. Sponsored the bill to end
+> the exemption eight years early and the cost-allocation bill, and
+> called the final budget a "strong compromise." Her bill also carried
+> Dominion's $900,000-a-mile undergrounding authority.
+
+> **Ann Wheeler (D), former Prince William board chair.** Her Q1 2023
+> fundraising ($131,908, more than her three opponents combined) was
+> led by the electrical workers' union that builds data centers
+> ($55,000 in kind) and by Digital Gateway landowners and developers.
+> She lost her primary on June 20, 2023 over the Gateway, then
+> scheduled and cast the deciding vote to approve it, 4-3, on December
+> 13, 2023, as a lame duck. The rezoning was voided in court.
+
+> **Yesli Vega (R), Prince William supervisor.** $100,000 from
+> landowner Bill Cooley, $100,000 from Alejandra Duarte Mulhausen,
+> $50,000 from Chuck Kuhn and $15,000 from CloudHQ's growth officer to
+> her PAC; two-thirds of the whole board's money in the first half of
+> 2026 came from data center interests. The board kept a 90-day
+> grace window for by-right projects when it ended by-right
+> development.
+
+## 6. Deciding for other people
+
+JLARC puts 80% of the industry in Loudoun, Prince William and
+Fairfax. The people who decided its fate mostly do not represent
+them.
+
+| Official | Represents | Data center presence there |
+|---|---|---|
+| Speaker Scott | Portsmouth (HD-88) | Hampton Roads holds a small share of state capacity; the county-level concentration is in Northern Virginia |
+| Sen. Lucas | Portsmouth (SD-18) | same |
+| Sen. Locke | Hampton (SD-23) | same |
+| Del. Ward | Hampton (HD-87) | same |
+| Del. Kilgore | Lee, Scott, Wise, Norton (HD-45) | none of the state's hyperscale campuses; the nearest cluster is 300 miles east |
+| Del. Herring, Del. Lopez | Alexandria, Arlington, inner Fairfax (HD-4, HD-3) | Fairfax has campuses; Alexandria and Arlington have few |
+| Sen. McDougle | Hanover (SD-26) | Hanover's planning commission rejected two campuses in 2026 |
+| AG Miyares, Govs. Youngkin and Spanberger | statewide | — |
+| **Affected districts** | | |
+| Del. Torian, Del. King, Del. Thomas, Del. Guzmán | Prince William (HD-24, 23, 21, 22) | the Digital Gateway corridor, Mid-County, Four Seasons |
+| Sen. Perry, Sen. Srinivasan, Del. McAuliff | Loudoun, Fauquier (SD-31, SD-32, HD-30) | Data Center Alley |
+| Sen. Roem | Manassas, Prince William (SD-30) | |
+| Sen. Surovell | Fairfax, Prince William (SD-34) | |
+
+Of the four Prince William and three Loudoun legislators in the
+affected group, five sponsored constraining bills and refused Dominion
+money; the two who took it (Torian, King) voted with leadership. Of
+the gatekeepers from Hampton Roads and the Southwest, every one took
+six or seven figures.
+
+The rate impact does not respect the district line. JLARC's $14 to
+$37 a month falls on Portsmouth as it falls on Loudoun. The
+difference is that Loudoun County collects $733 million a year in
+local revenue for it and Portsmouth gets the bill.
+
+## 7. What the voters did
+
+- **June 20, 2023.** Prince William Democrats defeated their own board
+  chair, who had raised five times her opponent's money, over the
+  Digital Gateway.
+- **November 2024.** Warrenton's council election, framed locally as "a
+  referendum on Amazon," seated three new members who then released
+  the Amazon correspondence the old council had withheld.
+- **January 2024.** King George's new board voted to renegotiate the
+  Amazon performance agreement its predecessor had signed.
+- **August 2025, March 2026, April 2026.** The Digital Gateway
+  rezoning was voided for defective public notice, affirmed on appeal,
+  and abandoned by Compass and QTS; the county dropped its defence
+  unanimously.
+- **November 4, 2025.** Virginia elected a governor who had taken
+  nothing from Dominion and an attorney general who had refused its
+  money outright, against a ticket that had taken $260,000 and $1.45
+  million.
+- **March 18, 2025 and September 22, 2026.** Loudoun, then Prince
+  William, ended by-right data center development; Loudoun is voting
+  on a twelve-month pause on October 20, 2026, and its board's
+  vice-chair is running for chair on "stopping data centers."
+- **2026 session.** Of 61 data center bills, fifteen reached the
+  governor; the ones that passed were the ones the industry could
+  live with, and the Data Center Coalition still called the package
+  "sweeping".
+
+The General Assembly, in two sessions and 94 bills, never ended the
+exemption, never put cost allocation in statute, and never required a
+state certificate for a new load. The courts, the county electorates
+and the gubernatorial election did what the legislature would not.
+
+## 8. Readiness and what is still open
+
+- The money above is in the QPQ database as of 2026-10-14 (ticket
+  DC-4, commit 8aeac75): 1,150 rows, $30,118,374, 169 recipients, 156
+  of the 163 General Assembly members (the other seven appear in no
+  payer's 2023–2026 listing). The Speaker's reconciliation test passed
+  at 92.8% of VPAP's all-time total, and every itemized page sums to
+  its listing amount. Dominion's per-recipient itemization is complete
+  for every member reached ($24.5M of its $33.8M net); the remaining
+  620 recipient pages are smaller recipients and leadership committees
+  and can be added by a cache-only re-run.
+- The nine subcommittee members who tabled HB 155 now carry their
+  Dominion rows; the per-member figures in this document were checked
+  against the ingested rows where both exist.
+- JLARC prints no per-locality count table; the district statements
+  rest on its finding that Loudoun, Prince William and Fairfax hold 80%
+  of the state's data centers, and on its revenue figures (Loudoun
+  $733M, 31% of local revenue; Prince William $110M, 7%).
+- Microsoft's and Meta's Virginia giving under other names (a
+  stakeholder PAC; "Facebook") has not been pulled.
