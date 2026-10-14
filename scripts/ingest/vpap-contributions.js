@@ -157,6 +157,13 @@ function chamberFromCommitteeType(t) {
 function isLeadershipType(t) {
   return /leadership/i.test(t || "");
 }
+// An inaugural committee is a committee in its own right (the study keeps
+// "$0 to Spanberger's campaign, $100,000 to her inaugural" apart), even
+// though VPAP types it "State Office" and lists the office-holder as its
+// candidate. It gets a committee entity plus an affiliated_with edge.
+function isInauguralCommittee(name) {
+  return /inaugural/i.test(name || "");
+}
 
 // ---------------------------------------------------------------------------
 // Fetch layer: disk cache -> Firecrawl (if keyed) -> direct fetch with a
@@ -277,11 +284,13 @@ async function loadPage(url) {
 // Parsers. VPAP's markup is simple enough for regexes; each parser is
 // checked against a saved page in the test harness described in README.
 // ---------------------------------------------------------------------------
+// "$1,000", "-$1,000", "$-1,000" (VPAP's refund rows) and "($1,000)".
 function money(s) {
-  const neg = /^\s*[-(]/.test(s);
+  const neg = /^[\s($\\]*-/.test(s) || /^\s*\(/.test(s);
   const n = Number(String(s).replace(/[^0-9.]/g, ""));
   return neg ? -n : n;
 }
+const AMOUNT = "-?\\(?\\\\?\\$-?[\\d,]+\\)?";
 function isoDate(mdy) {
   const m = String(mdy).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (!m) return null;
@@ -314,7 +323,7 @@ const VPAP_HOST = "https?:\\/\\/(?:www\\.)?vpap\\.org";
 // Donor listing (markdown): "| [$14,450,000](https://www.vpap.org/donors/120206/recipient/120206/?...) | Dominion Energy |"
 function parseListingMd(md) {
   const rows = [];
-  const re = new RegExp(`\\[\\s*(-?\\\\?\\$[\\d,]+)\\s*\\]\\(${VPAP_HOST}\\/donors\\/(\\d+)\\/recipient\\/(\\d+)\\/[^)]*\\)\\s*\\|\\s*([^|\\n]+?)\\s*\\|`, "g");
+  const re = new RegExp(`\\[\\s*(${AMOUNT})\\s*\\]\\(${VPAP_HOST}\\/donors\\/(\\d+)\\/recipient\\/(\\d+)\\/[^)]*\\)\\s*\\|\\s*([^|\\n]+?)\\s*\\|`, "g");
   let m;
   while ((m = re.exec(md))) {
     rows.push({ donor_id: m[2], committee_id: m[3], amount: money(m[1]), name: m[4].trim() });
@@ -329,7 +338,7 @@ function parseItemizedMd(md) {
   const head = md.match(new RegExp(`Donations Reported by\\s*\\[([^\\]]+)\\]\\(${VPAP_HOST}\\/committees\\/(\\d+)\\/`));
   const totalM = md.match(/Total:\s*\*\*\s*(-?\\?\$[\d,]+)\s*\*\*/);
   const rows = [];
-  const re = /^\|\s*(-?\(?\\?\$[\d,]+\)?)\s*\|\s*(\d{1,2}\/\d{1,2}\/\d{4})\s*\|\s*([^|\n]*?)\s*\|/gm;
+  const re = new RegExp(`^\\|\\s*(${AMOUNT})\\s*\\|\\s*(\\d{1,2}\\/\\d{1,2}\\/\\d{4})\\s*\\|\\s*([^|\\n]*?)\\s*\\|`, "gm");
   let m;
   while ((m = re.exec(md))) {
     const cell = m[3].trim();
@@ -383,7 +392,7 @@ function parseItemizedHtml(html) {
   const head = html.match(/Donations Reported by\s*<a href="\/committees\/(\d+)\/[^"]*">\s*([\s\S]*?)\s*<\/a>/);
   const totalM = html.match(/Total:\s*<strong>\s*(-?\$[\d,]+)\s*<\/strong>/);
   const rows = [];
-  const re = /<td[^>]*class="right">\s*(-?\(?\$[\d,]+\)?)\s*<\/td>\s*<td[^>]*class="center">\s*(\d{1,2}\/\d{1,2}\/\d{4})\s*<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>/g;
+  const re = new RegExp(`<td[^>]*class="right">\\s*(${AMOUNT})\\s*<\\/td>\\s*<td[^>]*class="center">\\s*(\\d{1,2}\\/\\d{1,2}\\/\\d{4})\\s*<\\/td>\\s*<td[^>]*>([\\s\\S]*?)<\\/td>`, "g");
   let m;
   while ((m = re.exec(html))) {
     const cell = m[3];
@@ -483,12 +492,36 @@ function matchMember(vpapName, chamber, members) {
     if (sameChamber.length === 1) return { member: sameChamber[0], how: "first+last+chamber" };
     return null;
   }
-  // No first-name hit: accept only when the last name is unique in the
-  // chamber (e.g. VPAP "Marshall, Danny" vs LIS "Daniel W. Marshall, III").
-  const pool = chamber ? byLast.filter((m) => m.chamber === chamber) : byLast;
-  if (pool.length === 1) return { member: pool[0], how: "last-only" };
+  // VPAP "Cordoza, AC" vs LIS "A.C. Cordoza": a short all-initials first
+  // name equal to the member's leading initials.
+  const byInitials = byLast.filter((m) => {
+    const toks = nameTokens(m.name).map(canon);
+    const lead = toks.slice(0, toks.length - last.length).filter((t) => t.length === 1).join("");
+    return lead.length >= 2 && first.some((f) => f === lead);
+  });
+  if (byInitials.length === 1) return { member: byInitials[0], how: "initials+last" };
+  // A hand-verified alias (nickname that is not derivable from the LIS name).
+  const aliasKey = `${last.join(" ")}|${first.join(" ")}`;
+  if (MEMBER_ALIASES[aliasKey]) {
+    const m = members.find((x) => x.external_ids && x.external_ids.internal_key === MEMBER_ALIASES[aliasKey]);
+    if (m) return { member: m, how: "alias" };
+  }
+  // No first-name evidence: not a match. A unique last name in the chamber
+  // is NOT enough; the 2026-10-14 dry run matched "Hayes for Delegate -
+  // Rise" to Cliff Hayes, "Jones - Jay" to Michael J. Jones, "Davis - Glenn"
+  // to Will Davis and "Ward - Andrew" to Jeion Ward that way. Such a
+  // committee falls through to its VPAP page and becomes its own candidate.
   return null;
 }
+
+// VPAP "Last, First" -> LIS member key, for nicknames the LIS name does not
+// carry. Each entry was checked against the VPAP candidate page by hand.
+const MEMBER_ALIASES = {
+  // Del. Will Morefield (R, House District 3, since 2014) is "James W.
+  // Morefield" in LIS Members.csv.
+  // (keys are canon()-folded, so "Will" is "william")
+  "morefield|william": "va_lis:H0224",
+};
 
 // ---------------------------------------------------------------------------
 // Entity helpers
@@ -668,7 +701,7 @@ async function resolveRecipient(committeeId, listingName, payer, members) {
   const chamber = chamberFromCommitteeType(info.committee_type);
   // Campaign committee of a candidate (House, Senate, Statewide, Local):
   // the money goes on the person.
-  if (info.candidates.length > 0 && !isLeadershipType(info.committee_type)) {
+  if (info.candidates.length > 0 && !isLeadershipType(info.committee_type) && !isInauguralCommittee(info.name)) {
     const cand = info.candidates[0];
     const hit = matchMember(cand.name, chamber, members);
     if (hit) {
@@ -687,23 +720,29 @@ async function resolveRecipient(committeeId, listingName, payer, members) {
       resolution.unmatched_examples.push(`${cand.name} (${info.committee_type}, committee ${committeeId})`);
     }
     const id = await ensureCandidateEntity(cand, info, committeeId);
+    console.log(`  candidate entity: ${cand.name} (VPAP candidate ${cand.id}; ${info.committee_type}; committee ${committeeId} "${info.name}")`);
     resolution.candidate++;
     return { kind: "candidate", entity_id: id, candidate_id: cand.id, info };
   }
   // Everything else is a committee entity. A leadership PAC also gets an
   // edge to its candidate when that candidate is a General Assembly member.
   const id = await ensureCommitteeEntity(committeeId, info, payer);
+  console.log(`  committee entity: "${info.name}" (committee ${committeeId}; ${info.committee_type || "type unknown"}${info.candidates.length ? `; candidate ${info.candidates[0].name} ${info.candidates[0].id}` : ""})`);
   resolution.committee++;
   let candidateId = null;
   if (info.candidates.length > 0) {
     const cand = info.candidates[0];
     candidateId = cand.id;
+    // Edge to the associated person: a General Assembly member, or the
+    // candidate entity (governor, attorney general) when one exists.
     const hit = matchMember(cand.name, null, members);
-    if (hit && !DRY) {
+    const personId = hit ? hit.member.id : await ensureCandidateEntity(cand, info, committeeId);
+    const personName = hit ? hit.member.name : cand.name;
+    if (personId && !DRY) {
       await upsertRelationship({
-        source_entity_id: id, target_entity_id: hit.member.id,
+        source_entity_id: id, target_entity_id: personId,
         relationship_type: "affiliated_with",
-        description: `${info.name} is the ${info.committee_type || "leadership"} committee associated with ${hit.member.name} (VPAP).`,
+        description: `${info.name} is the ${isInauguralCommittee(info.name) ? "inaugural" : (info.committee_type || "leadership")} committee associated with ${personName} (VPAP).`,
         date: null, source_url: `${VPAP}/committees/${committeeId}/`, evidence_type: "government_record",
       });
     }
@@ -1053,4 +1092,4 @@ if (require.main === module) {
   main().catch((e) => { console.error(e); process.exit(1); });
 }
 
-module.exports = { parseListing, parseItemized, parseCommittee, matchMember, splitVpapName, cacheBase };
+module.exports = { parseListing, parseItemized, parseCommittee, matchMember, memberFromCommitteeName, splitVpapName, cacheBase };
