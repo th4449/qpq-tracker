@@ -588,7 +588,7 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
 | DC-9 LDA labels | **done** | this session | commit | — |
 | New: locality map | checked, no primary per-locality table exists: JLARC Report 598 (127 pages, read by query 2026-10-14) prints no counts by locality; Appendix L states that sites in Loudoun, Prince William and Fairfax are 80% of the state's data centers, and the presentation gives Loudoun $733M (31% of local revenue) and Prince William $110M (7%) | this session | the callouts cite the 80% statement and the revenue figures; per-locality counts would have to come from the three counties' own GIS or assessor records, a separate ingest | every callout's district statement cites JLARC's 80% figure or a county record |
 
-Merge order once the sessions report: 157–158 and 166 (Virginia, claude/angry-bartik-f8e9c5, head bee25e9) → 159–161 (federal) → 162–165 (this session) → 170–172 (Texas, claude/awesome-elbakyan-c5b534, head e86badb) → 175–179 (Ohio/Wisconsin). The numbers were assigned in advance so the branches do not collide.
+Merged into main on 2026-10-14 in this order: 162–165 (this session, d37c9da) → 157–158 and 166 (Virginia, 1b2e934) → 159–161 (federal, 1eaf744) → 170–172 (Texas, 58d6443) → 175–176 (Ohio/Wisconsin, 5661519). Every migration in the set is applied live; nothing is pushed. The numbers were assigned in advance so the branches do not collide.
 
 ## 11. Verification log
 
