@@ -318,6 +318,44 @@ export function contributorDisplayName(c: any): string | null {
   return classifyContributor(c) === "person" ? personDisplayName(name) : name;
 }
 
+/** The FEC committee ID a caller is asserting, from either key convention. */
+export function fecCommitteeIdFrom(
+  ext: Record<string, unknown> | null | undefined,
+): string | null {
+  if (ext && ext.fec_committee_id) return String(ext.fec_committee_id);
+  const key = ext?.internal_key;
+  if (typeof key === "string" && key.startsWith("fec_committee:")) {
+    return key.slice("fec_committee:".length);
+  }
+  return null;
+}
+
+/**
+ * Merge incoming external_ids into an existing row's. Existing keys win,
+ * except that a missing fec_committee_id is filled in; a differing
+ * internal_key is kept as an alias in internal_key_aliases.
+ */
+export function mergeExternalIds(
+  existingIds: Record<string, unknown> | null | undefined,
+  incoming: Record<string, unknown>,
+): Record<string, unknown> {
+  const cur = { ...(existingIds ?? {}) };
+  const out: Record<string, unknown> = { ...incoming, ...cur };
+  if (!cur.fec_committee_id && incoming.fec_committee_id) {
+    out.fec_committee_id = incoming.fec_committee_id;
+  }
+  if (
+    typeof cur.internal_key === "string" &&
+    typeof incoming.internal_key === "string" &&
+    cur.internal_key !== incoming.internal_key
+  ) {
+    const prior = Array.isArray(cur.internal_key_aliases) ? (cur.internal_key_aliases as string[]) : [];
+    out.internal_key = cur.internal_key;
+    out.internal_key_aliases = Array.from(new Set([...prior, incoming.internal_key]));
+  }
+  return out;
+}
+
 export async function upsertEntity(
   sb: SupabaseClient,
   opts: {
@@ -334,15 +372,36 @@ export async function upsertEntity(
   },
 ) {
   const ext = { ...opts.external_ids, internal_key: opts.internal_key };
-  // Use .limit(1) instead of .maybeSingle() to avoid PGRST116 errors
-  // when duplicate entities already exist in the database.
-  const { data: rows, error: lookupErr } = await sb
-    .from("entities")
-    .select("id, name, type, sectors, metadata, external_ids")
-    .filter("external_ids->>internal_key", "eq", opts.internal_key)
-    .limit(1);
-  if (lookupErr) throw lookupErr;
-  let existing = rows && rows.length > 0 ? rows[0] : null;
+  // An FEC committee is identified by its committee ID, not by name or by
+  // which pipeline first saw it. Two key conventions coexist in the table
+  // (external_ids.fec_committee_id and internal_key 'fec_committee:<id>'),
+  // and matching on internal_key alone let each convention mint its own row
+  // for the same committee (2026-09-23 PAC dedup). So: when the caller knows
+  // the committee ID, look that up FIRST, under either convention.
+  const fecCommitteeId = fecCommitteeIdFrom(ext);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let existing: any = null;
+  if (fecCommitteeId) {
+    const { data: byFec, error: fecErr } = await sb
+      .from("entities")
+      .select("id, name, type, sectors, metadata, external_ids")
+      .or(`external_ids->>fec_committee_id.eq.${fecCommitteeId},external_ids->>internal_key.eq.fec_committee:${fecCommitteeId}`)
+      .order("created_at", { ascending: true })
+      .limit(1);
+    if (fecErr) throw fecErr;
+    existing = byFec && byFec.length > 0 ? byFec[0] : null;
+  }
+  if (!existing) {
+    // Use .limit(1) instead of .maybeSingle() to avoid PGRST116 errors
+    // when duplicate entities already exist in the database.
+    const { data: rows, error: lookupErr } = await sb
+      .from("entities")
+      .select("id, name, type, sectors, metadata, external_ids")
+      .filter("external_ids->>internal_key", "eq", opts.internal_key)
+      .limit(1);
+    if (lookupErr) throw lookupErr;
+    existing = rows && rows.length > 0 ? rows[0] : null;
+  }
 
   // A merged duplicate's key lives on in the survivor's internal_key_aliases
   // (migration 149). Without this lookup the next weekly run would mint the
@@ -404,9 +463,9 @@ export async function upsertEntity(
     // internal_key; the caller's key is already recorded as its alias.
     const existingExt =
       (existing as { external_ids?: Record<string, unknown> | null }).external_ids ?? {};
-    const mergedExternalIds = viaAlias
-      ? { ...existingExt, ...(opts.external_ids ?? {}) }
-      : { ...existingExt, ...ext };
+    // Through mergeExternalIds a verified fec_committee_id is never dropped and
+    // a differing internal_key becomes an alias of the survivor's.
+    const mergedExternalIds = mergeExternalIds(existingExt, viaAlias ? (opts.external_ids ?? {}) : ext);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateFields: Record<string, any> = {
       type: newType,

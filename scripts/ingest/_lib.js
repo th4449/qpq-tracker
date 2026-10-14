@@ -240,16 +240,36 @@ function classifyEntityByName(name, fallback = "person") {
 // internal_key is stored in external_ids as the canonical de-dup key.
 async function upsertEntity({ name, type, description, internal_key, metadata = {}, external_ids = {}, sectors = [], preserveName = false }) {
   const ext = { ...external_ids, internal_key };
-  // Use .limit(1) instead of .maybeSingle() to handle pre-existing duplicates
-  // gracefully. If duplicates exist, we update the first match and return its id
-  // rather than throwing "multiple rows returned".
-  const { data: rows, error: lookupErr } = await supabase
-    .from("entities")
-    .select("id, name, type, sectors, metadata, external_ids")
-    .filter("external_ids->>internal_key", "eq", internal_key)
-    .limit(1);
-  if (lookupErr) throw lookupErr;
-  let existing = rows && rows.length > 0 ? rows[0] : null;
+  // An FEC committee is identified by its committee ID, not by name or by
+  // which pipeline first saw it. Two key conventions coexist in the table
+  // (external_ids.fec_committee_id and internal_key 'fec_committee:<id>'),
+  // and matching on internal_key alone let each convention mint its own row
+  // for the same committee (2026-09-23 PAC dedup). So: when the caller knows
+  // the committee ID, look that up FIRST, under either convention.
+  const fecCommitteeId = fecCommitteeIdFrom(ext);
+  let existing = null;
+  if (fecCommitteeId) {
+    const { data: byFec, error: fecErr } = await supabase
+      .from("entities")
+      .select("id, name, type, sectors, metadata, external_ids")
+      .or(`external_ids->>fec_committee_id.eq.${fecCommitteeId},external_ids->>internal_key.eq.fec_committee:${fecCommitteeId}`)
+      .order("created_at", { ascending: true })
+      .limit(1);
+    if (fecErr) throw fecErr;
+    existing = byFec && byFec.length > 0 ? byFec[0] : null;
+  }
+  if (!existing) {
+    // Use .limit(1) instead of .maybeSingle() to handle pre-existing duplicates
+    // gracefully. If duplicates exist, we update the first match and return its id
+    // rather than throwing "multiple rows returned".
+    const { data: rows, error: lookupErr } = await supabase
+      .from("entities")
+      .select("id, name, type, sectors, metadata, external_ids")
+      .filter("external_ids->>internal_key", "eq", internal_key)
+      .limit(1);
+    if (lookupErr) throw lookupErr;
+    existing = rows && rows.length > 0 ? rows[0] : null;
+  }
 
   // A merged duplicate's key lives on in the survivor's internal_key_aliases
   // (migration 149). Without this lookup the next weekly run would mint the
@@ -302,13 +322,11 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
     // preserveName: on a conduit aggregate line the incoming name is the
     // individual who earmarked the gift, not the committee the receipt belongs
     // to, so an existing well-named committee row must keep its own name.
-    // Merge external_ids rather than replace them: a wholesale replace drops
-    // every id another source attached (bioguide, fec_committee_id, the
-    // aliases above). Through an alias match the survivor keeps its own
-    // internal_key; the caller's key is already recorded as its alias.
-    const mergedExternalIds = viaAlias
-      ? { ...(existing.external_ids || {}), ...external_ids }
-      : { ...(existing.external_ids || {}), ...ext };
+    // Merge external_ids rather than replace them: a caller that only knows
+    // the internal_key must not wipe a verified fec_committee_id, and a row
+    // adopted via its FEC ID or via an alias keeps its own internal_key (ours
+    // becomes an alias).
+    const mergedExternalIds = mergeExternalIds(existing.external_ids, viaAlias ? external_ids : ext);
     const updateFields = { type: resolvedType, description, external_ids: mergedExternalIds, metadata: mergedMetadata };
     // ...and never through an alias match, where the incoming name is the
     // merged variant of a survivor that was chosen on purpose.
@@ -375,6 +393,29 @@ async function upsertEntity({ name, type, description, internal_key, metadata = 
     throw insErr;
   }
   return inserted.id;
+}
+
+// The FEC committee ID a caller is asserting, from either key convention.
+function fecCommitteeIdFrom(ext) {
+  if (ext && ext.fec_committee_id) return String(ext.fec_committee_id);
+  const key = ext && ext.internal_key;
+  if (typeof key === "string" && key.startsWith("fec_committee:")) return key.slice("fec_committee:".length);
+  return null;
+}
+
+// Merge incoming external_ids into an existing row's. Existing keys win
+// except that a missing fec_committee_id is filled in; a differing
+// internal_key is kept as an alias in internal_key_aliases.
+function mergeExternalIds(existingIds, incoming) {
+  const cur = { ...(existingIds || {}) };
+  const out = { ...incoming, ...cur };
+  if (!cur.fec_committee_id && incoming.fec_committee_id) out.fec_committee_id = incoming.fec_committee_id;
+  if (cur.internal_key && incoming.internal_key && cur.internal_key !== incoming.internal_key) {
+    const aliases = new Set([...(cur.internal_key_aliases || []), incoming.internal_key]);
+    out.internal_key = cur.internal_key;
+    out.internal_key_aliases = Array.from(aliases);
+  }
+  return out;
 }
 
 // Look up an existing entity by internal_key. Returns id or null.
@@ -970,7 +1011,7 @@ function contributorDisplayName(c) {
 
 module.exports = {
   supabase, sleep, requireEnv,
-  upsertEntity, findEntityIdByKey, findOutcomeIdBySlug,
+  upsertEntity, findEntityIdByKey, findOutcomeIdBySlug, fecCommitteeIdFrom, mergeExternalIds,
   upsertSource, upsertRelationship, upsertOutcome,
   upsertVote, upsertTransaction, upsertLobbyingFiling,
   classifyEntityByName,

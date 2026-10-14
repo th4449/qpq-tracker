@@ -11,7 +11,7 @@
 -- corporate-PAC pairs (e.g. "Amazon" the organization and
 -- "Amazon PAC" the PAC). Under FEC law those are legally distinct
 -- entities, and the editorial framing on this site says corporate
--- PACs exist to purchase policy on behalf of their parent. A
+-- PACs give on behalf of their parent (comment reworded 2026-09-23). A
 -- follow-on migration (059) stamps instrument_of edges to link
 -- the two without merging.
 --

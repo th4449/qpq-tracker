@@ -14,7 +14,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { EntityGraph } from "@/components/graph/EntityGraph";
 import { computeQPQScore } from "@/lib/qpq-score";
@@ -186,6 +186,21 @@ async function fetchOutcomeTitles(
   return map;
 }
 
+// A merged-away entity UUID is recorded in entity_redirects (migration 152)
+// so public links to the retired row keep working. Returns the survivor's
+// id, or null when the id was never merged.
+async function findEntityRedirect(
+  supabase: ServiceClient,
+  id: string,
+): Promise<string | null> {
+  const { data } = await supabase
+    .from("entity_redirects")
+    .select("new_id")
+    .eq("old_id", id)
+    .maybeSingle();
+  return (data?.new_id as string | undefined) ?? null;
+}
+
 export async function entityProfileMetadata(id: string): Promise<Metadata> {
   const supabase = createServiceClient();
   const { data } = await supabase
@@ -195,7 +210,12 @@ export async function entityProfileMetadata(id: string): Promise<Metadata> {
     .abortSignal(deadline(5000))
     .maybeSingle();
 
-  if (!data) return { title: "Entity Not Found" };
+  if (!data) {
+    // Merged-away id: describe the survivor instead.
+    const survivorId = await findEntityRedirect(supabase, id);
+    if (survivorId) return entityProfileMetadata(survivorId);
+    return { title: "Entity Not Found" };
+  }
   return {
     title: `${data.name} - ${TYPE_LABELS[data.type] || data.type}`,
     description: `Profile of ${data.name} showing all connections, donations, and policy outcomes.`,
@@ -224,7 +244,16 @@ export async function EntityProfile({
   // A failed read is not a missing entity: throw so the error page renders
   // rather than a 404 for a row that exists.
   if (entityError) throw new Error(`Failed to load entity: ${entityError.message}`);
-  if (!entity) notFound();
+  if (!entity) {
+    // Merged-away id: send the reader to the survivor, keeping the cycle.
+    const survivorId = await findEntityRedirect(supabase, id);
+    if (survivorId) {
+      permanentRedirect(
+        validCycle ? `/entity/${survivorId}/cycle/${validCycle}` : `/entity/${survivorId}`,
+      );
+    }
+    notFound();
+  }
 
   // Metadata fields
   const meta = (entity.metadata as Record<string, unknown>) ?? {};

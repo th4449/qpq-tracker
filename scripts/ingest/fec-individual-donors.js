@@ -131,20 +131,41 @@ async function findOrCreateCommittee(committeeId, committeeName) {
     return byFecId.id;
   }
 
-  // Check by name (fuzzy match)
+  // Legacy rows keyed only by internal_key 'fec_committee:<id>' (fec-pac-inflows
+  // convention) are the same committee; adopt them and fill in the ID.
+  const { data: byKey } = await supabase
+    .from("entities")
+    .select("id, external_ids")
+    .filter("external_ids->>internal_key", "eq", `fec_committee:${committeeId}`)
+    .limit(1)
+    .maybeSingle();
+  if (byKey) {
+    await supabase
+      .from("entities")
+      .update({ external_ids: { ...(byKey.external_ids || {}), fec_committee_id: committeeId } })
+      .eq("id", byKey.id);
+    _committeeCache.set(committeeId, byKey.id);
+    return byKey.id;
+  }
+
+  // Name match, tightened 2026-09-23: only a type='pac' row with the exact
+  // committee name AND no FEC ID of its own may be adopted, and its
+  // external_ids are merged rather than replaced (the old code wiped
+  // internal_key). A row that already carries a different fec_committee_id
+  // is a different committee, however similar the name.
   const name = committeeName || committeeId;
   const { data: byName } = await supabase
     .from("entities")
-    .select("id")
+    .select("id, external_ids")
+    .eq("type", "pac")
     .ilike("name", name)
     .limit(1)
     .maybeSingle();
 
-  if (byName) {
-    // Backfill FEC committee ID
+  if (byName && !(byName.external_ids || {}).fec_committee_id) {
     await supabase
       .from("entities")
-      .update({ external_ids: { fec_committee_id: committeeId } })
+      .update({ external_ids: { ...(byName.external_ids || {}), fec_committee_id: committeeId } })
       .eq("id", byName.id);
     _committeeCache.set(committeeId, byName.id);
     return byName.id;
@@ -165,11 +186,12 @@ async function findOrCreateCommittee(committeeId, committeeName) {
 
   if (error) {
     if (/duplicate|unique/i.test(error.message)) {
-      // Race condition — try lookup again
+      // Race, or the entities_pac_fec_committee_id_uniq index (migration 155)
+      // refused a second row for this committee: look it up by ID again.
       const { data: retry } = await supabase
         .from("entities")
         .select("id")
-        .ilike("name", name)
+        .filter("external_ids->>fec_committee_id", "eq", committeeId)
         .limit(1)
         .maybeSingle();
       if (retry) {

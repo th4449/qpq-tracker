@@ -44,11 +44,15 @@ function makeStub(
     from() {
       return {
         select() {
+          // Both lookups (by FEC committee id via .or(), by internal_key via
+          // .filter()) resolve to the same stubbed row.
+          const rows = async () => ({ data: existingRow ? [existingRow] : [], error: null });
           return {
+            or() {
+              return { order: () => ({ limit: rows }), limit: rows };
+            },
             filter() {
-              return {
-                limit: async () => ({ data: existingRow ? [existingRow] : [], error: null }),
-              };
+              return { limit: rows };
             },
             // internal_key_aliases lookup (migration 149)
             contains() {
@@ -234,6 +238,11 @@ describe("upsertEntity name/type uniqueness", () => {
         return {
           select() {
             return {
+              // FEC-committee-id lookup (either key convention), tried first
+              or() {
+                const none = async () => ({ data: [], error: null });
+                return { order: () => ({ limit: none }), limit: none };
+              },
               filter() {
                 return { limit: async () => ({ data: [], error: null }) };
               },
@@ -455,6 +464,11 @@ describe("upsertEntity metadata and name handling", () => {
       from() {
         return {
           select: () => ({
+            or: () => ({
+              order: () => ({
+                limit: async () => ({ data: existingRow ? [existingRow] : [], error: null }),
+              }),
+            }),
             filter: () => ({
               limit: async () => ({ data: existingRow ? [existingRow] : [], error: null }),
             }),
@@ -504,5 +518,94 @@ describe("upsertEntity metadata and name handling", () => {
       internal_key: "fec_committee:C00401224",
     });
     expect(updates[0].fields).not.toHaveProperty("name");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 2026-09-23 PAC dedup: an FEC committee is identified by its committee ID.
+// upsertEntity must find an existing row by fec_committee_id (either key
+// convention) before it ever considers inserting, and must merge
+// external_ids instead of replacing them.
+// ---------------------------------------------------------------------------
+import { fecCommitteeIdFrom, mergeExternalIds } from "./db";
+
+function makeTwoLookupStub(byFecRow: Record<string, unknown> | null, byKeyRow: Record<string, unknown> | null) {
+  const updates: UpdateCall[] = [];
+  const inserts: Record<string, unknown>[] = [];
+  const lookups: string[] = [];
+  const chain = (rows: Record<string, unknown>[]) => ({
+    order: () => ({ limit: async () => ({ data: rows, error: null }) }),
+    limit: async () => ({ data: rows, error: null }),
+  });
+  const sb = {
+    from() {
+      return {
+        select() {
+          return {
+            or(expr: string) { lookups.push(`or:${expr}`); return chain(byFecRow ? [byFecRow] : []); },
+            filter(col: string) { lookups.push(`filter:${col}`); return chain(byKeyRow ? [byKeyRow] : []); },
+            // internal_key_aliases lookup (migration 149), tried last
+            contains(col: string) { lookups.push(`contains:${col}`); return chain([]); },
+          };
+        },
+        update(fields: Record<string, unknown>) {
+          return { eq: async (_c: string, id: string) => { updates.push({ fields, id }); return { error: null }; } };
+        },
+        insert(fields: Record<string, unknown>) {
+          inserts.push(fields);
+          return { select: () => ({ single: async () => ({ data: { id: "new-id" }, error: null }), maybeSingle: async () => ({ data: { id: "new-id" }, error: null }) }) };
+        },
+      };
+    },
+  };
+  return { sb, updates, inserts, lookups };
+}
+
+describe("upsertEntity matches an FEC committee on its ID before anything else", () => {
+  it("adopts a curated row that carries the same fec_committee_id under a different internal_key", async () => {
+    const curated = {
+      id: "curated-id", name: "Goldman Sachs PAC", type: "pac", sectors: ["finance_banking"],
+      metadata: {}, external_ids: { internal_key: "pac_goldman", fec_committee_id: "C00350744" },
+    };
+    const { sb, updates, inserts, lookups } = makeTwoLookupStub(curated, null);
+    const id = await upsertEntity(sb as never, {
+      name: "THE GOLDMAN SACHS GROUP, INC. POLITICAL ACTION COMMITTEE", type: "pac",
+      internal_key: "fec_committee:C00350744", external_ids: { fec_committee_id: "C00350744" },
+    });
+    expect(id).toBe("curated-id");
+    expect(inserts).toEqual([]);
+    expect(lookups[0]).toMatch(/^or:external_ids->>fec_committee_id\.eq\.C00350744/);
+    const ext = updates[0].fields.external_ids as Record<string, unknown>;
+    expect(ext.internal_key).toBe("pac_goldman");
+    expect(ext.fec_committee_id).toBe("C00350744");
+    expect(ext.internal_key_aliases).toEqual(["fec_committee:C00350744"]);
+  });
+
+  it("falls back to internal_key when no row carries the ID, and inserts only when neither matches", async () => {
+    const { sb, inserts, lookups } = makeTwoLookupStub(null, null);
+    const id = await upsertEntity(sb as never, {
+      name: "NEW PAC", type: "pac", internal_key: "fec_committee:C00000001",
+    });
+    expect(id).toBe("new-id");
+    expect(lookups).toEqual([
+      "or:external_ids->>fec_committee_id.eq.C00000001,external_ids->>internal_key.eq.fec_committee:C00000001",
+      "filter:external_ids->>internal_key",
+      "contains:external_ids",
+    ]);
+    expect(inserts).toHaveLength(1);
+  });
+
+  it("derives the committee ID from either key convention", () => {
+    expect(fecCommitteeIdFrom({ fec_committee_id: "C00350744" })).toBe("C00350744");
+    expect(fecCommitteeIdFrom({ internal_key: "fec_committee:C00350744" })).toBe("C00350744");
+    expect(fecCommitteeIdFrom({ internal_key: "pac_goldman" })).toBeNull();
+  });
+
+  it("merging external_ids never drops a verified fec_committee_id", () => {
+    const merged = mergeExternalIds(
+      { internal_key: "pac_goldman", fec_committee_id: "C00350744" },
+      { internal_key: "pac_goldman" },
+    );
+    expect(merged).toEqual({ internal_key: "pac_goldman", fec_committee_id: "C00350744" });
   });
 });

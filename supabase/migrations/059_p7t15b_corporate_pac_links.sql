@@ -6,8 +6,14 @@
 -- distinct entity from the company that sponsors it — Amazon
 -- Inc. cannot donate to candidates, but Amazon PAC can. The two
 -- rows stay separate, but every corporate PAC profile should
--- make clear that the PAC exists to purchase policy supportive
--- of the parent company. This migration creates that link.
+-- carry a neutral, factual link to its parent company. This
+-- migration creates that link.
+--
+-- 2026-09-23: the original template asserted, as fact, that each PAC
+-- exists to buy favourable policy for its parent. Migration 154
+-- reworded the 64 rows this wrote and added a CHECK constraint; the
+-- template below was changed to the neutral sentence so a rebuild from
+-- scratch cannot reintroduce it.
 --
 -- Pair detection follows the same normalization the cross-type
 -- audit used: strip common corporate and PAC suffixes, lowercase,
@@ -20,8 +26,7 @@
 --   source_entity_id = PAC
 --   target_entity_id = parent organization
 --   relationship_type = instrument_of
---   description = "Corporate political action committee. Exists to
---                  purchase policy supportive of <Parent>."
+--   description = "Political action committee affiliated with <Parent>."
 --   source_url = https://www.fec.gov/data/committee/<fec_id>/
 --                (null when the PAC row has no fec_committee_id)
 --   metadata.source = 'p7t15b_corporate_pac_link'
@@ -61,7 +66,7 @@ select
   pairs.pac_id,
   pairs.org_id,
   'instrument_of',
-  'Corporate political action committee. Exists to purchase policy supportive of ' || pairs.org_name || '.',
+  'Political action committee affiliated with ' || pairs.org_name || '.',
   case
     when pairs.fec_committee_id is not null
       then 'https://www.fec.gov/data/committee/' || pairs.fec_committee_id || '/'

@@ -141,7 +141,8 @@ begin
     -- contracts) needs this edge to exist for every repointed PAC.
     insert into relationships (source_entity_id, target_entity_id, relationship_type, description, source_url, metadata)
     select pair.pac_id, pair.org_id, 'instrument_of',
-           'Corporate political action committee. Exists to purchase policy supportive of ' || pair.org_name || '.',
+           -- 2026-09-23: neutral wording (the original stated a motive as fact; see migration 154).
+           'Political action committee affiliated with ' || pair.org_name || '.',
            case when e.external_ids->>'fec_committee_id' is not null
                 then 'https://www.fec.gov/data/committee/' || (e.external_ids->>'fec_committee_id') || '/'
                 else null end,

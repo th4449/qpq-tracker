@@ -31,21 +31,16 @@ const fmtDollar = (n) =>
     style: "currency", currency: "USD", maximumFractionDigits: 0,
   }).format(n);
 
-// Search FEC for a committee by name
-async function findCommittee(name) {
-  const url = `${FEC_BASE}/committees/?api_key=${FEC_API_KEY}&q=${encodeURIComponent(name)}&per_page=5`;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const data = await res.json();
-    const results = data.results || [];
-    // Try exact match first, then fuzzy
-    const exact = results.find((c) => c.name.toLowerCase() === name.toLowerCase());
-    return exact || results[0] || null;
-  } catch {
-    return null;
-  }
-}
+// 2026-09-23: this script used to search the FEC by free-text name when a
+// PAC entity had no fec_committee_id, take the FIRST hit, and write that ID
+// back. That is how "Goldman Sachs PAC" got C00456210 (a 2012 super PAC),
+// "Bristol-Myers Squibb Company PAC" got the Amylin subsidiary PAC, and 25
+// entities ended up with another committee's disbursements as donated_to
+// edges (removed by qpq_fix_2026_09_23). A PAC is identified by its FEC
+// committee ID and nothing else. Entities without a verified ID are listed
+// for review and skipped; the ID is applied by hand (or by a migration)
+// after checking the FEC committee page.
+const skippedForReview = [];
 
 // Get independent expenditures (Schedule E) for a committee
 async function getIndependentExpenditures(committeeId, cycle = 2024) {
@@ -209,29 +204,15 @@ async function main() {
   for (const pac of pacs) {
     console.log(`${pac.name} [${(pac.sectors || []).join(", ")}]`);
 
-    // Check if we already have a committee ID
-    let committeeId = (pac.external_ids || {}).fec_committee_id;
-
+    // A PAC is looked up by its verified FEC committee ID only. Name search
+    // is not a fallback (see the note at the top of this file).
+    const committeeId = (pac.external_ids || {}).fec_committee_id;
     if (!committeeId) {
-      // Search FEC for this committee
-      const committee = await findCommittee(pac.name);
-      if (!committee) {
-        console.log("  Could not find FEC committee, skipping\n");
-        await sleep(500);
-        continue;
-      }
-      committeeId = committee.committee_id;
-      console.log(`  Found FEC committee: ${committee.name} (${committeeId})`);
-
-      // Save the committee ID for future runs
-      await supabase.from("entities").update({
-        external_ids: { ...(pac.external_ids || {}), fec_committee_id: committeeId },
-      }).eq("id", pac.id);
-
-      await sleep(300);
-    } else {
-      console.log(`  Using cached FEC committee ID: ${committeeId}`);
+      console.log("  No verified fec_committee_id on this entity; skipping (listed for review)\n");
+      skippedForReview.push({ id: pac.id, name: pac.name, sectors: pac.sectors || [] });
+      continue;
     }
+    console.log(`  Using FEC committee ID: ${committeeId}`);
 
     // Get independent expenditures (larger PAC spending)
     const ieExpenditures = await getIndependentExpenditures(committeeId, cycle);
@@ -340,6 +321,11 @@ async function main() {
   console.log(`  PACs processed: ${pacs.length}`);
   console.log(`  Total disbursements: ${totalDonations}`);
   console.log(`  Total amount: ${fmtDollar(totalAmount)}`);
+  if (skippedForReview.length > 0) {
+    console.log(`\n${skippedForReview.length} PAC entities have no verified fec_committee_id and were skipped.`);
+    console.log("Verify each on https://www.fec.gov/data/committees/ and apply the ID by migration:");
+    for (const p of skippedForReview) console.log(`  ${p.id}  ${p.name}  [${p.sectors.join(", ")}]`);
+  }
 }
 
 main().catch((err) => {
