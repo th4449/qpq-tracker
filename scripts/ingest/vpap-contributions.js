@@ -716,7 +716,15 @@ async function listRecipients(p) {
   let total = null;
   for (let page = 1; page <= 500; page++) {
     const url = listingUrl(slug, page);
-    const parsed = parseListing(await loadPage(url));
+    let loaded;
+    try {
+      loaded = await loadPage(url);
+    } catch (e) {
+      // A partially seeded cache: use the listing pages we have and say so.
+      if (e instanceof MissingPage) { console.warn(`  listing page ${page} not in cache; recipient list is PARTIAL`); break; }
+      throw e;
+    }
+    const parsed = parseListing(loaded);
     if (page === 1) total = parsed.total;
     if (parsed.rows.length === 0) break;
     rows.push(...parsed.rows);
