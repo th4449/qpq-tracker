@@ -797,6 +797,58 @@ fixed globally (invariant 6), write-up in
 
 ---
 
+## Study — Data center money and policy (DC tickets)
+
+Backs [QPQ-Data-Center-Study.md](./QPQ-Data-Center-Study.md) (started
+2026-10-14). The study's narrative chains are sourced to VPAP, LIS,
+state portals and press and can be cited now; none of the money can be
+rendered as entity-page numbers until these land. Evidence files live
+in `docs/reports/data-center-study/`.
+
+### DC-1 · Committee→candidate map for federal campaign committees · M · [ ]
+
+- [ ] Set `metadata.fec_candidate_id` on every principal campaign committee (`pac` entities such as "KAINE FOR VIRGINIA") from the FEC candidate–committee linkage file; merge the person-entity twins (three Kaine rows today).
+- [ ] Acceptance: a join from hyperscaler PAC donations to the Blackburn Amdt. 2814 roll call returns money for the senators who actually received it (today it returns 8 of 100).
+
+### DC-2 · 2026-cycle PAC outflows for the data center payer set · S · [ ]
+
+- [ ] Run `fec-pac-outflows.js` for the Microsoft, Google, Amazon, Meta, Oracle, Nvidia and utility PACs with `cycle = 2026` populated (9 rows table-wide carry that cycle today; the payer PACs' 2025–26 rows have a null cycle).
+
+### DC-3 · AI super PAC network entities and Schedule E · M · [ ]
+
+- [ ] Entity rows with FEC ids for Leading the Future, Think Big, Build American AI, Public First / Public First Action, Meta's American Technology Excellence Project and its California committee; ingest 2026-cycle Schedule E for/against named candidates.
+
+### DC-4 · VPAP ingestion for Virginia · L · [ ]
+
+- [ ] Payer set (Dominion, Amazon, Google, Data Center Coalition PAC, STACK, CloudHQ, Vantage, Clean Virginia as counterweight) → all Virginia candidates and committees, 2023–2026, with Dominion's self-transfer row excluded from "given to candidates".
+- [ ] Acceptance: 162 of 163 `va_general_assembly` members currently have $0; Speaker Scott reconciles to VPAP's $3,110,308 within 10%.
+
+### DC-5 · Governor action on Virginia outcomes · S · [ ]
+
+- [ ] From LIS `HISTORY.CSV`: set HB 1601 / SB 1449 (2025) status to `failed` with the May 2, 2025 veto, SB 960 to `failed` (conference), and record signature dates for HB 153, SB 94, HB 507, HB 496, SB 553 (2026). Rolls labelled 2026-10-14 in the study.
+
+### DC-6 · Policy outcomes for the data center chains · M · [~]  migrations 163, 164 (applied live 2026-10-14; commit pending)
+
+- [x] Federal: EO 14365 and EO 14318 marked enacted, tagged `tech_ai`, EO numbers and signing dates stored; lobbied_for edges from every LDA filing that names either order (Oracle ×4, Anthropic, Business Roundtable ×3, others) with the filing URL; one sourced advocated_for edge from Leading the Future. Ratepayer Protection Pledge proclamation, EPA "Begin Actual Construction" NSR proposal, minor-NSR public-comment proposal and the NSPS turbine rules (2024 proposal, 2025 reopening, 2026-01-15 final rule 91 FR 1910 pulled via federal-register.js) tagged and annotated. H.R. 9340 added to `congress-votes.js` DIRECT_VOTES and ingested: House Roll 312 (417-3, 432 rows) and Senate Vote 254 (57-43, 100 rows); Microsoft, Google and Data Center Coalition positions linked with E&E News citations.
+- [ ] Federal still open: FERC EL25-49 co-location order and the June 18, 2026 show-cause orders (FERC eLibrary, not Federal Register); DOE Section 403 letter.
+- [ ] State: Georgia PSC Dec 19, 2025 certification; Louisiana PSC Aug 20, 2025 and Apr 15, 2026 orders and Act 730; Texas SB 6 and the Sept 21, 2026 TCEQ directive (Texas session, DC-7 TX); Pennsylvania Aug 18, 2026 order; PUCO July 9, 2025 tariff and Wisconsin PSC Apr 24, 2026 (Ohio/Wisconsin session, DC-7 OH/WI); Virginia SCC Nov 25, 2025 order; Tennessee HB 1847.
+
+### DC-7 · State campaign finance for GA, TX, LA, AZ, OH, PA, IN, WI, NC, TN · L · [~]
+
+- [ ] Payer set → governors, named legislators and PSC members from each state's portal (listed in `evidence-states.md`), replacing the EPI / Floodlight / Food & Water Watch tallies with primary rows.
+- [x] **Wisconsin** (commit pending): `scripts/ingest/wi-cfis-contributions.js` pulls the Ethics Commission's new Sunshine system (campaignfinance.wi.gov; cfis.wi.gov now redirects there) through its public tRPC/CSV endpoints: WEC Energy Group PAC and conduit, Alliant Energy PAC and conduit, MGE PAC and conduit, 2023-01-01 to today, payer side only (every gift also appears in the recipient's report). Live load 2026-10-14: 2,031 rows (WEC PAC 160, WEC conduit 1,133, Alliant PAC 169, MGE conduit 447, Alliant conduit 0 after dropping its 2023 transfer to its own PAC; MGE PAC terminated, 0), 145 candidate committees mapped to person rows from the registrant directory, label `Wisconsin state campaign contributions (CFIS, reported by payer committee)` / `(CFIS, reported by conduit)`. WEC PAC reconciles to wecenergygroup.com to the dollar for 2023, 2024, 2025 ($44,575 / $116,650 / $65,200) and the conduit within 10% (96%, 105%, 107%); the rest of WEC's yearly total is its "Corporate contributions" line, which is not candidate money and is not in Sunshine. Wisconsin dropped employer disclosure in 2015 (occupation category only), so "executives by employer" is not available; Vantage, Oracle, OpenAI, Meta have no Wisconsin committee and Microsoft Corporation PAC (0501162) is registered with no transactions since 2023. Port Washington and Menomonie candidates file with their municipal clerks, not in Sunshine. Migration 176 fixes nine candidate rows the first load attached to same-name FEC contributors. Three random rows re-checked against Sunshine's CSV.
+- [x] **Ohio** (commit pending): `scripts/ingest/oh-sos-contributions.js` ingests page dumps of the Secretary of State's Advanced Search (www6.ohiosos.gov/ords/f?p=CFDISCLOSURE:2) from `scripts/ingest/data/oh-sos/`, because every ohiosos.gov host sits behind a Cloudflare managed challenge (curl, in-page fetch and the CSV download link all get it; a real browser passes it until the rate rule trips). Queries run 2026-10-14 for 2023-01-01 onward: AEP's federal PAC (C00096842) and the state AEP Ohio PAC (CP1227) to candidates, PACs and parties/caucuses; FirstEnergy PAC (none since 2023; 35 rows in 2020-22 before its deferred-prosecution pause); Microsoft PAC (6 rows); "DATA CENTER", QTS, SoftBank, Meta Platforms (none); Amazon, Google, Oracle, Facebook as contributors only as vendor refunds (excluded); employees by employer for AEP (all rows) and Amazon, Google, Microsoft, Meta, Oracle (rows of $200 or more). 265 rows, label `Ohio state campaign contributions (SOS, reported by recipient)`; 78 recipient committees mapped to candidates from the Committee search directory (House, Senate, statewide offices, Active). AEP Ohio PAC: $6,000 to SOS-filing committees vs Transparency USA's $15,750 expenditures, the difference being Columbus city candidates who file with the county board. Three random rows re-checked against the SOS search.
+- [x] **Ohio and Wisconsin policy outcomes** (migration 175, applied live 2026-10-14): HB 15 (signed 2025-05-15), the HB 96 data center item (line-item vetoed 2025-07-01, veto message as official_url), PUCO 24-0508-EL-ATA (order 2025-07-09, rehearing denied, on appeal), HB 706, SB 374, HB 646, HB 975; PSC 6630-TE-113 (2026-04-24), PSC 6680-TE-115 (2026-05-07), the Port Washington TID referendum (Ozaukee County results), LRB 6903/1 (proposed, press release pending a bill number). Sponsor, signature/veto and order edges only (17), from the status pages and dockets. The evidence file's "Sen. Chavez (halve)" bill is HB 646 by Reps. Click and Deeter; Chavez is not a sponsor. DeWine's 2026 "pause" of new exemptions is not loaded: governor.ohio.gov's announcement page now 404s.
+
+### DC-8 · Data Center Coalition tag and Meta PAC twins · S · [x]  migration 162 (applied live 2026-10-14; commit pending)
+
+- [x] DATA CENTER COALITION retagged `fara` → `tech_ai`, `metadata.org_kind = trade_association`.
+- [x] "META PLATFORMS, INC. PAC" (113 donations) and "FACEBOOK INC PAC" (3) merged into "Meta Platforms PAC" with `merge_entity_into()`; canonical now carries `fec_committee_id C00502906`, 545 donations, two `entity_redirects` rows.
+
+### DC-9 · Methodology labels on LDA figures · S · [x]  (commit pending)
+
+- [x] The site's only LDA tile uses the `lobbying_client_spend` label ("LDA reported lobbying spend"); its explainer in `src/lib/utils/money-labels.ts` now states that an LDA amount covers every issue on the filing and is never spend on a single issue. The study's data-center-filtered totals carry "lobbying client spend on filings that mention data centers (LDA)" in the document and in the `methodology_label` of the migration-163 edges.
+
 ## How to use this file in a Cowork session
 
 1. Open `docs/reports/WORK-PLAN.md` and `docs/reports/SITE-REDESIGN-PLAN.md` at the start of the session.

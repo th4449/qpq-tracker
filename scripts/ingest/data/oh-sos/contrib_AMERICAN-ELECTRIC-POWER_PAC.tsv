@@ -1,0 +1,5 @@
+#QUERY source=www6.ohiosos.gov/ords/f?p=CFDISCLOSURE:2 entity_type=PAC contributing_committee="AMERICAN ELECTRIC POWER" start_date=01/01/2023 rows=100 captured=2026-10-14 page="1 - 3" total_rows=3 title="Political Action Committee Contribution" note="the PAC results page labels the second column 'Contributor Name' and adds the recipient's 'PAC Reg No'; renamed here"
+Contributor Name	Contributor Non Individual	Contributing PAC Reg No	Recipient PAC Reg No	State	Report Type	Year	Contribution Date	Amount	Event Date	Employer/Occupation	Committee
+	AMERICAN ELECTRIC POWER	C00096842	OH830	DC	PRE-GENERAL	2025	08/27/2025	$1,000.00	-	-	GOP GOLF PAC
+	AMERICAN ELECTRIC POWER COMMITTEE FOR RESPONSIBLE GOVERNMENT	C00096842	OH1552	DC	SEMIANNUAL (JULY)	2023	03/20/2023	$1,000.00	-	-	OLBC - POLITICAL ACTION FUND
+	AMERICAN ELECTRIC POWER	-	BI1890	OH	PRE-GENERAL	2024	10/03/2024	$50,000.00	-	-	MOVING CENTRAL OHIO FORWARD
