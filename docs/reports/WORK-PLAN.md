@@ -827,7 +827,7 @@ in `docs/reports/data-center-study/`.
 
 - [ ] From LIS `HISTORY.CSV`: set HB 1601 / SB 1449 (2025) status to `failed` with the May 2, 2025 veto, SB 960 to `failed` (conference), and record signature dates for HB 153, SB 94, HB 507, HB 496, SB 553 (2026). Rolls labelled 2026-10-14 in the study.
 
-### DC-6 · Policy outcomes for the data center chains · M · [~]  migrations 163, 164, 165 (applied live 2026-10-14; commit pending)
+### DC-6 · Policy outcomes for the data center chains · M · [~]  d37c9da (migrations 163, 164, 165 applied live 2026-10-14; state outcomes land with the DC-7 branches)
 
 - [x] Federal: EO 14365 and EO 14318 marked enacted, tagged `tech_ai`, EO numbers and signing dates stored; lobbied_for edges from every LDA filing that names either order (Oracle ×4, Anthropic, Business Roundtable ×3, others) with the filing URL; one sourced advocated_for edge from Leading the Future. Ratepayer Protection Pledge proclamation, EPA "Begin Actual Construction" NSR proposal, minor-NSR public-comment proposal and the NSPS turbine rules (2024 proposal, 2025 reopening, 2026-01-15 final rule 91 FR 1910 pulled via federal-register.js) tagged and annotated. H.R. 9340 added to `congress-votes.js` DIRECT_VOTES and ingested: House Roll 312 (417-3, 432 rows) and Senate Vote 254 (57-43, 100 rows); Microsoft, Google and Data Center Coalition positions linked with E&E News citations.
 - [x] FERC (migration 165): EL25-49 co-location order of Dec 18, 2025 (193 FERC ¶ 61,217, with the Feb 20, 2025 show-cause and Apr 16, 2026 compliance orders in metadata), the DOE section 403 directive / RM26-4 ANOPR (Oct 23, 2025) and the six June 18, 2026 show-cause orders (EL26-67 to EL26-72) as outcome rows with ferc.gov URLs; lobbied_for edges only from LDA filings that name a docket number.
@@ -837,12 +837,12 @@ in `docs/reports/data-center-study/`.
 
 - [ ] Payer set → governors, named legislators and PSC members from each state's portal (listed in `evidence-states.md`), replacing the EPI / Floodlight / Food & Water Watch tallies with primary rows.
 
-### DC-8 · Data Center Coalition tag and Meta PAC twins · S · [x]  migration 162 (applied live 2026-10-14; commit pending)
+### DC-8 · Data Center Coalition tag and Meta PAC twins · S · [x]  d37c9da (migration 162, applied live 2026-10-14)
 
 - [x] DATA CENTER COALITION retagged `fara` → `tech_ai`, `metadata.org_kind = trade_association`.
 - [x] "META PLATFORMS, INC. PAC" (113 donations) and "FACEBOOK INC PAC" (3) merged into "Meta Platforms PAC" with `merge_entity_into()`; canonical now carries `fec_committee_id C00502906`, 545 donations, two `entity_redirects` rows.
 
-### DC-9 · Methodology labels on LDA figures · S · [x]  (commit pending)
+### DC-9 · Methodology labels on LDA figures · S · [x]  d37c9da
 
 - [x] The site's only LDA tile uses the `lobbying_client_spend` label ("LDA reported lobbying spend"); its explainer in `src/lib/utils/money-labels.ts` now states that an LDA amount covers every issue on the filing and is never spend on a single issue. The study's data-center-filtered totals carry "lobbying client spend on filings that mention data centers (LDA)" in the document and in the `methodology_label` of the migration-163 edges.
 
