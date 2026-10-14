@@ -83,6 +83,13 @@ const {
 const argv = process.argv.slice(2);
 const DRY = argv.includes("--dry-run");
 const RECONCILE_ONLY = argv.includes("--reconcile-only");
+// --cache-only: never touch the network; a recipient whose pages are not in
+// the cache is skipped and counted, so a partially seeded cache still gives
+// a usable dry run. --print-urls: write the list of pages the run still
+// needs (from whatever is cached so far) to --urls-out and exit; the cache
+// can then be filled by any means, e.g. another session's scraper.
+const CACHE_ONLY = argv.includes("--cache-only");
+const PRINT_URLS = argv.includes("--print-urls");
 function argVal(flag, dflt) {
   const i = argv.indexOf(flag);
   return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt;
@@ -94,6 +101,7 @@ const DELAY_MS = Number(argVal("--delay-ms", process.env.FIRECRAWL_API_KEY ? "60
 const CACHE_DIR = argVal("--cache-dir", path.join(os.tmpdir(), "vpap-cache"));
 const MAX_RECIPIENTS = Number(argVal("--max-recipients", "0")) || Infinity;
 const PAYER_FILTER = argVal("--payers", "").split(",").map((s) => s.trim()).filter(Boolean);
+const URLS_OUT = argVal("--urls-out", path.join("logs", "vpap-fetch-list.tsv"));
 
 const VPAP = "https://www.vpap.org";
 const INGESTED_AT = new Date().toISOString();
@@ -159,9 +167,34 @@ const FETCH_HEADERS = { "user-agent": UA, accept: "text/html,application/xhtml+x
 const stats = { fetched: 0, cached: 0, challenged: 0 };
 let lastFetchAt = 0;
 
-function cachePath(url) {
+// Cache file name for a URL: the path and query with every run of
+// non-[A-Za-z0-9._-] characters replaced by "_", capped at 180 chars,
+// plus ".html" (raw page) or ".md" (Firecrawl-style markdown). Either
+// form is accepted; raw HTML is preferred because markdown loses the
+// in-kind "Details" popover text.
+//   https://www.vpap.org/donors/120206/recipient/338628/?start_year=2023&end_year=2026&contrib_type=all&recip_type=all&page=1
+//   -> _donors_120206_recipient_338628_start_year_2023_end_year_2026_contrib_type_all_recip_type_all_page_1.html
+function cacheBase(url) {
   const safe = url.replace(/^https?:\/\/(www\.)?vpap\.org/, "").replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 180);
-  return path.join(CACHE_DIR, safe + ".html");
+  return path.join(CACHE_DIR, safe);
+}
+function cachePath(url) {
+  return cacheBase(url) + ".html";
+}
+// -> { kind: 'html'|'md', text } or null
+function cachedPage(url) {
+  const base = cacheBase(url);
+  for (const [ext, kind] of [[".html", "html"], [".md", "md"]]) {
+    if (fs.existsSync(base + ext)) {
+      const text = fs.readFileSync(base + ext, "utf8");
+      if (text.trim().length > 0) return { kind, text };
+    }
+  }
+  return null;
+}
+
+class MissingPage extends Error {
+  constructor(url) { super(`not in cache: ${url}`); this.url = url; }
 }
 
 function looksLikeChallenge(status, html) {
@@ -194,15 +227,18 @@ async function fetchDirect(url) {
   return { status: r.status, html, finalUrl: r.url };
 }
 
-// Returns the page HTML. Throws after repeated challenges so a run never
-// silently writes a partial payer.
-async function fetchHtml(url) {
+// Returns { kind, text } for the page. Throws after repeated challenges so a
+// run never silently writes a partial payer; in --cache-only mode throws
+// MissingPage instead of fetching.
+async function loadPage(url) {
   fs.mkdirSync(CACHE_DIR, { recursive: true });
-  const cp = cachePath(url);
-  if (fs.existsSync(cp)) {
+  const cached = cachedPage(url);
+  if (cached) {
     stats.cached++;
-    return fs.readFileSync(cp, "utf8");
+    return cached;
   }
+  if (CACHE_ONLY) throw new MissingPage(url);
+  const cp = cachePath(url);
   const backoffs = [60_000, 180_000, 600_000];
   for (let attempt = 0; ; attempt++) {
     await politePause();
@@ -233,7 +269,7 @@ async function fetchHtml(url) {
     }
     stats.fetched++;
     fs.writeFileSync(cp, html);
-    return html;
+    return { kind: "html", text: html };
   }
 }
 
@@ -255,8 +291,83 @@ function stripTags(s) {
   return String(s).replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 }
 
+// Each parser takes { kind, text } (a bare string is treated as raw HTML)
+// and dispatches to the HTML or markdown reader.
+function asPage(p) {
+  return typeof p === "string" ? { kind: "html", text: p } : p;
+}
+function parseListing(p) {
+  const page = asPage(p);
+  return page.kind === "md" ? parseListingMd(page.text) : parseListingHtml(page.text);
+}
+function parseItemized(p) {
+  const page = asPage(p);
+  return page.kind === "md" ? parseItemizedMd(page.text) : parseItemizedHtml(page.text);
+}
+function parseCommittee(p) {
+  const page = asPage(p);
+  return page.kind === "md" ? parseCommitteeMd(page.text) : parseCommitteeHtml(page.text);
+}
+
+const VPAP_HOST = "https?:\\/\\/(?:www\\.)?vpap\\.org";
+
+// Donor listing (markdown): "| [$14,450,000](https://www.vpap.org/donors/120206/recipient/120206/?...) | Dominion Energy |"
+function parseListingMd(md) {
+  const rows = [];
+  const re = new RegExp(`\\[\\s*(-?\\\\?\\$[\\d,]+)\\s*\\]\\(${VPAP_HOST}\\/donors\\/(\\d+)\\/recipient\\/(\\d+)\\/[^)]*\\)\\s*\\|\\s*([^|\\n]+?)\\s*\\|`, "g");
+  let m;
+  while ((m = re.exec(md))) {
+    rows.push({ donor_id: m[2], committee_id: m[3], amount: money(m[1]), name: m[4].trim() });
+  }
+  const totalM = md.match(/Contribution\(s\) Totaling\s*(-?\\?\$[\d,]+)/);
+  return { rows, total: totalM ? money(totalM[1]) : null };
+}
+
+// Itemized (markdown): "#### Donations Reported by [Scott for Delegate - Don](https://www.vpap.org/committees/338628/...)",
+// "#### Total: **$1,720,409**", rows "| $200,000 | 10/10/2025 |  |" or "| $409 | 9/25/2025 | Details |"
+function parseItemizedMd(md) {
+  const head = md.match(new RegExp(`Donations Reported by\\s*\\[([^\\]]+)\\]\\(${VPAP_HOST}\\/committees\\/(\\d+)\\/`));
+  const totalM = md.match(/Total:\s*\*\*\s*(-?\\?\$[\d,]+)\s*\*\*/);
+  const rows = [];
+  const re = /^\|\s*(-?\(?\\?\$[\d,]+\)?)\s*\|\s*(\d{1,2}\/\d{1,2}\/\d{4})\s*\|\s*([^|\n]*?)\s*\|/gm;
+  let m;
+  while ((m = re.exec(md))) {
+    const cell = m[3].trim();
+    rows.push({ amount: money(m[1]), date: isoDate(m[2]), details: cell ? `${cell} (popover text not in markdown)` : null });
+  }
+  return {
+    committee_id: head ? head[2] : null,
+    committee_name: head ? head[1].trim() : null,
+    total: totalM ? money(totalM[1]) : null,
+    rows,
+  };
+}
+
+// Committee (markdown): "# Name", "**Democrat**", "Committee type: **House**",
+// "Candidates associated with this committee ... - [Scott, Don](https://www.vpap.org/candidates/161511/)"
+function parseCommitteeMd(md) {
+  const nameM = md.match(/^#\s+(.+?)\s*$/m);
+  const typeM = md.match(/Committee type:\s*\*\*\s*([^*]+?)\s*\*\*/);
+  const afterName = nameM ? md.slice(md.indexOf(nameM[0]), md.indexOf(nameM[0]) + 1500) : md.slice(0, 1500);
+  const partyM = afterName.match(/\*\*\s*(Democrat|Republican|Independent|Libertarian|Green|Nonpartisan|Other)\s*\*\*/);
+  const candidates = [];
+  const idx = md.indexOf("Candidates associated with this committee");
+  if (idx >= 0) {
+    const re = new RegExp(`\\[([^\\]]+)\\]\\(${VPAP_HOST}\\/candidates\\/(\\d+)\\/\\)`, "g");
+    let m;
+    const block = md.slice(idx);
+    while ((m = re.exec(block))) candidates.push({ id: m[2], name: m[1].trim() });
+  }
+  return {
+    name: nameM ? nameM[1].trim() : null,
+    committee_type: typeM ? typeM[1].trim() : null,
+    party: partyM ? partyM[1] : null,
+    candidates,
+  };
+}
+
 // Donor listing page -> [{ committee_id, name, amount }]
-function parseListing(html) {
+function parseListingHtml(html) {
   const rows = [];
   const re = /<a href="\/donors\/(\d+)\/recipient\/(\d+)\/[^"]*">\s*(-?\$[\d,]+)\s*<\/a>\s*<td[^>]*>\s*([\s\S]*?)\s*<\/td>/g;
   let m;
@@ -268,7 +379,7 @@ function parseListing(html) {
 }
 
 // Itemized donor->recipient page -> { committee_id, committee_name, total, rows: [{amount, date, details}] }
-function parseItemized(html) {
+function parseItemizedHtml(html) {
   const head = html.match(/Donations Reported by\s*<a href="\/committees\/(\d+)\/[^"]*">\s*([\s\S]*?)\s*<\/a>/);
   const totalM = html.match(/Total:\s*<strong>\s*(-?\$[\d,]+)\s*<\/strong>/);
   const rows = [];
@@ -288,7 +399,7 @@ function parseItemized(html) {
 }
 
 // Committee page -> { name, committee_type, party, candidates: [{id, name}] }
-function parseCommittee(html) {
+function parseCommitteeHtml(html) {
   const nameM = html.match(/<h1[^>]*>\s*([\s\S]*?)\s*<\/h1>/);
   const typeM = html.match(/Committee type:\s*<strong>\s*([^<]*?)\s*<\/strong>/);
   const partyM = html.match(/<h1[^>]*>[\s\S]{0,1500}?<strong>\s*(Democrat|Republican|Independent|Libertarian|Green|Nonpartisan|Other)\s*<\/strong>/);
@@ -517,8 +628,7 @@ const matchLog = [];
 
 async function committeeInfo(committeeId) {
   if (committeeInfoCache.has(committeeId)) return committeeInfoCache.get(committeeId);
-  const html = await fetchHtml(`${VPAP}/committees/${committeeId}/`);
-  const info = parseCommittee(html);
+  const info = parseCommittee(await loadPage(committeeUrl(committeeId)));
   committeeInfoCache.set(committeeId, info);
   return info;
 }
@@ -589,14 +699,24 @@ async function resolveSlug(p) {
   return m[1];
 }
 
+// The three URL shapes, in one place so --print-urls and the run agree.
+function listingUrl(slug, page) {
+  return `${VPAP}/donors/${slug}/?start_year=${START_YEAR}&end_year=${END_YEAR}&contrib_type=all&page=${page}`;
+}
+function itemizedUrl(payerId, committeeId, page) {
+  return `${VPAP}/donors/${payerId}/recipient/${committeeId}/?start_year=${START_YEAR}&end_year=${END_YEAR}&contrib_type=all&recip_type=all&page=${page}`;
+}
+function committeeUrl(committeeId) {
+  return `${VPAP}/committees/${committeeId}/`;
+}
+
 async function listRecipients(p) {
   const slug = await resolveSlug(p);
   const rows = [];
   let total = null;
   for (let page = 1; page <= 500; page++) {
-    const url = `${VPAP}/donors/${slug}/?start_year=${START_YEAR}&end_year=${END_YEAR}&contrib_type=all&page=${page}`;
-    const html = await fetchHtml(url);
-    const parsed = parseListing(html);
+    const url = listingUrl(slug, page);
+    const parsed = parseListing(await loadPage(url));
     if (page === 1) total = parsed.total;
     if (parsed.rows.length === 0) break;
     rows.push(...parsed.rows);
@@ -612,15 +732,13 @@ async function itemizedFor(p, committeeId) {
   const rows = [];
   let head = null;
   for (let page = 1; page <= 500; page++) {
-    const url = `${VPAP}/donors/${p.vpap_id}/recipient/${committeeId}/?start_year=${START_YEAR}&end_year=${END_YEAR}&contrib_type=all&recip_type=all&page=${page}`;
-    const html = await fetchHtml(url);
-    const parsed = parseItemized(html);
+    const parsed = parseItemized(await loadPage(itemizedUrl(p.vpap_id, committeeId, page)));
     if (page === 1) head = parsed;
     if (parsed.rows.length === 0) break;
     rows.push(...parsed.rows);
     if (parsed.rows.length < 20) break;
   }
-  return { ...(head || {}), rows, source_url: `${VPAP}/donors/${p.vpap_id}/recipient/${committeeId}/?start_year=${START_YEAR}&end_year=${END_YEAR}&contrib_type=all&recip_type=all` };
+  return { ...(head || {}), rows, source_url: itemizedUrl(p.vpap_id, committeeId, 1).replace(/&page=1$/, "") };
 }
 
 const summary = []; // per payer
@@ -638,10 +756,17 @@ async function ingestPayer(p, members) {
   const inMemoryRows = [];
 
   let n = 0;
+  let missing = 0;
   for (const rec of recipients) {
     if (++n > MAX_RECIPIENTS) break;
-    const resolved = await resolveRecipient(rec.committee_id, rec.name, p, members);
-    const items = await itemizedFor(p, rec.committee_id);
+    let resolved, items;
+    try {
+      resolved = await resolveRecipient(rec.committee_id, rec.name, p, members);
+      items = await itemizedFor(p, rec.committee_id);
+    } catch (e) {
+      if (e instanceof MissingPage) { missing++; continue; }
+      throw e;
+    }
     const itemSum = items.rows.reduce((s, r) => s + r.amount, 0);
     if (Math.abs(itemSum - rec.amount) > 1) {
       mismatches++;
@@ -722,6 +847,7 @@ async function ingestPayer(p, members) {
     }
   }
   const net = gross - selfTransfer;
+  if (missing) console.log(`  ${missing} recipients skipped: pages not in cache (--cache-only)`);
   console.log(`  rows ${counts.rows}: inserted ${counts.inserted}, duplicate ${counts.duplicate}, updated ${counts.updated}, superseded ${counts.superseded}, error ${counts.error}; federal rows skipped ${counts.skipped_federal}; listing/itemized mismatches ${mismatches}`);
   console.log(`  gross $${gross.toLocaleString()}; self-transfer $${selfTransfer.toLocaleString()}; net to candidates and committees $${net.toLocaleString()}; GA members reached ${memberIds.size}`);
   summary.push({ payer: p, counts, gross, selfTransfer, net, memberIds, candidateTotals, inMemoryRows });
@@ -779,8 +905,78 @@ async function reconcile(members) {
 }
 
 // ---------------------------------------------------------------------------
+// --print-urls: from whatever is cached, list the pages the run still needs,
+// highest priority first (the study's gatekeepers and the committees named
+// in section 6.2), as TSV: priority, url, cache file base name.
+// ---------------------------------------------------------------------------
+const PRIORITY_NAMES = /Scott for Delegate - Don|Torian|Herring for|Lopez for|Kilgore|Surovell|Lucas for|Ward for Delegate - Jeion|King for Delegate - Candi|Miyares|Earle-Sears|Spanberger|Spirit of Virginia|Future Generations|Moving Mountains|House Democratic Caucus|House Republican Campaign|Senate Democratic Caucus|Senate Republican Caucus|Legislative Black Caucus|Inaugural/i;
+
+function printUrls() {
+  const payers = PAYER_FILTER.length ? PAYERS.filter((p) => PAYER_FILTER.includes(p.vpap_id)) : PAYERS;
+  const needed = []; // { priority, url, amount }
+  const listed = new Map(); // url -> index in needed (a committee page is shared across payers)
+  const add = (priority, url, amount = 0) => {
+    if (cachedPage(url)) return;
+    if (listed.has(url)) {
+      const n = needed[listed.get(url)];
+      n.priority = Math.min(n.priority, priority);
+      n.amount = Math.max(n.amount, amount);
+      return;
+    }
+    listed.set(url, needed.length);
+    needed.push({ priority, url, amount });
+  };
+  let cachedCount = 0, recipientsSeen = 0;
+  for (const p of payers) {
+    const recipients = [];
+    let page = 1;
+    let lastPage = 0; // from the pagination links, when a raw HTML listing is cached
+    for (; page <= 500; page++) {
+      const c = cachedPage(listingUrl(p.slug, page));
+      if (!c) break;
+      cachedCount++;
+      const parsed = parseListing(c);
+      recipients.push(...parsed.rows);
+      if (c.kind === "html") {
+        for (const m of c.text.matchAll(/[?&;]page=(\d+)"/g)) lastPage = Math.max(lastPage, Number(m[1]));
+      }
+      if (parsed.rows.length < 20) { page = Infinity; break; }
+    }
+    // Listing pages come first (priority 0). With a raw HTML page cached the
+    // pagination links give the last page; otherwise the next three uncached
+    // pages are listed speculatively, since markdown drops those links.
+    if (page !== Infinity) {
+      const upto = lastPage >= page ? lastPage : page + 2;
+      for (let k = page; k <= upto; k++) add(0, listingUrl(p.slug, k), 1e12 - k);
+    }
+    const seen = new Set();
+    for (const r of recipients) {
+      if (seen.has(r.committee_id)) continue;
+      seen.add(r.committee_id);
+      recipientsSeen++;
+      const pri = PRIORITY_NAMES.test(r.name) ? 1 : 2;
+      add(pri, committeeUrl(r.committee_id), r.amount);
+      for (let k = 1; k <= 500; k++) {
+        const c = cachedPage(itemizedUrl(p.vpap_id, r.committee_id, k));
+        if (!c) { add(pri, itemizedUrl(p.vpap_id, r.committee_id, k), r.amount); break; }
+        cachedCount++;
+        if (parseItemized(c).rows.length < 20) break;
+      }
+    }
+  }
+  needed.sort((a, b) => a.priority - b.priority || b.amount - a.amount);
+  fs.mkdirSync(path.dirname(URLS_OUT), { recursive: true });
+  const lines = ["priority\turl\tcache_file_base (append .html for raw HTML or .md for markdown)"];
+  for (const n of needed) lines.push(`${n.priority}\t${n.url}\t${path.basename(cacheBase(n.url))}`);
+  fs.writeFileSync(URLS_OUT, lines.join("\n") + "\n");
+  console.log(`cache ${CACHE_DIR}: ${cachedCount} pages cached, ${recipientsSeen} recipient committees known; ${needed.length} pages still needed ` +
+    `(${needed.filter((n) => n.priority === 0).length} listing, ${needed.filter((n) => n.priority === 1).length} priority, ${needed.filter((n) => n.priority === 2).length} other) -> ${URLS_OUT}`);
+}
+
+// ---------------------------------------------------------------------------
 async function main() {
-  console.log(`VPAP contributions ${START_YEAR}-${END_YEAR}${DRY ? " [DRY RUN]" : ""}; cache ${CACHE_DIR}; ` +
+  if (PRINT_URLS) { printUrls(); return; }
+  console.log(`VPAP contributions ${START_YEAR}-${END_YEAR}${DRY ? " [DRY RUN]" : ""}${CACHE_ONLY ? " [CACHE ONLY]" : ""}; cache ${CACHE_DIR}; ` +
     `${process.env.FIRECRAWL_API_KEY ? "Firecrawl" : "direct fetch"} with ${DELAY_MS}ms between requests`);
   const members = await loadGaMembers();
   console.log(`${members.length} va_general_assembly members loaded`);
@@ -801,4 +997,4 @@ if (require.main === module) {
   main().catch((e) => { console.error(e); process.exit(1); });
 }
 
-module.exports = { parseListing, parseItemized, parseCommittee, matchMember, splitVpapName };
+module.exports = { parseListing, parseItemized, parseCommittee, matchMember, splitVpapName, cacheBase };
