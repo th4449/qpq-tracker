@@ -362,7 +362,7 @@ Schedule A rows on the member's principal committee, 2025–2026 cycle.
 - FERC, outside the Federal Register: Feb 20, 2025 show-cause order on co-location in PJM; Oct 23, 2025 DOE section 403 directive opening the large-load ANOPR (RM26-4-000); Dec 18, 2025 order finding PJM's tariff unjust and unreasonable for co-located load and directing new transmission services (193 FERC ¶ 61,217) ✓; Apr 16, 2026 order on compliance; Jun 18, 2026 six section 206 show-cause orders to every RTO/ISO (EL26-67 to EL26-72), with cost-recovery agreements and credit support meant to keep stranded-upgrade costs off other customers and explicit protection of existing negotiated deals ✓. The only LDA clients whose filings name the ANOPR docket are the American Public Power Association, the U.S. Chamber of Commerce and Utah Associated Municipal Power Systems; no hyperscaler filing names either docket (migration 165).
 - **No federal statute specific to data centers, AI preemption or ratepayer protection has been enacted** as of Oct 14, 2026. Of 49 "data center"-titled bills in the 119th Congress, one passed one chamber.
 
-**Readiness.** DC-1 to DC-3 landed on 2026-10-14 (migrations 208, 209 and 161, federal session; the first two ran live as 159 and 160 and were renumbered the same day). 1,325 principal campaign committees now carry FEC candidate ids, 406 person twins were merged, and the Blackburn Amdt. 2814 join returns hyperscaler-PAC money for 60 of 100 senators (it was 8 of 100): $836,350 from the five hyperscaler PACs' own filed Schedule B lines (2024 $400,350; 2026 $436,000), *corporate PAC contributions (FEC Schedule B)*. Earlier runs that counted every stored row gave $1,007,200 and then $939,200; the extra was recipient-side copies of the same cheques, so the study uses the payer-side figure. Every AI super PAC in the table above exists as an entity with its FEC id, and its 2026-cycle receipts and Schedule E reconcile to the FEC committee totals within 10% (Leading the Future $75,788,077 against $75,788,224; American Mission and Think Big exact; Jobs and Democracy PAC independent expenditures 2.0% under; Anthropic PBC PAC receipts 4.8% under because small-dollar gifts are unitemized; `docs/reports/DC3-AI-SuperPAC-Reconciliation.md`). Build American AI and Public First Action are 501(c)(4)s with no public donor filings, and Meta's 527s file IRS Form 8872 and Cal-Access, so none of them has FEC rows here. The LDA figures carry the whole-filing label (DC-9).
+**Readiness.** DC-1 to DC-3 landed on 2026-10-14 (migrations 208, 209 and 161, federal session; the first two ran live as 159 and 160 and were renumbered the same day). 1,325 principal campaign committees now carry FEC candidate ids, 406 person twins were merged, and the Blackburn Amdt. 2814 join returns hyperscaler-PAC money for 60 of 100 senators (it was 8 of 100): $836,350 from the five hyperscaler PACs' own filed Schedule B lines (2024 $400,350; 2026 $436,000), *corporate PAC contributions (FEC Schedule B)*. Earlier runs that counted every stored row gave $1,007,200 and then $939,200; the extra was recipient-side copies of the same cheques, so the study uses the payer-side figure. Every AI super PAC in the table above exists as an entity with its FEC id, and its 2026-cycle receipts and Schedule E reconcile to the FEC committee totals within 10% (Leading the Future $75,788,077 against $75,788,224; American Mission and Think Big exact; Jobs and Democracy PAC independent expenditures 2.0% under; Anthropic PBC PAC receipts 4.8% under because small-dollar gifts are unitemized; `docs/reports/DC3-AI-SuperPAC-Reconciliation.md`). Build American AI and Public First Action are 501(c)(4)s with no public donor filings, and Meta's 527s file IRS Form 8872 and Cal-Access, so none of them has FEC rows here. Meta's 527s and its California committee were loaded from those two sources on 2026-10-15, labelled as 527 nonfederal money (section 10, DC-3). The LDA figures carry the whole-filing label (DC-9).
 
 Follow-up on 2026-10-15. Payer PACs' 2026-cycle giving reconciles to the FEC for all 14 PACs that have filed. The largest gap is Meta's at 4.0%, and NVIDIA's PAC has not filed yet (`DC2-Payer-PAC-2026-Reconciliation.md`). The 2024 Schedule B rows were rebuilt for 257 PACs that filed voided or uncashed checks. Each void now cancels its original instead of being stored as a second gift (`FEC-ScheduleB-Void-Reingest-2024.md`, with the Google and sweep repairs beside it). Migration 202 merged 156 PAC rows that duplicated a committee under a second key into 148 rows, among them Google, Microsoft, ENPAC, Constellation and Vistra. Incoming money for the merged families is unchanged and outgoing money fell by exactly the 13 duplicate rows removed ($29,750).
 
@@ -650,9 +650,9 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
 
 | Ticket | State | Owner | What remains | Done when |
 |---|---|---|---|---|
-| DC-1 committee→candidate map | **done**, migrations 208–209 (applied live as 159–160, renumbered 2026-10-14), merged 1eaf744 | federal session | 272 candidates whose committees carry money still have no person row (block 8 of 160, left out of 202) | Blackburn join: 60 of 100 senators, $836,350 payer-side (was 8) |
+| DC-1 committee→candidate map | **done**, migrations 208–209 (applied live as 159–160, renumbered 2026-10-14), merged 1eaf744 | federal session | block 8 done 2026-10-15 (migration 215, branch claude/dc-followups-2026-inflows-2024-voids, not merged): one person row per federal candidate whose committee holds money but had none, named "<Name> (FEC candidate <id>)" because every name was already taken; the session reports 278 rows, the live count of that name form is 274, and the difference is unexplained. Migration 216 copied the FEC committee id into 370 rows that held it only in their key, so the map covers 1,421 candidate committees (was 1,325). Still open: 96 key twins and 39 same-key pairs to merge | Blackburn join: 60 of 100 senators, $836,350 payer-side (was 8) |
 | DC-2 2026-cycle PAC outflows | **done**, migration 161 applied live, merged 1eaf744; follow-ups merged 9927457: 2024 void re-ingest for 257 PACs, Google and sweep repairs, migration 202 twin merges, 2026 report regenerated | federal session, then this session | migration 203 (archive the 13 payer PACs' duplicated 2024 rows, then re-run) waits for approval; the same pattern across all PACs is a separate pass | all 14 filing payer PACs within 10% on 2026 giving ✓ |
-| DC-3 AI super PAC entities and Schedule E | **done**; 11 committees, all within 10% of FEC totals; merged 1eaf744 | federal session | 527s (Form 8872) and 501(c)(4)s remain a separate ingest | — |
+| DC-3 AI super PAC entities and Schedule E | **done**; 11 committees, all within 10% of FEC totals; merged 1eaf744 | federal session | Meta's nonfederal network loaded 2026-10-15 (`DC3-Meta-Nonfederal-Network.md`): three IRS 527s from the Oct 10 Form 8872 bulk file, 11 receipt rows, $51,742,000 (American Technology Excellence Project $45M from Meta); Meta's California committee from the Oct 15 Cal-Access export, a $20M receipt with the $3M refund of Aug 25, 2026 noted (net $17M) and 39 independent expenditures, $2,621,655. 501(c)(4)s remain open | — |
 | DC-4 VPAP ingestion | **done**, commits 8aeac75 and 9023b74 (Virginia session): 2,541 rows, $90,856,554, 334 recipient entities, 156 of 163 GA members, Scott 92.8%, zero listing/itemized mismatches beyond VPAP's $1–$4 rounding; all 620 lower-priority recipient and committee pages fetched through Firecrawl and loaded cache-only (the committee pages are cached in a reduced form that keeps name, party, committee type and associated candidates) | Virginia session + this session | merge the branch (migrations 166 and 205 live; the live ledger keeps the names they were applied under). Meta's Virginia giving added 2026-10-15 (VPAP donor 168908, 12 rows, $33,640); the load now stands at 2,553 rows, $90,890,194, 335 recipient entities. Microsoft's two VPAP donor ids (135024, 374327) list no 2023–2026 giving | met: 156 of 163 ≥ 150; Scott within 10% ✓; every payer reconciles to its listing ✓ |
 | DC-5 Virginia governor actions | **done**, migrations 206 (applied live as 157, renumbered 2026-10-14) and 166 (applied live under its original name 159, renumbered in commit bee25e9), d7a9d3e and 614b04f; SB 253 / HB 1393 now carry the May 14, 2026 signature, chapters 1124 and 1123 and the governor's amendment record | Virginia session | merge the branch | — |
 | DC-6 federal outcomes | **done for federal** (163, 164, 165 applied live; 165 adds the FERC co-location order, the RM26-4 ANOPR and the June 18, 2026 show-cause orders); **Virginia SCC done** (migration 205, applied live 2026-10-14: the Nov 25, 2025 final orders in PUR-2025-00058 and PUR-2025-00037, 2 rows, 13 edges); other state outcomes assigned to DC-7 sessions | this session; Virginia session | commit | every outcome in §6.1 and §6.2 has a row with `data_center_study = true` ✓ |
@@ -811,8 +811,31 @@ Flagged but not changed, because the filed report has to be read first:
   $425,000 the study reports. Texas filers do list real repeated
   in-kind lines, so these stay until each is checked against the TEC
   report image.
-- **Federal payer-PAC rows without a methodology label.** These rows
-  come from the federal load. They were reported to the federal session.
+- **Federal rows without a methodology label.** The federal session
+  labelled the 14 payers' 2024 and 2026 FEC rows (9,385 giving rows and
+  22,197 receipt rows). About 1.2 million other federal PAC rows still
+  carry no label. A global labelling pass is needed before any of them
+  is shown.
+- **Receipts that are not contributions.** The federal receipts loader
+  stores every Schedule A line as a donation, including loans, refunds,
+  expense offsets and interest. Example: Chain Bridge Bank appears as a
+  donor of $23.3M, including a $15M loan to the NRCC's legal fund
+  (Oct 16, 2024) and $688,077 of interest to Leading the Future. By the
+  filers' own line ids, about 19,400 receipt rows, roughly $1.3B, sit
+  on loan, refund, offset or other-receipt lines. That count is a rough
+  indication only: line ids are filer-assigned, and on a presidential
+  committee's report "SA17A" means individual contributions. The fix
+  is to store the FEC's own line number for each row and exclude
+  non-contribution lines from every money total.
+- **2024 Schedule E counted twice.** The federal session's audit
+  (`DC1-Dedupe-Rule-Audit.md`) found that about 30% of sampled 2024
+  independent-expenditure entries store a 24- or 48-hour notice beside
+  the report line it duplicates. That projects to about 2,000 rows and
+  $214–308M across 2024 Schedule E. The same audit puts the lines
+  migration 209 wrongly removed at most 50–95 ($0.7–1.4M). The study's
+  Schedule E figures are 2026 and are not affected. The fix is a full
+  2024 Schedule E re-ingest under the notice rule, which has not been
+  run.
 - **The sector dashboard function.** It does not skip conduit memo lines
   or self-transfers. This gap predates the study and is not fixed here.
 
@@ -869,11 +892,17 @@ Money links that are reported but not yet pulled from a primary portal:
    motions (WWNO) and the Oncor–Select Mat payments (Texas Monthly).
    The study should say so in its first paragraph.
 7. **Federal.** Leading the Future's self-reported $125–140M raised
-   versus $75.8M in FEC receipts through June 30, 2026 (the Q3 report
-   due Oct 15, 2026 should close the gap). Public First Action's
+   versus FEC receipts. Its Q3 report (e-filing 2022785, filed
+   Oct 15, 2026, not yet processed by the FEC) shows $193,415.90 of Q3
+   receipts, all interest, and $75,981,640 for the cycle through
+   Sept 30. The gap does not close, so the larger figure is a claim
+   the filings do not support. The report adds one transfer,
+   $2,000,000 to Think Big on Sept 14, 2026, now loaded. Building the
+   Future and Guardrails Alliance filed Q3 reports the same day; they
+   are not loaded. Public First Action's
    claimed $80M (only Anthropic's $40M is disclosed). Build American
    AI's ~$50M and the new Building the Future super PAC (no report
-   yet). Meta's 527 filings after Q1 2026. Individual giving by
+   yet). Individual giving by
    payer employees to the six members who moved H.R. 9340 is now
    loaded (section 12.1). Still open: the same search for the other
    members who voted, and the 2024 originals behind Cruz's chargebacks.
