@@ -21,6 +21,7 @@
 //   node scripts/audit/dc-payer-pacs-cycle.js --cycle 2026
 //   node scripts/audit/dc-payer-pacs-cycle.js --cycle 2026 --committees C00227546,C00428623
 //   node scripts/audit/dc-payer-pacs-cycle.js --cycle 2026 --dry-run   # no metadata stamps
+//   node scripts/audit/dc-payer-pacs-cycle.js --cycle 2024 --no-stamp  # report only, keep the 2026 stamps
 
 const fs = require("fs");
 const path = require("path");
@@ -32,6 +33,9 @@ const args = process.argv.slice(2);
 const argVal = (f, d) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const CYCLE = parseInt(argVal("--cycle", "2026"), 10);
 const DRY_RUN = args.includes("--dry-run");
+// --no-stamp: write the report but leave metadata.fec_cycle_totals alone, for
+// a cycle other than the one the entity's profile is reconciled on.
+const NO_STAMP = DRY_RUN || args.includes("--no-stamp");
 const DEFAULT_PAYERS = [
   "C00227546", // Microsoft MSVPAC
   "C00428623", // Google NetPAC
@@ -104,7 +108,7 @@ async function main() {
     row.verified = row.givingDiv != null && row.givingDiv <= 10;
     rows.push(row);
     console.log(`  ${pac.name}: giving QPQ ${fmt(row.given)} (${row.givenRows}) vs FEC ${row.fecGiving == null ? "n/a" : fmt(row.fecGiving)} ${row.givingDiv == null ? "" : `(${row.givingDiv.toFixed(1)}%)`} ${row.verified ? "ok" : "FLAG"}; receipts QPQ ${fmt(row.recv)} vs FEC ${row.fecReceipts == null ? "n/a" : fmt(row.fecReceipts)}`);
-    if (!DRY_RUN && t) {
+    if (!NO_STAMP && t) {
       await supabase.from("entities").update({
         metadata: {
           ...(pac.metadata || {}),

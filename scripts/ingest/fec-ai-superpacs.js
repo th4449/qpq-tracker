@@ -395,7 +395,15 @@ async function main() {
       const totals = await fetchTotals(pac.committee_id, CYCLE);
       const coverageEnd = totals?.coverage_end_date?.slice(0, 10) || null;
       // Schedule E candidates first, so the outflow ingest finds canonical rows.
-      const { rows: ieRows } = await outflows.fetchAllScheduleE(pac.committee_id, CYCLE, 60);
+      // Every page or nothing: the delete below must never be followed by a
+      // partial line set.
+      let ieRows;
+      try {
+        ({ rows: ieRows } = await outflows.fetchAllScheduleE(pac.committee_id, CYCLE, 60));
+      } catch (e) {
+        console.error(`  ${e.message}; ${pac.name} left untouched this run`);
+        continue;
+      }
       const { kept: ieKept, dropped } = outflows.dedupeScheduleE(ieRows, coverageEnd);
       const cands = new Map();
       for (const r of ieKept) if (r.candidate_id && !cands.has(r.candidate_id)) cands.set(r.candidate_id, r);
@@ -409,7 +417,7 @@ async function main() {
         if (count) console.log(`  replaced ${count} earlier Schedule E rows`);
       }
       const pacRow = { id: pac.id, name: pac.name, fec_id: pac.committee_id };
-      const ieInserted = await outflows.processScheduleE(pacRow, { cycle: CYCLE, maxPages: 60, coverageEnd });
+      const ieInserted = await outflows.processScheduleE(pacRow, { cycle: CYCLE, maxPages: 60, coverageEnd, rows: ieRows });
       const bInserted = await outflows.processScheduleB(pacRow, { cycle: CYCLE, maxPages: 30 });
       const inflow = await inflows.processPac({ recipient_id: pac.id, name: pac.name, fec_id: pac.committee_id }, { cycle: CYCLE, maxPages: 60, minAmount: 200, dryRun: false });
       const transfersDeduped = await dedupeTransfers(pac, CYCLE);
