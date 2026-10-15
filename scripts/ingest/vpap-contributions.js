@@ -121,6 +121,13 @@ const PAYERS = [
   { vpap_id: "127224", slug: "127224-google-alphabet", name: "Alphabet/Google", kind: "corporate",
     internal_key: "org_google", type: "organization", sectors: ["tech_ai"],
     description: "Alphabet Inc. (Google), data center operator in Loudoun and Prince William counties." },
+  // Meta gives in Virginia as "Facebook/Meta" (VPAP donor 168908); added
+  // 2026-10-15. Microsoft was checked the same day and gave nothing in
+  // 2023-2026 under either its corporate record (135024) or its
+  // stakeholder PAC (374327), so it is not in the set.
+  { vpap_id: "168908", slug: "168908-facebook-meta", name: "Meta Platforms Inc", kind: "corporate",
+    internal_key: "company_ticker_META", type: "organization", sectors: ["tech_ai"],
+    description: "Meta Platforms, Inc. (Facebook); data center operator (Henrico County) and AI developer." },
   { vpap_id: "352969", slug: "352969-data-center-coalition", name: "Data Center Coalition PAC", kind: "committee",
     internal_key: "vpap_committee:352969", type: "pac", sectors: ["tech_ai"],
     description: "Virginia political committee of the Data Center Coalition, the data center industry's trade association (Leesburg, VA). Funded by STACK Infrastructure, Cloud HQ, Vantage Data Centers, Amazon and CyrusOne." },
@@ -555,11 +562,18 @@ async function patchEntity(id, extraIds, extraMeta) {
   if (upErr) throw upErr;
 }
 
+// A merge keeps the folded row's key only in internal_key_aliases (e.g.
+// company_ticker_META now lives on the "Meta Platforms" row after migration
+// 214), so look there too; otherwise a re-run would recreate the twin.
 async function findByKey(key) {
   const { data, error } = await supabase.from("entities").select("id, name, external_ids")
     .filter("external_ids->>internal_key", "eq", key).limit(1);
   if (error) throw error;
-  return data && data.length ? data[0] : null;
+  if (data && data.length) return data[0];
+  const { data: byAlias, error: aliasErr } = await supabase.from("entities").select("id, name, external_ids")
+    .filter("external_ids->internal_key_aliases", "cs", JSON.stringify([key])).limit(1);
+  if (aliasErr) throw aliasErr;
+  return byAlias && byAlias.length ? byAlias[0] : null;
 }
 
 // Payer: reuse the existing row when its internal_key exists, else create.

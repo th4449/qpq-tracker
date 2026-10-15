@@ -319,8 +319,25 @@ async function findByKey(key) {
   return withRetry("findByKey", async () => {
   const { data, error } = await supabase.from("entities").select("id, name").filter("external_ids->>internal_key", "eq", key).limit(1);
   if (error) throw error;
-  return data && data.length ? data[0] : null;
+  if (data && data.length) return data[0]; /* a merged twin's key lives on in the survivor's internal_key_aliases (migrations 202, 214, 248) */ const { data: byAlias, error: aliasErr } = await supabase.from("entities").select("id, name").contains("external_ids", { internal_key_aliases: [key] }).limit(1); if (aliasErr) throw aliasErr; return byAlias && byAlias.length ? byAlias[0] : null;
   });
+}
+// A hard-coded entity_id below can point at a row a later merge folded into
+// another (migration 202 merged the ENPAC key twin 52b8ba56 into the FEC
+// row 9be99451). Follow entity_redirects (old_id -> new_id), chained, before
+// using one.
+const redirectCache = new Map();
+async function resolveRedirect(id) {
+  if (redirectCache.has(id)) return redirectCache.get(id);
+  let cur = id;
+  for (let hop = 0; hop < 5; hop++) {
+    const { data, error } = await supabase.from("entity_redirects").select("new_id").eq("old_id", cur).limit(1);
+    if (error) throw error;
+    if (!data || !data.length) break;
+    cur = data[0].new_id;
+  }
+  redirectCache.set(id, cur);
+  return cur;
 }
 async function patchEntity(id, extraIds, extraMeta) {
   if (DRY) return;
@@ -352,7 +369,7 @@ async function ensureRecipient(filerNumber) {
   const existing = await findByKey(key);
   const meta = { state: "LA", la_ethics_filer_number: filerNumber, la_ethics_filer_can_id: r.can_id, la_ethics_filer_name: r.filed_as, la_ethics_office: r.office, la_ethics_party: r.party, la_ethics_group: r.group, data_center_study: true };
   if (existing) id = existing.id;
-  else if (r.entity_id) { id = r.entity_id; await patchEntity(id, { internal_key: key, la_ethics_filer_can_id: r.can_id, la_ethics_filer_number: filerNumber }, meta); }
+  else if (r.entity_id) { id = await resolveRedirect(r.entity_id); await patchEntity(id, { internal_key: key, la_ethics_filer_can_id: r.can_id, la_ethics_filer_number: filerNumber }, meta); }
   else if (DRY) id = `dry:${key}`;
   else id = await withRetry("upsertEntity", async () => upsertEntity({ name: r.name, type: "person", description: `${r.office} (${r.party}); Louisiana Ethics Administration filer ${r.can_id}.`, internal_key: key, external_ids: { la_ethics_filer_can_id: r.can_id, la_ethics_filer_number: filerNumber }, metadata: meta }));
   entityCache.set(key, id);
@@ -365,7 +382,7 @@ async function ensurePayer(p) {
   let id;
   const existing = await findByKey(key);
   if (existing) id = existing.id;
-  else if (p.entity_id) { id = p.entity_id; await patchEntity(id, { internal_key_aliases_la: key }, { la_ethics_payer_key: p.key, data_center_study: true, ...(p.note ? { la_ethics_note: p.note } : {}) }); }
+  else if (p.entity_id) { id = await resolveRedirect(p.entity_id); await patchEntity(id, { internal_key_aliases_la: key }, { la_ethics_payer_key: p.key, data_center_study: true, ...(p.note ? { la_ethics_note: p.note } : {}) }); }
   else if (DRY) id = `dry:${key}`;
   else id = await withRetry("upsertEntity", async () => upsertEntity({ name: await uniqueName(p.name, p.type, "Louisiana"), type: p.type, description: p.description || null, internal_key: key, metadata: { state: "LA", la_ethics_payer_key: p.key, sponsor: p.sponsor, study_role: "data_center_payer", data_center_study: true }, sectors: p.sectors }));
   entityCache.set(key, id);

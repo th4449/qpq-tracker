@@ -596,4 +596,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { processPac };
+module.exports = { processPac, findOrCreateIndividual };
