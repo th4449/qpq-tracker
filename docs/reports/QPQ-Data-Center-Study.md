@@ -5,7 +5,8 @@ and the policy results. Started 2026-10-14. Status: **DRAFT — design,
 database inventory and first findings complete (federal, Virginia, nine
 other states); anchor facts re-verified against primary records on
 2026-10-14; the federal, Virginia and nine-state money is now ingested
-and reconciled (section 10).** Nothing in this document is cleared for
+and reconciled (section 10), and a proofing pass on 2026-10-15 corrected
+the errors listed in section 12.** Nothing in this document is cleared for
 the public site until the "Readiness" line on each section says so.
 
 **Headline findings (each sourced in section 6).**
