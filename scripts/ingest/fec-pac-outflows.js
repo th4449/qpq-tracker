@@ -717,4 +717,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { processScheduleB, fetchScheduleBRows, storeScheduleBRows, processScheduleE, fetchAllScheduleE, dedupeScheduleE, findOrCreateRecipient, selectPacs, takeRowErrors };
+module.exports = { processScheduleB, fetchScheduleBRows, storeScheduleBRows, processScheduleE, fetchAllScheduleE, dedupeScheduleE, insertIndependentExpenditure, findOrCreateRecipient, selectPacs, takeRowErrors };
