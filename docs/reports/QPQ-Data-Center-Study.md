@@ -757,6 +757,50 @@ it duplicated, so each removal can be reversed.
 | Same person or committee twice. Ten state loads created suffixed rows such as "Karl Gillespie (North Carolina)" beside FEC rows | Migration 214, merging only on documentary evidence (office named on every FEC line; matching FEC committee address; state registry id) | 2,165 suffixed rows examined, 72 pairs merged (76 redirect rows), Meta's two corporate rows among them. No donation row removed |
 | An FEC committee stored as both an organization and a PAC | Migration 248 | Jobs Opportunity Now PAC (Sen. Husted's leadership PAC, C00896688) and Unite America PAC (C00677773) folded into their PAC rows. Money on each committee unchanged ($5,000 and $160,500 received) |
 
+### 12.1 FEC employer search: individual giving by payer employees (2026 cycle)
+
+The FEC's individual contribution records carry the donor's employer
+as the donor reported it. The search covered the principal campaign
+committees and leadership PACs of the six members who moved H.R. 9340
+or Amendment 2814. It loaded every 2026 line whose employer is a payer
+company. Label on every row: "individual contributions from employees
+of <company> (FEC Schedule A, employer as reported)". Memo copies,
+redesignations and conduit earmark memos are excluded. Refunds and
+chargebacks are kept, so totals are net.
+
+Totals: 247 rows, $301,757.40, every row tied to its FEC line id.
+Eleven of the thirteen committees match FEC's by-employer totals to
+the cent. Two committees have no lines at all. The one gap is
+Guthrie's campaign committee, $14,000 below FEC. That gap is two memo
+lines repeating earlier contributions, excluded by design.
+
+| Member | Rows | Employee giving, 2026 | Largest employers |
+|---|---|---|---|
+| Rep. Brett Guthrie | 36 | $122,082 | Andreessen Horowitz $41,000; Google $40,500; Anthropic $19,500; Amazon $15,500 |
+| Rep. Jay Obernolte | 24 | $53,787 | Anthropic $35,787; Andreessen Horowitz $14,000 |
+| Sen. Jon Husted | 18 | $48,500 | Oracle $14,000; Andreessen Horowitz $10,500; Anthropic $8,000; Microsoft $6,250 |
+| Sen. Ted Cruz | 72 | $33,251 | Andreessen Horowitz $15,000; Vistra $10,000; Anthropic $5,000 |
+| Sen. Marsha Blackburn | 84 | $26,063 | Oracle $25,000, all five lines to her leadership PAC |
+| Sen. Martin Heinrich | 13 | $18,075 | Anthropic $7,500; Oracle $5,000; Google $3,575 |
+
+Reading notes:
+
+- **Cruz's Microsoft line nets to −$1,350.** It holds 2026 WinRed
+  chargebacks that reverse 2024 gifts, and the 2024 originals are not
+  loaded. No Microsoft-employee total for Cruz should be shown until
+  they are.
+- **Vistra's $10,000 to Cruz** is one executive's money (James Burke),
+  passed through the Cruz Victory Fund joint fundraising committee.
+  The same applies to the Team Husted and Blackburn Tennessee Victory
+  Fund lines. The database holds no 2026 transfer from those
+  committees to the candidates, so nothing is counted twice.
+- **Employer is self-reported.** A name match was accepted only when
+  the state or the employer agreed. One donor, Anthropic's Andrew
+  Jones, would otherwise have been attached to a North Carolina lawyer
+  of the same name.
+- **No Dominion Energy line** exists in 2026 for these committees. Bare
+  "DOMINION" employer strings were not counted.
+
 Flagged but not changed, because the filed report has to be read first:
 
 - **Texas same-report repeats.** 87 groups ($3.07M) have the same donor,
@@ -829,6 +873,10 @@ Money links that are reported but not yet pulled from a primary portal:
    claimed $80M (only Anthropic's $40M is disclosed). Build American
    AI's ~$50M and the new Building the Future super PAC (no report
    yet). Meta's 527 filings after Q1 2026. Individual giving by
-   hyperscaler executives to members who moved H.R. 9340 (FEC
-   employer search not yet run). Whether QTS, CyrusOne, Vantage,
+   payer employees to the six members who moved H.R. 9340 is now
+   loaded (section 12.1). Still open: the same search for the other
+   members who voted, and the 2024 originals behind Cruz's chargebacks.
+   Louisiana leads from the same search, to be confirmed against
+   filings before any use: William G. Fontenot (Cleco), Asher Genoot
+   (Hut 8), Paul Rainwater. Whether QTS, CyrusOne, Vantage,
    Switch, Aligned or xAI lobby federally under other names.
