@@ -108,7 +108,7 @@ federal follow-ups (merge 9927457) add two files:
 | `201_drop_dc2_void_sweep_log.sql` | `201_drop_dc2_void_sweep_log` | 2026-10-15 04:38 (ledger version 20261015043838) | applied by the federal session after every logged row was accounted for |
 | `202_pac_committee_key_twin_merges.sql` | `202_pac_committee_key_twin_merges` | 2026-10-15 (ledger version 20261015042436) | run through `execute_sql` in seven blocks; ledger row inserted by hand |
 
-203 and 204 were reserved for the federal follow-ups and are unused.
+`203_payer_pac_2024_superseded_rows.sql` (6ccf6fb) is written but not applied: it waits for the user's go-ahead. 204 is unused.
 
 ## Ledger entries with no file anywhere on main
 
