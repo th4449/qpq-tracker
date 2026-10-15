@@ -326,13 +326,32 @@ function disbursementType(row) {
 // re-reported in a later filing, or already captured from the recipient's
 // Schedule A, updates the existing row rather than adding a second (_lib.js).
 // ---------------------------------------------------------------------------
+// insertDonationDeduped returns "error" on a transient network or database
+// failure ("TypeError: fetch failed", 2026-10-15, C00113803). The row is then
+// simply not stored, and after a delete-and-re-ingest that is lost data. Retry
+// with backoff; a row that still fails is counted so the caller can refuse to
+// call the PAC complete.
+let _rowErrors = 0;
+async function insertWithRetry(row) {
+  let result = "error";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    result = await insertDonationDeduped(row);
+    if (result !== "error") return result;
+    await sleep(3000 * (attempt + 1));
+  }
+  _rowErrors++;
+  console.error(`  row still failing after retries: ${row.metadata?.fec_sub_id || "(no sub_id)"} ${row.amount} on ${row.date}`);
+  return result;
+}
+function takeRowErrors() { const n = _rowErrors; _rowErrors = 0; return n; }
+
 async function insertDisbursement(row, pacId, recipientId, cycle = CYCLE) {
   const amount = Number(row.disbursement_amount || 0);
   if (!(amount >= MIN_AMOUNT)) return false;   // negatives are reversals, handled in cancelVoids
   const date = row.disbursement_date || null;
   const subId = row.sub_id || null;
   if (DRY_RUN) return true;
-  const result = await insertDonationDeduped({
+  const result = await insertWithRetry({
     donor_id: pacId,
     recipient_id: recipientId,
     amount,
@@ -367,7 +386,7 @@ async function insertIndependentExpenditure(row, pacId, recipientId, cycle = CYC
   const date = row.expenditure_date || null;
   const subId = row.sub_id || null;
   if (DRY_RUN) return true;
-  const result = await insertDonationDeduped({
+  const result = await insertWithRetry({
     donor_id: pacId,
     recipient_id: recipientId,
     amount,
@@ -427,22 +446,21 @@ function cancelVoids(rows) {
   return { kept: positives.filter((p) => !consumed.has(p)), cancelled, unmatchedNegatives: negatives.length - cancelled };
 }
 
-async function processScheduleB(pac, { cycle = CYCLE, maxPages = MAX_PAGES } = {}) {
+// Every Schedule B line for one PAC and cycle. Throws if any page fails
+// after fecFetch's retries: a partial page set can hold a gift whose void sits
+// on the missing page, and storing it would count a cancelled cheque.
+async function fetchScheduleBRows(pac, { cycle = CYCLE, maxPages = MAX_PAGES } = {}) {
   let lastIndex = null;
   let lastAmount = null;
   let pageNum = 0;
-  let inserted = 0;
-  let total = 0;
   const rows = [];
-
   while (pageNum < maxPages) {
     pageNum++;
     let payload;
     try {
       payload = await fetchScheduleBPage(pac.fec_id, cycle, lastIndex, lastAmount);
     } catch (e) {
-      console.error(`  Sched B page ${pageNum} error: ${e.message?.slice(0, 120)}`);
-      break;
+      throw new Error(`Sched B page ${pageNum} failed: ${e.message?.slice(0, 120)}`);
     }
     const results = payload.results || [];
     if (results.length === 0) break;
@@ -452,7 +470,13 @@ async function processScheduleB(pac, { cycle = CYCLE, maxPages = MAX_PAGES } = {
     lastAmount = last.disbursement_amount;
     if (results.length < PER_PAGE) break;
   }
+  return { rows, pages: pageNum };
+}
 
+// Cancel voids across the complete line set, then store what survives.
+async function storeScheduleBRows(pac, rows, pages, { cycle = CYCLE } = {}) {
+  let inserted = 0;
+  let total = 0;
   const { kept, cancelled, unmatchedNegatives } = cancelVoids(rows);
   for (const row of kept) {
     total += Number(row.disbursement_amount || 0);
@@ -466,8 +490,21 @@ async function processScheduleB(pac, { cycle = CYCLE, maxPages = MAX_PAGES } = {
     const ok = await insertDisbursement(row, pac.id, recipientId, cycle);
     if (ok) inserted++;
   }
-  console.log(`  Schedule B: ${inserted} rows, ~${fmt(total)} across ${pageNum} pages; ${cancelled} voided/returned lines cancelled against their originals${unmatchedNegatives ? `, ${unmatchedNegatives} unmatched negative lines skipped` : ""}`);
+  console.log(`  Schedule B: ${inserted} rows, ~${fmt(total)} across ${pages} pages; ${cancelled} voided/returned lines cancelled against their originals${unmatchedNegatives ? `, ${unmatchedNegatives} unmatched negative lines skipped` : ""}`);
   return inserted;
+}
+
+// Fetch every page, then store. If any page fails, store nothing for this PAC
+// this run (the next run fills it in) rather than a partial, void-blind set.
+async function processScheduleB(pac, { cycle = CYCLE, maxPages = MAX_PAGES } = {}) {
+  let fetched;
+  try {
+    fetched = await fetchScheduleBRows(pac, { cycle, maxPages });
+  } catch (e) {
+    console.error(`  ${e.message}; nothing stored for ${pac.fec_id} this run`);
+    return 0;
+  }
+  return storeScheduleBRows(pac, fetched.rows, fetched.pages, { cycle });
 }
 
 
@@ -485,8 +522,9 @@ async function fetchAllScheduleE(committeeId, cycle, maxPages) {
     try {
       payload = await fetchScheduleEPage(committeeId, cycle, lastIndex, lastAmount);
     } catch (e) {
-      console.error(`  Sched E page ${pageNum} error: ${e.message?.slice(0, 120)}`);
-      break;
+      // Same rule as Schedule B: a partial page set is not stored. A missing
+      // page can hold the report line that supersedes a notice we kept.
+      throw new Error(`Sched E page ${pageNum} failed: ${e.message?.slice(0, 120)}`);
     }
     const results = payload.results || [];
     if (results.length === 0) break;
@@ -525,8 +563,19 @@ function dedupeScheduleE(rows, coverageEnd) {
   return { kept, dropped };
 }
 
-async function processScheduleE(pac, { cycle = CYCLE, maxPages = MAX_PAGES, coverageEnd = null } = {}) {
-  const { rows, pages } = await fetchAllScheduleE(pac.fec_id, cycle, maxPages);
+// Pass opts.rows (from fetchAllScheduleE) when the caller has already fetched
+// the complete line set, e.g. before deleting the PAC's earlier rows.
+async function processScheduleE(pac, { cycle = CYCLE, maxPages = MAX_PAGES, coverageEnd = null, rows: prefetched = null } = {}) {
+  let rows; let pages;
+  if (prefetched) { rows = prefetched; pages = "(prefetched)"; }
+  else {
+    try {
+      ({ rows, pages } = await fetchAllScheduleE(pac.fec_id, cycle, maxPages));
+    } catch (e) {
+      console.error(`  ${e.message}; nothing stored for ${pac.fec_id} this run`);
+      return 0;
+    }
+  }
   const { kept, dropped } = dedupeScheduleE(rows, coverageEnd);
   let inserted = 0;
   let total = 0;
@@ -668,4 +717,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { processScheduleB, processScheduleE, fetchAllScheduleE, dedupeScheduleE, findOrCreateRecipient, selectPacs };
+module.exports = { processScheduleB, fetchScheduleBRows, storeScheduleBRows, processScheduleE, fetchAllScheduleE, dedupeScheduleE, findOrCreateRecipient, selectPacs, takeRowErrors };
