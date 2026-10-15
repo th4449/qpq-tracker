@@ -1,4 +1,4 @@
-# Migration ledger, files 149–209 (checked 2026-10-14)
+# Migration ledger, files 149–248 (checked 2026-10-14, extended 2026-10-15)
 
 What is live in the Supabase project `nutvmlnldtsvpqamrurt` versus what is in
 `supabase/migrations/` on main. The live ledger is
@@ -109,6 +109,25 @@ federal follow-ups (merge 9927457) add two files:
 | `202_pac_committee_key_twin_merges.sql` | `202_pac_committee_key_twin_merges` | 2026-10-15 (ledger version 20261015042436) | run through `execute_sql` in seven blocks; ledger row inserted by hand |
 
 `203_payer_pac_2024_superseded_rows.sql` (6ccf6fb) is written but not applied: it waits for the user's go-ahead. 204 is unused.
+
+**Applied 2026-10-15 afternoon** (merged into main as 745977f, the Virginia
+integration branch, and ebe6241, the federal follow-ups):
+
+| File | Ledger name | Applied (UTC) | Note |
+|---|---|---|---|
+| `210_exclude_self_transfers_from_money_totals.sql` | same | 2026-10-15 17:42 | |
+| `211_az_hb4168_roll_call_votes.sql` | same | 2026-10-15 17:57 | |
+| `212_nc_ncuc_large_load_tariff_settlement.sql` | same | 2026-10-15 18:15 | |
+| `213_oh_dewine_data_center_exemption_pause.sql` | same | 2026-10-15 18:17 | |
+| `214_state_suffixed_twin_merges.sql` | same | 2026-10-15 18:27 | |
+| `215_dc1_block8_candidate_person_rows.sql` | same | 2026-10-15 17:40 | the block 8 of 160 that 202 left out |
+| `216_promote_committee_ids_from_internal_key.sql` | same | 2026-10-15 17:43 | |
+| `245_state_cross_report_duplicates_and_pa_date.sql` | same | 2026-10-15 17:56 | |
+| `246_ferc_issued_rule_edges.sql` | same | 2026-10-15 17:58 | |
+| `247_la_restore_after_202_and_245.sql` | same | 2026-10-15 18:19 | |
+| `248_fec_committee_org_twin_merges.sql` | `fec_committee_org_twin_merges` | 2026-10-15 18:32 | ledger name typed without its number |
+
+217–244 were not used. The next free number is 249.
 
 ## Ledger entries with no file anywhere on main
 
