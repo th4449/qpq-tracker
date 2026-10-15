@@ -27,10 +27,18 @@
 -- existed) are stored as payer rows. Scope is deliberately these 13 donors and
 -- the 2024 cycle; the same pattern across all PACs is a separate pass.
 --
--- STATUS 2026-10-15: NOT APPLIED. The session's permission check refused it as
--- a change to shared data; it waits for the user's go-ahead. Until it runs,
--- these 13 PACs' 2024 "all giving" is overstated (payer-side rows added by the
--- 2024 re-ingest sit beside the older copies). After applying, re-run
+-- STATUS: APPLIED 2026-10-15 on the user's go-ahead, through the Supabase
+-- connector in three blocks (ledger version 20261015211037, row inserted by
+-- hand). Checked first: every row in scope came from an FEC source or was an
+-- untagged FEC gift to a member (no state rows), and no entity_source_links
+-- row pointed at them, so the cascade on that foreign key deleted nothing.
+-- Moved 1,240 rows / $4,412,300 (fec_pac_inflows 963 / $3,465,800;
+-- fec_pac_disbursements 131 / $634,800; fec_individual_donors 111 / $215,200;
+-- untagged 35 / $96,500). Row-level security is enabled on the archive table
+-- with no policies, so only the service role reads it. The payer-side
+-- re-ingest below was then re-run.
+--
+-- After applying, re-run
 --   node scripts/cleanup/reingest-schedule-b-voids.js --cycle 2024 --only \
 --     --committees C00227546,C00428623,C00360354,C00502906,C00323048,C00108209,C00096842,C00083535,C00363879,C00144774,C00226548,C00793711,C00064774
 -- so the lines the cross-filer rule had refused are stored payer-side.
@@ -42,6 +50,7 @@ create table if not exists donations_superseded (
 );
 comment on table donations_superseded is
   'Donation rows removed because another row records the same money from a better source. Reversible: insert back into donations by id.';
+alter table donations_superseded enable row level security;
 
 with p as (
   select id from entities
