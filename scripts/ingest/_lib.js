@@ -841,8 +841,15 @@ const LIQUIDATION_RE =
 
 // "DISCLOSED\w*" absorbs the run-together spelling FEC actually files
 // ("CONTRIBUTION DISCLOSEDON ON LINE 11(A)").
+// "AS PREVIOUSLY REPORTED" / "ORIGINAL CONTRIBUTION AS PREVIOUSLY REPORTED"
+// (2026-10-15): an amended report restating a line from the original one,
+// memo-coded; Guthrie's Q3 2025 amendment repeats Kent Walker's $7,000 this way.
+// Redesignations and reattributions are memo pairs (+X to one election or
+// spouse, -X from the other) that annotate a contribution already itemized;
+// the FEC totals exclude them, so counting the positive half adds money that
+// was never received.
 const RESTATEMENT_RE =
-  /\bPREVIOUSLY DISCLOSED\b|\bDISCLOSED\w*\s+ON\s+LINE\b|\bALREADY (?:REPORTED|DISCLOSED)\b/i;
+  /\bPREVIOUSLY (?:DISCLOSED|REPORTED)\b|\bDISCLOSED\w*\s+ON\s+LINE\b|\bALREADY (?:REPORTED|DISCLOSED)\b|\bREDESIGNAT(?:ION|ED)\b|\bREATTRIBUT(?:ION|ED)\b/i;
 
 // A conduit's earmark memo is an ANNOTATION on the contribution above it in
 // the filing, naming the organisation the gift was routed through. It is not a

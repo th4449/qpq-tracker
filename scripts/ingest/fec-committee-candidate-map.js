@@ -66,6 +66,10 @@ const DRY_RUN = args.includes("--dry-run");
 // --merges-only: recompute and upload the merge pairs without re-stamping
 // committees and members (the stamps are idempotent but take a few minutes).
 const MERGES_ONLY = args.includes("--merges-only");
+// --stamp-only: stamp committees and members (steps 1-2) and stop. No merge
+// pairs are computed or uploaded and no migration file is written; use it to
+// map committees whose fec_committee_id was filled in after the first run.
+const STAMP_ONLY = args.includes("--stamp-only");
 const CYCLES = argVal("--cycles", "2024,2026").split(",").map((s) => parseInt(s.trim(), 10)).filter(Boolean).sort();
 const CACHE_DIR = argVal("--cache-dir", path.join(os.tmpdir(), "qpq-fec-bulk"));
 const MIGRATION_OUT = argVal("--migration-out", path.join(__dirname, "..", "..", "supabase", "migrations", "209_dc1_candidate_person_twin_merges.sql"));
@@ -272,6 +276,8 @@ async function main() {
   }
   report.members_stamped = await runPool(memberUpdates, (u) => updateEntity(u.id, { external_ids: u.external_ids, metadata: u.metadata }));
   console.log(`  ${report.members_stamped} of ${stdByBioguide.size} Congress.gov member rows stamped\n`);
+
+  if (STAMP_ONLY) { console.log("--stamp-only: stopping after the stamps."); return; }
 
   // --- 3. LIS-keyed roster rows
   console.log("3. Resolving senate.gov LIS-keyed roster rows ...");

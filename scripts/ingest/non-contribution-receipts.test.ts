@@ -105,6 +105,7 @@ describe("receiptAuditMetadata", () => {
     })).toEqual({
       fec_line_number: "17",
       fec_memo_code: "X",
+      fec_memo_text: null,
       fec_receipt_type: "1 BTC SOLD VIA COINBASE",
     });
   });
@@ -113,6 +114,7 @@ describe("receiptAuditMetadata", () => {
     expect(receiptAuditMetadata({ receipt_type_desc: "CONTRIBUTION" })).toEqual({
       fec_line_number: null,
       fec_memo_code: null,
+      fec_memo_text: null,
       fec_receipt_type: "CONTRIBUTION",
     });
   });
@@ -167,5 +169,18 @@ describe("conduit earmark memos", () => {
       contributor_name: "SMITH, JANE",
       contributor_occupation: "ENGINEER AT ACTBLUE",
     })).toBeNull();
+  });
+
+  // 2026-10-15: amended-report restatements and memo redesignation pairs.
+  it("drops a memo line restating a contribution 'as previously reported'", () => {
+    expect(nonContributionReason({ memo_code: "X", memo_text: "ORIGINAL CONTRIBUTION AS PREVIOUSLY REPORTED" })).toBe("restatement");
+  });
+  it("drops memo redesignation and reattribution lines", () => {
+    expect(nonContributionReason({ memo_code: "X", memo_text: "REDESIGNATION TO" })).toBe("restatement");
+    expect(nonContributionReason({ memo_code: "X", memo_text: "REATTRIBUTION FROM SPOUSE" })).toBe("restatement");
+  });
+  it("keeps the same wording on a line that is not memo-coded", () => {
+    expect(nonContributionReason({ memo_code: null, memo_text: "EARMARK VIA WINRED ON 2025-06-09" })).toBe(null);
+    expect(nonContributionReason({ memo_code: null, memo_text: "REDESIGNATION TO" })).toBe(null);
   });
 });
