@@ -645,21 +645,21 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
 - Reconciliation: payer PAC cycle totals are checked against FEC
   committee pages within 10% before a payer total is shown.
 
-## 10. Plan to finish the data plan (as of 2026-10-14, afternoon)
+## 10. Plan to finish the data plan (as of 2026-10-15)
 
 | Ticket | State | Owner | What remains | Done when |
 |---|---|---|---|---|
 | DC-1 committee→candidate map | **done**, migrations 208–209 (applied live as 159–160, renumbered 2026-10-14), merged 1eaf744 | federal session | 272 candidates whose committees carry money still have no person row (block 8 of 160, left out of 202) | Blackburn join: 60 of 100 senators, $836,350 payer-side (was 8) |
 | DC-2 2026-cycle PAC outflows | **done**, migration 161 applied live, merged 1eaf744; follow-ups merged 9927457: 2024 void re-ingest for 257 PACs, Google and sweep repairs, migration 202 twin merges, 2026 report regenerated | federal session, then this session | migration 203 (archive the 13 payer PACs' duplicated 2024 rows, then re-run) waits for approval; the same pattern across all PACs is a separate pass | all 14 filing payer PACs within 10% on 2026 giving ✓ |
 | DC-3 AI super PAC entities and Schedule E | **done**; 11 committees, all within 10% of FEC totals; merged 1eaf744 | federal session | 527s (Form 8872) and 501(c)(4)s remain a separate ingest | — |
-| DC-4 VPAP ingestion | **done**, commits 8aeac75 and 9023b74 (Virginia session): 2,541 rows, $90,856,554, 334 recipient entities, 156 of 163 GA members, Scott 92.8%, zero listing/itemized mismatches beyond VPAP's $1–$4 rounding; all 620 lower-priority recipient and committee pages fetched through Firecrawl and loaded cache-only (the committee pages are cached in a reduced form that keeps name, party, committee type and associated candidates) | Virginia session + this session | merge the branch (migrations 166 and 205 live; the live ledger keeps the names they were applied under) | met: 156 of 163 ≥ 150; Scott within 10% ✓; every payer reconciles to its listing ✓ |
+| DC-4 VPAP ingestion | **done**, commits 8aeac75 and 9023b74 (Virginia session): 2,541 rows, $90,856,554, 334 recipient entities, 156 of 163 GA members, Scott 92.8%, zero listing/itemized mismatches beyond VPAP's $1–$4 rounding; all 620 lower-priority recipient and committee pages fetched through Firecrawl and loaded cache-only (the committee pages are cached in a reduced form that keeps name, party, committee type and associated candidates) | Virginia session + this session | merge the branch (migrations 166 and 205 live; the live ledger keeps the names they were applied under). Meta's Virginia giving added 2026-10-15 (VPAP donor 168908, 12 rows, $33,640); the load now stands at 2,553 rows, $90,890,194, 335 recipient entities. Microsoft's two VPAP donor ids (135024, 374327) list no 2023–2026 giving | met: 156 of 163 ≥ 150; Scott within 10% ✓; every payer reconciles to its listing ✓ |
 | DC-5 Virginia governor actions | **done**, migrations 206 (applied live as 157, renumbered 2026-10-14) and 166 (applied live under its original name 159, renumbered in commit bee25e9), d7a9d3e and 614b04f; SB 253 / HB 1393 now carry the May 14, 2026 signature, chapters 1124 and 1123 and the governor's amendment record | Virginia session | merge the branch | — |
 | DC-6 federal outcomes | **done for federal** (163, 164, 165 applied live; 165 adds the FERC co-location order, the RM26-4 ANOPR and the June 18, 2026 show-cause orders); **Virginia SCC done** (migration 205, applied live 2026-10-14: the Nov 25, 2025 final orders in PUR-2025-00058 and PUR-2025-00037, 2 rows, 13 edges); other state outcomes assigned to DC-7 sessions | this session; Virginia session | commit | every outcome in §6.1 and §6.2 has a row with `data_center_study = true` ✓ |
 | DC-7 Texas | **done**, commit 078d03e; migrations 170–171 applied live; 8,531 TEC rows, $314.5M, 2023–2026 | Texas session | merge the branch; Nye name variants resolved by migration 172 (applied live, commit a1612d0 in the Texas worktree): the TEC employer field separates Oncor CEO E. Allen Nye Jr. (28 rows, $1,290,000) from his father Erle A. Nye of EN Consulting / former TXU chairman (18 rows, $485,000); `tx-tec-contributions.js` now carries the identity override | Abbott and King rows reconcile to KSAT/Transparency USA ✓ |
-| DC-7 Ohio, Wisconsin | **done**, commits ea70991 and 5bd18ae (branch claude/happy-moser-a8af43); migrations 175 (outcomes, 11 rows, 17 edges) and 176 (nine Wisconsin candidate rows re-pointed from same-name FEC contributors) applied live; 1,909 Wisconsin and 265 Ohio rows | Ohio/Wisconsin session | merge the branch; DeWine's May 27, 2026 directive pausing new exemption grants loaded from the governor's release (migration 213) | WEC PAC reconciles to its disclosure page to the dollar ✓ |
-| DC-7 Indiana, Arizona, Tennessee | **done**, commits 6b967ff, 34ad5d6, 156f5ac (branch claude/dc7-in-az-tn-6f0dd5, merged df4bbec); migrations 193 (6 outcomes, 41 edges), 194 (index on `donations.metadata->>'source'`) and 195 (five Tennessee candidates re-pointed from pac rows; applied through the project's Supabase client after the connector timed out) live; 1,895 Indiana, 3,152 Arizona and 1,669 Tennessee rows | IN/AZ/TN session | twin review for the suffixed politicians and the "(Indiana)" federal PACs; HB 4168 per-legislator votes | row keys distinct; Pinnacle West within 10% ✓; three Tennessee rows match the Registry ✓ |
-| DC-7 Louisiana, Pennsylvania | **done**, commits 4368e78, 5fa24dd, 55debac (branch claude/dc7-la-pa-f0f7ec, merged 6815b65); migrations 185 (two FEC contributor rows renamed so the governor and the bill author carry plain names), 186 (4 Louisiana outcomes, 27 edges), 187 (2 Pennsylvania outcomes), 188 (GIN index on `entities.external_ids`: the alias lookup every ingest runs fell from 1.6 s to 0.17 ms per new entity) and 189 (duplicate Landry row folded back) live; 13,137 Louisiana and 3,229 Pennsylvania rows | LA/PA session | Floodlight-style executive and family attribution needs an employer source Louisiana does not publish; office mapping for the 391 other Louisiana filers; ENPAC's committee-key twin was merged by migration 202 (2026-10-15); its 2026 FEC receipts now sit on the C00363879 row | FWW's four Shapiro figures to the dollar ✓; EPI's three Louisiana figures to the dollar ✓; Floodlight gap explained |
-| DC-7 Georgia, North Carolina | **done**, commits 3ee6db5 and 0e67fb6 (branch claude/dc7-ga-nc-e66abe, merged 0037c20); migrations 177 (5 Georgia outcomes, 27 edges) and 178 (2 North Carolina outcomes, 19 edges) live; 4,505 Georgia and 701 North Carolina rows | GA/NC session | Georgia legislators' roll-call votes on HB 1192 (tallies only); NC Utilities Commission Oct 7, 2026 large-load order (DC-6); PeachFile's bulk CSV for a whole-state Georgia run | EPI's six Georgia checks within 10% ✓ (filing cutoff reproduced); Duke PAC's three $5,000 gifts found ✓ |
+| DC-7 Ohio, Wisconsin | **done**, commits ea70991 and 5bd18ae (branch claude/happy-moser-a8af43); migrations 175 (outcomes, 11 rows, 17 edges) and 176 (nine Wisconsin candidate rows re-pointed from same-name FEC contributors) applied live; 1,909 Wisconsin and 265 Ohio rows | Ohio/Wisconsin session | merge the branch. Done 2026-10-15: DeWine's May 27, 2026 directive pausing new exemption grants loaded from the governor's release (migration 213, one outcome with an `issued_rule` edge) | WEC PAC reconciles to its disclosure page to the dollar ✓ |
+| DC-7 Indiana, Arizona, Tennessee | **done**, commits 6b967ff, 34ad5d6, 156f5ac (branch claude/dc7-in-az-tn-6f0dd5, merged df4bbec); migrations 193 (6 outcomes, 41 edges), 194 (index on `donations.metadata->>'source'`) and 195 (five Tennessee candidates re-pointed from pac rows; applied through the project's Supabase client after the connector timed out) live; 1,895 Indiana, 3,152 Arizona and 1,669 Tennessee rows | IN/AZ/TN session, then this session | done 2026-10-15: HB 4168 per-legislator votes (migration 211: House 47-11 with 2 not voting, Senate 23-5 with 2 not voting, 90 vote rows); twin review across all ten state loads (migration 214: 2,165 suffixed rows examined, 72 pairs merged, 76 redirect rows, no donation removed) and two FEC-committee organization twins (migration 248: JON PAC C00896688, Unite America PAC C00677773). Left apart for lack of evidence: the Andy Biggs triple, Craig Snow, the Ironworkers and CAM PAC rows that carry another committee's id | row keys distinct; Pinnacle West within 10% ✓; three Tennessee rows match the Registry ✓ |
+| DC-7 Louisiana, Pennsylvania | **done**, commits 4368e78, 5fa24dd, 55debac (branch claude/dc7-la-pa-f0f7ec, merged 6815b65); migrations 185 (two FEC contributor rows renamed so the governor and the bill author carry plain names), 186 (4 Louisiana outcomes, 27 edges), 187 (2 Pennsylvania outcomes), 188 (GIN index on `entities.external_ids`: the alias lookup every ingest runs fell from 1.6 s to 0.17 ms per new entity) and 189 (duplicate Landry row folded back) live; 13,137 Louisiana and 3,229 Pennsylvania rows at load; 13,139 ($33,766,504) and 3,145 ($72,170,737) after proofing on 2026-10-15 (sections 11 and 12) | LA/PA session | Floodlight-style executive and family attribution needs an employer source Louisiana does not publish (the FEC employer search in section 12 is a partial substitute); office mapping for the 391 other Louisiana filers; ENPAC's committee-key twin was merged by migration 202 (2026-10-15); its 2026 FEC receipts now sit on the C00363879 row | FWW's four Shapiro figures to the dollar ✓; EPI's three Louisiana figures to the dollar ✓; Floodlight gap explained |
+| DC-7 Georgia, North Carolina | **done**, commits 3ee6db5 and 0e67fb6 (branch claude/dc7-ga-nc-e66abe, merged 0037c20); migrations 177 (5 Georgia outcomes, 27 edges) and 178 (2 North Carolina outcomes, 19 edges) live; 4,505 Georgia and 701 North Carolina rows at load; North Carolina 668 rows ($571,007) after 33 cross-report copies were archived (migration 245) | GA/NC session | Georgia legislators' roll-call votes on HB 1192 (tallies only); PeachFile's bulk CSV for a whole-state Georgia run. NC large-load: the Duke settlement in docket E-7 Sub 1329 was filed Oct 6, 2026 and is loaded as `pending` with six `commented_on` edges (migration 212); the Utilities Commission has not ruled, so there is no Oct 7 order to load; Meta did not sign the settlement | EPI's six Georgia checks within 10% ✓ (filing cutoff reproduced); Duke PAC's three $5,000 gifts found ✓ |
 | DC-8 DCC tag, Meta twins | **done**, migration 162 applied live | this session | commit | — |
 | DC-9 LDA labels | **done** | this session | commit | — |
 | New: locality map | checked, no primary per-locality table exists: JLARC Report 598 (127 pages, read by query 2026-10-14) prints no counts by locality; Appendix L states that sites in Loudoun, Prince William and Fairfax are 80% of the state's data centers, and the presentation gives Loudoun $733M (31% of local revenue) and Prince William $110M (7%) | this session | the callouts cite the 80% statement and the revenue figures; per-locality counts would have to come from the three counties' own GIS or assessor records, a separate ingest | every callout's district statement cites JLARC's 80% figure or a county record |
@@ -737,39 +737,88 @@ session, and how it was checked.
 | 2026 payer PAC giving (DC-2) | `dc-payer-pacs-cycle.js --cycle 2026`, rerun after 202 | 14 of 14 filing PACs within 10% (largest gap Meta 4.0%); NVIDIA NVPAC has not filed; receipts shown for context only (payroll PACs, mostly unitemized) |
 | JLARC per-locality counts | Rpt598-1.pdf (127 pages) read by query; presentation and summary PDFs searched for "Loudoun" | no per-locality count table; 80% in Loudoun, Prince William and Fairfax (Appendix L); Loudoun $733M (31%), Prince William $110M (7%) of local revenue (presentation p. 19, summary p. 12) |
 
+## 12. Proofing pass (2026-10-15)
+
+A second read of every state load and of the merge machinery, after
+the loads were finished. Each fix below is a global rule, not a patch
+for one entity (credibility invariant 6). Every removed row is first
+copied to `qpq_proof_removed_donations` with the reason and the row
+it duplicated, so each removal can be reversed.
+
+| Problem found | Fix | Effect |
+|---|---|---|
+| Self-transfers summed as giving. VPAP lists Dominion's moves between its own committees as contributions | Migration 210: the seven site money functions that already skip conduit memo lines now also skip rows flagged `self_transfer` | 55 Virginia rows, $38,410,250, leave every site total: Dominion 52 rows ($38,390,000) and Clean Virginia 3 rows ($20,250). The cached pages pick this up at the nightly 05:00 UTC refresh |
+| One contribution on two reports. Pennsylvania and North Carolina filers re-list a contribution on a later or amended report under a new line id | Migration 245, keeping the earliest report's line | Pennsylvania 67 rows ($933,500) and North Carolina 33 rows ($14,157.70) archived |
+| One source line inserted twice (Pennsylvania) | Migration 245 | 17 rows ($177,500) archived |
+| A Pennsylvania row dated 2029-02-09 | Migration 245, from the filed report 436964 | Corrected to 2026-02-09 |
+| Migration 202 deleted 13 genuine Louisiana lines ($29,750). Its duplicate rule matched on donor, recipient, amount, date and type without a line id, so two real same-size cheques on one day were collapsed | Louisiana loader re-run from the Ethics CSVs, which now follows `entity_redirects` for its fixed ids; migration 247 records it | 13 lines restored, plus 2 lines filed after the first load (Entergy and Cleco Power, $100,000 each, to the Republican Party of Louisiana, Sept 2026). The table now matches the loader's source selection one for one (13,139 rows). The earlier verification figure of $33,565,504 is $1,000 short of reconciling with these changes, so the current $33,766,504 is the figure of record. Every later merge (214, 248) treats rows as duplicates only when they share a source line id |
+| FERC orders loaded without the issuing agency | Migration 246 | `issued_rule` edges from FERC to the three FERC study outcomes |
+| Merged twins could be recreated. Loaders looked up an entity by its own key only | The VPAP loader also checks `internal_key_aliases`, so a rerun resolves to the surviving row | Tested: the old Meta key resolves to Meta Platforms. The Arizona, Indiana, Louisiana, Pennsylvania and Tennessee loaders still need the same change before they are re-run |
+| Same person or committee twice. Ten state loads created suffixed rows such as "Karl Gillespie (North Carolina)" beside FEC rows | Migration 214, merging only on documentary evidence (office named on every FEC line; matching FEC committee address; state registry id) | 2,165 suffixed rows examined, 72 pairs merged (76 redirect rows), Meta's two corporate rows among them. No donation row removed |
+| An FEC committee stored as both an organization and a PAC | Migration 248 | Jobs Opportunity Now PAC (Sen. Husted's leadership PAC, C00896688) and Unite America PAC (C00677773) folded into their PAC rows. Money on each committee unchanged ($5,000 and $160,500 received) |
+
+Flagged but not changed, because the filed report has to be read first:
+
+- **Texas same-report repeats.** 87 groups ($3.07M) have the same donor,
+  recipient, amount and date listed twice on one TEC report. 55 rows
+  ($1.1M) involve a payer, mostly in-kind lines from Texans for Lawsuit
+  Reform. One pair is Harlan Crow's $25,000 to Abbott, inside the
+  $425,000 the study reports. Texas filers do list real repeated
+  in-kind lines, so these stay until each is checked against the TEC
+  report image.
+- **Federal payer-PAC rows without a methodology label.** These rows
+  come from the federal load. They were reported to the federal session.
+- **The sector dashboard function.** It does not skip conduit memo lines
+  or self-transfers. This gap predates the study and is not fixed here.
+
 ## 9. Open questions
 
 Money links that are reported but not yet pulled from a primary portal:
 
-1. **Virginia.** Microsoft's and Meta's 2023–2025 giving (Microsoft shows
-   nothing after 2020 under its corporate donor id; its stakeholder PAC
-   and any "Facebook" entity were not pulled). QTS and Compass
-   executives' giving by employer search. The Loudoun Oct 20, 2026
-   pause vote. The Supreme Court of Virginia appeals of both SCC orders.
-   Answered on 2026-10-15 and removed from this list: Google's
-   2023–2026 total ($610,000, itemized) and the per-member totals for
-   the HB 155 subcommittee (section 6.2).
+1. **Virginia.** QTS and Compass executives' giving by employer search.
+   The Loudoun Oct 20, 2026 pause vote. The Supreme Court of Virginia
+   appeals of both SCC orders. Answered on 2026-10-15 and removed from
+   this list: Google's 2023–2026 total ($610,000, itemized); the
+   per-member totals for the HB 155 subcommittee (section 6.2); Meta's
+   Virginia giving (VPAP lists it under "Facebook / Meta", donor
+   168908: 12 rows, $33,640, now loaded); Microsoft's (both of its VPAP
+   donor ids, 135024 and its stakeholder PAC 374327, list no 2023–2026
+   giving).
 2. **Texas.** Texas Ethics Commission itemization for Oracle, Microsoft,
    Meta, Google, Crusoe, Energy Transfer, Majestic Realty and Crow
    Holdings giving to Abbott, Patrick, King, Schwertner and Hunter. The
    "$2.5M in Q3 2026" and "$600K from Energy Transfer co-CEOs" figures
    are campaign claims.
-3. **Louisiana.** Pulled (13,137 rows). Still open: Floodlight-style
-   attribution of executives and family members, which needs an employer
-   source the Ethics filings do not carry; the Feb 2026 LPSC "ratepayer-
-   risk investigation" vote (not in the Feb 25 minutes); office mapping
-   for the 391 other filers that received payer money; ENPAC's three PAC
-   rows in the database need a DC-1-style merge.
+3. **Louisiana.** Pulled (13,139 rows after proofing). Still open:
+   Floodlight-style attribution of executives and family members. The
+   Ethics filings carry no employer field. The only primary source that
+   does is the FEC's individual contribution records, which list
+   employer and occupation; the employer search in section 12 uses
+   them, but it reaches only federal giving. For state giving, the
+   candidate is FollowTheMoney.org (now part of OpenSecrets), which
+   codes state contributors to an entity and an industry and has an
+   ENPAC Louisiana contributor page. Its state data stops at the 2024
+   election year and the site says it is no longer maintained, so it
+   cannot cover 2025–2026. Whether its Louisiana records carry the
+   employer link has to be checked on a sample before any figure is
+   used. A spouse or child is not
+   identified by any filing and would need a press or corporate source
+   for each person. Also open: the Feb 2026 LPSC "ratepayer-risk
+   investigation" vote (not in the Feb 25 minutes); office mapping for
+   the 391 other filers that received payer money. ENPAC's PAC rows were
+   merged by migration 202.
 4. **Georgia.** Pulled (4,505 rows); the Jan 2025 rule is PSC docket 44280
    (order Jan 28, 2025). Still open: Georgia legislators' individual
    roll-call votes on HB 1192 (tallies only); a whole-state run from
    PeachFile's bulk CSV.
 5. **Ohio, Pennsylvania, Indiana, Wisconsin, Tennessee, Arizona, North
-   Carolina.** Pulled. Still open: Arizona per-legislator votes on
-   HB 4168; the NC Utilities Commission's Oct 7, 2026 large-load
-   settlement order (DC-6); a twin review for the state-suffixed
-   politicians and the "(Indiana)" federal PACs the state loads created
-   beside their FEC rows; DeWine's 2026 exemption "pause" page (404).
+   Carolina.** Pulled. Still open: the NC Utilities Commission's ruling
+   on the Duke large-load settlement, which Duke expects by
+   mid-November 2026; the outcome row (migration 212) moves from
+   `pending` when it issues. Closed on 2026-10-15: Arizona's HB 4168
+   per-legislator votes (migration 211); the twin review (migrations 214
+   and 248, section 12); DeWine's May 27, 2026 pause, found at the
+   governor's canonical portal address (migration 213).
 6. **Causation.** Every chain above is a dated sequence. The only
    documents that establish intent are the Entergy ghost-written
    motions (WWNO) and the Oncor–Select Mat payments (Texas Monthly).
