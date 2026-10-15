@@ -43,6 +43,16 @@
 -- tables. The single-transaction form was rolled back twice on 2026-10-14 when
 -- the Supabase connector's request timeout cancelled the backend; every block
 -- here finishes in seconds and can be re-run.
+--
+-- NOTE 2026-10-15 (proofing): Block 3's second dedupe step below matched on
+-- (donor, recipient, amount, date, type) for every row, so it could delete a
+-- genuine line that shares amount and date with another (two cheques, two ad
+-- buys) when one of them sat on a twin. 202 removed 13 Louisiana lines
+-- ($29,750) this way; what 209 removed is estimated in
+-- docs/reports/DC1-Dedupe-Rule-Audit.md. The body is left as it ran. The
+-- generator (scripts/ingest/fec-committee-candidate-map.js) now applies that
+-- step only to rows with no line id and archives every deletion in
+-- qpq_proof_removed_donations.
 
 -- Block 1: the pending pairs and the merge families.
 drop table if exists dc1_pending, dc1_fam, dc1_frows;

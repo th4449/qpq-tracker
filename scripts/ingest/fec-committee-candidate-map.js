@@ -66,6 +66,10 @@ const DRY_RUN = args.includes("--dry-run");
 // --merges-only: recompute and upload the merge pairs without re-stamping
 // committees and members (the stamps are idempotent but take a few minutes).
 const MERGES_ONLY = args.includes("--merges-only");
+// --stamp-only: stamp committees and members (steps 1-2) and stop. No merge
+// pairs are computed or uploaded and no migration file is written; use it to
+// map committees whose fec_committee_id was filled in after the first run.
+const STAMP_ONLY = args.includes("--stamp-only");
 const CYCLES = argVal("--cycles", "2024,2026").split(",").map((s) => parseInt(s.trim(), 10)).filter(Boolean).sort();
 const CACHE_DIR = argVal("--cache-dir", path.join(os.tmpdir(), "qpq-fec-bulk"));
 const MIGRATION_OUT = argVal("--migration-out", path.join(__dirname, "..", "..", "supabase", "migrations", "209_dc1_candidate_person_twin_merges.sql"));
@@ -273,6 +277,8 @@ async function main() {
   report.members_stamped = await runPool(memberUpdates, (u) => updateEntity(u.id, { external_ids: u.external_ids, metadata: u.metadata }));
   console.log(`  ${report.members_stamped} of ${stdByBioguide.size} Congress.gov member rows stamped\n`);
 
+  if (STAMP_ONLY) { console.log("--stamp-only: stopping after the stamps."); return; }
+
   // --- 3. LIS-keyed roster rows
   console.log("3. Resolving senate.gov LIS-keyed roster rows ...");
   const pairs = []; // { dup, canon, reason }
@@ -437,6 +443,7 @@ select d.id,
        coalesce(fr.canon_id, d.recipient_id)  as recip_c,
        d.amount, d.date, coalesce(d.type,'') as type,
        d.metadata->>'fec_transaction_id'      as txn,
+       d.metadata->>'fec_sub_id'              as sub,
        ((fd.entity_id is not null and fd.entity_id <> fd.canon_id)
         or (fr.entity_id is not null and fr.entity_id <> fr.canon_id)) as touches_dup
 from donations d
@@ -476,24 +483,44 @@ where t.id = agg.canon_id
 
 -- Block 3: donations. One survivor per key across the family, the row already
 -- on the canonical side preferred, then the oldest id; only rows touching a
--- twin are ever deleted. Keys: donations_txn_id_uniq (donor, recipient, amount,
--- date, fec_transaction_id) and the 143 rule (donor, recipient, amount, date, type).
+-- twin are ever deleted, and every deleted row is archived first in
+-- qpq_proof_removed_donations with the id of the row kept.
+--   (a) Same source line: same (donor, recipient, amount, date) and the same
+--       fec_transaction_id (the donations_txn_id_uniq key; a repoint would
+--       collide on it).
+--   (b) Rows with NO line id (neither fec_sub_id nor fec_transaction_id) only:
+--       the 143 rule, same (donor, recipient, amount, date, type).
+-- Changed 2026-10-15. The earlier form applied (b) to every row, which removed
+-- genuine lines: two cheques or two ad buys of the same amount on the same day
+-- carry different sub_ids and are two payments (13 Louisiana lines, $29,750,
+-- in 202; see docs/reports/DC1-Dedupe-Rule-Audit.md for 209).
 begin;
-delete from donations d using (
-  select id from (
-    select id, touches_dup,
-           row_number() over (partition by donor_c, recip_c, amount, date, txn order by touches_dup, id) as rn
-    from dc1_frows where txn is not null) x
-  where rn > 1 and touches_dup) k
-where d.id = k.id;
-delete from donations d using (
-  select id from (
-    select id, touches_dup,
-           row_number() over (partition by donor_c, recip_c, amount, date, type order by touches_dup, id) as rn
-    from dc1_frows) x
-  where rn > 1 and touches_dup) k
-where d.id = k.id;
+create temp table _dc1_drop on commit drop as
+select id, kept_id, reason from (
+  select id, touches_dup,
+         first_value(id) over w as kept_id,
+         row_number() over w as rn,
+         'merge dedupe (a): same fec_transaction_id' as reason
+  from dc1_frows where txn is not null
+  window w as (partition by donor_c, recip_c, amount, date, txn order by touches_dup, id)) x
+where rn > 1 and touches_dup
+union all
+select id, kept_id, reason from (
+  select f.id, f.touches_dup,
+         first_value(f.id) over w as kept_id,
+         row_number() over w as rn,
+         'merge dedupe (b): no line id, same donor/recipient/amount/date/type' as reason
+  from dc1_frows f
+  window w as (partition by donor_c, recip_c, amount, date, type order by (f.sub is null and f.txn is null), touches_dup, id)) x
+where rn > 1 and touches_dup
+  and exists (select 1 from dc1_frows g where g.id = x.id and g.sub is null and g.txn is null);
+insert into qpq_proof_removed_donations
+select d.*, k.reason, k.kept_id, now() from donations d join (select distinct on (id) * from _dc1_drop) k on k.id = d.id;
+delete from donations d using _dc1_drop k where d.id = k.id;
 -- a twin that gave to or received from its own canonical row is a self-edge after the merge
+insert into qpq_proof_removed_donations
+select a.*, 'merge: twin gave to or received from its own canonical row (self-edge after merge)', null, now()
+from donations a join dc1_pending s on (a.donor_id = s.dup_id and a.recipient_id = s.canon_id) or (a.recipient_id = s.dup_id and a.donor_id = s.canon_id);
 delete from donations a using dc1_pending s where (a.donor_id = s.dup_id and a.recipient_id = s.canon_id) or (a.recipient_id = s.dup_id and a.donor_id = s.canon_id);
 update donations d set donor_id = s.canon_id from dc1_pending s where d.donor_id = s.dup_id;
 update donations d set recipient_id = s.canon_id from dc1_pending s where d.recipient_id = s.dup_id;
