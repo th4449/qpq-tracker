@@ -562,11 +562,18 @@ async function patchEntity(id, extraIds, extraMeta) {
   if (upErr) throw upErr;
 }
 
+// A merge keeps the folded row's key only in internal_key_aliases (e.g.
+// company_ticker_META now lives on the "Meta Platforms" row after migration
+// 214), so look there too; otherwise a re-run would recreate the twin.
 async function findByKey(key) {
   const { data, error } = await supabase.from("entities").select("id, name, external_ids")
     .filter("external_ids->>internal_key", "eq", key).limit(1);
   if (error) throw error;
-  return data && data.length ? data[0] : null;
+  if (data && data.length) return data[0];
+  const { data: byAlias, error: aliasErr } = await supabase.from("entities").select("id, name, external_ids")
+    .filter("external_ids->internal_key_aliases", "cs", JSON.stringify([key])).limit(1);
+  if (aliasErr) throw aliasErr;
+  return byAlias && byAlias.length ? byAlias[0] : null;
 }
 
 // Payer: reuse the existing row when its internal_key exists, else create.
