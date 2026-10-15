@@ -4,16 +4,17 @@ A QPQ study of data center political money, the politicians who took it,
 and the policy results. Started 2026-10-14. Status: **DRAFT — design,
 database inventory and first findings complete (federal, Virginia, nine
 other states); anchor facts re-verified against primary records on
-2026-10-14; no money yet ingested into the QPQ database.** Nothing in
-this document is cleared for the public site until the "Readiness" line
-on each section says so.
+2026-10-14; the federal, Virginia and nine-state money is now ingested
+and reconciled (section 10).** Nothing in this document is cleared for
+the public site until the "Readiness" line on each section says so.
 
 **Headline findings (each sourced in section 6).**
 
 1. In the states, the payer of record is the utility, not the data
    center company. Dominion gave about $33.8M net to Virginia candidates
-   and committees from 2023 to October 2026, including $3.11M to the
-   Speaker; Georgia Power's ecosystem supplied 61% and 87% of two PSC
+   and committees from 2023 to October 2026, including $2.89M to the
+   Speaker's campaign and leadership PAC ($3.11M all-time); Georgia
+   Power's ecosystem supplied 61% and 87% of two PSC
    incumbents' money before they certified ~10 GW for data centers; an
    Entergy executive wrote the motion a Louisiana commissioner adopted
    to approve 2,200 MW of gas plants for Meta.
@@ -228,6 +229,7 @@ roll-call summaries. The data center bills and their floor history:
 | HB 153 / SB 94 (2026) | Site assessment and sound profile | HB 153 House 90-7, Senate 26-14 then 29-10 (Mar 14); SB 94 Senate 21-18, 0-39, 29-10 — both enacted |
 | HB 507 (2026) | Permit requirements and emission limits for generator sets | Senate 25-15 (Mar 10); enacted |
 | HB 496 / SB 553 (2026) | Water-use reporting by data centers | Senate 25-15 / 26-13; enacted |
+| SB 253 / HB 1393 (2026, Sen. Louise Lucas / Del. Destiny LeVere Bolling) | Directs the SCC to keep data center generation and distribution costs off residential customers; $900,000-a-mile undergrounding; SCC discretion over fuel-cost securitization | SB 253 House 66-32 (Mar 3); conference reports SB 253 Senate 21-18 / House 73-23 and HB 1393 House 61-35 / Senate 21-18 (Mar 14); governor's amendments 7, 9, 10 adopted (Apr 22); signed May 14, 2026 |
 | SB 336 (2026) | SCC to evaluate Tier 2 generator limits | Senate 38-0 (Feb 13) |
 
 The April 2, 2025 rolls are the reconvened session acting on Gov.
@@ -243,6 +245,14 @@ history file (`lis.blob.core.windows.net/lisfiles/20251/HISTORY.CSV`):
 - SB 960: "Failed to Pass from conference" (Feb 22, 2025). Conferees
   were Sens. Perry, Deeds, Obenshain and Dels. Shin, Ward, Kilgore.
 
+The 2026 bills, from the 20261 history file: HB 153 and SB 94 "Approved
+by Governor" Apr 13, 2026 (Chapters 567 and 568); HB 507 Apr 8
+(Chapter 397); HB 496 and SB 553 Apr 13 (Chapters 623 and 896). SB 253
+and HB 1393 went to Gov. Spanberger Mar 31; her recommendations came
+back Apr 13; the General Assembly adopted amendments 7, 9 and 10 and
+passed by the rest on Apr 22; she signed both May 14, 2026 (Chapters
+1124 and 1123).
+
 So the 2025 policy result is: both siting-assessment bills passed both
 chambers, the legislature refused the governor's rewrite, and the
 governor vetoed them; the cost-allocation bill never reached him. The
@@ -252,9 +262,13 @@ against passing it in enrolled form on Apr 2. The 24 Senate Democrats
 who voted "nay" on Apr 2 were rejecting the governor's amendments, not
 the bill.
 
-**Structural gap.** Of 163 Virginia legislators, **one** has any
-contribution in the database. Virginia money (VPAP) is not ingested at
-all, so no Virginia chain can be closed yet.
+**Structural gap (closed 2026-10-14).** When this inventory was taken,
+**one** of the 163 Virginia legislators had any contribution in the
+database, because VPAP was not ingested, and the 2025 bills still read
+`introduced`. Both are fixed: VPAP is ingested (DC-4; 156 of 163
+legislators carry rows, section 6.2), and every bill above carries its
+final status and governor action from the LIS history files (DC-5;
+migrations 206 and 166).
 
 ### 4.5 Other states
 
@@ -365,7 +379,10 @@ committee** unless marked otherwise.
 dominant payer. VPAP's gross figure for 2023 through mid-October 2026 is
 $72.1M, but $38.4M of that is Dominion's transfer into its own
 committee; **net giving to candidates and committees is about $33.8M**
-(2023 $10.7M, 2024 $5.2M, 2025 $13.6M, 2026 to date $4.3M). The data
+(2023 $10.7M, 2024 $5.2M, 2025 $13.6M, 2026 to date $4.3M, by VPAP's
+year filter; the ingested rows, dated by cheque, give 2025 $13.74M and
+2026 $4.15M, one $100,000 landing in a different year, with the same
+four-year total). The data
 center industry's own Virginia money is an order of magnitude smaller:
 the Data Center Coalition PAC raised $640K since 2024 (STACK $250K,
 CloudHQ $175K, Vantage $100K, Amazon $75K) and gave $405K; Amazon gave
@@ -382,32 +399,54 @@ Bills), which funds only candidates who refuse Dominion money and gave
 $1.2M to Spanberger.
 
 Verified directly against VPAP on 2026-10-14: Dominion to Speaker Don
-Scott's campaign and leadership PAC, $3,110,308 itemized (three $200K
+Scott's campaign and leadership PAC, $3,110,308 itemized all-time, of
+which $2,885,409 falls in 2023–2026 (three $200K
 checks on 10/10, 10/14 and 11/21/2025); Dominion's 2025 page ($28.09M
 gross, $14.45M self-transfer, Miyares $1.42M, Taylor $775K, Scott
 $500K, Locke $500K, Surovell $500K, Herring $425K, King $325K).
 
-**Who took it and what they did (the crosswalk).**
+**Who took it and what they did (the crosswalk).** Dominion and
+industry columns are corporate or committee direct giving reported by
+the recipient (VPAP), 2023 through mid-October 2026, checked against the
+ingested rows on 2026-10-15. "Industry" means the data center payers:
+Amazon, Google, the Data Center Coalition PAC, CloudHQ, Vantage and
+STACK. Leadership committees are counted with their legislator, as
+VPAP associates them.
 
-| Gatekeeper | Dominion 2023–26 | Industry money | Action |
+| Gatekeeper | Dominion 2023–26 | Industry money 2023–26 | Action |
 |---|---|---|---|
-| Speaker Don Scott (D) | $3.11M (campaign + Virginia Future Generations PAC) | DCC PAC $65K to his PAC (its largest recipient); Amazon $24K; Google $25K; CloudHQ $10K | House budget kept the sales-tax exemption; "I don't want to kill the golden goose" (Feb 2026) |
-| Del. Luke Torian (D), Appropriations chair | $651,619 (incl. $100K on 5/5/2026) | DCC $15K | Budget conferee; conferee on SB 253/HB 1393 signed nine days after the $100K |
-| Del. Charniele Herring (D), Majority Leader | $971,469 (incl. $100K on 1/9/2026, mid-session) | DCC $20K; Amazon $12.5K; Vantage $3.5K | With Del. Lopez joined Republicans to table HB 2578 (conditioning the exemption) 4-1, Jan 30, 2025 |
-| Del. Terry Kilgore (R), Minority Leader | $695,000 (incl. $100K on 12/17/2025) | Amazon $14.5K | 2025 budget amendment to extend the exemption to 2050; conferee when SB 960 died; voted to table HB 155 9-0 |
-| Sen. Scott Surovell (D), Majority Leader | $940,000 (six $100K checks) | DCC $20K; Amazon $24K | Senate conferee on SB 253 |
-| Sen. Louise Lucas (D), Finance chair | $863,728 | DCC $15K; Amazon $14K | Sponsored SB 253 and pushed to end the exemption (a counter-example: top recipient, reform sponsor) |
-| AG Jason Miyares (R) | $1,445,966 (Dominion's largest ever to one race) | Amazon $10K | Statutory consumer counsel in Dominion's 2025 rate case |
-| Gov. Glenn Youngkin (R) | — | Amazon $125K (campaign, all-time) and $50K (Spirit of Virginia PAC) | Vetoed HB 1601 and SB 1449, May 2, 2025 |
-| Gov. Abigail Spanberger (D) | $0 campaign; $100K inaugural | Amazon $100K, CloudHQ $50K, Google $50K, DCC $25K, all to the inaugural (Jan–Feb 2026) | April 2026 amendments removed SB 253's explicit cost-shift mechanism; defended the exemption; EO 22 (Sept 18, 2026) leaves it intact |
+| Speaker Don Scott (D) | $2,885,409: campaign $1,720,409 + Virginia Future Generations PAC $1,165,000 (VPAP's all-time figure for both is $3,110,308) | $146,500: to his PAC DCC $65K (the PAC's largest recipient), Google $25K, Amazon $5K, Vantage $5K; to his campaign Amazon $24K, CloudHQ $22.5K | House budget kept the sales-tax exemption; "I don't want to kill the golden goose" (Feb 2026) |
+| Del. Luke Torian (D), Appropriations chair | $651,619 (incl. $100K on 5/5/2026) | $34,000: DCC $15K, CloudHQ $10K, Amazon $8K, Vantage $1K | Budget conferee; conferee on SB 253/HB 1393 signed nine days after the $100K |
+| Del. Charniele Herring (D), Majority Leader | $971,469 (incl. $100K on 1/9/2026, mid-session) | $47,000: DCC $20K, Amazon $12.5K, CloudHQ $10K, Vantage $4.5K | With Del. Lopez joined Republicans to table HB 2578 (conditioning the exemption) 4-1, Jan 30, 2025 (Lopez took no Dominion money in the period; $40,000 from Clean Virginia, $5,000 from the industry) |
+| Del. Terry Kilgore (R), Minority Leader | $1,022,500: campaign $695,000 (incl. $100K on 12/17/2025) + Moving Mountains PAC, his leadership committee, $327,500 | $56,500: campaign Amazon $14.5K, DCC $5K, Vantage $2K; Moving Mountains PAC DCC $25K, CloudHQ $10K | 2025 budget amendment to extend the exemption to 2050; conferee when SB 960 died; voted to table HB 155 9-0 |
+| Sen. Scott Surovell (D), Majority Leader | $940,000 (six $100K checks) | $56,000: Amazon $24K, DCC $20K, CloudHQ $10K, Vantage $2K | Senate conferee on SB 253 |
+| Sen. Louise Lucas (D), Finance chair | $863,728 | $34,500: DCC $15K, Amazon $14K, CloudHQ $3.5K, Vantage $2K | Sponsored SB 253 and pushed to end the exemption (a counter-example: top recipient, reform sponsor) |
+| AG Jason Miyares (R) | $1,445,966 (Dominion's largest ever to one race) | $15,000: Amazon $10K, CloudHQ $5K | His Division of Consumer Counsel was a respondent in both Nov 25, 2025 SCC orders and recommended a 9.25–9.50% return on equity in the rate case; the SCC set 9.8% |
+| Gov. Glenn Youngkin (R) | — | Amazon $50K to Spirit of Virginia, his PAC (two cheques, Jan 2024 and Jan 2025); Amazon $125K to his campaign all-time, outside this period | Vetoed HB 1601 and SB 1449, May 2, 2025 |
+| Gov. Abigail Spanberger (D) | $0 campaign; $100K inaugural (12/10/2025) | $225,000, all to the inaugural, Dec 8, 2025 to Jan 12, 2026: Amazon $100K, CloudHQ $50K, Google $50K, DCC $25K. Clean Virginia gave her campaign $1.2M | April 2026 amendments removed SB 253's explicit cost-shift mechanism; defended the exemption; EO 22 (Sept 18, 2026) leaves it intact |
 | PWC Chair Ann Wheeler (D) and three supervisors | — | IBEW Local 26 $55K in-kind; data-center landowners | Approved the Digital Gateway 4-3 on Dec 13, 2023 as a lame-duck board after Wheeler lost her primary |
 | PWC Supervisor Yesli Vega (R) | — | Cooley $100K, Duarte Mulhausen $100K, Kuhn $50K, CloudHQ's Harney $15K to her PAC | Pro-development bloc; $199K of the board's $298K in H2 2025 came from data-center interests |
+
+**The subcommittee that tabled HB 155: Dominion money does not explain
+the vote.** House Labor and Commerce Subcommittee #3 laid HB 155 (an
+SCC certificate for any new load over 25 MW) on the table 9-0 on Feb 10,
+2026. Its three Republicans took Dominion money in the period: Kilgore
+$695,000 to his campaign (plus $327,500 to his leadership PAC), Tony Wilt
+$192,500, Wren Williams $155,000. Its six Democrats took none: Rip
+Sullivan (chair), Irene Shin, Michael Feggans, Nadarius Clark, Bonita
+Anthony and May Nivar. Five of the six are funded by Clean Virginia,
+the anti-Dominion counterweight: Feggans $512,469, Clark $414,001,
+Anthony $48,500, Sullivan $28,500, Nivar $25,000. The data center
+industry's own money to the nine is small, from $21,500 (Kilgore) to $0
+(Nivar). Dominion's lobbyist and the Data Center Coalition testified
+against the bill. A reader should not be told that the 9-0 vote
+followed Dominion cheques; for six of the nine it did not.
 
 **What happened.**
 - The sales-and-use tax exemption (JLARC: $928M forgone in FY23; ~$1.6–1.9B/yr now) survived 2025 and 2026 intact through 2035. The Senate's repeal was traded for a temporary $0.011/kWh consumption tax capped at $600M/yr through June 2028 (budget passed 23-16 / 71-22, June 22, 2026).
 - 2025: of at least 33 data center bills, the only one with teeth that reached the governor (HB 1601 site assessment) was vetoed; SB 960 (cost allocation) died in conference; HB 2578 was tabled in subcommittee.
 - 2026: HB 153/SB 94 re-passed the site assessment (its sponsor called it "the bare minimum") and HB 507 (Tier 4 generators) was enacted; HB 155/SB 619 (SCC certificate for new >25 MW load) was tabled 9-0; HB 503 (no cost recovery from other ratepayers) was continued to 2027.
-- The SCC, not the legislature, created the large-load GS-5 rate class (Nov 25, 2025, effective Jan 1, 2027) and in the same order approved a $565.7M rate increase and the 944 MW Chesterfield gas plant, now before the Supreme Court of Virginia.
+- The SCC, not the legislature, made the two largest decisions, in two separate orders on Nov 25, 2025. In Dominion's biennial review (Case PUR-2025-00058) it approved base-rate increases of $565.7M for 2026 and $209.9M for 2027 against the $822M and $345M requested, set the return on equity at 9.8% (10.4% asked), and created the GS-5 rate class for customers of 25 MW or more, effective Jan 1, 2027, billed at no less than 85% of contracted distribution and transmission demand and 60% of generation demand; that order is under appeal. Amazon Data Services, Google, CloudHQ, the Data Center Coalition, Microsoft, Iron Mountain Data Centers and STACK were respondents. In Case PUR-2025-00037 it certified the 944 MW, $1.47B Chesterfield Energy Reliability Center gas plant under the Clean Economy Act's reliability exception, with cost recovery through Rider CERC; that order was suspended Dec 16, 2025, reinstated Feb 12, 2026, and appealed to the Supreme Court of Virginia on Feb 17, 2026. The Attorney General's Division of Consumer Counsel was a respondent in both. Sources: the SCC's final orders (https://www.scc.virginia.gov/docketsearch/DOCS/89g601!.PDF and https://www.scc.virginia.gov/docketsearch/DOCS/89g501!.PDF) and its docket records.
 - Locally, the Digital Gateway rezoning was voided in court (Aug 2025, affirmed Mar 2026, abandoned Apr 2026); Loudoun ended by-right data centers (Mar 2025) and is voting on a 12-month pause (Oct 20, 2026); Prince William ended by-right countywide (Sept 22, 2026).
 
 The full treatment, with the scale of the industry, the year-by-year
@@ -437,9 +476,24 @@ $250,000, CloudHQ $435,500 and Vantage $192,250 exact; Clean Virginia
 $15,504,167 exact. Inaugural
 committees are committee entities linked to the person by
 `affiliated_with`, so Spanberger's profile shows $0 campaign money from
-the payer set and her inaugural committee shows the $100,000 cheques,
-as the case study states. The chains above can now be rendered as
-entity-page numbers with those labels.
+Dominion and the data center payers (and Clean Virginia's $1.2M), and
+her inaugural committee shows the $100,000 cheques, as the case study
+states. The chains above can now be rendered as entity-page numbers
+with those labels. Every figure in the crosswalk and the subcommittee
+paragraph was re-derived from the ingested rows on 2026-10-15
+(section 11).
+
+The outcome side is in the database too. The eight data center bills
+and SB 253 / HB 1393 carry their final status, dates and governor
+action (DC-5). The two SCC orders of Nov 25, 2025 are `policy_outcomes`
+rows (`va-scc-pur-2025-00058-final-order` and
+`va-scc-pur-2025-00037-cerc-final-order`, status `challenged`,
+migration 205). Each has an `issued_rule` edge from the SCC and a
+`benefited` edge from Dominion as applicant, and `commented_on` edges
+for Attorney General Miyares and for the data center respondents. The
+Miyares edge is `commented_on`, not `shaped_policy`, because the record
+shows his office participating, not the Commission adopting its
+position.
 
 ### 6.3 Georgia, Texas, Louisiana, Arizona, Ohio, Pennsylvania, Indiana, Wisconsin, Tennessee
 
@@ -594,7 +648,7 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
 | DC-3 AI super PAC entities and Schedule E | **done**; 11 committees, all within 10% of FEC totals; merged 1eaf744 | federal session | 527s (Form 8872) and 501(c)(4)s remain a separate ingest | — |
 | DC-4 VPAP ingestion | **done**, commits 8aeac75 and 9023b74 (Virginia session): 2,541 rows, $90,856,554, 334 recipient entities, 156 of 163 GA members, Scott 92.8%, zero listing/itemized mismatches beyond VPAP's $1–$4 rounding; all 620 lower-priority recipient and committee pages fetched through Firecrawl and loaded cache-only (the committee pages are cached in a reduced form that keeps name, party, committee type and associated candidates) | Virginia session + this session | merge the branch (migrations 166 and 205 live; the live ledger keeps the names they were applied under) | met: 156 of 163 ≥ 150; Scott within 10% ✓; every payer reconciles to its listing ✓ |
 | DC-5 Virginia governor actions | **done**, migrations 206 (applied live as 157, renumbered 2026-10-14) and 166 (applied live under its original name 159, renumbered in commit bee25e9), d7a9d3e and 614b04f; SB 253 / HB 1393 now carry the May 14, 2026 signature, chapters 1124 and 1123 and the governor's amendment record | Virginia session | merge the branch | — |
-| DC-6 federal outcomes | **done for federal** (163, 164, 165 applied live; 165 adds the FERC co-location order, the RM26-4 ANOPR and the June 18, 2026 show-cause orders); state outcomes assigned to DC-7 sessions | this session | commit | every outcome in §6.1 has a row with `data_center_study = true` ✓ |
+| DC-6 federal outcomes | **done for federal** (163, 164, 165 applied live; 165 adds the FERC co-location order, the RM26-4 ANOPR and the June 18, 2026 show-cause orders); **Virginia SCC done** (migration 205, applied live 2026-10-14: the Nov 25, 2025 final orders in PUR-2025-00058 and PUR-2025-00037, 2 rows, 13 edges); other state outcomes assigned to DC-7 sessions | this session; Virginia session | commit | every outcome in §6.1 and §6.2 has a row with `data_center_study = true` ✓ |
 | DC-7 Texas | **done**, commit 078d03e; migrations 170–171 applied live; 8,531 TEC rows, $314.5M, 2023–2026 | Texas session | merge the branch; Nye name variants resolved by migration 172 (applied live, commit a1612d0 in the Texas worktree): the TEC employer field separates Oncor CEO E. Allen Nye Jr. (28 rows, $1,290,000) from his father Erle A. Nye of EN Consulting / former TXU chairman (18 rows, $485,000); `tx-tec-contributions.js` now carries the identity override | Abbott and King rows reconcile to KSAT/Transparency USA ✓ |
 | DC-7 Ohio, Wisconsin | **done**, commits ea70991 and 5bd18ae (branch claude/happy-moser-a8af43); migrations 175 (outcomes, 11 rows, 17 edges) and 176 (nine Wisconsin candidate rows re-pointed from same-name FEC contributors) applied live; 1,909 Wisconsin and 265 Ohio rows | Ohio/Wisconsin session | merge the branch; DeWine's 2026 exemption "pause" is not loaded because governor.ohio.gov's page now 404s | WEC PAC reconciles to its disclosure page to the dollar ✓ |
 | DC-7 Indiana, Arizona, Tennessee | **done**, commits 6b967ff, 34ad5d6, 156f5ac (branch claude/dc7-in-az-tn-6f0dd5, merged df4bbec); migrations 193 (6 outcomes, 41 edges), 194 (index on `donations.metadata->>'source'`) and 195 (five Tennessee candidates re-pointed from pac rows; applied through the project's Supabase client after the connector timed out) live; 1,895 Indiana, 3,152 Arizona and 1,669 Tennessee rows | IN/AZ/TN session | twin review for the suffixed politicians and the "(Indiana)" federal PACs; HB 4168 per-legislator votes | row keys distinct; Pinnacle West within 10% ✓; three Tennessee rows match the Registry ✓ |
@@ -621,7 +675,7 @@ session, and how it was checked.
 | Leading the Future | FEC API committee totals | receipts $75,788,224.10, IE $0, coverage to 2026-06-30 |
 | Think Big v. Bores | FEC API schedule_e by candidate | $8,155,897.68 opposing (evidence file said $8,166,098; API figure used) |
 | American Mission v. Obernolte | FEC API | $259,682 supporting |
-| Dominion → Don Scott | VPAP candidate/donor page | $3,110,308 itemized, 20 cheques 2023–2026 |
+| Dominion → Don Scott | VPAP candidate/donor page (all years), then the ingested rows | $3,110,308 all-time across his campaign and Virginia Future Generations PAC (the page lists 20 cheques per page); the 2023–2026 slice is $2,885,409 in 35 cheques (campaign 23, PAC 12). Corrected 2026-10-15: earlier drafts presented the all-time figure as 2023–2026 |
 | Dominion 2025 total | VPAP donor page, 2025 filter | $28,093,055 gross incl. $14,450,000 self-transfer |
 | Virginia bill histories | LIS HISTORY.CSV 20251 | HB 1601 / SB 1449 vetoed 2025-05-02; SB 960 failed in conference 2025-02-22 |
 | Virginia legislators' districts | house.vga.virginia.gov/members; apps.senate.virginia.gov | Scott HD-88 Portsmouth; Kilgore HD-45 Lee/Scott/Wise/Norton; Herring HD-4 Fairfax/Alexandria; Torian HD-24 Prince William; Lopez HD-3 Arlington/Alexandria; Ward HD-87 Hampton; Lucas SD-18; Surovell SD-34; Locke SD-23 |
@@ -651,11 +705,15 @@ session, and how it was checked.
 | RM26-4 ANOPR | ferc.gov/rm26-4 | DOE section 403 directive Oct 23, 2025; accession 20251027-4001 |
 | Blackburn join, payer-side only (2026-10-15) | SQL, the DC-1 acceptance query restricted to `metadata.source = 'fec_pac_outflows'` after the 2024 re-ingest | 60 of 100 senators, $836,350 (2024 $400,350; 2026 $436,000); all stored rows give $939,200, the $102,850 difference being 2024 recipient-side copies that migration 203 would archive; top: Ricketts $46,500, Cornyn $39,500, Barrasso $34,500, Heinrich $32,500, Rosen $31,500, Reed $29,500. Supersedes the two rows above |
 | Blackburn join, independent re-run | this session, SQL via `fec_candidate_id` on the principal committees | 59 of 100 senators, $984,200 with a hyperscaler-only PAC regex (federal session's broader payer set: 60, $1,007,200); 99 yeas carried $964,200 of it |
-| Virginia governor actions (DC-5) | SQL after migration 206 (then 157) | HB 1601 / SB 1449 `failed`, vetoed 2025-05-02; SB 960 `failed`, no governor action; HB 153, SB 94, HB 507, HB 496, SB 553 `enacted` with April 2026 approval dates; SB 253 / HB 1393 still carry introduced titles and no date (sent back to the Virginia session) |
+| Virginia governor actions (DC-5) | SQL after migration 206 (then 157) | HB 1601 / SB 1449 `failed`, vetoed 2025-05-02; SB 960 `failed`, no governor action; HB 153, SB 94, HB 507, HB 496, SB 553 `enacted` with April 2026 approval dates; SB 253 / HB 1393 completed by migration 166 (row below) |
 | VPAP ingest totals (DC-4) | SQL, `metadata.source` = 'vpap', re-run after the second load | 2,541 rows, $90,856,554, 334 recipient entities; labels "corporate direct giving (VPAP, reported by recipient)" and "committee direct giving (VPAP, reported by recipient)" only; itemized by donor: Dominion $72,145,558 (52 self-transfer rows = $38,390,000, net $33,755,558), Clean Virginia $15,504,167, Amazon $1,314,079, Google $610,000, CloudHQ $435,500, DCC PAC $405,000, STACK $250,000, Vantage $192,250, each within $4 of its listing total |
 | VPAP name matching | Virginia session's second pass | the dry run's last-name-only rule had matched Rise Hayes to Cliff Hayes, Jay Jones to Michael J. Jones, Glenn Davis to Will Davis, Cindy Green to Chad Green, Andrew Ward to Jeion Ward and Jarris Taylor to Kim Taylor; rule removed (commit 8aeac75), those committees now resolve only from their own VPAP page |
 | SB 253 / HB 1393 governor action | Virginia session, LIS 20261 HISTORY.CSV | signed May 14, 2026, chapters 1124 and 1123, governor's amendments of April 13, 2026 recorded (migration 166, commits 614b04f and bee25e9) |
 | Case-study Dominion figures against ingested rows | SQL, vpap rows, donor Dominion Energy | Herring $971,469, Surovell $940,000, Kilgore $695,000, Torian $651,619, McDougle $645,000 match the case study exactly; Scott campaign $1,720,409 (23 rows) plus VFG PAC $1,165,000; Locke $1,350,000; Lucas $863,727; Ward $391,471 |
+| SCC orders of Nov 25, 2025 (DC-6 Virginia) | SCC news release; docket search API (`docketsearchapi/breeze/casedetails`) for case status, document lists and participants; the two final-order PDFs; SQL after migration 205 | PUR-2025-00058 (matter 146025, DocID 385494): $565.7M / $209.9M vs $822M / $345M asked, ROE 9.8% (9.7% prior, 10.4% asked), residential +$11.24 / +$2.36 a month, GS-5 at 25 MW from 2027-01-01 with 85% / 60% minimum demand billing; status Under Appeal (Retail Energy Advancement League, Dec 22, 2025). PUR-2025-00037 (matter 145916, DocID 385493): ~944 MW nominal, four GE Vernova 7F turbines, $1.47B excluding financing, Rider CERC $35,739,807 for 2026 (+$0.60 a month); suspended Dec 16, 2025, reinstated Feb 12, 2026, appeal noticed Feb 17, 2026. Consumer Counsel a respondent in both (rate-case ROE recommendation 9.25%/9.50%). 2 rows and 13 edges live |
+| Crosswalk against ingested rows (2026-10-15) | SQL, vpap rows grouped by recipient and payer for every gatekeeper and leadership or inaugural committee | Dominion and industry columns re-derived; corrections to the earlier draft: CloudHQ to Scott $22,500 (not $10,000); Vantage to Herring $4,500 (not $3,500); Moving Mountains PAC is Kilgore's leadership committee on VPAP (Republican Leadership, candidate Terry Kilgore) and took Dominion $327,500, DCC $25,000, CloudHQ $10,000; the Spanberger inaugural cheques are dated Dec 8, 2025 to Jan 12, 2026 (not Jan–Feb 2026); Torian, Surovell, Lucas, Miyares and Kilgore also took CloudHQ and Vantage cheques not listed before |
+| HB 155 subcommittee money | SQL, vpap rows to the nine members of House L&C Subcommittee #3 (membership from the Feb 10, 2026 tabling roll in the evidence file) | Dominion: Kilgore $695,000, Wilt $192,500, Williams $155,000; Sullivan, Shin, Feggans, Clark, Anthony, Nivar $0. Clean Virginia: Feggans $512,469, Clark $414,001, Anthony $48,500, Sullivan $28,500, Nivar $25,000. Industry: $0 to $21,500 each |
+| Dominion by year, by cheque date | SQL, vpap rows, donor Dominion Energy | 2023 $10,692,689 net; 2024 $5,166,509; 2025 $13,743,055; 2026 $4,153,305; VPAP's year filter puts one $100,000 in 2026 that the cheque date puts in 2025; four-year total identical |
 | Ingest rounding | VPAP page totals vs ingested sums | Lucas $863,728 on VPAP vs $863,727 ingested; Ward $391,472 vs $391,471: one-dollar differences from sub-dollar "Details" rows, well inside the 10% rule; Ward's case-study figure corrected from the 2024-only $138,893 to the 2023–2026 $391,472 |
 | Ohio SOS rows (DC-7 OH) | SQL, `metadata.source = 'oh_sos'` | 265 rows, one label; AEP federal PAC $257,274 to 55 committees (McColley $44,868, Acton $38,650, OHRA $34,000, Russo $25,250); AEP Service Corp. $55,000; Microsoft PAC $8,000; no Amazon, Google, Meta, Oracle or DCC rows |
 | Wisconsin CFIS rows (DC-7 WI) | SQL, `metadata.source = 'wi_cfis'` | 1,909 rows; WEC PAC $44,575 / $116,650 / $65,200 / $51,500 by year 2023–2026 (session reconciled 2023–2025 to wecenergygroup.com to the dollar); Alliant PAC $243,500; top recipients RACC $133,890, CERS $74,000, ADCC $65,600, SSDC $63,600, Evers $60,250 |
@@ -679,11 +737,12 @@ Money links that are reported but not yet pulled from a primary portal:
 
 1. **Virginia.** Microsoft's and Meta's 2023–2025 giving (Microsoft shows
    nothing after 2020 under its corporate donor id; its stakeholder PAC
-   and any "Facebook" entity were not pulled). Google's 2023–2025
-   totals. Per-member Dominion totals for the 2026 House Labor &
-   Commerce Subcommittee #3 that tabled HB 155 (only Kilgore's is
-   itemized). QTS and Compass executives' giving by employer search.
-   The Loudoun Oct 20, 2026 pause vote.
+   and any "Facebook" entity were not pulled). QTS and Compass
+   executives' giving by employer search. The Loudoun Oct 20, 2026
+   pause vote. The Supreme Court of Virginia appeals of both SCC orders.
+   Answered on 2026-10-15 and removed from this list: Google's
+   2023–2026 total ($610,000, itemized) and the per-member totals for
+   the HB 155 subcommittee (section 6.2).
 2. **Texas.** Texas Ethics Commission itemization for Oracle, Microsoft,
    Meta, Google, Crusoe, Energy Transfer, Majestic Realty and Crow
    Holdings giving to Abbott, Patrick, King, Schwertner and Hunter. The

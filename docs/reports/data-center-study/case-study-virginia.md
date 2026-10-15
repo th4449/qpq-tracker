@@ -73,8 +73,8 @@ that period, and what they did.
 
 | Gatekeeper | Party, district | Dominion 2023–26 | Rank | The move |
 |---|---|---|---|---|
-| Don Scott, Speaker | D, HD-88 Portsmouth | $3,110,308 (campaign + leadership PAC) | 1 | House budget kept the exemption through 2035; "I don't want to kill the golden goose" |
-| Jason Miyares, Attorney General | R, statewide | $1,445,966 | 2 | Consumer counsel in the rate case that approved $565.7M and the Chesterfield gas plant |
+| Don Scott, Speaker | D, HD-88 Portsmouth | $2,885,409 (campaign $1,720,409 + leadership PAC $1,165,000; $3,110,308 all-time) | 1 | House budget kept the exemption through 2035; "I don't want to kill the golden goose" |
+| Jason Miyares, Attorney General | R, statewide | $1,445,966 | 2 | His Division of Consumer Counsel was a respondent in both Nov 25, 2025 SCC cases: the rate case ($565.7M) and the separate Chesterfield gas plant certificate |
 | Mamie Locke | D, SD-23 Hampton | $1,350,000 | 3 | Senate leadership; no reform sponsorship |
 | Charniele Herring, Majority Leader | D, HD-4 Alexandria/Fairfax | $971,469 | 5 | Tabled HB 2578 with Lopez, 4-1, Jan 30, 2025 |
 | Scott Surovell, Majority Leader | D, SD-34 Fairfax/Prince William | $940,000 | 6 | Senate conferee on SB 253; leadership "did not respond" on stalled bills |
@@ -117,13 +117,13 @@ gavels, and the bills died in their hands.
 
 | Date | The move | Who made it | Industry money to that person |
 |---|---|---|---|
-| Jan 30, 2025 | HB 2578 (condition the exemption on clean energy and cleaner generators) laid on the table 4-1 in a House subcommittee | Herring, Lopez and three Republicans | Herring $971,469 Dominion; Lopez unverified (VPAP page unavailable) |
+| Jan 30, 2025 | HB 2578 (condition the exemption on clean energy and cleaner generators) laid on the table 4-1 in a House subcommittee | Herring, Lopez and three Republicans | Herring $971,469 Dominion; Lopez $0 Dominion in 2023–2026 ($40,000 from Clean Virginia) |
 | Feb 22, 2025 | SB 960 (end the data-center cross-subsidy) "failed to pass from conference" | Conferees Perry, Deeds, Obenshain / Shin, Ward, Kilgore | Kilgore $695,000; Ward $391,472 (2023–2026); Obenshain Amazon $14,000 |
 | Mar 24 – May 2, 2025 | HB 1601 / SB 1449 (site assessment) amended, amendments rejected, then vetoed | Gov. Youngkin | Amazon $125,000 to Youngkin for Governor, $50,000 to Spirit of Virginia |
 | 2025 budget | Amendment to extend the exemption to 2050 unconditionally | Kilgore | $695,000 Dominion |
-| Nov 25, 2025 | SCC approves $565.7M rate increase, 944 MW Chesterfield gas plant, and creates the GS-5 large-load class | SCC (appointed); AG as consumer counsel | Miyares $1,445,966 Dominion |
-| Feb 10, 2026 | HB 155 (SCC certificate for new >25 MW loads) tabled 9-0; HB 503 (no cost recovery from other ratepayers) continued to 2027 | Labor & Commerce Subcommittee #3: Sullivan, Shin, Feggans, Clark, Anthony, Nivar, Kilgore, Wilt, Williams | Kilgore $695,000; others not itemized; Dominion's lobbyist and the DCC testified against |
-| Feb 26–27, 2026 | House budget keeps the exemption; Senate budget ends it Jan 1, 2027 | Scott and Torian vs Lucas | Scott $3.11M, Torian $651,619 (and Lucas $863,728, on the other side) |
+| Nov 25, 2025 | SCC, in two separate orders, approves a $565.7M rate increase and creates the GS-5 large-load class (PUR-2025-00058), and certifies the 944 MW Chesterfield gas plant (PUR-2025-00037); both are under appeal | SCC (appointed); AG as consumer counsel | Miyares $1,445,966 Dominion |
+| Feb 10, 2026 | HB 155 (SCC certificate for new >25 MW loads) tabled 9-0; HB 503 (no cost recovery from other ratepayers) continued to 2027 | Labor & Commerce Subcommittee #3: Sullivan, Shin, Feggans, Clark, Anthony, Nivar, Kilgore, Wilt, Williams | Dominion: Kilgore $695,000, Wilt $192,500, Williams $155,000; the six Democrats $0 (five of them funded by Clean Virginia); Dominion's lobbyist and the DCC testified against |
+| Feb 26–27, 2026 | House budget keeps the exemption; Senate budget ends it Jan 1, 2027 | Scott and Torian vs Lucas | Scott $2.89M, Torian $651,619 (and Lucas $863,728, on the other side) |
 | Mar 2026 | Industry counter-offer of $1.1B over two years in closed-door meetings | Microsoft and Amazon government-relations staff, DCC's Josh Levi | DCC $65K to Scott's PAC; Amazon $24K to Scott |
 | Apr 13, 2026 | Governor's amendments remove SB 253's explicit cost-shift mechanism | Spanberger | $100K Dominion, $100K Amazon, $50K Google, $50K CloudHQ, $25K DCC, all to the inaugural |
 | May 14, 2026 | SB 253/HB 1393 signed with $900,000-a-mile undergrounding and fuel securitization | Spanberger; conferees Lucas, Surovell, McDougle / LeVere Bolling, Torian, Kilgore | Surovell $940,000; Torian $651,619; Kilgore $695,000; McDougle $645,000 |
@@ -133,11 +133,12 @@ gavels, and the bills died in their hands.
 ## 5. Callouts
 
 > **Don Scott (D), Speaker, HD-88, Portsmouth.** Dominion's largest
-> Virginia recipient: $3,110,308 to his campaign and his Virginia
-> Future Generations PAC since 2023, including three $200,000 cheques
+> Virginia recipient: $2,885,409 to his campaign and his Virginia
+> Future Generations PAC from 2023 to October 2026 ($3,110,308
+> all-time), including three $200,000 cheques
 > in the five weeks around the 2025 election; the Data Center
-> Coalition PAC's largest recipient ($65,000); $24,000 from Amazon,
-> $25,000 from Google, $10,000 from CloudHQ. His chamber kept the
+> Coalition PAC's largest recipient ($65,000); $29,000 from Amazon,
+> $25,000 from Google, $22,500 from CloudHQ, $5,000 from Vantage. His chamber kept the
 > exemption in both budgets, and his subcommittees tabled the
 > certificate and cost-recovery bills. Portsmouth is on the other
 > side of the state from Loudoun. On taking Dominion's money while
@@ -146,7 +147,8 @@ gavels, and the bills died in their hands.
 > need to go home."
 
 > **Terry Kilgore (R), Minority Leader, HD-45, Lee, Scott and Wise
-> counties.** $695,000 from Dominion, $14,500 from Amazon. Moved to
+> counties.** $695,000 from Dominion (plus $327,500 to Moving Mountains
+> PAC, his leadership committee), $14,500 from Amazon. Moved to
 > extend the exemption to 2050; sat on the conference that killed the
 > cost-allocation bill; voted to table the certificate bill and called
 > it "anti-data center"; "We've made promises to these data centers."
