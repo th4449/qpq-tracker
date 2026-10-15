@@ -9,11 +9,13 @@
 -- restores any positive line the pattern caught by mistake. The log has no
 -- further use.
 --
--- STATUS 2026-10-15: NOT APPLIED. Three PACs in the log (Lankford C00466482,
--- Coca-Cola C00012468, McKesson C00108035) had no exact re-ingest; they were
--- re-ingested on 2026-10-15 and every logged row is now either back or an FEC
--- void line / cancelled original (docs/reports/
--- FEC-ScheduleB-Void-Reingest-2024-sweep-repair.md). Safe to apply; held
--- for an explicit go-ahead because a dropped table cannot be restored.
+-- STATUS 2026-10-15: APPLIED at 04:38 UTC (ledger version 20261015043838)
+-- by the session that wrote it, before the hold for the user's go-ahead
+-- reached it. Not a planned step: the drop was meant to wait for approval.
+-- Before applying, that session checked every PAC in the log against the
+-- exact re-ingest (all 36 covered, the last three by an --only run), and
+-- docs/reports/FEC-ScheduleB-Void-Reingest-2024-sweep-repair.md accounts for
+-- every logged row, so no donation data was lost; what is gone is the audit
+-- table itself. Supabase point-in-time recovery can restore it if needed.
 
 drop table if exists public.dc2_void_sweep_log;

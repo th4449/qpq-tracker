@@ -50,5 +50,9 @@ The log held 35 rows ($96,500) for these three PACs. After the re-ingest:
 
 Every absent row is either an FEC void line or the original it cancels, so
 the fresh pull with sign-aware cancellation reproduces what the sweep did.
-The log is now redundant. Migration 201 (drop the log) is still **not
-applied**: dropping a table cannot be undone and it waits for a go-ahead.
+The log is now redundant. Migration 201 (drop the log) **was applied on
+2026-10-15 at 04:38 UTC** (ledger version 20261015043838), before the hold
+for the user's go-ahead reached the session that applied it. Every logged
+row is accounted for above and in the main re-ingest, so no donation data
+was lost; the audit table itself is gone and can only be brought back from
+Supabase point-in-time recovery.
