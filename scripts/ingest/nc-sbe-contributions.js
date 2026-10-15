@@ -370,7 +370,7 @@ const entityCache = new Map();
 async function findByKey(key) {
   const { data, error } = await supabase.from("entities").select("id, name, external_ids, metadata").filter("external_ids->>internal_key", "eq", key).limit(1);
   if (error) throw error;
-  return data && data.length ? data[0] : null;
+  if (data && data.length) return data[0]; /* a merged twin's key lives on in the survivor's internal_key_aliases (migrations 202, 214, 248) */ const { data: byAlias, error: aliasErr } = await supabase.from("entities").select("id, name, external_ids, metadata").contains("external_ids", { internal_key_aliases: [key] }).limit(1); if (aliasErr) throw aliasErr; return byAlias && byAlias.length ? byAlias[0] : null;
 }
 async function patchEntity(id, extraIds, extraMeta) {
   if (DRY) return;
