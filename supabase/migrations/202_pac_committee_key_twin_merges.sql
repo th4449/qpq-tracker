@@ -25,6 +25,16 @@
 -- rows repointed and 13 exact duplicates ($29,750) removed; the families'
 -- incoming rows ($119,775,220) and outgoing rows ($184,192,909 after the 13)
 -- reconcile to a baseline taken before the merge; 156 entity_redirects rows.
+--
+-- NOTE 2026-10-15 (proofing): Block 3's second dedupe step below matched on
+-- (donor, recipient, amount, date, type) for every row, so it could delete a
+-- genuine line that shares amount and date with another (two cheques, two ad
+-- buys) when one of them sat on a twin. 202 removed 13 Louisiana lines
+-- ($29,750) this way; what 209 removed is estimated in
+-- docs/reports/DC1-Dedupe-Rule-Audit.md. The body is left as it ran. The
+-- generator (scripts/ingest/fec-committee-candidate-map.js) now applies that
+-- step only to rows with no line id and archives every deletion in
+-- qpq_proof_removed_donations.
 
 insert into dc1_merge_pairs (dup_id, canon_id, dup_name, dup_key, reason)
 select d.id, c.id, d.name, d.external_ids->>'internal_key',
