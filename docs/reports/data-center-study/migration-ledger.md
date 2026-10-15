@@ -100,6 +100,16 @@ On a branch but not in the ledger at the time of this check:
 `201_drop_dc2_void_sweep_log` (`claude/dc-followups-2026-inflows-2024-voids`;
 `dc2_void_sweep_log` still exists live).
 
+**Update 2026-10-15.** Every branch above is now merged into main. The
+federal follow-ups (merge 9927457) add two files:
+
+| File | Ledger name | Applied (UTC) | Note |
+|---|---|---|---|
+| `201_drop_dc2_void_sweep_log.sql` | — | not applied | verified safe 2026-10-15; held for a go-ahead |
+| `202_pac_committee_key_twin_merges.sql` | `202_pac_committee_key_twin_merges` | 2026-10-15 (ledger version 20261015042436) | run through `execute_sql` in seven blocks; ledger row inserted by hand |
+
+203 and 204 were reserved for the federal follow-ups and are unused.
+
 ## Ledger entries with no file anywhere on main
 
 Applied from another checkout on 2026-09-23 (the PAC merge work the study
