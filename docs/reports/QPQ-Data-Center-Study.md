@@ -877,7 +877,13 @@ Money links that are reported but not yet pulled from a primary portal:
    payer employees to the six members who moved H.R. 9340 is now
    loaded (section 12.1). Still open: the same search for the other
    members who voted, and the 2024 originals behind Cruz's chargebacks.
-   Louisiana leads from the same search, to be confirmed against
-   filings before any use: William G. Fontenot (Cleco), Asher Genoot
-   (Hut 8), Paul Rainwater. Whether QTS, CyrusOne, Vantage,
+   Louisiana leads from the same search are same-name FEC rows, not
+   attributions, and must be confirmed against filings before any use:
+   William G. Fontenot (FEC employer Cleco Power, senior vice president
+   and later president and CEO), Asher Genoot (Hut 8, CEO), Paul
+   Rainwater (Cornerstone Government Affairs, a lobbying firm), Jeffrey
+   Hildebrand (Hilcorp Energy, chairman) and Jonathan Bruser (MMR
+   Group). Dana Bernhard's FEC rows name no Bernhard Capital employer,
+   so her giving is not attributed to the company. No Entergy employer
+   appears among the 20 names searched. Whether QTS, CyrusOne, Vantage,
    Switch, Aligned or xAI lobby federally under other names.
