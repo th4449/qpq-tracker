@@ -675,6 +675,22 @@ function filingDateOf(metadata) {
   return img ? String(img).slice(0, 8) : "";
 }
 
+// Move one donation row to donations_superseded (migration 203; primary key
+// from 249) and delete it from donations. Returns false and changes nothing
+// if any step fails.
+async function supersedeDonation(id, reason) {
+  const { data, error } = await supabase.from("donations").select("*").eq("id", id).maybeSingle();
+  if (error || !data) return false;
+  const { error: archErr } = await supabase.from("donations_superseded").upsert(
+    { ...data, superseded_at: new Date().toISOString(), superseded_reason: reason },
+    { onConflict: "id", ignoreDuplicates: true },
+  );
+  if (archErr) { console.warn(`  supersede archive error: ${archErr.message.slice(0, 160)}`); return false; }
+  const { error: delErr } = await supabase.from("donations").delete().eq("id", id);
+  if (delErr) { console.warn(`  supersede delete error: ${delErr.message.slice(0, 160)}`); return false; }
+  return true;
+}
+
 async function insertDonationDeduped(row) {
   const incomingFiling = filingDateOf(row.metadata);
   const subId = row.metadata && row.metadata.fec_sub_id;
@@ -693,7 +709,7 @@ async function insertDonationDeduped(row) {
     return "error";
   }
 
-  const twins = (existing || []).filter(
+  let twins = (existing || []).filter(
     (r) => (r.type || "") === (row.type || ""),
   );
 
@@ -711,25 +727,42 @@ async function insertDonationDeduped(row) {
   // is cut, the recipient when it is deposited, four to fifteen days later in
   // the rows checked on 2026-10-14 (8,178 such pairs, $32.1M, before this).
   // So the other side is looked for within a two-week window.
+  //
+  // Which side wins (2026-10-16). A recipient-side copy arriving after the
+  // payer's line is dropped. A payer-side line arriving after a recipient-side
+  // copy used to be dropped too, which left the PAC's own filed line missing
+  // whenever a copy had been loaded first (International Dairy Foods: two
+  // $5,000 Klobuchar lines refused against one recipient copy). The payer's
+  // Schedule B is the itemized record of what the PAC gave, so its line now
+  // replaces one copy, nearest date first: the copy is moved to
+  // donations_superseded (reversible) and the line is inserted.
   const ledgerSide = (m) => (m && m.source === "fec_pac_outflows") ? "payer" : (m && m.source === "fec_pac_inflows") ? "recipient" : null;
   const incomingSide = ledgerSide(row.metadata);
-  if (incomingSide && twins.some((r) => { const s = ledgerSide(r.metadata); return s && s !== incomingSide; })) {
-    return "duplicate";
-  }
-  if (incomingSide && row.date && (row.type || "") !== "independent_expenditure") {
-    const d = new Date(row.date + "T00:00:00Z");
-    const shift = (days) => new Date(d.getTime() + days * 86400000).toISOString().slice(0, 10);
-    const { data: near } = await supabase
-      .from("donations")
-      .select("id, metadata")
-      .eq("donor_id", row.donor_id)
-      .eq("recipient_id", row.recipient_id)
-      .eq("amount", row.amount)
-      .gte("date", shift(-14))
-      .lte("date", shift(14))
-      .limit(50);
-    if ((near || []).some((r) => { const s = ledgerSide(r.metadata); return s && s !== incomingSide; })) {
-      return "duplicate";
+  if (incomingSide) {
+    let other = twins.filter((r) => { const s = ledgerSide(r.metadata); return s && s !== incomingSide; })
+      .map((r) => ({ id: r.id, gap: 0 }));
+    if (!other.length && row.date && (row.type || "") !== "independent_expenditure") {
+      const d = new Date(row.date + "T00:00:00Z");
+      const shift = (days) => new Date(d.getTime() + days * 86400000).toISOString().slice(0, 10);
+      const { data: near } = await supabase
+        .from("donations")
+        .select("id, date, type, metadata")
+        .eq("donor_id", row.donor_id)
+        .eq("recipient_id", row.recipient_id)
+        .eq("amount", row.amount)
+        .gte("date", shift(-14))
+        .lte("date", shift(14))
+        .limit(50);
+      other = (near || [])
+        .filter((r) => (r.type || "") === (row.type || "") && (() => { const s = ledgerSide(r.metadata); return s && s !== incomingSide; })())
+        .map((r) => ({ id: r.id, gap: Math.abs(Date.parse(r.date + "T00:00:00Z") - d.getTime()) }));
+    }
+    if (other.length) {
+      if (incomingSide === "recipient") return "duplicate";
+      const pick = other.sort((a, b) => a.gap - b.gap)[0];
+      const moved = await supersedeDonation(pick.id, `cross-filer rule: recipient-side copy replaced by the payer's own Schedule B line${subId ? ` (fec_sub_id ${subId})` : ""}`);
+      if (!moved) return "duplicate";
+      twins = twins.filter((r) => r.id !== pick.id);
     }
   }
 

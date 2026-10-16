@@ -1,0 +1,13 @@
+-- 253_pac_duplicates_after_merges.sql
+--
+-- The migration 250 rule, re-run on 2026-10-16 after the committee merges in
+-- 251 and 252 brought more recipient-side and legacy copies onto the same rows
+-- as their PACs' own Schedule B lines. Same match (PAC, recipient family,
+-- amount, within 60 days, one to one, nearest date first) and the same
+-- reversible archive; see 250 for the SQL, which this ran unchanged with the
+-- reason text 'migration 253: ...'.
+--
+-- STATUS: APPLIED 2026-10-16 under the user's approval of the 250 rule
+-- (ledger row inserted by hand). 1,018 rows / $12,465,805.85 across 268 PACs
+-- (fec_pac_inflows 841 / $11,713,806; fec_pac_disbursements 102 / $487,500;
+-- untagged 73 / $254,500; fec_individual_donors 2 / $10,000).
