@@ -127,7 +127,18 @@ integration branch, and ebe6241, the federal follow-ups):
 | `247_la_restore_after_202_and_245.sql` | same | 2026-10-15 18:19 | |
 | `248_fec_committee_org_twin_merges.sql` | `fec_committee_org_twin_merges` | 2026-10-15 18:32 | ledger name typed without its number |
 
-217–244 were not used. The next free number is 249.
+217–244 were not used.
+
+**Applied 2026-10-15/16** (data quality pass on the user's go-ahead):
+
+| File | Ledger name | Note |
+|---|---|---|
+| `249_donations_superseded_primary_key.sql` | `249_donations_superseded_primary_key` | applied with apply_migration |
+| `250_pac_recipient_side_duplicate_rows.sql` | same | 4,338 rows archived; ledger row by hand |
+| `251_fec_committee_id_twin_merges.sql` | same | 109 merges; ledger row by hand |
+| `252_fec_committee_id_shared_by_two_rows.sql` | same | 131 merges; ledger row by hand |
+
+The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedule-e.js`), not a migration. The next free number is 253.
 
 ## Ledger entries with no file anywhere on main
 

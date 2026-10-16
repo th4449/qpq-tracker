@@ -650,7 +650,7 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
 
 | Ticket | State | Owner | What remains | Done when |
 |---|---|---|---|---|
-| DC-1 committee→candidate map | **done**, migrations 208–209 (applied live as 159–160, renumbered 2026-10-14), merged 1eaf744 | federal session | block 8 done 2026-10-15 (migration 215, merged into main as ebe6241): one person row per federal candidate whose committee holds money but had none, named "<Name> (FEC candidate <id>)" because every name was already taken; the session reports 278 rows, the live count of that name form is 274, and the difference is unexplained. Migration 216 copied the FEC committee id into 370 rows that held it only in their key, so the map covers 1,421 candidate committees (was 1,325). Still open: 96 key twins and 39 same-key pairs to merge | Blackburn join: 61 of 100 senators, $880,350 payer-side after 203 (was 8) |
+| DC-1 committee→candidate map | **done**, migrations 208–209 (applied live as 159–160, renumbered 2026-10-14), merged 1eaf744 | federal session | block 8 done 2026-10-15 (migration 215, merged into main as ebe6241): one person row per federal candidate whose committee holds money but had none, named "<Name> (FEC candidate <id>)" because every name was already taken; the session reports 278 rows, the live count of that name form is 274, and the difference is unexplained. Migration 216 copied the FEC committee id into 370 rows that held it only in their key, so the map covers 1,421 candidate committees (was 1,325). The 96 key twins and the same-key groups were merged on 2026-10-15 by migration 251: 109 merges, with 164 copies of the same FEC transaction ($18,103,948) archived first. Three groups are not the committee and were left for review (C00193433 and C00271338 carry a person's name; C00401224 is two ActBlue placeholder rows) | Blackburn join: 61 of 100 senators, $880,350 payer-side after 203 (was 8) |
 | DC-2 2026-cycle PAC outflows | **done**, migration 161 applied live, merged 1eaf744; follow-ups merged 9927457: 2024 void re-ingest for 257 PACs, Google and sweep repairs, migration 202 twin merges, 2026 report regenerated | federal session, then this session | migration 203 applied 2026-10-15 and the 13 PACs re-run; the same duplicate pattern across all other PACs is a separate pass | all 14 filing payer PACs within 10% on 2026 giving ✓; 13 of 13 within 4.0% on 2024 stored giving ✓ |
 | DC-3 AI super PAC entities and Schedule E | **done**; 11 committees, all within 10% of FEC totals; merged 1eaf744 | federal session | Meta's nonfederal network loaded 2026-10-15 (`DC3-Meta-Nonfederal-Network.md`): three IRS 527s from the Oct 10 Form 8872 bulk file, 11 receipt rows, $51,742,000 (American Technology Excellence Project $45M from Meta); Meta's California committee from the Oct 15 Cal-Access export, a $20M receipt with the $3M refund of Aug 25, 2026 noted (net $17M) and 39 independent expenditures, $2,621,655. 501(c)(4)s remain open | — |
 | DC-4 VPAP ingestion | **done**, commits 8aeac75 and 9023b74 (Virginia session): 2,541 rows, $90,856,554, 334 recipient entities, 156 of 163 GA members, Scott 92.8%, zero listing/itemized mismatches beyond VPAP's $1–$4 rounding; all 620 lower-priority recipient and committee pages fetched through Firecrawl and loaded cache-only (the committee pages are cached in a reduced form that keeps name, party, committee type and associated candidates) | Virginia session + this session | merge the branch (migrations 166 and 205 live; the live ledger keeps the names they were applied under). Meta's Virginia giving added 2026-10-15 (VPAP donor 168908, 12 rows, $33,640); the load now stands at 2,553 rows, $90,890,194, 335 recipient entities. Microsoft's two VPAP donor ids (135024, 374327) list no 2023–2026 giving | met: 156 of 163 ≥ 150; Scott within 10% ✓; every payer reconciles to its listing ✓ |
@@ -710,6 +710,10 @@ session, and how it was checked.
 | FERC co-location order | ferc.gov news release, eLibrary docket sheet EL25-49-000 | Dec 18, 2025, Item E-1, 193 FERC ¶ 61,217; show-cause Feb 20, 2025 (accession 20250220-3091); compliance order Apr 16, 2026 |
 | FERC show-cause orders | ferc.gov news release and fact sheet, Jun 18, 2026 | six orders, Items E-7 to E-12, EL26-67 to EL26-72; 60-day responses, 30-day adequacy reports |
 | RM26-4 ANOPR | ferc.gov/rm26-4 | DOE section 403 directive Oct 23, 2025; accession 20251027-4001 |
+| PAC duplicates beyond the study PACs (migration 250) | SQL match on PAC, recipient family, amount and date within 60 days, one to one; FEC 2024 totals from the void report | 4,338 rows / $46,582,823.98 archived across 469 PACs; recipient-copy gap curve falls smoothly from 15 to 60 days (reporting lag); 110 of 188 complete PACs within 10% of FEC after (38 before), none below 90% |
+| 2024 Schedule E reconcile | `reconcile-schedule-e.js` against FEC Schedule E lines and `/committee/<id>/totals/` | 7,231 rows / $916,596,389 archived, about 2,201 / $230,982,450 added; stored 2024 IE $2,319,672,266 → $1,634,058,327; 96 of 110 committee rows within 10% of FEC (ELEVEN5 at 200% because its report lines exceed its own FEC summary) |
+| Committee ids shared by two rows (migration 252) | baseline of the merge families before and after | 131 merges; incoming 46,750 / $714,510,178.44 unchanged; outgoing down exactly the 17 archived copies ($537,510.36); four vendor rows had a committee's id removed instead; no FEC committee id now held by two rows |
+| Committee twins (migration 251) | baseline of the merge families before and after | incoming 94,062 rows / $1,413,377,778.50 unchanged; outgoing $310,881,480.06 → $292,777,531.90, exactly the 164 archived same-transaction copies ($18,103,948.16); 109 redirects; no twin left |
 | Blackburn join, payer-side only (2026-10-15) | SQL, the DC-1 acceptance query restricted to `metadata.source = 'fec_pac_outflows'` after the 2024 re-ingest | 60 of 100 senators, $836,350 (2024 $400,350; 2026 $436,000); all stored rows give $939,200, the $102,850 difference being 2024 recipient-side copies that migration 203 would archive; top: Ricketts $46,500, Cornyn $39,500, Barrasso $34,500, Heinrich $32,500, Rosen $31,500, Reed $29,500. Supersedes the two rows above |
 | Blackburn join, independent re-run | this session, SQL via `fec_candidate_id` on the principal committees | 59 of 100 senators, $984,200 with a hyperscaler-only PAC regex (federal session's broader payer set: 60, $1,007,200); 99 yeas carried $964,200 of it |
 | Virginia governor actions (DC-5) | SQL after migration 206 (then 157) | HB 1601 / SB 1449 `failed`, vetoed 2025-05-02; SB 960 `failed`, no governor action; HB 153, SB 94, HB 507, HB 496, SB 553 `enacted` with April 2026 approval dates; SB 253 / HB 1393 completed by migration 166 (row below) |
@@ -828,15 +832,43 @@ Flagged but not changed, because the filed report has to be read first:
   committee's report "SA17A" means individual contributions. The fix
   is to store the FEC's own line number for each row and exclude
   non-contribution lines from every money total.
-- **2024 Schedule E counted twice.** The federal session's audit
-  (`DC1-Dedupe-Rule-Audit.md`) found that about 30% of sampled 2024
-  independent-expenditure entries store a 24- or 48-hour notice beside
-  the report line it duplicates. That projects to about 2,000 rows and
-  $214–308M across 2024 Schedule E. The same audit puts the lines
-  migration 209 wrongly removed at most 50–95 ($0.7–1.4M). The study's
-  Schedule E figures are 2026 and are not affected. The fix is a full
-  2024 Schedule E re-ingest under the notice rule, which has not been
-  run.
+- **2024 Schedule E counted twice (fixed 2026-10-16).** The federal
+  session's audit (`DC1-Dedupe-Rule-Audit.md`) found 24- and 48-hour
+  notices stored beside the report lines they duplicate. The fix compared
+  every committee's stored 2024 independent-expenditure rows with its full
+  FEC line set, line by line, using the FEC's own rule for its total (report
+  lines count; memo lines and notices covered by a report do not)
+  (`FEC-ScheduleE-Reconcile-2024.md`). It archived 7,231 rows ($916,596,389)
+  and added about 2,201 report lines that had never been loaded
+  ($230,982,450). Stored 2024 Schedule E fell from $2,319,672,266 to
+  $1,634,058,327, so the overstatement was about $686M, well above the
+  audit's $214–308M sample projection. 96 of 110 committee rows now sit
+  within 10% of the FEC total, most of them exactly; MAGA Inc. went from
+  $652.7M stored to the FEC's $376.9M, the Congressional Leadership Fund
+  from $329.6M to $216.8M, House Majority PAC from $364.7M to $196.0M.
+  Nine committees are held (the change would not move them toward the FEC
+  total, usually because the FEC reports no IE total) and four were
+  skipped. The study's Schedule E figures are 2026 and were not affected.
+- **PAC giving stored twice beyond the study PACs (fixed 2026-10-15).**
+  Migration 203 removed the duplicate copies for the 13 study payer PACs.
+  Migration 250 did the same for every other PAC, matching row by row:
+  a recipient's copy, or a legacy-loader or untagged row, was archived
+  only when the same PAC had its own filed line to the same recipient
+  (or the same candidate's committee) for the same amount within 60
+  days, paired one to one. That moved 4,338 rows ($46,582,824, 469 PACs)
+  into `donations_superseded`. Of 188 PACs whose own filed lines
+  reconcile, 110 now have stored 2024 giving within 10% of the FEC,
+  against 38 before, and none fell below 90%. Copies dated more than 60
+  days from a filed line were left in place.
+- **The loader still refuses some of a PAC's own lines.** When a
+  recipient's copy of a check was loaded first, the loader's 14-day
+  cross-filer rule drops the PAC's own line for the same check, so the
+  copy stays and the filed line is missing. Example: International Dairy
+  Foods Association PAC, whose two $5,000 Klobuchar lines of May 12,
+  2023 are refused against one recipient copy, and which stays 12.3%
+  under the FEC. The fix is to let the payer's own line replace the copy.
+  That changes a shared loader used by every federal ingest, and it was
+  not made here.
 - **The sector dashboard function.** It does not skip conduit memo lines
   or self-transfers. This gap predates the study and is not fixed here.
 

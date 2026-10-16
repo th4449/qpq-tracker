@@ -30,6 +30,13 @@
 
 const fs = require("fs");
 const path = require("path");
+
+// Every network call in this process (Supabase and FEC) gets a two-minute
+// timeout. A dropped Supabase connection otherwise waits forever: two runs on
+// 2026-10-15 hung mid-committee with no query active on the server.
+const _fetch = globalThis.fetch;
+globalThis.fetch = (url, opts = {}) => _fetch(url, opts.signal ? opts : { ...opts, signal: AbortSignal.timeout(120000) });
+
 const { supabase, sleep, requireEnv } = require("../ingest/_lib");
 const outflows = require("../ingest/fec-pac-outflows");
 
@@ -63,12 +70,20 @@ async function fecTotals(committeeId) {
   }
 }
 
+async function withRetry(fn, tries = 5) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) { if (i >= tries - 1) throw e; await sleep(5000 * (i + 1)); }
+  }
+}
+
 async function storedRows(donorId) {
   const rows = []; let from = ZERO;
   for (;;) {
     const { data, error } = await supabase.from("donations").select("id, amount, metadata->>fec_sub_id")
       .eq("donor_id", donorId).eq("cycle", CYCLE).eq("type", "independent_expenditure")
-      .filter("metadata->>source", "eq", "fec_pac_outflows").gt("id", from).order("id").limit(1000);
+      .filter("metadata->>source", "eq", "fec_pac_outflows").gt("id", from).order("donor_id").order("id").limit(1000);
+    // Ordering by donor_id first keeps the planner on the donor_id index; ordering by id
+    // alone made it walk the whole table in primary-key order (minutes per committee).
     if (error) throw error;
     if (!data || !data.length) break;
     rows.push(...data); from = data[data.length - 1].id;
@@ -91,6 +106,14 @@ async function archive(ids, reason) {
 }
 
 async function committees() {
+  if (ONLY.length) {
+    // Named committees: look them up directly instead of scanning every stored row.
+    const { data, error } = await supabase.from("entities").select("id, name, external_ids")
+      .in("external_ids->>fec_committee_id", ONLY);
+    if (error) throw error;
+    return (data || []).map((e) => ({ id: e.id, name: e.name, fec_id: e.external_ids?.fec_committee_id || null }))
+      .sort((x, y) => x.name.localeCompare(y.name));
+  }
   const donors = new Set(); let from = ZERO;
   for (;;) {
     const { data, error } = await supabase.from("donations").select("id, donor_id").eq("cycle", CYCLE)
@@ -111,14 +134,16 @@ async function committees() {
 
 async function main() {
   console.log(`=== Schedule E reconcile, cycle ${CYCLE}${DRY ? " (dry run)" : ""} ===`);
-  const list = await committees();
+  const list = await withRetry(() => committees());
   console.log(`  ${list.length} committees with stored Schedule E rows`);
   const report = [];
   let i = 0;
   for (const c of list) {
     i++;
     console.log(`\n[${i}/${list.length}] ${c.name} (${c.fec_id || "no FEC id"})`);
-    const stored = await storedRows(c.id);
+    let stored;
+    try { stored = await withRetry(() => storedRows(c.id)); }
+    catch (e) { report.push({ name: c.name, fec: c.fec_id, storedN: 0, storedSum: 0, status: `skipped: stored-row read failed (${String(e.message || e).slice(0, 60)})` }); console.log("  skipped: stored-row read failed"); continue; }
     const storedSum = stored.reduce((s, r) => s + Number(r.amount || 0), 0);
     const row = { name: c.name, fec: c.fec_id, storedN: stored.length, storedSum };
     if (!c.fec_id) { row.status = "skipped: no FEC committee id"; report.push(row); console.log(`  ${row.status}`); continue; }
@@ -145,7 +170,7 @@ async function main() {
     else if (!toArchive.length && !toInsert.length) row.status = "already reconciled";
     else if (DRY) row.status = "would change";
     else {
-      await archive(toArchive.map((r) => r.id), `reconcile-schedule-e ${CYCLE}: stored line is not a kept periodic-report line (24/48-hour notice, memo line, or a line the FEC no longer carries)`);
+      await withRetry(() => archive(toArchive.map((r) => r.id), `reconcile-schedule-e ${CYCLE}: stored line is not a kept periodic-report line (24/48-hour notice, memo line, or a line the FEC no longer carries)`));
       let ins = 0;
       for (const l of toInsert) {
         const rid = await outflows.findOrCreateRecipient({ fec_committee_id: null, fec_candidate_id: l.candidate_id || null, recipient_name: l.candidate_name || null, type_hint: "person" });
