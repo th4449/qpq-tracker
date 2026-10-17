@@ -138,8 +138,9 @@ integration branch, and ebe6241, the federal follow-ups):
 | `251_fec_committee_id_twin_merges.sql` | same | 109 merges; ledger row by hand |
 | `252_fec_committee_id_shared_by_two_rows.sql` | same | 131 merges; ledger row by hand |
 | `253_pac_duplicates_after_merges.sql` | same | 1,018 rows archived; ledger row by hand |
+| `254_legacy_pac_disbursement_rows.sql` | `254_legacy_pac_disbursement_rows` | 1,080 rows archived (2026-10-17); ledger row by hand |
 
-The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedule-e.js`), not a migration. The next free number is 254.
+The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedule-e.js`), not a migration. The next free number is 255.
 
 ## Ledger entries with no file anywhere on main
 

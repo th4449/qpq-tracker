@@ -713,6 +713,7 @@ session, and how it was checked.
 | PAC duplicates beyond the study PACs (migration 250) | SQL match on PAC, recipient family, amount and date within 60 days, one to one; FEC 2024 totals from the void report | 4,338 rows / $46,582,823.98 archived across 469 PACs; recipient-copy gap curve falls smoothly from 15 to 60 days (reporting lag); 110 of 188 complete PACs within 10% of FEC after (38 before), none below 90% |
 | 2024 Schedule E reconcile | `reconcile-schedule-e.js` against FEC Schedule E lines and `/committee/<id>/totals/` | 7,231 rows / $916,596,389 archived, about 2,201 / $230,982,450 added; stored 2024 IE $2,319,672,266 → $1,634,058,327; 96 of 110 committee rows within 10% of FEC (ELEVEN5 at 200% because its report lines exceed its own FEC summary) |
 | Blackburn join after the merges (2026-10-16) | DC-1 acceptance query, payer-side rows only | 62 of 100 senators, $908,850 (2024 $446,850; 2026 $462,000); supersedes the earlier join rows |
+| Legacy-loader rows (migration 254, 2026-10-17) | SQL on PACs with their own Schedule B stored for the cycle | 1,080 rows / $10,451,880 archived on 41 PACs; Majority Committee PAC 2024 giving $1,600,000 vs FEC $1,730,800 (7.6%) |
 | Loader cross-filer fix and migration 253 (2026-10-16) | re-run of 2024 Schedule B for the three short PACs; 250 rule re-run | Dairy 74 → 76 lines ($162,000), NFU 41 → 42 ($60,500); 253 archived 1,018 rows / $12,465,805.85; 69 tests pass |
 | Committee ids shared by two rows (migration 252) | baseline of the merge families before and after | 131 merges; incoming 46,750 / $714,510,178.44 unchanged; outgoing down exactly the 17 archived copies ($537,510.36); four vendor rows had a committee's id removed instead; no FEC committee id now held by two rows |
 | Committee twins (migration 251) | baseline of the merge families before and after | incoming 94,062 rows / $1,413,377,778.50 unchanged; outgoing $310,881,480.06 → $292,777,531.90, exactly the 164 archived same-transaction copies ($18,103,948.16); 109 redirects; no twin left |
@@ -874,15 +875,17 @@ Flagged but not changed, because the filed report has to be read first:
   merges brought more copies onto the same rows as their PACs' own lines.
   The 250 rule, re-run unchanged, archived another 1,018 rows
   ($12,465,806, 268 PACs).
-- **Legacy-loader rows with wrong recipients (open).** On 41 PACs whose
-  own filed lines for the cycle are loaded, 1,080 legacy-loader rows
-  ($10,451,880) remain. The legacy loader read the same filings one page
-  at a time and matched recipients by name, so each row repeats a filed
-  line and many name the wrong recipient. Examples on Majority Committee
-  PAC: $350,000 recorded to "Central Bank of Nigeria", $15,000 to the
-  Trump Organization, gifts to the Azerbaijani embassy and a Japanese
-  ministry. Migration 203 archived this pattern for the 13 study PACs;
-  the wider set waits for approval.
+- **Legacy-loader rows with wrong recipients (fixed 2026-10-17).** The
+  legacy loader read PACs' filings one page at a time and matched
+  recipients by name, so on PACs whose own filed lines are stored each
+  legacy row repeated a filed line, and many named the wrong recipient.
+  Examples on Majority Committee PAC: $350,000 recorded to "Central Bank
+  of Nigeria", $15,000 to the Trump Organization, gifts to the
+  Azerbaijani embassy and a Japanese ministry. Migration 254 archived all
+  1,080 such rows ($10,451,880, 41 PACs). Majority Committee PAC now
+  stores $1,600,000 against the FEC's $1,730,800. Legacy rows on PACs
+  with no stored filings of their own were kept, since for those PACs
+  they are the only record.
 - **The sector dashboard function.** It does not skip conduit memo lines
   or self-transfers. This gap predates the study and is not fixed here.
 
