@@ -104,6 +104,7 @@ describe("receiptAuditMetadata", () => {
       receipt_type_full: "1 BTC SOLD VIA COINBASE",
     })).toEqual({
       fec_line_number: "17",
+      fec_filing_form: null,
       fec_memo_code: "X",
       fec_memo_text: null,
       fec_receipt_type: "1 BTC SOLD VIA COINBASE",
@@ -113,6 +114,7 @@ describe("receiptAuditMetadata", () => {
   it("falls back to receipt_type_desc and nulls missing fields", () => {
     expect(receiptAuditMetadata({ receipt_type_desc: "CONTRIBUTION" })).toEqual({
       fec_line_number: null,
+      fec_filing_form: null,
       fec_memo_code: null,
       fec_memo_text: null,
       fec_receipt_type: "CONTRIBUTION",
@@ -182,5 +184,33 @@ describe("conduit earmark memos", () => {
   it("keeps the same wording on a line that is not memo-coded", () => {
     expect(nonContributionReason({ memo_code: null, memo_text: "EARMARK VIA WINRED ON 2025-06-09" })).toBe(null);
     expect(nonContributionReason({ memo_code: null, memo_text: "REDESIGNATION TO" })).toBe(null);
+  });
+});
+
+describe("non-contribution lines (migration 255)", () => {
+  it("rejects loans, loan repayments, offsets and refunds by form and line", () => {
+    // NRCC, Oct 16, 2024: a $15M draw on a line of credit, filed on F3X line 13.
+    expect(nonContributionReason({ filing_form: "F3X", line_number: "13", receipt_type_full: "DRAW ON LINE OF CREDIT" }))
+      .toBe("non_contribution_line");
+    for (const [filing_form, line_number] of [["F3X", "14"], ["F3X", "15"], ["F3X", "16"], ["F3", "13A"], ["F3", "14"], ["F3P", "19B"], ["F3P", "20A"]]) {
+      expect(nonContributionReason({ filing_form, line_number })).toBe("non_contribution_line");
+    }
+    // Amended forms carry an N/A suffix on filing_form.
+    expect(nonContributionReason({ filing_form: "F3XN", line_number: "15" })).toBe("non_contribution_line");
+  });
+
+  it("reads other-receipt lines by text: interest out, gifts to the non-contribution account kept", () => {
+    expect(nonContributionReason({ filing_form: "F3X", line_number: "17", receipt_type_full: "INTEREST" }))
+      .toBe("other_receipt_not_gift");
+    expect(nonContributionReason({ filing_form: "F3", line_number: "15", receipt_type_desc: "DIVIDEND EARNED" }))
+      .toBe("other_receipt_not_gift");
+    expect(nonContributionReason({ filing_form: "F3X", line_number: "17", receipt_type_desc: "NON-FEDERAL RECEIPT FROM PERSONS" }))
+      .toBeNull();
+  });
+
+  it("leaves contribution lines alone, including presidential 17A", () => {
+    expect(nonContributionReason({ filing_form: "F3X", line_number: "11AI" })).toBeNull();
+    expect(nonContributionReason({ filing_form: "F3P", line_number: "17A" })).toBeNull();
+    expect(nonContributionReason({ filing_form: "F3X", line_number: "12" })).toBeNull();
   });
 });
