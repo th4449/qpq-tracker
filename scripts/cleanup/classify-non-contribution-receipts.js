@@ -32,7 +32,7 @@ const LIMIT = args.includes("--limit") ? parseInt(args[args.indexOf("--limit") +
 
 const ALWAYS_OUT = ["F3X-13", "F3X-14", "F3X-15", "F3X-16", "F3-13A", "F3-13B", "F3-14", "F3P-19A", "F3P-19B", "F3P-20A", "F3P-20B", "F3P-20C"];
 const BY_TEXT = ["F3X-17", "F3-15", "F3P-21"];
-const NON_GIFT_RE = /\b(INTEREST|DIVIDEND|REFUND|REBATE|REIMBURS|RETURN|OFFSET|LOAN|PROCEEDS|SALE OF|SOLD|CAPITAL GAIN|INVESTMENT INCOME|EARNINGS)/i;
+const NON_GIFT_RE = /\b(INTEREST|DIVIDEND|REFUND|REBATE|REIMBURS|RETURN|OFFSET|LOAN|SALE OF|SOLD|CAPITAL GAIN|INVESTMENT INCOME|EARNINGS)/i;
 
 function classify(r) {
   const form = String(r.filing_form || "").toUpperCase();
@@ -40,7 +40,7 @@ function classify(r) {
   const key = `${form}-${line}`;
   const text = `${r.receipt_type_full || ""} ${r.receipt_type_desc || ""} ${r.memo_text || ""}`.trim();
   if (ALWAYS_OUT.includes(key)) return { decision: "out", text };
-  if (BY_TEXT.includes(key)) return { decision: NON_GIFT_RE.test(text) ? "out" : "keep", text };
+  if (BY_TEXT.includes(key)) return { decision: NON_GIFT_RE.test(text) && !/JOINT FUNDRAISING|TRANSFER IN/i.test(text) ? "out" : "keep", text };
   return { decision: "keep", text };
 }
 

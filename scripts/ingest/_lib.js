@@ -932,7 +932,7 @@ const NON_CONTRIBUTION_LINES = new Set([
 // "Other receipts" lines hold interest and dividends, but on hybrid PACs also
 // real gifts to the non-contribution account, so they are judged by text.
 const OTHER_RECEIPT_LINES = new Set(["F3X-17", "F3-15", "F3P-21"]);
-const NON_GIFT_RE = /\b(INTEREST|DIVIDEND|REFUND|REBATE|REIMBURS|RETURN|OFFSET|LOAN|PROCEEDS|SALE OF|SOLD|CAPITAL GAIN|INVESTMENT INCOME|EARNINGS)/i;
+const NON_GIFT_RE = /\b(INTEREST|DIVIDEND|REFUND|REBATE|REIMBURS|RETURN|OFFSET|LOAN|SALE OF|SOLD|CAPITAL GAIN|INVESTMENT INCOME|EARNINGS)/i;
 
 function nonContributionLine(receipt) {
   const line = String(receipt.line_number || "").toUpperCase();
@@ -941,7 +941,9 @@ function nonContributionLine(receipt) {
   const key = `${form}-${line}`;
   if (NON_CONTRIBUTION_LINES.has(key)) return "non_contribution_line";
   const text = `${receipt.receipt_type_full || ""} ${receipt.receipt_type_desc || ""} ${receipt.memo_text || ""}`;
-  if (OTHER_RECEIPT_LINES.has(key) && NON_GIFT_RE.test(text)) return "other_receipt_not_gift";
+  // Transfers of joint fundraising proceeds are filed on line 17 with the
+  // word PROCEEDS; they are real money between committees and stay.
+  if (OTHER_RECEIPT_LINES.has(key) && NON_GIFT_RE.test(text) && !/JOINT FUNDRAISING|TRANSFER IN/i.test(text)) return "other_receipt_not_gift";
   return null;
 }
 

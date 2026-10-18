@@ -14,10 +14,19 @@
 --     20A, 20B, 20C;
 --   * "other receipts" (F3X 17, F3 15, F3P 21): out only when the receipt text
 --     names interest, dividends, a refund, rebate, reimbursement, return,
---     offset, loan or sale proceeds. Kept otherwise: on party committees and
+--     offset, loan or a sale, and does not name joint fundraising or a
+--     transfer in. Kept otherwise: on party committees and
 --     hybrid PACs these lines carry real gifts (headquarters, convention and
 --     recount account receipts; gifts to a non-contribution account).
 -- Rows are archived to donations_superseded (reversible), not deleted.
+--
+-- Correction, 2026-10-17: the first version of the text rule also matched
+-- the word PROCEEDS, which caught "TRANSFER OF JOINT FUNDRAISING PROCEEDS"
+-- (Trump 47 Committee's transfers to the RNC's legal, headquarters and
+-- convention accounts, and similar). Those are money between committees. The
+-- 256 rows ($110,625,966.47) archived that way were restored to donations,
+-- the rule below no longer uses PROCEEDS, and it keeps any text naming joint
+-- fundraising or a transfer in.
 --
 -- STATUS: Part A APPLIED 2026-10-17 (rows that carry fec_line_number):
 -- 774 rows / $24,879,983.44, none referenced by entity_source_links.
@@ -33,7 +42,8 @@ with c as (
     metadata->>'fec_line_number' in ('13', '14', '15', '16', '13A', '13B', '19A', '19B', '20A', '20B', '20C')
     or (metadata->>'fec_line_number' in ('17', '21')
         and coalesce(metadata->>'fec_receipt_type', '') || ' ' || coalesce(metadata->>'fec_memo_text', '')
-            ~* '\m(INTEREST|DIVIDEND|REFUND|REBATE|REIMBURS|RETURN|OFFSET|LOAN|PROCEEDS|SALE OF|SOLD|CAPITAL GAIN|INVESTMENT INCOME|EARNINGS)'))
+            ~* '\m(INTEREST|DIVIDEND|REFUND|REBATE|REIMBURS|RETURN|OFFSET|LOAN|SALE OF|SOLD|CAPITAL GAIN|INVESTMENT INCOME|EARNINGS)'
+        and coalesce(metadata->>'fec_receipt_type', '') || ' ' || coalesce(metadata->>'fec_memo_text', '') !~* 'JOINT FUNDRAISING|TRANSFER IN'))
 ), moved as (
   insert into donations_superseded
   select d.*, now(), 'migration 255: FEC Schedule A line ' || (d.metadata->>'fec_line_number')
@@ -43,7 +53,19 @@ with c as (
 )
 delete from donations d using moved m where d.id = m.id;
 
--- Part B (after the classifier has filled nc255_lines)
+-- Part B (after the classifier has filled nc255_lines). First recompute each
+-- line's decision with the rule above, since early classifier runs used the
+-- PROCEEDS version.
+update nc255_lines set decision = case
+   when (form like 'F3X%' and line in ('13', '14', '15', '16'))
+     or (form like 'F3P%' and line in ('19A', '19B', '20A', '20B', '20C'))
+     or (form like 'F3%' and form not like 'F3X%' and form not like 'F3P%' and line in ('13A', '13B', '14')) then 'out'
+   when line in ('17', '15', '21')
+     and coalesce(receipt_text, '') ~* '\m(INTEREST|DIVIDEND|REFUND|REBATE|REIMBURS|RETURN|OFFSET|LOAN|SALE OF|SOLD|CAPITAL GAIN|INVESTMENT INCOME|EARNINGS)'
+     and coalesce(receipt_text, '') !~* 'JOINT FUNDRAISING|TRANSFER IN' then 'out'
+   else 'keep' end
+where decision in ('out', 'keep');
+
 with c as (
   select d.id, l.form, l.line from donations d
   join nc255_lines l on l.sub_id = d.metadata->>'fec_sub_id' and l.decision = 'out'

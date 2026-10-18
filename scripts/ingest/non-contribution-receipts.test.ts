@@ -206,6 +206,11 @@ describe("non-contribution lines (migration 255)", () => {
       .toBe("other_receipt_not_gift");
     expect(nonContributionReason({ filing_form: "F3X", line_number: "17", receipt_type_desc: "NON-FEDERAL RECEIPT FROM PERSONS" }))
       .toBeNull();
+    // RNC, 2024: Trump 47 Committee's transfers to the party's special accounts
+    // are filed on line 17 and say PROCEEDS; they are money between committees.
+    expect(nonContributionReason({ filing_form: "F3X", line_number: "17",
+      receipt_type_full: "TRANSFER IN  - RECOUNT ACCOUNT LEGAL PROCEEDINGS ACCOUNT; TRANSFER OF JOINT FUNDRAISING PROCEEDS" }))
+      .toBeNull();
   });
 
   it("leaves contribution lines alone, including presidential 17A", () => {
