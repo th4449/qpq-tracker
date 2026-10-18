@@ -713,6 +713,7 @@ session, and how it was checked.
 | PAC duplicates beyond the study PACs (migration 250) | SQL match on PAC, recipient family, amount and date within 60 days, one to one; FEC 2024 totals from the void report | 4,338 rows / $46,582,823.98 archived across 469 PACs; recipient-copy gap curve falls smoothly from 15 to 60 days (reporting lag); 110 of 188 complete PACs within 10% of FEC after (38 before), none below 90% |
 | 2024 Schedule E reconcile | `reconcile-schedule-e.js` against FEC Schedule E lines and `/committee/<id>/totals/` | 7,231 rows / $916,596,389 archived, about 2,201 / $230,982,450 added; stored 2024 IE $2,319,672,266 → $1,634,058,327; 96 of 110 committee rows within 10% of FEC (ELEVEN5 at 200% because its report lines exceed its own FEC summary) |
 | Blackburn join after the merges (2026-10-16) | DC-1 acceptance query, payer-side rows only | 62 of 100 senators, $908,850 (2024 $446,850; 2026 $462,000); supersedes the earlier join rows |
+| Non-contribution receipts (migration 255, 2026-10-18) | form and line per row; FEC Schedule A by committee and form-line for older rows | 3,578 rows / $293,858,144.31 archived (part A 768 / $24,857,973; part B 2,810 / $269,000,171); 256 joint-fundraising transfers restored after a rule correction; 72 tests pass |
 | Legacy-loader rows (migration 254, 2026-10-17) | SQL on PACs with their own Schedule B stored for the cycle | 1,080 rows / $10,451,880 archived on 41 PACs; Majority Committee PAC 2024 giving $1,600,000 vs FEC $1,730,800 (7.6%) |
 | Loader cross-filer fix and migration 253 (2026-10-16) | re-run of 2024 Schedule B for the three short PACs; 250 rule re-run | Dairy 74 → 76 lines ($162,000), NFU 41 → 42 ($60,500); 253 archived 1,018 rows / $12,465,805.85; 69 tests pass |
 | Committee ids shared by two rows (migration 252) | baseline of the merge families before and after | 131 merges; incoming 46,750 / $714,510,178.44 unchanged; outgoing down exactly the 17 archived copies ($537,510.36); four vendor rows had a committee's id removed instead; no FEC committee id now held by two rows |
@@ -824,17 +825,23 @@ Flagged but not changed, because the filed report has to be read first:
   22,197 receipt rows). About 1.2 million other federal PAC rows still
   carry no label. A global labelling pass is needed before any of them
   is shown.
-- **Receipts that are not contributions.** The federal receipts loader
-  stores every Schedule A line as a donation, including loans, refunds,
-  expense offsets and interest. Example: Chain Bridge Bank appears as a
-  donor of $23.3M, including a $15M loan to the NRCC's legal fund
-  (Oct 16, 2024) and $688,077 of interest to Leading the Future. By the
-  filers' own line ids, about 19,400 receipt rows, roughly $1.3B, sit
-  on loan, refund, offset or other-receipt lines. That count is a rough
-  indication only: line ids are filer-assigned, and on a presidential
-  committee's report "SA17A" means individual contributions. The fix
-  is to store the FEC's own line number for each row and exclude
-  non-contribution lines from every money total.
+- **Receipts that are not contributions (fixed 2026-10-18).** The
+  federal receipt loaders stored every Schedule A line as a donation,
+  including loans, loan repayments, refunds, offsets and bank interest.
+  Migration 255 archived 3,578 such rows ($293,858,144). It used each
+  row's FEC form and line. Older rows that lacked the line were looked up
+  at the FEC committee by committee for 497 recipients. Loans, loan
+  repayments, offsets and refunds were removed outright. "Other receipts"
+  lines were removed only when the text names interest, dividends, a
+  refund, rebate, loan or sale. On party committees and hybrid PACs those
+  lines also carry real gifts and transfers of joint fundraising money,
+  which stay. The largest items were bank credit lines: Amalgamated Bank's
+  $20M drawdowns to the DSCC, Chain Bridge Bank's $15M to the NRCC and Bank
+  of America's $5M loans to the DCCC. A first pass also matched the word
+  "proceeds" in joint-fundraising transfers; those 256 rows ($110.6M) were
+  restored. The loaders now refuse these lines. Three FEC queries for two
+  very large filers time out every time, so 205 of their rows ($373,735)
+  were not classified.
 - **2024 Schedule E counted twice (fixed 2026-10-16).** The federal
   session's audit (`DC1-Dedupe-Rule-Audit.md`) found 24- and 48-hour
   notices stored beside the report lines they duplicate. The fix compared

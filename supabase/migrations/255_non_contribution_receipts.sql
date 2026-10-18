@@ -28,12 +28,24 @@
 -- the rule below no longer uses PROCEEDS, and it keeps any text naming joint
 -- fundraising or a transfer in.
 --
--- STATUS: Part A APPLIED 2026-10-17 (rows that carry fec_line_number):
--- 774 rows / $24,879,983.44, none referenced by entity_source_links.
--- Part B (rows loaded before the line number was stored) is applied from
--- nc255_lines, which scripts/cleanup/classify-non-contribution-receipts.js
--- fills by asking the FEC for each recipient committee's non-contribution
--- lines and matching them to stored rows by fec_sub_id.
+-- STATUS: APPLIED 2026-10-17/18 (ledger version 20261018164912, row
+-- inserted by hand).
+--   Part A (rows that carry fec_line_number): 768 rows / $24,857,973.18
+--   (774 first, six restored by the correction above).
+--   Part B (older rows, classified at the FEC one form-line at a time for
+--   497 recipient committees; the FEC's line_number filter returns nothing
+--   when given several values): 2,810 rows / $269,000,171.13.
+--   Total: 3,578 rows / $293,858,144.31 in donations_superseded; profile
+--   caches cleared for 1,556 entities. No entity_source_links row pointed at
+--   any of them. Largest items: Amalgamated Bank's $20M line-of-credit
+--   drawdowns to the DSCC (2018, 2020, 2024), Chain Bridge Bank's $15M to the
+--   NRCC, Bank of America's $5M loans to the DCCC, candidates' loans to their
+--   own campaigns, media and vendor refunds, and bank interest.
+--   Not classified: three FEC queries that time out every time (RSLC Victory
+--   Fund line 17, 5 stored rows / $2,010; Donald J. Trump for President 2024
+--   lines 17 and 21, 200 stored rows / $371,725). Those rows are unchanged.
+--   nc255_lines (236,177 FEC lines, 113,909 classed out) is kept as the
+--   evidence for part B.
 
 -- Part A
 with c as (

@@ -67,6 +67,13 @@ async function fecPage(cid, cycle, line, last) {
   }
 }
 
+async function withRetry(fn, tries = 5) {
+  for (let i = 0; ; i++) {
+    try { const r = await fn(); if (r && r.error) throw r.error; return r; }
+    catch (e) { if (i >= tries - 1) throw e; await sleep(5000 * (i + 1)); }
+  }
+}
+
 async function main() {
   const jobs = [];
   for (let from = 0; ; from += 1000) {
@@ -97,11 +104,9 @@ async function main() {
       receipt_type: r.receipt_type || null, receipt_text: c.text.slice(0, 300) || null,
       amount: Number(r.contribution_receipt_amount || 0), decision: c.decision }; });
     for (let k = 0; k < recs.length; k += 500) {
-      const { error: e2 } = await supabase.from("nc255_lines").upsert(recs.slice(k, k + 500), { onConflict: "sub_id" });
-      if (e2) throw e2;
+      await withRetry(() => supabase.from("nc255_lines").upsert(recs.slice(k, k + 500), { onConflict: "sub_id" }));
     }
-    const { error: e3 } = await supabase.from("nc255_jobs").update({ done: true }).eq("cid", p.cid).eq("cycle", p.cycle).eq("line", p.line);
-    if (e3) throw e3;
+    await withRetry(() => supabase.from("nc255_jobs").update({ done: true }).eq("cid", p.cid).eq("cycle", p.cycle).eq("line", p.line));
     const o = recs.filter((r) => r.decision === "out").length; outN += o; keepN += recs.length - o;
     console.log(`[${i}/${todo.length}] ${p.cid} ${p.cycle} ${p.line}: ${rows.length} lines, ${o} out`);
   }
