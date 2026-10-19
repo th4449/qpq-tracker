@@ -388,7 +388,7 @@ async function processPac(pac, opts) {
   let inserted = 0;
   let skipped = 0;
   let totalAmount = 0;
-  const nonContributionSkips = { restatement: 0, liquidation: 0, conduit_earmark_memo: 0, partnership_parent: 0 };
+  const nonContributionSkips = { restatement: 0, liquidation: 0, conduit_earmark_memo: 0, partnership_parent: 0, jfc_memo_attribution: 0, non_contribution_line: 0, other_receipt_not_gift: 0 };
 
   while (pageNum < maxPages) {
     pageNum++;
@@ -462,7 +462,7 @@ async function processPac(pac, opts) {
     console.log(
       `  non-contribution rows excluded: ${nonContributionSkips.restatement} restatement, ` +
       `${nonContributionSkips.liquidation} asset-liquidation, ${nonContributionSkips.conduit_earmark_memo} conduit earmark memo, ` +
-      `${nonContributionSkips.partnership_parent} partnership parent line`,
+      `${nonContributionSkips.partnership_parent} partnership parent line, ${nonContributionSkips.jfc_memo_attribution} JFC memo attribution`,
     );
   }
   return { inserted, skipped, totalAmount, nonContributionSkips };

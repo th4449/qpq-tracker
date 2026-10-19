@@ -108,6 +108,8 @@ describe("receiptAuditMetadata", () => {
       fec_memo_code: "X",
       fec_memo_text: null,
       fec_receipt_type: "1 BTC SOLD VIA COINBASE",
+      fec_receipt_type_code: null,
+      fec_back_reference_transaction_id: null,
     });
   });
 
@@ -118,6 +120,8 @@ describe("receiptAuditMetadata", () => {
       fec_memo_code: null,
       fec_memo_text: null,
       fec_receipt_type: "CONTRIBUTION",
+      fec_receipt_type_code: null,
+      fec_back_reference_transaction_id: null,
     });
   });
 });
@@ -217,5 +221,58 @@ describe("non-contribution lines (migration 255)", () => {
     expect(nonContributionReason({ filing_form: "F3X", line_number: "11AI" })).toBeNull();
     expect(nonContributionReason({ filing_form: "F3P", line_number: "17A" })).toBeNull();
     expect(nonContributionReason({ filing_form: "F3X", line_number: "12" })).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Joint fundraising memo attributions (migration 256)
+//
+// A JFC participant files the transfer (18G) and then one memo per donor
+// attributing a share of it (memo_code X, 15J/18J/11J, 30J-32J, 30F-32F,
+// back-referencing the transfer). Real lines from the FEC, checked 2026-10-19.
+// ---------------------------------------------------------------------------
+describe("JFC memo attributions", () => {
+  it("drops an individual's share of a JFC transfer (15J)", () => {
+    // DSCC, 2020, sub_id 4010620201683093555: Dirk Ziff, $25,000, back to a
+    // House Senate Victory Fund transfer.
+    expect(nonContributionReason({
+      memo_code: "X", receipt_type: "15J", line_number: "12",
+      receipt_type_full: "MEMO (FILER'S % OF CONTRIBUTION GIVEN TO JOIN",
+      memo_text: "* HOUSE SENATE VICTORY FUND", back_reference_transaction_id: "13405250",
+    })).toBe("jfc_memo_attribution");
+  });
+
+  it("drops a committee's share (18J) and party-account shares (31J, 32F)", () => {
+    expect(nonContributionReason({ memo_code: "X", receipt_type: "18J", line_number: "12" })).toBe("jfc_memo_attribution");
+    expect(nonContributionReason({ memo_code: "X", receipt_type: "31J", line_number: "17",
+      receipt_type_full: "MEMO RECEIPT FROM INDIVIDUAL - JF HEADQUARTERS ACCOUNT" })).toBe("jfc_memo_attribution");
+    expect(nonContributionReason({ memo_code: "X", receipt_type: "32F", line_number: "17" })).toBe("jfc_memo_attribution");
+  });
+
+  it("recognises the FEC label when the code is missing", () => {
+    expect(nonContributionReason({ memo_code: "X", receipt_type: null,
+      receipt_type_full: "MEMO (FILER'S % OF CONTRIBUTION GIVEN TO JOIN" })).toBe("jfc_memo_attribution");
+  });
+
+  it("keeps the JFC transfer itself", () => {
+    expect(nonContributionReason({ memo_code: null, receipt_type: "18G", line_number: "12",
+      receipt_type_full: "TRANSFER IN AFFILIATED", contributor_name: "JEFFRIES VICTORY FUND" })).toBeNull();
+    expect(nonContributionReason({ memo_code: null, receipt_type: "31G", line_number: "17",
+      receipt_type_full: "TRANSFER IN - HEADQUARTERS ACCOUNT" })).toBeNull();
+  });
+
+  it("keeps a coded line that is not memo-flagged", () => {
+    expect(nonContributionReason({ memo_code: null, receipt_type: "15J", line_number: "12" })).toBeNull();
+  });
+
+  it("keeps partnership attribution memos", () => {
+    expect(nonContributionReason({ memo_code: "X", receipt_type: "15", line_number: "11AI",
+      receipt_type_full: "PARTNERSHIP ATTRIBUTION" })).toBeNull();
+  });
+
+  it("persists the code and back reference for the SQL re-audit", () => {
+    const m = receiptAuditMetadata({ memo_code: "X", receipt_type: "15J", back_reference_transaction_id: "41245858" });
+    expect(m.fec_receipt_type_code).toBe("15J");
+    expect(m.fec_back_reference_transaction_id).toBe("41245858");
   });
 });
