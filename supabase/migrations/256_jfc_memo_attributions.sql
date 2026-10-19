@@ -75,8 +75,17 @@
 --   Spot check at the FEC by filing page, five random A rows: all memo_code
 --   X, 15J/18J on line 12, back-referencing a JFC transfer.
 --
--- STATUS: NOT APPLIED. Blocks 1-2 (staging tables) run; blocks 3-5 wait for
--- the user's go-ahead.
+-- STATUS: RULE A APPLIED 2026-10-19 on the user's explicit choice ("A only"),
+-- through the Supabase connector (ledger version 20261019120444, row inserted
+-- by hand). Block 3 ran in ten 10,000-row chunks (jfc256_memo_a.chunk): 99,081
+-- rows / $568,409,126.87 now in donations_superseded, every parent transfer
+-- still stored; profile caches cleared for A's 39,170 donors and recipients.
+-- After: line 12 DCCC 2024 $28,282,661, DNC 2026 $18,516,159, NRCC 2024
+-- $32,816,202 (94.9% of FEC), Tennessee Dems 2024 $4,759,831 (102.3%),
+-- Aguilar 2026 $508,661, Wyden 2026 $347,980.
+-- RULE B NOT APPLIED: jfc256_memo_b is staged; block 4 and B's half of block 5
+-- wait until the JFC -> participant transfers are loaded, so participants are
+-- not left undercounted.
 
 -- Block 1: rule A rows.
 create table if not exists jfc256_memo_a as
