@@ -140,8 +140,9 @@ integration branch, and ebe6241, the federal follow-ups):
 | `253_pac_duplicates_after_merges.sql` | same | 1,018 rows archived; ledger row by hand |
 | `254_legacy_pac_disbursement_rows.sql` | `254_legacy_pac_disbursement_rows` | 1,080 rows archived (2026-10-17); ledger row by hand |
 | `255_non_contribution_receipts.sql` | `255_non_contribution_receipts` | 3,578 rows archived (2026-10-18); ledger row by hand |
+| `256_jfc_memo_attributions.sql` | not yet applied | JFC memo double counts; staging tables built 2026-10-19, archive waits for approval |
 
-The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedule-e.js`), not a migration. The next free number is 256.
+The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedule-e.js`), not a migration. The next free number is 257 (256 is reserved for the JFC memo migration, not yet applied).
 
 ## Ledger entries with no file anywhere on main
 
