@@ -252,6 +252,8 @@ async function insertContribution(receipt, donorEntityId, recipientEntityId, dry
       fec_occupation: receipt.contributor_occupation || null,
       fec_contributor_state: receipt.contributor_state || null,
       fec_transaction_type: receipt.receipt_type || null,
+      fec_memo_code: receipt.memo_code || null,
+      fec_back_reference_transaction_id: receipt.back_reference_transaction_id || null,
     },
   });
 

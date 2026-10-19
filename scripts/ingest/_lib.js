@@ -919,6 +919,28 @@ const CONDUIT_TOTAL_RE = /^\s*CONDUIT\s+TOTAL\b/i;
 // four $12.5M attributions and the committee read $125.8M against FEC's $75.8M.
 const ATTRIBUTED_PARENT_RE = /\bSEE\s+(PARTNERSHIP\s+)?ATTRIBUTIONS?\s+BELOW\b|\bATTRIBUTED\s+TO\s+PARTNERS\b/i;
 
+// A joint fundraising committee (JFC) participant files the JFC's transfer
+// as one receipt (receipt type 18G, or 30G/31G/32G into a party's convention,
+// headquarters and legal accounts) and then a memo line per original donor
+// attributing a share of it, each back-referencing the transfer. The FEC's
+// totals count the transfer only; storing the memos as well counted the same
+// money twice (migration 256: 99,081 rows, $568.4M, on 283 committees; DNC
+// 2026 line 12 read $39.1M against the FEC's $19.0M). The FEC marks these
+// memos with receipt types ending in J (15J individual, 18J committee, 11J,
+// 30J-32J party accounts) or F (30F-32F, from a registered filer), and labels
+// 15J/18J "MEMO (FILER'S % OF CONTRIBUTION GIVEN TO JOINT FUNDRAISING
+// COMMITTEE)". The test needs memo_code X as well, so a coded non-memo line
+// is never dropped. Partnership attribution memos (receipt type 15, no J/F)
+// are untouched.
+const JFC_MEMO_RECEIPT_TYPE_RE = /^\d{2}[JF]$/i;
+const JFC_MEMO_LABEL_RE = /\bFILER'?S\s*%\s*OF\s+CONTRIBUTION\s+GIVEN\s+TO\s+JOIN/i;
+
+function isJfcMemoAttribution(receipt) {
+  if (String(receipt.memo_code || "").toUpperCase() !== "X") return false;
+  return JFC_MEMO_RECEIPT_TYPE_RE.test(String(receipt.receipt_type || "").trim())
+    || JFC_MEMO_LABEL_RE.test(`${receipt.receipt_type_full || ""} ${receipt.receipt_type_desc || ""}`);
+}
+
 // Schedule A lines that are not gifts (migration 255, 2026-10-17): loans
 // received, loan repayments received, offsets to operating expenditures
 // (refunds and rebates paid back to the committee) and refunds of
@@ -958,6 +980,7 @@ function nonContributionReason(receipt) {
   if (String(receipt.memo_code || "").toUpperCase() === "X" && RESTATEMENT_RE.test(text)) {
     return "restatement";
   }
+  if (isJfcMemoAttribution(receipt)) return "jfc_memo_attribution";
   if (EARMARK_MEMO_RE.test(text) || CONDUIT_TOTAL_RE.test(String(receipt.contributor_occupation || ""))) {
     return "conduit_earmark_memo";
   }
@@ -973,6 +996,10 @@ function receiptAuditMetadata(receipt) {
     fec_memo_code: receipt.memo_code || null,
     fec_memo_text: receipt.memo_text || null,
     fec_receipt_type: receipt.receipt_type_full || receipt.receipt_type_desc || null,
+    // The FEC's code (15J, 18G, ...) and the parent line a memo annotates, so
+    // a memo whose parent is also stored can be found in SQL (migration 256).
+    fec_receipt_type_code: receipt.receipt_type || null,
+    fec_back_reference_transaction_id: receipt.back_reference_transaction_id || null,
   };
 }
 
