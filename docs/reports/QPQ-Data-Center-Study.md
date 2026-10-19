@@ -839,9 +839,10 @@ Flagged but not changed, because the filed report has to be read first:
   $20M drawdowns to the DSCC, Chain Bridge Bank's $15M to the NRCC and Bank
   of America's $5M loans to the DCCC. A first pass also matched the word
   "proceeds" in joint-fundraising transfers; those 256 rows ($110.6M) were
-  restored. The loaders now refuse these lines. Three FEC queries for two
-  very large filers time out every time, so 205 of their rows ($373,735)
-  were not classified.
+  restored. The loaders now refuse these lines. For two very large filers
+  the line queries timed out, so their 205 rows ($373,735) were looked up
+  one filing page at a time; all are joint-fundraising transfers,
+  redesignations or contributions, and all stay.
 - **2024 Schedule E counted twice (fixed 2026-10-16).** The federal
   session's audit (`DC1-Dedupe-Rule-Audit.md`) found 24- and 48-hour
   notices stored beside the report lines they duplicate. The fix compared

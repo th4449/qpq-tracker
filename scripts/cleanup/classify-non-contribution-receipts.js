@@ -21,6 +21,9 @@
 //               non-contribution account ("NON-FEDERAL RECEIPT FROM PERSONS").
 //
 // Usage: node scripts/cleanup/classify-non-contribution-receipts.js [--limit N]
+//        node scripts/cleanup/classify-non-contribution-receipts.js --by-image
+//          (rows in nc255_retry: look each stored row up by its filing page,
+//           for committees whose whole-line queries time out at the FEC)
 
 const _fetch = globalThis.fetch;
 globalThis.fetch = (url, opts = {}) => _fetch(url, opts.signal ? opts : { ...opts, signal: AbortSignal.timeout(120000) });
@@ -74,7 +77,48 @@ async function withRetry(fn, tries = 5) {
   }
 }
 
+async function byImage() {
+  const { data: rows, error } = await supabase.from("nc255_retry").select("id, sub_id, image_number, cid, cycle").eq("done", false).limit(5000);
+  if (error) throw error;
+  const images = new Map();
+  for (const r of rows) { const k = `${r.cid}|${r.cycle}|${r.image_number}`; if (!images.has(k)) images.set(k, []); images.get(k).push(r); }
+  console.log(`${rows.length} rows on ${images.size} filing pages`);
+  let i = 0; let outN = 0;
+  for (const [k, list] of images) {
+    i++;
+    const [cid, cycle, image] = k.split("|");
+    const u = new URL("https://api.open.fec.gov/v1/schedules/schedule_a/");
+    u.searchParams.set("api_key", FEC_API_KEY); u.searchParams.set("committee_id", cid);
+    u.searchParams.set("two_year_transaction_period", cycle); u.searchParams.set("image_number", image); u.searchParams.set("per_page", "100");
+    let j;
+    try {
+      for (let attempt = 0; ; attempt++) {
+        let r;
+        try { r = await fetch(u, { headers: { Accept: "application/json" } }); }
+        catch (e) { if (attempt >= 4) throw e; await sleep(5000 * (attempt + 1)); continue; }
+        if (r.status === 429 && attempt < 10) { await sleep(120000); continue; }
+        if (r.status >= 500 && attempt < 4) { await sleep(5000 * (attempt + 1)); continue; }
+        if (!r.ok) throw new Error(`FEC ${r.status}`);
+        j = await r.json(); await sleep(4000); break;
+      }
+    } catch (e) { console.log(`[${i}/${images.size}] ${image}: skipped (${e.message.slice(0, 60)})`); continue; }
+    const bySub = new Map((j.results || []).map((r) => [String(r.sub_id), r]));
+    for (const row of list) {
+      const f = bySub.get(String(row.sub_id));
+      if (!f) { console.log(`  ${row.sub_id}: not on page ${image}`); continue; }
+      const c = classify(f);
+      await withRetry(() => supabase.from("nc255_lines").upsert({ sub_id: String(f.sub_id), cid, cycle: Number(cycle), form: f.filing_form || null, line: f.line_number || null,
+        receipt_type: f.receipt_type || null, receipt_text: c.text.slice(0, 300) || null, amount: Number(f.contribution_receipt_amount || 0), decision: c.decision }, { onConflict: "sub_id" }));
+      await withRetry(() => supabase.from("nc255_retry").update({ done: true }).eq("id", row.id));
+      if (c.decision === "out") outN++;
+      console.log(`[${i}/${images.size}] ${row.sub_id}: ${f.filing_form}-${f.line_number} ${c.decision} | ${c.text.slice(0, 60)}`);
+    }
+  }
+  console.log(`done: ${outN} out`);
+}
+
 async function main() {
+  if (args.includes("--by-image")) return byImage();
   const jobs = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase.from("nc255_jobs").select("cid, cycle, line").eq("done", false).order("cid").order("cycle").order("line").range(from, from + 999);

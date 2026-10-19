@@ -41,9 +41,12 @@
 --   drawdowns to the DSCC (2018, 2020, 2024), Chain Bridge Bank's $15M to the
 --   NRCC, Bank of America's $5M loans to the DCCC, candidates' loans to their
 --   own campaigns, media and vendor refunds, and bank interest.
---   Not classified: three FEC queries that time out every time (RSLC Victory
---   Fund line 17, 5 stored rows / $2,010; Donald J. Trump for President 2024
---   lines 17 and 21, 200 stored rows / $371,725). Those rows are unchanged.
+--   Three whole-line FEC queries timed out every time (RSLC Victory Fund
+--   line 17; Donald J. Trump for President 2024 lines 17 and 21). Their 205
+--   stored rows ($373,735.67) were then looked up one filing page at a time
+--   (classify-non-contribution-receipts.js --by-image, 2026-10-18): all 205
+--   found, all kept (joint-fundraising transfers from Trump National
+--   Committee JFC and Trump 47 Committee, redesignations, contributions).
 --   nc255_lines (236,177 FEC lines, 113,909 classed out) is kept as the
 --   evidence for part B.
 
