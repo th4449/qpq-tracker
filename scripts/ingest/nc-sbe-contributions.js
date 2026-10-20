@@ -73,7 +73,7 @@ const path = require("path");
 const crypto = require("crypto");
 const {
   supabase, sleep,
-  upsertEntity, insertDonationDeduped, refreshHomepageStatsCache,
+  upsertEntity, resolveDistinctPerson, insertDonationDeduped, refreshHomepageStatsCache,
 } = require("./_lib");
 
 // ---------------------------------------------------------------------------
@@ -409,9 +409,14 @@ async function ensureIndividualEntity(rec, rule) {
   let id;
   if (existing) id = existing.id;
   else if (DRY) id = `dry:${key}`;
-  else id = await upsertEntity({ name: titleCase(rec.name), type: "person",
+  else {
+    const nm = titleCase(rec.name), place = rec.city ? `${titleCase(rec.city)}, ${(rec.state || "NC").toUpperCase()}` : (rec.state ? `${rec.state.toUpperCase()} contributor` : "North Carolina contributor");
+    const distinct = await resolveDistinctPerson({ name: nm, internal_key: key, place: { city: rec.city, state: rec.state },
+      variants: [`${nm} (${place})`, `${nm} (${place}, ${titleCase(rec.employer || "no employer")})`] });
+    id = distinct.id || await upsertEntity({ name: distinct.name, type: "person",
     description: `North Carolina campaign contributor; employer reported as "${rec.employer}"${rec.job ? `, ${rec.job}` : ""} (NC State Board of Elections).`,
-    internal_key: key, metadata: { state: "NC", nc_sbe_employer: rec.employer, nc_sbe_profession: rec.job || null, nc_sbe_contributor_city: rec.city || null, employer_sponsor: rule.sponsor, source: "nc_sbe" }, sectors: rule.sectors });
+    internal_key: key, metadata: { state: "NC", nc_sbe_employer: rec.employer, nc_sbe_profession: rec.job || null, nc_sbe_contributor_city: rec.city || null, nc_sbe_contributor_state: rec.state || null, employer_sponsor: rule.sponsor, source: "nc_sbe" }, sectors: rule.sectors });
+  }
   entityCache.set(key, id);
   return id;
 }

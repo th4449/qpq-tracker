@@ -146,10 +146,14 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 
 | File | Ledger name | Note |
 |---|---|---|
+| `257_oh_dewine_pause_sectors.sql` | `257_oh_dewine_pause_sectors` | applied 2026-10-20: sector tags on the Ohio pause row only |
+| `258_state_person_identity_repair_log.sql` | `258_state_person_identity_repair_log` | applied 2026-10-20: the log table for `scripts/cleanup/state-person-identity-repair.js`, which ran as a script |
+| `259_rls_on_merge_audit_tables.sql` | `259_rls_on_merge_audit_tables` | applied 2026-10-20 |
+| `260_revoke_public_execute_on_refresh_functions.sql` | `260_revoke_public_execute_on_refresh_functions` | applied 2026-10-20 |
 | `261_mi_data_center_outcomes.sql` | `261_mi_data_center_outcomes` | applied 2026-10-20 through apply_migration: 9 outcomes, 35 edges, 22 votes |
 | `262_il_data_center_outcomes.sql` | `262_il_data_center_outcomes` | applied 2026-10-20 through apply_migration (the first attempt rolled back on votes.roll_number NOT NULL; the House roll number is stored as 0 with a note): 6 outcomes, 23 edges, 11 votes; also sets the Saline consent judgment's type to court_ruling |
 
-259 and 260 (security fixes) are on main. 257 (`257_oh_dewine_pause_sectors`) and 258 (`258_state_person_identity_repair_log`) are applied live from branches not yet merged, so their files are not on main. The next free number is 263.
+All of 257–262 are on main since the 2026-10-20 branch merges. The next free number is 263.
 
 ## Ledger entries with no file anywhere on main
 

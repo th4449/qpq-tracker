@@ -77,7 +77,7 @@ const path = require("path");
 const crypto = require("crypto");
 const {
   supabase,
-  upsertEntity, upsertRelationship, insertDonationDeduped, refreshHomepageStatsCache,
+  upsertEntity, resolveDistinctPerson, upsertRelationship, insertDonationDeduped, refreshHomepageStatsCache,
 } = require("./_lib");
 
 // ---------------------------------------------------------------------------
@@ -376,8 +376,11 @@ async function ensureIndividualEntity(rec, rule) {
   } else if (DRY) {
     id = `dry:${key}`;
   } else {
-    id = await upsertEntity({
-      name: titleCase(rec.contributor), type: "person",
+    const nm = titleCase(rec.contributor);
+    const distinct = await resolveDistinctPerson({ name: nm, internal_key: key,
+      variants: [`${nm} (Ohio contributor)`, `${nm} (Ohio contributor, ${titleCase(rec.employer || "no employer")})`] });
+    id = distinct.id || await upsertEntity({
+      name: distinct.name, type: "person",
       description: `Ohio campaign contributor; employer/occupation reported as "${rec.employer}" (Ohio Secretary of State).`,
       internal_key: key,
       metadata: { state: "OH", oh_sos_employer: rec.employer, oh_sos_contributor_state: rec.state, employer_sponsor: rule.sponsor, source: "oh_sos" },

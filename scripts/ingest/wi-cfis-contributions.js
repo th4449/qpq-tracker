@@ -94,7 +94,7 @@ const os = require("os");
 const path = require("path");
 const {
   supabase, sleep,
-  upsertEntity, insertDonationDeduped, refreshHomepageStatsCache,
+  upsertEntity, resolveDistinctPerson, insertDonationDeduped, refreshHomepageStatsCache,
 } = require("./_lib");
 
 // ---------------------------------------------------------------------------
@@ -468,8 +468,10 @@ async function ensureIndividualEntity(entityId, name, occupation, payer) {
   } else if (DRY) {
     id = `dry:${key}`;
   } else {
-    id = await upsertEntity({
-      name, type: "person",
+    const distinct = await resolveDistinctPerson({ name, internal_key: key,
+      variants: [`${name} (Wisconsin contributor)`, `${name} (Wisconsin contributor ${entityId})`] });
+    id = distinct.id || await upsertEntity({
+      name: distinct.name, type: "person",
       description: `Wisconsin contributor through the ${payer.sponsor} conduit (${payer.name}); occupation reported as "${occupation || "n/a"}" (Wisconsin Ethics Commission).`,
       internal_key: key,
       external_ids: { wi_cfis_entity_id: String(entityId) },
