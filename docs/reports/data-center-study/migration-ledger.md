@@ -142,7 +142,14 @@ integration branch, and ebe6241, the federal follow-ups):
 | `255_non_contribution_receipts.sql` | `255_non_contribution_receipts` | 3,578 rows archived (2026-10-18); ledger row by hand |
 | `256_jfc_memo_attributions.sql` | `256_jfc_memo_attributions` | rule A: 99,081 rows archived (2026-10-19); rule B: 42,005 rows archived (2026-10-20) after fec-jfc-transfers.js loaded the JFC transfers; ledger row by hand |
 
-The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedule-e.js`), not a migration. The next free number is 257.
+The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedule-e.js`), not a migration.
+
+| File | Ledger name | Note |
+|---|---|---|
+| `261_mi_data_center_outcomes.sql` | `261_mi_data_center_outcomes` | applied 2026-10-20 through apply_migration: 9 outcomes, 35 edges, 22 votes |
+| `262_il_data_center_outcomes.sql` | `262_il_data_center_outcomes` | applied 2026-10-20 through apply_migration (the first attempt rolled back on votes.roll_number NOT NULL; the House roll number is stored as 0 with a note): 6 outcomes, 23 edges, 11 votes; also sets the Saline consent judgment's type to court_ruling |
+
+259 and 260 (security fixes) are on main. 257 (`257_oh_dewine_pause_sectors`) and 258 (`258_state_person_identity_repair_log`) are applied live from branches not yet merged, so their files are not on main. The next free number is 263.
 
 ## Ledger entries with no file anywhere on main
 

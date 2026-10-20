@@ -1,0 +1,14 @@
+[
+  {"slug": "jb-pritzker", "name": "JB Pritzker", "office": "Governor of Illinois (2019-)", "party": "Democratic", "committees": ["32762"], "committee_names": ["JB for Governor"]},
+  {"slug": "don-harmon", "name": "Don Harmon", "office": "State Senator, District 39; President of the Senate", "party": "Democratic", "committees": ["16283"], "committee_names": ["Friends of Don Harmon for State Senate"]},
+  {"slug": "chris-welch", "name": "Emanuel \"Chris\" Welch", "office": "State Representative, District 7; Speaker of the House", "party": "Democratic", "committees": ["19328"], "committee_names": ["People for Emanuel Chris Welch"]},
+  {"slug": "john-curran", "name": "John Curran", "office": "State Senator, District 41; Senate Republican Leader", "party": "Republican", "committees": ["18949"], "committee_names": ["Friends of John Curran"]},
+  {"slug": "tony-mccombie", "name": "Tony McCombie", "office": "State Representative, District 89; House Republican Leader", "party": "Republican", "committees": ["31997", "39277"], "committee_names": ["McCombie for Illinois", "McCombie Leadership PAC"]},
+  {"slug": "steve-stadelman", "name": "Steve Stadelman", "office": "State Senator, District 34; chief Senate sponsor of SB 25 (CRGA); chair, Senate Energy and Public Utilities", "party": "Democratic", "committees": ["24153"], "committee_names": ["Stadelman for State Senate"]},
+  {"slug": "bill-cunningham", "name": "Bill Cunningham", "office": "State Senator, District 18; chief co-sponsor of SB 25 (CRGA)", "party": "Democratic", "committees": ["22807"], "committee_names": ["Friends of Bill Cunningham"]},
+  {"slug": "michael-hastings", "name": "Michael Hastings", "office": "State Senator, District 19; filed SB 25 as a shell bill", "party": "Democratic", "committees": ["24116"], "committee_names": ["Citizens for Michael E Hastings"]},
+  {"slug": "jay-hoffman", "name": "Jay Hoffman", "office": "State Representative, District 113; chief House sponsor of SB 25 (CRGA)", "party": "Democratic", "committees": ["1334"], "committee_names": ["Committee to Elect Jay C Hoffman"]},
+  {"slug": "ann-williams", "name": "Ann M. Williams", "office": "State Representative, District 11; chair, House Energy and Environment 2025", "party": "Democratic", "committees": ["22331"], "committee_names": ["Friends of Ann M Williams"]},
+  {"slug": "ram-villivalam", "name": "Ram Villivalam", "office": "State Senator, District 8; sponsor of the POWER Act (SB 4016)", "party": "Democratic", "committees": ["34224"], "committee_names": ["Friends of Ram"]},
+  {"slug": "robyn-gabel", "name": "Robyn Gabel", "office": "State Representative, District 18; House Majority Leader; sponsor of the POWER Act (HB 5513)", "party": "Democratic", "committees": ["22260"], "committee_names": ["Friends of Robyn Gabel"]}
+]
