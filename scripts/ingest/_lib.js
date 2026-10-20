@@ -1105,9 +1105,49 @@ function contributorDisplayName(c) {
   return classifyContributor(c) === "person" ? personDisplayName(name) : name;
 }
 
+// Same-name people are different people unless the filing says otherwise.
+// upsertEntity() answers a (lower(name), type) collision with the existing
+// row, so a loader that creates a person under a plain name attaches that
+// person's money to whoever already holds the name (found 2026-10-20: Virginia
+// Attorney General Jay Jones's VPAP receipts sat on a Florida attorney's FEC
+// row; repaired by scripts/cleanup/state-person-identity-repair.js). Call this
+// before creating a person. It returns { id } when a same-name person's
+// recorded city AND state equal the filing's (the caller's key is added to that
+// row's internal_key_aliases so the next run finds it by key), otherwise
+// { name } with the first of `variants` that no person row holds yet.
+async function resolveDistinctPerson({ name, internal_key, place = {}, variants = [] }) {
+  const esc = (v) => String(v).replace(/[\\%_]/g, (c) => "\\" + c);
+  const up = (v) => String(v || "").trim().toUpperCase();
+  const { data, error } = await supabase.from("entities").select("id, name, external_ids, metadata")
+    .eq("type", "person").ilike("name", esc(name)).limit(25);
+  if (error) throw error;
+  if (!data || data.length === 0) return { name };
+  if (place.city && place.state) {
+    const hit = data.find((e) => {
+      const m = e.metadata || {};
+      return up(m.fec_city || m.city) === up(place.city) && up(m.fec_state || m.state) === up(place.state);
+    });
+    if (hit) {
+      const ext = hit.external_ids || {};
+      if (internal_key && ext.internal_key !== internal_key && !(ext.internal_key_aliases || []).includes(internal_key)) {
+        const aliases = [...new Set([...(ext.internal_key_aliases || []), internal_key])];
+        const { error: upErr } = await supabase.from("entities").update({ external_ids: { ...ext, internal_key_aliases: aliases } }).eq("id", hit.id);
+        if (upErr) throw upErr;
+      }
+      return { id: hit.id };
+    }
+  }
+  for (const v of variants) {
+    const { data: taken, error: tErr } = await supabase.from("entities").select("id").eq("type", "person").ilike("name", esc(v)).limit(1);
+    if (tErr) throw tErr;
+    if (!taken || taken.length === 0) return { name: v };
+  }
+  throw new Error(`resolveDistinctPerson: every name variant for "${name}" is taken (${variants.join(" | ")})`);
+}
+
 module.exports = {
   supabase, sleep, requireEnv,
-  upsertEntity, findEntityIdByKey, findOutcomeIdBySlug, fecCommitteeIdFrom, mergeExternalIds,
+  upsertEntity, resolveDistinctPerson, findEntityIdByKey, findOutcomeIdBySlug, fecCommitteeIdFrom, mergeExternalIds,
   upsertSource, upsertRelationship, upsertOutcome,
   upsertVote, upsertTransaction, upsertLobbyingFiling,
   classifyEntityByName,

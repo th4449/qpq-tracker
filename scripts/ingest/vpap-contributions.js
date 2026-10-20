@@ -74,7 +74,7 @@ const os = require("os");
 const path = require("path");
 const {
   supabase, sleep,
-  upsertEntity, upsertRelationship, refreshHomepageStatsCache,
+  upsertEntity, resolveDistinctPerson, upsertRelationship, refreshHomepageStatsCache,
 } = require("./_lib");
 
 // ---------------------------------------------------------------------------
@@ -647,8 +647,10 @@ async function ensureCandidateEntity(cand, info, committeeId) {
   } else if (DRY) {
     id = `dry:${key}`;
   } else {
-    id = await upsertEntity({
-      name: display, type: "person",
+    const distinct = await resolveDistinctPerson({ name: display, internal_key: key,
+      variants: [`${display} (Virginia candidate)`, `${display} (Virginia candidate, VPAP ${cand.id})`] });
+    id = distinct.id || await upsertEntity({
+      name: distinct.name, type: "person",
       description: `Virginia candidate${office ? ` for ${office[1]}` : ""}${info.party ? ` (${info.party})` : ""}; committee: ${info.name || committeeId} (VPAP).`,
       internal_key: key,
       external_ids: { vpap_candidate_id: cand.id },
