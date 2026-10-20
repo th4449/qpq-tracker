@@ -142,7 +142,7 @@ integration branch, and ebe6241, the federal follow-ups):
 | `255_non_contribution_receipts.sql` | `255_non_contribution_receipts` | 3,578 rows archived (2026-10-18); ledger row by hand |
 | `256_jfc_memo_attributions.sql` | `256_jfc_memo_attributions` | rule A: 99,081 rows archived (2026-10-19); rule B: 42,005 rows archived (2026-10-20) after fec-jfc-transfers.js loaded the JFC transfers; ledger row by hand |
 
-The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedule-e.js`), not a migration. The next free number is 257.
+The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedule-e.js`), not a migration. `257_oh_dewine_pause_sectors.sql` was applied on 2026-10-20 under the name `257_oh_dewine_pause_sectors` (sector tags on the Ohio pause row only). The next free number is 258.
 
 ## Ledger entries with no file anywhere on main
 
