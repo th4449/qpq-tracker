@@ -417,6 +417,19 @@ async function ensureContributor(row, exec) {
 // ---------------------------------------------------------------------------
 // Pass over the CSVs: select rows, collapse amendment copies.
 // ---------------------------------------------------------------------------
+// Lines that are not contributions (migration 236, the Louisiana analogue of
+// 255): ContributionType OTHER ("other receipts": interest, reversals,
+// offsets) and CONTRIB lines whose filed description says refund, rebate,
+// reimbursement, return, interest, deposit, credit, overpayment, reversal,
+// stop payment, void, returned check or accidental charge. IN-KIND lines are
+// gifts of goods and always kept.
+const NON_GIFT_DESC_RE = /\b(REFUND|REBATE|REIMBURS|RETURN|INTEREST|DIVIDEND|DEPOSIT|CREDIT|OVER ?PAYMENT|EXCESS PAYMENT|REVERSAL|STOP PAYMENT|ACCIDENTAL|INSUFFICIENT|NSF|CHARGEBACK|VOID)/i;
+function nonContribution(row) {
+  const t = String(row.ContributionType || "").toUpperCase();
+  if (t === "OTHER") return true;
+  return t === "CONTRIB" && NON_GIFT_DESC_RE.test(row.ContributionDescription || "");
+}
+
 function payerFor(upperName, code) {
   for (const p of PAYERS) if (p.test(upperName, code)) return p;
   return null;
@@ -429,7 +442,7 @@ function execFor(upperName) {
 
 async function selectRows() {
   const selected = new Map(); // tupleKey -> best row
-  const counts = { scanned: 0, payer: 0, recipient_set: 0, amended_copies: 0, excluded_misspelling: 0 };
+  const counts = { scanned: 0, payer: 0, recipient_set: 0, amended_copies: 0, excluded_misspelling: 0, non_contribution: 0 };
   for (const f of FILES) {
     const file = path.join(DATA_DIR, f);
     console.log(`scanning ${f} ...`);
@@ -439,6 +452,7 @@ async function selectRows() {
       const date = isoDate(row.ContributionDate);
       const amount = Number(row.ContributionAmt);
       if (!date || !Number.isFinite(amount) || amount <= 0) continue;
+      if (nonContribution(row)) { counts.non_contribution++; continue; }
       const upper = row.ContributorName.toUpperCase();
       if (/ATMOS ENTERGY|CHESAPEAKE ENTERGY/.test(upper)) { counts.excluded_misspelling++; continue; }
       const recipient = RECIPIENTS[row.FilerNumber];
