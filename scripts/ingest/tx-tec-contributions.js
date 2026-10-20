@@ -72,6 +72,7 @@ const path = require("path");
 const {
   supabase, findEntityIdByKey,
   upsertEntity, upsertRelationship, insertDonationDeduped, refreshHomepageStatsCache,
+  supersedeDonation,
 } = require("./_lib");
 
 // ---------------------------------------------------------------------------
@@ -92,6 +93,7 @@ const RECIPIENT_FLOOR = Number(opt("--recipient-floor", "10000"));
 const FILE_FILTER = opt("--files", null);
 const MAX_ROWS = Number(opt("--max-rows", "0"));
 const CONCURRENCY = Math.max(1, Number(opt("--concurrency", "8")));
+const VERBOSE_IDENTITY = flag("--verbose-identity");
 
 const METHOD_LABEL = "Texas state campaign contributions (TEC, reported by recipient)";
 const INGESTED_AT = new Date().toISOString();
@@ -242,7 +244,67 @@ const PAYERS = [
   { key: "tlr_pac", kind: "pac", org: /LAWSUIT REFORM/i, entity: { key: "tec:contributor:TEXANS_FOR_LAWSUIT_REFORM_PAC", name: "Texans for Lawsuit Reform PAC", type: "pac", sectors: [], description: "Texas tort-reform political action committee; included in the data center study as a control payer (large, unrelated to data centers)." }, study_role: "control" },
   { key: "dcc", kind: "corporate", org: /DATA CENTER COALITION/i, entity: { key: "lda_client:DATA_CENTER_COALITION", name: "DATA CENTER COALITION", type: "organization", sectors: ["tech_ai"] } },
   { key: "dcc_employee", kind: "employee", employer: /DATA CENTER COALITION/i, company: "Data Center Coalition", sectors: ["tech_ai"] },
+  // Data center developers found in the 2026-10-20 export while checking the
+  // campaign claims (study open question 2). Each is a data center company by
+  // its own site or established press:
+  //   Black Mountain (Fort Worth; J. Rhett Bennett, founder and CEO): $10B
+  //     hyperscale data center, Fort Worth site plan approved Aug 2026
+  //     (https://fortworthreport.org/2026/08/25/fort-worth-oks-10b-data-center-site-plan-with-more-green-space-distance-from-homes/);
+  //     Houston Chronicle Jul 16, 2026 names Bennett's $500,000 to Abbott.
+  //     Black Mountain files under several units (Power, Energy, Energy
+  //     Storage, Acquisition, Oil and Gas, Fuel); all are the same group.
+  //   Skybox Datacenters (Dallas): "national data center developer and owner"
+  //     (https://skyboxdatacenters.com/what-we-do).
+  //   Aligned Data Centers (Dallas; Andrew Schaap, CEO): https://aligneddc.com/leadership/
+  { key: "black_mountain_corp", kind: "corporate", org: /^BLACK MOUNTAIN (POWER|ENERGY|ACQUISITION|OIL|FUEL|DATA)/i,
+    entity: { key: "tec:contributor:BLACK_MOUNTAIN_POWER_LLC", name: "Black Mountain Power LLC", type: "organization", sectors: ["tech_ai", "utilities"],
+      description: "Power and data center unit of Black Mountain (Fort Worth), the company of founder and CEO J. Rhett Bennett developing a $10 billion hyperscale data center in Fort Worth (site plan approved August 2026, Fort Worth Report)." },
+    source_url: "https://fortworthreport.org/2026/08/25/fort-worth-oks-10b-data-center-site-plan-with-more-green-space-distance-from-homes/" },
+  { key: "black_mountain_employee", kind: "employee", employer: /^BLACK MOUNTAIN(?!\s+BISTRO)\b/i, company: "Black Mountain", sectors: ["tech_ai", "utilities"] },
+  { key: "skybox_corp", kind: "corporate", org: /^SKYBOX DATA ?CENTERS/i,
+    entity: { key: "tec:contributor:SKYBOX_DATACENTERS_LLC", name: "Skybox Datacenters LLC", type: "organization", sectors: ["tech_ai"],
+      description: "Dallas-based data center developer and owner (hyperscale and cloud), per its own site." },
+    source_url: "https://skyboxdatacenters.com/what-we-do" },
+  { key: "skybox_employee", kind: "employee", employer: /SKYBOX DATA ?CENTERS/i, company: "Skybox Datacenters", sectors: ["tech_ai"] },
+  { key: "aligned_corp", kind: "corporate", org: /^ALIGNED (DATA ?CENTERS|ENERGY)/i,
+    entity: { key: "tec:contributor:ALIGNED_DATA_CENTERS", name: "Aligned Data Centers", type: "organization", sectors: ["tech_ai"],
+      description: "Dallas-based data center operator; chief executive Andrew Schaap (company leadership page)." },
+    source_url: "https://aligneddc.com/leadership/" },
+  { key: "aligned_employee", kind: "employee", employer: /^ALIGNED( DATA ?CENTERS)?$|ALIGNED DATA ?CENTERS/i, company: "Aligned Data Centers", sectors: ["tech_ai"] },
 ];
+
+// Study money types (QPQ-Data-Center-Study.md §3.2 and the PAC / CORP / EXEC
+// labels in §6): stored on every tx_tec row as metadata.money_type, never
+// summed across types. OTHER marks rows kept only because they are $10,000 or
+// more to a study politician from a donor outside the payer set.
+const MONEY_TYPE_LABEL = {
+  PAC: "PAC contribution from a payer-company committee",
+  CORP: "corporate or entity contribution from a payer company",
+  EXEC: "executive or employee contribution (payer identified by the TEC employer field or by name)",
+  OTHER: "donor outside the data center payer set ($10,000 or more to a study politician)",
+  SELF: "transfer between the politician's own campaign accounts (not new money; never add to totals)",
+};
+
+// A study politician's own committees moving money between themselves:
+// "Texans for Greg Abbott" -> Abbott's officeholder account, "Richard Raymond
+// Campaign" -> his Future of Texas Fund, "Eckhardt for Congress" -> her state
+// account. The money was counted when donors gave it.
+function isSelfTransfer(row, pol) {
+  if (!pol) return false;
+  const fold = (s) => upperTrim(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  const org = fold(row.contributorNameOrganization);
+  if (!org) return false;
+  if (Object.values(pol.committees || {}).some((c) => fold(c.name) === org)) return true;
+  const last = fold(pol.name.split(/\s+/).pop());
+  if (!new RegExp(`\\b${last}\\b`).test(org)) return false;
+  return /TEXANS FOR|FRIENDS OF|CAMPAIGN|\bCOH\b|OFFICEHOLDER|FOR CONGRESS|FOR SENATE|FOR GOVERNOR|FUTURE OF TEXAS FUND/.test(org);
+}
+function moneyType(payer) {
+  if (!payer) return "OTHER";
+  if (payer.kind === "pac") return "PAC";
+  if (payer.kind === "corporate") return "CORP";
+  return "EXEC";
+}
 
 // A payer PAC's own receipts are not money to politicians: when the
 // recipient filer's name matches a payer PAC pattern, skip the row.
@@ -368,11 +430,13 @@ function officeLabel(code, district) {
 // ---------------------------------------------------------------------------
 
 const entityCache = new Map();
-let existingDonationIds = new Set();   // tec contribution ids already in donations
+let existingDonations = new Map();   // tec contribution id -> loaded tx_tec row (see loadExistingDonations)
 const stats = {
   rows_read: 0, rows_kept: 0, by_payer: new Map(), by_recipient: new Map(), by_type: new Map(),
   inserted: 0, duplicate: 0, updated: 0, superseded: 0, error: 0, already: 0,
   entities_created: 0, skipped_payer_self: 0, recipient_only: 0,
+  by_money_type: new Map(), retag: 0, retagged: 0, retag_by_payer: new Map(), superseded_archived: 0,
+  adopted: 0, disambiguated: 0, donor_moved: 0, recipient_moved: 0, released: 0, identity_confirmed: 0, identity_kept: 0,
 };
 function bump(map, key, amount) {
   const v = map.get(key) || { n: 0, amount: 0 };
@@ -411,27 +475,195 @@ function resolveEntity(spec, extraMetadata = {}) {
   return cached(spec.key, () => resolveEntityUncached(spec, extraMetadata));
 }
 
+// ---------------------------------------------------------------------------
+// Identity when a name is already taken.
+//
+// The entities table allows one row per (lower(name), type). Until
+// 2026-10-20 a new TEC donor or filer whose name was already used by any
+// other entity hit that constraint, and upsertEntity's fallback returned the
+// existing row: Sen. Nathan Johnson's 140 contributions landed on a Missoula,
+// Montana FEC donor, Rep. Chris Turner's on an Arlington, Virginia one, J.
+// Rhett Bennett's $500,000 on a Delray Beach, Florida maritime-security
+// executive (the migration 144 pattern: name as identity). Now:
+//   people          the same person only when city AND state agree with the
+//                   existing record (FEC fec_city/fec_state, or TEC fields);
+//   organizations   the same unless the existing record sits in another state;
+//   otherwise       a new entity named "<name> (<city, state>)" for donors or
+//                   "<name> (Texas House|Texas Senate|...)" for filers.
+// ---------------------------------------------------------------------------
+
+function upperTrim(s) { return String(s || "").trim().toUpperCase(); }
+
+function entityPlace(e) {
+  const m = (e && e.metadata) || {};
+  return {
+    city: upperTrim(m.fec_city || m.tec_contributor_city || m.tec_filer_city || m.city),
+    state: upperTrim(m.fec_state || m.tec_contributor_state || m.tec_filer_state || m.state),
+  };
+}
+
+function sameIdentity(spec, e) {
+  const p = spec.place || {};
+  const ep = entityPlace(e);
+  if (spec.type === "person") {
+    return Boolean(ep.city && ep.state && p.city && p.state && upperTrim(p.city) === ep.city && upperTrim(p.state) === ep.state);
+  }
+  return !(ep.state && p.state && upperTrim(p.state) !== ep.state);
+}
+
+function likeEscape(s) { return String(s).replace(/[\\%_]/g, (c) => "\\" + c); }
+
+async function findSameNameEntities(name, type) {
+  const { data, error } = await supabase.from("entities").select("id, name, type, external_ids, metadata")
+    .eq("type", type).ilike("name", likeEscape(name)).limit(10);
+  if (error) throw error;
+  return (data || []).filter((e) => e.name.toLowerCase() === String(name).toLowerCase());
+}
+
+// Use an existing entity for a TEC donor or filer: record the TEC key on it
+// (internal_key when it has none, otherwise internal_key_aliases) and flag
+// the match. Its name, description and sectors are left as they are.
+async function adoptEntity(e, key, note) {
+  stats.adopted++;
+  if (DRY_RUN) return e.id;
+  const ext = { ...(e.external_ids || {}) };
+  if (!ext.internal_key) ext.internal_key = key;
+  else if (ext.internal_key !== key) {
+    const aliases = Array.isArray(ext.internal_key_aliases) ? ext.internal_key_aliases : [];
+    if (!aliases.includes(key)) ext.internal_key_aliases = [...aliases, key];
+  }
+  const metadata = { ...(e.metadata || {}), tec_identity_match: note };
+  delete metadata.tec_name_match;
+  delete metadata.tec_identity_released;
+  const { error } = await supabase.from("entities").update({ external_ids: ext, metadata }).eq("id", e.id);
+  if (error) throw error;
+  return e.id;
+}
+
+// Entities an earlier run adopted on a bare "same name, in Texas" match
+// (metadata.tec_name_match). Their TEC key binding is dropped at startup and
+// every row on them is re-resolved, so rows from the same city and state come
+// back to the same entity and rows from elsewhere get their own.
+const releasedEntityIds = new Set();
+// Person entities whose loaded tx_tec rows must be re-resolved: name-collision
+// reuses and released entities.
+const suspectEntityIds = new Set();
+
+// Startup check of every person entity the loaded tx_tec rows point to.
+async function classifyLoadedEntities(filers) {
+  const curated = new Set();
+  for (const p of PAYERS) if (p.entity && p.entity.existing_id) curated.add(p.entity.existing_id);
+  for (const p of POLITICIANS) {
+    if (p.existing_id) curated.add(p.existing_id);
+    for (const c of Object.values(p.committees || {})) if (c.existing_id) curated.add(c.existing_id);
+  }
+  // Where the TEC rows place each donor (contributor address).
+  const place = new Map();
+  for (const r of existingDonations.values()) {
+    const m = r.metadata || {};
+    if (r.donor_id && !place.has(r.donor_id) && m.tec_contributor_city) place.set(r.donor_id, { city: m.tec_contributor_city, state: m.tec_contributor_state || "" });
+  }
+  const ids = new Set();
+  for (const r of existingDonations.values()) { if (r.donor_id) ids.add(r.donor_id); if (r.recipient_id) ids.add(r.recipient_id); }
+  const all = [...ids];
+  const counts = { checked: 0, ours: 0, curated: 0, recheck: 0, collision: 0 };
+  for (let i = 0; i < all.length; i += 150) {
+    const { data, error } = await supabase.from("entities").select("id, name, type, description, external_ids, metadata").in("id", all.slice(i, i + 150));
+    if (error) throw error;
+    for (const e of data || []) {
+      if (e.type !== "person") continue;
+      counts.checked++;
+      const k = (e.external_ids || {}).internal_key || "";
+      const m = e.metadata || {};
+      if (curated.has(e.id) || m.tec_identity_match) { counts.curated++; continue; }
+      if (m.tec_name_match) {
+        counts.recheck++; stats.released++;
+        releasedEntityIds.add(e.id); suspectEntityIds.add(e.id);
+        if (!DRY_RUN) await releaseEntity(e);
+        continue;
+      }
+      if (k.startsWith("tec:")) { counts.ours++; continue; }
+      counts.collision++;
+      suspectEntityIds.add(e.id);
+    }
+  }
+  console.log(`identity check: ${counts.checked} person entities; ${counts.ours} created by this ingest, ${counts.curated} curated or already matched, ${counts.recheck} earlier bare Texas name matches to re-check row by row, ${counts.collision} name-collision reuses to re-resolve`);
+}
+
+// Undo what an earlier run wrote onto an entity it wrongly adopted: the TEC
+// key and the TEC-only metadata. Its own rows and history stay.
+async function releaseEntity(e) {
+  const ext = { ...(e.external_ids || {}) };
+  if (String(ext.internal_key || "").startsWith("tec:person:")) delete ext.internal_key;
+  const md = { ...(e.metadata || {}) };
+  for (const k of ["tec_name_match", "tec_employer", "tec_occupation", "tec_contributor_city", "tec_contributor_state", "tec_source_url", "tec_employers", "tec_occupations"]) delete md[k];
+  if (!md.study_role) delete md.data_center_study;
+  if (md.fec_state && md.state === md.fec_state) delete md.state;
+  md.tec_identity_released = "2026-10-20: TEC key removed; TEC rows re-checked against this record's city and state (identity rule)";
+  const update = { external_ids: ext, metadata: md };
+  if (/\(as reported on Texas campaign finance filings\)\.$/.test(e.description || "")) update.description = null;
+  const { error } = await supabase.from("entities").update(update).eq("id", e.id);
+  if (error) throw error;
+}
+
 async function resolveEntityUncached(spec, extraMetadata = {}) {
-  // spec: { key, name, type, sectors, description, existing_id }
+  // spec: { key, name, type, sectors, description, existing_id, place, disambiguator }
   let key = spec.key;
   if (spec.existing_id) {
     const patched = await patchInternalKey(spec.existing_id, key);
     if (typeof patched === "string") key = patched;
     if (patched === false) console.warn(`  curated entity id ${spec.existing_id} not found; creating ${spec.name}`);
   }
-  if (DRY_RUN) {
-    const id = (await findEntityIdByKey(key)) || (spec.existing_id || null);
-    if (!id) stats.entities_created++;
-    return id || `dry:${key}`;
+  const { data: keyed, error: keyErr } = await supabase.from("entities").select("id, metadata")
+    .filter("external_ids->>internal_key", "eq", key).limit(1);
+  if (keyErr) throw keyErr;
+  let before = keyed && keyed.length > 0 && !releasedEntityIds.has(keyed[0].id) ? keyed[0] : null;
+  if (!before && spec.existing_id && DRY_RUN) before = { id: spec.existing_id, metadata: {} };
+  // An entity adopted under the identity rule keeps its own record.
+  if (before && before.metadata && before.metadata.tec_identity_match) return before.id;
+  if (!before && !spec.existing_id) {
+    const twins = await findSameNameEntities(spec.name, spec.type);
+    const same = twins.find((e) => sameIdentity(spec, e));
+    if (same) {
+      if (VERBOSE_IDENTITY) console.log(`  identity ADOPT    ${spec.name} [${JSON.stringify(spec.place || {})}] -> existing ${same.id.slice(0, 8)} ${JSON.stringify(entityPlace(same))}`);
+      return adoptEntity(same, key, spec.type === "person"
+        ? "same name, city and state as the TEC filing (tx-tec-contributions.js identity rule, 2026-10-20)"
+        : "same name, and no conflicting state, as the TEC filing (tx-tec-contributions.js identity rule, 2026-10-20)");
+    }
+    if (twins.length) {
+      stats.disambiguated++;
+      if (VERBOSE_IDENTITY) console.log(`  identity SPLIT    ${spec.name} [${JSON.stringify(spec.place || {})}] vs ${twins.map((e) => e.id.slice(0, 8) + JSON.stringify(entityPlace(e))).join(", ")} -> "${spec.name} (${spec.disambiguator || "Texas"})"`);
+      spec = { ...spec, name: `${spec.name} (${spec.disambiguator || "Texas"})` };
+      const twins2 = await findSameNameEntities(spec.name, spec.type);
+      if (twins2.length) return adoptEntity(twins2[0], key, "disambiguated TEC name already present");
+    }
   }
-  const before = await findEntityIdByKey(key);
-  const id = await upsertEntity({
+  if (DRY_RUN) {
+    if (!before) stats.entities_created++;
+    return before ? before.id : `dry:${key}`;
+  }
+  const fields = {
     name: spec.name, type: spec.type, description: spec.description || undefined, internal_key: key,
     sectors: spec.sectors || [], preserveName: Boolean(before),
     metadata: { ...(spec.metadata || {}), ...extraMetadata, tec_source_url: TEC_DATA_URL, data_center_study: true },
-  });
+  };
+  let id = await upsertEntity(fields);
   if (!id) throw new Error(`could not resolve entity ${spec.name}`);
-  if (!before) stats.entities_created++;
+  if (!before) {
+    // upsertEntity answers a unique-name collision with the existing row. If
+    // another new TEC entity took this name a moment earlier (concurrent
+    // writes), that row carries a different key: apply the rule again.
+    const { data: chk, error: chkErr } = await supabase.from("entities").select("id, name, type, external_ids, metadata").eq("id", id).limit(1);
+    if (chkErr) throw chkErr;
+    const got = chk && chk[0];
+    if (got && (got.external_ids || {}).internal_key !== key) {
+      if (sameIdentity(spec, got)) return adoptEntity(got, key, "same name, city and state as the TEC filing (tx-tec-contributions.js identity rule, 2026-10-20)");
+      stats.disambiguated++;
+      id = await upsertEntity({ ...fields, name: `${spec.name} (${spec.disambiguator || "Texas"})` });
+      if (!id) throw new Error(`could not resolve entity ${spec.name}`);
+    }
+    stats.entities_created++;
+  }
   return id;
 }
 
@@ -456,17 +688,6 @@ function personDisplayName(row) {
   return titleCase(`${first} ${last}`).replace(/\s+/g, " ").trim() + (suffix ? ` ${suffix}` : "");
 }
 
-async function findExistingTexasPerson(name) {
-  // Reuse an existing person row only when the name matches exactly and the
-  // row is already placed in Texas; a bare name match is how migration 144's
-  // misattributions happened.
-  const { data, error } = await supabase.from("entities").select("id, metadata")
-    .eq("type", "person").ilike("name", name).limit(5);
-  if (error) throw error;
-  const hits = (data || []).filter((e) => (e.metadata && (e.metadata.fec_state === "TX" || e.metadata.state === "TX")));
-  return hits.length === 1 ? hits[0].id : null;
-}
-
 // Donors whose TEC name variants collide across two real people. The
 // name+city key cannot tell Oncor CEO E. Allen Nye Jr. (filed as "Nye, Erle",
 // "Nye Jr., Erle", "Nye, Allen", ...) from his father Erle A. Nye (former TXU
@@ -477,6 +698,14 @@ const IDENTITY_OVERRIDES = [
     key: "tec:person:NYE_E_ALLEN_JR", name: "E. Allen Nye Jr." },
   { last: /^NYE\b/i, first: /^(ERLE|EARL)\b/i, employer: /EN\s*CONSULT|TEXAS UTILITIES|\bTXU\b|^RETIRED$/i,
     key: "tec:person:NYE_ERLE_A_DALLAS", name: "Erle A. Nye" },
+  // Black Mountain's founder and CEO files as "Bennett, John" and as
+  // "Bennett, Rhett" (Fort Worth, employer Black Mountain, title Founder/CEO
+  // or Chairman). The company names its CEO as Rhett Bennett
+  // (https://blackmountainenergy.com/our-team/rhett-bennett/), and the
+  // Houston Chronicle's Jul 16, 2026 "$500,000 from Rhett Bennett of Black
+  // Mountain" is the TEC row filed as "Bennett, John" on 2026-03-06.
+  { last: /^BENNETT\b/i, first: /^(JOHN|RHETT|J\.?\s*RHETT)\b/i, employer: /BLACK MOUNTAIN/i,
+    key: "tec:person:BENNETT_J_RHETT_BLACK_MOUNTAIN", name: "J. Rhett Bennett" },
 ];
 
 function resolveIndividual(row, payer) {
@@ -487,33 +716,42 @@ function resolveIndividual(row, payer) {
     o.last.test((row.contributorNameLast || "").trim()) && o.first.test((row.contributorNameFirst || "").trim())
     && o.employer.test((row.contributorEmployer || row.contributorOccupation || "").trim()));
   if (override) { key = override.key; name = override.name; }
+  const state = (row.contributorStreetStateCd || "").trim();
   return cached(key, async () => {
-    let existing = await findEntityIdByKey(key);
-    let matched = false;
-    if (!existing) {
-      existing = await findExistingTexasPerson(name);
-      matched = Boolean(existing);
-      if (existing) {
-        const patched = await patchInternalKey(existing, key);
-        if (typeof patched === "string") return existing;
-      }
-    }
     const metadata = {
-      state: row.contributorStreetStateCd || undefined,
+      state: state || undefined,
       tec_contributor_city: city || undefined,
+      tec_contributor_state: state || undefined,
       tec_employer: row.contributorEmployer || undefined,
       tec_occupation: row.contributorOccupation || undefined,
-      ...(matched ? { tec_name_match: "exact name + Texas, unverified" } : {}),
     };
     const spec = { key, name, type: "person", sectors: payer ? payer.sectors || [] : [],
-      description: payer ? `${row.contributorOccupation ? titleCase(row.contributorOccupation) + ", " : ""}${payer.company} (as reported on Texas campaign finance filings).` : undefined };
+      description: payer ? `${row.contributorOccupation ? titleCase(row.contributorOccupation) + ", " : ""}${payer.company} (as reported on Texas campaign finance filings).` : undefined,
+      place: { city, state },
+      disambiguator: city ? `${titleCase(city)}, ${state || "TX"}` : (state ? `${state} contributor` : "Texas contributor") };
     return resolveEntityUncached(spec, metadata);
   });
 }
 
+// Disambiguator for a TEC filer whose name is taken by another entity.
+function filerDisambiguator(f) {
+  if (!f) return "Texas";
+  if (f.filerHoldOfficeCd === "STATESEN") return "Texas Senate";
+  if (f.filerHoldOfficeCd === "STATEREP") return "Texas House";
+  const held = OFFICE_LABEL[f.filerHoldOfficeCd];
+  if (held) return `Texas ${held}`;
+  const sought = OFFICE_LABEL[f.contestSeekOfficeCd || f.ctaSeekOfficeCd];
+  if (sought) return `Texas ${sought} candidate`;
+  return "Texas";
+}
+
+function filerPlace(f) {
+  return f ? { city: (f.filerStreetCity || f.filerMailingCity || "").trim(), state: (f.filerStreetStateCd || f.filerMailingStateCd || "TX").trim() } : { city: "", state: "TX" };
+}
+
 function resolveRecipient(filerIdent, filerName, filers) {
   const pol = FILER_TO_POLITICIAN.get(filerIdent);
-  if (pol) return resolvePolitician(pol);
+  if (pol) return resolvePolitician(pol, filers);
   const key = `tec:filer:${filerIdent}`;
   const f = filers.get(filerIdent);
   const isPerson = f && ["COH", "JCOH", "SCC", "COHFR", "COHUC"].includes(f.filerTypeCd) && f.filerPersentTypeCd === "INDIVIDUAL";
@@ -526,8 +764,11 @@ function resolveRecipient(filerIdent, filerName, filers) {
     description: isPerson
       ? (heldOffice ? `Texas ${heldOffice}.` : soughtOffice ? `Candidate for Texas ${soughtOffice}.` : "Texas candidate/officeholder (TEC filer).")
       : `Texas political committee (TEC ${f ? f.filerTypeCd : "filer"}).`,
+    place: filerPlace(f),
+    disambiguator: filerDisambiguator(f),
     metadata: {
       state: "TX", tec_filer_id: filerIdent, tec_filer_type: f ? f.filerTypeCd : undefined, tec_filer_name: f ? f.filerName : filerName,
+      ...(f && f.filerStreetCity ? { tec_filer_city: f.filerStreetCity, tec_filer_state: f.filerStreetStateCd || "TX" } : {}),
       ...(legislator ? { legislature: "tx_legislature", chamber: f.filerHoldOfficeCd === "STATESEN" ? "senate" : "house", district: Number(f.filerHoldOfficeDistrict) || undefined } : {}),
       ...(heldOffice ? { office_held: heldOffice } : {}),
       ...(soughtOffice ? { office_sought: soughtOffice } : {}),
@@ -536,20 +777,27 @@ function resolveRecipient(filerIdent, filerName, filers) {
   return resolveEntity(spec);
 }
 
-async function resolvePolitician(pol) {
-  if (entityCache.has(pol.key)) return entityCache.get(pol.key);
+function resolvePolitician(pol, filers) {
+  return cached(`politician:${pol.key}`, () => resolvePoliticianUncached(pol, filers));
+}
+
+async function resolvePoliticianUncached(pol, filers) {
+  const f = filers ? filers.get(pol.filers[0]) : null;
+  const place = filerPlace(f);
   const metadata = {
+    ...(place.city ? { tec_filer_city: place.city, tec_filer_state: place.state } : {}),
     state: "TX", tec_filer_ids: pol.filers, study_role: pol.study_role || undefined,
     ...(pol.chamber ? { legislature: "tx_legislature", chamber: pol.chamber, district: pol.district } : {}),
     ...(pol.office ? { office_held: pol.office } : {}),
     ...(pol.committees_89r ? { committees_89r: pol.committees_89r } : {}),
   };
-  const id = await resolveEntity({ key: pol.key, name: pol.name, type: "person", sectors: [], description: pol.description, existing_id: pol.existing_id }, metadata);
+  const id = await resolveEntity({ key: pol.key, name: pol.name, type: "person", sectors: [], description: pol.description, existing_id: pol.existing_id,
+    place, disambiguator: pol.chamber === "senate" ? "Texas Senate" : pol.chamber === "house" ? "Texas House" : filerDisambiguator(f) }, metadata);
   // Specific-purpose committees that report the candidate's money: a pac
   // entity each, linked to the person.
   for (const [filerId, c] of Object.entries(pol.committees || {})) {
     const cid = await resolveEntity({ key: `tec:filer:${filerId}`, name: c.name, type: "pac", sectors: [], existing_id: c.existing_id,
-      description: `Specific-purpose committee supporting ${pol.name} (Texas Ethics Commission filer ${filerId}).` },
+      description: `Specific-purpose committee supporting ${pol.name} (Texas Ethics Commission filer ${filerId}).`, place: { state: "TX" } },
       { state: "TX", tec_filer_id: filerId, tec_filer_type: "SPAC", affiliated_person_key: pol.key });
     if (!DRY_RUN) {
       await upsertRelationship({
@@ -589,6 +837,19 @@ function matchPayer(row, recipientInSet) {
   if (recipientInSet && emp) {
     for (const p of PAYERS) if (p.kind === "employee" && p.employer.test(emp)) return p;
   }
+  // Some filers swap the two fields ("Sullivan, Thomas", employer
+  // "Cybersecurity Architect", occupation "Microsoft"). A short occupation
+  // that names a payer company counts, and the row records which field it
+  // came from.
+  const occ = (row.contributorOccupation || "").trim();
+  if (recipientInSet && occ && occ.split(/\s+/).length <= 3) {
+    for (const p of PAYERS) {
+      if (p.kind === "employee" && p.employer.test(occ) && !(emp && p.employer.test(emp))) {
+        row.__employerField = "occupation";
+        return p;
+      }
+    }
+  }
   return null;
 }
 
@@ -609,18 +870,46 @@ const KEEP_SCHEDULES = new Set(["A1", "A2", "AJ1", "AS1", "AS2", "C1", "C2", "A2
 // Main
 // ---------------------------------------------------------------------------
 
-async function loadExistingDonationIds() {
+// tec contribution id -> { id, donor_id, metadata } for every tx_tec row
+// already loaded. Keyed by id so a re-run can retag rows whose payer match
+// changed and archive rows TEC has since marked superseded.
+async function loadExistingDonations() {
   let from = 0;
-  const ids = new Set();
+  const rows = new Map();
   for (;;) {
-    const { data, error } = await supabase.from("donations").select("metadata->>tec_contribution_id")
-      .eq("metadata->>source", "tx_tec").range(from, from + 999);
+    const { data, error } = await supabase.from("donations").select("id, donor_id, recipient_id, metadata")
+      .eq("metadata->>source", "tx_tec").order("id").range(from, from + 999);
     if (error) throw error;
-    for (const r of data || []) if (r.tec_contribution_id) ids.add(r.tec_contribution_id);
+    for (const r of data || []) if (r.metadata && r.metadata.tec_contribution_id) rows.set(r.metadata.tec_contribution_id, r);
     if (!data || data.length < 1000) break;
     from += 1000;
   }
-  return ids;
+  return rows;
+}
+
+// Pass 1 over the export: which already-loaded lines has TEC since marked
+// superseded (infoOnlyFlag = Y: the filer amended the report, and the amended
+// report carries the lines under new contribution ids), and which loaded
+// lines are no longer in the export at all.
+async function findSupersededLoadedLines(files, rawFilter) {
+  const flags = new Map();   // contribution id -> { anyCurrent, report }
+  for (const file of files) {
+    for await (const row of csvRecords(path.join(DATA_DIR, file), { rawFilter })) {
+      const id = row.contributionInfoId;
+      if (!existingDonations.has(id)) continue;
+      const f = flags.get(id) || { anyCurrent: false, report: row.reportInfoIdent };
+      if (row.infoOnlyFlag !== "Y") f.anyCurrent = true; else f.report = row.reportInfoIdent;
+      flags.set(id, f);
+    }
+  }
+  const superseded = [];
+  const missing = [];
+  for (const [id, row] of existingDonations) {
+    const f = flags.get(id);
+    if (!f) missing.push(row);
+    else if (!f.anyCurrent) superseded.push({ row, report: f.report });
+  }
+  return { superseded, missing };
 }
 
 const reconciliationRows = [];   // Abbott and King payer rows, printed at the end
@@ -662,14 +951,72 @@ function processRow(row, filers) {
     reconciliationRows.push({ who: pol.name, payer: payer.key, contributor: contributorName, employer: row.contributorEmployer, amount, date: dt, filer: row.filerName, report: row.reportInfoIdent, received: row.receivedDt, url: sourceUrl });
   }
 
-  if (existingDonationIds.has(contribId)) { stats.already++; return null; }
+  const selfTransfer = !payer && isSelfTransfer(row, pol);
+  const mt = selfTransfer ? "SELF" : moneyType(payer);
+  bump(stats.by_money_type, mt, amount);
+  const existing = existingDonations.get(contribId);
+  if (existing) {
+    stats.already++;
+    // Update a loaded row when its payer match changed (payer set extended,
+    // identity override added), when it is now recognised as a self-transfer,
+    // or when its donor or recipient entity failed the identity check at
+    // startup. Rows whose only difference is a missing money_type are left
+    // to migration 220.
+    const m = existing.metadata || {};
+    const wantKey = payer ? payer.key : null;
+    const reasons = [];
+    if ((m.payer_key || null) !== wantKey) reasons.push(`payer match changed from ${m.payer_key || "none"} to ${wantKey || "none"}`);
+    if (selfTransfer && m.self_transfer !== true) reasons.push("self-transfer between the politician's own accounts");
+    if (suspectEntityIds.has(existing.donor_id)) reasons.push("donor entity failed the identity check");
+    if (suspectEntityIds.has(existing.recipient_id)) reasons.push("recipient entity failed the identity check");
+    if (reasons.length) {
+      stats.retag++;
+      bump(stats.retag_by_payer, reasons.map((r) => r.replace(/ from .*/, "")).join(" + ") + (wantKey && reasons[0].startsWith("payer") ? ` (${wantKey})` : ""), amount);
+      return updateExistingRow(row, filers, existing, { payer, type, mt, reasons });
+    }
+    return null;
+  }
   if (DRY_RUN) return null;
-  return writeRow(row, filers, { payer, pol, type, sched, dt, amount, contribId, sourceUrl, contributorName, filerIdent });
+  return writeRow(row, filers, { payer, pol, type, sched, dt, amount, contribId, sourceUrl, contributorName, filerIdent, mt });
 }
 
-async function writeRow(row, filers, ctx) {
-  const { payer, pol, type, sched, dt, amount, contribId, sourceUrl, contributorName, filerIdent } = ctx;
-  // donor
+function payerMetadata(payer, mt, row) {
+  return {
+    ...(payer ? { payer_key: payer.key, study_role: payer.study_role || "payer" } : { recipient_set_only: true }),
+    money_type: mt,
+    money_type_label: MONEY_TYPE_LABEL[mt],
+    ...(payer && payer.source_url ? { payer_source_url: payer.source_url } : {}),
+    ...(mt === "SELF" ? { self_transfer: true } : {}),
+    ...(row.__employerField ? { tec_employer_field: "occupation (employer and occupation swapped on the filing)" } : {}),
+  };
+}
+
+async function updateExistingRow(row, filers, existing, { payer, type, mt, reasons }) {
+  const donorId = await resolveDonor(row, payer, type);
+  const recipientId = await resolveRecipient(row.filerIdent, row.filerName, filers);
+  if (!donorId || !recipientId) { stats.error++; return; }
+  if (donorId !== existing.donor_id) stats.donor_moved++;
+  if (recipientId !== existing.recipient_id) stats.recipient_moved++;
+  // An identity re-check that lands on the same entities changes nothing.
+  const identityOnly = reasons.every((r) => r.includes("identity check"));
+  if (identityOnly && donorId === existing.donor_id && recipientId === existing.recipient_id) { stats.identity_kept++; return; }
+  if (DRY_RUN || !existing.id) return;
+  const m = { ...(existing.metadata || {}) };
+  if (payer) delete m.recipient_set_only;
+  const metadata = {
+    ...m,
+    ...payerMetadata(payer, mt, row),
+    retagged_at: INGESTED_AT,
+    retag_reason: reasons.join("; "),
+    ...(donorId !== existing.donor_id ? { donor_identity_prior_entity: existing.donor_id } : {}),
+    ...(recipientId !== existing.recipient_id ? { recipient_identity_prior_entity: existing.recipient_id } : {}),
+  };
+  const { error } = await supabase.from("donations").update({ donor_id: donorId, recipient_id: recipientId, metadata }).eq("id", existing.id);
+  if (error) { stats.error++; console.warn(`  update ${existing.id} error: ${error.message.slice(0, 160)}`); return; }
+  stats.retagged++;
+}
+
+async function resolveDonor(row, payer, type) {
   let donorId;
   if (payer && payer.kind === "pac") {
     donorId = row.contributorPacFein ? await findFecCommitteeEntity(row.contributorPacFein.trim()) : null;
@@ -690,6 +1037,12 @@ async function writeRow(row, filers, ctx) {
         description: type === "pac" ? "Political committee as reported on Texas campaign finance filings." : "Organization as reported on Texas campaign finance filings." },
         { state: row.contributorStreetStateCd || undefined, tec_contributor_city: row.contributorStreetCity || undefined });
   }
+  return donorId;
+}
+
+async function writeRow(row, filers, ctx) {
+  const { payer, pol, type, sched, dt, amount, contribId, sourceUrl, contributorName, filerIdent, mt } = ctx;
+  const donorId = await resolveDonor(row, payer, type);
   const recipientId = await resolveRecipient(filerIdent, row.filerName, filers);
   if (!donorId || !recipientId) { stats.error++; return; }
 
@@ -715,13 +1068,13 @@ async function writeRow(row, filers, ctx) {
       ...(row.contributorPacFein ? { tec_contributor_fec_id: row.contributorPacFein } : {}),
       ...(row.contributionDescr ? { tec_description: row.contributionDescr } : {}),
       in_kind: sched === "A2" || sched === "A2SS" || sched === "C2" || sched === "AS2",
-      ...(payer ? { payer_key: payer.key, study_role: payer.study_role || "payer" } : { recipient_set_only: true }),
+      ...payerMetadata(payer, mt, row),
       ...(pol ? { politician_key: pol.key } : {}),
       year: Number(dt.slice(0, 4)),
       ingested_at: INGESTED_AT,
     },
   });
-  if (result === "inserted") existingDonationIds.add(contribId);
+  if (result === "inserted") existingDonations.set(contribId, { id: null, donor_id: donorId, metadata: { payer_key: payer ? payer.key : null } });
   stats[result] = (stats[result] || 0) + 1;
 }
 
@@ -733,6 +1086,12 @@ function printCounts() {
   for (const [k, v] of [...stats.by_payer].sort((a, b) => b[1].amount - a[1].amount)) console.log(`  ${k.padEnd(40)} n=${String(v.n).padStart(6)}  ${fmt(v.amount)}`);
   console.log("\nBy recipient (top 60):");
   for (const [k, v] of [...stats.by_recipient].sort((a, b) => b[1].amount - a[1].amount).slice(0, 60)) console.log(`  ${k.slice(0, 60).padEnd(60)} n=${String(v.n).padStart(6)}  ${fmt(v.amount)}`);
+  console.log("\nBy money type:");
+  for (const [k, v] of stats.by_money_type) console.log(`  ${k.padEnd(6)} n=${v.n}  ${fmt(v.amount)}`);
+  if (stats.retag_by_payer.size) {
+    console.log("\nIn-place updates of loaded rows, by reason:");
+    for (const [k, v] of stats.retag_by_payer) console.log(`  ${k.padEnd(50)} n=${v.n}  ${fmt(v.amount)}`);
+  }
   console.log("\nBy donation type:");
   for (const [k, v] of stats.by_type) console.log(`  ${k.padEnd(12)} n=${v.n}  ${fmt(v.amount)}`);
 }
@@ -820,8 +1179,10 @@ async function main() {
     if (!filers.has(f)) console.warn(`  WARNING, politician filer ${f} (${p.name}) is not in filers.csv`);
   }
 
-  existingDonationIds = await loadExistingDonationIds();
-  console.log(`already in donations: ${existingDonationIds.size.toLocaleString()} tx_tec rows`);
+  existingDonations = await loadExistingDonations();
+  console.log(`already in donations: ${existingDonations.size.toLocaleString()} tx_tec rows`);
+  await classifyLoadedEntities(filers);
+  const exportDate = fs.statSync(path.join(DATA_DIR, "filers.csv")).mtime.toISOString().slice(0, 10);
 
   let files = fs.readdirSync(DATA_DIR).filter((f) => /^contribs_\d+\.csv$/.test(f))
     .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
@@ -833,6 +1194,24 @@ async function main() {
     for (let k = 0; k < 4; k++) { pos = line.indexOf(",", pos + 1); if (pos < 0) return true; }
     return line.slice(pos + 1, pos + 9) >= sinceYear;
   };
+  // Pass 1: loaded lines TEC has since marked superseded by an amended
+  // report. They are archived to donations_superseded before the amended
+  // copies are inserted, so the same contribution is never counted twice.
+  // Skipped with --files, where most loaded lines are simply out of view.
+  if (!FILE_FILTER && existingDonations.size > 0) {
+    const { superseded, missing } = await findSupersededLoadedLines(files, rawFilter);
+    console.log(`pass 1: ${superseded.length} loaded lines now superseded by an amended report; ${missing.length} loaded lines no longer in the export`);
+    for (const s of superseded.slice(0, 40)) console.log(`   superseded: tec ${s.row.metadata.tec_contribution_id} report ${s.row.metadata.tec_report_id} (${s.row.metadata.tec_contributor_name}) -> flagged on ${s.report}`);
+    for (const r of missing.slice(0, 40)) console.log(`   missing:    tec ${r.metadata.tec_contribution_id} report ${r.metadata.tec_report_id} (${r.metadata.tec_contributor_name}) — left in place, check the report on the TEC site`);
+    if (!DRY_RUN) {
+      for (const s of superseded) {
+        const ok = await supersedeDonation(s.row.id, `TEC line superseded by an amended report: infoOnlyFlag = Y on report ${s.report} in the ${exportDate} TEC export (tx-tec-contributions.js)`);
+        if (ok) { stats.superseded_archived++; existingDonations.delete(s.row.metadata.tec_contribution_id); }
+      }
+      console.log(`pass 1: archived ${stats.superseded_archived} superseded lines to donations_superseded`);
+    }
+  }
+
   let done = 0;
   // Writes run CONCURRENCY rows at a time; entity lookups are promise-cached
   // so concurrent rows for one donor or recipient never race to create twins.
@@ -860,10 +1239,12 @@ async function main() {
   printCounts();
   printReconciliation();
   if (!DRY_RUN) {
-    console.log(`\nDonations: inserted ${stats.inserted}, already present ${stats.already}, duplicate ${stats.duplicate}, updated ${stats.updated}, superseded ${stats.superseded}, error ${stats.error}; entities created ${stats.entities_created}`);
+    console.log(`\nEntities: adopted ${stats.adopted} existing (identity rule), ${stats.disambiguated} names disambiguated, ${stats.released} released, ${stats.identity_confirmed} confirmed; rows moved: donor ${stats.donor_moved}, recipient ${stats.recipient_moved}; re-checked and unchanged ${stats.identity_kept}`);
+    console.log(`\nDonations: inserted ${stats.inserted}, already present ${stats.already}, updated in place ${stats.retagged} of ${stats.retag}, superseded lines archived ${stats.superseded_archived}, duplicate ${stats.duplicate}, updated ${stats.updated}, superseded ${stats.superseded}, error ${stats.error}; entities created ${stats.entities_created}`);
     await refreshHomepageStatsCache();
   } else {
-    console.log(`\nDry run: would write ${stats.rows_kept - stats.already} donation rows (${stats.already} already present).`);
+    console.log(`\nEntities (dry run): would adopt ${stats.adopted}, disambiguate ${stats.disambiguated}, release ${stats.released}, confirm ${stats.identity_confirmed}; rows that would move: donor ${stats.donor_moved}, recipient ${stats.recipient_moved}`);
+    console.log(`\nDry run: would write ${stats.rows_kept - stats.already} donation rows (${stats.already} already present, ${stats.retag} to update in place).`);
   }
 }
 

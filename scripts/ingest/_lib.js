@@ -1117,7 +1117,7 @@ module.exports = {
   personDisplayName, personNameKey, contributorDisplayName,
   canResolveRecipientByName,
   fetchAllByKeyset,
-  insertDonationDeduped,
+  insertDonationDeduped, supersedeDonation,
   refreshHomepageStatsCache,
   nonContributionReason, receiptAuditMetadata,
 };
