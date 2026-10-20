@@ -276,3 +276,132 @@ $5,000 on 2026-03-20 (LA-133761), Campbell / Bernhard Capital $2,500 on
 2026-03-20 ✓; Hilferty State Capital Solutions $500 on 2026-02-24 ✓; Atkins
 AEP $1,000 on 2025-04-04 ✓ (the refund is an expenditure, not in this
 file).
+
+## 6. Follow-up, 2026-10-20 (branch merged with local main 4837157)
+
+Requested by the Virginia session, which is coordinating the finish and the
+proofing: office mapping for the Louisiana filers outside the hand-made
+directory, a check of ENPAC after migration 202, and confirmation that
+Floodlight's executive/family attribution stays out. Two errors in this
+session's own Louisiana load turned up on the way and are fixed here
+(items 2 and 4). Migrations 235-237 applied live; 238-239 unused.
+
+**1. ENPAC after migration 202 (migration 235).** One family: row 9be99451
+"ENTERGY CORPORATION EMPLOYEE POLITICAL ACTION COMMITTEE (ENPAC)" carries
+fec_committee_id C00363879 and the old key as an alias, the 2026 Schedule A
+receipts (3,646 rows, $1,203,914.43) and the Louisiana Ethics lines. One
+name-only twin was left, 4854c917 "ENTERGY CORPORATION PAC (ENPAC)" (Little
+Rock AR, five gifts to the DSCC 2015-2018, $20,000, from the DSCC's own
+Schedule A, stored as type individual); migration 235 folds it in with
+merge_entity_into() and types the five rows pac. The canonical row had no
+DSCC rows for those years, so nothing double counts.
+
+**2. Non-contribution receipts in the Louisiana file (migration 236).** The
+Ethics file's ContributionType OTHER ("other receipts") and CONTRIB lines
+described as refunds, deposits, credits, reimbursements, interest, voids or
+returned checks were stored as contributions. 79 rows, $173,858.48, archived
+to donations_superseded (reversible), the state analogue of migration 255.
+40 of them were payer-set rows, $18,595.93: Meta/Facebook ad refunds
+$9,436.61 (incl. the RGA's $6,554.14 "media placement refund"), Entergy
+deposit and expense refunds $4,064.24, Cleco $3,585.24 (incl. Cleco's $3,000
+"offset to PAC penalty" to its own PAC) and ENPAC $1,509.84 (a 2012 pro-rata
+refund). Every matching description was read; none is a gift. The loader
+now skips these lines. Effects on figures quoted above:
+
+| Figure | Before | After |
+|---|---|---|
+| Louisiana rows | 13,139 | 13,060 |
+| ENPAC to all Louisiana filers since 2015 | 1,691 rows, $1,441,950.51 | 1,690 rows, $1,440,440.67 |
+| Meta/Facebook to Louisiana filers | $139,554 | 9 rows, $130,117 |
+| Floodlight comparison, Entergy / Cleco to the five commissioners | $139,437 / $72,078 | unchanged |
+| Utility/fossil share by keyword (Campbell, Skrmetta, Francis, Greene, Lewis) | 15 / 29 / 30 / 17 / 9% | unchanged (denominators fell by bank interest and media refunds) |
+
+23 filers whose only Louisiana rows were such refunds (e.g. Entergy deposit
+refunds to Sheriff Newell Normand, Facebook ad credits to candidates) no
+longer receive any payer money; their entity rows stay because the archive
+points at them, with la_ethics_office_group 'none'.
+
+**3. Office mapping (scripts/ingest/la-ethics-filer-offices.js, migration
+237).** Every Louisiana recipient of payer-set money now carries
+`la_ethics_office_group` in entity metadata, so payer money groups by
+office:
+
+- Portal id: the portal's e-filer list gives each filer's id (CAN.../PAC...);
+  a filer is matched by its name as filed and accepted only when its
+  ViewEFiler page lists at least one report number on the entity's own rows.
+  431 of 431 matched this way (two needed fixes: "James, Edward (Ted)" has a
+  trailing space in its portal id; Kirk Talbot's committee is listed as
+  "Talbot"). Five Louisiana PACs that also give were on the row first
+  created for them as contributors; the script picks those up from the rows.
+- Candidates (362): the office text the candidate filed under "2. Office
+  Sought" on the cover of a Form 102/103 report, read from the PDF
+  (la_ethics_office, la_ethics_office_jurisdiction, la_ethics_office_report,
+  la_ethics_office_election_date, la_ethics_office_source = the PDF URL).
+  The newest covers are read first; covers that say "No longer in office",
+  "Undecided", "Unknown", "Future", "Not running" or name only a level of
+  government are skipped for older campaign covers, and that latest status is
+  kept in la_ethics_office_latest_status. One candidate (Stuart Moss) never
+  filed anything but "FUTURE" and stays 'other'. The office is the latest
+  office named on the filer's covers, not necessarily the office held when
+  each gift was made; the election date of the cover read is stored.
+- Committees (69): type from the Ethics PAC lists ("Export to CSV" per year
+  2015-2026: REG, BIG, IE, PARTY) and the report forms filed (a committee
+  that files only F300 is a proposition/recall committee). Party and
+  legislative-caucus committees are not on the PAC list and are grouped by
+  name, recorded as editorial in la_ethics_office_group_basis.
+- Groups are an editorial keyword reading of the filed title
+  (la_ethics_office_group_method says so): statewide, psc, bese,
+  state_senate, state_house, judicial, district_attorney, sheriff, parish,
+  local_council, municipal, school_board, party_committee, caucus_committee,
+  ie_committee, ballot_committee, pac, other, none.
+- Migration 237 sets office and group on the four hand-mapped rows the
+  loader never patched (Campbell, Skrmetta, Emerson; and Atkins, whose 354
+  rows sat on an existing FEC row with no Louisiana key because his name
+  collided; same person per EPI, principal of Atco Investment Company).
+
+Payer-set money to Louisiana filers since 2015 by office group, live on
+2026-10-20 after migrations 235-237 (Entergy = ENPAC + GENENPAC + Entergy
+corporate; Cleco = PAC + corporate; Bernhard = Bernhard Capital Partners +
+Jim Bernhard; other = Kiewit, Burns & McDonnell):
+
+| Group | Recipients | Rows | Payer money | Entergy | Cleco | Bernhard | Meta | Other |
+|---|---|---|---|---|---|---|---|---|
+| party committee | 2 | 23 | $693,100 | $166,000 | $251,100 | $200,000 | $76,000 | $0 |
+| PAC | 63 | 185 | $524,616 | $173,209 | $168,800 | $168,500 | $10,175 | $3,932 |
+| state house | 144 | 903 | $444,699 | $387,589 | $57,000 | $0 | $110 | $0 |
+| state senate | 79 | 650 | $376,499 | $306,199 | $67,800 | $0 | $0 | $2,500 |
+| PSC (commissioners and candidates) | 17 | 161 | $373,638 | $199,060 | $117,078 | $57,500 | $0 | $0 |
+| statewide | 27 | 140 | $251,578 | $151,717 | $61,861 | $4,000 | $29,000 | $5,000 |
+| caucus committee | 3 | 51 | $155,086 | $122,366 | $22,720 | $0 | $10,000 | $0 |
+| municipal | 21 | 79 | $72,884 | $37,134 | $8,250 | $22,500 | $0 | $5,000 |
+| judicial | 18 | 61 | $40,631 | $26,131 | $4,500 | $10,000 | $0 | $0 |
+| parish | 21 | 48 | $25,606 | $20,688 | $4,918 | $0 | $0 | $0 |
+| sheriff | 16 | 30 | $20,184 | $6,750 | $8,122 | $0 | $4,832 | $480 |
+| local council | 9 | 29 | $13,300 | $12,050 | $1,250 | $0 | $0 | $0 |
+| IE committee | 1 | 1 | $12,000 | $0 | $12,000 | $0 | $0 | $0 |
+| BESE | 2 | 20 | $11,500 | $8,000 | $3,500 | $0 | $0 | $0 |
+| district attorney | 6 | 26 | $10,884 | $3,721 | $7,163 | $0 | $0 | $0 |
+| school board | 1 | 1 | $2,000 | $0 | $0 | $2,000 | $0 | $0 |
+| other | 1 | 2 | $1,500 | $1,500 | $0 | $0 | $0 | $0 |
+
+431 recipients, all grouped. The sheriff line's $4,832 from Meta is one
+in-kind row filed as "Facebook Ads" (George Eric Hatfield, 2019), which is
+how the candidate reported it; it may be the campaign's own ad buy
+misreported as a gift.
+
+**4. Floodlight executive/family attribution.** Stays out. The 82 rows
+matched to eleven named Entergy officers ($69,084) all carry payer_match
+"editorial: contributor name matches the Entergy executive list ...
+Louisiana filings carry no employer field". No row attributes money to an
+executive's family; the 19 rows whose metadata mentions "family" are
+contributor names (family LLCs, trusts, foundations).
+
+## 7. Query: payer money by office
+
+```sql
+select coalesce(r.metadata->>'la_ethics_office_group', '(none)') office_group,
+       count(distinct r.id) recipients, count(*) rows, round(sum(d.amount)) payer_amt
+from donations d join entities r on r.id = d.recipient_id
+where d.metadata->>'source' = 'la_ethics' and d.metadata->>'payer_key' is not null
+group by 1 order by payer_amt desc;
+```
