@@ -83,9 +83,22 @@
 -- After: line 12 DCCC 2024 $28,282,661, DNC 2026 $18,516,159, NRCC 2024
 -- $32,816,202 (94.9% of FEC), Tennessee Dems 2024 $4,759,831 (102.3%),
 -- Aguilar 2026 $508,661, Wyden 2026 $347,980.
--- RULE B NOT APPLIED: jfc256_memo_b is staged; block 4 and B's half of block 5
--- wait until the JFC -> participant transfers are loaded, so participants are
--- not left undercounted.
+-- RULE B APPLIED 2026-10-20 on the user's explicit go-ahead. First
+-- scripts/ingest/fec-jfc-transfers.js loaded each JFC's transfers to the
+-- participants rule B touches, from the participants' own Schedule A
+-- (jfc256_b_pairs: 1,216 JFC-participant-cycles; $2,029,240,141 filed against
+-- $2,094,864,133 on the JFCs' Schedule B, 96.9%; 1,100 pairs within 10%;
+-- Harris for President now $528.8M of the FEC's $533.7M in transfers).
+-- Block 2's rows were then limited to those whose participant has a stored
+-- transfer from the JFC (jfc256_memo_b.eligible: 42,005 of 42,062; 57 rows,
+-- $134,999.73, kept). Block 4 ran in five chunks: 42,005 rows /
+-- $167,539,260.69 archived; caches cleared for those donors and recipients
+-- and for every JFC and participant in jfc256_b_pairs. Peter Lowy 2024 now
+-- $1,930,500 against the FEC's $1,908,800.
+-- Largest pairs off by more than 10% (FEC's two sides disagree; labeled, not
+-- corrected): Trump National Committee JFC -> Trump for President 2024,
+-- Schedule A $219.6M vs Schedule B $246.8M; Trump 47 -> Trump for President
+-- $20.8M vs $26.9M; Cornyn Victory Committee -> NRSC $0.5M vs $6.5M.
 
 -- Block 1: rule A rows.
 create table if not exists jfc256_memo_a as
@@ -127,6 +140,22 @@ join gj on gj.donor_id = mb.donor_id and gj.cycle = mb.cycle
 join jfc256_transfers t on t.jfc_cid = gj.jcid and t.cycle = gj.cycle and t.recipient_cid = mb.rcid
 group by 1, 2, 3, 4, 5;
 
+-- Block 2b (2026-10-20, after scripts/ingest/fec-jfc-transfers.js filled
+-- jfc256_b_pairs and loaded the transfers): keep only rule B rows whose
+-- participant now has a stored transfer from a JFC the donor gave to.
+alter table jfc256_memo_b add column if not exists eligible boolean default false, add column if not exists chunk int;
+with bk as (
+  select b.id from jfc256_memo_b b join donations d on d.id = b.id
+  where exists (
+    select 1 from donations g join entities e on e.id = g.recipient_id
+    join jfc256_committees j on j.cid = coalesce(e.external_ids->>'fec_committee_id', e.metadata->>'fec_committee_id')
+    join jfc256_b_pairs p on p.jfc_cid = j.cid and p.cycle = g.cycle
+    where g.donor_id = b.donor_id and g.cycle = d.cycle and p.recipient_id = b.recipient_id and coalesce(p.loaded_amt, 0) > 0)
+)
+update jfc256_memo_b b set eligible = true from bk where bk.id = b.id;
+update jfc256_memo_b a set chunk = s.c
+from (select id, (row_number() over (order by id) - 1) / 10000 c from jfc256_memo_b where eligible) s where s.id = a.id;
+
 -- Block 3: archive rule A.
 with moved as (
   insert into donations_superseded
@@ -142,7 +171,7 @@ with moved as (
   insert into donations_superseded
   select d.*, now(), 'migration 256: FEC JFC memo receipt (type ' || x.receipt_type
          || ') repeating the donor''s stored gift to joint fundraising committee ' || x.jfc_cid
-  from donations d join jfc256_memo_b x on x.id = d.id
+  from donations d join jfc256_memo_b x on x.id = d.id and x.eligible
   on conflict (id) do nothing returning id
 )
 delete from donations d using moved m where d.id = m.id;
@@ -150,5 +179,6 @@ delete from donations d using moved m where d.id = m.id;
 -- Block 5: clear profile caches for every donor and recipient touched.
 delete from entity_profile_stats_cache c using (
   select donor_id as entity_id from jfc256_memo_a union select recipient_id from jfc256_memo_a
-  union select donor_id from jfc256_memo_b union select recipient_id from jfc256_memo_b
+  union select donor_id from jfc256_memo_b where eligible union select recipient_id from jfc256_memo_b where eligible
+  union select recipient_id from jfc256_b_pairs
 ) t where c.entity_id = t.entity_id;

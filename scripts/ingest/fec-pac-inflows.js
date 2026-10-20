@@ -596,4 +596,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { processPac, findOrCreateIndividual };
+module.exports = { processPac, findOrCreateIndividual, findOrCreateCommittee, insertReceipt };
