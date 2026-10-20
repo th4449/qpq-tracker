@@ -150,6 +150,98 @@ candidates reported $0 under it except Hubbard ($6,000).
   Microsoft PAC $500 each to Blackmon, Albers and Hufstetler. No Data Center
   Coalition, QTS or Google PAC gifts to the study filers.
 
+### Whole-state pass (2026-10-20)
+
+`scripts/ingest/ga-gtcfc-whole-state.js` adds every non-study Georgia
+filer's receipts from the payer set, so caucus committees, party committees,
+legislators and local candidates are covered too. It reads two inputs:
+
+- **PeachFile bulk CSV**, filing years 2025 and 2026, every filer. This is
+  `POST api-peachfile.ethics.ga.gov/api/ExportPublicData/GetExportPublicDownloadData`
+  with `{"transactionTypeCode":"TCON","type":"CSV","filingYear":"<y>"}`.
+  It returned 32,634 and 386,799 rows on 2026-10-20 with no challenge. Filing
+  years 2023 and 2024 return a header only. The file is Windows-1252, and its
+  filer and transaction ids are the API's. A bulk row therefore dedupes
+  against API-loaded rows on `peachfile:<transactionId>`.
+- **EFile API**, 2023-2025. EFile has no working bulk export: the site's own
+  export button returns HTTP 406 for every year, checked 2026-10-14 and again
+  2026-10-20. EFile is read through the transaction search with `sourceName`
+  set to each payer term and no filer filter, about 14,000 rows.
+
+**Limit: organizations only.** The bulk export leaves the contributor's
+employer blank. The employer column is filled for 515 of 386,799 rows in
+2026, all of them loan guarantors. `sourceName` matches the contributor's own
+name. So employees giving in their own name (the employer rules) are covered
+for the study filers only, through the API rows the main loader reads.
+
+**Excluded:**
+- study filers, which the main loader covers;
+- the four payer PACs whose own expenditure reports are loaded, since their
+  payer side is canonical;
+- money into a payer-set committee, which is the payer raising money: 19 rows
+  in total, 4 in the bulk file and 15 from EFile;
+- unitemized gifts, anonymous gifts, returns, loans, and the candidate's own
+  or family money;
+- vendor credits filed as contributions: "Facebook advertising Billing
+  Credit", "Amazon Marketplace Credit", and EFile rows from "Amazon
+  Marketplace" of a few dollars each;
+- EFile rows whose report was migrated into PeachFile, where the PeachFile
+  copy wins: 9 rows.
+
+Live load: 374 rows inserted, with no errors, no duplicate row keys and no
+same-tuple twins against any loaded Georgia row. That is 172 rows from the
+bulk file and 202 from EFile, reaching 156 recipient committees. New rows by
+payer, all reported by recipient (GTCFC):
+
+| Payer | Rows | Amount (recipient-reported) |
+|---|---|---|
+| Google (corporate) | 23 | $795,250 |
+| Georgia Power Company (corporate) | 26 | $423,653 |
+| Meta Platforms, Inc. (corporate; one gift to Forge the Future Project, 2026-05-08, Two Business Day Report) | 1 | $283,414 |
+| Amazon (corporate) | 52 | $227,000 |
+| Southern Company Gas PAC | 111 | $144,800 |
+| Gas South PAC | 133 | $124,750 |
+| Georgia Utility Contractors Association PAC | 8 | $24,280 |
+| Switch, Ltd. | 4 | $21,700 |
+| Troutman Pepper Locke (firm money, mostly event in-kind) | 11 | $15,454 |
+| Microsoft PAC | 3 | $2,500 |
+| Southern Company (corporate) | 2 | $1,000 |
+
+The largest recipients are the legislative caucus committees. Georgia House
+Republican Trust took $486,000 from this set, and Georgia Republican
+Senatorial Committee LC took $283,545. The Meta gift to Forge the Future
+Project was third, then GAMPAC, Impact Georgia PAC, and both parties' Senate
+committees. Recipient committees are keyed by filer name, as on the payer
+side. They are not linked to the legislator rows from migration 230: that
+needs a filer-to-member record, not a name match.
+
+**Checks.** The two $500,000 Georgia Power Company gifts to Georgians First,
+dated 2025-10-10 and 2026-01-19, match the bulk file line for line. So does
+the $100,000 Georgia Utility Contractors Association gift of 2024-12-17.
+Statewide, five Two Business Day Report lines repeat a same-date regular
+report line, and none of them are in the payer set. Same-day same-amount
+pairs inside one filed report are kept as filed: 17 Georgia pairs, distinct
+transaction ids, including two per-election $8,400 Georgia Power PAC lines to
+Friends of Chris Carr.
+
+**EPI reconciliation, rerun 2026-10-20.** The rerun used a fresh API pull.
+The whole-state pass does not touch the study filers, so these checks test
+that the study-filer load still holds. The "bulk only" column is an
+independent check from the PeachFile bulk file alone. It is not given for
+the 2025 EPI figures, which use an EFile filing cutoff, and for Hubbard it is
+partial because his 2025 reports sit in EFile.
+
+| EPI check | Ours (API) | EPI | Ours / EPI | Bulk only |
+|---|---|---|---|---|
+| Echols, 2024-01-01 to 2025-08-08 | $367,575.42, 282 rows | $360,786.29, 272 rows | 101.9% | n/a |
+| Fitz Johnson, 2024-01-01 to 2025-08-08 | $195,825, 155 rows | $200,325, 166 rows | 97.8% | n/a |
+| Fitz Johnson, 2025-01-01 to 2026-07-31 | $307,179.08, 264 rows | $306,929.08, 263 rows | 100.1% | 100.0% |
+| Hubbard, 2025-01-01 to 2026-07-31 | $378,662.18, 3,538 rows | $378,699.17, 3,549 rows | 100.0% | 48.5% (PeachFile part only) |
+| Tolbert (PSC committee), 2025-01-01 to 2026-07-31 | $37,993.49, 25 rows | $37,993.49, 26 rows | 100.0% | 100.0% |
+| Edwards, 2025-01-01 to 2026-07-31 | $19,426.50, 114 rows | $21,426.50, 116 rows | 90.7% | 90.9% |
+
+All six are within 10%.
+
 ### Outcomes (migration 177)
 
 HB 1192 (legis.ga.gov/legislation/66812; Veto 7 in the governor's 2024 veto
@@ -164,9 +256,28 @@ and downloaded from `services.psc.ga.gov/api/v1/External/Public/Get/Document/Dow
 (attachment ids on `psc.ga.gov/search/facts-document/?documentId=<n>`).
 Edges: sponsor and veto edges on HB 1192; `issued_rule` for the PSC and a
 `voted_on` edge per commissioner with the recorded position on each order;
-`is_target_of` / `benefited` on the election row. The House and Senate roll
-calls on HB 1192 (96-71, 32-22) are recorded as tallies in metadata; per-member
-Georgia legislator votes are not loaded.
+`is_target_of` / `benefited` on the election row.
+
+HB 1192 roll calls (migration 230, 2026-10-20). Per-member votes on both
+passage roll calls are loaded from the bill page's vote detail
+(`GET legis.ga.gov/api/Vote/detail/<id>`, the JSON the site's vote modal
+reads): House Vote #580, February 27, 2024, 96 yea, 71 nay, 6 not voting, 7
+excused (detail 23050); Senate Vote #667, March 14, 2024, 29 yea, 22 nay, 5
+excused (detail 24277). That is 234 `votes` rows (congress = 157, the 157th
+General Assembly; session = 2) and 234 `voted_on` edges with evidence type
+`vote_record`; excused and not-voting members are `not_voting`, with the raw
+code kept. **Correction:** migration 177 cited the Senate passage as "32-22
+(Vote #659)". Vote #659 was the motion to reconsider; passage was Vote #667,
+29-22. Migration 230 corrects the outcome's description and metadata, and
+lists all six HB 1192 roll calls (#580; Senate #658 engross, #659
+reconsider, #660 engross, #666 table, #667 passage) with their tallies.
+Members resolve by legis.ga.gov member id against the 2023-2024 rosters, not
+by name: 17 reuse an existing row with record evidence (the five study-filer
+candidates; FEC or GTCFC contributor rows whose employer/occupation names the
+General Assembly or the member's seat; Colton Moore's FEC candidate row;
+Brandon Beach's PLUM row), and 217 are new rows keyed
+`ga_legis_member:<id>`. Same-named rows that could be the member but carry no
+such evidence are listed in `metadata.possible_twin_ids`, not merged.
 
 ## North Carolina
 
@@ -214,6 +325,12 @@ $5,000 received 2026-01-05 from "DUKE PAC"; Majeed $5,000 received
 2026-01-21 from "DUKE ENERGY CORPORATION PAC" (all on 2026 First Quarter
 reports). All three match; the receipt dates differ from EPI's disbursement
 date because the PAC's own 2026 report is not on file with the NCSBE.
+(Rechecked 2026-10-20: all three rows are in the table.) Migration 245
+(2026-10-15, another session's proofing pass) archived 33 NC rows, $14,157.70,
+that repeated a 2023 Mid Year cheque on the amended 2023 Year End report; the
+NC table now holds 668 rows. The loaders now count rows in
+`qpq_proof_removed_donations` as already loaded, so a re-run does not put
+them back.
 Duke PAC to the three since 2023 (recipient side): Cunningham $11,000,
 Willingham $13,000, Majeed $7,000.
 
@@ -232,9 +349,18 @@ transcripts; `is_target_of` on the primary row for the three.
 
 ## Not done / follow-ups
 
-- Georgia legislators' individual roll-call votes on HB 1192 and the
-  Georgia Senate/House vote PDFs are not loaded (tallies only).
-- The NC Utilities Commission's October 7, 2026 large-load settlement order
-  is not loaded (outside the DC-7 brief; it belongs with DC-6).
-- Georgia PeachFile's bulk CSV (2025-2026 filing years) would let a later run
-  cover every Georgia filer without per-filer searches.
+- **NCUC large-load settlement.** No order issued as of 2026-10-20, so there is
+  no `issued_rule` edge to load. Migration 212, from another session, records
+  the settlement filed October 6, 2026 in E-7 Sub 1329 and E-2 Sub 1380, with
+  status pending and `commented_on` edges for the parties. The NCUC docket
+  site (starw1.ncuc.gov) now serves an interactive Cloudflare "Verify you are
+  human" challenge to both curl (HTTP 403, `cf-mitigated: challenge`) and the
+  browser. It was not clicked through. When the order issues, the
+  `issued_rule` edge needs the order document from that docket.
+- **Georgia employees statewide.** Employee giving (the employer rules)
+  outside the study filers is not loaded. The bulk CSV carries no contributor
+  employer, and EFile's search cannot filter by employer.
+- **Committees to legislators.** Whole-state recipient committees are not
+  linked to the legislator rows from migration 230.
+- **Legislator twins.** The `possible_twin_ids` on the HB 1192 member rows
+  are unreviewed.
