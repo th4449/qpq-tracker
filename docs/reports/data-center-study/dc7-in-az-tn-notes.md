@@ -329,3 +329,24 @@ posted; the vote is from The Commercial Appeal and Action News 5).
 - Tennessee: Memphis City Council (Ordinance 5982) members file with the
   Shelby County Election Commission, not the Registry, and are not here.
 - Twin review for the suffixed politicians and the "(Indiana)" federal PACs.
+
+## Follow-up, 2026-10-20: HEA 1210 roll calls (migration 240)
+
+Migration 193 recorded votes only for the ten sponsors and conferees.
+Migration 240 (applied live 2026-10-20) loads every member on all five
+HB 1210 roll calls from the iga.in.gov PDFs: 350 `votes` rows (congress =
+124, session = 2, roll_number as printed; Indiana's "excused" stored as
+`not_voting` with `metadata.iga_position = 'excused'`) and one `voted_on`
+edge per member (150; the ten 193 edges rewritten with the full sequence).
+Totals match the clerk's to the vote on every roll call, and each roll
+covers its full chamber. Members were matched to the 2026 roster, then to
+their own candidate committee in the Election Division bulk files, so votes
+and money share the `in_ied_candidate:<FileNumber>` row; 19 members with no
+row yet were created (seven suffixed "(Indiana)" because an out-of-state FEC
+contributor carries the name).
+
+The Arizona HB 4168 roll calls (migration 211) and the state-suffixed twin
+review (migration 214) were done by the coordinating session on 2026-10-15
+and are not repeated here. Tennessee HB 1847 still carries voted_on edges for
+only the eight study legislators; the full House (76-14-1) and Senate
+(28-0-2) member lists are on the capitol.tn.gov bill page and are not loaded.
