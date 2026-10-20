@@ -481,6 +481,15 @@ async function loadIngestedKeys() {
     for (const d of data || []) keys.add(String(d.nc_sbe_row_key));
     if (!data || data.length < 1000) break;
   }
+  // Rows a proofing migration archived as duplicates (qpq_proof_removed_donations,
+  // migration 245: the same cheque on a later or amended report) count as
+  // ingested, so a re-run does not put them back.
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from("qpq_proof_removed_donations").select("metadata->>nc_sbe_row_key").filter("metadata->>source", "eq", "nc_sbe").range(from, from + 999);
+    if (error) { console.warn(`  qpq_proof_removed_donations not read (${error.message}); archived duplicates could be re-inserted`); break; }
+    for (const d of data || []) keys.add(String(d.nc_sbe_row_key));
+    if (!data || data.length < 1000) break;
+  }
   return keys;
 }
 

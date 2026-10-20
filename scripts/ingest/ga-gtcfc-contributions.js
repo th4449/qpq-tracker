@@ -441,6 +441,15 @@ async function loadIngestedKeys() {
     for (const d of data || []) keys.add(String(d.ga_gtcfc_row_key));
     if (!data || data.length < 1000) break;
   }
+  // Rows a proofing migration archived as duplicates (qpq_proof_removed_donations,
+  // migration 245: the same cheque on a later or amended report) count as
+  // ingested, so a re-run does not put them back.
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await withRetry("loadRemovedKeys", () => supabase.from("qpq_proof_removed_donations").select("metadata->>ga_gtcfc_row_key").filter("metadata->>source", "eq", "ga_gtcfc").range(from, from + 999));
+    if (error) { console.warn(`  qpq_proof_removed_donations not read (${error.message}); archived duplicates could be re-inserted`); break; }
+    for (const d of data || []) keys.add(String(d.ga_gtcfc_row_key));
+    if (!data || data.length < 1000) break;
+  }
   return keys;
 }
 
@@ -612,4 +621,11 @@ async function main() {
   reconcile(merged);
   if (!DRY) await refreshHomepageStatsCache();
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+// ga-gtcfc-whole-state.js reuses the payer rules, API client, row shaping and
+// entity helpers; running this file directly still runs the study-filer load.
+module.exports = {
+  SYSTEMS, LABEL_RECIPIENT, STUDY_FILERS, FILER_BY_ID, PAYERS, EMPLOYER_RULES, PAYER_EXPENDITURE_SEARCHES, PAYER_SOURCE_SEARCHES, EPI,
+  apiPost, pullAll, shape, attributeSource, mergeSystems, normName, slugify, isoDate, withRetry, findByKey,
+  ensurePayerEntity, ensureIndividualEntity, ensureCommitteeEntity, pullStudyContributions, sumRows, loadIngestedKeys,
+};
+if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
