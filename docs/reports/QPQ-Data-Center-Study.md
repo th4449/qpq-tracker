@@ -935,6 +935,45 @@ Flagged but not changed, because the filed report has to be read first:
 - **The sector dashboard function.** It does not skip conduit memo lines
   or self-transfers. This gap predates the study and is not fixed here.
 
+### 12.2 Second proofing pass (2026-10-21): the Illinois, Michigan, Oregon, Minnesota and California loads
+
+A read of every row the five newest state loads wrote, and of the
+links between rows, outcomes, votes and edges, checking for double
+counting, wrong labels and broken links. Tags and retyping were applied
+in migration 266; removals and merges are drafted in migration 267 and
+wait for the user's go-ahead, scope by scope.
+
+| Check | Result | Fix |
+|---|---|---|
+| Row keys | Unique in all five loads; every row carries its methodology label, selection class and source row key | none needed |
+| Same gift twice within one source | Illinois groups are consecutive receipts of the same size (the payers' own reports list each); Michigan groups are separate committees of one politician. California: 5 transactions reported in two filings each, both loaded (5 rows, $2,818,300) | California loader now keeps one row per filer, transaction id, date and amount (the later filing); a dry run drops exactly these 5. Archive drafted (267 §1). Once applied: PG&E $30,405,660 (was $32,205,660), Sempra $10,101,786 (was $11,103,786), Edison $12,351,720 (was $12,357,220); §6.3's California row changes then |
+| Same gift in a state file and FEC | Nearly all same-amount, same-day pairs go to different recipients. One real duplicate: Building Up Democracy's Dream to Mike Braun, $5,000, 2024-10-03, in both the Indiana file and FEC | Archive drafted (267 §2) |
+| Self-transfers | 50 rows, $4,235,780, of a politician's own committee giving to another of their committees, not tagged: Newsom's 2022 committee to his ballot measure committee ($2,600,000), Macedo, Nesbitt, Matt Hall, Demuth, Team Braun, Friends for Tim Echols, For-Ward PAC to Kim Ward | Tagged `self_transfer` (266), so migration 210's money functions skip them. Coussan PAC to Jean-Paul Coussan ($5,000) left untagged: no source ties the PAC to him |
+| Candidates' own money | JB Pritzker's five transfers ($115,500,000) and Don Harmon's three ($268,153) | Tagged `self_funded` with a label (266); still counted as money, never as outside money |
+| California donation types | 77 payer rows ($2,627,563) typed pac because the recipient entered the corporation's own major-donor filer id as the contributor's committee id | Retyped corporate (266); the loader now types them itself (`corporate_ids` in ca-calaccess-payers.js) |
+| California PAC money on the corporation | 70 rows ($293,900) from the payers' PACs (federal PACs giving in California, and the state employee PACs) were credited to the corporation | Moved to the PAC entities (266; 4 new state PAC entities); the loader now routes them (`pacs` in ca-calaccess-payers.js) |
+| Michigan counterweight | No Data Centers in Mason, a committee, typed corporate (2 rows) | Retyped pac (266) |
+| Outcomes, votes and edges | No duplicate outcome slugs or vote rows; every vote row has its `voted_on` edge; 47 `voted_on` edges have no vote row by design (commission votes and legacy edge-only votes); 7 federal outcomes have no slug and 4 outcomes have no edges | none needed |
+| Lobbying edges | 2 `lobbied_for` edges come from an original LDA report whose amendment carries the same edge (University of California, Q4 2025, E.O. 14365; U.S. Chamber, Q1 2026, RM26-4) | Removal of the originals' edges drafted (267 §3) |
+| Entity twins | Microsoft PAC (MSPAC), the curated row the IL, OR, PA, MI and TX loaders use, is MSVPAC (FEC C00227546); Rick Chavez Zbur has a legacy Cal-Access row beside the study row. Other same-name pairs are FEC contributors identified by name only, kept apart under the migration 150 rule | Merges drafted (267 §4, §5) |
+| Ledger | 257–266 recorded; `cycle` is null on all state rows by convention (state cycles differ) | none needed |
+
+**Found outside the five loads: LDA amendments counted with the reports they
+replace.** `lobbying_filings` holds both an original quarterly report and
+its amendment when a registrant amends, and the homepage's lobbying total
+(`refresh_homepage_stats_cache`) and the policy-event spending function sum
+every row. 1,854 superseded filings ($645,113,034, 7.3% of the
+$8,860,380,910 total) sit in quarters that have one original and one or
+more amendments. Another 126 quarters have two originals and an amendment,
+and 1,724 have two originals and no amendment (possibly entity merges that
+joined two clients); those need a closer look before any rule is applied.
+Not fixed here; proposed to the user as a separate change (tag the
+superseded filings, have the functions skip them).
+
+The stats caches were not refreshed by hand: `refresh_homepage_stats_cache`
+runs past the connector's time limit. The nightly 05:00 UTC refresh picks
+up 266 and, once applied, 267.
+
 ## 9. Open questions
 
 Money links that are reported but not yet pulled from a primary portal:
