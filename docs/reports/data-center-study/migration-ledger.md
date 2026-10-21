@@ -157,9 +157,10 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 | `265_ca_data_center_outcomes.sql` | `265_ca_data_center_outcomes` | applied 2026-10-21 through apply_migration (the first attempt rolled back on votes_chamber_check: Assembly votes are stored as chamber house with metadata.chamber_name Assembly): 16 outcomes, 230 edges, 204 votes; roll_number holds the official motion id |
 | `266_state_load_proofing_tags.sql` | `266_state_load_proofing_tags` | applied 2026-10-21 through apply_migration (begin/commit left out): 50 self-transfer tags, 8 self-funded tags, 77 California rows retyped corporate, 70 California PAC rows moved to 10 PAC entities (4 new), 2 Michigan rows retyped pac |
 | `267_state_load_proofing_removals.sql` | `267_state_load_proofing_removals` | applied 2026-10-21 through apply_migration on the user's go-ahead (begin/commit left out): 6 duplicate donation rows ($2,823,300) to donations_superseded, 2 superseded LDA edges to qpq_merge_removed_relationships, Microsoft PAC (MSPAC) merged into MSVPAC and the Zbur twin merged |
+| `268_lda_superseded_by_amendment.sql` | `268_lda_superseded_by_amendment` | applied 2026-10-21 through apply_migration on the user's go-ahead (begin/commit left out): 1,854 LDA filings ($645,113,034) tagged superseded_by_amendment; refresh_homepage_stats_cache and get_policy_event_spending_compute skip them; new tag_superseded_lda_filings() runs at the start of each homepage refresh |
 
 All of 257–262 are on main since the 2026-10-20 branch merges. The next free
-number is 268.
+number is 269.
 
 ## Ledger entries with no file anywhere on main
 

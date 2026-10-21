@@ -138,15 +138,19 @@ cycle totals. Do not quote them on the site until section 7 clears them.
 
 ### 4.1 Federal lobbying (Senate LDA, 2023 – 2026 Q2)
 
-- 478 filings whose specific-issues text mentions "data center",
-  totalling **$374.4M of lobbying client spend on filings that mention
+- 458 filings whose specific-issues text mentions "data center",
+  totalling **$336.5M of lobbying client spend on filings that mention
   data centers (LDA)**. This is an upper bound on data-center lobbying:
   an LDA amount covers every issue on the filing, and the U.S. Chamber
-  alone accounts for $107M of it across 2025–2026.
-- Largest clients on those filings, 2025: Amazon.com Services $17.5M,
-  Google Client Services $13.1M, Duke Energy $10.75M, Edison Electric
-  Institute $9.8M, Oracle $9.2M, PG&E $7.8M, Dow $6.9M, Entergy $4.0M,
-  Equinix $2.7M (11 filings, 2 registrants).
+  alone accounts for $87.7M of it across 2025–2026. (Corrected
+  2026-10-21: the first count, 478 filings and $374.4M, also counted 20
+  original reports and earlier amendments that a later amendment
+  replaces, $37.9M; migration 268 tags those and every total skips them.)
+- Largest clients on those filings, 2025: Google Client Services $13.1M,
+  Amazon.com Services $13.2M (was $17.5M with a superseded report),
+  Duke Energy $10.75M, Edison Electric Institute $9.8M, Oracle $9.2M,
+  PG&E $7.8M, Dow $5.5M (was $6.9M), Entergy $2.7M (was $4.0M),
+  Equinix $2.2M (10 filings, 2 registrants; was $2.7M on 11).
 - The **Data Center Coalition** appears as a client on 19 filings,
   2025–2026, $2.75M. Its entity row is tagged `fara`, which is wrong
   (it is a domestic trade association, not a foreign agent) and must be
@@ -154,10 +158,15 @@ cycle totals. Do not quote them on the site until section 7 clears them.
 - Utilities with data-center-mentioning filings include Dominion
   ($1.9M, 2026), AEP ($6.45M, 2024), Entergy, Xcel, PSEG, Exelon,
   FirstEnergy, Ameren, Vistra. The utilities' cumulative LDA client
-  spend (all issues) is much larger: AEP $22.4M, Entergy $14.5M,
-  Southern $9.8M, Dominion $5.8M.
-- OpenAI OpCo $10.5M and Anthropic $8.5M of LDA client spend (all
-  issues, 2023–2026) are in the table; neither has a PAC row.
+  spend (all issues) is much larger: AEP $22.4M, Entergy $13.0M (was
+  $14.5M before migration 268), Southern $9.8M, Dominion $5.8M. The AEP,
+  Southern and Dominion figures are from the 2026-10-14 inventory and
+  were not re-derived; the filings migration 268 tags for these clients,
+  2023–2026, total $3.95M (AEP), $0.76M (Dominion) and $0.03M
+  (Southern), so the first two are overstated by up to that much.
+- OpenAI OpCo $8.8M and Anthropic $7.6M of LDA client spend (all
+  issues, 2023–2026; $10.5M and $8.5M before migration 268 dropped
+  superseded reports) are in the table; neither has a PAC row.
 
 ### 4.2 Federal contributions (FEC, 2024 cycle only)
 
@@ -967,8 +976,15 @@ $8,860,380,910 total) sit in quarters that have one original and one or
 more amendments. Another 126 quarters have two originals and an amendment,
 and 1,724 have two originals and no amendment (possibly entity merges that
 joined two clients); those need a closer look before any rule is applied.
-Not fixed here; proposed to the user as a separate change (tag the
-superseded filings, have the functions skip them).
+Fixed by migration 268 (applied 2026-10-21 on the user's go-ahead):
+the superseded filings carry `metadata.superseded_by_amendment`, the
+homepage total and the policy-event function skip them, and the tagging
+reruns at the start of every homepage refresh. Homepage lobbying total
+$8,215,267,876 on 54,198 filings (was $8,860,380,910 on 56,052); every
+one of the 29 policy events with lobbying fell 6.9% to 15.8%; §4.1
+corrected. Site queries in `src/lib/queries/` that read
+`lobbying_filings` directly, and the two crypto functions, do not yet
+skip the tag.
 
 The stats caches were not refreshed by hand: `refresh_homepage_stats_cache`
 runs past the connector's time limit. The nightly 05:00 UTC refresh picks
