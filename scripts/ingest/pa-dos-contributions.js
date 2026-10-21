@@ -129,7 +129,7 @@ const PAYERS = [
     org: { key: "exelon_corp", name: "Exelon", type: "organization", sectors: ["utilities"], entity_id: "02a806d4-9ebc-47a2-9b75-9f31fa237366" } },
   { key: "amazon", test: (n) => /^AMAZON(\.COM)?( SERVICES| INC| LLC| HOLDINGS| PAC|$)|AMAZON PAC|SEPARATE SEGREGATED FUND \(AMAZON/.test(n) && !/MKTPLACE|MARKETPLACE|PMTS|PAYMENTS|REFUND|WEB SERVICES CREDIT/.test(n), name: "Amazon PAC", type: "pac", sectors: ["tech_ai"], entity_id: "19ea4376-e88d-4cc7-b82b-7da2c3825082", pac_only: true,
     org: { key: "amazon_corp", name: "Amazon", type: "organization", sectors: ["tech_ai"] } },
-  { key: "microsoft", test: (n) => /^MICROSOFT( CORP| CORPORATION)?( PAC| STAKEHOLDERS|$)/.test(n), name: "Microsoft PAC (MSPAC)", type: "pac", sectors: ["tech_ai"], entity_id: "5ca44b55-a972-40e6-8ae7-c31e58300d9c", pac_only: true,
+  { key: "microsoft", test: (n) => /^MICROSOFT( CORP| CORPORATION)?( PAC| STAKEHOLDERS|$)/.test(n), name: "MICROSOFT CORPORATION STAKEHOLDERS VOLUNTARY PAC - MSVPAC", type: "pac", sectors: ["tech_ai"], entity_id: "a395e443-a84b-470c-95c6-15f61defcced", pac_only: true,
     org: { key: "microsoft_corp", name: "Microsoft", type: "organization", sectors: ["tech_ai"] } },
   { key: "google", test: (n) => /GOOGLE (LLC |INC )?NETPAC|^GOOGLE (LLC|INC)$|^ALPHABET( INC)?$/.test(n), name: "Google/Alphabet NetPAC", type: "pac", sectors: ["tech_ai"], entity_id: "89b29b77-edc3-480a-a40d-339d73fc01fc", pac_only: true,
     org: { key: "google_corp", name: "Google", type: "organization", sectors: ["tech_ai"] } },

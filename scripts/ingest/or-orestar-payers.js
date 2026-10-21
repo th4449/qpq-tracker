@@ -31,7 +31,7 @@ module.exports = [
     name: "Google Client Services (Oregon filings)", type: "organization", sectors: ["tech_ai"],
     description: "Google Client Services LLC and Google LLC as named in Oregon filings." },
   { key: "microsoft", test: (n) => /^MICROSOFT( CORP| CORPORATION)?( STAKEHOLDERS?( VOLUNTARY)? PAC|$)/.test(n), search: ["Microsoft"],
-    name: "Microsoft PAC (MSPAC)", type: "pac", sectors: ["tech_ai"], entity_id: "5ca44b55-a972-40e6-8ae7-c31e58300d9c", pac_only: true,
+    name: "MICROSOFT CORPORATION STAKEHOLDERS VOLUNTARY PAC - MSVPAC", type: "pac", sectors: ["tech_ai"], entity_id: "a395e443-a84b-470c-95c6-15f61defcced", pac_only: true,
     org: { key: "microsoft_corp", name: "Microsoft", type: "organization", sectors: ["tech_ai"] } },
   // Counterweight class: local committees formed to oppose a data center.
   { key: "local_opposition", test: (n) => /\bNO DATA CENTERS?\b|\bSTOP (THE )?DATA CENTER|\bAGAINST (THE )?DATA CENTER/.test(n), search: [], name: null, type: "pac", sectors: [], counterweight: true },

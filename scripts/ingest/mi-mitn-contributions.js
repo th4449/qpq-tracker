@@ -100,7 +100,7 @@ const PAYERS = [
     org: { key: "oracle_corp", name: "Oracle", type: "organization", sectors: ["tech_ai"] } },
   { key: "openai", test: (n) => /^OPENAI/.test(n), name: "OpenAI", type: "organization", sectors: ["tech_ai"] },
   { key: "switch", test: (n) => /^SWITCH (LTD|INC|LLC|COMMUNICATIONS)/.test(n), name: "Switch (data centers)", type: "organization", sectors: ["tech_ai"] },
-  { key: "microsoft", test: (n) => /^MICROSOFT( CORP| CORPORATION)?( PAC| STAKEHOLDERS|$)/.test(n), name: "Microsoft PAC (MSPAC)", type: "pac", sectors: ["tech_ai"], entity_id: "5ca44b55-a972-40e6-8ae7-c31e58300d9c", pac_only: true,
+  { key: "microsoft", test: (n) => /^MICROSOFT( CORP| CORPORATION)?( PAC| STAKEHOLDERS|$)/.test(n), name: "MICROSOFT CORPORATION STAKEHOLDERS VOLUNTARY PAC - MSVPAC", type: "pac", sectors: ["tech_ai"], entity_id: "a395e443-a84b-470c-95c6-15f61defcced", pac_only: true,
     org: { key: "microsoft_corp", name: "Microsoft", type: "organization", sectors: ["tech_ai"] } },
   { key: "google", test: (n) => /GOOGLE (LLC |INC )?NETPAC|^GOOGLE (LLC|INC)$|^ALPHABET( INC)?$/.test(n), name: "Google/Alphabet NetPAC", type: "pac", sectors: ["tech_ai"], entity_id: "89b29b77-edc3-480a-a40d-339d73fc01fc", pac_only: true,
     org: { key: "google_corp", name: "Google", type: "organization", sectors: ["tech_ai"] } },

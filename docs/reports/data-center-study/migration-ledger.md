@@ -156,10 +156,10 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 | `264_mn_data_center_outcomes.sql` | `264_mn_data_center_outcomes` | applied 2026-10-21 through apply_migration (begin/commit left out): 7 outcomes, 61 edges, 44 votes; House votes carry the House Journal page as roll_number, Senate votes 0 |
 | `265_ca_data_center_outcomes.sql` | `265_ca_data_center_outcomes` | applied 2026-10-21 through apply_migration (the first attempt rolled back on votes_chamber_check: Assembly votes are stored as chamber house with metadata.chamber_name Assembly): 16 outcomes, 230 edges, 204 votes; roll_number holds the official motion id |
 | `266_state_load_proofing_tags.sql` | `266_state_load_proofing_tags` | applied 2026-10-21 through apply_migration (begin/commit left out): 50 self-transfer tags, 8 self-funded tags, 77 California rows retyped corporate, 70 California PAC rows moved to 10 PAC entities (4 new), 2 Michigan rows retyped pac |
-| `267_state_load_proofing_removals.sql` | — | DRAFT, not applied: archives 6 duplicate donation rows, removes 2 superseded LDA edges, merges two entity twins; waits for the user's go-ahead scope by scope |
+| `267_state_load_proofing_removals.sql` | `267_state_load_proofing_removals` | applied 2026-10-21 through apply_migration on the user's go-ahead (begin/commit left out): 6 duplicate donation rows ($2,823,300) to donations_superseded, 2 superseded LDA edges to qpq_merge_removed_relationships, Microsoft PAC (MSPAC) merged into MSVPAC and the Zbur twin merged |
 
-All of 257–262 are on main since the 2026-10-20 branch merges. 267 is
-reserved for the draft above. The next free number is 268.
+All of 257–262 are on main since the 2026-10-20 branch merges. The next free
+number is 268.
 
 ## Ledger entries with no file anywhere on main
 
