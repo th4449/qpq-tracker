@@ -1,0 +1,21 @@
+[
+  { "slug": "tim-walz", "name": "Tim Walz", "office": "Governor of Minnesota", "party": "DFL", "committees": ["18135"], "committee_names": ["Walz, Tim Gov Committee"] },
+  { "slug": "lisa-demuth", "name": "Lisa Demuth", "office": "Speaker of the Minnesota House, HD-13A; 2026 Republican candidate for governor", "party": "R", "committees": ["18334", "19287"], "committee_names": ["Demuth, Lisa House Committee", "Demuth, Lisa Gov Committee"] },
+  { "slug": "melissa-hortman", "name": "Melissa Hortman", "office": "Speaker Emerita and House DFL leader, HD-34B (killed June 14, 2025)", "party": "DFL", "committees": ["15677"], "committee_names": ["Hortman, Melissa A House Committee"] },
+  { "slug": "zack-stephenson", "name": "Zack Stephenson", "office": "House DFL leader from Sept 2025, HD-35A", "party": "DFL", "committees": ["18129"], "committee_names": ["Stephenson, Zachary House Committee"] },
+  { "slug": "erin-murphy", "name": "Erin Murphy", "office": "Minnesota Senate Majority Leader, SD-64", "party": "DFL", "committees": ["18443"], "committee_names": ["Murphy, Erin Senate Committee"] },
+  { "slug": "mark-johnson", "name": "Mark Johnson", "office": "Minnesota Senate Minority Leader, SD-1", "party": "R", "committees": ["18011"], "committee_names": ["Johnson, Mark Timothy Senate Committee"] },
+  { "slug": "greg-davids", "name": "Greg Davids", "office": "Minnesota House, HD-26B; House Taxes co-chair; HF 16 and HF 9 chief author", "party": "R", "committees": ["12604"], "committee_names": ["Davids, Gregory M House Committee"] },
+  { "slug": "john-huot", "name": "John Huot", "office": "Minnesota House, HD-56B; HF 16 co-author", "party": "DFL", "committees": ["17962"], "committee_names": ["Huot, John Duffy House Committee"] },
+  { "slug": "ann-rest", "name": "Ann Rest", "office": "Minnesota Senate, SD-43; Senate Taxes chair; HF 16 and HF 9 Senate author", "party": "DFL", "committees": ["15163"], "committee_names": ["Rest, Ann H Senate Committee"] },
+  { "slug": "aisha-gomez", "name": "Aisha Gomez", "office": "Minnesota House, HD-62A; House Taxes co-chair", "party": "DFL", "committees": ["18210"], "committee_names": ["Gomez, Aisha House Committee"] },
+  { "slug": "chris-swedzinski", "name": "Chris Swedzinski", "office": "Minnesota House, HD-15A; House Energy Finance and Policy co-chair", "party": "R", "committees": ["17075"], "committee_names": ["Swedzinski, Chris House Committee"] },
+  { "slug": "patty-acomb", "name": "Patty Acomb", "office": "Minnesota House, HD-45B; House Energy Finance and Policy co-chair", "party": "DFL", "committees": ["18272"], "committee_names": ["Acomb, Patty House Committee"] },
+  { "slug": "nick-frentz", "name": "Nick Frentz", "office": "Minnesota Senate, SD-18; chair, Senate Energy, Utilities, Environment, and Climate", "party": "DFL", "committees": ["17919"], "committee_names": ["Frentz, Nick Andrew Senate Committee"] },
+  { "slug": "andrew-mathews", "name": "Andrew Mathews", "office": "Minnesota Senate, SD-27; ranking member, Senate Energy", "party": "R", "committees": ["17876"], "committee_names": ["Mathews, Andrew Senate Committee"] },
+  { "slug": "erin-maye-quade", "name": "Erin Maye Quade", "office": "Minnesota Senate, SD-56; author of the 2025 data center NDA amendment and 2026 repeal bill SF 5231", "party": "DFL", "committees": ["18724"], "committee_names": ["Maye Quade, Erin Senate Committee"] },
+  { "slug": "grant-hauschild", "name": "Grant Hauschild", "office": "Minnesota Senate, SD-3; Senate Taxes vice chair", "party": "DFL", "committees": ["18873"], "committee_names": ["Hauschild, Grant Senate Committee"] },
+  { "slug": "jen-mcewen", "name": "Jen McEwen", "office": "Minnesota Senate, SD-8; 2026 moratorium bill SF 4298", "party": "DFL", "committees": ["18581"], "committee_names": ["McEwen, Jen Senate Committee"] },
+  { "slug": "leigh-finke", "name": "Leigh Finke", "office": "Minnesota House, HD-66A; 2026 moratorium bill HF 4888", "party": "DFL", "committees": ["18807"], "committee_names": ["Finke, Leigh House Committee"] },
+  { "slug": "samantha-sencer-mura", "name": "Samantha Sencer-Mura", "office": "Minnesota House, HD-63A; 2026 repeal bill HF 5125", "party": "DFL", "committees": ["18768"], "committee_names": ["Sencer-Mura, Samantha House Committee"] }
+]
