@@ -13,11 +13,12 @@ export function generateStaticParams() {
   return getAllNewsroomArticles().map((a) => ({ slug: a.meta.slug }));
 }
 
-export function generateMetadata({
-  params,
-}: {
-  params: { slug: string };
-}): Metadata {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const article = getNewsroomArticle(params.slug);
   if (!article) return {};
   const { meta } = article;
@@ -30,11 +31,12 @@ export function generateMetadata({
   };
 }
 
-export default function NewsroomArticlePage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export default async function NewsroomArticlePage(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+) {
+  const params = await props.params;
   const article = getNewsroomArticle(params.slug);
   if (!article) notFound();
   const { meta, Body, Analysis } = article;

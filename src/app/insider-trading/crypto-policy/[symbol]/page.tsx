@@ -23,7 +23,8 @@ const fmtDate = (s: string) => {
 };
 const scoreColor = (n: number) => (n >= 60 ? "#8B1A1A" : n >= 40 ? "#B45309" : "#64748B");
 
-export default async function TokenDetailPage({ params }: { params: { symbol: string } }) {
+export default async function TokenDetailPage(props: { params: Promise<{ symbol: string }> }) {
+  const params = await props.params;
   const symbol = decodeURIComponent(params.symbol).toUpperCase();
   const sb = createServiceClient();
   const [{ data: scoresRaw }, { data: pricesRaw }] = await Promise.all([
