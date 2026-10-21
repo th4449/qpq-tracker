@@ -154,8 +154,9 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 | `262_il_data_center_outcomes.sql` | `262_il_data_center_outcomes` | applied 2026-10-20 through apply_migration (the first attempt rolled back on votes.roll_number NOT NULL; the House roll number is stored as 0 with a note): 6 outcomes, 23 edges, 11 votes; also sets the Saline consent judgment's type to court_ruling |
 | `263_or_data_center_outcomes.sql` | `263_or_data_center_outcomes` | applied 2026-10-20 through apply_migration (the file's begin/commit lines left out, as apply_migration runs in its own transaction): 8 outcomes, 46 edges, 26 votes; votes.roll_number holds the OLIS MeasureVotes id |
 | `264_mn_data_center_outcomes.sql` | `264_mn_data_center_outcomes` | applied 2026-10-21 through apply_migration (begin/commit left out): 7 outcomes, 61 edges, 44 votes; House votes carry the House Journal page as roll_number, Senate votes 0 |
+| `265_ca_data_center_outcomes.sql` | `265_ca_data_center_outcomes` | applied 2026-10-21 through apply_migration (the first attempt rolled back on votes_chamber_check: Assembly votes are stored as chamber house with metadata.chamber_name Assembly): 16 outcomes, 230 edges, 204 votes; roll_number holds the official motion id |
 
-All of 257–262 are on main since the 2026-10-20 branch merges. The next free number is 265.
+All of 257–262 are on main since the 2026-10-20 branch merges. The next free number is 266.
 
 ## Ledger entries with no file anywhere on main
 
