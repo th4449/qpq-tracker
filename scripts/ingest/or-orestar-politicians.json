@@ -1,0 +1,13 @@
+[
+  { "slug": "tina-kotek", "name": "Tina Kotek", "office": "Governor of Oregon", "party": "D", "committees": ["4792"], "committee_names": ["Friends of Tina Kotek"] },
+  { "slug": "rob-wagner", "name": "Rob Wagner", "office": "President of the Oregon Senate, SD-19", "party": "D", "committees": ["18396"], "committee_names": ["Friends of Rob Wagner"] },
+  { "slug": "julie-fahey", "name": "Julie Fahey", "office": "Speaker of the Oregon House, HD-14; HB 3546 sponsor", "party": "D", "committees": ["17469"], "committee_names": ["Friends of Julie Fahey"] },
+  { "slug": "pam-marsh", "name": "Pam Marsh", "office": "Oregon House, HD-5; HB 3546 chief sponsor", "party": "D", "committees": ["17668"], "committee_names": ["Committee to Elect Pam Marsh"] },
+  { "slug": "mark-owens", "name": "Mark Owens", "office": "Oregon House, HD-60; HB 3546 chief sponsor", "party": "R", "committees": ["20217"], "committee_names": ["Mark Owens for Oregon"] },
+  { "slug": "janeen-sollman", "name": "Janeen Sollman", "office": "Oregon Senate, SD-15; HB 3546 chief sponsor; chair, Senate Energy and Environment 2025-26", "party": "D", "committees": ["17890"], "committee_names": ["Friends of Janeen Sollman"] },
+  { "slug": "dacia-grayber", "name": "Dacia Grayber", "office": "Oregon House, HD-28; HB 3546 chief sponsor", "party": "D", "committees": ["20290"], "committee_names": ["Dacia for Oregon"] },
+  { "slug": "jeff-golden", "name": "Jeff Golden", "office": "Oregon Senate, SD-3; HB 3546 chief sponsor", "party": "D", "committees": ["18895"], "committee_names": ["Committee to Elect Jeff Golden"] },
+  { "slug": "john-lively", "name": "John Lively", "office": "Oregon House, HD-7; chair, House Climate, Energy and Environment 2025-26", "party": "D", "committees": ["15519"], "committee_names": ["Friends of John Lively"] },
+  { "slug": "david-brock-smith", "name": "David Brock Smith", "office": "Oregon Senate, SD-1; vice-chair, Senate Energy and Environment 2025-26", "party": "R", "committees": ["15377"], "committee_names": ["Friends of David Brock Smith"] },
+  { "slug": "christine-drazan", "name": "Christine Drazan", "office": "Oregon House, HD-51 (2025); Oregon Senate, SD-26 (2026); 2026 Republican nominee for governor", "party": "R", "committees": ["19050", "22562"], "committee_names": ["Friends of Christine Drazan", "Meet Christine Drazan"] }
+]
