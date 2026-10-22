@@ -241,7 +241,7 @@ report):
 | Payer | Rows | Total | Note |
 |---|---|---|---|
 | Amazon.com Services LLC (corporate) | 337 | $773,608 | A Better Nashville PAC $60,000; Tennessee Chamber PAC $35,000; CAM PAC $30,000; Nashville Business Coalition $30,000; MCPAC $27,500; Senate Republican Caucus $25,000; PB PAC $19,000; Sen. Jeff Yarbro $18,000; Bo Watson $15,500; Randy McNally $15,000 |
-| Google Client Services LLC (corporate) | 13 | $29,500 | all in September 2026: House Republican Caucus $10,000; LAMBERTH PAC, PB PAC, DAWNPAC, KEVPAC $2,500 each; eight House members $1,000-$2,000 |
+| Google Client Services LLC (corporate) | 13 | $29,500 | $28,500 in September 2026 and $1,000 to Jeff Yarbro on Oct 8 (filed on a third-quarter report): House Republican Caucus $10,000; LAMBERTH PAC, PB PAC, DAWNPAC, KEVPAC $2,500 each; eight House members $1,000-$2,000 |
 | SpaceX PAC (FEC C00411116) | 3 | $15,000 | TN4UPAC $10,000 (2025-26), NOOGA PAC $5,000 (2026) |
 | Tesla, Inc. | 2 | $240 | an insurance association PAC |
 | xAI, Data Center Coalition, Microsoft PAC, Meta PAC, Oracle PAC, TVA-named committees | 0 | $0 | no rows |

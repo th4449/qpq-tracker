@@ -163,9 +163,10 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 | `271_lobbying_firms_exclude_in_house.sql` | `271_lobbying_firms_exclude_in_house` | applied 2026-10-22: firm count and firm ranking exclude self-filings (registrant = client) |
 | `272_lobbyview_bill_activity.sql` | `272_lobbyview_bill_activity` | applied 2026-10-22: lobbyview_bill_activity table; its per-congress refresh function was too slow and is replaced by 273 |
 | `273_lobbyview_bill_activity_one_pass.sql` | `273_lobbyview_bill_activity_one_pass` | applied 2026-10-22, then redefined the same day as the file reads (sequential scan; joins lobbyview_reports, since lobbyview_bills has no names): one-pass refresh_lobbyview_bill_activity(); 81,280 bills filled by a one-off pg_cron job, since removed |
+| `274_braun_self_transfer_tag.sql` | `274_braun_self_transfer_tag` | applied 2026-10-22: Mike Braun for Indiana to Team Braun, $10,000, tagged self_transfer |
 
 All of 257–262 are on main since the 2026-10-20 branch merges. The next free
-number is 274.
+number is 275.
 
 ## Ledger entries with no file anywhere on main
 
