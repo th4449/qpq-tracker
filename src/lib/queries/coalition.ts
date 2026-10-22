@@ -182,6 +182,7 @@ export async function getCoalitionStats(
   const { data: lobbying } = await supabase
     .from("lobbying_filings")
     .select("amount")
+    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
     .in("client_entity_id", memberIds);
 
   const total_lobbying = (lobbying || []).reduce(

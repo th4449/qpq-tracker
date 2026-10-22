@@ -543,6 +543,7 @@ export async function EntityProfile({
       supabase
         .from("lobbying_filings")
         .select("amount, filing_year, filing_period, source_url, client_entity_id")
+        .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
         .in("client_entity_id", Array.from(lobbyingClientIds))
         .order("filing_year", { ascending: false })
         .abortSignal(deadline()),

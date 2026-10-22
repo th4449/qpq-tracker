@@ -982,9 +982,14 @@ homepage total and the policy-event function skip them, and the tagging
 reruns at the start of every homepage refresh. Homepage lobbying total
 $8,215,267,876 on 54,198 filings (was $8,860,380,910 on 56,052); every
 one of the 29 policy events with lobbying fell 6.9% to 15.8%; §4.1
-corrected. Site queries in `src/lib/queries/` that read
-`lobbying_filings` directly, and the two crypto functions, do not yet
-skip the tag.
+corrected. The site queries that read `lobbying_filings` directly
+(`src/lib/queries/` lobbying, industry, coalition, deregulation,
+regulation-costs and policy-events, and the entity profile) and the two
+crypto-watch functions (migration 269) skip the tag too; the crypto-linked
+clients' lobbying is $30,881,643 on 321 filings (was $32,856,681 on 337).
+Still open: the lobbying page's summary cards sum only the first 1,000
+filings PostgREST returns ("Total spent" $222.7M against $8.2B in the
+table), a cap that predates this pass.
 
 The stats caches were not refreshed by hand: `refresh_homepage_stats_cache`
 runs past the connector's time limit. The nightly 05:00 UTC refresh picks

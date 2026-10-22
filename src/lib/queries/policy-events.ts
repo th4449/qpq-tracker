@@ -243,6 +243,7 @@ async function getTopLobbyingClients(
   let query = supabase
     .from("lobbying_filings")
     .select("amount, client_entity_id, registrant_entity_id, filing_year")
+    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
     .overlaps("issue_area_codes", codes)
     .limit(1000);
 

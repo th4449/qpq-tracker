@@ -193,11 +193,13 @@ export async function getLobbyingStats(): Promise<LobbyingStats> {
   // Stats from lobbying_filings (entity-linked data)
   const { count: totalFilings } = await supabase
     .from("lobbying_filings")
-    .select("*", { count: "exact", head: true });
+    .select("*", { count: "exact", head: true })
+    .is("metadata->>superseded_by_amendment", null); // migration 268: skip reports an amendment replaces
 
   const { data: spendRow } = await supabase
     .from("lobbying_filings")
     .select("amount")
+    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
     .not("amount", "is", null);
 
   const totalSpent = (spendRow ?? []).reduce(
@@ -262,6 +264,7 @@ export async function getTopSpenders(limit = 25): Promise<LobbyingSpender[]> {
   const { data: filings } = await supabase
     .from("lobbying_filings")
     .select("client_entity_id, amount, filing_year, issue_area_codes")
+    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
     .not("client_entity_id", "is", null)
     .not("amount", "is", null);
 
@@ -344,7 +347,8 @@ export async function getTopFirms(limit = 25): Promise<LobbyingFirm[]> {
 
   const { data: filings } = await supabase
     .from("lobbying_filings")
-    .select("registrant_entity_id, client_entity_id, amount");
+    .select("registrant_entity_id, client_entity_id, amount")
+    .is("metadata->>superseded_by_amendment", null); // migration 268: skip reports an amendment replaces
 
   if (!filings || filings.length === 0) return [];
 
@@ -398,6 +402,7 @@ export async function getIssueBreakdown(limit = 20): Promise<LobbyingIssueBreakd
   const { data: filings } = await supabase
     .from("lobbying_filings")
     .select("issue_area_codes, amount, client_entity_id")
+    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
     .not("amount", "is", null);
 
   if (!filings || filings.length === 0) return [];
@@ -560,6 +565,7 @@ export async function getEntityLobbyingProfile(
   const { data: filings } = await supabase
     .from("lobbying_filings")
     .select("amount, filing_year, issue_area_codes, registrant_entity_id, bills_referenced, lobbyists")
+    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
     .eq("client_entity_id", entityId)
     .order("filing_year", { ascending: false });
 
@@ -668,6 +674,7 @@ export async function getLobbyingByYear(): Promise<{ year: number; total: number
   const { data: filings } = await supabase
     .from("lobbying_filings")
     .select("filing_year, amount")
+    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
     .not("filing_year", "is", null)
     .not("amount", "is", null);
 
