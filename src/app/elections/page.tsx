@@ -11,6 +11,7 @@ import { ElectionsClient } from "./ElectionsClient";
 import { BackLink } from "@/components/layout/BackLink";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata = {
   title: "Election Influence | PurchasingPolicy.org",

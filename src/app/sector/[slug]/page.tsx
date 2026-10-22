@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 // Entity type badge colors
 const TYPE_COLORS: Record<string, string> = {

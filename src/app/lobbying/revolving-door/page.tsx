@@ -9,6 +9,7 @@ import { getRevolvingDoor, getRevolvingDoorStats } from "@/lib/queries/lobbying"
 import { RevolvingDoorClient } from "./RevolvingDoorClient";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Revolving Door Explorer",

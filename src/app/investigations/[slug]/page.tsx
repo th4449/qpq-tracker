@@ -18,6 +18,7 @@ import { InvestigationSteps } from "./InvestigationSteps";
 import { DynamicInvestigation } from "./DynamicInvestigation";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 // Color mapping for entity type badges
 const TYPE_COLORS: Record<string, string> = {

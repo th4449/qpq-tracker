@@ -7,6 +7,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { FaraClient } from "./FaraClient";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Foreign Influence Map (FARA)",

@@ -16,6 +16,7 @@ import {
 import { BillVoteView } from "@/components/graph/BillVoteView";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Vote Breakdown",

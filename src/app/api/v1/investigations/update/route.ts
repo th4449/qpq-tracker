@@ -5,6 +5,7 @@
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 // Allowed status transitions
 const ALLOWED_TRANSITIONS: Record<string, string[]> = {

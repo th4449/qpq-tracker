@@ -25,6 +25,7 @@ import { TrumpIncClient } from "./TrumpIncClient";
 // This unblocks deploys. The RPC is still slow and should get the treatment
 // migrations 091 and 092 gave the FARA and money-flow queries.
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Trump Inc — Quid Pro Quo Investigation",

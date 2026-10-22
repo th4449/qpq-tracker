@@ -10,6 +10,7 @@ import { getAnomalies, getAnomalyStats } from "@/lib/queries/anomalies";
 import { AnomalyDashboardClient } from "./AnomalyDashboardClient";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 // Algorithm display labels
 const ALGO_LABELS: Record<string, string> = {

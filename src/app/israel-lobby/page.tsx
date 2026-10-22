@@ -8,6 +8,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { IsraelLobbyClient } from "./IsraelLobbyClient";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Israel Lobby — Influence Tracker",

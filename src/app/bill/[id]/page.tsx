@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {

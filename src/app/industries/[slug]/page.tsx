@@ -5,6 +5,7 @@
 // narrative. The user can click any entity to drill in.
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 import type { Metadata } from "next";
 import Link from "next/link";

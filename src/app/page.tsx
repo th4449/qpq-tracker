@@ -24,6 +24,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 // Non-political donation types excluded from headline aggregates.
 // These are filtered in SQL inside the RPC functions

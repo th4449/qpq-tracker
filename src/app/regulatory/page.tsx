@@ -11,6 +11,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { RegulatoryClient } from "./RegulatoryClient";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Regulatory Capture",

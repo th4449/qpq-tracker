@@ -15,6 +15,7 @@ import type { Metadata } from "next";
 
 // Force dynamic rendering so every request gets fresh data.
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Leaderboard",
