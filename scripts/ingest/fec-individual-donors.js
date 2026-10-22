@@ -27,7 +27,7 @@
 // Requires FEC_API_KEY in .env.local.
 
 const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache,
-        nonContributionReason, receiptAuditMetadata } = require("./_lib");
+        nonContributionReason, receiptAuditMetadata, isConduitAggregateLine } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -212,12 +212,96 @@ async function findOrCreateCommittee(committeeId, committeeName) {
 
 
 // ---------------------------------------------------------------------------
+// Committee contributors (migration 277, section 11e, audit of 2026-10-22).
+//
+// The FEC contributor_name search is fuzzy, so searching "Ron Estes" also
+// returns lines whose contributor is a committee named after the person
+// ("RON ESTES FOR CONGRESS", "MORELLE VICTORY FUND", "HMP"). The token match
+// in receiptMatchesPerson let those through, and 1,876 committee transfers
+// were credited to politicians' person rows. A line whose FEC entity_type is
+// not IND is a committee's money and is resolved here instead: by FEC
+// committee id when the line carries one, else by exact name among pac rows,
+// else a new pac row keyed fec_contributor_committee:<NAME>. Never a person.
+// Conduit aggregate lines are excluded: there entity_type describes the
+// conduit, not the contributor (see _lib.js), and nonContributionReason
+// already drops them before this is reached.
+// ---------------------------------------------------------------------------
+const _contributorCache = new Map(); // upper-cased contributor name -> entity_id
+
+function isCommitteeContributor(receipt) {
+  const et = (receipt.entity_type || "").toUpperCase();
+  return Boolean(et) && et !== "IND" && !isConduitAggregateLine(receipt);
+}
+
+async function findOrCreateContributorCommittee(receipt, dryRun) {
+  const name = String(receipt.contributor_name || "").trim().toUpperCase();
+  if (receipt.contributor_id) {
+    const byId = await findOrCreateCommittee(receipt.contributor_id, name || receipt.contributor_id);
+    if (byId) return byId;
+  }
+  if (!name) return null;
+  if (_contributorCache.has(name)) return _contributorCache.get(name);
+
+  const key = `fec_contributor_committee:${name}`;
+  const { data: byKey } = await supabase
+    .from("entities")
+    .select("id")
+    .filter("external_ids->>internal_key", "eq", key)
+    .limit(1)
+    .maybeSingle();
+  if (byKey) {
+    _contributorCache.set(name, byKey.id);
+    return byKey.id;
+  }
+
+  const { data: byName } = await supabase
+    .from("entities")
+    .select("id")
+    .in("type", ["pac", "organization"])
+    .ilike("name", name)
+    .limit(1)
+    .maybeSingle();
+  if (byName) {
+    _contributorCache.set(name, byName.id);
+    return byName.id;
+  }
+
+  if (dryRun) return `dry-run:${key}`;
+
+  const et = (receipt.entity_type || "").toUpperCase();
+  const { data: created, error } = await supabase
+    .from("entities")
+    .insert({
+      name,
+      type: classifyEntityByName(name, et === "ORG" ? "organization" : "pac"),
+      external_ids: { internal_key: key },
+      metadata: { source: "fec_individual_donors", fec_entity_type: et, fec_state: receipt.contributor_state || null },
+    })
+    .select("id")
+    .maybeSingle();
+  if (error) {
+    console.warn(`  contributor committee create error (${name}): ${error.message.slice(0, 120)}`);
+    return null;
+  }
+  if (created) {
+    _contributorCache.set(name, created.id);
+    return created.id;
+  }
+  return null;
+}
+
+
+// ---------------------------------------------------------------------------
 // Donation type mapping matching donations.type CHECK constraint.
+// Migration 277 (sections 11d and 11e): the FEC entity type decides, with the
+// same mapping as fec-pac-inflows.js.
 // ---------------------------------------------------------------------------
 function donationType(receipt) {
   const et = (receipt.entity_type || "").toUpperCase();
-  if (et === "PAC") return "pac";
-  if (et === "PTY" || et === "CCM") return "party";
+  if (et === "IND") return "individual";
+  if (et === "ORG") return "corporate";
+  if (et === "PTY") return "party";
+  if (et === "COM" || et === "PAC" || et === "CAN" || et === "CCM") return "pac";
   return "individual";
 }
 
@@ -366,7 +450,8 @@ async function processPerson(person, opts) {
   let inserted = 0;
   let skipped = 0;
   let totalAmount = 0;
-  const recipientTotals = new Map(); // recipientId -> { name, total }
+  let committeeDonorLines = 0;
+  const recipientTotals = new Map(); // donorId|recipientId -> { donorId, recipientId, name, total }
 
   while (pageNum < maxPages) {
     pageNum++;
@@ -395,16 +480,28 @@ async function processPerson(person, opts) {
       const recipientId = await findOrCreateCommittee(committeeId, committeeName);
       if (!recipientId) { skipped++; continue; }
 
-      const ok = await insertContribution(c, person.id, recipientId, dryRun);
+      // Migration 277 (section 11e): a committee contributor's money goes on
+      // the committee's pac row, never on the person it is named after.
+      let donorId = person.id;
+      if (isCommitteeContributor(c)) {
+        donorId = await findOrCreateContributorCommittee(c, dryRun);
+        if (!donorId) { skipped++; continue; }
+        committeeDonorLines++;
+        if (dryRun) console.log(`    committee contributor "${c.contributor_name}" (${c.entity_type}) -> ${donorId}, type ${donationType(c)}`);
+      }
+      if (donorId === recipientId) { skipped++; continue; }
+
+      const ok = await insertContribution(c, donorId, recipientId, dryRun);
       if (ok) {
         inserted++;
         const amt = Math.abs(Number(c.contribution_receipt_amount || 0));
         totalAmount += amt;
 
-        // Track per-recipient totals for relationship creation
-        const prev = recipientTotals.get(recipientId) || { name: committeeName, total: 0 };
+        // Track per-donor, per-recipient totals for relationship creation
+        const totalsKey = `${donorId}|${recipientId}`;
+        const prev = recipientTotals.get(totalsKey) || { donorId, recipientId, name: committeeName, total: 0 };
         prev.total += amt;
-        recipientTotals.set(recipientId, prev);
+        recipientTotals.set(totalsKey, prev);
       } else {
         skipped++;
       }
@@ -424,12 +521,12 @@ async function processPerson(person, opts) {
   }
 
   // Create donated_to relationships for each recipient
-  for (const [recipientId, info] of recipientTotals) {
-    await ensureRelationship(person.id, recipientId, info.name, info.total, dryRun);
+  for (const info of recipientTotals.values()) {
+    await ensureRelationship(info.donorId, info.recipientId, info.name, info.total, dryRun);
   }
 
-  const recipientCount = recipientTotals.size;
-  console.log(`    ${inserted} contributions to ${recipientCount} recipients = ${fmt(totalAmount)}${skipped > 0 ? ` (${skipped} skipped)` : ""}${dryRun ? " [DRY RUN]" : ""}`);
+  const recipientCount = new Set(Array.from(recipientTotals.values(), (r) => r.recipientId)).size;
+  console.log(`    ${inserted} contributions to ${recipientCount} recipients = ${fmt(totalAmount)}${skipped > 0 ? ` (${skipped} skipped)` : ""}${committeeDonorLines > 0 ? ` (${committeeDonorLines} from committee contributors, credited to the committee)` : ""}${dryRun ? " [DRY RUN]" : ""}`);
 
   return { inserted, totalAmount, recipientCount };
 }
@@ -543,7 +640,11 @@ async function main() {
   console.log("\nDone.");
 }
 
-main().catch((err) => {
-  console.error("Fatal:", err);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error("Fatal:", err);
+    process.exit(1);
+  });
+}
+
+module.exports = { donationType, isCommitteeContributor, receiptMatchesPerson, nameTokens, findOrCreateContributorCommittee };
