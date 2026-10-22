@@ -949,7 +949,7 @@ and the federal committee map are ingested and labelled as of
 
 ---
 
-### AUD-1 · Database-wide audit for errors and hallucinations · L · [~]  migrations 277 and 278 applied 2026-10-22; archive and merge scopes wait for approval (reserved 279)
+### AUD-1 · Database-wide audit for errors and hallucinations · L · [x]  migrations 277, 278 and 279 applied 2026-10-22 (279 is the approved archive and merge pass)
 
 Five read-only audits (structure, entities, donations and relationships,
 outcomes, narratives) over every table the site reads, then fixes. Study
@@ -968,17 +968,22 @@ Taylor Fresh Foods receipts and Sidley LDA filings loaded. Site: six dead
 entity links, the Michigan Porter attribution, the home-page hero figures,
 the Public Citizen link, the investigations stops, the MAGA Inc figure.
 
-Still to do: the approved archive/merge pass (279: 46 refund and zero
-rows, 6 legacy self-loops, 48 unsourced "estimated" grants, 10 unsourced
-IE notes, 9 double-loaded committee receipts, 18 VPAP duplicates, 235
-relationship self-edges, 334 duplicate edges, 12 duplicate FR rows, the
-EMILY's List / AmeriPAC / NAB / NAREIT / PhRMA / Ripple / Taylor / Porter
-clusters, 95 surname twins, 50 committee-typed-person twins, ~232
-same-name pairs, the regulations.gov commenter pseudo-organisations) and
-drop public.audit_staging and audit_4b_rows; fix the loaders behind the
-systematic errors (fec_pac_inflows type, fec_individual_donors surname
-match, 990 Schedule I grantee key, Federal Register status map, VPAP row
-key).
+Pass 3 (279, approved 2026-10-22): 140 donations archived with reasons,
+12 duplicate Federal Register rows folded, 339 duplicate and 224 self-edges
+removed (kept in qpq_merge_removed_relationships), 285 merges with
+redirects (EMILY's List, AmeriPAC, NAB, NAREIT, JStreetPAC, PhRMA, Ripple,
+Taylor, Porter, 50 committee-typed-person rows, 126 punctuation twins, 72
+surname twins), 23 same-name donors renamed with their filed employer or
+city, placeholders quarantined. Left by design: the per-state contributor
+rows ("Amazon (California filings)", "(Washington, DC)" suffixes) are the
+loaders' own disambiguation and were not merged; eight donor-equals-
+recipient rows are Clean Virginia's tagged self-transfers and candidates'
+tagged self-funding.
+
+Still to do: fix the loaders behind the systematic errors (fec_pac_inflows
+type, fec_individual_donors surname match, 990 Schedule I grantee key,
+Federal Register status map, VPAP row key) so the next loads do not
+reintroduce them.
 
 ## How to use this file in a working session
 

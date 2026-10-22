@@ -1233,17 +1233,35 @@ total, and the committee is one of the largest donor rows, not the
 largest. This study: the 417-3 vote was September 16, 2026, and
 Surovell's $940,000 includes six $100,000 cheques.
 
-**Waiting for approval (archive, delete and merge scopes).** 46
-negative or zero rows (FEC chargebacks and refunds, 13 VPAP $0
-placeholders), 6 legacy self-loop Schedule B rows, 48 hand-typed
-"estimated" think-tank grants with no source, 10 unsourced IE notes, 9
-committee receipts loaded twice, 18 duplicate VPAP rows; 235 relationship
-self-edges (137 FARA self-registrations, 55 LDA in-house hires, 26
-unreliable 990 self-grants, 6 merge leftovers), 334 exact duplicate
-edges, 12 duplicate Federal Register rows (FR 2026-05731 and -05732
-loaded seven times each); merges: the EMILY's List cluster, the AmeriPAC
-cluster, NAB PAC and NAREIT PAC pairs, 95 surname rows whose full name
-exists, 50 committee rows typed person whose committee has a live row,
-the J Street quarantine row, Ripple Labs and Taylor Fresh Foods twins,
-Katie Porter's twin, the three PhRMA rows, ~232 same-name pairs; and the
-regulations.gov commenter pseudo-organisations ("private individual").
+**Archive and merge pass (migration 279, approved and applied the same
+day).** 140 donations went to `donations_superseded` with a reason each:
+46 refunds, chargebacks and zero-amount placeholders filed as
+contributions, 48 hand-typed "estimated" think-tank grants with no filing
+behind them, 10 unsourced independent-expenditure notes, 9 committee
+receipts loaded twice, 14 VPAP rows duplicating another row (VPAP exports
+carry no line id), 6 legacy Schedule B self-loops and 7 duplicate loads
+the merges exposed. The two Federal Register documents loaded seven times
+each (2026-05731, 2026-05732) kept their earliest row with the others'
+edges moved to it. 339 exact duplicate edges and 224 self-edges (137 FARA
+self-registrations, 55 LDA in-house hires recorded as an entity hiring
+itself, 26 IRS 990 grants whose filer and grantee EIN are the same, 6
+merge leftovers) went to `qpq_merge_removed_relationships`. 285 entity
+rows merged into their survivors, each leaving an `entity_redirects` row:
+the EMILY's List cluster (now one pac row, C00193433, 4,520 receipts and
+718 gifts), the AmeriPAC cluster, the NAB and NAREIT pairs, JStreetPAC
+(C00441949, 920 gifts), eleven PhRMA rows, the Ripple Labs, Taylor Fresh
+Foods and Katie Porter twins, 50 committee rows typed person whose
+committee had a live row, 126 PAC rows differing from their committee row
+only in punctuation or acronym, and 72 second rows for members of
+Congress that the filings show are the same person (a candidate, Plum
+Book or state-legislature id, a state and party, receipts, or an FEC
+employer or occupation naming Congress or the member's office). 23
+same-name donors whose filing does not settle it were renamed with their
+filed employer or city ("Steve Cohen (Berkeley, CA)", "Patrick Ryan (Ryan
+Specialty Group)") so the members' rows could take their official names;
+Senator Robert Menendez and Representative Robert Menendez Jr. are two
+rows. Left by design: the per-state contributor rows the loaders create
+("Amazon (California filings)", "(Washington, DC)") are not duplicates,
+and eight donor-equals-recipient rows are Clean Virginia's tagged
+self-transfers and candidates' tagged self-funding. The audit scaffolding
+(`audit_staging`, `audit_4b_rows`, two helper functions) was dropped.
