@@ -1044,7 +1044,8 @@ the text above with the old figure kept where a reader may have seen
 it:
 
 - **Wrong when written:**
-  - Sen. Warner was listed as taking nothing from the payer list; Amazon, Google, Microsoft and eight utility PACs gave him $50,500 in 2025–26.
+  - Sen. Warner was listed as taking nothing from the payer list; Amazon, Google, Microsoft and eight utility PACs gave him $51,000 in 2025–26 (the commit that
+  made this correction said $50,500; $51,000 is the sum).
   - AEP's PAC was credited with Ohio figures that were mostly its employees' and tech employees' money (Acton's $38,650 is all employee money).
   - California's largest-recipient sums counted each committee under one of its filed names only (PG&E to the No on Steyer committee is $13,575,000, not $12,600,000).
   - Smaller slips:
