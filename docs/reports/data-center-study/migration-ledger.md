@@ -159,9 +159,13 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 | `267_state_load_proofing_removals.sql` | `267_state_load_proofing_removals` | applied 2026-10-21 through apply_migration on the user's go-ahead (begin/commit left out): 6 duplicate donation rows ($2,823,300) to donations_superseded, 2 superseded LDA edges to qpq_merge_removed_relationships, Microsoft PAC (MSPAC) merged into MSVPAC and the Zbur twin merged |
 | `268_lda_superseded_by_amendment.sql` | `268_lda_superseded_by_amendment` | applied 2026-10-21 through apply_migration on the user's go-ahead (begin/commit left out): 1,854 LDA filings ($645,113,034) tagged superseded_by_amendment; refresh_homepage_stats_cache and get_policy_event_spending_compute skip them; new tag_superseded_lda_filings() runs at the start of each homepage refresh |
 | `269_crypto_functions_skip_superseded_lda.sql` | `269_crypto_functions_skip_superseded_lda` | applied 2026-10-22 through apply_migration (begin/commit left out): get_crypto_influence_chains and get_crypto_watch_summary skip filings tagged superseded_by_amendment |
+| `270_lobbying_page_aggregates.sql` | `270_lobbying_page_aggregates` | applied 2026-10-22: get_lobbying_page_stats, get_lobbying_top_spenders, get_lobbying_top_firms, get_lobbying_issue_breakdown, get_lobbying_by_year (service role only) |
+| `271_lobbying_firms_exclude_in_house.sql` | `271_lobbying_firms_exclude_in_house` | applied 2026-10-22: firm count and firm ranking exclude self-filings (registrant = client) |
+| `272_lobbyview_bill_activity.sql` | `272_lobbyview_bill_activity` | applied 2026-10-22: lobbyview_bill_activity table; its per-congress refresh function was too slow and is replaced by 273 |
+| `273_lobbyview_bill_activity_one_pass.sql` | `273_lobbyview_bill_activity_one_pass` | applied 2026-10-22, then redefined the same day as the file reads (sequential scan; joins lobbyview_reports, since lobbyview_bills has no names): one-pass refresh_lobbyview_bill_activity(); 81,280 bills filled by a one-off pg_cron job, since removed |
 
 All of 257–262 are on main since the 2026-10-20 branch merges. The next free
-number is 270.
+number is 274.
 
 ## Ledger entries with no file anywhere on main
 

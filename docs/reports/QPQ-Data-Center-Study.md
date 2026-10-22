@@ -987,9 +987,18 @@ corrected. The site queries that read `lobbying_filings` directly
 regulation-costs and policy-events, and the entity profile) and the two
 crypto-watch functions (migration 269) skip the tag too; the crypto-linked
 clients' lobbying is $30,881,643 on 321 filings (was $32,856,681 on 337).
-Still open: the lobbying page's summary cards sum only the first 1,000
-filings PostgREST returns ("Total spent" $222.7M against $8.2B in the
-table), a cap that predates this pass.
+The lobbying page's summary cards and rankings had been computed from
+the first 1,000 rows PostgREST returns ("Total spent" $222.7M against
+$8.2B in the table); migrations 270-273 move them into database
+functions and a bill summary table, so they cover all 54,198 filings and
+all 12.6M LobbyView bill rows. The "Lobbying Firms" card and tab now
+count only lobbying for outside clients (1,056 of 2,053 registrants):
+organizations registered to lobby for themselves had been shown as firms
+with "1 client". "Bills Lobbied" had also shown 0 clients for every bill:
+the bill rows carry no names, which sit on the LobbyView report; the
+summary joins them (H.R. 1 of the 111th Congress leads with 2,108
+clients). The page also stops Next's data cache from keeping RPC
+results.
 
 The stats caches were not refreshed by hand: `refresh_homepage_stats_cache`
 runs past the connector's time limit. The nightly 05:00 UTC refresh picks
