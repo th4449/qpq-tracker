@@ -164,9 +164,11 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 | `272_lobbyview_bill_activity.sql` | `272_lobbyview_bill_activity` | applied 2026-10-22: lobbyview_bill_activity table; its per-congress refresh function was too slow and is replaced by 273 |
 | `273_lobbyview_bill_activity_one_pass.sql` | `273_lobbyview_bill_activity_one_pass` | applied 2026-10-22, then redefined the same day as the file reads (sequential scan; joins lobbyview_reports, since lobbyview_bills has no names): one-pass refresh_lobbyview_bill_activity(); 81,280 bills filled by a one-off pg_cron job, since removed |
 | `274_braun_self_transfer_tag.sql` | `274_braun_self_transfer_tag` | applied 2026-10-22: Mike Braun for Indiana to Team Braun, $10,000, tagged self_transfer |
+| `275_data_center_study_site.sql` | `275_data_center_study_site` | applied 2026-10-22: tags the twelve Virginia data center bills and the five untagged Virginia payers for the study; data_center_study_cache, data_center_payer_family(), get_data_center_study_compute(), refresh_data_center_study_cache() (added to refresh_all_stats_caches); the cache backs /data-centers |
+| `276_data_center_study_vote_tallies.sql` | `276_data_center_study_vote_tallies` | applied 2026-10-22: each outcome in the cache carries the last roll call per chamber, so House and Senate tallies are never added together |
 
 All of 257–262 are on main since the 2026-10-20 branch merges. The next free
-number is 275.
+number is 277.
 
 ## Ledger entries with no file anywhere on main
 

@@ -6,6 +6,7 @@
 import Link from "next/link";
 
 const QUICK_LINKS = [
+  { href: "/data-centers", label: "Data Centers" },
   { href: "/search", label: "Search" },
   { href: "/leaderboard", label: "Leaderboards" },
   { href: "/sectors", label: "Industries" },
@@ -17,6 +18,8 @@ const QUICK_LINKS = [
   { href: "/regulatory", label: "Regulatory Capture" },
   { href: "/fara", label: "Foreign Influence" },
   { href: "/votes", label: "Votes" },
+  { href: "/israel-lobby", label: "Israel Lobby" },
+  { href: "/pages", label: "All Pages" },
 ];
 
 const DATA_SOURCES = [

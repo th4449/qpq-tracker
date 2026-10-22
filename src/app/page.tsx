@@ -718,6 +718,70 @@ export default async function HomePage() {
               <HomeSearch />
             </div>
           </div>
+          {/* Lead callout — the data center study. It has its own hub, */}
+          {/* findings, report and case study (/data-centers). Figures are */}
+          {/* quoted from the study, where each is verified against the */}
+          {/* state filing system or federal record it came from. */}
+          <Link
+            href="/data-centers"
+            className="group block mb-12 rounded-lg border border-[#7FB3D5]/40 bg-[#7FB3D5]/[0.07] hover:bg-[#7FB3D5]/[0.12] hover:border-[#7FB3D5]/60 transition-colors"
+          >
+            <div className="border-l-2 border-[#7FB3D5] rounded-l-[3px] p-6 sm:p-7">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
+                <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#7FB3D5]">
+                  Lead investigation
+                </span>
+                <span className="text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/45 font-medium">
+                  Sixteen states and Washington, 2023&ndash;2026
+                </span>
+              </div>
+
+              <h2 className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[780px] font-display">
+                Who paid for the data centers,{" "}
+                <span className="italic text-[#7FB3D5]">and what did they get?</span>
+              </h2>
+
+              <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[780px] mb-5">
+                The payer of record is usually the utility, not the hyperscaler.
+                Dominion gave $33.8 million in Virginia; PG&amp;E $30.4 million
+                in California; Georgia Power&rsquo;s treasury $1.1 million to the
+                governor who vetoed the bill that would have paused the sales-tax
+                exemption. We read the filings beside the votes, the vetoes and
+                the commission orders in sixteen states, and the two floor votes
+                in Congress, and verified every figure against the record it
+                came from.
+              </p>
+
+              <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">
+                <div>
+                  <div className="text-[17px] text-[#7FB3D5] font-semibold tabular-nums">16</div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    states&rsquo; filing systems read, every payer row reconciled
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[17px] text-[#7FB3D5] font-semibold tabular-nums">$336.5M</div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    of lobbying client spend on filings that mention data centers
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[17px] text-[#7FB3D5] font-semibold tabular-nums">99&ndash;1</div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    the Senate vote that struck the industry&rsquo;s top federal ask
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[13px] font-medium">
+                <span className="inline-flex items-center gap-2 text-[#7FB3D5]">
+                  Follow the money, state by state
+                  <span className="group-hover:translate-x-1 transition-transform">&rarr;</span>
+                </span>
+                <span className="text-[#F5EFE6]/45">Findings &middot; The report &middot; Case study</span>
+              </div>
+            </div>
+          </Link>
           {/* Case-study callout — what the database adds to reporting that */}
           {/* has already been done. Every figure here is quoted from the */}
           {/* companion analysis at /newsroom/michigan-super-pac-primary-2026 */}

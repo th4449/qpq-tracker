@@ -1,0 +1,287 @@
+// src/lib/data-centers.ts
+// Shared types, labels and formatting for the data center study pages
+// (/data-centers, /data-centers/findings, /data-centers/report). The figures
+// come from data_center_study_cache, one jsonb row that
+// refresh_data_center_study_cache() (migration 275) rebuilds with the
+// nightly stats caches from the study's loaded rows: payer money is corporate
+// and PAC direct giving reported in the sixteen states' filing systems,
+// excluding transfers between a politician's own committees, conduit memo
+// lines and counterweight gifts. Executives' personal giving, super PAC
+// money, 527 transfers and lobbying are different money types and are never
+// added to it (docs/reports/QPQ-Data-Center-Study.md, section 3.2).
+
+import { createServiceClient } from "@/lib/supabase/server";
+
+export type StudyFamily = {
+  family: string;
+  amt: number;
+  n: number;
+  states: number;
+  by_state: Record<string, number>;
+  entities: { id: string; name: string; type: string }[];
+};
+
+export type StudyVote = {
+  outcome_id: string;
+  title: string;
+  slug: string | null;
+  status: string | null;
+  position: string;
+  date: string | null;
+  chamber: string | null;
+};
+
+export type StudyEdge = {
+  outcome_id: string;
+  title: string;
+  slug: string | null;
+  status: string | null;
+  type: string;
+  date: string | null;
+};
+
+export type StudyPolitician = {
+  id: string;
+  name: string;
+  st: string;
+  amount: number;
+  rows: number;
+  donors: number;
+  office: string | null;
+  party: string | null;
+  payers: { family: string; amount: number }[] | null;
+  votes: StudyVote[];
+  n_votes: number;
+  n_outcomes: number;
+  edges: StudyEdge[];
+  n_edges: number;
+};
+
+export type StudyActor = {
+  entity_id: string;
+  name: string;
+  entity_type: string;
+  type: string;
+  date: string | null;
+};
+
+export type StudyOutcome = {
+  id: string;
+  title: string;
+  type: string | null;
+  status: string | null;
+  date: string | null;
+  official_url: string | null;
+  st: string;
+  slug: string | null;
+  n_votes: number;
+  yeas: number;
+  nays: number;
+  /** The last recorded roll call in each chamber: {house: {n, yea, nay, date}, senate: {...}} */
+  tallies: Record<string, { n: number; yea: number; nay: number; date: string | null }>;
+  actors: StudyActor[];
+};
+
+export type StudyState = {
+  st: string;
+  state_name: string;
+  rows: number;
+  amount: number;
+  donors: number;
+  recipients: number;
+  first_date: string | null;
+  last_date: string | null;
+  top_payers: { family: string; amount: number }[];
+  top_recipients: { id: string; name: string; type: string; amount: number }[];
+  outcomes: number;
+  outcomes_enacted: number;
+  outcomes_blocked: number;
+  outcomes_other: number;
+  votes: number;
+  politicians: number;
+};
+
+export type StudyTotals = {
+  states: number;
+  rows: number;
+  amount: number;
+  donors: number;
+  recipients: number;
+  first_date: string | null;
+  last_date: string | null;
+  families: number;
+  politicians: number;
+  outcomes: number;
+  outcomes_enacted: number;
+  votes: number;
+  voters: number;
+  lda_filings: number;
+  lda_amount: number;
+};
+
+export type DataCenterStudy = {
+  generated_at: string;
+  totals: StudyTotals;
+  families: StudyFamily[];
+  politicians: StudyPolitician[];
+  outcomes: StudyOutcome[];
+  states: StudyState[];
+};
+
+export async function getDataCenterStudy(): Promise<{ study: DataCenterStudy; refreshedAt: string } | null> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase
+    .from("data_center_study_cache")
+    .select("payload, refreshed_at")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error || !data) {
+    if (error) console.error("data_center_study_cache read failed:", error.message);
+    return null;
+  }
+  return { study: data.payload as DataCenterStudy, refreshedAt: data.refreshed_at as string };
+}
+
+// ---------------------------------------------------------------------------
+// Labels
+// ---------------------------------------------------------------------------
+
+export type PayerClass = "Utility" | "Hyperscaler" | "Data center operator" | "Trade group, contractor or investor";
+
+const UTILITIES = new Set([
+  "Dominion Energy", "Duke Energy", "AEP", "Entergy", "Southern Company / Georgia Power", "PG&E", "Edison International", "Sempra",
+  "Xcel Energy", "DTE Energy", "CMS / Consumers Energy", "Ameren", "Exelon (ComEd, PECO)", "NextEra", "Vistra", "NRG Energy", "Oncor",
+  "CenterPoint Energy", "Cleco", "NiSource / NIPSCO", "WEC Energy Group", "Alliant Energy", "Madison Gas & Electric",
+  "Portland General Electric", "PacifiCorp", "APS / Pinnacle West", "Salt River Project", "ALLETE (Minnesota Power)", "Great River Energy",
+  "Otter Tail Power", "ITC Holdings", "Energy Transfer", "El Paso Electric", "MidAmerican Energy", "Umatilla Electric Cooperative", "Gas South",
+  "Black Mountain Power", "Constellation Energy", "PPL",
+]);
+const HYPERSCALERS = new Set(["Google", "Amazon", "Meta", "Microsoft", "Oracle", "Tesla"]);
+const OPERATORS = new Set([
+  "Switch", "QTS Data Centers", "Digital Realty", "Data Center Coalition", "CloudHQ", "Vantage Data Centers", "STACK Infrastructure",
+  "Lifeline Data Centers", "Skybox Datacenters", "Crow Holdings",
+]);
+
+export function payerClass(family: string): PayerClass {
+  if (UTILITIES.has(family)) return "Utility";
+  if (HYPERSCALERS.has(family)) return "Hyperscaler";
+  if (OPERATORS.has(family)) return "Data center operator";
+  return "Trade group, contractor or investor";
+}
+
+export const CLASS_COLORS: Record<PayerClass, string> = {
+  Utility: "bg-[#FDF3E7] text-[#8A4B08] border-[#F2D7B5]",
+  Hyperscaler: "bg-[#E8F0FE] text-[#1A3656] border-[#C7D7F3]",
+  "Data center operator": "bg-[#E6F4EA] text-[#1E6B3A] border-[#BFE3CB]",
+  "Trade group, contractor or investor": "bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]",
+};
+
+export const STATUS_LABELS: Record<string, string> = {
+  enacted: "Enacted",
+  passed: "Passed one chamber",
+  vetoed: "Vetoed",
+  failed: "Failed",
+  dismissed: "Dismissed",
+  pending: "Pending",
+  proposed: "Proposed",
+  introduced: "Introduced",
+  challenged: "Under appeal",
+};
+
+export const STATUS_COLORS: Record<string, string> = {
+  enacted: "bg-[#E6F4EA] text-[#1E6B3A]",
+  passed: "bg-[#E8F0FE] text-[#1A3656]",
+  vetoed: "bg-[#FDECEC] text-[#8B1E1E]",
+  failed: "bg-[#FDECEC] text-[#8B1E1E]",
+  dismissed: "bg-[#FDECEC] text-[#8B1E1E]",
+  pending: "bg-[#FFF7E0] text-[#7A5A00]",
+  proposed: "bg-[#FFF7E0] text-[#7A5A00]",
+  introduced: "bg-[#F1F5F9] text-[#475569]",
+  challenged: "bg-[#F3E8FF] text-[#5B21B6]",
+};
+
+export const TYPE_LABELS: Record<string, string> = {
+  legislation: "Bill",
+  regulation: "Regulator's order",
+  executive_order: "Executive order",
+  executive_action: "Executive action",
+  court_ruling: "Court ruling",
+  appointment: "Election",
+};
+
+export const EDGE_LABELS: Record<string, string> = {
+  advocated_for: "advocated for",
+  shaped_policy: "shaped",
+  issued_rule: "issued",
+  proposed_rule: "proposed",
+  commented_on: "commented on",
+  lobbied_for: "lobbied on",
+  benefited: "benefited from",
+  enabled: "enabled",
+  is_target_of: "was the target of",
+  voted_on: "voted on",
+};
+
+export const POSITION_LABELS: Record<string, string> = {
+  yea: "Yea",
+  nay: "Nay",
+  not_voting: "Not voting",
+  present: "Present",
+};
+
+export const POSITION_COLORS: Record<string, string> = {
+  yea: "bg-[#E6F4EA] text-[#1E6B3A]",
+  nay: "bg-[#FDECEC] text-[#8B1E1E]",
+  not_voting: "bg-[#F1F5F9] text-[#64748B]",
+  present: "bg-[#F1F5F9] text-[#64748B]",
+};
+
+// ---------------------------------------------------------------------------
+// Formatting
+// ---------------------------------------------------------------------------
+
+export function fmtMoney(n: number): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+}
+
+export function fmtMoneyShort(n: number): string {
+  if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(2)}B`;
+  if (n >= 10_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 10_000) return `$${Math.round(n / 1_000)}K`;
+  return fmtMoney(n);
+}
+
+export function fmtNum(n: number): string {
+  return new Intl.NumberFormat("en-US").format(n);
+}
+
+export function fmtDate(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+export function fmtMonthYear(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+}
+
+/** Chamber label for a vote tally; California's lower house is the Assembly. */
+export function chamberLabel(chamber: string, st: string): string {
+  if (chamber === "house") return st === "CA" ? "Assembly" : "House";
+  if (chamber === "senate") return "Senate";
+  return chamber.charAt(0).toUpperCase() + chamber.slice(1);
+}
+
+/** Short office line for a politician card: the stored office, trimmed. */
+export function shortOffice(office: string | null): string | null {
+  if (!office) return null;
+  const cut = office.split(";")[0].trim();
+  return cut.length > 90 ? `${cut.slice(0, 87)}…` : cut;
+}
+
+export const STATE_NAMES: Record<string, string> = {
+  US: "Federal", VA: "Virginia", TX: "Texas", GA: "Georgia", LA: "Louisiana", AZ: "Arizona", OH: "Ohio", PA: "Pennsylvania",
+  IN: "Indiana", WI: "Wisconsin", NC: "North Carolina", TN: "Tennessee", IL: "Illinois", MI: "Michigan", OR: "Oregon",
+  MN: "Minnesota", CA: "California",
+};
