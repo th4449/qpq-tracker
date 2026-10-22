@@ -98,18 +98,6 @@ const SECTOR_DEFS: Record<string, {
       "USDA-regulated agriculture, the Farm Bill, crop insurance, pesticide, and fertilizer lobby.",
     icon: "🌾",
   },
-  housing: {
-    name: "Housing",
-    description:
-      "HUD, FHA, mortgage lenders, GSEs, and the real estate / mortgage lobby.",
-    icon: "🏠",
-  },
-  immigration: {
-    name: "Immigration",
-    description:
-      "Immigration advocacy and enforcement contractors. H-1B, H-2, asylum, border, ICE.",
-    icon: "🛂",
-  },
   labor: {
     name: "Labor",
     description:

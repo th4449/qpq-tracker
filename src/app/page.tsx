@@ -158,11 +158,11 @@ const IDS = {
   jumpCrypto: "42184545-6568-4526-871a-bad2cae032d9",
   andreessen: "e2c56603-1116-46f2-95af-0dd6a45133fa",
   horowitz: "3ae1eb36-9a1c-4522-881a-0a39a4709d6d",
-  moreno: "22c4448a-da80-497d-9b61-eff27185b4a2",
+  moreno: "16b8de15-1e52-48c3-a64b-3f81b6d1b46f",
   brown: "e941b87a-edc4-40f7-9074-ce4c0d948eea",
   porter: "828d5fe0-c8ea-418a-9979-77558c01d4d7",
   bowman: "61048e27-9cb3-49bd-98c3-7c6adbcb3e9c",
-  bush: "716fb72d-391c-4088-8018-a0e100d01325",
+  bush: "9c54a765-fc0c-4359-82d1-582e5c69107c",
   udp: "d5532e7a-f019-4b5e-853d-b2344493f62f",
   thiel: "1bbd2f3d-fd81-42cb-a60b-b4dcda3b1763",
   geniusAct: "fa10df76-fad7-4023-ad02-a621790eb48e",
@@ -184,10 +184,11 @@ const SOURCES = {
   // than $135 million this cycle" — the network figure, not Fairshake alone.
   cnbcCryptoSpending:
     "https://www.cnbc.com/2024/11/05/cryptos-245-million-campaign-finance-operation-funded-non-crypto-ads.html",
-  // Public Citizen: crypto corporations put more than $170M toward
-  // intervening in 2024 congressional races.
+  // Public Citizen, "Corporate Supremacist Super PACs" (2026): crypto
+  // corporations put more than $170M toward intervening in 2024
+  // congressional races, more than a third of disclosed corporate spending.
   citizenBigCrypto:
-    "https://www.citizen.org/article/big-crypto-big-spending-2024/",
+    "https://www.citizen.org/article/corporate-supremacist-super-pacs-500-million-midterm-crypto-ai-sports-betting/",
   // Politico, Jun 25 2024: NY-16 was the most expensive House primary.
   politicoBowman:
     "https://www.politico.com/news/2024/06/25/jamaal-bowman-loses-george-latimer-00164997",
@@ -666,8 +667,8 @@ export default async function HomePage() {
           </h1>
 
           <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#F5EFE6]/65 max-w-[700px] mb-4">
-            In the 2024 federal elections, donors who gave $2,600 or more —
-            about 0.14% of the U.S. population — supplied $8.1 billion, more
+            In the 2024 federal elections, donors who gave $3,300 or more —
+            about 0.14% of U.S. adults — supplied $8.1 billion, more
             than three-quarters of all itemized individual giving.{" "}
             <a
               href={SOURCES.osDonorDemographics}
@@ -1178,7 +1179,7 @@ export default async function HomePage() {
                     >
                       most expensive House primary
                     </a>{" "}
-                    on record. He lost the June 2024 primary with 41.2% of the
+                    on record. He lost the June 2024 primary with 41.3% of the
                     vote.
                   </>
                 ),

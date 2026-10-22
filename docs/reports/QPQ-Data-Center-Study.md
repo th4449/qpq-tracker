@@ -434,7 +434,7 @@ VPAP associates them.
 | Del. Luke Torian (D), Appropriations chair | $651,619 (incl. $100K on 5/5/2026) | $34,000: DCC $15K, CloudHQ $10K, Amazon $8K, Vantage $1K | Budget conferee; conferee on SB 253/HB 1393 signed nine days after the $100K |
 | Del. Charniele Herring (D), Majority Leader | $971,469 (incl. $100K on 1/9/2026, mid-session) | $47,000: DCC $20K, Amazon $12.5K, CloudHQ $10K, Vantage $4.5K | With Del. Lopez joined Republicans to table HB 2578 (conditioning the exemption) 4-1, Jan 30, 2025 (Lopez took no Dominion money in the period; $40,000 from Clean Virginia, $5,000 from the industry) |
 | Del. Terry Kilgore (R), Minority Leader | $1,022,500: campaign $695,000 (incl. $100K on 12/17/2025) + Moving Mountains PAC, his leadership committee, $327,500 | $56,500: campaign Amazon $14.5K, DCC $5K, Vantage $2K; Moving Mountains PAC DCC $25K, CloudHQ $10K | 2025 budget amendment to extend the exemption to 2050; conferee when SB 960 died; voted to table HB 155 9-0 |
-| Sen. Scott Surovell (D), Majority Leader | $940,000 (six $100K checks) | $56,000: Amazon $24K, DCC $20K, CloudHQ $10K, Vantage $2K | Senate conferee on SB 253 |
+| Sen. Scott Surovell (D), Majority Leader | $940,000 (including six $100K checks) | $56,000: Amazon $24K, DCC $20K, CloudHQ $10K, Vantage $2K | Senate conferee on SB 253 |
 | Sen. Louise Lucas (D), Finance chair | $863,727 | $34,500: DCC $15K, Amazon $14K, CloudHQ $3.5K, Vantage $2K | Sponsored SB 253 and pushed to end the exemption (a counter-example: top recipient, reform sponsor) |
 | AG Jason Miyares (R) | $1,445,965 (Dominion's largest ever to one race) | $15,000: Amazon $10K, CloudHQ $5K | His Division of Consumer Counsel was a respondent in both Nov 25, 2025 SCC orders and recommended a 9.25–9.50% return on equity in the rate case; the SCC set 9.8% |
 | Gov. Glenn Youngkin (R) | — | Amazon $50K to Spirit of Virginia, his PAC (two cheques, Jan 2024 and Jan 2025); Amazon $125K to his campaign all-time, outside this period | Vetoed HB 1601 and SB 1449, May 2, 2025 |
@@ -636,7 +636,7 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
   governors, and PSC seats in Georgia, Louisiana and Arizona.
 - **Federal overlay:** the White House "Ratepayer Protection Pledge"
   (Mar 2026; 23 Republican governors and 187 utilities by July 23,
-  2026) and the House-passed Ratepayer Protection Act (417-3, Sept 15,
+  2026) and the House-passed Ratepayer Protection Act (417-3, Sept 16,
   2026, stalled in the Senate) are voluntary or pending; the binding
   decisions remain in state capitals and PSC dockets.
 
@@ -1120,3 +1120,130 @@ Money links that are reported but not yet pulled from a primary portal:
    so her giving is not attributed to the company. No Entergy employer
    appears among the 20 names searched. Whether QTS, CyrusOne, Vantage,
    Switch, Aligned or xAI lobby federally under other names.
+
+### 12.4 Database-wide audit for errors and hallucinations (2026-10-22)
+
+Scope: every table the site reads (entities, donations, relationships,
+policy_outcomes, votes, lobbying_filings) and every narrative surface
+(home page, investigations, newsroom articles, sector pages, this
+study). Five read-only audits ran in parallel; the fixes went in as
+migrations 277 (entities and donations) and 278 (outcomes and the
+Taylor Fresh Foods records), with three table-wide updates run as
+pg_cron one-off jobs. Nothing was deleted or merged in this pass; the
+archive and merge scopes are listed at the end and wait for approval.
+
+**Entities (277).** 344 members of Congress stored under a bare surname
+("Slotkin", "Self", "Craig") took their official name from the
+congress-legislators crosswalk; the 95 whose full name already existed
+as a second row are duplicates for the merge pass. Seven people carried
+a committee's FEC key because the legacy loader keyed PAC receipts by
+the treasurer; the keys came off and 210 receipts filed under the
+committees' own names (NAB PAC, AmeriPAC, NORPAC, WomenCount PAC) moved
+to the committee rows. 33 committees stored as people became pac rows
+(the rest collide with a live committee row and are merge candidates).
+Three mangled candidate keys, one eight-character FEC committee id
+(PACEG, C00074633), two committee rows named after their treasurer or
+candidate, eight leading-space names and 26 Texas office labels (22
+former members described as sitting, HD-34 for Ortiz) were corrected.
+3,056 descriptions labelled "OpenSecrets org search (auto-generated
+from name)" with a search URL as source now say they were written from
+the filing name with no outside source. Five descriptions were
+fact-checked and rewritten: a16z's Fairshake total ($67,000,000.01 per
+Schedule A, not $7.25M), the CCIA PAC's invented Internet Association
+lineage, the "White House Crypto Council" (the President's Working
+Group on Digital Asset Markets, EO 14178), and two uncited
+characterisations (Stand Together Trust, Wyss Foundation).
+
+**Donations (277).** 61 rows had the same donor and recipient. 28 were
+AIPAC PAC "paying itself": FEC Schedule A, read by image number, shows
+two individuals' earmarked gifts (Julie Candau, Marc Hayem), now the
+donors. 18 were the NEA Advocacy Fund paying itself: the filed
+contributor is the National Education Association. Two were EMILY's
+List paying itself: the contributor is Debra van Buren, a Farmington
+Hills retiree, now a person row; the committee row that migration 149
+had left under her name is relabelled pending merge. Four are
+candidates funding their own committees (tagged self_funded); three
+are Clean Virginia's tagged self-transfers; six legacy Schedule B rows
+with no line id remain for the archive pass. 24 independent
+expenditures sat on the wrong person because the loader matched by
+surname: Fairshake's $1.8M against "Kim (NJ)" is against Young Kim
+(H8CA39240), Protect Progress's $950,000 for "Johnson, Ron" is for
+Julie Johnson (H4TX32089), Defend American Jobs' $1.3M for "Jackson
+(NC)" is for Brian Jack (H4GA03126), and so on; each now follows the
+FEC candidate id on the line. Seven Schedule E lines against a FARA
+registrant named "Lee, John" are for the 2024 NV-04 candidate John J.
+Lee. 1,876 receipts from committees (joint fundraising and victory
+funds, law-firm PACs, HMP) were credited to politicians of the same
+surname (Rep. Juan Vargas "gave" $516,670; "Phillips" $742,679 from
+ConocoPhillips' PAC); each now carries the committee named on the FEC
+line (170 committee rows created). 73,842 Schedule A receipts in
+fec_pac_inflows were typed individual whatever the filer's entity
+type; they follow the FEC entity type now (corporate, pac, party), as
+do 189 state rows typed corporate whose donor is a PAC. 11,524 rows
+from the first FEC docquery load had no source tag (fec_legacy_docquery).
+
+**Relationships (277).** 37 IRS 990 Schedule I grants were recorded as
+a university granting to itself because the loader keyed the grantee by
+the filer's EIN. The eleven filers are university foundations (ProPublica
+Nonprofit Explorer by EIN); they are rows now, the universities carry
+their own EIN, and 61 grants filed under a foundation's EIN moved to it.
+26 self-grants whose filer and grantee EIN are the same are unreliable
+and wait for the archive pass.
+
+**Outcomes (278).** The Federal Register loader never mapped status:
+9,716 final rules said "introduced" and are enacted; 6,387 proposed
+rules are proposed. 1,428 Federal Register rows typed regulation are
+presidential documents (665 proclamations, 332 executive orders, 178
+notices, 156 memoranda, 62 determinations, 35 other); they are typed
+executive_order or executive_action, dated by signing date, with the
+document numbers in metadata. The "Ratepayer Protection Pledge" row is
+Proclamation 11014 (signed March 4, 2026). 3,005 Virginia bills had no
+date; all matched LIS HISTORY.CSV and carry the governor's action or
+the last history line. 716 Virginia statuses contradicted LIS: 405
+bills the governor signed were stored "passed" (the 2025 session had no
+"enacted" rows at all), 175 vetoes were stored "passed", 20 2024
+Senate bills stored "enacted" were vetoed, HB 1040 and SB 85 (2024)
+stored "vetoed" are Chapters 610 and 617, and HB 1601 and SB 1449
+(the data center bills) were vetoed, not failed. TN HB 1847 is dated
+to Public Chapter 961 (May 18, 2026). 43 curated outcomes with no
+official record got their primary source (congress.gov,
+federalregister.gov, supremecourt.gov, agency pages) and the type and
+status the record shows (Loper Bright is a court ruling; the 2025
+tariffs were struck down February 20, 2026; the CFPB overdraft rule was
+nullified by CRA; S.3494 died in committee); eight are topic aggregates
+with no single record and are flagged as such. 392 descriptions carried
+Federal Register entity codes ([supreg], [eacute]); they are characters
+now. The Shelby County Air Pollution Control Board URL moved to /675.
+
+**Narratives.** Six dead entity links left by the October 14 twin
+merges (home page: Moreno, Bush; Michigan analysis: Bowman, Bush,
+Latimer, Min) now point at the surviving rows. The Michigan analysis
+attributed Fairshake's $10.1M against Katie Porter to UDP; corrected.
+The home page's hero statistic follows OpenSecrets exactly ($3,300 or
+more, 0.14% of U.S. adults, 41.3% for Bowman) and the Public Citizen
+"$170M" sentence links to the report that says it. The investigations
+page's Ripple stop names the Fairshake affiliates Ripple funded, the
+AIPAC stop the 501(c)(4) that funds UDP, the PhRMA stop the row that
+holds PhRMA's $129.6M of lobbying, and the crypto total is the $135M
+the cards use. The Rules Came First article's eleven Taylor Fresh Foods
+receipts and eight Sidley Austin filings are in the database (verified
+by FEC sub_id and LDA filing uuid; the 2026 Q2 report is superseded by
+the termination report); MAGA Inc.'s figure is $377M, the database
+total, and the committee is one of the largest donor rows, not the
+largest. This study: the 417-3 vote was September 16, 2026, and
+Surovell's $940,000 includes six $100,000 cheques.
+
+**Waiting for approval (archive, delete and merge scopes).** 46
+negative or zero rows (FEC chargebacks and refunds, 13 VPAP $0
+placeholders), 6 legacy self-loop Schedule B rows, 48 hand-typed
+"estimated" think-tank grants with no source, 10 unsourced IE notes, 9
+committee receipts loaded twice, 18 duplicate VPAP rows; 235 relationship
+self-edges (137 FARA self-registrations, 55 LDA in-house hires, 26
+unreliable 990 self-grants, 6 merge leftovers), 334 exact duplicate
+edges, 12 duplicate Federal Register rows (FR 2026-05731 and -05732
+loaded seven times each); merges: the EMILY's List cluster, the AmeriPAC
+cluster, NAB PAC and NAREIT PAC pairs, 95 surname rows whose full name
+exists, 50 committee rows typed person whose committee has a live row,
+the J Street quarantine row, Ripple Labs and Taylor Fresh Foods twins,
+Katie Porter's twin, the three PhRMA rows, ~232 same-name pairs; and the
+regulations.gov commenter pseudo-organisations ("private individual").

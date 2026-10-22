@@ -166,9 +166,12 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 | `274_braun_self_transfer_tag.sql` | `274_braun_self_transfer_tag` | applied 2026-10-22: Mike Braun for Indiana to Team Braun, $10,000, tagged self_transfer |
 | `275_data_center_study_site.sql` | `275_data_center_study_site` | applied 2026-10-22: tags the twelve Virginia data center bills and the five untagged Virginia payers for the study; data_center_study_cache, data_center_payer_family(), get_data_center_study_compute(), refresh_data_center_study_cache() (added to refresh_all_stats_caches); the cache backs /data-centers |
 | `276_data_center_study_vote_tallies.sql` | `276_data_center_study_vote_tallies` | applied 2026-10-22: each outcome in the cache carries the last roll call per chamber, so House and Senate tallies are never added together |
+| `277_audit_entity_and_donation_repairs.sql` | `277_audit_entity_and_donation_repairs` | applied 2026-10-22: database-wide audit pass 1 (entities and donations): 344 surname renames from the congress-legislators crosswalk, committee keys off seven people and their PAC receipts repointed, 33 committees retyped from person, Texas office labels, description fact-checks, 3,056 auto-description relabels, AIPAC/NEA/van Buren self-loops resolved to the filed contributor, 24 IE recipient repoints by FEC candidate id, 11 university foundations split from their universities; three cron one-offs: 11,524 legacy source tags, 73,842 inflow types from the FEC entity type, 1,876 committee receipts moved off surname-matched politicians (170 committee rows) |
+| `278_audit_outcomes_and_article_records.sql` | `278_audit_outcomes_and_article_records` | applied 2026-10-22: audit pass 2 (outcomes): 9,716 FR final rules enacted and 6,387 proposed, 1,428 presidential documents retyped from regulation, 3,005 Virginia dates and 716 statuses from LIS, HB 1601/SB 1449 vetoed, 43 curated outcomes sourced, 392 entity-code descriptions, Shelby APCB URL; loads the 8 Taylor Fresh Foods receipts and 8 Sidley Austin LDA filings the rules-came-first article cites; reads public.audit_staging (dropped by 279) |
 
 All of 257–262 are on main since the 2026-10-20 branch merges. The next free
-number is 277.
+number is 279 (reserved for the approved archive and merge pass of the
+2026-10-22 audit).
 
 ## Ledger entries with no file anywhere on main
 

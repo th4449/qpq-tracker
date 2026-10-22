@@ -949,6 +949,37 @@ and the federal committee map are ingested and labelled as of
 
 ---
 
+### AUD-1 · Database-wide audit for errors and hallucinations · L · [~]  migrations 277 and 278 applied 2026-10-22; archive and merge scopes wait for approval (reserved 279)
+
+Five read-only audits (structure, entities, donations and relationships,
+outcomes, narratives) over every table the site reads, then fixes. Study
+§12.4 is the record. Pass 1 (277): 344 surname renames from the
+congress-legislators crosswalk; committee keys off seven treasurer-keyed
+people and their PAC receipts repointed; 33 committees retyped from
+person; AIPAC PAC, NEA Advocacy Fund and EMILY's List self-loops resolved
+to the filed contributors; 24 independent expenditures moved to the
+person the FEC candidate id names; 11 university foundations split from
+their universities; three table-wide cron one-offs (11,524 legacy source
+tags, 73,842 inflow types, 1,876 committee receipts off surname-matched
+politicians). Pass 2 (278): Federal Register statuses (9,716 final rules
+enacted, 6,387 proposed), 1,428 presidential documents retyped, 3,005
+Virginia dates and 716 statuses from LIS, 43 curated outcomes sourced,
+Taylor Fresh Foods receipts and Sidley LDA filings loaded. Site: six dead
+entity links, the Michigan Porter attribution, the home-page hero figures,
+the Public Citizen link, the investigations stops, the MAGA Inc figure.
+
+Still to do: the approved archive/merge pass (279: 46 refund and zero
+rows, 6 legacy self-loops, 48 unsourced "estimated" grants, 10 unsourced
+IE notes, 9 double-loaded committee receipts, 18 VPAP duplicates, 235
+relationship self-edges, 334 duplicate edges, 12 duplicate FR rows, the
+EMILY's List / AmeriPAC / NAB / NAREIT / PhRMA / Ripple / Taylor / Porter
+clusters, 95 surname twins, 50 committee-typed-person twins, ~232
+same-name pairs, the regulations.gov commenter pseudo-organisations) and
+drop public.audit_staging and audit_4b_rows; fix the loaders behind the
+systematic errors (fec_pac_inflows type, fec_individual_donors surname
+match, 990 Schedule I grantee key, Federal Register status map, VPAP row
+key).
+
 ## How to use this file in a working session
 
 1. Open `docs/reports/WORK-PLAN.md` and `docs/reports/SITE-REDESIGN-PLAN.md` at the start of the session.

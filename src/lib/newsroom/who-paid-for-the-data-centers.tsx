@@ -195,7 +195,7 @@ export function WhoPaidForTheDataCentersBody() {
       <p className={P}>
         <b>Virginia.</b> Dominion&rsquo;s largest recipients were the people who controlled the outcome of every
         data center bill: Speaker Don Scott ($2,885,409), Attorney General Jason Miyares ($1,445,965, the
-        utility&rsquo;s largest gift to one race), Senate Majority Leader Scott Surovell ($940,000, in six $100,000
+        utility&rsquo;s largest gift to one race), Senate Majority Leader Scott Surovell ($940,000, including six $100,000
         cheques), and Senate Finance chair Louise Lucas ($863,727). In 2025 the one bill with teeth that reached the
         governor, HB 1601 on site assessments, was vetoed, and SB 960 on cost allocation died in conference. In 2026
         SB 253 and HB 1393 were signed on May 14 after the governor&rsquo;s amendments removed their explicit
