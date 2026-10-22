@@ -280,6 +280,26 @@ export function shortOffice(office: string | null): string | null {
   return cut.length > 90 ? `${cut.slice(0, 87)}…` : cut;
 }
 
+/** The filing system each state's rows were read from, for the coverage note. */
+export const SOURCE_SYSTEMS: Record<string, string> = {
+  AZ: "Secretary of State's See The Money",
+  CA: "Cal-Access bulk export",
+  GA: "Government Transparency and Campaign Finance Commission (EFile and PeachFile)",
+  IL: "State Board of Elections bulk files",
+  IN: "Election Division bulk files",
+  LA: "Ethics Administration e-filings",
+  MI: "MiTN contribution exports",
+  MN: "Campaign Finance Board bulk files",
+  NC: "State Board of Elections",
+  OH: "Secretary of State campaign finance search",
+  OR: "ORESTAR transaction exports",
+  PA: "Department of State full exports",
+  TN: "Registry of Election Finance",
+  TX: "Texas Ethics Commission",
+  VA: "Virginia Public Access Project (VPAP) and the General Assembly's roll calls",
+  WI: "Ethics Commission campaign finance system",
+};
+
 export const STATE_NAMES: Record<string, string> = {
   US: "Federal", VA: "Virginia", TX: "Texas", GA: "Georgia", LA: "Louisiana", AZ: "Arizona", OH: "Ohio", PA: "Pennsylvania",
   IN: "Indiana", WI: "Wisconsin", NC: "North Carolina", TN: "Tennessee", IL: "Illinois", MI: "Michigan", OR: "Oregon",

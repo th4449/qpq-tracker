@@ -20,6 +20,7 @@ import {
   POSITION_LABELS,
   POSITION_COLORS,
   STATE_NAMES,
+  SOURCE_SYSTEMS,
   fmtMoney,
   fmtMoneyShort,
   fmtNum,
@@ -98,7 +99,7 @@ export default async function DataCentersPage() {
           </p>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 pt-6 border-t border-[#F5EFE6]/10 max-w-[900px]">
-            <Stat n={fmtMoneyShort(totals.amount)} label={`corporate and PAC direct giving in ${totals.states} states' filings, ${fmtNum(totals.rows)} contributions`} />
+            <Stat n={fmtMoneyShort(totals.amount)} label={`corporate and PAC direct giving in ${totals.states} states' filings, ${fmtNum(totals.rows)} contributions`} footnote />
             <Stat n={fmtNum(totals.politicians)} label="officeholders and candidates who took it" />
             <Stat n={`${totals.outcomes}`} label={`bills, orders and elections tracked, ${totals.outcomes_enacted} of them enacted`} />
             <Stat n={fmtNum(totals.votes)} label={`recorded votes by ${fmtNum(totals.voters)} legislators on those measures`} />
@@ -375,6 +376,38 @@ export default async function DataCentersPage() {
           shows what was paid and what was decided.
         </p>
       </section>
+
+      {/* ── Coverage footnote ──────────────────────────────────────── */}
+      <section id="coverage" className="mt-8 pt-6 border-t border-[#D9DEE4] text-[12.5px] leading-[1.7] text-[#64748B] scroll-mt-6">
+        <p className="mb-3">
+          <span className="text-[#10132A] font-semibold">* The state data in the Tracker.</span> For this study the
+          Tracker has read the campaign finance systems of {states.length} states, each loaded whole for the payers and
+          politicians the study follows and reconciled against the payers&rsquo; own reports:
+        </p>
+        <ul className="mb-4 columns-1 sm:columns-2 gap-x-8 space-y-1">
+          {[...states].sort((a, b) => a.state_name.localeCompare(b.state_name)).map((s) => (
+            <li key={s.st} className="break-inside-avoid">
+              <span className="text-[#10132A]">{s.state_name}</span>
+              {SOURCE_SYSTEMS[s.st] ? ` (${SOURCE_SYSTEMS[s.st]})` : ""}: {fmtNum(s.rows)} payer contributions,{" "}
+              {fmtMonthYear(s.first_date)} to {fmtMonthYear(s.last_date)}
+              {s.outcomes > 0 ? `; ${s.outcomes} ${s.outcomes === 1 ? "measure" : "measures"}` : ""}
+              {s.votes > 0 ? ` and ${fmtNum(s.votes)} recorded votes` : ""}.
+            </li>
+          ))}
+        </ul>
+        <p className="mb-3">
+          We are committed to adding all public data about data centers for every state. We have also reached the
+          point where the Tracker cannot take on much more and still keep what is already here in good order without
+          more staff. Every state&rsquo;s filing system is different, every load is reconciled against the
+          payers&rsquo; own reports, and every figure on these pages is re-checked when the data changes; that work
+          does not shrink once a state is in. We will find ways to build out incrementally, but not at the expense of
+          the data already on the site.
+        </p>
+        <p className="mb-0">
+          If you can help carry it, <Link href="/donate" className="text-[#2563EB] underline">support the project</Link>;
+          if you know a state&rsquo;s filing system well and want to help load it, <Link href="/about" className="text-[#2563EB] underline">get in touch</Link>.
+        </p>
+      </section>
     </div>
   );
 }
@@ -383,11 +416,16 @@ export default async function DataCentersPage() {
 // Pieces
 // ---------------------------------------------------------------------------
 
-function Stat({ n, label }: { n: string; label: string }) {
+function Stat({ n, label, footnote }: { n: string; label: string; footnote?: boolean }) {
   return (
     <div>
       <div className="text-[24px] sm:text-[28px] leading-none text-[#E0A458] tabular-nums font-display mb-1.5">{n}</div>
-      <div className="text-[11.5px] leading-[1.4] text-[#F5EFE6]/55">{label}</div>
+      <div className="text-[11.5px] leading-[1.4] text-[#F5EFE6]/55">
+        {label}
+        {footnote && (
+          <a href="#coverage" className="ml-1 text-[#7FB3D5] hover:text-[#F5EFE6]" aria-label="Which states are covered, and why not more">*</a>
+        )}
+      </div>
     </div>
   );
 }
