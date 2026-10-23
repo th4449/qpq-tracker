@@ -1,7 +1,8 @@
 -- 280_donations_vpap_row_key_unique.sql
 --
--- STATUS: NOT APPLIED. Written with the loader fix that followed the
--- 2026-10-22 audit (migrations 277-279); apply with the fixed
+-- STATUS: APPLIED 2026-10-22 through apply_migration (begin/commit left
+-- out). Written with the loader fix that followed the 2026-10-22 audit
+-- (migrations 277-279); pairs with the fixed
 -- scripts/ingest/vpap-contributions.js.
 --
 -- VPAP exports carry no line or report id, so every re-load of

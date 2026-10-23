@@ -1397,12 +1397,26 @@ export async function EntityProfile({
             )}
 
             {/* Lobbying firms used */}
-            {lobbyingProfile.registrants.length > 0 && (
+            {(lobbyingProfile.registrants.length > 0 || lobbyingProfile.in_house_spent > 0) && (
               <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
                 <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-3">
                   Lobbying Firms Retained
                 </p>
                 <div className="space-y-2">
+                  {lobbyingProfile.in_house_spent > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] text-[#10132A]">
+                        In-house lobbyists (filed as its own registrant)
+                      </span>
+                      <span className="text-[11px] text-[#64748B]">
+                        {lobbyingProfile.in_house_spent >= 1_000_000
+                          ? `$${(lobbyingProfile.in_house_spent / 1_000_000).toFixed(1)}M`
+                          : lobbyingProfile.in_house_spent >= 1_000
+                          ? `$${(lobbyingProfile.in_house_spent / 1_000).toFixed(0)}K`
+                          : `$${lobbyingProfile.in_house_spent.toFixed(0)}`}
+                      </span>
+                    </div>
+                  )}
                   {lobbyingProfile.registrants.map((reg) => (
                     <div
                       key={reg.name}

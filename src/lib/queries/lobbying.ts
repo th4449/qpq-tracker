@@ -91,6 +91,8 @@ export type EntityLobbyingProfile = {
   lobbyists: { name: string; is_former_official: boolean; position: string | null }[];
   bills_lobbied: { bill: string; congress: number }[];
   registrants: { name: string; amount: number }[];
+  /** Reports the entity filed as its own registrant (in-house lobbying), never a retained firm. */
+  in_house_spent: number;
 };
 
 export type LobbyingStats = {
@@ -389,6 +391,7 @@ export async function getEntityLobbyingProfile(
   const lobbyistSet = new Map<string, { former: boolean; position: string | null }>();
   const billSet = new Set<string>();
   const registrantMap = new Map<string, number>();
+  let inHouseSpent = 0;
 
   for (const f of filings) {
     const amt = Number(f.amount) || 0;
@@ -424,7 +427,11 @@ export async function getEntityLobbyingProfile(
       billSet.add(bill);
     }
 
-    if (f.registrant_entity_id) {
+    // A filing whose registrant is the client itself is in-house lobbying;
+    // listing it under "firms retained" named PhRMA as its own lobbyist.
+    if (f.registrant_entity_id === entityId) {
+      inHouseSpent += amt;
+    } else if (f.registrant_entity_id) {
       registrantMap.set(
         f.registrant_entity_id,
         (registrantMap.get(f.registrant_entity_id) || 0) + amt,
@@ -471,6 +478,7 @@ export async function getEntityLobbyingProfile(
         name: regNames.get(id) || "Unknown",
         amount,
       })),
+    in_house_spent: inHouseSpent,
   };
 }
 
