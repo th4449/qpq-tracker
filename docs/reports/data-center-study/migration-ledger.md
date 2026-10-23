@@ -175,15 +175,14 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 | `283_data_center_study_window_and_tags.sql` | `283_data_center_study_window_and_tags` | applied 2026-10-23 UTC through execute_sql (ledger row added by hand): study compute starts on 2023-01-01 (1,744 Louisiana rows from 2015–2022, $1.65M, fell outside the 2023–2026 label); Meta's own state committees (Forge the Future TX and GA, Making Our Tomorrow IL; $2,398,414) carry the payer-PAC role so Meta's transfers into them leave the payer total; eleven Ohio and Wisconsin outcomes and the Blackburn amendment tagged data_center_study |
 
 All of 257–262 are on main since the 2026-10-20 branch merges. The next free
-number for new work is 284; 290–302 belong to the site accuracy review below
-(298–301 reserved on 2026-10-23 for its data fixes, sourced 2024 election
-results and duplicate-entity merges; 301 may stay unused).
+number for new work is 284; 290–303 belong to the site accuracy review below
+(that pass was closed on 2026-10-23).
 
-### 290–302: site accuracy review (2026-10-23)
+### 290–303: site accuracy review (2026-10-23)
 
 A parallel session wrote these during the site-wide accuracy review
 (`docs/reports/QPQ-Site-Accuracy-Review-2026-10-23.md`); the files reached
-main in 346aed3. Status as checked against the database on 2026-10-23:
+main in 346aed3 and 40e32b4. Status as checked against the database on 2026-10-23:
 
 | File | Status | Ledger rows |
 |---|---|---|
@@ -195,7 +194,12 @@ main in 346aed3. Status as checked against the database on 2026-10-23:
 | `295_policy_stance_and_spending_accuracy.sql` | applied after review | `295_policy_stance_and_spending_accuracy` |
 | `296_entity_profile_stats_accuracy.sql` | applied after review | `296_entity_profile_stats_accuracy` |
 | `297_newsroom_data_fixes.sql` | applied (backup tables `qpq_fix_20261023_newsroom_backup_donations` and `_relationships` exist) | `297_newsroom_data_fixes` (added afterwards) |
+| `298_data_cleanup_links_tags_small_fixes.sql` | applied in short execute_sql blocks: keyword-matched lobbied_for edges to rules archived, sector mistags, small corrections | `298_data_cleanup_links_tags_small_fixes` |
+| `299_sourced_election_results_2024.sql` | applied statement by statement: sourced 2024 election results | `299_sourced_election_results_2024` |
+| `300_entity_merges_and_candidate_links.sql` | applied: 75 duplicate-entity merges with entity_redirects rows (pair list in `qpq_fix_20261023_merge_pairs`), 12 duplicate-load donations archived, 38 election rows relinked, 1,525 principal-committee affiliated_with links. The data center study cache was rebuilt afterwards (07:58 UTC) with every total unchanged | `300_entity_merges_and_candidate_links` |
+| `301_crypto_scorer_rerun.sql` | applied: no schema change; records the backup and the corrected crypto anomaly scorer run | `301_crypto_scorer_rerun` |
 | `302_revoke_public_execute_on_refresh_functions` | applied: anon and authenticated can no longer execute `refresh_committee_exclusions` or `refresh_entity_profile_stats_cache_range`, which 293 and 296 had left callable | `302_revoke_public_execute_on_refresh_functions` |
+| `303_restore_pac_attribution_after_capped_rebuild.sql` | applied: restores pac_attribution after a corrected 2024 rebuild hit the script's 2M-row cap and was discarded; merged ids remapped | `303_restore_pac_attribution_after_capped_rebuild` |
 
 Migration 282 does not redefine `get_israel_lobby_data` or
 `get_sector_dashboard`; 292 and 293 own them.
