@@ -2,6 +2,7 @@
 // Individual sector dashboard — deep view into a single industry's
 // influence network. All aggregation pushed to get_sector_dashboard() RPC.
 
+import { TYPE_LABELS, statusLabel } from "@/lib/outcome-labels";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -229,7 +230,7 @@ export default async function SectorDashboardPage({
                     <div className="flex items-center gap-2 mt-1">
                       {o.type && (
                         <span className="text-[10px] text-[#94A3B8] capitalize">
-                          {o.type.replace("_", " ")}
+                          {TYPE_LABELS[o.type] ?? o.type.replace(/_/g, " ")}
                         </span>
                       )}
                       {o.status && (
@@ -242,7 +243,7 @@ export default async function SectorDashboardPage({
                               : "bg-gray-50 text-gray-700"
                           }`}
                         >
-                          {o.status}
+                          {statusLabel(o.status, o.type)}
                         </span>
                       )}
                       {o.date && (
@@ -250,6 +251,7 @@ export default async function SectorDashboardPage({
                           {new Date(o.date).toLocaleDateString("en-US", {
                             month: "short",
                             year: "numeric",
+                            timeZone: "UTC",
                           })}
                         </span>
                       )}

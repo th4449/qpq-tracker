@@ -35,7 +35,16 @@ function rewriteHref(href: string | undefined): string {
 
 const H = "font-semibold tracking-[-0.02em] text-[#10132A] scroll-mt-6";
 
+// react-markdown drops raw HTML, so a placeholder like "<Name>" or "<id>" in
+// the study's prose vanished. Anything in angle brackets that is not an HTML
+// tag is escaped back into visible text.
+const HTML_TAGS = new Set(["a", "b", "br", "code", "details", "div", "em", "hr", "i", "img", "kbd", "li", "ol", "p", "pre", "span", "strong", "sub", "summary", "sup", "table", "tbody", "td", "th", "thead", "tr", "ul"]);
+export function escapePlaceholders(source: string): string {
+  return source.replace(/<(\/?)([A-Za-z][A-Za-z0-9_-]*)>/g, (m, slash, tag) => (HTML_TAGS.has(tag.toLowerCase()) ? m : `&lt;${slash}${tag}&gt;`));
+}
+
 export function StudyMarkdown({ source }: { source: string }) {
+  const text = escapePlaceholders(source);
   return (
     <div className="study-md">
       <ReactMarkdown
@@ -93,7 +102,7 @@ export function StudyMarkdown({ source }: { source: string }) {
           strong: ({ children }) => <strong className="font-semibold text-[#10132A]">{children}</strong>,
         }}
       >
-        {source}
+        {text}
       </ReactMarkdown>
     </div>
   );

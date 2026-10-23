@@ -12,6 +12,7 @@
 // + 5s helpers) could exceed the old 15s function ceiling before the
 // unguarded queries even ran.
 
+import { partyLabel, positionLabel } from "@/lib/outcome-labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -73,6 +74,10 @@ const REL_LABELS: Record<string, string> = {
   affiliated_with: "Affiliated with",
   owns_stock_in: "Owns stock in",
   contracted_with: "Contracted with",
+  issued_rule: "Issued rule",
+  proposed_rule: "Proposed rule",
+  commented_on: "Commented on",
+  shaped_policy: "Shaped policy",
 };
 
 // Inverse labels: when the viewed entity is the TARGET of the
@@ -135,6 +140,7 @@ function formatDate(date: string | null): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -681,7 +687,7 @@ export async function EntityProfile({
               </h1>
               {Boolean(meta.party || meta.state || meta.country) && (
                 <p className="text-[13px] text-white/60">
-                  {[meta.party as string, meta.state as string, meta.country as string].filter(Boolean).join(" \u00B7 ")}
+                  {[partyLabel(meta.party as string), meta.state as string, meta.country as string].filter(Boolean).join(" \u00B7 ")}
                 </p>
               )}
             </div>
@@ -1802,7 +1808,7 @@ export async function EntityProfile({
                         </td>
                         <td className="px-4 py-2.5">
                           <span className={`text-xs px-2 py-0.5 rounded font-medium ${posColor}`}>
-                            {v.vote_position}
+                            {positionLabel(v.vote_position)}
                           </span>
                         </td>
                         <td className="px-4 py-2.5 text-[#64748B] capitalize">{v.chamber}</td>

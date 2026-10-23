@@ -5,6 +5,7 @@
 
 "use client";
 
+import { isYea, isNay, positionLabel } from "@/lib/outcome-labels";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 
@@ -453,14 +454,14 @@ export function ElectionsClient({
                           >
                             <span
                               className={`flex-shrink-0 text-[9px] px-1.5 py-0.5 rounded font-medium mt-0.5 ${
-                                v.votePosition === "Yea" || v.votePosition === "Yes"
+                                isYea(v.votePosition)
                                   ? "bg-[#DCFCE7] text-[#166534]"
-                                  : v.votePosition === "Nay" || v.votePosition === "No"
+                                  : isNay(v.votePosition)
                                   ? "bg-[#FEE2E2] text-[#991B1B]"
                                   : "bg-[#F5F7FA] text-[#64748B]"
                               }`}
                             >
-                              {v.votePosition}
+                              {positionLabel(v.votePosition)}
                             </span>
                             <Link
                               href={`/bill/${v.outcomeId}`}

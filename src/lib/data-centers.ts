@@ -11,6 +11,9 @@
 // added to it (docs/reports/QPQ-Data-Center-Study.md, section 3.2).
 
 import { createServiceClient } from "@/lib/supabase/server";
+import { STATUS_LABELS, TYPE_LABELS, POSITION_LABELS, statusLabel } from "@/lib/outcome-labels";
+
+export { STATUS_LABELS, TYPE_LABELS, POSITION_LABELS, statusLabel };
 
 export type StudyFamily = {
   family: string;
@@ -77,8 +80,9 @@ export type StudyOutcome = {
   n_votes: number;
   yeas: number;
   nays: number;
-  /** The last recorded roll call in each chamber: {house: {n, yea, nay, date}, senate: {...}} */
-  tallies: Record<string, { n: number; yea: number; nay: number; date: string | null }>;
+  /** The last recorded roll call in each chamber among the members loaded: {house: {n, yea, nay, date, question}, ...}.
+   *  `question` is set when that roll was procedural (cloture, a substitute, the Governor's recommendation). */
+  tallies: Record<string, { n: number; yea: number; nay: number; date: string | null; question?: string | null }>;
   actors: StudyActor[];
 };
 
@@ -146,47 +150,39 @@ export async function getDataCenterStudy(): Promise<{ study: DataCenterStudy; re
 // Labels
 // ---------------------------------------------------------------------------
 
-export type PayerClass = "Utility" | "Hyperscaler" | "Data center operator" | "Trade group, contractor or investor";
+export type PayerClass = "Utility" | "Hyperscaler" | "Data center operator" | "Trade group, developer, pipeline or investor";
 
 const UTILITIES = new Set([
   "Dominion Energy", "Duke Energy", "AEP", "Entergy", "Southern Company / Georgia Power", "PG&E", "Edison International", "Sempra",
   "Xcel Energy", "DTE Energy", "CMS / Consumers Energy", "Ameren", "Exelon (ComEd, PECO)", "NextEra", "Vistra", "NRG Energy", "Oncor",
   "CenterPoint Energy", "Cleco", "NiSource / NIPSCO", "WEC Energy Group", "Alliant Energy", "Madison Gas & Electric",
   "Portland General Electric", "PacifiCorp", "APS / Pinnacle West", "Salt River Project", "ALLETE (Minnesota Power)", "Great River Energy",
-  "Otter Tail Power", "ITC Holdings", "Energy Transfer", "El Paso Electric", "MidAmerican Energy", "Umatilla Electric Cooperative", "Gas South",
-  "Black Mountain Power", "Constellation Energy", "PPL",
+  "Otter Tail Power", "ITC Holdings", "El Paso Electric", "MidAmerican Energy", "Umatilla Electric Cooperative", "Gas South",
+  "Constellation Energy", "PPL",
 ]);
 const HYPERSCALERS = new Set(["Google", "Amazon", "Meta", "Microsoft", "Oracle", "Tesla"]);
 const OPERATORS = new Set([
-  "Switch", "QTS Data Centers", "Digital Realty", "Data Center Coalition", "CloudHQ", "Vantage Data Centers", "STACK Infrastructure",
+  "Switch", "QTS Data Centers", "Digital Realty", "CloudHQ", "Vantage Data Centers", "STACK Infrastructure",
   "Lifeline Data Centers", "Skybox Datacenters", "Crow Holdings",
 ]);
 
+// Energy Transfer is a pipeline company and Black Mountain Power an independent
+// power developer, not regulated utilities; the Data Center Coalition is the
+// operators' trade association, not an operator. All fall in the fourth class.
 export function payerClass(family: string): PayerClass {
   if (UTILITIES.has(family)) return "Utility";
   if (HYPERSCALERS.has(family)) return "Hyperscaler";
   if (OPERATORS.has(family)) return "Data center operator";
-  return "Trade group, contractor or investor";
+  return "Trade group, developer, pipeline or investor";
 }
 
 export const CLASS_COLORS: Record<PayerClass, string> = {
   Utility: "bg-[#FDF3E7] text-[#8A4B08] border-[#F2D7B5]",
   Hyperscaler: "bg-[#E8F0FE] text-[#1A3656] border-[#C7D7F3]",
   "Data center operator": "bg-[#E6F4EA] text-[#1E6B3A] border-[#BFE3CB]",
-  "Trade group, contractor or investor": "bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]",
+  "Trade group, developer, pipeline or investor": "bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]",
 };
 
-export const STATUS_LABELS: Record<string, string> = {
-  enacted: "Enacted",
-  passed: "Passed one chamber",
-  vetoed: "Vetoed",
-  failed: "Failed",
-  dismissed: "Dismissed",
-  pending: "Pending",
-  proposed: "Proposed",
-  introduced: "Introduced",
-  challenged: "Under appeal",
-};
 
 export const STATUS_COLORS: Record<string, string> = {
   enacted: "bg-[#E6F4EA] text-[#1E6B3A]",
@@ -200,14 +196,6 @@ export const STATUS_COLORS: Record<string, string> = {
   challenged: "bg-[#F3E8FF] text-[#5B21B6]",
 };
 
-export const TYPE_LABELS: Record<string, string> = {
-  legislation: "Bill",
-  regulation: "Regulator's order",
-  executive_order: "Executive order",
-  executive_action: "Executive action",
-  court_ruling: "Court ruling",
-  appointment: "Election",
-};
 
 export const EDGE_LABELS: Record<string, string> = {
   advocated_for: "advocated for",
@@ -222,12 +210,6 @@ export const EDGE_LABELS: Record<string, string> = {
   voted_on: "voted on",
 };
 
-export const POSITION_LABELS: Record<string, string> = {
-  yea: "Yea",
-  nay: "Nay",
-  not_voting: "Not voting",
-  present: "Present",
-};
 
 export const POSITION_COLORS: Record<string, string> = {
   yea: "bg-[#E6F4EA] text-[#1E6B3A]",

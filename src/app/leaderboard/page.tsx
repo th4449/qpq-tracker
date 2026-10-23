@@ -126,7 +126,7 @@ export default async function LeaderboardPage() {
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
-                    <th className="px-4 py-2.5 font-medium text-right" title="Sum of donations FROM this entity to recipients we track. May undercount the FEC cycle total.">Tracked giving</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Direct contributions and independent expenditures recorded from this entity, as one labeled figure (the methodology keeps them apart elsewhere; the entity page shows them separately). May undercount the FEC cycle total.">Tracked giving (contributions + IEs)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
@@ -166,7 +166,7 @@ export default async function LeaderboardPage() {
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
-                    <th className="px-4 py-2.5 font-medium text-right" title="Sum of donations TO this entity from donors we track. May undercount the FEC cycle total if Schedule A inflows have not been ingested.">Tracked receipts</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Direct contributions and independent expenditures recorded in support of this entity, as one labeled figure. May undercount the FEC cycle total if Schedule A inflows have not been ingested.">Tracked receipts (contributions + IEs)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">

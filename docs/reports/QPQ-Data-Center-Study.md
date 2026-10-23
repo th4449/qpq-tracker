@@ -1265,3 +1265,31 @@ rows. Left by design: the per-state contributor rows the loaders create
 and eight donor-equals-recipient rows are Clean Virginia's tagged
 self-transfers and candidates' tagged self-funding. The audit scaffolding
 (`audit_staging`, `audit_4b_rows`, two helper functions) was dropped.
+
+**Follow-ups (280–282, 2026-10-22).** The five loaders behind the
+systematic errors were fixed and merged with migration 280 (a VPAP row key
+with a unique index). A second read of the site found what the first pass
+had left on the pages. Migration 281 (applied): committee and company
+names stored in surname order, three Dominion PAC rows, six member
+contributor rows typed organization, the remaining roll-call style member
+names. Migration 282 (written; not yet applied when this paragraph was
+committed): 45 federal bills shown "Introduced" that congress.gov records
+as public law; 11 Virginia bills whose LIS history ends in failure or
+passage; an election type for the two elections stored as appointments;
+two executive orders dated by publication rather than signing; the four
+procedural roll calls this page had shown as chamber verdicts (the H.R.
+9340 cloture vote, SB 960's rejected House substitute, HB 1601's
+enrolled-form motion, SB 1449's reconvened-session vote), which now carry
+their question; 3,201 PAC descriptions with a tracked-giving total frozen
+at load time; 14,731 contributor descriptions that were a field label;
+1,084 FEC committees typed organization; industry sector tags inherited
+by 581 candidate and party committees; the DCCC's three rows (one keyed
+to another committee's id); the Hoover Institution's Stanford EIN and 118
+Stanford grants; an implausible LDA filer (LOC Nation, $220M in 17
+filings) excluded from every lobbying total; 286 duplicate LDA rows; and
+the lobbying, Israel-lobby, sector and study-compute functions, which now
+apply the same exclusions as the pages (conduit memos, self-transfers,
+excluded filers; the study's payer money also drops a person's giving and
+payer-to-payer-PAC transfers, and a losing candidate reads "Candidate
+for …"). The study's headline figures are re-read once 282 is applied and
+the caches rebuilt.

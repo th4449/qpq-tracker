@@ -980,10 +980,22 @@ loaders' own disambiguation and were not merged; eight donor-equals-
 recipient rows are Clean Virginia's tagged self-transfers and candidates'
 tagged self-funding.
 
-Still to do: fix the loaders behind the systematic errors (fec_pac_inflows
-type, fec_individual_donors surname match, 990 Schedule I grantee key,
-Federal Register status map, VPAP row key) so the next loads do not
-reintroduce them.
+Loaders fixed 2026-10-22 (branch fix/ingest-loaders-after-audit-277-279,
+merged a0b4948; migration 280 adds the VPAP row key and its unique index).
+Second site review the same day, two read-only agents over labels, entity
+pages and the data center tracker. Migration 281 (applied): surname-order
+committee names, the Dominion PAC rows, six member contributor rows, the
+remaining roll-call style member names. Migration 282 (written, awaiting
+apply): bill statuses from congress.gov and LIS, an election outcome type,
+procedural roll-call questions, PAC and contributor description rewrites,
+1,084 committee retypes, sector tags off candidate committees, the Hoover
+and Stanford EIN, the LOC Nation exclusion, duplicate LDA rows, and the
+lobbying, israel-lobby, sector and study-compute functions. Code (same
+commit): shared outcome labels (status, type, vote position, party code) on
+the bill, sector, search, elections and entity pages, UTC dates, regulatory
+and explore edge labels, leaderboard columns labelled as contributions plus
+IEs, data center payer classes (Energy Transfer, Black Mountain Power, Data
+Center Coalition) and roll-call chips, study placeholders rendered.
 
 ## How to use this file in a working session
 

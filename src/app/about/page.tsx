@@ -124,8 +124,8 @@ export default function AboutPage() {
           when those votes occurred.
         </p>
         <p className="text-[#64748B]">
-          Requires an API key (free). Rate limits apply. Data covers the 113th
-          Congress (2013) onward with increasing completeness.
+          Requires an API key (free). Rate limits apply. The roll-call votes
+          loaded here begin with the 117th Congress (2021–2022).
         </p>
       </SourceCard>
 
