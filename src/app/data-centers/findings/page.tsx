@@ -1,6 +1,6 @@
 // src/app/data-centers/findings/page.tsx
 // Section 6 of the data center study (the findings: federal, Virginia, the
-// fourteen other states, and the cross-state pattern), rendered on its own
+// fifteen other states, and the cross-state pattern), rendered on its own
 // from docs/reports/QPQ-Data-Center-Study.md so a reader can go straight to
 // what was found without the inventory and method sections around it.
 
@@ -45,7 +45,7 @@ export default function DataCenterFindingsPage() {
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-[12px]">
           {[
-            ["#s-6-1", "Federal"], ["#s-6-2", "Virginia"], ["#s-6-3", "Fourteen states"], ["#s-6-4", "The pattern"],
+            ["#s-6-1", "Federal"], ["#s-6-2", "Virginia"], ["#s-6-3", "Fifteen states"], ["#s-6-4", "The pattern"],
           ].map(([h, l]) => (
             <a key={h} href={h} className="px-3 py-1.5 rounded-full border border-[#D9DEE4] bg-white text-[#1A3656] hover:border-[#1A3656]">
               {l}

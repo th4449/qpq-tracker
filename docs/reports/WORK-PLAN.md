@@ -985,8 +985,8 @@ merged a0b4948; migration 280 adds the VPAP row key and its unique index).
 Second site review the same day, two read-only agents over labels, entity
 pages and the data center tracker. Migration 281 (applied): surname-order
 committee names, the Dominion PAC rows, six member contributor rows, the
-remaining roll-call style member names. Migration 282 (written, awaiting
-apply): bill statuses from congress.gov and LIS, an election outcome type,
+remaining roll-call style member names. Migration 282 (applied 2026-10-23
+UTC in blocks and a cron one-off): bill statuses from congress.gov and LIS, an election outcome type,
 procedural roll-call questions, PAC and contributor description rewrites,
 1,084 committee retypes, sector tags off candidate committees, the Hoover
 and Stanford EIN, the LOC Nation exclusion, duplicate LDA rows, and the
@@ -997,6 +997,12 @@ the bill, sector, search, elections and entity pages, UTC dates, regulatory
 and explore edge labels, leaderboard columns labelled as contributions plus
 IEs, data center payer classes (Energy Transfer, Black Mountain Power, Data
 Center Coalition) and roll-call chips, study placeholders rendered.
+Migration 283 (applied 2026-10-23 UTC): the study payer total starts on
+2023-01-01, Meta's transfers into its own state committees leave it, and
+eleven Ohio and Wisconsin outcomes plus the Blackburn amendment carry the
+study tag; study text corrected on the Blackburn split, the Georgia PSC
+shares, the May 2026 Virginia gift dates, the 6.3 heading and the national
+case study's title (from a parallel session's accuracy audit).
 
 ## How to use this file in a working session
 

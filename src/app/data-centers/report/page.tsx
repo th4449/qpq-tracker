@@ -21,7 +21,7 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "s-6", label: "6. Findings" },
   { id: "s-6-1", label: "6.1 Federal" },
   { id: "s-6-2", label: "6.2 Virginia" },
-  { id: "s-6-3", label: "6.3 Fourteen more states" },
+  { id: "s-6-3", label: "6.3 Fifteen more states" },
   { id: "s-6-4", label: "6.4 The cross-state pattern" },
   { id: "s-8", label: "8. Methodology and credibility rules" },
   { id: "s-11", label: "11. Verification log" },

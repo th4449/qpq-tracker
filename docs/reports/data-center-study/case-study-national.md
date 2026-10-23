@@ -1,4 +1,4 @@
-# Bought at the source: how data center money captured American energy policy, and who stopped it
+# Paid at the source: where data center money went in American energy policy, and who pushed back
 
 A QPQ case study. Draft of 2026-10-14. Companion to
 [QPQ-Data-Center-Study.md](../QPQ-Data-Center-Study.md) and the Virginia
@@ -195,7 +195,9 @@ primary portal named; the act is from the official record.
 > $34,050 and Fitz Johnson $33,000 personally, the EPI-named gas
 > contractors $8,400 apiece, and Meta's PAC $11,600 to Echols. EPI
 > classified 61% and 87% of their money since January 2024 as
-> regulated-entity associated by employer and lobbying ties. Both voted
+> regulated-entity associated by employer and lobbying ties; this
+> study's narrower payer rule (gifts from the payers themselves) finds
+> $33,300 of Echols's money (4.2%) and $31,800 of Fitz Johnson's (6.5%). Both voted
 > for the January 2025 large-load rules (docket 44280, 5-0); both lost
 > on November 4, 2025; the lame-duck commission then certified 9,985 MW,
 > about 80% of it for data centers, 5-0 on December 19, 2025. (Ethics

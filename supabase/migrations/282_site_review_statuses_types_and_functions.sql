@@ -1,10 +1,15 @@
 -- 282_site_review_statuses_types_and_functions.sql
 --
--- STATUS: WRITTEN 2026-10-22; NOT YET APPLIED. A first apply_migration run
--- rolled back on the ActBlue transaction collision (fixed below with the 279
--- merge helper); the session's permission mode then refused the re-run. Apply
--- through apply_migration with begin/commit left out, then run the cache
--- refresh cron one-off named at the end.
+-- STATUS: APPLIED 2026-10-23 (UTC). The first apply_migration run rolled back
+-- on the ActBlue transaction collision (fixed below with the 279 merge
+-- helper); the second timed out on the connector before reaching the
+-- database. The file was then run in blocks through execute_sql: sections
+-- 1-4 descriptions, 5, 6 (Hoover, LOC, LDA, Marshall, Spruill), 7 and 8
+-- directly; the merges, the committee retype, the DCCC and Business
+-- Roundtable rows and the cache rebuild in the pg_cron one-off
+-- audit-282-merges-and-caches, which waited on a parallel session's
+-- leaderboard rebuild and logged each merge to audit_282_merge_log. The
+-- ledger row was added by hand.
 --
 -- Second site review after the audit (migrations 277-281): what the pages
 -- showed that the data did not support. Sources: api.congress.gov (bill
