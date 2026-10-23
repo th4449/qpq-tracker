@@ -324,13 +324,19 @@ async function findOrCreateOrganization(c) {
 
 // ---------------------------------------------------------------------------
 // Donation type mapping for donations.type CHECK constraint.
-// individual | pac | party | independent_expenditure
+// individual | corporate | pac | party | independent_expenditure
+//
+// Migration 277 (section 11d, audit of 2026-10-22) retyped 73,842 rows this
+// loader had written as 'individual' although the FEC line said ORG, COM,
+// PAC, CAN, PTY or CCM. The FEC entity type decides, as that repair did:
+// IND individual, ORG corporate, COM/PAC/CAN/CCM pac, PTY party.
 // ---------------------------------------------------------------------------
 function donationType(c) {
   const et = (c.entity_type || "").toUpperCase();
-  if (et === "PAC") return "pac";
-  if (et === "PTY" || et === "CCM") return "party";
-  if (et === "ORG") return "individual";
+  if (et === "IND") return "individual";
+  if (et === "ORG") return "corporate";
+  if (et === "PTY") return "party";
+  if (et === "COM" || et === "PAC" || et === "CAN" || et === "CCM") return "pac";
   return "individual";
 }
 
@@ -596,4 +602,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { processPac, findOrCreateIndividual, findOrCreateCommittee, insertReceipt };
+module.exports = { processPac, findOrCreateIndividual, findOrCreateCommittee, insertReceipt, donationType };

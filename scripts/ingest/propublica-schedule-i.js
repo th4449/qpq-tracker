@@ -996,6 +996,13 @@ function extractFilerInfo(xmlObj) {
 
 // ── Entity matching & staging helpers ──────────────────────────────
 
+// A Schedule I edge whose grantor and grantee resolve to one entity row is
+// a loader artefact, never a grant (migration 277, section 12).
+let totalSelfGrantsSkipped = 0;
+function isSelfGrant(grantorId, granteeId) {
+  return Boolean(grantorId) && Boolean(granteeId) && String(grantorId) === String(granteeId);
+}
+
 // Find an existing entity by EIN (external_ids->>ein or metadata->>ein).
 // Returns the entity id or null. Never creates anything.
 //
@@ -1368,6 +1375,7 @@ async function processEntity(entity, hopDepth) {
   let successfulTaxYear = null;
   let successfulObjectId = null;
   let successfulTeosZip = null;
+  let successfulFilerEin = null;
   let auxSchedulesParsed = false; // Schedule B / R run once per entity
 
   // Check up to 5 most recent filings (they're sorted most-recent-first)
@@ -1440,6 +1448,7 @@ async function processEntity(entity, hopDepth) {
     successfulTaxYear = taxYear;
     successfulObjectId = objectId;
     successfulTeosZip = teosZip;
+    successfulFilerEin = extractFilerInfo(xmlObj).ein;
     break; // Use the first filing that has Schedule I data
   }
 
@@ -1454,14 +1463,29 @@ async function processEntity(entity, hopDepth) {
     return [];
   }
 
+  // ── Grantor and grantee keys (migration 277, section 12, audit of
+  // 2026-10-22) ─────────────────────────────────────────────────────
+  // Eleven university foundations' Schedule I grants were loaded with the
+  // university as both grantor and grantee: the university row carried the
+  // foundation's filer EIN, and the grantee insert for "University of X"
+  // collided on the university's name, so upsertEntity's name fallback
+  // handed back the filer's own row. The grantor is now the row keyed by
+  // the filer EIN on the return header, the grantee is keyed by the
+  // grantee EIN on the Schedule I line, and an edge whose two ends resolve
+  // to the same row is skipped and logged rather than written.
+  const filerEin = successfulFilerEin ? String(successfulFilerEin).replace(/[^0-9]/g, "") : einClean;
+  let grantorId = entity.id;
+  if (filerEin !== einClean) {
+    console.warn(`    Filer EIN on the return (${filerEin}) differs from this entity's EIN (${einClean}); keying the grantor by the filer EIN`);
+    grantorId = (await findEntityIdByEIN(filerEin)) || entity.id;
+  }
+
   // 5. Process each grant
   const granteeEINs = []; // EINs to follow for chain tracing
 
   for (const grant of allGrants) {
     totalGrants++;
     console.log(`    Grant: ${fmt(grant.amount)} → ${grant.name}${grant.ein ? ` (EIN ${grant.ein})` : ""}`);
-
-    if (DRY_RUN) continue;
 
     // ── Grantee guard ───────────────────────────────────────────────
     // 1. If the grantee EIN matches an entity we ALREADY track, link
@@ -1481,10 +1505,18 @@ async function processEntity(entity, hopDepth) {
       }
     }
 
+    if (granteeId && isSelfGrant(grantorId, granteeId)) {
+      console.warn(`      SKIPPED self-grant: grantee "${grant.name}" (EIN ${grant.ein}) resolves to the filer's own row ${grantorId} (filer EIN ${filerEin}); migration 277 section 12`);
+      totalSelfGrantsSkipped++;
+      continue;
+    }
+
+    if (DRY_RUN) continue;
+
     if (!granteeId && isDAFFiler) {
       await stageScheduleIRow({
-        grantor_entity_id: entity.id,
-        grantor_ein: einClean,
+        grantor_entity_id: grantorId,
+        grantor_ein: filerEin,
         grantee_name: grant.name,
         grantee_ein: grant.ein || null,
         amount: grant.amount,
@@ -1528,8 +1560,8 @@ async function processEntity(entity, hopDepth) {
       // No EIN — also stage for review (name-only identity is weak)
       if (!grant.ein) {
         await stageScheduleIRow({
-          grantor_entity_id: entity.id,
-          grantor_ein: einClean,
+          grantor_entity_id: grantorId,
+          grantor_ein: filerEin,
           grantee_name: grant.name,
           grantee_ein: null,
           amount: grant.amount,
@@ -1551,6 +1583,14 @@ async function processEntity(entity, hopDepth) {
       continue;
     }
 
+    // The name-collision fallback in upsertEntity can hand back the filer's
+    // own row (see the note above the grant loop): never write that edge.
+    if (isSelfGrant(grantorId, granteeId)) {
+      console.warn(`      SKIPPED self-grant: grantee "${grant.name}" (EIN ${grant.ein || "none"}) resolved to the filer's own row ${grantorId} (filer EIN ${filerEin}); migration 277 section 12`);
+      totalSelfGrantsSkipped++;
+      continue;
+    }
+
     totalEntitiesCreated++;
 
     // Create the relationship: grantor gave_money_to grantee
@@ -1560,7 +1600,7 @@ async function processEntity(entity, hopDepth) {
     const { data: existingRel, error: existingRelErr } = await supabase
       .from("relationships")
       .select("id")
-      .eq("source_entity_id", entity.id)
+      .eq("source_entity_id", grantorId)
       .eq("target_entity_id", granteeId)
       .eq("relationship_type", "gave_money_to")
       .limit(1);
@@ -1573,7 +1613,7 @@ async function processEntity(entity, hopDepth) {
 
     if (!existingRel || existingRel.length === 0) {
       const relRow = {
-        source_entity_id: entity.id,
+        source_entity_id: grantorId,
         target_entity_id: granteeId,
         relationship_type: "gave_money_to",
         description: `IRS 990 Schedule I grant of ${fmt(grant.amount)} (tax year ${successfulTaxYear || "unknown"})${grant.purpose ? `. Purpose: ${grant.purpose}` : ""}`,
@@ -1585,6 +1625,7 @@ async function processEntity(entity, hopDepth) {
           amount: grant.amount,
           cash_amount: grant.cashAmount,
           non_cash_amount: grant.nonCashAmount,
+          grantor_ein: filerEin,
           grantee_ein: grant.ein,
           grantee_irc_section: grant.ircSection,
           purpose: grant.purpose,
@@ -1845,6 +1886,7 @@ async function main() {
   console.log(`  Schedule I grants found: ${totalGrants}`);
   console.log(`  Grantee entities created/updated: ${totalEntitiesCreated}`);
   console.log(`  Relationships created: ${totalRelationships}`);
+  console.log(`  Self-grants skipped (grantor = grantee row): ${totalSelfGrantsSkipped}`);
   console.log(`  Rows staged for review (schedule_i_staging): ${totalStaged}`);
   if (SCHEDULE_B) console.log(`  Schedule B contributor relationships: ${totalScheduleBRels}`);
   if (SCHEDULE_R) console.log(`  Schedule R affiliation relationships: ${totalScheduleRRels}`);
@@ -1864,7 +1906,11 @@ async function main() {
   console.log("─".repeat(60));
 }
 
-main().catch((err) => {
-  console.error("FATAL:", err);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error("FATAL:", err);
+    process.exit(1);
+  });
+}
+
+module.exports = { extractScheduleIGrants, extractFilerInfo, extractTaxYear, isSelfGrant };
