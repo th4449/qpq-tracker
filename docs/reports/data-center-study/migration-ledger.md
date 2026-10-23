@@ -175,27 +175,27 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 | `283_data_center_study_window_and_tags.sql` | `283_data_center_study_window_and_tags` | applied 2026-10-23 UTC through execute_sql (ledger row added by hand): study compute starts on 2023-01-01 (1,744 Louisiana rows from 2015–2022, $1.65M, fell outside the 2023–2026 label); Meta's own state committees (Forge the Future TX and GA, Making Our Tomorrow IL; $2,398,414) carry the payer-PAC role so Meta's transfers into them leave the payer total; eleven Ohio and Wisconsin outcomes and the Blackburn amendment tagged data_center_study |
 
 All of 257–262 are on main since the 2026-10-20 branch merges. The next free
-number for new work is 284; 290–301 belong to the site accuracy review below
+number for new work is 284; 290–302 belong to the site accuracy review below
 (298–301 reserved on 2026-10-23 for its data fixes, sourced 2024 election
-results and duplicate-entity merges).
+results and duplicate-entity merges; 301 may stay unused).
 
-### 290–297: site accuracy review (2026-10-23), files not yet committed
+### 290–302: site accuracy review (2026-10-23)
 
 A parallel session wrote these during the site-wide accuracy review
-(`docs/reports/QPQ-Site-Accuracy-Review-2026-10-23.md`). On 2026-10-23 the
-files were uncommitted in the main working tree. Status as checked against
-the database that day:
+(`docs/reports/QPQ-Site-Accuracy-Review-2026-10-23.md`); the files reached
+main in 346aed3. Status as checked against the database on 2026-10-23:
 
 | File | Status | Ledger rows |
 |---|---|---|
-| `290_home_leaderboard_accuracy.sql` | applied | `290_s6_sector_won_lost_sourced_only`, `290_s7_pac_spenders_panel_order`; the earlier sections have no row |
+| `290_home_leaderboard_accuracy.sql` | applied | `290_home_leaderboard_accuracy`, `290_s6_sector_won_lost_sourced_only`, `290_s7_pac_spenders_panel_order` |
 | `291_regulations_deregulation_aggregates.sql` | applied | `291_regulations_deregulation_aggregates` |
-| `292_elections_israel_lobby_accuracy.sql` | applied (statement by statement; `get_israel_lobby_data` carries its filters) | none |
-| `293_sector_committee_geo_compare_aggregates.sql` | written, not applied (awaiting review) | none |
+| `292_elections_israel_lobby_accuracy.sql` | applied (statement by statement; `get_israel_lobby_data` carries its filters) | `292_elections_israel_lobby_accuracy` (added afterwards) |
+| `293_sector_committee_geo_compare_aggregates.sql` | applied in four parts after review | `293_sector_committee_geo_compare_aggregates_part1` to `_part4` |
 | `294_tracker_pages_accuracy.sql` | applied in parts | `294a`, `294b`, `294b2`, `294c`, `294d`, `294d2` |
-| `295_policy_stance_and_spending_accuracy.sql` | written, not applied (awaiting review) | none |
-| `296_entity_profile_stats_accuracy.sql` | written, not applied (awaiting review) | none |
-| `297_newsroom_data_fixes.sql` | applied (backup tables `qpq_fix_20261023_newsroom_backup_donations` and `_relationships` exist) | none |
+| `295_policy_stance_and_spending_accuracy.sql` | applied after review | `295_policy_stance_and_spending_accuracy` |
+| `296_entity_profile_stats_accuracy.sql` | applied after review | `296_entity_profile_stats_accuracy` |
+| `297_newsroom_data_fixes.sql` | applied (backup tables `qpq_fix_20261023_newsroom_backup_donations` and `_relationships` exist) | `297_newsroom_data_fixes` (added afterwards) |
+| `302_revoke_public_execute_on_refresh_functions` | applied: anon and authenticated can no longer execute `refresh_committee_exclusions` or `refresh_entity_profile_stats_cache_range`, which 293 and 296 had left callable | `302_revoke_public_execute_on_refresh_functions` |
 
 Migration 282 does not redefine `get_israel_lobby_data` or
 `get_sector_dashboard`; 292 and 293 own them.
