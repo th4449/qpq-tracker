@@ -175,7 +175,9 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 | `283_data_center_study_window_and_tags.sql` | `283_data_center_study_window_and_tags` | applied 2026-10-23 UTC through execute_sql (ledger row added by hand): study compute starts on 2023-01-01 (1,744 Louisiana rows from 2015–2022, $1.65M, fell outside the 2023–2026 label); Meta's own state committees (Forge the Future TX and GA, Making Our Tomorrow IL; $2,398,414) carry the payer-PAC role so Meta's transfers into them leave the payer total; eleven Ohio and Wisconsin outcomes and the Blackburn amendment tagged data_center_study |
 
 All of 257–262 are on main since the 2026-10-20 branch merges. The next free
-number for new work is 284; 290–299 belong to the site accuracy review below.
+number for new work is 284; 290–301 belong to the site accuracy review below
+(298–301 reserved on 2026-10-23 for its data fixes, sourced 2024 election
+results and duplicate-entity merges).
 
 ### 290–297: site accuracy review (2026-10-23), files not yet committed
 
