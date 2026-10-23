@@ -153,3 +153,85 @@ describe("classifyEdge standard exclusions", () => {
     expect(edge(null, "individual", person, pac, { is_conduit_memo: "false" })).toBe("origin");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Bounded tracing (2026-10-23). The first rebuild with the corrected
+// classifier split every outflow across every inflow and hit a 2M-row cap at
+// 1.4% of terminal edges (migration 303). The walk now pools inflows whose
+// share is below --min-share, keeps at most --edge-budget rows per terminal
+// edge, aggregates across edges, and must account for every terminal dollar.
+// ---------------------------------------------------------------------------
+const {
+  buildGraph, indexNodes, datedInflowsThrough, traceAllChains,
+} = require("./pac-chain-attribution.js");
+
+function toyGraph() {
+  const ent = (id: string, type: string, ext: Record<string, string> = {}) => ({ id, name: id, type, external_ids: ext });
+  const entities = [
+    ent("big", "person"),
+    ent("feeder-donor", "person"),
+    ent("super", "pac", { fec_committee_id: "C00000010" }),
+    ent("feeder", "pac", { fec_committee_id: "C00000011" }),
+    ent("cand", "person", { fec_candidate_id: "H4CA00001" }),
+  ];
+  const donations: Record<string, unknown>[] = [
+    { id: "d1", donor_id: "big", recipient_id: "super", amount: 100000, date: "2024-01-01", type: "individual", metadata: { fec_transaction_type: "15" } },
+    { id: "d2", donor_id: "feeder-donor", recipient_id: "feeder", amount: 5000, date: "2024-01-01", type: "individual", metadata: { fec_transaction_type: "15" } },
+    { id: "d3", donor_id: "feeder", recipient_id: "super", amount: 5000, date: "2024-01-05", type: "pac", metadata: { fec_transaction_type: "18G" } },
+    { id: "ie1", donor_id: "super", recipient_id: "cand", amount: 50000, date: "2024-03-01", type: "independent_expenditure", metadata: { fec_transaction_type: "24E", support_oppose: "S" } },
+    { id: "ie2", donor_id: "super", recipient_id: "cand", amount: 20000, date: "2024-04-01", type: "independent_expenditure", metadata: { fec_transaction_type: "24E", support_oppose: "S" } },
+  ];
+  for (let i = 0; i < 100; i++) {
+    entities.push(ent(`small${i}`, "person"));
+    donations.push({ id: `s${i}`, donor_id: `small${i}`, recipient_id: "super", amount: 10, date: "2024-01-02", type: "individual", metadata: { fec_transaction_type: "15" } });
+  }
+  const entityMap = new Map(entities.map((e) => [e.id, e]));
+  const nodes = buildGraph(donations, entityMap);
+  indexNodes(nodes);
+  return { nodes, entityMap };
+}
+
+const baseOpts = { cycle: 2024, maxHops: 5, minAmount: 100, minShare: 25, edgeBudget: 500, maxRows: 1000 };
+
+describe("bounded chain tracing", () => {
+  it("finds the dated inflow total with a binary search", () => {
+    const { nodes } = toyGraph();
+    const sup = nodes.get("super");
+    expect(datedInflowsThrough(sup, "2024-01-01")).toEqual({ total: 100000, count: 1 });
+    expect(datedInflowsThrough(sup, "2024-01-03").total).toBeCloseTo(101000);
+    expect(datedInflowsThrough(sup, "2023-12-31")).toEqual({ total: 0, count: 0 });
+  });
+
+  it("pools small donors, aggregates across edges and conserves every dollar", () => {
+    const { nodes, entityMap } = toyGraph();
+    const { attributions, coverageRows, terminalTotal, remainderTotals } = traceAllChains(nodes, entityMap, baseOpts);
+    expect(terminalTotal).toBe(70000);
+    // One aggregated row per (origin, terminal, path): big donor and the feeder chain
+    const big = attributions.find((a: { origin_entity_id: string }) => a.origin_entity_id === "big");
+    const viaFeeder = attributions.find((a: { origin_entity_id: string }) => a.origin_entity_id === "feeder-donor");
+    expect(attributions).toHaveLength(2);
+    expect(big.path).toEqual(["big", "super", "cand"]);
+    expect(viaFeeder.path).toEqual(["feeder-donor", "feeder", "super", "cand"]);
+    expect(viaFeeder.hop_count).toBe(2);
+    // $10 donors get ~$4.7 of each outflow: below the $25 share, pooled at the super PAC
+    expect(remainderTotals.small_origin_amount).toBeGreaterThan(0);
+    expect(remainderTotals.small_origin_lines).toBe(200); // 100 donors x 2 edges
+    const stored = attributions.reduce((s: number, a: { attributed_amount: number }) => s + a.attributed_amount, 0);
+    expect(stored + remainderTotals.small_origin_amount + remainderTotals.below_min_amount).toBeCloseTo(70000, 0);
+    expect(coverageRows.find((c: { at_entity_id: string }) => c.at_entity_id === "super")).toBeTruthy();
+    expect(big.support_oppose).toBe("S");
+  });
+
+  it("trims beyond the edge budget and still conserves", () => {
+    const { nodes, entityMap } = toyGraph();
+    const r = traceAllChains(nodes, entityMap, { ...baseOpts, edgeBudget: 1 });
+    expect(r.attributions).toHaveLength(1);
+    expect(r.attributions[0].origin_entity_id).toBe("big");
+    expect(r.remainderTotals.budget_trimmed_amount).toBeGreaterThan(0);
+  });
+
+  it("aborts instead of truncating when the row ceiling is exceeded", () => {
+    const { nodes, entityMap } = toyGraph();
+    expect(() => traceAllChains(nodes, entityMap, { ...baseOpts, maxRows: 1 })).toThrow(/max-rows/);
+  });
+});

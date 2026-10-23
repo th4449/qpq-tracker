@@ -130,7 +130,7 @@ export default function MethodologyIndexPage() {
           </Link>
           {" "}explains how money that passes through more than one PAC is
           apportioned from donor to candidate, and the difference between a
-          modeled estimate and a documented floor.
+          modeled estimate and the smallest documented leg of a chain.
         </li>
         <li>
           <Link href="/methodology/policy-spending" className="text-[#2563EB] hover:text-[#1A3656]">

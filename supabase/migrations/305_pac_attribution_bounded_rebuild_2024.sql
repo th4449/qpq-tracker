@@ -1,0 +1,44 @@
+-- 305_pac_attribution_bounded_rebuild_2024.sql
+--
+-- STATUS: APPLIED 2026-10-23 by script, recorded here (no SQL to run).
+--
+-- Why: migration 303 restored the July 2026 pac_attribution table after a
+-- rebuild with the corrected classifier (301) hit the script's 2M-row cap at
+-- 1.4% of terminal edges. scripts/ingest/pac-chain-attribution.js now bounds
+-- the walk (inflows whose share of a payment is under --min-share $25 are
+-- pooled; at most --edge-budget rows per terminal payment; rows summed by
+-- origin, terminal, path and support/oppose; summed paths under --min-amount
+-- $100 not stored), records every unstored dollar in
+-- pac_attribution_coverage (migration 304), rejects the build unless stored
+-- paths plus remainders equal the terminal total, and aborts above
+-- --max-rows instead of truncating.
+--
+-- Commands run:
+--   node --max-old-space-size=8192 scripts/ingest/pac-chain-attribution.js --dry-run
+--     (logs/pac-chain-attribution-dryrun-2026-10-23.log; edge budget 500:
+--      254,602 paths, $2,074,431,156 stored, $249,693,593 trimmed)
+--   node --max-old-space-size=8192 scripts/ingest/pac-chain-attribution.js --rebuild --edge-budget 2000
+--     (logs/pac-chain-attribution-rebuild2-2026-10-23.log)
+--
+-- Result, cycle 2024 (146,189 terminal payments, $2,918,643,500):
+--   stored as paths                          $2,259,038,367  (306,453 rows)
+--   pooled small origins (< $25 share)         $233,084,922
+--   trimmed by the 2,000-row edge budget        $63,196,250
+--   summed paths below $100                     $15,103,021
+--   through under-ingested committees (>10x)   $313,766,089  (560 committees)
+--   reaching committees with no inflow          $34,454,875
+--   conservation gap                                    $25
+-- 152,396 coverage rows; 54,201 distinct origins; 2,125 terminals; hop
+-- distribution 0-4; 0 rows with a missing origin entity.
+--
+-- Verified in the database after the run:
+--   select sum(attributed_amount) from pac_attribution where cycle = 2024;          -- 2,259,038,366.99
+--   select sum(small_origin_amount + budget_trimmed_amount + below_min_amount
+--              + under_ingested_amount + no_inflow_amount)
+--     from pac_attribution_coverage where cycle = 2024;                             -- 659,605,164.34
+--   (sum 2,918,643,531 against 2,918,643,500 of terminal payments)
+--
+-- Rollback: public.qpq_fix_20261023_rebuild_backup_pac_attribution holds the
+-- 170,592-row July table (restore as in migration 303, remapping merged ids
+-- through entity_redirects); delete from pac_attribution_coverage where
+-- cycle = 2024.

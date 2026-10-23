@@ -2,7 +2,7 @@
 // Public methodology page for PAC chain attribution. Explains, in plain
 // factual language, what chain attribution is, what data it uses, how the
 // algorithm works, what the numbers mean (modeled estimate vs documented
-// floor), and the limits of the method. Linked from the MoneyTrailChain
+// smallest documented leg), and the limits of the method. Linked from the MoneyTrailChain
 // component on entity profiles ("How we compute this").
 
 import type { Metadata } from "next";
@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Methodology — Chain Attribution",
   description:
-    "How PurchasingPolicy.org computes PAC chain attribution: the FEC data used, the apportionment algorithm, what modeled estimates and documented floors mean, and confidence levels.",
+    "How PurchasingPolicy.org computes PAC chain attribution: the FEC data used, the apportionment algorithm, what modeled estimates and the smallest documented leg mean, how the walk is bounded, and confidence levels.",
 };
 
 // Reusable section heading — same editorial pattern as the About page
@@ -172,6 +172,26 @@ export default function ChainAttributionMethodologyPage() {
         estimate is no longer meaningful, so longer routes are not traced.
       </Para>
       <Para>
+        Bounds on the walk. A super PAC with tens of thousands of itemized
+        donors and hundreds of expenditures would otherwise produce tens of
+        millions of chains, almost all worth a few dollars. So an inflow whose
+        share of a given payment would be under $25 is not traced as its own
+        chain; its dollars are pooled at that committee. Each terminal payment
+        keeps at most its 2,000 largest chains. Chains with the same donor,
+        route, recipient and support or oppose direction are summed across a
+        committee&apos;s payments, and summed chains under $100 are not stored.
+        None of this money is dropped: every dollar not stored as a chain is
+        recorded, by recipient and by the committee where it was pooled or
+        stopped, in a coverage table, and the build is rejected unless the
+        stored chains plus those remainders equal the terminal spending. For
+        the 2024 cycle, built October 23, 2026: $2.26 billion of $2.92 billion
+        is stored as chains; $233 million is pooled small-donor money; $314
+        million passed through committees that spent more than ten times the
+        receipts we have ingested, so it cannot be apportioned; the rest is
+        trimmed, below the minimum, or reached committees with no recorded
+        inflows.
+      </Para>
+      <Para>
         Cross-cycle flag. If a committee spent noticeably more in a cycle
         than it took in, some of its spending was likely funded by cash on
         hand from an earlier cycle. Chains through such committees carry a
@@ -197,18 +217,18 @@ export default function ChainAttributionMethodologyPage() {
           for estimating it.
         </li>
         <li>
-          The documented floor, shown as &ldquo;at least $X documented
-          end-to-end,&rdquo; is the smallest single transaction along the
-          chain. Every leg of the chain is an actual FEC-reported
-          transaction of at least that size, so that amount is the
-          conservative, provable lower bound on what is documented along the
-          route.
+          The smallest single documented leg is the smallest FEC-reported
+          transaction among the legs of the chain (and, for a chain summed
+          across several payments, among all of their legs). It shows that
+          each step of the route is a real reported transaction of at least
+          that size. It is not an amount of money documented as travelling
+          the whole route, and it can be larger than the modeled estimate.
         </li>
       </ul>
       <Para>
         Attributed amounts are estimates of flow, not reported transactions.
-        Where a precise reported figure matters, use the documented floor or
-        follow the source links to the underlying FEC filings.
+        Where a precise reported figure matters, follow the source links to
+        the underlying FEC filings.
       </Para>
 
       {/* Confidence levels */}

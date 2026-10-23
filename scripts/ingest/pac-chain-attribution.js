@@ -55,7 +55,10 @@
 //   node scripts/ingest/pac-chain-attribution.js                     # cycle 2024
 //   node scripts/ingest/pac-chain-attribution.js --cycle 2022        # different cycle
 //   node scripts/ingest/pac-chain-attribution.js --max-hops 3        # shorter chains (default 5)
-//   node scripts/ingest/pac-chain-attribution.js --min-amount 100    # skip tiny attributions
+//   node scripts/ingest/pac-chain-attribution.js --min-amount 100    # min stored (aggregated) path, default $100
+//   node scripts/ingest/pac-chain-attribution.js --min-share 25      # min share traced per inflow per edge, default $25
+//   node scripts/ingest/pac-chain-attribution.js --edge-budget 500   # max origin rows per terminal edge, default 500
+//   node scripts/ingest/pac-chain-attribution.js --max-rows 3000000  # abort (write nothing) above this many paths
 //   node scripts/ingest/pac-chain-attribution.js --dry-run           # preview without writing
 //   node scripts/ingest/pac-chain-attribution.js --rebuild           # drop this cycle's rows first
 //
@@ -75,7 +78,11 @@ function parseArgs() {
   const opts = {
     cycle: 2024,
     maxHops: 5,
-    minAmount: 1,
+    // Bounds on the walk; see the comment above traceBackward().
+    minAmount: 100,
+    minShare: 25,
+    edgeBudget: 500,
+    maxRows: 3_000_000,
     batchSize: 500,
     dryRun: false,
     rebuild: false,
@@ -84,6 +91,9 @@ function parseArgs() {
     if (args[i] === "--cycle" && args[i + 1]) opts.cycle = parseInt(args[++i], 10);
     if (args[i] === "--max-hops" && args[i + 1]) opts.maxHops = parseInt(args[++i], 10);
     if (args[i] === "--min-amount" && args[i + 1]) opts.minAmount = parseFloat(args[++i]);
+    if (args[i] === "--min-share" && args[i + 1]) opts.minShare = parseFloat(args[++i]);
+    if (args[i] === "--edge-budget" && args[i + 1]) opts.edgeBudget = parseInt(args[++i], 10);
+    if (args[i] === "--max-rows" && args[i + 1]) opts.maxRows = parseInt(args[++i], 10);
     if (args[i] === "--batch-size" && args[i + 1]) opts.batchSize = parseInt(args[++i], 10);
     if (args[i] === "--dry-run") opts.dryRun = true;
     if (args[i] === "--rebuild") opts.rebuild = true;
@@ -528,29 +538,97 @@ function computeConfidence(originId, terminalId, hopCount, entityMap) {
 // spent before it arrives).
 //
 // Fallback: when the outflow date is missing, or no dated inflows precede
-// the outflow, apportion across ALL same-cycle inflows as before — but the
-// emitted rows carry date_ordered = false and confidence 'low' so readers
-// know date ordering could not be enforced for that path.
+// the outflow, apportion across ALL same-cycle inflows — the emitted rows
+// carry date_ordered = false and confidence 'low' so readers know date
+// ordering could not be enforced for that path.
 //
 // Floor tracking: minLegSoFar carries the minimum single-leg dollar amount
-// seen along the path so far. The final floor_amount is the smallest leg
-// in the chain — the amount that is provably documented end-to-end in FEC
-// filings, as opposed to attributed_amount which is a modeled estimate.
+// seen along the path so far. floor_amount is the smallest single
+// documented leg, not an end-to-end documented amount; attributed_amount is
+// a modeled estimate.
 //
-// When we reach an origin edge (individual/org -> PAC) or hit the hop
-// cap, we emit an attribution row.
+// Why the walk is bounded (2026-10-23). Splitting every outflow across every
+// inflow gives (inflows x outflows) rows per committee: a super PAC with
+// 50,000 itemized donors and 400 expenditures emits 20 million. The first
+// rebuild after the classifier fix hit a 2,000,000-row cap at terminal edge
+// 2,098 of 146,189 and stopped silently (migration 303). The walk is now
+// bounded three ways, and every dollar not stored as a path is accounted
+// for in pac_attribution_coverage instead of disappearing:
+//   1. --min-share (default $25): an inflow whose share of THIS outflow is
+//      below the minimum is not traced individually. Its dollars are pooled
+//      at that committee (small_origin_amount / small_origin_lines).
+//   2. --edge-budget (default 500): at most this many origin rows per
+//      terminal edge; the smallest rows beyond it are tallied
+//      (budget_trimmed_amount).
+//   3. Rows are aggregated across terminal edges by (origin, terminal, path,
+//      support/oppose), then --min-amount (default $100) drops aggregated
+//      paths below the minimum (below_min_amount).
+// A conservation check then requires: stored + every remainder = the sum of
+// terminal edges, within rounding, or the run aborts before writing.
+// --max-rows (default 3,000,000) aborts loudly instead of truncating.
 //
-// Cycle detection: the visitedInPath set tracks entity IDs already in
-// the current path to prevent infinite loops from circular transfers.
+// Cycle detection: the visitedInPath set tracks entity IDs already in the
+// current path to prevent infinite loops from circular transfers.
 // ---------------------------------------------------------------------------
+
+// Index each node's inflows once: by amount (descending) for the share
+// cutoff, and dated inflows by date with prefix sums for the eligible total.
+// The previous code re-filtered every inflow on every call.
+function indexNodes(nodes) {
+  for (const [, node] of nodes) {
+    node.inflowsByAmount = node.inflows.slice().sort((a, b) => b.amount - a.amount);
+    const dated = node.inflows
+      .filter((e) => e.date)
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    node.datedDates = dated.map((e) => e.date);
+    node.datedPrefix = new Float64Array(dated.length + 1);
+    for (let i = 0; i < dated.length; i++) {
+      node.datedPrefix[i + 1] = node.datedPrefix[i] + dated[i].amount;
+    }
+  }
+}
+
+// Total and count of a node's inflows dated on or before `date` (ISO
+// YYYY-MM-DD strings compare correctly as strings).
+function datedInflowsThrough(node, date) {
+  let lo = 0;
+  let hi = node.datedDates.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (node.datedDates[mid] <= date) lo = mid + 1;
+    else hi = mid;
+  }
+  return { total: node.datedPrefix[lo], count: lo };
+}
+
+const CONFIDENCE_RANK = { low: 0, medium: 1, high: 2 };
+function lowerConfidence(a, b) {
+  return CONFIDENCE_RANK[a] <= CONFIDENCE_RANK[b] ? a : b;
+}
+
+function emptyTally() {
+  return { small_origin_amount: 0, small_origin_lines: 0, budget_trimmed_amount: 0,
+    below_min_amount: 0, under_ingested_amount: 0, no_inflow_amount: 0 };
+}
+
+// Per-terminal-edge remainder, keyed by the committee where it arose.
+function addRemainder(edgeTally, atEntityId, field, amount, lines = 0) {
+  if (!(amount > 0)) return;
+  let t = edgeTally.get(atEntityId);
+  if (!t) { t = emptyTally(); edgeTally.set(atEntityId, t); }
+  t[field] += amount;
+  if (lines) t.small_origin_lines += lines;
+}
+
 function traceBackward(
   entityId, amountToDistribute, outflowDate, minLegSoFar, dateOrderedSoFar,
-  pathSoFar, hopCount,
-  cycle, maxHops, minAmount, nodes, entityMap,
-  visitedInPath, results, unresolvedPacs, termEdge
+  pathSoFar, hopCount, visitedInPath, termEdge, ctx
 ) {
-  const node = nodes.get(entityId);
-  if (!node || node.totalInflow <= 0) return;
+  const node = ctx.nodes.get(entityId);
+  if (!node || node.totalInflow <= 0) {
+    addRemainder(ctx.edgeTally, entityId, "no_inflow_amount", amountToDistribute);
+    return;
+  }
 
   // Inflow-coverage guard (migration 122). Apportionment divides by this
   // node's total inflow, so an origin's attribution across all terminal
@@ -561,166 +639,175 @@ function traceBackward(
   // which the FEC individual-contributions endpoint never itemizes, so the
   // Letter Carrier Political Fund shows $300 in against $2.87M out. A $208
   // donor to such a committee came out as having steered $999,332.
-  //
   // Beyond this ratio the denominator is unusable, so refuse to attribute
-  // through the node rather than guess. Legitimate cross-cycle spending is
-  // well inside 10x and is already flagged separately via isCrossCycle.
+  // through the node rather than guess; the dollars are recorded as
+  // under_ingested_amount.
   if (node.totalOutflow > node.totalInflow * INFLOW_COVERAGE_LIMIT) {
     underIngestedPacs.add(entityId);
+    addRemainder(ctx.edgeTally, entityId, "under_ingested_amount", amountToDistribute);
     return;
   }
 
-  // Log PACs without FEC IDs that appear in chains
-  if (!hasFecId(entityMap, entityId)) {
-    unresolvedPacs.add(entityId);
+  if (!hasFecId(ctx.entityMap, entityId)) {
+    ctx.unresolvedPacs.add(entityId);
   }
 
-  // Determine cross-cycle flag: if this PAC's outflows exceed its inflows
-  // by more than 10%, some money likely came from a previous cycle's
-  // cash on hand
+  // Cross-cycle: outflows exceed inflows by more than 10%, so some money
+  // likely came from a previous cycle's cash on hand.
   const isCrossCycle = node.totalOutflow > node.totalInflow * 1.1;
 
-  // Date-ordered apportionment: only inflows dated on or before the
-  // outflow date are eligible. ISO date strings (YYYY-MM-DD) compare
-  // correctly as strings.
-  let eligibleInflows = null;
   let eligibleTotal = 0;
+  let eligibleCount = 0;
   let dateOrderedHere = false;
-
   if (outflowDate) {
-    const dated = node.inflows.filter((e) => e.date && e.date <= outflowDate);
-    const datedTotal = dated.reduce((s, e) => s + e.amount, 0);
-    if (dated.length > 0 && datedTotal > 0) {
-      eligibleInflows = dated;
-      eligibleTotal = datedTotal;
+    const through = datedInflowsThrough(node, outflowDate);
+    if (through.count > 0 && through.total > 0) {
+      eligibleTotal = through.total;
+      eligibleCount = through.count;
       dateOrderedHere = true;
     }
   }
-
-  // Fallback: cycle-wide proportional apportionment across all inflows.
-  // The emitted rows will be flagged date_ordered = false.
-  if (!eligibleInflows) {
-    eligibleInflows = node.inflows;
+  if (!dateOrderedHere) {
     eligibleTotal = node.totalInflow;
+    eligibleCount = node.inflows.length;
   }
 
   // Date ordering holds for the whole path only if it held at every hop
   const dateOrdered = dateOrderedSoFar && dateOrderedHere;
 
-  for (const inflow of eligibleInflows) {
-    const ratio = inflow.amount / eligibleTotal;
-    const attributedAmount = amountToDistribute * ratio;
+  // An inflow's share is amountToDistribute * inflow.amount / eligibleTotal,
+  // so a share >= minShare needs inflow.amount >= cutoff. inflowsByAmount is
+  // descending, so the loop stops at the first inflow below the cutoff.
+  const cutoff = (ctx.minShare * eligibleTotal) / amountToDistribute;
+  let tracedInflowTotal = 0;
+  let tracedCount = 0;
 
-    // Skip amounts below threshold
-    if (attributedAmount < minAmount) continue;
+  for (const inflow of node.inflowsByAmount) {
+    if (inflow.amount < cutoff) break;
+    if (dateOrderedHere && (!inflow.date || inflow.date > outflowDate)) continue;
 
-    // Conservative documented floor: smallest single leg seen so far
+    tracedInflowTotal += inflow.amount;
+    tracedCount++;
+    const attributedAmount = (amountToDistribute * inflow.amount) / eligibleTotal;
     const minLeg = Math.min(minLegSoFar, inflow.amount);
 
-    // If this is a transfer edge and we have room to recurse, keep going
     if (
       inflow.edgeClass === "transfer" &&
-      hopCount + 1 < maxHops &&
+      hopCount + 1 < ctx.maxHops &&
       !visitedInPath.has(inflow.from)
     ) {
       const newVisited = new Set(visitedInPath);
       newVisited.add(inflow.from);
       traceBackward(
-        inflow.from,
-        attributedAmount,
-        inflow.date,
-        minLeg,
-        dateOrdered,
-        [entityId, ...pathSoFar],
-        hopCount + 1,
-        cycle, maxHops, minAmount,
-        nodes, entityMap, newVisited,
-        results, unresolvedPacs, termEdge
+        inflow.from, attributedAmount, inflow.date, minLeg, dateOrdered,
+        [entityId, ...pathSoFar], hopCount + 1, newVisited, termEdge, ctx
       );
     } else {
-      // Origin edge, unknown edge, or at hop cap: emit an attribution row.
-      // The donor on this inflow is our attributed origin.
-      const fullPath = [inflow.from, entityId, ...pathSoFar];
+      // Origin edge, unknown edge, revisit, or hop cap: emit a row. The donor
+      // on this inflow is the attributed origin.
       const terminalId = pathSoFar[pathSoFar.length - 1];
-
-      // Confidence: low if at hop cap on a transfer, otherwise compute.
-      // Paths where date ordering could not be enforced are always low.
-      let confidence = (inflow.edgeClass === "transfer")
+      let confidence = inflow.edgeClass === "transfer"
         ? "low"
-        : computeConfidence(inflow.from, terminalId, hopCount, entityMap);
+        : computeConfidence(inflow.from, terminalId, hopCount, ctx.entityMap);
       if (!dateOrdered) confidence = "low";
-
-      // Normalize support_oppose to match the CHECK constraint
       const so = termEdge.supportOppose;
-      const normalizedSO = (so === "S" || so === "O") ? so : null;
-
-      results.push({
+      ctx.collector.push({
         origin_entity_id: inflow.from,
         terminal_entity_id: terminalId,
-        attributed_amount: Math.round(attributedAmount * 100) / 100,
-        floor_amount: Math.round(minLeg * 100) / 100,
+        attributed_amount: attributedAmount,
+        floor_amount: minLeg,
         date_ordered: dateOrdered,
-        // Pass the array directly: jsonb columns store JS arrays as JSON
-        // arrays. JSON.stringify here double-encoded every path as a jsonb
-        // STRING, which made the profile page iterate characters instead of
-        // hop ids (uuid "[" errors) — fixed alongside migration 110.
-        path: fullPath,
+        path: [inflow.from, entityId, ...pathSoFar],
         hop_count: hopCount + 1,
-        cycle,
+        cycle: ctx.cycle,
         cross_cycle: isCrossCycle,
         confidence,
         terminal_transaction_type: termEdge.fecTxnType || termEdge.donationType || null,
-        support_oppose: normalizedSO,
+        support_oppose: so === "S" || so === "O" ? so : null,
       });
     }
   }
+
+  // Everything below the cutoff is pooled here rather than traced.
+  const pooled = (amountToDistribute * (eligibleTotal - tracedInflowTotal)) / eligibleTotal;
+  addRemainder(ctx.edgeTally, entityId, "small_origin_amount", pooled, eligibleCount - tracedCount);
 }
 
+function attributionKey(row) {
+  return `${row.origin_entity_id}|${row.terminal_entity_id}|${row.path.join(">")}|${row.support_oppose || ""}`;
+}
+
+// Sum a row into the aggregate for its (origin, terminal, path, support/
+// oppose). floor_amount stays the smallest single leg seen; date ordering
+// and confidence take the weakest value; cross-cycle the strongest.
+function mergeAttribution(aggregate, row) {
+  const key = attributionKey(row);
+  const cur = aggregate.get(key);
+  if (!cur) {
+    aggregate.set(key, { ...row });
+    return;
+  }
+  cur.attributed_amount += row.attributed_amount;
+  cur.floor_amount = Math.min(cur.floor_amount, row.floor_amount);
+  cur.date_ordered = cur.date_ordered && row.date_ordered;
+  cur.cross_cycle = cur.cross_cycle || row.cross_cycle;
+  cur.confidence = lowerConfidence(cur.confidence, row.confidence);
+  if (cur.terminal_transaction_type !== row.terminal_transaction_type) {
+    cur.terminal_transaction_type = "multiple";
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Chain tracing entry point — find all terminal edges, trace each backward
 // ---------------------------------------------------------------------------
 function traceAllChains(nodes, entityMap, opts) {
-  const { maxHops, minAmount, cycle } = opts;
-  const attributions = [];
+  const { maxHops, minAmount, minShare, edgeBudget, maxRows, cycle } = opts;
   const unresolvedPacs = new Set();
+  const aggregate = new Map();
+  // coverage key: terminal|atEntity
+  const coverage = new Map();
+  let terminalTotal = 0;
 
-  // Collect every terminal edge in the graph
   const terminalEdges = [];
   for (const [, node] of nodes) {
     for (const edge of node.outflows) {
-      if (edge.edgeClass === "terminal") {
-        terminalEdges.push(edge);
-      }
+      if (edge.edgeClass === "terminal") terminalEdges.push(edge);
     }
   }
 
   console.log(`\nTracing ${terminalEdges.length} terminal edges backward...`);
+  console.log(`  min share per inflow ${fmt(minShare)}, edge budget ${edgeBudget} rows, min stored path ${fmt(minAmount)}`);
 
   let selfFundedCount = 0;
+  const started = Date.now();
 
   for (let i = 0; i < terminalEdges.length; i++) {
-    if ((i + 1) % 2000 === 0) {
-      console.log(`  Progress: ${i + 1}/${terminalEdges.length} terminal edges, ${attributions.length} attribution rows so far`);
+    if ((i + 1) % 10000 === 0) {
+      const secs = Math.round((Date.now() - started) / 1000);
+      console.log(`  Progress: ${i + 1}/${terminalEdges.length} terminal edges, ${aggregate.size} aggregated paths, ${secs}s`);
     }
 
     const termEdge = terminalEdges[i];
     const pacEntityId = termEdge.from;
     const terminalEntityId = termEdge.to;
     const pacNode = nodes.get(pacEntityId);
-
     if (!pacNode) continue;
+    terminalTotal += termEdge.amount;
 
-    // If the PAC has no inflows in this cycle, attribute the money to the
-    // PAC itself as origin (self-funded or inflows not yet ingested)
+    const ctx = {
+      nodes, entityMap, unresolvedPacs, cycle, maxHops, minShare,
+      collector: [], edgeTally: new Map(),
+    };
+
     if (pacNode.totalInflow <= 0) {
+      // No inflows this cycle: the committee itself is the origin
+      // (self-funded or inflows not yet ingested).
       const so = termEdge.supportOppose;
-      attributions.push({
+      ctx.collector.push({
         origin_entity_id: pacEntityId,
         terminal_entity_id: terminalEntityId,
-        attributed_amount: Math.round(termEdge.amount * 100) / 100,
-        // Single documented leg: the floor IS the terminal transaction
-        floor_amount: Math.round(termEdge.amount * 100) / 100,
+        attributed_amount: termEdge.amount,
+        floor_amount: termEdge.amount,
         date_ordered: true,
         path: [pacEntityId, terminalEntityId],
         hop_count: 0,
@@ -729,49 +816,108 @@ function traceAllChains(nodes, entityMap, opts) {
         confidence: hasFecId(entityMap, pacEntityId) && hasFecId(entityMap, terminalEntityId)
           ? "high" : "medium",
         terminal_transaction_type: termEdge.fecTxnType || termEdge.donationType || null,
-        support_oppose: (so === "S" || so === "O") ? so : null,
+        support_oppose: so === "S" || so === "O" ? so : null,
       });
       selfFundedCount++;
-      continue;
+    } else {
+      traceBackward(
+        pacEntityId, termEdge.amount, termEdge.date, termEdge.amount, true,
+        [terminalEntityId], 0, new Set([pacEntityId, terminalEntityId]), termEdge, ctx
+      );
     }
 
-    // Trace backward through inflows. The terminal edge's date anchors
-    // date-ordered apportionment, and its amount seeds the documented floor.
-    traceBackward(
-      pacEntityId,
-      termEdge.amount,
-      termEdge.date,
-      termEdge.amount,
-      true,
-      [terminalEntityId],
-      0,
-      cycle, maxHops, minAmount,
-      nodes, entityMap,
-      new Set([pacEntityId, terminalEntityId]),
-      attributions, unresolvedPacs, termEdge
-    );
+    // Per-edge budget: keep the largest rows, tally the rest at the spender.
+    let rows = ctx.collector;
+    if (rows.length > edgeBudget) {
+      rows.sort((a, b) => b.attributed_amount - a.attributed_amount);
+      const trimmed = rows.slice(edgeBudget).reduce((s, r) => s + r.attributed_amount, 0);
+      addRemainder(ctx.edgeTally, pacEntityId, "budget_trimmed_amount", trimmed);
+      rows = rows.slice(0, edgeBudget);
+    }
+    for (const r of rows) mergeAttribution(aggregate, r);
 
-    // Safety cap: stop if we've generated an unreasonable number of rows
-    if (attributions.length > 2_000_000) {
-      console.warn(`  WARNING: Attribution row cap (2M) reached at terminal edge ${i + 1}. Stopping early.`);
-      break;
+    for (const [atId, t] of ctx.edgeTally) {
+      const key = `${terminalEntityId}|${atId}`;
+      let c = coverage.get(key);
+      if (!c) {
+        c = { cycle, terminal_entity_id: terminalEntityId, at_entity_id: atId, ...emptyTally() };
+        coverage.set(key, c);
+      }
+      for (const f of Object.keys(t)) c[f] += t[f];
+    }
+
+    if (aggregate.size > maxRows) {
+      throw new Error(
+        `aggregated paths exceeded --max-rows ${maxRows} at terminal edge ${i + 1} of ` +
+        `${terminalEdges.length}; nothing was written. Raise --min-share or lower --edge-budget.`
+      );
     }
   }
 
-  console.log(`\n  Terminal edges processed: ${terminalEdges.length}`);
+  // Minimum stored path, after aggregation. Dropped paths are tallied at the
+  // committee their money entered (path[1]).
+  const attributions = [];
+  for (const row of aggregate.values()) {
+    if (row.attributed_amount < minAmount) {
+      const atId = row.hop_count === 0 ? row.origin_entity_id : row.path[1];
+      const key = `${row.terminal_entity_id}|${atId}`;
+      let c = coverage.get(key);
+      if (!c) {
+        c = { cycle, terminal_entity_id: row.terminal_entity_id, at_entity_id: atId, ...emptyTally() };
+        coverage.set(key, c);
+      }
+      c.below_min_amount += row.attributed_amount;
+      continue;
+    }
+    row.attributed_amount = Math.round(row.attributed_amount * 100) / 100;
+    row.floor_amount = Math.round(row.floor_amount * 100) / 100;
+    attributions.push(row);
+  }
+
+  const coverageRows = [];
+  const remainderTotals = emptyTally();
+  for (const c of coverage.values()) {
+    for (const f of Object.keys(remainderTotals)) {
+      remainderTotals[f] += c[f];
+      c[f] = f === "small_origin_lines" ? c[f] : Math.round(c[f] * 100) / 100;
+    }
+    coverageRows.push(c);
+  }
+
+  const storedTotal = attributions.reduce((s, a) => s + a.attributed_amount, 0);
+  const accounted = storedTotal + remainderTotals.small_origin_amount +
+    remainderTotals.budget_trimmed_amount + remainderTotals.below_min_amount +
+    remainderTotals.under_ingested_amount + remainderTotals.no_inflow_amount;
+
+  console.log(`\n  Terminal edges processed: ${terminalEdges.length} in ${Math.round((Date.now() - started) / 1000)}s`);
   console.log(`  Self-funded (no inflows): ${selfFundedCount}`);
-  console.log(`  Total attribution rows: ${attributions.length}`);
+  console.log(`  Aggregated paths: ${aggregate.size}; stored after min-amount: ${attributions.length}`);
+  console.log(`\n  Conservation (every terminal dollar accounted for):`);
+  console.log(`    Terminal edges total:              ${fmt(terminalTotal)}`);
+  console.log(`    Stored as paths:                   ${fmt(storedTotal)}`);
+  console.log(`    Pooled small origins (< min share): ${fmt(remainderTotals.small_origin_amount)} over ${remainderTotals.small_origin_lines} inflow lines`);
+  console.log(`    Trimmed by edge budget:            ${fmt(remainderTotals.budget_trimmed_amount)}`);
+  console.log(`    Paths below min amount:            ${fmt(remainderTotals.below_min_amount)}`);
+  console.log(`    Through under-ingested committees: ${fmt(remainderTotals.under_ingested_amount)}`);
+  console.log(`    Reaching committees with no inflow: ${fmt(remainderTotals.no_inflow_amount)}`);
+  console.log(`    Accounted:                         ${fmt(accounted)}`);
+
+  const gap = Math.abs(accounted - terminalTotal);
+  if (terminalTotal > 0 && gap / terminalTotal > 0.001) {
+    throw new Error(
+      `conservation check failed: accounted ${fmt(accounted)} vs terminal ${fmt(terminalTotal)} ` +
+      `(gap ${fmt(gap)}); nothing was written.`
+    );
+  }
+  console.log(`    PASS (gap ${fmt(gap)})`);
 
   if (unresolvedPacs.size > 0) {
     console.log(`\n  PACs without FEC ID in chains: ${unresolvedPacs.size}`);
-    const sample = [...unresolvedPacs].slice(0, 15);
-    for (const id of sample) {
+    for (const id of [...unresolvedPacs].slice(0, 15)) {
       const e = entityMap.get(id);
       console.log(`    ${e ? e.name : id}`);
     }
-    if (unresolvedPacs.size > 15) {
-      console.log(`    ... and ${unresolvedPacs.size - 15} more`);
-    }
+    if (unresolvedPacs.size > 15) console.log(`    ... and ${unresolvedPacs.size - 15} more`);
   }
 
   // Report the coverage guard's effect. Silence here would look identical to
@@ -782,8 +928,7 @@ function traceAllChains(nodes, entityMap, opts) {
       `\n  Committees skipped — spent >${INFLOW_COVERAGE_LIMIT}x their ingested` +
       ` inflow, so their money cannot be traced to origins: ${underIngestedPacs.size}`
     );
-    const sample = [...underIngestedPacs].slice(0, 15);
-    for (const id of sample) {
+    for (const id of [...underIngestedPacs].slice(0, 15)) {
       const e = entityMap.get(id);
       const node = nodes.get(id);
       const ratio = node && node.totalInflow > 0
@@ -791,16 +936,14 @@ function traceAllChains(nodes, entityMap, opts) {
         : "inf";
       console.log(`    ${e ? e.name : id} (${ratio}x)`);
     }
-    if (underIngestedPacs.size > 15) {
-      console.log(`    ... and ${underIngestedPacs.size - 15} more`);
-    }
+    if (underIngestedPacs.size > 15) console.log(`    ... and ${underIngestedPacs.size - 15} more`);
     console.log(
       `  Fix by ingesting committee-level receipts for these PACs, not by` +
       ` raising INFLOW_COVERAGE_LIMIT.`
     );
   }
 
-  return attributions;
+  return { attributions, coverageRows, terminalTotal, remainderTotals };
 }
 
 
@@ -952,6 +1095,35 @@ async function storeAttributions(attributions, opts) {
 
 
 // ---------------------------------------------------------------------------
+// Coverage rows: the dollars that reached each terminal through each
+// committee but were not stored as individual paths (migration 304).
+// ---------------------------------------------------------------------------
+async function storeCoverage(coverageRows, opts) {
+  const { batchSize, dryRun, rebuild, cycle } = opts;
+  if (dryRun) {
+    console.log(`\n[DRY RUN] Would insert ${coverageRows.length} coverage rows`);
+    return;
+  }
+  if (rebuild) {
+    const { error } = await supabase.from("pac_attribution_coverage").delete().eq("cycle", cycle);
+    if (error) {
+      console.error(`  ERROR clearing pac_attribution_coverage for cycle ${cycle}: ${error.message}`);
+      process.exit(1);
+    }
+  }
+  let errors = 0;
+  for (let i = 0; i < coverageRows.length; i += batchSize) {
+    const { error } = await supabase.from("pac_attribution_coverage").insert(coverageRows.slice(i, i + batchSize));
+    if (error) {
+      errors++;
+      console.error(`  Coverage insert error: ${error.message.slice(0, 200)}`);
+    }
+  }
+  console.log(`  Coverage rows inserted: ${coverageRows.length} (batch errors: ${errors})`);
+}
+
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 async function main() {
@@ -960,7 +1132,7 @@ async function main() {
   console.log("=== PAC Chain Attribution (P9-T3) ===");
   console.log(`  Cycle: ${opts.cycle}`);
   console.log(`  Max hops: ${opts.maxHops}`);
-  console.log(`  Min attributed amount: ${fmt(opts.minAmount)}`);
+  console.log(`  Min stored path: ${fmt(opts.minAmount)}; min share per inflow: ${fmt(opts.minShare)}; edge budget: ${opts.edgeBudget}; max rows: ${opts.maxRows}`);
   console.log(`  Batch size: ${opts.batchSize}`);
   console.log(`  Dry run: ${opts.dryRun}`);
   console.log();
@@ -978,9 +1150,11 @@ async function main() {
 
   // Step 2 — build directed graph
   const nodes = buildGraph(donations, entityMap);
+  indexNodes(nodes);
 
-  // Step 3 — trace chains backward from terminal edges
-  const rawAttributions = traceAllChains(nodes, entityMap, opts);
+  // Step 3 — trace chains backward from terminal edges. Throws (and writes
+  // nothing) if the row ceiling or the conservation check fails.
+  const { attributions: rawAttributions, coverageRows } = traceAllChains(nodes, entityMap, opts);
 
   if (rawAttributions.length === 0) {
     console.log("\nNo attributions generated. Possible causes:");
@@ -1033,6 +1207,7 @@ async function main() {
 
   // Step 7 — store in database
   const { inserted, duplicates, errors } = await storeAttributions(attributions, opts);
+  await storeCoverage(coverageRows, opts);
 
   console.log("\n=== Storage Results ===");
   console.log(`  Inserted: ${inserted}`);
@@ -1053,6 +1228,12 @@ async function main() {
 }
 
 module.exports = {
+  buildGraph,
+  indexNodes,
+  datedInflowsThrough,
+  mergeAttribution,
+  traceAllChains,
+  INFLOW_COVERAGE_LIMIT,
   classifyEdge,
   classifyEdgeLegacy,
   isCommittee,

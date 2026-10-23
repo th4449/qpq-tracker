@@ -170,11 +170,10 @@ data problems listed above were then fixed as follows.
 | 301 | PAC chain classifier corrected to the FEC transaction codes; crypto anomaly scorer de-duplicated, made direction-aware and flagged for market confounders, then re-run |
 | 302 | Two cache-rewrite functions no longer executable by anonymous visitors |
 | 303 | A corrected rebuild of `pac_attribution` hit the script's 2M-row cap after 1.4% of terminal edges and was discarded; the July table was restored with merged ids remapped |
+| 304, 305 | The chain builder now bounds its walk (pooling small shares, a per-payment row budget, a stored minimum) and records every unstored dollar in `pac_attribution_coverage`; the 2024 table was rebuilt with the corrected classifier: $2.26B of $2.92B stored as 306,453 paths, the rest accounted for by committee, conservation gap $25 |
 
 Still open after these fixes:
-- **`pac_attribution` rebuild.** The script needs a minimum attributed amount
-  or per-committee aggregation of small donors, and a per-edge row budget,
-  before the corrected classifier can produce a complete table.
+- **Committee receipts not ingested.** $314M of 2024 terminal spending passed through 560 committees that spent more than ten times the receipts ingested for them, so it cannot be apportioned to donors until their Schedule A receipts are loaded.
 - **Election rows linked to the wrong person.** About 288 rows carry an FEC
   candidate id that belongs to a different entity. The June 2026 loader
   matched by name.
