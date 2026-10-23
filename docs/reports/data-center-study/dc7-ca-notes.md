@@ -460,18 +460,23 @@ of 2026-10-21 (dbwebexport.zip, 1,596,581,143 bytes), cut to 2023 and later:
 4,582,908 Form 460 receipt lines and 206,832 Form 497 late-contribution lines,
 keeping each filing's latest amendment, skipping memo lines, and reading a 497
 line only when it is dated after the recipient's last Form 460 period. It
-loaded 5,887 rows: 3,540 payer rows ($87,572,425), 1,563 rows from the payers'
-employees to the politician set ($189,946) and 784 gifts of $10,000 or more to
-the politician set from anyone ($105,580,902).
+loaded 5,887 rows. Migration 267 archived 5 of them, gifts a filer reported in
+two filings (the loader now drops these), leaving 5,882: 3,536 payer rows
+($84,764,925), 1,563 rows from the payers' employees to the politician set
+($189,946) and 783 gifts of $10,000 or more to the politician set from anyone
+($105,570,102).
 
-Payer totals by name, 2023-2026: PG&E $32,205,660; Google $14,393,499; Meta
+Payer totals by name, 2023-2026: PG&E $30,405,660; Google $14,393,499; Meta
 $13,529,000 (its $20,000,000 into its own committee 1483390, already loaded by
 cal-access-committee.js, is left out as an internal transfer); Edison
-$12,357,220; Sempra $11,103,786; Amazon $3,748,360; Microsoft $134,400; Oracle
-$100,500. The largest single recipients: PG&E $12,600,000 to Californians for
+$12,351,720; Sempra $10,101,786; Amazon $3,748,360; Microsoft $134,400; Oracle
+$100,500. The largest single recipients: PG&E $13,575,000 to Californians for
 Resilient and Affordable Energy, No on Steyer for Governor 2026; Google
-$10,000,000 and Meta $6,050,000 to California Leads; Edison $4,600,000, PG&E
-$3,450,000, Sempra $3,439,000 and Meta $2,500,000 to the CalChamber's JobsPAC.
+$10,000,000 and Meta $6,050,000 to California Leads; Edison $4,850,000, PG&E
+$3,700,000, Sempra $3,500,000 and Meta $2,500,000 to the CalChamber's JobsPAC
+(each committee counted under every name it filed with; corrected
+2026-10-22 from $12,600,000, $4,600,000, $3,450,000 and $3,439,000, which
+counted only its main name).
 
 Payer ids: the export's cover pages and contributors' CMTE_ID use the public
 filer id (FILERNAME_CD's XREF_FILER_ID), which differs from FILERNAME_CD's
@@ -495,7 +500,7 @@ Build an Affordable California, which that committee does not report
 receiving; without it Edison is 98.6%. Microsoft's major donor id shows no
 Form 461 lines in 2023-2026.
 
-Votes: the 27 floor roll calls on the ten bills were read from the official
+Votes: the 28 floor roll calls on the ten bills were read from the official
 pubinfo tables; 204 politician-set positions (yea, nay, or not voting for
 ABS) are loaded by migration 265.
 

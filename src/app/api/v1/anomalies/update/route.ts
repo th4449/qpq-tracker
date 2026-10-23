@@ -5,6 +5,7 @@
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export async function POST(request: Request) {
   // Simple auth check — in production this would use proper admin auth

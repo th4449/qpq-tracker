@@ -47,7 +47,7 @@ export const INVESTIGATIONS: Investigation[] = [
     title: "How Crypto Bought Congress",
     subtitle: "Fairshake PAC and the 2024 elections",
     description:
-      "In 2024, the crypto industry spent over $40 million through Fairshake and its affiliates to elect friendly candidates and defeat critics. Follow the money from Coinbase and Ripple executives through three PACs to dozens of congressional races — and see what legislation followed.",
+      "In 2024, the crypto industry spent more than $135 million through Fairshake and its affiliates to elect friendly candidates and defeat critics. Follow the money from Coinbase and Ripple executives through three PACs to dozens of congressional races — and see what legislation followed.",
     sector: "crypto",
     accentColor: "#F59E0B",
     stops: [
@@ -59,7 +59,7 @@ export const INVESTIGATIONS: Investigation[] = [
       {
         entityId: "33c5bea4-c65c-4cfd-b5bb-a85c90028a18",
         headline: "Ripple Labs joins the war chest",
-        narrative: "Ripple Labs, locked in its own multi-year SEC lawsuit, poured millions into Fairshake. The company stood to benefit enormously from legislation that would move crypto oversight from the SEC to the more permissive CFTC.",
+        narrative: "Ripple Labs, locked in its own multi-year SEC lawsuit, poured millions into Fairshake's affiliates Protect Progress and Defend American Jobs ($1.5 million to each in December 2023). The company stood to benefit enormously from legislation that would move crypto oversight from the SEC to the more permissive CFTC.",
       },
       {
         entityId: "3cdf9a85-2bf8-4d54-9055-8cdf932bda88",
@@ -94,7 +94,7 @@ export const INVESTIGATIONS: Investigation[] = [
     accentColor: "#3B82F6",
     stops: [
       {
-        entityId: "3bd220d4-aa74-4708-a9dd-7123a791a290",
+        entityId: "a6421c1a-7f0f-450f-ac30-8b61d9699060",
         headline: "AIPAC builds a spending machine",
         narrative: "The American Israel Public Affairs Committee, long the most powerful foreign-policy lobby in Washington, expanded from traditional lobbying into direct electoral spending through its affiliated super PAC, United Democracy Project.",
       },
@@ -136,7 +136,7 @@ export const INVESTIGATIONS: Investigation[] = [
     accentColor: "#10B981",
     stops: [
       {
-        entityId: "aa790179-2b62-4e60-aed3-30736c913a84",
+        entityId: "567345a4-ac0c-4b0b-806c-83430961cb50",
         headline: "PhRMA leads the lobbying campaign",
         narrative: "The Pharmaceutical Research and Manufacturers of America (PhRMA) is the drug industry's most powerful trade group. It spent hundreds of millions lobbying against Medicare drug price negotiation provisions in the Inflation Reduction Act.",
       },

@@ -919,7 +919,7 @@ and the federal committee map are ingested and labelled as of
 - [x] Georgia and North Carolina (migrations 177, 178, applied live 2026-10-14; see DC-7 GA / NC): HB 1192 (vetoed 2024-05-07, Veto 7), PSC docket 44280 large-load rules order (2025-01-28; vote 2025-01-23, 5-0), PSC dockets 56298/56310 certification order (vote 2025-12-19, 5-0; filed 2025-12-30), the 2026-02-23 order denying reconsideration (3-2 on 2026-02-18), the Nov 4, 2025 PSC election (Secretary of State post-audit results); NC SB 266 / SL 2025-78 (veto 2025-07-02, overrides S-431 30-18 and H-586 74-46 on 2025-07-29) and the Mar 3, 2026 primaries (NCSBE precinct file). Sponsor, veto, order and recorded-vote edges only (46).
 - [ ] State, open: NC Utilities Commission Oct 7, 2026 large-load settlement order.
 
-### DC-7 · State campaign finance for GA, TX, LA, AZ, OH, PA, IN, WI, NC, TN, IL, MI, OR, MN, CA · L · [x]  all ten states loaded live 2026-10-14 (TX 078d03e; OH/WI ea70991; IN/AZ/TN 6b967ff; LA/PA 4368e78; GA/NC 3ee6db5); merged into main 2026-10-14; Illinois and Michigan added 2026-10-20; Oregon added 2026-10-20; Minnesota and California added 2026-10-21
+### DC-7 · State campaign finance for GA, TX, LA, AZ, OH, PA, IN, WI, NC, TN, IL, MI, OR, MN, CA · L · [x]  all ten states loaded live 2026-10-14 (TX 078d03e; OH/WI ea70991; IN/AZ/TN 6b967ff; LA/PA 4368e78; GA/NC 3ee6db5); merged into main 2026-10-14; Illinois and Michigan added 2026-10-20; Oregon added 2026-10-20; Minnesota and California added 2026-10-21; proofing pass over the five newest loads 2026-10-21 (migrations 266 and 267 applied; study §12.2); figure-by-figure proof against the database 2026-10-22 (study §12.3); published on the site 2026-10-22: /data-centers (hub, from data_center_study_cache, migration 275), /data-centers/findings and /data-centers/report (the Markdown rendered), and the case study at /newsroom/who-paid-for-the-data-centers
 
 - [x] Payer set → governors, named legislators and PSC members from each state's portal (listed in `evidence-states.md`), replacing the EPI / Floodlight / Food & Water Watch tallies with primary rows.
 - [x] Texas (TEC) · `scripts/ingest/tx-tec-contributions.js` + migrations 170 (outcomes and edges) and 171 (index on `entities.external_ids->>'internal_key'`; every `upsertEntity` lookup was a 4-second sequential scan over 504K rows) (both applied live 2026-10-14) · commit 078d03e; migration 172 (Nye father/son split by TEC employer field, `tec_employers` rollup on every TEC person; applied live) · commit a1612d0. Source is TEC's bulk CSV export (`prd.tecprd.ethicsefile.com/public/cf/public/TEC_CF_CSV.zip`, ~1 GB, unzipped outside the repo); every row cites the filed report PDF (`.../public/cf/<year>/pdfs/ScrubbedReport_<report>.PDF`). Payer set (Oncor, Vistra, NRG, CenterPoint, NextEra, El Paso Electric and their executives; Energy Transfer, Kelcy Warren, Thomas Long; Oracle, Microsoft, Meta, Google, Amazon, Crusoe, Lancium; Majestic Realty / Ed Roski; Crow Holdings / Harlan Crow; Texans for Lawsuit Reform as control; Data Center Coalition) → every TEC filer, plus every contribution ≥ $10,000 to Abbott, Patrick, King, Schwertner, Hunter, Huffman, the 2026 comptroller candidates and the 89R Senate Business & Commerce / House State Affairs members. Methodology label `Texas state campaign contributions (TEC, reported by recipient)`; special-session and pre-election reports skipped (re-reported on the next regular report); superseded reports (`infoOnlyFlag = Y`) skipped. Reconciliation: Vistra $25,000, NextEra $15,000, El Paso Electric $10,000 (Abbott; KSAT/Transparency USA Aug 7, 2026) and Oncor $10,000, NRG $5,000, Vistra $2,500 (King; Transparency USA) each match a TEC row exactly; NRG $35,000 and CenterPoint $20,000 (Abbott) match the sum of the two most recent semiannual reports ($25,000 + $10,000; $10,000 + $10,000), not a single row. Texas outcomes (SB 6, SB 1015, Tax Code §151.359 / §151.3595, the Aug 3 and Sept 21, 2026 directives, Abilene Resolution 171-2025) and author/sponsor/signature/directive edges are in migration 170.
@@ -936,7 +936,7 @@ and the federal committee map are ingested and labelled as of
 - [x] **Illinois and Michigan** (2026-10-20): `scripts/ingest/il-isbe-contributions.js` reads the State Board of Elections bulk files (elections.il.gov `campaigndisclosuredatafiles/Receipts.txt`, tab-delimited, Latin-1, rebuilt daily; lines marked Archived, which sit on amended or superseded reports, are skipped), payer set in `il-isbe-payers.js`, politician set in `il-isbe-politicians.json`: 3,615 rows, label `Illinois state campaign contributions (State Board of Elections bulk files, reported by recipient)`. `scripts/ingest/mi-mitn-contributions.js` reads the MiTN yearly contribution exports (2023–2026; a line is doc_seq_no + contribution_id + cont_detail_id, and a line repeated on a later statement for the same committee and period is dropped), politician set in `mi-mitn-politicians.json`: 1,992 rows. Outcomes: migrations 261 (Michigan: PA 181 and PA 207 of 2024, the Saline denial and consent judgment, MPSC U-21990, U-21859 and U-22058, the repeal and large-load bills; 35 edges, 22 votes) and 262 (Illinois: SB 690 of 2019, CRGA, the POWER Act, SB 2181, the ICC ComEd large-load order, Pritzker's incentive pause; 23 edges, 11 votes), both applied live. Reconcile: DTE's own PAC list matched gift by gift to 96.6% of dollars; Ameren IL PAC's own expenditure reports matched gift by gift, 136 of 147 gifts ($449,000 of $478,000, 93.9%); the other ~$1.72M of Ameren rows is not on the PAC's reports and is read as Ameren Illinois corporate gifts. Notes: `docs/reports/data-center-study/dc7-il-mi-notes.md`. Left: full per-legislator roll calls, SB 690's 2019 member votes, twin review of the state-suffixed person rows.
 - [x] **Oregon** (2026-10-20): `scripts/ingest/or-orestar-contributions.js` pulls ORESTAR's public transaction search (secure.sos.state.or.us/orestar; no login; the page's OWASP CSRFGuard token is fetched the way the page's own script does) and its "Export To Excel Format" files. The export stops at 4,999 rows, so larger searches are split into date halves; ORESTAR's firewall returns 403 after a burst of searches, so `--fetch` spaces them (`--delay`, default 20 s), stops at the first block and resumes from `manifest.json`. ORESTAR shows only the current version of a transaction, so the row key is its Original Id. Payer set in `or-orestar-payers.js` (PGE and its fund 2480, PacifiCorp, Umatilla Electric Cooperative, Amazon, Google, Microsoft), politician set in `or-orestar-politicians.json`: 764 rows, label `Oregon state campaign contributions (ORESTAR transaction search exports, reported by recipient)`. Outcomes: migration 263 (HB 3546, PUC Orders 26-154 and 24-447, UE 463, HB 4084, Kotek's Sept 8 and Oct 9, 2026 actions, the 2025 reporting bills; 46 edges, 26 votes), applied live. Reconcile: PGE's fund matched gift by gift to 91.3% of dollars before the last 30 days (84.3% with them); OPB's Amazon-to-SAGE ($40,000) and Amazon-to-Drazan ($2,000) figures to the dollar. Left: full roll calls, the PUC's Sept 1, 2026 large-load report, whether DEQ acted on Kotek's letter. Notes: `docs/reports/data-center-study/dc7-or-notes.md`.
 - [x] **Minnesota** (2026-10-21): `scripts/ingest/mn-cfb-contributions.js` reads the Campaign Finance Board's bulk downloads (cfb.mn.gov data downloads, "All - Itemized Contributions Received Of Over $200" and "All - Itemized General Expenditures and Contributions Made Of Over $200", no login). The files carry no transaction id, so the row key hashes recipient, date, contributor, registration number, amount and receipt type with a running count for identical lines. Payer set in `mn-cfb-payers.js`, matched first by the contributor's registration number (Xcel 40877, ALLETE 40789, Great River Energy 40825, Ottertail 40894); politician set in `mn-cfb-politicians.json` (19 people, every id checked against the bulk file): 325 rows, label `Minnesota state campaign contributions (Campaign Finance Board itemized contributions over $200, reported by recipient)`. The tech companies have no Minnesota contributor rows. Reconcile: each payer PAC's own expenditure rows matched gift by gift, 87.6%–95.3%. Outcomes: migration 264 (HF 16, HF 9, the A41 NDA amendment, PUC E-002/M-25-289 and M-26-170, PT7151/CN-24-435, the 2026 bills; 61 edges, 44 votes), applied live. Left: per-commissioner PUC votes, full roll calls. Notes: `docs/reports/data-center-study/dc7-mn-notes.md`.
-- [x] **California** (2026-10-21): `scripts/ingest/ca-calaccess-contributions.js` reads the Cal-Access bulk export (campaignfinance.cdn.sos.ca.gov dbwebexport.zip, 1.6 GB; the cal-access.sos.ca.gov search pages are behind bot protection and were not used), cut to 2023 and later outside the repo. Form 460 Schedule A and C receipts at each filing's latest amendment, memo lines skipped, Form 497 late gifts only after the recipient's last 460 period; row key cal:<filing>:<tran id>, stable across amendments. Payer set in `ca-calaccess-payers.js` by public filer id (XREF_FILER_ID) and name; Meta's own committee (1483390, loaded by `cal-access-committee.js`) is a payer committee, so its $20M from Meta is not counted again. Politician set in `ca-calaccess-politicians.json` (16 people with their candidate, officeholder and ballot measure committees, checked on the export's cover pages): 5,887 rows, label `California state campaign contributions (Cal-Access Form 460 and late Form 497 reports, reported by recipient)`. Reconcile: payers' own Form 461 / Schedule E reports per recipient committee, 93.9%–100% (Edison 82.2%, explained). Outcomes: migration 265 (16 outcomes; 204 votes from the Legislature's pubinfo roll-call tables). Notes: `docs/reports/data-center-study/dc7-ca-notes.md`.
+- [x] **California** (2026-10-21): `scripts/ingest/ca-calaccess-contributions.js` reads the Cal-Access bulk export (campaignfinance.cdn.sos.ca.gov dbwebexport.zip, 1.6 GB; the cal-access.sos.ca.gov search pages are behind bot protection and were not used), cut to 2023 and later outside the repo. Form 460 Schedule A and C receipts at each filing's latest amendment, memo lines skipped, Form 497 late gifts only after the recipient's last 460 period; row key cal:<filing>:<tran id>, stable across amendments. Payer set in `ca-calaccess-payers.js` by public filer id (XREF_FILER_ID) and name; Meta's own committee (1483390, loaded by `cal-access-committee.js`) is a payer committee, so its $20M from Meta is not counted again. Politician set in `ca-calaccess-politicians.json` (16 people with their candidate, officeholder and ballot measure committees, checked on the export's cover pages): 5,887 rows loaded, 5,882 after migration 267 archived 5 gifts filed twice, label `California state campaign contributions (Cal-Access Form 460 and late Form 497 reports, reported by recipient)`. Reconcile: payers' own Form 461 / Schedule E reports per recipient committee, 93.9%–100% (Edison 82.2%, explained). Outcomes: migration 265 (16 outcomes; 204 votes from the Legislature's pubinfo roll-call tables). Notes: `docs/reports/data-center-study/dc7-ca-notes.md`.
 
 ### DC-8 · Data Center Coalition tag and Meta PAC twins · S · [x]  d37c9da (migration 162, applied live 2026-10-14)
 
@@ -948,6 +948,61 @@ and the federal committee map are ingested and labelled as of
 - [x] The site's only LDA tile uses the `lobbying_client_spend` label ("LDA reported lobbying spend"); its explainer in `src/lib/utils/money-labels.ts` now states that an LDA amount covers every issue on the filing and is never spend on a single issue. The study's data-center-filtered totals carry "lobbying client spend on filings that mention data centers (LDA)" in the document and in the `methodology_label` of the migration-163 edges.
 
 ---
+
+### AUD-1 · Database-wide audit for errors and hallucinations · L · [x]  migrations 277, 278 and 279 applied 2026-10-22 (279 is the approved archive and merge pass)
+
+Five read-only audits (structure, entities, donations and relationships,
+outcomes, narratives) over every table the site reads, then fixes. Study
+§12.4 is the record. Pass 1 (277): 344 surname renames from the
+congress-legislators crosswalk; committee keys off seven treasurer-keyed
+people and their PAC receipts repointed; 33 committees retyped from
+person; AIPAC PAC, NEA Advocacy Fund and EMILY's List self-loops resolved
+to the filed contributors; 24 independent expenditures moved to the
+person the FEC candidate id names; 11 university foundations split from
+their universities; three table-wide cron one-offs (11,524 legacy source
+tags, 73,842 inflow types, 1,876 committee receipts off surname-matched
+politicians). Pass 2 (278): Federal Register statuses (9,716 final rules
+enacted, 6,387 proposed), 1,428 presidential documents retyped, 3,005
+Virginia dates and 716 statuses from LIS, 43 curated outcomes sourced,
+Taylor Fresh Foods receipts and Sidley LDA filings loaded. Site: six dead
+entity links, the Michigan Porter attribution, the home-page hero figures,
+the Public Citizen link, the investigations stops, the MAGA Inc figure.
+
+Pass 3 (279, approved 2026-10-22): 140 donations archived with reasons,
+12 duplicate Federal Register rows folded, 339 duplicate and 224 self-edges
+removed (kept in qpq_merge_removed_relationships), 285 merges with
+redirects (EMILY's List, AmeriPAC, NAB, NAREIT, JStreetPAC, PhRMA, Ripple,
+Taylor, Porter, 50 committee-typed-person rows, 126 punctuation twins, 72
+surname twins), 23 same-name donors renamed with their filed employer or
+city, placeholders quarantined. Left by design: the per-state contributor
+rows ("Amazon (California filings)", "(Washington, DC)" suffixes) are the
+loaders' own disambiguation and were not merged; eight donor-equals-
+recipient rows are Clean Virginia's tagged self-transfers and candidates'
+tagged self-funding.
+
+Loaders fixed 2026-10-22 (branch fix/ingest-loaders-after-audit-277-279,
+merged a0b4948; migration 280 adds the VPAP row key and its unique index).
+Second site review the same day, two read-only agents over labels, entity
+pages and the data center tracker. Migration 281 (applied): surname-order
+committee names, the Dominion PAC rows, six member contributor rows, the
+remaining roll-call style member names. Migration 282 (applied 2026-10-23
+UTC in blocks and a cron one-off): bill statuses from congress.gov and LIS, an election outcome type,
+procedural roll-call questions, PAC and contributor description rewrites,
+1,084 committee retypes, sector tags off candidate committees, the Hoover
+and Stanford EIN, the LOC Nation exclusion, duplicate LDA rows, and the
+lobbying and study-compute functions (israel-lobby and sector functions:
+migrations 292-293 in a parallel session). Code (same
+commit): shared outcome labels (status, type, vote position, party code) on
+the bill, sector, search, elections and entity pages, UTC dates, regulatory
+and explore edge labels, leaderboard columns labelled as contributions plus
+IEs, data center payer classes (Energy Transfer, Black Mountain Power, Data
+Center Coalition) and roll-call chips, study placeholders rendered.
+Migration 283 (applied 2026-10-23 UTC): the study payer total starts on
+2023-01-01, Meta's transfers into its own state committees leave it, and
+eleven Ohio and Wisconsin outcomes plus the Blackburn amendment carry the
+study tag; study text corrected on the Blackburn split, the Georgia PSC
+shares, the May 2026 Virginia gift dates, the 6.3 heading and the national
+case study's title (from a parallel session's accuracy audit).
 
 ## How to use this file in a working session
 

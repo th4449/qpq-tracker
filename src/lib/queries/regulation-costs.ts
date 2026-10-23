@@ -144,6 +144,7 @@ export async function getMostLobbiedRegulations(
       const { data: filings } = await supabase
         .from("lobbying_filings")
         .select("client_entity_id, amount")
+        .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
         .in("client_entity_id", clientArr.slice(i, i + 100));
       for (const f of filings ?? []) {
         const prev = lobbyDollarsByClient.get(f.client_entity_id) ?? 0;
@@ -246,6 +247,7 @@ export async function getSectorCostSummaries(): Promise<SectorCostSummary[]> {
   const { data: lobbyData } = await supabase
     .from("lobbying_filings")
     .select("client_entity_id, amount")
+    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
     .gt("amount", 0);
 
   const clientIds = new Set(

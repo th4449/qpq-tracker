@@ -10,6 +10,7 @@ import { getAllInvestigations } from "@/lib/investigations";
 import { getPublishedInvestigations } from "@/lib/queries/investigations";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Investigations",

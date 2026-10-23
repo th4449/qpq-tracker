@@ -105,7 +105,7 @@ mattered:
 | $200,000 to Scott's campaign; $200,000 and $200,000 to his PAC | Oct 10, 14 and Nov 21, 2025 | the November 4 election that produced the 2026 trifecta |
 | $100,000 to Kilgore; $100,000 and $100,000 to Surovell | Dec 17 and 30, 2025 | the January 14 start of the 2026 session |
 | $100,000 to Herring | Jan 9, 2026 | the 2026 session, in which HB 155 and HB 503 died |
-| $100,000 to Torian; $100,000 to Surovell; $100,000 to Lucas | May 1 and 5, 2026 | the May 14 signing of SB 253/HB 1393 with its $900,000-a-mile undergrounding intact |
+| $100,000 to Torian; $100,000 to Surovell; $100,000 to Lucas | May 1 and 5, 2026 | after the legislature's last vote on SB 253/HB 1393 (Apr 22) and before the May 14 signing, with its $900,000-a-mile undergrounding intact |
 | $100,000 to Scott; $100,000 to his PAC; $100,000 to Herring | May 7, 21 and 26, 2026 | the budget conference that kept the exemption |
 
 Correlation is not causation, and Virginia law makes every one of
@@ -162,7 +162,8 @@ gavels, and the bills died in their hands.
 
 > **Luke Torian (D), Appropriations chair, HD-24, Prince William.**
 > $651,619 from Dominion, including $100,000 nine days before the
-> governor signed the bill he conferenced. Unlike most on this list, he
+> governor signed the bill he conferenced, and after the legislature's
+> last vote on it (April 22). Unlike most on this list, he
 > represents a county with data centers; his constituents are the
 > ones paying the $110M local windfall and living next to the
 > buildings.

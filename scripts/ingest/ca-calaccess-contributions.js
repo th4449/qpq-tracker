@@ -93,8 +93,10 @@ function contrib(r) {
   return { name: [first, last].filter(Boolean).join(" ").trim(), last, first, entity: r.ENTITY_CD || "", cmte: r.CMTE_ID || "",
     city: r.CTRIB_CITY ?? r.ENTY_CITY ?? "", st: r.CTRIB_ST ?? r.ENTY_ST ?? "", zip: r.CTRIB_ZIP4 ?? r.ENTY_ZIP4 ?? "", emp: r.CTRIB_EMP || "", occ: r.CTRIB_OCC || "" };
 }
+const CORPORATE_IDS = new Set(PAYERS.flatMap((p) => p.corporate_ids || []));
 function kindOf(c) {
   if (c.entity === "IND") return "individual";
+  if (CORPORATE_IDS.has(c.cmte)) return "corporate";
   if (c.entity === "COM" || c.entity === "PTY" || c.entity === "SCC" || c.cmte) return "pac";
   return "corporate";
 }
@@ -184,6 +186,29 @@ async function ensurePayerEntity(p, asOrg, rawName) {
   else if (spec.entity_id) { id = spec.entity_id; await patchEntity(id, { internal_key_alias_ca: key }, { ca_calaccess_payer_key: spec.key, data_center_study: true }); }
   else if (DRY) id = `dry:${key}`;
   else id = await withRetry("upsertEntity", async () => upsertEntity({ name: await uniqueName(spec.name, spec.type, "California filings"), type: spec.type, description: spec.description || null, internal_key: key, metadata: { ca_calaccess_payer_key: spec.key, study_role: "data_center_payer", data_center_study: true }, sectors: spec.sectors }));
+  entityCache.set(key, id);
+  return id;
+}
+// A payer's PAC: the federal PAC entity by FEC id, or the state PAC keyed
+// ca_calaccess_committee:<filer id> (created if missing).
+async function ensurePayerPac(p, c) {
+  const fec = p.pacs[c.cmte];
+  const key = fec ? `fec:${fec}` : `ca_calaccess_committee:${c.cmte}`;
+  if (entityCache.has(key)) return entityCache.get(key);
+  let id = null;
+  if (fec) {
+    const { data, error } = await withRetry("findFec", () => supabase.from("entities").select("id").filter("external_ids->>fec_committee_id", "eq", fec).eq("type", "pac").limit(1));
+    if (error) throw error;
+    id = data && data.length ? data[0].id : null;
+  }
+  if (!id) {
+    const existing = (await findByKey(`ca_calaccess_committee:${c.cmte}`)) || (await findByKey(`cal_access_filer:${c.cmte}`));
+    if (existing) id = existing.id;
+    else if (DRY) id = `dry:${key}`;
+    else id = await withRetry("upsertEntity", async () => upsertEntity({ name: await uniqueName(titleCase(c.name), "pac", "California"), type: "pac",
+      description: `California state PAC, Cal-Access filer ${c.cmte}; PAC of the study payer ${p.key}.`, internal_key: `ca_calaccess_committee:${c.cmte}`,
+      external_ids: { cal_access_filer_id: c.cmte }, metadata: { state: "CA", cal_access_filer_id: c.cmte, study_role: "data_center_payer_pac", data_center_study: true }, sectors: p.sectors }));
+  }
   entityCache.set(key, id);
   return id;
 }
@@ -279,8 +304,18 @@ async function selectRows() {
     if (lastThru && d && d <= lastThru) { counts.late_497_superseded++; continue; }
     classify(r, contrib(r), cover, counts, out, "497");
   }
-  console.log(`selected ${out.length}: ${JSON.stringify(counts)}`);
-  return out;
+  // A filer sometimes reports the same gift (same transaction id, date and
+  // amount) in two separate filings: a 497 filed twice, or a second 460 for
+  // the same period. Keep the one in the latest filing.
+  const byTran = new Map();
+  for (const s of out) {
+    const k = [s.cover.filer, s.r.TRAN_ID, s.date, s.amount.toFixed(2)].join("|");
+    const prev = byTran.get(k);
+    if (!prev || Number(s.r.FILING_ID) > Number(prev.r.FILING_ID)) byTran.set(k, s);
+  }
+  const deduped = [...byTran.values()];
+  console.log(`selected ${out.length}, ${out.length - deduped.length} dropped as the same gift in two filings: ${JSON.stringify(counts)}`);
+  return deduped;
 }
 
 async function loadIngestedKeys() {
@@ -307,7 +342,8 @@ async function load(rows) {
     const kind = kindOf(c);
     const recipientId = politician ? await ensurePolitician(politician) : await ensureCommittee(cover.filer, cover.name);
     let donorId;
-    if (selection === "payer" || selection === "counterweight") donorId = await ensurePayerEntity(payer, kind !== "pac" && payer.pac_only, c.name);
+    if (selection === "payer" && payer.pacs && c.cmte in payer.pacs) donorId = await ensurePayerPac(payer, c);
+    else if (selection === "payer" || selection === "counterweight") donorId = await ensurePayerEntity(payer, kind !== "pac" && payer.pac_only, c.name);
     else donorId = await ensureContributor(c, kind, selection === "employer" ? payer : null);
     if (!donorId || !recipientId) { counts.skipped++; continue; }
     const donation = {

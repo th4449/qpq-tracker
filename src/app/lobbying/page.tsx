@@ -16,6 +16,9 @@ import {
 import { LobbyingClient } from "./LobbyingClient";
 
 export const dynamic = "force-dynamic";
+// The aggregates are Supabase RPCs (POST); without this Next's data cache
+// keeps the first response for a year and the page never sees new filings.
+export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Lobbying",

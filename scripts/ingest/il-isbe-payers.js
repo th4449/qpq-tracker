@@ -25,7 +25,7 @@ module.exports = [
   { key: "nrg", test: (n) => /^NRG (ENERGY|POWER|PAC)/.test(n), name: "NRG Energy (Illinois filings)", type: "organization", sectors: ["utilities"] },
   { key: "midamerican", test: (n) => /^MIDAMERICAN ENERGY/.test(n), name: "MidAmerican Energy (Illinois filings)", type: "organization", sectors: ["utilities"] },
   // Data center operators with Illinois campuses (DCEO program) and the hyperscalers.
-  { key: "microsoft", test: (n) => /^MICROSOFT( CORP| CORPORATION)?( PAC| STAKEHOLDERS|$)/.test(n), name: "Microsoft PAC (MSPAC)", type: "pac", sectors: ["tech_ai"], entity_id: "5ca44b55-a972-40e6-8ae7-c31e58300d9c", pac_only: true,
+  { key: "microsoft", test: (n) => /^MICROSOFT( CORP| CORPORATION)?( PAC| STAKEHOLDERS|$)/.test(n), name: "MICROSOFT CORPORATION STAKEHOLDERS VOLUNTARY PAC - MSVPAC", type: "pac", sectors: ["tech_ai"], entity_id: "a395e443-a84b-470c-95c6-15f61defcced", pac_only: true,
     org: { key: "microsoft_corp", name: "Microsoft", type: "organization", sectors: ["tech_ai"] } },
   { key: "google", test: (n) => /GOOGLE (LLC |INC )?NETPAC|^GOOGLE( CLIENT SERVICES)?( LLC| INC)?$|^ALPHABET( INC)?$/.test(n), name: "Google/Alphabet NetPAC", type: "pac", sectors: ["tech_ai"], entity_id: "89b29b77-edc3-480a-a40d-339d73fc01fc", pac_only: true,
     org: { key: "google_corp", name: "Google", type: "organization", sectors: ["tech_ai"] } },

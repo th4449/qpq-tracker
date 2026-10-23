@@ -11,6 +11,7 @@ import {
 import { InvestigationAdminClient } from "./InvestigationAdminClient";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 // Status display config
 const STATUS_LABELS: Record<string, string> = {

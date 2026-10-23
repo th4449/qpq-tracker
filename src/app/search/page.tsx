@@ -3,6 +3,7 @@
 // Uses the pg_trgm trigram index on entities.name for fuzzy matching.
 // Search query comes from URL params so results are server-rendered.
 
+import { TYPE_LABELS as OUTCOME_TYPE_LABELS, statusLabel } from "@/lib/outcome-labels";
 import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
 import { SearchInput } from "@/components/search/SearchInput";
@@ -191,13 +192,13 @@ export default async function SearchPage({
                       <span className="font-medium text-[#10132A]">{o.title}</span>
                       {o.status && (
                         <span className="text-xs bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full font-medium">
-                          {o.status}
+                          {statusLabel(o.status, o.type)}
                         </span>
                       )}
                     </div>
                     <p className="text-[13px] text-[#64748B]">
-                      {o.type ?? ""}
-                      {o.date ? ` \u00B7 ${new Date(o.date).toLocaleDateString("en-US", { year: "numeric", month: "short" })}` : ""}
+                      {o.type ? (OUTCOME_TYPE_LABELS[o.type] ?? o.type) : ""}
+                      {o.date ? ` \u00B7 ${new Date(o.date).toLocaleDateString("en-US", { year: "numeric", month: "short", timeZone: "UTC" })}` : ""}
                     </p>
                   </Link>
                 ))}

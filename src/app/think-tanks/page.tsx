@@ -10,6 +10,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { ThinkTanksClient } from "./ThinkTanksClient";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Think Tank Influence",

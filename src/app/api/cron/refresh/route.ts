@@ -330,6 +330,7 @@ export async function GET(request: Request) {
 
 // Prevent Next.js from prerendering this route at build time.
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 // Vercel cron needs a max duration hint for Pro plans.
 // Hobby plan max is 60s; Pro is 300s.

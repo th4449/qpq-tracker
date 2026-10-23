@@ -13,6 +13,10 @@ import {
   MichiganSuperPacPrimaryAnalysis,
 } from "./michigan-super-pac-primary";
 import { rulesCameFirstMeta, RulesCameFirstBody } from "./rules-came-first";
+import {
+  whoPaidForTheDataCentersMeta,
+  WhoPaidForTheDataCentersBody,
+} from "./who-paid-for-the-data-centers";
 // "Twenty-Two Minutes" is temporarily unpublished — pulled from ARTICLES
 // below but the source in ./twenty-two-minutes.tsx is kept as-is.
 
@@ -55,6 +59,12 @@ export type NewsroomArticle = {
 };
 
 const ARTICLES: NewsroomArticle[] = [
+  // The data center case study leads: it is the site's current investigation
+  // (/data-centers) and the study behind it is the largest on the site.
+  {
+    meta: whoPaidForTheDataCentersMeta,
+    Body: WhoPaidForTheDataCentersBody,
+  },
   {
     meta: rulesCameFirstMeta,
     Body: RulesCameFirstBody,

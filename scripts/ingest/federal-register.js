@@ -107,34 +107,58 @@ function classifyRuleAction(doc) {
   if (/\bamendment\b|\bamending\b|\bamends\b/.test(combined)) return "amended";
 
   // Type-based fallback.
-  if (doc.type === "PRORULE") return "proposed";
-  if (doc.type === "RULE") return "finalized";
-  if (doc.type === "PRESDOCU") return "executive_action";
+  const kind = docKind(doc);
+  if (kind === "PRORULE") return "proposed";
+  if (kind === "RULE") return "finalized";
+  if (kind === "PRESDOCU") return "executive_action";
   return null;
 }
 
 
 // ---------------------------------------------------------------------------
-// Status mapping for our policy_outcomes.status enum.
+// Migration 278 (sections 1 and 2, audit of 2026-10-22). The API labels a
+// document's type "Rule", "Proposed Rule" or "Presidential Document"; the
+// RULE / PRORULE / PRESDOCU codes are only accepted in the request filter.
+// Comparing the label against the codes never matched, so every document was
+// stored with status 'introduced' and type 'regulation', and 1,428
+// presidential documents were typed as regulations. docKind() accepts both.
 // ---------------------------------------------------------------------------
+const DOC_KIND_BY_LABEL = {
+  "RULE": "RULE", "PRORULE": "PRORULE", "PRESDOCU": "PRESDOCU", "NOTICE": "NOTICE",
+  "Rule": "RULE", "Proposed Rule": "PRORULE", "Presidential Document": "PRESDOCU", "Notice": "NOTICE",
+};
+
+function docKind(doc) {
+  return DOC_KIND_BY_LABEL[String(doc.type || "").trim()] || null;
+}
+
+
+// ---------------------------------------------------------------------------
+// Status mapping for our policy_outcomes.status enum. The action text
+// decides, as migration 278's repair did: a final rule (final, direct final,
+// interim final, temporary final, interim) is in force; a proposed rule or a
+// notice of proposed rulemaking is proposed; anything else (notices,
+// guidance, corrections, withdrawals) stays 'introduced'. A signed
+// presidential document is in force.
+// ---------------------------------------------------------------------------
+const FINAL_ACTION_RE = /^(final|direct final|interim final|temporary final|interim)\b/i;
+const PROPOSED_ACTION_RE = /^(proposed|notice of proposed|advance notice|supplemental notice)\b/i;
+
 function mapStatus(doc) {
-  if (doc.type === "PRORULE") return "proposed";
-  if (doc.type === "PRESDOCU") return "enacted";
-  if (doc.type === "RULE") {
-    // Effective date — if past, it's enacted; otherwise still pending.
-    if (doc.effective_on) {
-      const eff = new Date(doc.effective_on);
-      if (!isNaN(eff.getTime()) && eff <= new Date()) return "enacted";
-      return "pending";
-    }
-    return "enacted";
-  }
+  if (docKind(doc) === "PRESDOCU") return "enacted";
+  const action = String(doc.action || "").trim();
+  if (FINAL_ACTION_RE.test(action)) return "enacted";
+  if (PROPOSED_ACTION_RE.test(action)) return "proposed";
   return "introduced";
 }
 
 
+// A presidential document is an executive_order when its subtype says so
+// (proclamations, memoranda, notices and determinations are executive_action).
 function mapType(doc) {
-  if (doc.type === "PRESDOCU") return "executive_order";
+  if (docKind(doc) === "PRESDOCU") {
+    return String(doc.subtype || "").trim() === "Executive Order" ? "executive_order" : "executive_action";
+  }
   return "regulation";
 }
 
@@ -170,6 +194,8 @@ async function fetchPage(opts) {
   const fieldList = [
     "document_number","title","abstract","publication_date","effective_on",
     "type","action","html_url","citation","agencies","regulation_id_numbers",
+    // Presidential documents (migration 278, section 2).
+    "subtype","signing_date","presidential_document_number","executive_order_number",
   ];
   for (const f of fieldList) url.searchParams.append("fields[]", f);
 
@@ -511,12 +537,15 @@ async function upsertOutcome(doc, dryRun) {
     .filter("metadata->>fr_document_number", "eq", doc.document_number)
     .maybeSingle();
 
+  // A presidential document is dated by its signing; the publication date
+  // and the document numbers go in metadata (migration 278, section 2).
+  const presidential = docKind(doc) === "PRESDOCU";
   const row = {
     title: doc.title.slice(0, 1000),
     description: (doc.abstract || "").slice(0, 4000),
     type: outcomeType,
     status,
-    date: doc.publication_date || null,
+    date: (presidential && doc.signing_date) || doc.publication_date || null,
     official_url: doc.html_url || null,
     metadata: {
       source: "federal_register",
@@ -527,11 +556,18 @@ async function upsertOutcome(doc, dryRun) {
       fr_effective_on: doc.effective_on || null,
       fr_agencies: agencies,
       fr_regulation_id_numbers: doc.regulation_id_numbers || [],
+      ...(presidential ? {
+        presidential_document_type: doc.subtype || null,
+        presidential_document_number: doc.presidential_document_number || null,
+        executive_order_number: doc.executive_order_number || null,
+        signing_date: doc.signing_date || null,
+        publication_date: doc.publication_date || null,
+      } : {}),
     },
   };
 
   if (dryRun) {
-    return { action: existing ? "would-update" : "would-insert", id: existing ? existing.id : null, title: doc.title.slice(0, 60), ruleAction, sectors };
+    return { action: existing ? "would-update" : "would-insert", id: existing ? existing.id : null, title: doc.title.slice(0, 60), ruleAction, sectors, status, type: outcomeType, date: row.date };
   }
 
   if (existing) {
@@ -706,8 +742,12 @@ async function main() {
 }
 
 
-main().catch(async (err) => {
-  console.error("Fatal:", err);
-  await logRun(false, { error: err.message });
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch(async (err) => {
+    console.error("Fatal:", err);
+    await logRun(false, { error: err.message });
+    process.exit(1);
+  });
+}
+
+module.exports = { docKind, mapStatus, mapType, classifyRuleAction, classifySectors };

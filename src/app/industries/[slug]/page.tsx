@@ -5,6 +5,7 @@
 // narrative. The user can click any entity to drill in.
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -96,18 +97,6 @@ const SECTOR_DEFS: Record<string, {
     description:
       "USDA-regulated agriculture, the Farm Bill, crop insurance, pesticide, and fertilizer lobby.",
     icon: "🌾",
-  },
-  housing: {
-    name: "Housing",
-    description:
-      "HUD, FHA, mortgage lenders, GSEs, and the real estate / mortgage lobby.",
-    icon: "🏠",
-  },
-  immigration: {
-    name: "Immigration",
-    description:
-      "Immigration advocacy and enforcement contractors. H-1B, H-2, asylum, border, ICE.",
-    icon: "🛂",
   },
   labor: {
     name: "Labor",

@@ -110,6 +110,7 @@ export async function getIndustryNetwork(
     const { data: lobbying } = await supabase
       .from("lobbying_filings")
       .select("amount")
+      .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
       .in("client_entity_id", allMemberIds);
     for (const f of lobbying || []) {
       lobbyingTotal += Number(f.amount) || 0;

@@ -12,6 +12,7 @@
 // + 5s helpers) could exceed the old 15s function ceiling before the
 // unguarded queries even ran.
 
+import { partyLabel, positionLabel } from "@/lib/outcome-labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -73,6 +74,10 @@ const REL_LABELS: Record<string, string> = {
   affiliated_with: "Affiliated with",
   owns_stock_in: "Owns stock in",
   contracted_with: "Contracted with",
+  issued_rule: "Issued rule",
+  proposed_rule: "Proposed rule",
+  commented_on: "Commented on",
+  shaped_policy: "Shaped policy",
 };
 
 // Inverse labels: when the viewed entity is the TARGET of the
@@ -135,6 +140,7 @@ function formatDate(date: string | null): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -543,6 +549,7 @@ export async function EntityProfile({
       supabase
         .from("lobbying_filings")
         .select("amount, filing_year, filing_period, source_url, client_entity_id")
+        .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
         .in("client_entity_id", Array.from(lobbyingClientIds))
         .order("filing_year", { ascending: false })
         .abortSignal(deadline()),
@@ -680,7 +687,7 @@ export async function EntityProfile({
               </h1>
               {Boolean(meta.party || meta.state || meta.country) && (
                 <p className="text-[13px] text-white/60">
-                  {[meta.party as string, meta.state as string, meta.country as string].filter(Boolean).join(" \u00B7 ")}
+                  {[partyLabel(meta.party as string), meta.state as string, meta.country as string].filter(Boolean).join(" \u00B7 ")}
                 </p>
               )}
             </div>
@@ -1396,12 +1403,26 @@ export async function EntityProfile({
             )}
 
             {/* Lobbying firms used */}
-            {lobbyingProfile.registrants.length > 0 && (
+            {(lobbyingProfile.registrants.length > 0 || lobbyingProfile.in_house_spent > 0) && (
               <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
                 <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-3">
                   Lobbying Firms Retained
                 </p>
                 <div className="space-y-2">
+                  {lobbyingProfile.in_house_spent > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] text-[#10132A]">
+                        In-house lobbyists (filed as its own registrant)
+                      </span>
+                      <span className="text-[11px] text-[#64748B]">
+                        {lobbyingProfile.in_house_spent >= 1_000_000
+                          ? `$${(lobbyingProfile.in_house_spent / 1_000_000).toFixed(1)}M`
+                          : lobbyingProfile.in_house_spent >= 1_000
+                          ? `$${(lobbyingProfile.in_house_spent / 1_000).toFixed(0)}K`
+                          : `$${lobbyingProfile.in_house_spent.toFixed(0)}`}
+                      </span>
+                    </div>
+                  )}
                   {lobbyingProfile.registrants.map((reg) => (
                     <div
                       key={reg.name}
@@ -1787,7 +1808,7 @@ export async function EntityProfile({
                         </td>
                         <td className="px-4 py-2.5">
                           <span className={`text-xs px-2 py-0.5 rounded font-medium ${posColor}`}>
-                            {v.vote_position}
+                            {positionLabel(v.vote_position)}
                           </span>
                         </td>
                         <td className="px-4 py-2.5 text-[#64748B] capitalize">{v.chamber}</td>

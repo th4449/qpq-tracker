@@ -7,6 +7,7 @@
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 export const maxDuration = 300;
 
 const GDELT_BASE = "https://api.gdeltproject.org/api/v2/doc/doc";

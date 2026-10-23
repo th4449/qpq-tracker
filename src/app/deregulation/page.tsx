@@ -6,6 +6,7 @@
 // sector pages this cuts across all industries.
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 import type { Metadata } from "next";
 import Link from "next/link";

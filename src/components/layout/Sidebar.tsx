@@ -1,7 +1,7 @@
 // src/components/layout/Sidebar.tsx
-// Persistent sidebar navigation that replaces the header nav.
-// Shows all page links without any "More" dropdown — everything is
-// visible at all times. Collapses to a slide-out drawer on mobile.
+// Persistent sidebar navigation that replaces the header nav. Collapses
+// to a slide-out drawer on mobile. Every page is listed on /pages; the
+// sidebar carries the ones that earn the space.
 
 "use client";
 
@@ -25,7 +25,6 @@ import {
   Code,
   BarChart3,
   Shield,
-  Star,
   TrendingUp,
   Building,
   GitCompare,
@@ -38,11 +37,28 @@ import {
   Heart,
   Scale,
   Newspaper,
+  Server,
+  ListChecks,
+  FileText,
+  ScrollText,
+  LayoutGrid,
 } from "lucide-react";
 
-// All navigation links — no overflow, no "More" menu.
-// Grouped into sections for clarity.
+// Navigation links, grouped into sections. The data center study leads:
+// it is the site's current investigation and the only one with its own
+// hub, findings, report and case study. Pages that are kept but no longer
+// earn a sidebar slot (the Israel Lobby tracker) are reached from All Pages
+// and the footer.
 const NAV_SECTIONS = [
+  {
+    title: "Data Centers",
+    links: [
+      { href: "/data-centers", label: "Follow the Money", icon: Server },
+      { href: "/data-centers/findings", label: "Findings", icon: ListChecks },
+      { href: "/data-centers/report", label: "The Report", icon: FileText },
+      { href: "/newsroom/who-paid-for-the-data-centers", label: "Case Study", icon: ScrollText },
+    ],
+  },
   {
     title: "Explore",
     links: [
@@ -65,7 +81,6 @@ const NAV_SECTIONS = [
       { href: "/newsroom", label: "Newsroom", icon: Newspaper },
       { href: "/elections", label: "Elections", icon: BarChart3 },
       { href: "/votes", label: "Votes", icon: Vote },
-      { href: "/israel-lobby", label: "Israel Lobby", icon: Star },
       { href: "/trump-inc", label: "Trump Inc", icon: Shield },
       { href: "/insider-trading", label: "Insider Trading", icon: TrendingUp },
       { href: "/think-tanks", label: "Think Tanks", icon: Building },
@@ -82,6 +97,7 @@ const NAV_SECTIONS = [
     links: [
       { href: "/about", label: "About", icon: BookOpen },
       { href: "/api-docs", label: "API", icon: Code },
+      { href: "/pages", label: "All Pages", icon: LayoutGrid },
     ],
   },
 ];

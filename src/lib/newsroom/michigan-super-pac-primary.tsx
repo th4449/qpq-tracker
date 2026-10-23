@@ -529,12 +529,12 @@ const ID = {
   lerner: "2b935e23-4ab4-46a7-8191-ec256263a535",
   rowan: "fe877a48-0021-4f5e-9ff1-527e988bb10b",
   singer: "526a0e74-0b5f-4ccb-a8bd-7bf130637403",
-  bowman: "aa06c280-a16d-4e40-b17f-f3d42d0afc99",
-  bush: "716fb72d-391c-4088-8018-a0e100d01325",
-  latimer: "0dfb34ee-d6ec-4ba9-bcd9-ed822c2a8798",
+  bowman: "61048e27-9cb3-49bd-98c3-7c6adbcb3e9c",
+  bush: "9c54a765-fc0c-4359-82d1-582e5c69107c",
+  latimer: "d39c889d-7109-4dac-93e6-eb40a9b3f102",
   elfreth: "2cc9a83e-5ac8-4d72-80c5-86b36ab82492",
-  min: "e44df4ff-c8ea-4db0-9ad9-be9e7909a32a",
-  porter: "241a8bad-59c8-429e-8b2f-91667a0928b9",
+  min: "60a950d6-b292-45d2-937e-74ab9b206474",
+  porter: "828d5fe0-c8ea-418a-9979-77558c01d4d7",
   standingStrong: "df9580fd-f978-4cb4-bc70-4ee3f49e7078",
   centerForward: "b2d3f8fb-ed00-489f-903e-f64c9948b4d2",
   centerForwardCommittee: "6d977896-ee68-46d3-bb6a-bce2913a036c",
@@ -706,10 +706,10 @@ export function MichiganSuperPacPrimaryAnalysis() {
         Israel &mdash; is the same one that ran against{" "}
         <E id={ID.bowman}>Jamaal Bowman</E> (44 itemized opposition buys in
         our records; Bowman lost his primary),{" "}
-        <E id={ID.bush}>Cori Bush</E> (52 itemized opposition buys; Bush lost),
-        and <E id={ID.porter}>Katie Porter</E> (roughly $10 million in
-        opposition spending in California&rsquo;s Senate primary; Porter
-        lost). It also supported <E id={ID.latimer}>George Latimer</E> against
+        and <E id={ID.bush}>Cori Bush</E> (52 itemized opposition buys; Bush
+        lost). The crypto side ran the same play: Fairshake spent roughly
+        $10.1 million against <E id={ID.porter}>Katie Porter</E> in
+        California&rsquo;s Senate primary, and Porter lost. UDP also supported <E id={ID.latimer}>George Latimer</E> against
         Bowman and <E id={ID.elfreth}>Sarah Elfreth</E> in Maryland &mdash;
         both won. The record is not unbroken:{" "}
         <E id={ID.min}>Dave Min</E> absorbed roughly $4.6 million in UDP

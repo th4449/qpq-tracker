@@ -36,9 +36,10 @@
 // the study was researched. It never tries to solve or replay the
 // challenge.
 //
-// WRITES. donations rows (plain inserts, deduplicated per recipient committee
-// by (date, amount) count so re-runs are idempotent; insertDonationDeduped
-// keys on FEC filing ids that VPAP rows do not carry), with
+// WRITES. donations rows (plain inserts, deduplicated on metadata.vpap_row_key,
+// a sha1 of the VPAP donor id, recipient committee id, amount and date, since
+// VPAP rows carry no line id and insertDonationDeduped keys on FEC filing
+// ids; migration 280 adds the unique index that backs it), with
 //   donor_id      the payer entity (existing org rows for Dominion, Amazon
 //                 and Google; new rows for the data center developers and
 //                 the two committees)
@@ -69,6 +70,7 @@
 //   node scripts/ingest/vpap-contributions.js --reconcile-only     # DB-side checks, no fetching
 //   node scripts/ingest/vpap-contributions.js --delay-ms 4000 --cache-dir /tmp/vpap-cache
 
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -76,6 +78,20 @@ const {
   supabase, sleep,
   upsertEntity, resolveDistinctPerson, upsertRelationship, refreshHomepageStatsCache,
 } = require("./_lib");
+
+// Deterministic row key (migration 279, audit of 2026-10-22). VPAP rows carry
+// no line or report id, so a re-load inserted every row again; migration 279
+// archived the rows identical on donor, recipient, amount and date. The key
+// is sha1("vpap|<VPAP donor id>|<VPAP recipient committee id>|<amount to two
+// decimals>|<ISO date>"), stored as metadata.vpap_row_key, checked before each
+// insert and enforced by the partial unique index in migration 280 (the same
+// convention as the fec_sub_id indexes of migrations 047 and 117). VPAP's own
+// ids are used rather than entity ids so the key survives entity merges.
+// Two identical same-day rows collapse to one, as the audit decided.
+function vpapRowKey({ vpap_donor_id, vpap_recipient_committee_id, amount, date }) {
+  const parts = ["vpap", String(vpap_donor_id), String(vpap_recipient_committee_id), Number(amount).toFixed(2), String(date)];
+  return crypto.createHash("sha1").update(parts.join("|")).digest("hex");
+}
 
 // ---------------------------------------------------------------------------
 // CLI
@@ -870,23 +886,28 @@ async function ingestPayer(p, members) {
       continue;
     }
     const isSelf = rec.committee_id === p.vpap_id;
-    // Idempotence. insertDonationDeduped keys amendments on FEC filing ids,
-    // which VPAP rows do not carry, so a re-run would insert every row
-    // again. VPAP itself lists two identical same-day checks as two rows,
-    // so dedupe by count: for each (date, amount) this committee reported,
-    // insert only as many rows as the database does not already hold.
-    const haveCount = new Map();
+    // Idempotence (migration 279). insertDonationDeduped keys amendments on
+    // FEC filing ids, which VPAP rows do not carry, so each row gets a
+    // deterministic metadata.vpap_row_key (see vpapRowKey) and is inserted
+    // only when the database holds no row with that key. Rows loaded before
+    // the key existed are matched on (date, amount) instead and stamped with
+    // the key, so the next run finds them by key.
+    const haveKeys = new Set();
+    const legacyByTuple = new Map(); // "date|amount" -> [row id] for rows without a key
     if (!DRY && resolved.entity_id) {
       const { data: existingRows, error: exErr } = await supabase.from("donations")
-        .select("amount, date")
+        .select("id, amount, date, metadata")
         .eq("donor_id", donorId).eq("recipient_id", resolved.entity_id)
         .filter("metadata->>source", "eq", "vpap")
         .filter("metadata->>vpap_recipient_committee_id", "eq", rec.committee_id)
         .limit(10000);
       if (exErr) throw exErr;
       for (const e of existingRows || []) {
+        const existingKey = e.metadata && e.metadata.vpap_row_key;
+        if (existingKey) { haveKeys.add(existingKey); continue; }
         const k = `${e.date}|${Number(e.amount)}`;
-        haveCount.set(k, (haveCount.get(k) || 0) + 1);
+        if (!legacyByTuple.has(k)) legacyByTuple.set(k, []);
+        legacyByTuple.get(k).push(e);
       }
     }
     for (const r of items.rows) {
@@ -924,18 +945,28 @@ async function ingestPayer(p, members) {
           ...(isSelf ? { self_transfer: true } : {}),
           year: Number(r.date.slice(0, 4)),
           ingested_at: INGESTED_AT,
+          vpap_row_key: vpapRowKey({ vpap_donor_id: p.vpap_id, vpap_recipient_committee_id: rec.committee_id, amount: r.amount, date: r.date }),
         },
       };
+      const rowKey = row.metadata.vpap_row_key;
+      if (haveKeys.has(rowKey)) { counts.duplicate++; continue; }
+      haveKeys.add(rowKey); // a second identical row on the same page is the same row
       inMemoryRows.push(row);
       if (DRY) { counts.inserted++; continue; }
-      const k = `${r.date}|${r.amount}`;
-      if ((haveCount.get(k) || 0) > 0) {
-        haveCount.set(k, haveCount.get(k) - 1);
+      const legacy = legacyByTuple.get(`${r.date}|${r.amount}`);
+      if (legacy && legacy.length) {
+        const old = legacy.shift();
+        const { error: stampErr } = await supabase.from("donations")
+          .update({ metadata: { ...(old.metadata || {}), vpap_row_key: rowKey } })
+          .eq("id", old.id);
+        if (stampErr) console.warn(`  row key stamp error: ${stampErr.message.slice(0, 160)}`);
         counts.duplicate++;
         continue;
       }
       const { error: insErr } = await supabase.from("donations").insert(row);
       if (insErr) {
+        // The migration 280 index refusing a key already present is a duplicate, not an error.
+        if (/duplicate|unique/i.test(insErr.message)) { counts.duplicate++; continue; }
         console.warn(`  donation insert error: ${insErr.message.slice(0, 160)}`);
         counts.error++;
         continue;
@@ -1108,4 +1139,4 @@ if (require.main === module) {
   main().catch((e) => { console.error(e); process.exit(1); });
 }
 
-module.exports = { parseListing, parseItemized, parseCommittee, matchMember, memberFromCommitteeName, splitVpapName, cacheBase };
+module.exports = { parseListing, parseItemized, parseCommittee, matchMember, memberFromCommitteeName, splitVpapName, cacheBase, vpapRowKey };

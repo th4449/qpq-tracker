@@ -148,6 +148,7 @@ export async function getDeregulationNetwork(
       const { data: lobbying } = await supabase
         .from("lobbying_filings")
         .select("client_entity_id, amount")
+        .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
         .in("client_entity_id", chunk);
       for (const f of lobbying || []) {
         const amt = Number(f.amount) || 0;

@@ -9,6 +9,7 @@ import { getRevolvingDoor, getRevolvingDoorStats } from "@/lib/queries/lobbying"
 import { RevolvingDoorClient } from "./RevolvingDoorClient";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
   title: "Revolving Door Explorer",
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 
 function formatDate(iso: string | null): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 export default async function RevolvingDoorPage() {

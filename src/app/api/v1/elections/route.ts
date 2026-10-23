@@ -11,6 +11,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 type SankeyNode = {
   id: string;

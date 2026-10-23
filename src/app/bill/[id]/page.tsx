@@ -4,12 +4,14 @@
 // "follow the money" view: for a given bill, who voted, and who
 // paid the people who voted.
 
+import { statusLabel, positionLabel } from "@/lib/outcome-labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -25,6 +27,7 @@ function formatDate(date: string | null): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -313,7 +316,7 @@ export default async function BillProfilePage({
           <h1 className="text-[22px] font-semibold text-[#10132A]">{bill.title}</h1>
           {bill.status && (
             <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${statusClass}`}>
-              {bill.status}
+              {statusLabel(bill.status, bill.type)}
             </span>
           )}
           {ruleAction && (
@@ -643,7 +646,7 @@ export default async function BillProfilePage({
                             {voter?.name ?? v.member_entity_id}
                           </Link>
                         </td>
-                        <td className="px-4 py-2.5 text-[#64748B]">{v.vote_position}</td>
+                        <td className="px-4 py-2.5 text-[#64748B]">{positionLabel(v.vote_position)}</td>
                         <td className="px-4 py-2.5 text-[#64748B] capitalize">{v.chamber}</td>
                         <td className="px-4 py-2.5 text-[#64748B]">{formatDate(v.vote_date)}</td>
                       </tr>

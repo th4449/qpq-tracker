@@ -440,8 +440,8 @@ export function RulesCameFirstBody() {
         the <T href={ENTITY.taylor}>Taylor Fresh Foods entity page</T>, and
         every receipt above is one click from its underlying FEC filing.
         Click through to <T href={ENTITY.maga}>MAGA Inc.</T>, and the same
-        graph shows how the recipient uses money at scale. It is the largest
-        tracked donor entity in the database, with $656 million in tracked
+        graph shows how the recipient uses money at scale. It is one of the
+        largest donor entities in the database, with $377 million in tracked
         giving to other committees. Click through to{" "}
         <T href={ENTITY.heartland}>Heartland Resurgence</T>, and the tracker
         shows a super PAC that was active in Nebraska&rsquo;s 2024 Senate

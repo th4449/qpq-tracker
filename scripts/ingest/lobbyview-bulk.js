@@ -584,6 +584,14 @@ async function main() {
     if (result) summary.bills = result;
   }
 
+  if (summary.bills) {
+    // The lobbying page ranks bills from lobbyview_bill_activity, a summary
+    // of this table (migrations 272, 273). Rebuilding it reads all 12M rows
+    // and takes minutes, past PostgREST's time limit, so run it by hand.
+    console.log("\n  Bills changed: rebuild the lobbying page's bill summary from the SQL");
+    console.log("  editor (or a one-off pg_cron job): SELECT refresh_lobbyview_bill_activity();");
+  }
+
   if (!target) {
     console.log("\n=== Note: Lobbyists ===");
     console.log("  LobbyView bulk CSVs do not include lobbyist-level data.");
