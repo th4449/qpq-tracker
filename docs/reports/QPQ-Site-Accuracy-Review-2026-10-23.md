@@ -157,6 +157,36 @@ These need a decision or an ingest, not a page change.
    support/oppose flag; nine stray Finder copies ("entity-profile 2.tsx" and
    others) sit untracked in the tree.
 
+## Data fixes applied after the review (2026-10-23)
+
+Migrations 293, 295 and 296 were applied, and every cache was rebuilt. The
+data problems listed above were then fixed as follows.
+
+| Migration | What changed |
+|---|---|
+| 298 | 9,511 keyword-matched `lobbied_for` edges archived (27 whose filings name the rule were kept and retyped); 165 wrong sector tags removed; 15 false crypto links removed; election states normalised; 109,738 IRS Schedule I grants typed as donation records; 35 IEs given their FEC support/oppose direction; FARA, $TRUMP and featured-story corrections |
+| 299 | 462 sourced 2024 results (House Clerk statistics; FEC presidential results); the loader no longer writes `won` from membership or as a default; 1,122 remaining `won = false` defaults cleared to unknown |
+| 300 | 75 verified entity merges with redirects; $34.5M of duplicate-load donations archived; two unsourced curated gifts (Saban to DMFI $5M, Singer to Pro-Israel America $3M) quarantined; 38 mis-linked election rows repointed; 1,525 principal campaign committees linked to their candidates |
+| 301 | PAC chain classifier corrected to the FEC transaction codes; crypto anomaly scorer de-duplicated, made direction-aware and flagged for market confounders, then re-run |
+| 302 | Two cache-rewrite functions no longer executable by anonymous visitors |
+| 303 | A corrected rebuild of `pac_attribution` hit the script's 2M-row cap after 1.4% of terminal edges and was discarded; the July table was restored with merged ids remapped |
+
+Still open after these fixes:
+- **`pac_attribution` rebuild.** The script needs a minimum attributed amount
+  or per-committee aggregation of small donors, and a per-edge row budget,
+  before the corrected classifier can produce a complete table.
+- **Election rows linked to the wrong person.** About 288 rows carry an FEC
+  candidate id that belongs to a different entity. The June 2026 loader
+  matched by name.
+- **Inflows not ingested** for 5,097 PACs.
+- **Duplicate notice and periodic IE filings.** 24/48-hour notices duplicate
+  their periodic filings for other `fec_dark_money_f5` rows, as they did for
+  Trump.
+- **Two canonical rows carry other people's donations.** Robert Bigelow and
+  Jeff Hurd.
+- **Five more duplicate pairs.** Peter Barca, Carl Marlinga and Baker &
+  Hostetler.
+
 ## Verification
 
 - `npx tsc --noEmit`: no errors. `npx next lint`: no warnings or errors.
