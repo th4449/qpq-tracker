@@ -1,7 +1,7 @@
 -- 296_entity_profile_stats_accuracy.sql
 --
--- STATUS: WRITTEN 2026-10-23, NOT APPLIED. Code-only package: a human applies
--- this through apply_migration after review. Every statement here was
+-- STATUS: APPLIED 2026-10-23 through apply_migration (cache refreshes run separately by the coordinator)
+-- Every statement here was
 -- verified as a plain SELECT (the CTE bodies run against Fairshake
 -- 3cdf9a85-2bf8-4d54-9055-8cdf932bda88 and Ruben Gallego
 -- 5951936a-8044-42df-b6e8-c5bb2d6dadfd) before being written down.

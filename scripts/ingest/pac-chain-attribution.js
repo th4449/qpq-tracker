@@ -8,9 +8,11 @@
 // Algorithm overview:
 //   1. Load all donations for the target cycle into memory
 //   2. Build a directed graph with edges classified by FEC transaction type
-//   3. Identify terminal edges (PAC -> candidate: 24K, 24A, 24E, 24T)
-//   4. For each terminal edge, walk backward through transfer edges (22Y, 22Z)
-//      to find origin donors (11a, 11c)
+//   3. Identify terminal edges (PAC -> candidate or candidate committee:
+//      24K to a candidate committee, 24A, 24E, IE rows)
+//   4. For each terminal edge, walk backward through transfer edges
+//      (18G/24G, 24K/18K between non-candidate committees) to find origin
+//      donors (15, 15E, 10 ...)
 //   5. At each intermediate PAC, apportion the outflow amount proportionally
 //      across inflows DATED ON OR BEFORE the outflow (date-ordered
 //      apportionment). If no inflows precede the outflow, or dates are
@@ -23,14 +25,28 @@
 //   7. Deduplicate paths in memory and store in pac_attribution table
 //
 // Edge classification (by fec_transaction_type in donation metadata, with
-// fallback inference from donation.type and entity types):
+// fallback inference from donation.type and entity types; see classifyEdge and
+// the FEC code list cited above it):
 //
-//   origin   - 11a, 11c: individual/org contributions entering committee network
-//   transfer - 22Y, 22Z: affiliated/non-affiliated committee transfers
-//   terminal - 24K: direct candidate contribution
-//              24A: independent expenditure opposing
-//              24E: independent expenditure supporting
-//              24T: earmarked conduit
+//   origin   - 10, 11, 15, 15C, 15E (+ party account receipts 30-32):
+//              individual/org contributions entering the committee network
+//   transfer - 18G/24G affiliated transfers; 18K/24K/24Z committee
+//              contributions whose recipient is NOT a candidate committee
+//   terminal - 24K/24Z/18K/15K/15Z to a candidate or candidate committee
+//              24A/24E independent expenditures, 24C coordinated party
+//              expenditure, 24F/24N communication costs, 24T/24I from a
+//              committee to a candidate committee, and IE rows
+//   excluded - refunds (17Y/20Y/21Y/22Y/22Z), JFC memo shares (15J etc.),
+//              conduit pass-through rows from individuals (24T/24I), and rows
+//              flagged is_conduit_memo / self_transfer / unverified_name_match
+//              / quarantined / superseded_filing. Excluded rows are not graph
+//              edges at all.
+//
+// Before 2026-10-23 this header (and the code) called 22Y/22Z transfers and
+// 11A/11C origin codes; both were wrong (refund codes and Schedule A line
+// numbers respectively), and every PAC-to-candidate-committee row without a
+// code was classified as a transfer, so direct PAC contributions to campaigns
+// never started a chain.
 //
 // When fec_transaction_type is not yet populated (pre-P9-T1 backfill), the
 // script infers the edge class from the donation type and entity types.
@@ -93,30 +109,188 @@ const INFLOW_COVERAGE_LIMIT = 10;
 // is visible rather than silent.
 const underIngestedPacs = new Set();
 
-const ORIGIN_CODES = new Set(["11a", "11c", "11A", "11C", "15", "15e", "15E", "15f", "15F"]);
-const TRANSFER_CODES = new Set(["22Y", "22Z", "22y", "22z"]);
-const TERMINAL_CODES = new Set(["24K", "24A", "24E", "24T", "24k", "24a", "24e", "24t"]);
+// Code sets follow the FEC transaction type code list,
+// https://www.fec.gov/campaign-finance-data/transaction-type-code-descriptions/
+// (fetched 2026-10-23). Corrections made that day (migration-free; script only):
+//   - 22Y/22Z were treated as committee-to-committee TRANSFERS. They are
+//     contribution REFUNDS (22Y "Contribution refund to an individual,
+//     partnership or limited liability company", 22Z "Contribution refund to
+//     candidate or committee"). Refunds move money back out of the chain, so
+//     they are now excluded, with the other refund codes.
+//   - 11A/11C were listed as origin codes. Those are Form 3X Schedule A LINE
+//     numbers, not transaction type codes; no donation row carries them.
+//   - 24K is "Contribution made to nonaffiliated committee". A candidate's
+//     authorized committee is a nonaffiliated committee, so 24K covers both a
+//     PAC's direct contribution to a candidate and a PAC-to-PAC contribution.
+//     It is TERMINAL when the recipient is a candidate or a candidate committee
+//     (an entity carrying fec_candidate_id) and a TRANSFER otherwise.
+//   - 24T rows in `donations` come from the individual-contributions ingest:
+//     the donor is the earmarking individual and the recipient is the conduit
+//     (WinRed, ActBlue). The intended recipient reports the same money as 15E,
+//     so a person-donor 24T/24I row is a conduit pass-through record and is
+//     excluded; treating it as terminal made the conduit a "terminal
+//     recipient". A 24T/24I from a committee keeps the terminal/transfer rule.
+//   - Memo codes ending in J (15J etc., a joint fundraising committee
+//     participant's share) restate money the JFC reports as its own receipt and
+//     transfers out (18G), so they are excluded to avoid counting it twice.
 
-function classifyEdge(fecTxnType, donationType, donorType, recipientType) {
-  // Prefer explicit FEC transaction type code when available
-  if (fecTxnType) {
-    if (ORIGIN_CODES.has(fecTxnType)) return "origin";
-    if (TRANSFER_CODES.has(fecTxnType)) return "transfer";
-    if (TERMINAL_CODES.has(fecTxnType)) return "terminal";
+// Receipts from people, partnerships, LLCs, corporations, unions, tribes:
+// money entering the committee network.
+//   10  contribution to a super PAC / hybrid PAC non-contribution account
+//   11  Native American tribe contribution
+//   15  contribution from an individual, partnership or LLC
+//   15C contribution from the candidate
+//   15E earmarked contribution (received by the intended recipient)
+//   30/31/32 (and their E variants) party convention / headquarters / recount
+//   account receipts from an individual or earmarked
+const ORIGIN_CODES = new Set(["10", "11", "15", "15C", "15E", "30", "30E", "31", "31E", "32", "32E"]);
+
+// Committee-to-committee money that is always a pass-through.
+//   18G transfer in from affiliated committee
+//   24G transfer out to affiliated committee
+const TRANSFER_CODES = new Set(["18G", "24G"]);
+
+// Contributions between registered committees: terminal when the recipient is
+// a candidate or candidate committee, a transfer otherwise.
+//   24K contribution made to nonaffiliated committee (payer side)
+//   24Z in-kind contribution made to registered filer (payer side)
+//   24P contribution made to possible federal candidate
+//   18K contribution received from registered filer (recipient side)
+//   15K contribution received from registered filer on an authorized
+//       committee report (recipient side)
+//   15Z in-kind contribution received from registered filer (recipient side)
+// Payer-side and recipient-side rows describe the same money; when both are
+// ingested for one gift the graph double counts it. classifyEdge cannot see
+// that; it is reported by the measurement in the 2026-10-23 report.
+const COMMITTEE_CONTRIBUTION_CODES = new Set(["24K", "24Z", "24P", "18K", "15K", "15Z"]);
+
+// Spending aimed at a candidate. Always terminal.
+//   24A independent expenditure opposing
+//   24E independent expenditure advocating
+//   24C coordinated party expenditure
+//   24F / 24N communication cost for / against candidate (Form 7)
+const TERMINAL_CODES = new Set(["24A", "24E", "24C", "24F", "24N"]);
+
+// Earmark pass-through by an intermediary (conduit).
+//   24I contributor's check passed on (intermediary out)
+//   24T earmarked contribution passed from intermediary's treasury
+//   15I / 15T earmarked contribution received by the intermediary
+const CONDUIT_CODES = new Set(["24I", "24T", "15I", "15T"]);
+
+// Refunds and returns. Never part of a chain.
+//   17Y refund/rebate/return received   20Y nonfederal refund
+//   21Y tribe refund                    22Y refund to individual/partnership/LLC
+//   22Z refund to candidate or committee
+const REFUND_CODES = new Set(["17Y", "20Y", "21Y", "22Y", "22Z"]);
+
+// The donation flags every public aggregate already excludes (see migrations
+// 294-297: get_crypto_influence_chains, get_trump_inc_data).
+const EXCLUSION_FLAGS = ["is_conduit_memo", "self_transfer", "unverified_name_match", "quarantined"];
+
+function isCommittee(entity) {
+  if (!entity) return false;
+  const ext = entity.external_ids || {};
+  return entity.type === "pac" || !!ext.fec_committee_id;
+}
+
+// A candidate (person row) or a candidate's committee (pac row carrying the
+// candidate's FEC id, which is how fec ingest marks authorized committees).
+function isCandidateRecipient(entity) {
+  if (!entity) return false;
+  const ext = entity.external_ids || {};
+  return entity.type === "person" || !!ext.fec_candidate_id;
+}
+
+function exclusionReason(metadata) {
+  const md = metadata || {};
+  for (const f of EXCLUSION_FLAGS) {
+    if (md[f] === true || md[f] === "true") return f;
+  }
+  if (md.superseded_filing != null) return "superseded_filing";
+  return null;
+}
+
+/**
+ * Classify one donation row as a graph edge.
+ *
+ * @param {object} p
+ * @param {string|null} p.fecTxnType  metadata.fec_transaction_type (about 6% of rows)
+ * @param {string|null} p.donationType donations.type
+ * @param {{type:string, external_ids?:object}} p.donor
+ * @param {{type:string, external_ids?:object}} p.recipient
+ * @param {object} [p.metadata]       donations.metadata, for the exclusion flags
+ * @returns {"origin"|"transfer"|"terminal"|"excluded"|"unknown"}
+ *   "excluded" rows are left out of the graph entirely (they are not inflows
+ *   for apportionment either). "unknown" rows stay in the graph and, when
+ *   reached by a backward walk, end the path as if they were an origin.
+ */
+function classifyEdge({ fecTxnType, donationType, donor, recipient, metadata } = {}) {
+  if (exclusionReason(metadata)) return "excluded";
+
+  const code = fecTxnType ? String(fecTxnType).trim().toUpperCase() : null;
+  if (code) {
+    if (REFUND_CODES.has(code)) return "excluded";
+    // Memo codes: 10J, 11J, 15J, 18J, 19J, 30J, 31J, 32J ...
+    if (/^\d+J$/.test(code)) return "excluded";
+    if (ORIGIN_CODES.has(code)) return "origin";
+    if (TRANSFER_CODES.has(code)) return "transfer";
+    if (TERMINAL_CODES.has(code)) return "terminal";
+    if (COMMITTEE_CONTRIBUTION_CODES.has(code)) {
+      return isCandidateRecipient(recipient) ? "terminal" : "transfer";
+    }
+    if (CONDUIT_CODES.has(code)) {
+      if (!isCommittee(donor)) return "excluded";
+      return isCandidateRecipient(recipient) ? "terminal" : "transfer";
+    }
+    // Any other code (loans, operating expenditures, 19 EC donations ...)
+    // falls through to the inference below.
   }
 
-  // Inference fallback for donations without fec_transaction_type
+  // Inference for the ~94% of rows with no fec_transaction_type, using the
+  // same rules the codes express.
+  if (donationType === "independent_expenditure") return "terminal";
+
+  const donorIsCommittee = isCommittee(donor);
+  const donorType = donor && donor.type;
+  const recipientType = recipient && recipient.type;
+
+  if (!donorIsCommittee && (donorType === "person" || donorType === "organization")) {
+    // Individual / corporate receipts into the committee network (15 / 10).
+    if (donationType === "individual") return "origin";
+    if (recipientType === "pac") return "origin";
+    return "unknown";
+  }
+
+  if (donorIsCommittee) {
+    // Committee money: to a candidate or candidate committee it is a direct
+    // contribution (24K to a candidate committee); to any other committee it
+    // passes through (24K / 24G / 18K / 18G).
+    if (isCandidateRecipient(recipient)) return "terminal";
+    if (recipientType === "pac") return "transfer";
+  }
+
+  return "unknown";
+}
+
+// The rules before 2026-10-23, kept only so the measurement script and tests
+// can show exactly what changed. Not used to build the graph.
+function classifyEdgeLegacy(fecTxnType, donationType, donorType, recipientType) {
+  const LEGACY_ORIGIN = new Set(["11a", "11c", "11A", "11C", "15", "15e", "15E", "15f", "15F"]);
+  const LEGACY_TRANSFER = new Set(["22Y", "22Z", "22y", "22z"]);
+  const LEGACY_TERMINAL = new Set(["24K", "24A", "24E", "24T", "24k", "24a", "24e", "24t"]);
+  if (fecTxnType) {
+    if (LEGACY_ORIGIN.has(fecTxnType)) return "origin";
+    if (LEGACY_TRANSFER.has(fecTxnType)) return "transfer";
+    if (LEGACY_TERMINAL.has(fecTxnType)) return "terminal";
+  }
   if (donationType === "independent_expenditure") return "terminal";
   if (donationType === "individual" && donorType === "person") return "origin";
   if (donationType === "individual" && donorType === "organization") return "origin";
-
   if (donorType === "pac" && recipientType === "pac") return "transfer";
   if (donorType === "pac" && recipientType === "person") return "terminal";
-
   if ((donorType === "person" || donorType === "organization") && recipientType === "pac") {
     return "origin";
   }
-
   return "unknown";
 }
 
@@ -267,6 +441,7 @@ function buildGraph(donations, entityMap) {
 
   const counts = { origin: 0, transfer: 0, terminal: 0, unknown: 0 };
   let skippedNoEntity = 0;
+  let excludedCount = 0;
 
   for (const d of donations) {
     const donor = entityMap.get(d.donor_id);
@@ -278,7 +453,13 @@ function buildGraph(donations, entityMap) {
     }
 
     const fecTxnType = (d.metadata && d.metadata.fec_transaction_type) || null;
-    const edgeClass = classifyEdge(fecTxnType, d.type, donor.type, recipient.type);
+    const edgeClass = classifyEdge({
+      fecTxnType, donationType: d.type, donor, recipient, metadata: d.metadata,
+    });
+    if (edgeClass === "excluded") {
+      excludedCount++;
+      continue;
+    }
 
     const edge = {
       from: d.donor_id,
@@ -309,6 +490,7 @@ function buildGraph(donations, entityMap) {
   console.log(`    transfer (PAC->PAC):         ${counts.transfer}`);
   console.log(`    terminal (PAC->candidate):   ${counts.terminal}`);
   console.log(`    unknown:                     ${counts.unknown}`);
+  console.log(`  Excluded (refunds, memos, conduit pass-through, flagged rows): ${excludedCount}`);
   if (skippedNoEntity > 0) {
     console.log(`  Skipped (entity not found): ${skippedNoEntity}`);
   }
@@ -802,7 +984,7 @@ async function main() {
 
   if (rawAttributions.length === 0) {
     console.log("\nNo attributions generated. Possible causes:");
-    console.log("  - No terminal edges found (24K/24A/24E/24T donations)");
+    console.log("  - No terminal edges found (24K to candidate committees, 24A/24E, IE rows)");
     console.log("  - Terminal edges exist but source PACs have no inflows");
     console.log("  - fec_transaction_type not yet populated (run backfill first)");
     console.log("  - Inference could not classify any edges as terminal");
@@ -870,7 +1052,23 @@ async function main() {
   console.log("\nDone.");
 }
 
-main().catch((err) => {
-  console.error("Fatal error:", err);
-  process.exit(1);
-});
+module.exports = {
+  classifyEdge,
+  classifyEdgeLegacy,
+  isCommittee,
+  isCandidateRecipient,
+  exclusionReason,
+  ORIGIN_CODES,
+  TRANSFER_CODES,
+  COMMITTEE_CONTRIBUTION_CODES,
+  TERMINAL_CODES,
+  CONDUIT_CODES,
+  REFUND_CODES,
+};
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error("Fatal error:", err);
+    process.exit(1);
+  });
+}

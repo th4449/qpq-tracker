@@ -555,7 +555,6 @@ const ID = {
   deToledo: "befc1fa9-40cc-4de9-bdd4-7febd75ab200",
   leffell: "60bce60a-7c84-479d-9b07-ee32e215ef35",
   levy: "de9be7cb-02e4-4817-9b38-04c02cfe5c51",
-  kraft: "7fb4c4d0-502d-46df-9f75-ecb981870d47",
   kraftGroup: "667bc265-648f-46b4-bb87-59ec4f3e3bd2",
 } as const;
 
@@ -702,10 +701,9 @@ export function MichiganSuperPacPrimaryAnalysis() {
         <E id={ID.rubin}>Linda Rubin</E> $1,650,000,{" "}
         <E id={ID.deToledo}>Phil De Toledo</E> $1,300,000,{" "}
         <E id={ID.leffell}>Michael Leffell</E> $1,000,000,{" "}
-        <E id={ID.levy}>Paul Levy</E> $1,000,000, and the Kraft Group,
-        $2,000,000 across two profiles we have not yet merged (
-        <E id={ID.kraft}>Kraft</E> and{" "}
-        <E id={ID.kraftGroup}>Kraft Group LLC</E>). We also hold 19 small
+        <E id={ID.levy}>Paul Levy</E> $1,000,000, and the{" "}
+        <E id={ID.kraftGroup}>Kraft Group LLC</E>, $2,000,000 (two profiles,
+        merged on October 23, 2026). We also hold 19 small
         month-end receipts reported from Chain Bridge Bank, the
         committee&rsquo;s bank, totalling $1.35 million; we do not list them
         as contributions pending review of the underlying filings.

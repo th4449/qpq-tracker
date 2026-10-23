@@ -6,7 +6,7 @@
 // Data sources:
 //   1. FEC API (api.open.fec.gov)
 //      - /candidates/ endpoint for candidate info
-//      - /elections/results/ endpoint for election outcomes
+//      - /elections/ endpoint (candidate financial summaries; no outcomes)
 //      - Env var: FEC_API_KEY
 //
 //   2. MIT Election Data + Science Lab (fallback)
@@ -17,10 +17,31 @@
 //   node scripts/ingest/election-results.js
 //   node scripts/ingest/election-results.js --year 2024
 //   node scripts/ingest/election-results.js --year 2022 --office senate
-//   node scripts/ingest/election-results.js --seed   (seeds known results for tracked candidates)
+//   node scripts/ingest/election-results.js --seed   (rows for current members; no result)
+//   node scripts/ingest/election-results.js --results-file results.json
 //
 // Safe to run multiple times. Deduplicates by candidate + year + type + office + state.
+//
+// Result rule (migrations 292 and 299, 2026-10-23): `won`, vote_count,
+// vote_percentage and margin_of_victory are written ONLY by the
+// --results-file path, from an official results file whose URL and name are
+// recorded as metadata.result_source_url / result_source. The FEC /elections/
+// endpoint is a financial summary with no outcome, and current membership is
+// not a result (a sitting senator may not have been on the ballot that year),
+// so the FEC and --seed paths leave those columns out: a new row gets
+// won = null, an existing sourced row keeps its result. Earlier versions
+// wrote won = true for every current member and won = false as a default,
+// which put ~1,600 unsourced Won/Lost labels on the site.
+//
+// Results file format (JSON):
+//   { "source_url": "https://...", "source": "Clerk of the House ...",
+//     "retrieved_on": "YYYY-MM-DD",
+//     "results": [ { "name", "fec_candidate_id"?, "candidate_entity_id"?,
+//                    "state", "district"?, "office", "election_year",
+//                    "election_type", "party"?, "won", "vote_count"?,
+//                    "vote_percentage"?, "margin_of_victory"? } ] }
 
+const fs = require("fs");
 const {
   supabase, sleep,
   upsertEntity, findEntityIdByKey,
@@ -34,8 +55,13 @@ const args = process.argv.slice(2);
 let targetYear = null;
 let targetOffice = null; // "house", "senate", or null for both
 let seedMode = false;
+let resultsFile = null;
 
 for (let i = 0; i < args.length; i++) {
+  if (args[i] === "--results-file" && args[i + 1]) {
+    resultsFile = args[i + 1];
+    i++;
+  }
   if (args[i] === "--year" && args[i + 1]) {
     targetYear = parseInt(args[i + 1], 10);
     i++;
@@ -239,9 +265,8 @@ async function fetchElectionResultsFromFEC(year, office) {
             office: isSenate ? "US Senate" : "US House",
             election_year: year,
             election_type: "general",
-            won: c.won === true || c.winner_indicator === "W",
-            vote_count: c.total_votes || null,
-            vote_percentage: c.vote_percentage || null,
+            // No won / vote fields: /elections/ carries money, not outcomes
+            // (see the result rule at the top of this file).
             incumbent: c.incumbent_challenge === "I" || c.incumbent_challenge_full === "Incumbent",
             total_raised: c.total_receipts || c.receipts || null,
             total_pac_money: c.pac_money || c.other_political_committee_contributions || null,
@@ -355,7 +380,8 @@ async function seedKnownResults() {
         office: office,
         election_year: year,
         election_type: "general",
-        won: true, // They are currently serving, so they won
+        // No won: serving now does not mean this member was on this
+        // year's ballot (see the result rule at the top of this file).
         incumbent: year < currentYear - 2, // Incumbent if not their first term
         total_raised: totalRaised > 0 ? totalRaised : null,
         total_pac_money: pacTotal > 0 ? pacTotal : null,
@@ -394,6 +420,75 @@ function guessPartyFromName(name) {
 }
 
 // ---------------------------------------------------------------------------
+// Sourced results file: the only path that sets won / vote fields
+// ---------------------------------------------------------------------------
+
+function parseSourcedResults(doc) {
+  if (!doc || typeof doc.source_url !== "string" || !/^https:\/\//.test(doc.source_url)) {
+    throw new Error("results file needs an https source_url (the official results file it was read from)");
+  }
+  if (typeof doc.source !== "string" || !doc.source.trim()) {
+    throw new Error("results file needs a source name (e.g. 'FEC Federal Elections 2024')");
+  }
+  if (!Array.isArray(doc.results)) throw new Error("results file needs a results array");
+  return doc.results.map((r) => {
+    if (typeof r.won !== "boolean") {
+      throw new Error(`result for ${r.name || r.fec_candidate_id || "?"} has no boolean won`);
+    }
+    return {
+      ...r,
+      metadata: {
+        ...(r.metadata || {}),
+        result_source_url: doc.source_url,
+        result_source: doc.source,
+        result_retrieved_on: doc.retrieved_on || null,
+      },
+    };
+  });
+}
+
+function loadSourcedResultsFile(filePath) {
+  return parseSourcedResults(JSON.parse(fs.readFileSync(filePath, "utf-8")));
+}
+
+function isSourcedResult(result) {
+  const m = result.metadata || {};
+  return Boolean(m.result_source_url && m.result_source);
+}
+
+// Builds the election_results row. Result columns are included only for a
+// sourced result; otherwise they are left out so an insert gets null and an
+// update keeps whatever sourced result the row already has. Metadata is
+// merged onto the existing row's, so a re-run cannot drop result_source_url.
+function electionResultPayload(result, candidateId, existingMetadata) {
+  const row = {
+    candidate_entity_id: candidateId,
+    election_year: result.election_year,
+    election_type: result.election_type,
+    office: result.office,
+    state: result.state,
+    district: result.district || null,
+    opponent_name: result.opponent_name || null,
+    opponent_party: result.opponent_party || null,
+    party: result.party || null,
+    incumbent: result.incumbent || false,
+    fec_candidate_id: result.fec_candidate_id || null,
+    total_raised: result.total_raised || null,
+    total_pac_money: result.total_pac_money || null,
+    total_individual: result.total_individual || null,
+    source_url: result.source_url || null,
+    metadata: { ...(existingMetadata || {}), ...(result.metadata || {}) },
+  };
+  if (isSourcedResult(result)) {
+    row.won = result.won;
+    row.vote_count = result.vote_count ?? null;
+    row.vote_percentage = result.vote_percentage ?? null;
+    row.margin_of_victory = result.margin_of_victory ?? null;
+  }
+  return row;
+}
+
+// ---------------------------------------------------------------------------
 // Main pipeline
 // ---------------------------------------------------------------------------
 
@@ -402,7 +497,10 @@ async function main() {
 
   let allResults = [];
 
-  if (seedMode) {
+  if (resultsFile) {
+    allResults = loadSourcedResultsFile(resultsFile);
+    console.log(`  Loaded ${allResults.length} sourced results from ${resultsFile}`);
+  } else if (seedMode) {
     allResults = await seedKnownResults();
   } else {
     // Try FEC API for each election year
@@ -444,31 +542,21 @@ async function main() {
         candidateId = entity.id;
       }
 
+      // Merge onto the existing row's metadata (keeps result_source_url)
+      const { data: existing } = await supabase
+        .from("election_results")
+        .select("metadata")
+        .eq("candidate_entity_id", candidateId)
+        .eq("election_year", result.election_year)
+        .eq("election_type", result.election_type)
+        .eq("office", result.office)
+        .eq("state", result.state)
+        .maybeSingle();
+
       // Upsert election result
       const { error } = await supabase
         .from("election_results")
-        .upsert({
-          candidate_entity_id: candidateId,
-          election_year: result.election_year,
-          election_type: result.election_type,
-          office: result.office,
-          state: result.state,
-          district: result.district || null,
-          won: result.won,
-          vote_count: result.vote_count || null,
-          vote_percentage: result.vote_percentage || null,
-          margin_of_victory: result.margin_of_victory || null,
-          opponent_name: result.opponent_name || null,
-          opponent_party: result.opponent_party || null,
-          party: result.party || null,
-          incumbent: result.incumbent || false,
-          fec_candidate_id: result.fec_candidate_id || null,
-          total_raised: result.total_raised || null,
-          total_pac_money: result.total_pac_money || null,
-          total_individual: result.total_individual || null,
-          source_url: result.source_url || null,
-          metadata: result.metadata || {},
-        }, {
+        .upsert(electionResultPayload(result, candidateId, existing?.metadata), {
           onConflict: "candidate_entity_id,election_year,election_type,office,state",
         });
 
@@ -496,7 +584,11 @@ async function main() {
   console.log(`  Total processed: ${allResults.length}`);
 }
 
-main().catch((err) => {
-  console.error("FATAL:", err);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error("FATAL:", err);
+    process.exit(1);
+  });
+}
+
+module.exports = { parseSourcedResults, loadSourcedResultsFile, isSourcedResult, electionResultPayload };

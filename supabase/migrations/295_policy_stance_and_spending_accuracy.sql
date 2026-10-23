@@ -1,7 +1,7 @@
 -- 295_policy_stance_and_spending_accuracy.sql
 --
--- STATUS: NOT APPLIED. Written 2026-10-22 by the policy/entity fix package;
--- a human reviews and applies it (apply_migration). Every statement is
+-- STATUS: APPLIED 2026-10-23 through apply_migration (cache refreshes run separately by the coordinator)
+-- Written 2026-10-22 by the policy/entity fix package. Every statement is
 -- CREATE OR REPLACE / GRANT, so a re-run is harmless. Each body below was run
 -- as a plain SELECT against the live database on 2026-10-22; the figures in
 -- the comments are from those runs.

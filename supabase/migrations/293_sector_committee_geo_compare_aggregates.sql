@@ -1,7 +1,7 @@
 -- 293_sector_committee_geo_compare_aggregates.sql
 --
--- STATUS: NOT APPLIED — written 2026-10-23 for human review. Nothing in this
--- file has been run against the production database. Every function body was
+-- STATUS: APPLIED 2026-10-23 through apply_migration (cache refreshes run separately by the coordinator)
+-- Every function body was
 -- tested as a plain SELECT against the live data (numbers quoted in the
 -- section comments) before being wrapped in CREATE OR REPLACE FUNCTION.
 --
