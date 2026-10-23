@@ -130,8 +130,11 @@ candidates reported $0 under it except Hubbard ($6,000).
 ### What the Georgia pull shows (payer side, 2023-2026)
 
 - Georgia Power Company (corporate treasury): $1,125,000 to Georgians First
-  Leadership Committee, Inc., Kemp's leadership committee ($525,000 in 2025,
-  $550,000 in 2026).
+  Leadership Committee, Inc., Kemp's leadership committee, in six gifts
+  ($25,000 in 2023, $25,000 in 2024, $525,000 in 2025, $550,000 in 2026).
+  $50,000 came before the May 7, 2024 HB 1192 veto and $1,075,000 after it,
+  mostly two $500,000 gifts on Oct 10, 2025 and Jan 19, 2026. Corrected
+  2026-10-23; the earlier note gave the whole sum as 2025–2026.
 - Georgia Power Company State Employee PAC: $509,400 in 547 gifts (2023
   $163,900, 2024 $137,650, 2025 $134,650, 2026 to date $73,200); GovTech/AP's
   "~$429,000 since 2022" is the PAC's own figure for a different window.

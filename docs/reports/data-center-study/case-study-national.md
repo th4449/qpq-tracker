@@ -56,7 +56,7 @@ the record shows, and that is how it is written here.
 | Corporate direct giving to state candidates (legal in Virginia) | Dominion Energy | about $33.8M net to Virginia candidates and committees, 2023 to Oct 2026 (VPAP gross $72.1M less $38.4M transferred into its own committee) | VPAP donor 120206, verified 2026-10-14 |
 | Corporate direct giving | Amazon | $1.31M in Virginia, 2023–2026, mostly $100K cheques to the four caucus committees and the governor's inaugural | VPAP donor 110961 |
 | Trade-association PAC | Data Center Coalition PAC (STACK $250K, CloudHQ $175K, Vantage $100K, Amazon $75K) | $405K given; largest recipient the Speaker's leadership PAC | VPAP committee 352969 |
-| Executive and counsel giving (utilities barred from giving directly) | Georgia Power's law firm, executives and contractors | Georgia Power's corporate treasury $1,125,000 to Gov. Kemp's leadership committee (2025–26); Georgia Power State Employee PAC $509,400 since 2023; Troutman Pepper Locke's PAC $425,550, with $15,000 each to Commissioners Echols, Fitz Johnson and Pridemore, and its attorneys $104,600 personally. EPI classified 61% of Echols's and 87% of Fitz Johnson's money since Jan 2024 as regulated-entity associated; the narrower payer rules reach $47,296 and $56,550 of the same windows | Georgia Ethics Commission rows (4,505, migration 177 session, 2026-10-14; EPI's six totals reconciled within 10%) |
+| Executive and counsel giving (utilities barred from giving directly) | Georgia Power's law firm, executives and contractors | Georgia Power's corporate treasury $1,125,000 to Gov. Kemp's leadership committee (Nov 2023–Jun 2026; $50,000 before his May 2024 veto, $1,075,000 after); Georgia Power State Employee PAC $509,400 since 2023; Troutman Pepper Locke's PAC $425,550, with $15,000 each to Commissioners Echols, Fitz Johnson and Pridemore, and its attorneys $104,600 personally. EPI classified 61% of Echols's and 87% of Fitz Johnson's money since Jan 2024 as regulated-entity associated; the narrower payer rules reach $47,296 and $56,550 of the same windows | Georgia Ethics Commission rows (4,505, migration 177 session, 2026-10-14; EPI's six totals reconciled within 10%) |
 | Utility and executive giving to regulators | Entergy (ENPAC), Cleco, Bernhard Capital | ENPAC $1.44M to Louisiana filers since 2015; payer-set money to the sitting commissioners Greene $75,500, Skrmetta $60,632, Francis $49,500, Coussan $25,001, Campbell $18,500, Lewis $5,000. Floodlight's "about $350K to commissioners over a decade" rests on its own employer research; the filings carry no employer field and the name-classifiable rows reach 40% of it | Louisiana Ethics Administration rows (13,137, migration 186 session, 2026-10-14); Floodlight, Nov 3, 2024, gap explained in `dc7-la-pa-notes.md` |
 | PAC and personal giving plus a business relationship | Oncor's state PAC, Oncor's chief executive, the NRG, Vistra and CenterPoint PACs; Oncor's $31M in contracts to Select Mat | $30,000 Oncor PAC, $40,000 personal from Oncor's CEO, $25,000 from the three other utility PACs, to Sen. Phil King, 2023–2026 | TEC rows (migration 170, 2026-10-14); Texas Monthly, Oct 31, 2024, re-read 2026-10-14 |
 | Super PAC receipts | Leading the Future (a16z founders $50M, the Brockmans $25M) | $75.8M through June 30, 2026, $0 direct spending; $45M to affiliates | FEC C00916114, verified 2026-10-14 |
@@ -262,8 +262,12 @@ primary portal named; the act is from the official record.
 > of Ohio.** Each vetoed the bill that would have ended or suspended
 > the exemption (May 7, 2024; July 1, 2025). The Data Center Coalition
 > urged Kemp's veto. Georgia Power's corporate treasury gave Kemp's
-> leadership committee, Georgians First, $1,125,000 in 2025–2026
-> ($525,000 and $550,000), with Amazon $30,000, Switch $15,000, the
+> leadership committee, Georgians First, $1,125,000 in six gifts from
+> November 2023 to June 2026: $50,000 before the veto ($25,000 each on
+> November 13, 2023 and May 6, 2024) and $1,075,000 after it, including
+> $500,000 on October 10, 2025 and $500,000 on January 19, 2026. Its
+> State Employee PAC, a separate donor, gave $25,000 on October 4, 2023.
+> Amazon $30,000, Switch $15,000, the
 > Georgia Utility Contractors PAC $100,000 and Troutman Pepper's PAC
 > $28,400 alongside; the committee is attributed to Kemp in the
 > database with that attribution noted. For DeWine no contribution from
