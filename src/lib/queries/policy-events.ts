@@ -50,12 +50,16 @@ const MAX_LIMIT = 200;
 // The relationship_type values that represent a stance on a rule/bill, and how
 // each maps to a support/oppose/neutral reading. The signal lives in the
 // relationship_type itself, not in metadata.
+//
+// lobbied_for is NEUTRAL: an LDA filing records that a client lobbied ON an
+// issue or bill, not which way. The 2026-10-22 audit found it rendered as
+// "Supported" here and as "Lobbied for <bill>" on profiles (finding 16).
 const STANCE_TYPES: Record<string, PolicyPosition> = {
   advocated_for: "support",
   supported_candidate_due_to_position_on: "support",
   priority_bill_for: "support",
   shaped_policy: "support",
-  lobbied_for: "support", // lobbying is support-leaning; topic in metadata
+  lobbied_for: "neutral", // direction unknown: "Lobbied on"
   opposed: "oppose",
   advocated_against: "oppose",
   opposed_candidate_due_to_position_on: "oppose",
@@ -67,6 +71,44 @@ const ISSUING_TYPES = new Set(["issued_rule", "proposed_rule"]);
 // Pure, unit-testable: map a relationship_type to a stance.
 export function stanceFromRelationshipType(relType: string): PolicyPosition {
   return STANCE_TYPES[relType] ?? "unknown";
+}
+
+// Human label for a stance edge. Direction-neutral types get a neutral verb
+// so a lobbying filing never reads as support.
+export function stanceEdgeLabel(relType: string): string {
+  switch (relType) {
+    case "lobbied_for":
+      return "Lobbied on";
+    case "commented_on":
+      return "Commented on";
+    case "advocated_for":
+      return "Advocated for";
+    case "advocated_against":
+      return "Advocated against";
+    case "opposed":
+      return "Opposed";
+    case "shaped_policy":
+      return "Shaped";
+    case "priority_bill_for":
+      return "Priority bill";
+    default:
+      return relType.replace(/_/g, " ");
+  }
+}
+
+// An "editorial inference" edge is one the ingest derived rather than cited:
+// 2,069 advocated_for rows carry inference_basis "Inferred from PAC donations
+// to candidates who voted on or advocated for this outcome" (audit finding
+// 7). Treating such an edge as a stance and then scoring the recipient's
+// vote against it is circular: the donation produced the "position", so the
+// position cannot corroborate the donation. Every stance derivation in this
+// package drops these edges; where a page shows them at all it says "gave to
+// legislators who voted on this".
+export function isInferredStanceEdge(metadata: unknown): boolean {
+  if (!metadata || typeof metadata !== "object") return false;
+  const m = metadata as Record<string, unknown>;
+  if (typeof m.inference_basis === "string" && m.inference_basis.trim() !== "") return true;
+  return m.editorial_inference === true || m.editorial_inference === "true";
 }
 
 // List policy events, most recent first, with optional filters.
@@ -156,7 +198,7 @@ async function getOutcomeAndEdges(
       .maybeSingle(),
     supabase
       .from("relationships")
-      .select("source_entity_id, relationship_type, description, source_url, date")
+      .select("source_entity_id, relationship_type, description, source_url, date, metadata")
       .eq("target_outcome_id", outcomeId)
       .limit(300),
   ]);
@@ -190,6 +232,8 @@ async function getOutcomeAndEdges(
         relationship_type: r.relationship_type,
       });
     } else if (r.relationship_type in STANCE_TYPES) {
+      // Donation-derived "positions" are not positions (see isInferredStanceEdge).
+      if (isInferredStanceEdge(r.metadata)) continue;
       derived_positions.push({
         entity_id: r.source_entity_id,
         entity_name: ent?.name ?? "Unknown",
@@ -305,7 +349,7 @@ export async function getEventsForEntity(
     // 1a. Stance edges this entity has on any outcome.
     supabase
       .from("relationships")
-      .select("target_outcome_id, relationship_type, source_url")
+      .select("target_outcome_id, relationship_type, source_url, metadata")
       .eq("source_entity_id", entityId)
       .not("target_outcome_id", "is", null)
       .in("relationship_type", Object.keys(STANCE_TYPES))
@@ -318,7 +362,8 @@ export async function getEventsForEntity(
       .limit(500),
   ]);
 
-  const edgeRows = edges ?? [];
+  // Inferred (donation-derived) edges are not positions the entity took.
+  const edgeRows = (edges ?? []).filter((r) => !isInferredStanceEdge(r.metadata));
   const curatedRows = curated ?? [];
   if (edgeRows.length === 0 && curatedRows.length === 0) return [];
 

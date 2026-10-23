@@ -5,6 +5,13 @@
 // Optionally filtered by ?year=2024, ?state=CA, ?office=senate, ?sector=crypto
 //
 // Also returns summary statistics for the overview cards.
+//
+// Won/Lost is reported only for rows with a sourced result
+// (metadata.result_source_url). Migration 292 (2026-10-23) set won = null on
+// 212 rows that had been seeded or hand-entered without a source, and the
+// FEC-summary rows' won=false is a default, not a result, so every row
+// without a result source flows to an "unsourced" outcome node instead of
+// being counted as a loss.
 
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -19,9 +26,17 @@ type SankeyNode = {
   kind: string;
   column: number;
   party?: string | null;
-  won?: boolean;
+  won?: boolean | null;
   amount?: number;
 };
+
+// A result counts only when the row says where it came from.
+function sourcedResult(e: { won: boolean | null; metadata: unknown }): boolean | null {
+  const meta = (e.metadata ?? {}) as { result_source_url?: string; result_source?: string };
+  if (typeof e.won !== "boolean") return null;
+  if (!meta.result_source_url && !meta.result_source) return null;
+  return e.won;
+}
 
 type SankeyLink = {
   source: string;
@@ -66,6 +81,7 @@ export async function GET(req: NextRequest) {
         totalCandidates: 0,
         totalWon: 0,
         totalLost: 0,
+        totalUnsourced: 0,
         totalRaised: 0,
         totalPacMoney: 0,
         years: [],
@@ -88,15 +104,21 @@ export async function GET(req: NextRequest) {
   // This read used to discard fetchAll's error, so a timeout part-way through
   // pagination served understated totals with a 200. fetchAll now throws; a
   // 500 is the honest answer when the underlying read did not complete.
-  let donationsAll;
+  // Candidate ids are read in batches: one .in() over every 2024 candidate
+  // (about 700 ids) overflows the request URL and PostgREST answers 400.
+  const ID_BATCH = 40;
+  const donationsAll: { id: string; donor_id: string; recipient_id: string; amount: number; metadata: unknown }[] = [];
   try {
-    ({ data: donationsAll } = await fetchAll(
-      supabase
-        .from("donations")
-        .select("id, donor_id, recipient_id, amount, metadata")
-        .in("recipient_id", candidateIds),
-      { idColumn: "id" },
-    ));
+    for (let i = 0; i < candidateIds.length; i += ID_BATCH) {
+      const { data } = await fetchAll(
+        supabase
+          .from("donations")
+          .select("id, donor_id, recipient_id, amount, metadata")
+          .in("recipient_id", candidateIds.slice(i, i + ID_BATCH)),
+        { idColumn: "id" },
+      );
+      donationsAll.push(...data);
+    }
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "failed to read donations" },
@@ -111,10 +133,19 @@ export async function GET(req: NextRequest) {
   const donorIds = Array.from(new Set((donations || []).map((d) => d.donor_id)));
   const allEntityIds = Array.from(new Set([...candidateIds, ...donorIds]));
 
-  const { data: entities } = await supabase
-    .from("entities")
-    .select("id, name, type, sectors, metadata")
-    .in("id", allEntityIds.slice(0, 500));
+  // Every donor and candidate, in batches (this read used to keep only the
+  // first 500 ids and dropped the rest of the donors from the chart).
+  const entities: { id: string; name: string; type: string; sectors: string[] | null; metadata: unknown }[] = [];
+  for (let i = 0; i < allEntityIds.length; i += ID_BATCH) {
+    const { data, error } = await supabase
+      .from("entities")
+      .select("id, name, type, sectors, metadata")
+      .in("id", allEntityIds.slice(i, i + ID_BATCH));
+    if (error) {
+      return NextResponse.json({ error: `failed to read entities: ${error.message}` }, { status: 500 });
+    }
+    entities.push(...(data ?? []));
+  }
 
   const entityMap = new Map((entities || []).map((e) => [e.id, e]));
 
@@ -142,10 +173,13 @@ export async function GET(req: NextRequest) {
   // Outcome nodes (Won / Lost)
   const wonNodeId = "outcome_won";
   const lostNodeId = "outcome_lost";
-  nodes.push({ id: wonNodeId, label: "Won", kind: "outcome_won", column: 3 });
-  nodes.push({ id: lostNodeId, label: "Lost", kind: "outcome_lost", column: 3 });
+  const unsourcedNodeId = "outcome_unsourced";
+  nodes.push({ id: wonNodeId, label: "Won (sourced result)", kind: "outcome_won", column: 3 });
+  nodes.push({ id: lostNodeId, label: "Lost (sourced result)", kind: "outcome_lost", column: 3 });
+  nodes.push({ id: unsourcedNodeId, label: "Result not sourced", kind: "outcome_unsourced", column: 3 });
   nodeSet.add(wonNodeId);
   nodeSet.add(lostNodeId);
+  nodeSet.add(unsourcedNodeId);
 
   // Aggregate donations by donor → candidate, tracking support vs oppose
   // FEC independent expenditures have metadata.support_oppose: "S" (support) or "O" (oppose)
@@ -231,7 +265,7 @@ export async function GET(req: NextRequest) {
         kind: "person",
         column: 2,
         party: election.party,
-        won: election.won,
+        won: sourcedResult(election),
         amount: Number(election.total_raised || 0),
       });
       nodeSet.add(candId);
@@ -242,7 +276,8 @@ export async function GET(req: NextRequest) {
     // donations that actually flowed into this candidate — NOT total_raised,
     // which is the candidate's entire campaign war chest across all sectors.
     // Without a sector filter, use total_raised for an accurate picture.
-    const outcomeId = election.won ? wonNodeId : lostNodeId;
+    const result = sourcedResult(election);
+    const outcomeId = result === null ? unsourcedNodeId : result ? wonNodeId : lostNodeId;
     const donationTotal = incomingDonationSum.get(candId) || 0;
     const hasSectorFilter = sector && sector !== "all";
     const linkValue = hasSectorFilter
@@ -252,24 +287,41 @@ export async function GET(req: NextRequest) {
       source: candId,
       target: outcomeId,
       value: Math.max(linkValue, 50000), // Minimum visible width
-      type: election.won ? "elected" : "defeated",
+      type: result === null ? "unsourced" : result ? "elected" : "defeated",
     });
   }
 
   // 5. Compute stats
-  const totalWon = filteredElections.filter((e) => e.won).length;
-  const totalLost = filteredElections.filter((e) => !e.won).length;
+  const totalWon = filteredElections.filter((e) => sourcedResult(e) === true).length;
+  const totalLost = filteredElections.filter((e) => sourcedResult(e) === false).length;
+  const totalUnsourced = filteredElections.filter((e) => sourcedResult(e) === null).length;
 
   // When a sector filter is active, show only the sector-specific
   // donation totals — not total_raised / total_pac_money which reflect
   // the candidate's entire campaign across ALL sectors.
   const sectorFiltered = sector && sector !== "all";
-  const totalRaised = sectorFiltered
-    ? links.filter((l) => l.type === "supported" || l.type === "opposed").reduce((s, l) => s + l.value, 0)
-    : filteredElections.reduce((sum, e) => sum + Number(e.total_raised || 0), 0);
-  const totalPacMoney = sectorFiltered
-    ? totalRaised  // when sector-filtered, all tracked money IS the PAC/donor money
-    : filteredElections.reduce((sum, e) => sum + Number(e.total_pac_money || 0), 0);
+  // One value per candidate, year and office: election_results carries
+  // duplicate rows for some candidate-cycles that share the same figures,
+  // and summing every row double counted them ($13.5M vs $11.0M for 2024).
+  const perCandidate = new Map<string, { raised: number; pac: number }>();
+  for (const e of filteredElections) {
+    const key = `${e.candidate_entity_id}|${e.election_year}|${e.office}`;
+    const prev = perCandidate.get(key) ?? { raised: 0, pac: 0 };
+    perCandidate.set(key, {
+      raised: Math.max(prev.raised, Number(e.total_raised || 0)),
+      pac: Math.max(prev.pac, Number(e.total_pac_money || 0)),
+    });
+  }
+  const sumOf = (k: "raised" | "pac") =>
+    Array.from(perCandidate.values()).reduce((s, v) => s + v[k], 0);
+  // With a sector filter the figures are the sector's tracked money to these
+  // candidates: support and oppose are reported separately and never summed
+  // (money spent against a candidate is not money they raised).
+  const sectorSupported = links.filter((l) => l.type === "supported").reduce((s, l) => s + l.value, 0);
+  const sectorOpposed = links.filter((l) => l.type === "opposed").reduce((s, l) => s + l.value, 0);
+  const totalRaised = sectorFiltered ? sectorSupported : sumOf("raised");
+  const totalPacMoney = sectorFiltered ? sectorSupported : sumOf("pac");
+  const totalOpposed = sectorFiltered ? sectorOpposed : null;
   const years = Array.from(new Set(elections.map((e) => e.election_year))).sort((a, b) => b - a);
   const states = Array.from(new Set(elections.map((e) => e.state))).sort();
 
@@ -280,8 +332,10 @@ export async function GET(req: NextRequest) {
       totalCandidates: filteredCandidateIds.length,
       totalWon,
       totalLost,
+      totalUnsourced,
       totalRaised,
       totalPacMoney,
+      totalOpposed,
       years,
       states,
     },

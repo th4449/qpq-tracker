@@ -7,7 +7,7 @@
 // policy outcomes and therefore outscored the giving rows.
 
 import { describe, expect, it } from "vitest";
-import { remainderPhrase, trailHeading, trailScope, trailSubtitle } from "./money-trail-heading";
+import { remainderPhrase, trailHeading, trailScope, trailSliceLabel, trailSubtitle } from "./money-trail-heading";
 
 describe("trailScope", () => {
   it("is 'given' only when every trail shows the entity giving", () => {
@@ -59,5 +59,16 @@ describe("trailSubtitle and remainderPhrase", () => {
     expect(remainderPhrase("received")).toBe("received from");
     expect(remainderPhrase("mixed")).toBe("is connected by money to");
     expect(remainderPhrase("via_relation")).toBe("is connected by money to");
+  });
+});
+
+describe("trailSliceLabel", () => {
+  it("calls the figure a slice when the query hit its row limit", () => {
+    expect(trailSliceLabel(150, 150, 150)).toBe("sum of the 150 largest tracked donations shown, not a total");
+    expect(trailSliceLabel(150, 150, 150)).toContain("not a total");
+  });
+  it("does not call a complete read a slice", () => {
+    expect(trailSliceLabel(4, 4, 150)).toBe("sum of 4 tracked donations shown");
+    expect(trailSliceLabel(1, 1, 150)).toBe("sum of 1 tracked donation shown");
   });
 });

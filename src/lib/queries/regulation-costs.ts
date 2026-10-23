@@ -1,289 +1,274 @@
 // src/lib/queries/regulation-costs.ts
 //
-// Server-side query for the Regulation Cost Tracker page (/regulations).
-// Fetches the most-lobbied and highest-cost regulations with their
-// lobbying connections, sector tags, and estimated costs.
+// Server-side queries for /regulations: which federal regulations attract
+// the most lobbying, and the lobbying clients connected to them.
+//
+// Everything is aggregated in SQL (migration 291) over the full tables.
+// The earlier version read policy_outcomes, relationships and
+// lobbying_filings through PostgREST, which caps every request at 1,000
+// rows, so the page ranked the first 1,000 regulations alphabetically and
+// summed the first 1,000 filings. It also counted a rule and each of its
+// corrections separately, added a client's whole LDA total once per sector,
+// and read cost fields (estimated_cost_from_abstract, eo12866_significant)
+// that no row in the database carries.
+//
+// Terms used here:
+//   * rule family: a rule, its proposed/final versions and its corrections,
+//     grouped by RIN plus title stem, counted once.
+//   * named position: a stance edge whose source names the rule — an LDA
+//     filing that lists it, a docket record, or a curated stance
+//     (advocated_for / opposed / advocated_against / commented_on).
+//   * keyword match: a lobbied_for edge a loader made by matching a keyword
+//     in a filing's issue text to the rule. Reported as a count only; never
+//     ranked or summed into dollars.
+//   * clients' LDA spend, all issues: the sum of each named lobbying
+//     client's whole LDA total (superseded and excluded filings skipped),
+//     each client once per card. It is never spend on the rule itself.
+//
+// lobbied_for is direction-neutral: an LDA filing says a client lobbied on
+// an issue, not which way.
 
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 
-export type RegulationWithCost = {
-  id: string;
+export type PositionType =
+  | "lobbied_for"
+  | "advocated_for"
+  | "opposed"
+  | "commented_on";
+
+export type RegulationPosition = {
+  entityId: string;
+  entityName: string;
+  entityType: string;
+  relationshipType: PositionType;
+  // The client's whole LDA total across all issues, 0 when none ingested.
+  ldaSpendAllIssues: number;
+};
+
+export type LobbiedRegulation = {
+  id: string; // representative document (links to /bill/[id])
+  familyKey: string;
   title: string;
   status: string;
   sectors: string[];
   ruleAction: string | null;
-  estimatedCost: number | null;
-  costContext: string | null; // "cost" | "benefit" | "unknown"
-  isSignificant: boolean;
-  lobbyingPositions: {
-    entityId: string;
-    entityName: string;
-    entityType: string;
-    relationshipType: string;
-  }[];
-  lobbyingDollars: number;
-  positionCount: number;
+  publishedOn: string | null;
+  documentCount: number; // Federal Register documents in the family
+  namedCount: number; // entities whose filing or record names the rule
+  keywordMatchCount: number; // entities linked only by a keyword match
+  lobbiedCount: number;
+  supportedCount: number;
+  opposedCount: number;
+  commentedCount: number;
+  clientsWithFilings: number;
+  clientsLdaSpendAllIssues: number;
+  positions: RegulationPosition[];
 };
 
-export type SectorCostSummary = {
+export type SectorLobbyingSummary = {
   sector: string;
-  regulationCount: number;
-  totalEstimatedCost: number;
-  totalLobbyingDollars: number;
-  significantCount: number;
-  topRegulation: string | null;
+  familyCount: number;
+  documentCount: number;
+  familiesWithNamedPositions: number;
+  familiesKeywordOnly: number;
+  namedEntities: number;
+  keywordOnlyEntities: number;
+  lobbyingClients: number;
+  clientsWithFilings: number;
+  clientsLdaSpendAllIssues: number;
+  topRegulationId: string | null;
+  topRegulationTitle: string | null;
+  topRegulationNamedCount: number;
 };
 
-// Fetch the most-lobbied regulations with cost data and lobbying connections.
-export async function getMostLobbiedRegulations(
-  limit = 20,
-): Promise<RegulationWithCost[]> {
-  const supabase = await createClient();
+export type RegulationLobbyingStats = {
+  documentCount: number;
+  familyCount: number;
+  familiesWithNamedPositions: number;
+  familiesKeywordOnly: number;
+  namedEntities: number;
+  namedEdges: number;
+  keywordOnlyEntities: number;
+  keywordEdges: number;
+  namedClients: number;
+  namedClientsWithFilings: number;
+  namedClientsLdaSpendAllIssues: number;
+  keywordClients: number;
+  keywordClientsLdaSpendAllIssues: number;
+};
 
-  // Get regulations ordered by number of lobbying positions
-  const { data: regs } = await supabase
-    .from("policy_outcomes")
-    .select("id, title, status, sectors, metadata")
-    .eq("type", "regulation")
-    .order("title")
-    .limit(5000);
+const EMPTY_STATS: RegulationLobbyingStats = {
+  documentCount: 0,
+  familyCount: 0,
+  familiesWithNamedPositions: 0,
+  familiesKeywordOnly: 0,
+  namedEntities: 0,
+  namedEdges: 0,
+  keywordOnlyEntities: 0,
+  keywordEdges: 0,
+  namedClients: 0,
+  namedClientsWithFilings: 0,
+  namedClientsLdaSpendAllIssues: 0,
+  keywordClients: 0,
+  keywordClientsLdaSpendAllIssues: 0,
+};
 
-  if (!regs || regs.length === 0) return [];
-
-  // Get all lobbying/advocacy relationships pointing at regulations
-  const regIds = regs.map((r) => r.id);
-
-  // Batch the relationship query to avoid URL length limits
-  const allPositions: {
-    source_entity_id: string;
-    target_outcome_id: string;
-    relationship_type: string;
-  }[] = [];
-
-  for (let i = 0; i < regIds.length; i += 500) {
-    const batch = regIds.slice(i, i + 500);
-    const { data: positions } = await supabase
-      .from("relationships")
-      .select("source_entity_id, target_outcome_id, relationship_type")
-      .in("target_outcome_id", batch)
-      .in("relationship_type", [
-        "lobbied_for",
-        "advocated_for",
-        "opposed",
-        "advocated_against",
-        "commented_on",
-      ]);
-    if (positions) allPositions.push(...positions);
-  }
-
-  // Count positions per regulation
-  const positionCounts = new Map<string, number>();
-  const positionsByReg = new Map<
-    string,
-    { entityId: string; relType: string }[]
-  >();
-  for (const p of allPositions) {
-    const count = positionCounts.get(p.target_outcome_id) ?? 0;
-    positionCounts.set(p.target_outcome_id, count + 1);
-    const list = positionsByReg.get(p.target_outcome_id) ?? [];
-    list.push({ entityId: p.source_entity_id, relType: p.relationship_type });
-    positionsByReg.set(p.target_outcome_id, list);
-  }
-
-  // Sort regulations by position count, take top N
-  const sorted = regs
-    .map((r) => ({
-      ...r,
-      positionCount: positionCounts.get(r.id) ?? 0,
-      meta: (r.metadata ?? {}) as Record<string, unknown>,
-    }))
-    .filter((r) => r.positionCount > 0)
-    .sort((a, b) => b.positionCount - a.positionCount)
-    .slice(0, limit);
-
-  // Fetch entity names for the top regulations' lobbying positions
-  const entityIdsNeeded = new Set<string>();
-  for (const reg of sorted) {
-    const positions = positionsByReg.get(reg.id) ?? [];
-    for (const p of positions.slice(0, 10)) {
-      entityIdsNeeded.add(p.entityId);
-    }
-  }
-
-  const entityNameMap = new Map<
-    string,
-    { name: string; type: string }
-  >();
-  if (entityIdsNeeded.size > 0) {
-    const idArr = Array.from(entityIdsNeeded);
-    for (let i = 0; i < idArr.length; i += 100) {
-      const { data: entities } = await supabase
-        .from("entities")
-        .select("id, name, type")
-        .in("id", idArr.slice(i, i + 100));
-      for (const e of entities ?? []) {
-        entityNameMap.set(e.id, { name: e.name, type: e.type });
-      }
-    }
-  }
-
-  // Get total lobbying dollars for clients connected to each regulation
-  // This is an approximation — sum of all lobbying filing amounts for
-  // entities that have a lobbied_for relationship to this regulation.
-  const clientIds = new Set<string>();
-  for (const p of allPositions) {
-    if (p.relationship_type === "lobbied_for") {
-      clientIds.add(p.source_entity_id);
-    }
-  }
-
-  const lobbyDollarsByClient = new Map<string, number>();
-  if (clientIds.size > 0) {
-    const clientArr = Array.from(clientIds);
-    for (let i = 0; i < clientArr.length; i += 100) {
-      const { data: filings } = await supabase
-        .from("lobbying_filings")
-        .select("client_entity_id, amount")
-        .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
-        .in("client_entity_id", clientArr.slice(i, i + 100));
-      for (const f of filings ?? []) {
-        const prev = lobbyDollarsByClient.get(f.client_entity_id) ?? 0;
-        lobbyDollarsByClient.set(
-          f.client_entity_id,
-          prev + Number(f.amount ?? 0),
-        );
-      }
-    }
-  }
-
-  // Build final results
-  return sorted.map((reg) => {
-    const positions = (positionsByReg.get(reg.id) ?? []).slice(0, 10);
-
-    // Sum lobbying dollars for entities that lobbied for this regulation
-    let lobbyingDollars = 0;
-    const lobbyClientIdsForReg = new Set<string>();
-    for (const p of positionsByReg.get(reg.id) ?? []) {
-      if (p.relType === "lobbied_for") {
-        lobbyClientIdsForReg.add(p.entityId);
-      }
-    }
-    Array.from(lobbyClientIdsForReg).forEach((cid) => {
-      lobbyingDollars += lobbyDollarsByClient.get(cid) ?? 0;
-    });
-
-    return {
-      id: reg.id,
-      title: reg.title,
-      status: reg.status,
-      sectors: (reg.sectors as string[]) ?? [],
-      ruleAction: (reg.meta.rule_action as string) ?? null,
-      estimatedCost: reg.meta.estimated_cost_from_abstract
-        ? Number(reg.meta.estimated_cost_from_abstract)
-        : null,
-      costContext: (reg.meta.cost_context as string) ?? null,
-      isSignificant: reg.meta.eo12866_significant === true,
-      lobbyingPositions: positions.map((p) => ({
-        entityId: p.entityId,
-        entityName: entityNameMap.get(p.entityId)?.name ?? "Unknown",
-        entityType: entityNameMap.get(p.entityId)?.type ?? "unknown",
-        relationshipType: p.relType,
-      })),
-      lobbyingDollars,
-      positionCount: reg.positionCount,
-    };
-  });
+function num(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
 }
 
-// Aggregate regulation costs by sector.
-export async function getSectorCostSummaries(): Promise<SectorCostSummary[]> {
-  const supabase = await createClient();
+function toPositionType(v: unknown): PositionType {
+  switch (v) {
+    case "advocated_for":
+      return "advocated_for";
+    case "opposed":
+    case "advocated_against":
+      return "opposed";
+    case "commented_on":
+      return "commented_on";
+    default:
+      return "lobbied_for";
+  }
+}
 
-  const { data: regs } = await supabase
-    .from("policy_outcomes")
-    .select("id, title, sectors, metadata")
-    .eq("type", "regulation")
-    .limit(25000);
+// Headline numbers for the page, computed in SQL over every regulation,
+// relationship and filing (get_regulation_lobbying_stats, migration 291).
+export async function getRegulationLobbyingStats(): Promise<RegulationLobbyingStats> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase.rpc("get_regulation_lobbying_stats");
+  if (error) {
+    console.error("get_regulation_lobbying_stats:", error.message);
+    return EMPTY_STATS;
+  }
+  const r = (data ?? {}) as Record<string, unknown>;
+  return {
+    documentCount: num(r.document_count),
+    familyCount: num(r.family_count),
+    familiesWithNamedPositions: num(r.families_with_named_positions),
+    familiesKeywordOnly: num(r.families_topical_only),
+    namedEntities: num(r.named_entities),
+    namedEdges: num(r.named_edges),
+    keywordOnlyEntities: num(r.topical_only_entities),
+    keywordEdges: num(r.topical_edges),
+    namedClients: num(r.named_clients),
+    namedClientsWithFilings: num(r.named_clients_with_filings),
+    namedClientsLdaSpendAllIssues: num(r.named_clients_all_issue_spend),
+    keywordClients: num(r.topical_clients),
+    keywordClientsLdaSpendAllIssues: num(r.topical_clients_all_issue_spend),
+  };
+}
 
-  const sectorMap = new Map<
-    string,
-    {
-      count: number;
-      totalCost: number;
-      significantCount: number;
-      topCostTitle: string | null;
-      topCost: number;
-    }
-  >();
-
-  for (const reg of regs ?? []) {
-    const meta = (reg.metadata ?? {}) as Record<string, unknown>;
-    const sectors = (reg.sectors as string[]) ?? [];
-    const cost = meta.estimated_cost_from_abstract
-      ? Number(meta.estimated_cost_from_abstract)
-      : 0;
-    const significant = meta.eo12866_significant === true;
-
-    for (const sector of sectors) {
-      const existing = sectorMap.get(sector) ?? {
-        count: 0,
-        totalCost: 0,
-        significantCount: 0,
-        topCostTitle: null,
-        topCost: 0,
-      };
-      existing.count++;
-      existing.totalCost += cost;
-      if (significant) existing.significantCount++;
-      if (cost > existing.topCost) {
-        existing.topCost = cost;
-        existing.topCostTitle = reg.title;
-      }
-      sectorMap.set(sector, existing);
-    }
+// Rule families ranked by the number of entities whose filing or record
+// names the rule (get_most_lobbied_regulations, migration 291). Families
+// with only keyword matches are not returned.
+export async function getMostLobbiedRegulations(
+  limit = 30,
+): Promise<LobbiedRegulation[]> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase.rpc("get_most_lobbied_regulations", {
+    p_limit: limit,
+  });
+  if (error) {
+    console.error("get_most_lobbied_regulations:", error.message);
+    return [];
   }
 
-  // Get lobbying dollars by sector
-  const { data: lobbyData } = await supabase
-    .from("lobbying_filings")
-    .select("client_entity_id, amount")
-    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
-    .gt("amount", 0);
+  type Row = {
+    family_key: string;
+    outcome_id: string;
+    title: string;
+    status: string | null;
+    sectors: string[] | null;
+    rule_action: string | null;
+    published_on: string | null;
+    document_count: number;
+    named_count: number;
+    topical_count: number;
+    lobbied_count: number;
+    supported_count: number;
+    opposed_count: number;
+    commented_count: number;
+    clients_with_filings: number;
+    clients_all_issue_spend: number | string;
+    top_entities:
+      | {
+          id: string;
+          name: string | null;
+          type: string | null;
+          relationship_type: string;
+          lda_spend: number | string;
+        }[]
+      | null;
+  };
 
-  const clientIds = new Set(
-    (lobbyData ?? []).map((f) => f.client_entity_id).filter(Boolean),
-  );
-  const clientSectorMap = new Map<string, string[]>();
-  if (clientIds.size > 0) {
-    const idArr = Array.from(clientIds);
-    for (let i = 0; i < idArr.length; i += 200) {
-      const { data: entities } = await supabase
-        .from("entities")
-        .select("id, sectors")
-        .in("id", idArr.slice(i, i + 200));
-      for (const e of entities ?? []) {
-        clientSectorMap.set(e.id, (e.sectors as string[]) ?? []);
-      }
-    }
+  return ((data ?? []) as Row[]).map((r) => ({
+    id: r.outcome_id,
+    familyKey: r.family_key,
+    title: r.title,
+    status: r.status ?? "",
+    sectors: r.sectors ?? [],
+    ruleAction: r.rule_action ?? null,
+    publishedOn: r.published_on ?? null,
+    documentCount: num(r.document_count),
+    namedCount: num(r.named_count),
+    keywordMatchCount: num(r.topical_count),
+    lobbiedCount: num(r.lobbied_count),
+    supportedCount: num(r.supported_count),
+    opposedCount: num(r.opposed_count),
+    commentedCount: num(r.commented_count),
+    clientsWithFilings: num(r.clients_with_filings),
+    clientsLdaSpendAllIssues: num(r.clients_all_issue_spend),
+    positions: (r.top_entities ?? []).map((p) => ({
+      entityId: p.id,
+      entityName: p.name ?? "Unknown",
+      entityType: p.type ?? "unknown",
+      relationshipType: toPositionType(p.relationship_type),
+      ldaSpendAllIssues: num(p.lda_spend),
+    })),
+  }));
+}
+
+// Per-sector cards (get_regulation_sector_lobbying, migration 291). A
+// client is counted once per card however many of the sector's rules it
+// touched; the dollar figure is the named clients' all-issue LDA spend.
+export async function getSectorLobbyingSummaries(): Promise<SectorLobbyingSummary[]> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase.rpc("get_regulation_sector_lobbying");
+  if (error) {
+    console.error("get_regulation_sector_lobbying:", error.message);
+    return [];
   }
 
-  const lobbyDollarsBySector = new Map<string, number>();
-  for (const f of lobbyData ?? []) {
-    const sectors = clientSectorMap.get(f.client_entity_id) ?? [];
-    const amount = Number(f.amount ?? 0);
-    for (const s of sectors) {
-      lobbyDollarsBySector.set(s, (lobbyDollarsBySector.get(s) ?? 0) + amount);
-    }
-  }
+  type Row = {
+    sector: string;
+    family_count: number;
+    document_count: number;
+    families_with_named_positions: number;
+    families_topical_only: number;
+    named_entities: number;
+    topical_only_entities: number;
+    lobbying_clients: number;
+    clients_with_filings: number;
+    clients_all_issue_spend: number | string;
+    top_family_outcome_id: string | null;
+    top_family_title: string | null;
+    top_family_named_count: number | null;
+  };
 
-  return Array.from(sectorMap.entries())
-    .map(([sector, data]) => ({
-      sector,
-      regulationCount: data.count,
-      totalEstimatedCost: data.totalCost,
-      totalLobbyingDollars: lobbyDollarsBySector.get(sector) ?? 0,
-      significantCount: data.significantCount,
-      topRegulation: data.topCostTitle,
-    }))
-    .sort((a, b) => b.totalLobbyingDollars - a.totalLobbyingDollars);
+  return ((data ?? []) as Row[]).map((r) => ({
+    sector: r.sector,
+    familyCount: num(r.family_count),
+    documentCount: num(r.document_count),
+    familiesWithNamedPositions: num(r.families_with_named_positions),
+    familiesKeywordOnly: num(r.families_topical_only),
+    namedEntities: num(r.named_entities),
+    keywordOnlyEntities: num(r.topical_only_entities),
+    lobbyingClients: num(r.lobbying_clients),
+    clientsWithFilings: num(r.clients_with_filings),
+    clientsLdaSpendAllIssues: num(r.clients_all_issue_spend),
+    topRegulationId: r.top_family_outcome_id ?? null,
+    topRegulationTitle: r.top_family_title ?? null,
+    topRegulationNamedCount: num(r.top_family_named_count),
+  }));
 }

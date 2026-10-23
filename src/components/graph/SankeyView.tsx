@@ -646,12 +646,13 @@ export function SankeyView({
           Policy Influence
         </div>
         <h2 className="text-[22px] font-bold text-[#10132A] tracking-tight">
-          Did Donors Get Policy Favors in Return?
+          From donors to the votes their recipients cast
         </h2>
         <p className="text-[13px] text-[#64748B] mt-1 max-w-xl leading-relaxed">
-          This chart connects the dots between campaign donations and legislative
-          outcomes. It traces money from donors through PACs to the politicians who
-          received it, then shows which bills and policies those politicians voted on.
+          This chart traces tracked money from donors through PACs to the
+          politicians who received it, then shows bills and policies in the same
+          sector that those politicians voted on. It shows the sequence of
+          records, not that any vote was given in return for money.
           Hover any flow line for details, click a node to explore its connections.
         </p>
       </div>

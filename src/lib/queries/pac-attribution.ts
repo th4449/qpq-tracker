@@ -54,9 +54,12 @@ export type PacAttributionPath = {
   // Modeled estimate from proportional apportionment — NOT a reported
   // transaction. Render with a "modeled estimate" label.
   attributedAmount: number;
-  // Minimum single-leg dollar amount along the path: the amount provably
-  // documented end-to-end in FEC filings. NULL on rows created before
-  // migration 090.
+  // The SMALLEST SINGLE LEG along the path (min of the reported
+  // transaction amounts hop by hop). It is not an end-to-end floor: the
+  // ingest does not record how much of each leg came from the previous
+  // one, so no amount is provably documented origin to terminal. Render as
+  // "smallest single documented leg" (audit finding 18). NULL on rows
+  // created before migration 090.
   floorAmount: number | null;
   // True when every hop was apportioned using only inflows dated on or
   // before the outflow. False when date ordering could not be enforced.
@@ -70,6 +73,65 @@ export type PacAttributionPath = {
   terminalTransactionType: string | null;
   supportOppose: "S" | "O" | null;
 };
+
+// ------------------------------------------------------------------
+// Entity resolution
+// ------------------------------------------------------------------
+
+// Resolve entity ids to {id, name, type}. An id that no longer exists in
+// entities is looked up in entity_redirects (an entity merge leaves one row
+// per retired id) and resolved to the surviving entity; an id that resolves
+// nowhere is rendered as a merged/retired entity, never as "Unknown Entity"
+// (audit finding 18). The returned map is keyed by the ORIGINAL id.
+async function resolveEntities(
+  supabase: ReturnType<typeof createServiceClient>,
+  ids: string[],
+): Promise<Map<string, PacAttributionEntity>> {
+  const map = new Map<string, PacAttributionEntity>();
+  const unique = Array.from(new Set(ids.filter(Boolean)));
+  if (unique.length === 0) return map;
+
+  const { data: entityRows } = await supabase
+    .from("entities")
+    .select("id, name, type")
+    .in("id", unique);
+  for (const e of entityRows ?? []) {
+    map.set(e.id, { id: e.id, name: e.name, type: e.type });
+  }
+
+  const missing = unique.filter((id) => !map.has(id));
+  if (missing.length === 0) return map;
+
+  const { data: redirects } = await supabase
+    .from("entity_redirects")
+    .select("old_id, new_id, old_name")
+    .in("old_id", missing);
+  const redirectRows = redirects ?? [];
+  const newIds = Array.from(new Set(redirectRows.map((r) => r.new_id).filter(Boolean)));
+  const { data: targets } = newIds.length
+    ? await supabase.from("entities").select("id, name, type").in("id", newIds)
+    : { data: [] as { id: string; name: string; type: string }[] };
+  const targetMap = new Map<string, { id: string; name: string; type: string }>();
+  for (const t of targets ?? []) targetMap.set(t.id, t);
+
+  for (const r of redirectRows) {
+    const t = targetMap.get(r.new_id);
+    if (t) {
+      // Link to the surviving entity; keep the retired name visible.
+      map.set(r.old_id, { id: t.id, name: t.name, type: t.type });
+    } else {
+      map.set(r.old_id, {
+        id: r.old_id,
+        name: r.old_name ? `${r.old_name} (merged entity)` : "Merged entity",
+        type: "organization",
+      });
+    }
+  }
+  for (const id of missing) {
+    if (!map.has(id)) map.set(id, { id, name: "Merged or retired entity", type: "organization" });
+  }
+  return map;
+}
 
 // ------------------------------------------------------------------
 // Summary query — used by the entity profile overview
@@ -109,25 +171,17 @@ export async function getPacAttributionSummary(
     entityIds.add(r.terminal_entity_id);
   }
 
-  const { data: entityRows } = await supabase
-    .from("entities")
-    .select("id, name, type")
-    .in("id", Array.from(entityIds));
+  const entityMap = await resolveEntities(supabase, Array.from(entityIds));
 
-  const entityMap = new Map<string, PacAttributionEntity>();
-  for (const e of entityRows ?? []) {
-    entityMap.set(e.id, { id: e.id, name: e.name, type: e.type });
-  }
-
-  const fallback: PacAttributionEntity = {
-    id: "unknown",
-    name: "Unknown Entity",
+  const fallback = (id: string): PacAttributionEntity => ({
+    id,
+    name: "Merged or retired entity",
     type: "organization",
-  };
+  });
 
   return rows.map((r) => ({
-    origin: entityMap.get(r.origin_entity_id) ?? { ...fallback, id: r.origin_entity_id },
-    terminal: entityMap.get(r.terminal_entity_id) ?? { ...fallback, id: r.terminal_entity_id },
+    origin: entityMap.get(r.origin_entity_id) ?? fallback(r.origin_entity_id),
+    terminal: entityMap.get(r.terminal_entity_id) ?? fallback(r.terminal_entity_id),
     cycle: r.cycle,
     totalAttributed: Number(r.total_attributed),
     pathCount: r.path_count,
@@ -189,23 +243,16 @@ export async function getPacAttributionPaths(
     for (const eid of normalizePathIds(p.path)) entityIds.add(eid);
   }
 
-  const { data: entityRows } = await supabase
-    .from("entities")
-    .select("id, name, type")
-    .in("id", Array.from(entityIds));
-
-  const entityMap = new Map<string, PacAttributionEntity>();
-  for (const e of entityRows ?? []) {
-    entityMap.set(e.id, { id: e.id, name: e.name, type: e.type });
-  }
+  const entityMap = await resolveEntities(supabase, Array.from(entityIds));
 
   return paths.map((p) => {
     const pathArr = normalizePathIds(p.path);
     const enrichedPath: PathHop[] = pathArr.map((eid) => {
       const entity = entityMap.get(eid);
       return {
-        entityId: eid,
-        entityName: entity?.name ?? "Unknown",
+        // Link to the surviving entity when the hop id was merged away.
+        entityId: entity?.id ?? eid,
+        entityName: entity?.name ?? "Merged or retired entity",
         entityType: entity?.type ?? "organization",
       };
     });

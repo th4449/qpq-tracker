@@ -2,15 +2,38 @@
 // Fetches side-by-side comparison data for two or more entities.
 // Used by the /compare page to show donation totals, relationships,
 // sectors, and shared connections between selected entities.
+//
+// Money figures come from get_compare_entity_metrics(uuid[]) (migration
+// 293), which applies the standard exclusions and keeps direct
+// contributions, IE support and IE oppose apart. The previous version
+// selected every donation row for the entity through supabase-js, which
+// PostgREST caps at 1,000 rows: AIPAC PAC showed "Donations 2000" and
+// $1.70M given against $7.76M real, and IE support was summed into
+// "received". Until 293 is applied the RPC does not exist; the page then
+// shows the entity, relationships, sectors and news with the money tiles
+// marked unavailable.
 
 import { createServiceClient } from "@/lib/supabase/server";
 import type { Entity } from "@/types/database";
 
 export interface EntityComparisonData {
   entity: Entity;
-  totalGiven: number;
-  totalReceived: number;
-  donationCount: number;
+  // False until migration 293 is applied: every money field below is 0 and
+  // must be rendered as unavailable, not as a figure.
+  metricsAvailable: boolean;
+  // Countable direct contributions FROM the entity (no IEs).
+  directGiven: number;
+  // Countable direct contributions TO the entity (no IEs).
+  directReceived: number;
+  // Independent expenditures spent BY the entity, for / against candidates.
+  ieSupportGiven: number;
+  ieOpposeGiven: number;
+  // Independent expenditures spent FOR / AGAINST the entity by others.
+  ieSupportReceived: number;
+  ieOpposeReceived: number;
+  // Countable donation rows where the entity is donor / recipient.
+  givenCount: number;
+  receivedCount: number;
   relationshipCount: number;
   topRecipients: { name: string; id: string; total: number }[];
   topDonors: { name: string; id: string; total: number }[];
@@ -18,12 +41,39 @@ export interface EntityComparisonData {
   newsCount: number;
 }
 
+type RpcMetrics = {
+  id: string;
+  direct_given: number | string;
+  direct_received: number | string;
+  ie_support_given: number | string;
+  ie_oppose_given: number | string;
+  ie_support_received: number | string;
+  ie_oppose_received: number | string;
+  given_count: number;
+  received_count: number;
+  top_recipients: { id: string; name: string; total: number | string }[];
+  top_donors: { id: string; name: string; total: number | string }[];
+};
+
+const num = (v: unknown) => Number(v) || 0;
+
 // Fetch full comparison data for a list of entity IDs (2-4 entities).
 export async function getComparisonData(
   entityIds: string[]
 ): Promise<EntityComparisonData[]> {
   const supabase = createServiceClient();
   const results: EntityComparisonData[] = [];
+  if (entityIds.length === 0) return results;
+
+  // One SQL call for every entity's money figures.
+  const { data: metricsData, error: metricsError } = await supabase.rpc(
+    "get_compare_entity_metrics",
+    { p_entity_ids: entityIds },
+  );
+  if (metricsError) console.error("get_compare_entity_metrics RPC error:", metricsError);
+  const metricsById = new Map<string, RpcMetrics>();
+  for (const m of ((metricsData as RpcMetrics[] | null) || [])) metricsById.set(m.id, m);
+  const metricsAvailable = !metricsError && metricsData != null;
 
   for (const entityId of entityIds) {
     // Fetch the entity itself
@@ -35,125 +85,49 @@ export async function getComparisonData(
 
     if (!entity) continue;
 
-    // Total given (as donor) — excludes IE-opposing since spending
-    // money to defeat a candidate is not "giving"
-    const { data: givenRows } = await supabase
-      .from("donations")
-      .select("amount, type, metadata")
-      .eq("donor_id", entityId);
-    const totalGiven = (givenRows || []).reduce(
-      (sum, r) => {
-        const meta = r.metadata as Record<string, string> | null;
-        if (r.type === "independent_expenditure" && meta?.support_oppose === "O") return sum;
-        return sum + (r.amount || 0);
-      },
-      0
-    );
-
-    // Total received (as recipient) — excludes IE-opposing since that
-    // money was spent AGAINST this entity, not received by them
-    const { data: receivedRows } = await supabase
-      .from("donations")
-      .select("amount, type, metadata")
-      .eq("recipient_id", entityId);
-    const totalReceived = (receivedRows || []).reduce(
-      (sum, r) => {
-        const meta = r.metadata as Record<string, string> | null;
-        if (r.type === "independent_expenditure" && meta?.support_oppose === "O") return sum;
-        return sum + (r.amount || 0);
-      },
-      0
-    );
-
-    // Donation count
-    const donationCount = (givenRows?.length || 0) + (receivedRows?.length || 0);
-
-    // Relationship count
+    // Relationship count (head request: no row cap involved)
     const { count: relCount } = await supabase
       .from("relationships")
       .select("*", { count: "exact", head: true })
       .or(`source_entity_id.eq.${entityId},target_entity_id.eq.${entityId}`);
 
-    // Top recipients — aggregate donations grouped by recipient
-    // Excludes IE-opposing from recipient totals
-    const { data: recipDonations } = await supabase
-      .from("donations")
-      .select("recipient_id, amount, type, metadata, recipient:entities!recipient_id(id, name)")
-      .eq("donor_id", entityId);
-
-    const recipMap = new Map<string, { name: string; id: string; total: number }>();
-    for (const d of recipDonations || []) {
-      const meta = d.metadata as Record<string, string> | null;
-      if (d.type === "independent_expenditure" && meta?.support_oppose === "O") continue;
-      const rid = d.recipient_id;
-      const existing = recipMap.get(rid);
-      const rec = d.recipient as unknown as { id: string; name: string } | null;
-      if (existing) {
-        existing.total += d.amount || 0;
-      } else {
-        recipMap.set(rid, {
-          id: rid,
-          name: rec?.name || "Unknown",
-          total: d.amount || 0,
-        });
-      }
-    }
-    const topRecipients = Array.from(recipMap.values())
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 5);
-
-    // Top donors — aggregate donations grouped by donor
-    // Excludes IE-opposing from donor totals
-    const { data: donorDonations } = await supabase
-      .from("donations")
-      .select("donor_id, amount, type, metadata, donor:entities!donor_id(id, name)")
-      .eq("recipient_id", entityId);
-
-    const donorMap = new Map<string, { name: string; id: string; total: number }>();
-    for (const d of donorDonations || []) {
-      const meta = d.metadata as Record<string, string> | null;
-      if (d.type === "independent_expenditure" && meta?.support_oppose === "O") continue;
-      const did = d.donor_id;
-      const existing = donorMap.get(did);
-      const don = d.donor as unknown as { id: string; name: string } | null;
-      if (existing) {
-        existing.total += d.amount || 0;
-      } else {
-        donorMap.set(did, {
-          id: did,
-          name: don?.name || "Unknown",
-          total: d.amount || 0,
-        });
-      }
-    }
-    const topDonors = Array.from(donorMap.values())
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 5);
-
-    // News article count
-    const { data: newsRows } = await supabase
+    // News article count (head request)
+    const { count: newsCount } = await supabase
       .from("news_articles")
-      .select("id")
+      .select("*", { count: "exact", head: true })
       .contains("entity_ids", [entityId]);
+
+    const m = metricsById.get(entityId);
 
     results.push({
       entity: entity as Entity,
-      totalGiven,
-      totalReceived,
-      donationCount,
+      metricsAvailable: metricsAvailable && m !== undefined,
+      directGiven: num(m?.direct_given),
+      directReceived: num(m?.direct_received),
+      ieSupportGiven: num(m?.ie_support_given),
+      ieOpposeGiven: num(m?.ie_oppose_given),
+      ieSupportReceived: num(m?.ie_support_received),
+      ieOpposeReceived: num(m?.ie_oppose_received),
+      givenCount: num(m?.given_count),
+      receivedCount: num(m?.received_count),
       relationshipCount: relCount || 0,
-      topRecipients,
-      topDonors,
+      topRecipients: (m?.top_recipients || []).map((r) => ({ id: r.id, name: r.name, total: num(r.total) })),
+      topDonors: (m?.top_donors || []).map((d) => ({ id: d.id, name: d.name, total: num(d.total) })),
       sectors: (entity as Entity).sectors || [],
-      newsCount: newsRows?.length || 0,
+      newsCount: newsCount || 0,
     });
   }
 
   return results;
 }
 
-// Find entities that appear in the relationships or donations of ALL
-// provided entity IDs — i.e., shared connections.
+// Find entities that appear in the relationships or donations of two or
+// more of the provided entity IDs — i.e., shared connections.
+//
+// Each per-entity read is capped at 1,000 rows by PostgREST, so for very
+// connected entities this is a sample of their connections, not the whole
+// set. The result is a list of names, not a count or a dollar figure, so a
+// sample is acceptable here; it is labelled as such on the page.
 export async function getSharedConnections(
   entityIds: string[]
 ): Promise<{ id: string; name: string; type: string; sharedWith: number }[]> {
@@ -168,25 +142,28 @@ export async function getSharedConnections(
     const { data: rels } = await supabase
       .from("relationships")
       .select("source_entity_id, target_entity_id")
-      .or(`source_entity_id.eq.${eid},target_entity_id.eq.${eid}`);
+      .or(`source_entity_id.eq.${eid},target_entity_id.eq.${eid}`)
+      .limit(1000);
 
     const connected = new Set<string>();
     for (const r of rels || []) {
       if (r.source_entity_id !== eid) connected.add(r.source_entity_id);
-      if (r.target_entity_id !== eid) connected.add(r.target_entity_id);
+      if (r.target_entity_id && r.target_entity_id !== eid) connected.add(r.target_entity_id);
     }
 
     // Also include donation connections
     const { data: donGiven } = await supabase
       .from("donations")
       .select("recipient_id")
-      .eq("donor_id", eid);
+      .eq("donor_id", eid)
+      .limit(1000);
     for (const d of donGiven || []) connected.add(d.recipient_id);
 
     const { data: donRecv } = await supabase
       .from("donations")
       .select("donor_id")
-      .eq("recipient_id", eid);
+      .eq("recipient_id", eid)
+      .limit(1000);
     for (const d of donRecv || []) connected.add(d.donor_id);
 
     connectionSets.push(connected);

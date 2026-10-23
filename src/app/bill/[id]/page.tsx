@@ -9,6 +9,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { isInferredStanceEdge } from "@/lib/queries/policy-events";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -29,6 +31,168 @@ function formatDate(date: string | null): string {
     day: "numeric",
     timeZone: "UTC",
   });
+}
+
+// One donor's aggregated direct giving to the voters on this bill.
+type TopDonor = {
+  donorId: string;
+  name: string;
+  type: string;
+  totalAmount: number;
+  recipientCount: number;
+  recipientNames: string[];
+};
+
+// The money map for the voters: direct contributions aggregated per donor,
+// with independent expenditures totalled APART (an IE is spent for or
+// against a candidate, never given to one; the old page summed $307M of
+// oppose IEs into FIT21's "donor money behind these voters", audit
+// finding 13).
+type VoterMoney = {
+  directTotal: number;
+  directDonorCount: number;
+  directRowCount: number;
+  ieSupportTotal: number;
+  ieOpposeTotal: number;
+  ieUndirectedTotal: number;
+  topDonors: TopDonor[];
+  // "rpc" once migration 295's get_bill_voter_donors exists; "paginated"
+  // for the TypeScript fallback, which reads every row through .range().
+  source: "rpc" | "paginated";
+};
+
+const TOP_DONOR_LIMIT = 100;
+
+// Standard exclusions (COMMON-FIX-RULES) as PostgREST filters. `neq` on an
+// absent jsonb key evaluates NULL and would drop unflagged rows, hence the
+// explicit is-null-or-neq per key.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function applyStandardExclusions(q: any) {
+  return q
+    .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
+    .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
+    .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
+    .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
+    .is("metadata->>superseded_filing", null);
+}
+
+// Try the SQL aggregation first; until migration 295 is applied the RPC
+// does not exist and we fall back to paginating every donation row to the
+// voters in TypeScript. Both paths apply the same exclusions and the same
+// direct / IE split. Returns null only when neither path could complete, in
+// which case the page says the figure is unavailable rather than showing a
+// truncated number.
+async function loadVoterMoney(
+  supabase: ReturnType<typeof createServiceClient>,
+  outcomeId: string,
+  voterIds: string[],
+  voterNames: Map<string, string>,
+): Promise<VoterMoney | null> {
+  if (voterIds.length === 0) {
+    return {
+      directTotal: 0, directDonorCount: 0, directRowCount: 0,
+      ieSupportTotal: 0, ieOpposeTotal: 0, ieUndirectedTotal: 0,
+      topDonors: [], source: "rpc",
+    };
+  }
+
+  const { data: rpc, error: rpcError } = await supabase.rpc("get_bill_voter_donors", {
+    p_outcome_id: outcomeId,
+    p_limit: TOP_DONOR_LIMIT,
+  });
+  if (!rpcError && rpc && typeof rpc === "object") {
+    const r = rpc as Record<string, unknown>;
+    const num = (v: unknown) => (v == null ? 0 : Number(v));
+    const rawTop = Array.isArray(r.top_donors) ? (r.top_donors as Record<string, unknown>[]) : [];
+    return {
+      directTotal: num(r.direct_total),
+      directDonorCount: num(r.direct_donor_count),
+      directRowCount: num(r.direct_row_count),
+      ieSupportTotal: num(r.ie_support_total),
+      ieOpposeTotal: num(r.ie_oppose_total),
+      ieUndirectedTotal: num(r.ie_undirected_total),
+      topDonors: rawTop.map((t) => ({
+        donorId: String(t.donor_id),
+        name: String(t.name ?? t.donor_id),
+        type: String(t.type ?? "unknown"),
+        totalAmount: num(t.total),
+        recipientCount: num(t.recipient_count),
+        recipientNames: Array.isArray(t.recipient_names) ? (t.recipient_names as string[]) : [],
+      })),
+      source: "rpc",
+    };
+  }
+
+  // Fallback: paginate every row. Chunk the voters so the URL stays short;
+  // fetchAll walks .range() pages until the server returns an empty page.
+  type Row = { donor_id: string; recipient_id: string; amount: number; type: string | null; metadata: Record<string, unknown> | null };
+  const rows: Row[] = [];
+  try {
+    for (let i = 0; i < voterIds.length; i += 50) {
+      const chunk = voterIds.slice(i, i + 50);
+      const q = applyStandardExclusions(
+        supabase
+          .from("donations")
+          .select("donor_id, recipient_id, amount, type, metadata")
+          .in("recipient_id", chunk),
+      ).order("id", { ascending: true });
+      const { data } = await fetchAll<Row>(q);
+      rows.push(...data);
+    }
+  } catch {
+    return null;
+  }
+
+  let directTotal = 0;
+  let directRowCount = 0;
+  let ieSupportTotal = 0;
+  let ieOpposeTotal = 0;
+  let ieUndirectedTotal = 0;
+  const agg = new Map<string, { total: number; recipients: Set<string> }>();
+  for (const d of rows) {
+    const amount = Number(d.amount) || 0;
+    if (d.type === "independent_expenditure") {
+      const so = d.metadata?.support_oppose;
+      if (so === "S") ieSupportTotal += amount;
+      else if (so === "O") ieOpposeTotal += amount;
+      else ieUndirectedTotal += amount;
+      continue;
+    }
+    directTotal += amount;
+    directRowCount += 1;
+    const cur = agg.get(d.donor_id) ?? { total: 0, recipients: new Set<string>() };
+    cur.total += amount;
+    cur.recipients.add(d.recipient_id);
+    agg.set(d.donor_id, cur);
+  }
+
+  const top = Array.from(agg.entries())
+    .sort((a, b) => b[1].total - a[1].total)
+    .slice(0, TOP_DONOR_LIMIT);
+  const nameMap = new Map<string, { name: string; type: string }>();
+  const topIds = top.map(([id]) => id);
+  for (let i = 0; i < topIds.length; i += 50) {
+    const { data } = await supabase.from("entities").select("id, name, type").in("id", topIds.slice(i, i + 50));
+    for (const e of data ?? []) nameMap.set(e.id, { name: e.name, type: e.type });
+  }
+
+  return {
+    directTotal,
+    directDonorCount: agg.size,
+    directRowCount,
+    ieSupportTotal,
+    ieOpposeTotal,
+    ieUndirectedTotal,
+    topDonors: top.map(([donorId, v]) => ({
+      donorId,
+      name: nameMap.get(donorId)?.name ?? donorId,
+      type: nameMap.get(donorId)?.type ?? "unknown",
+      totalAmount: v.total,
+      recipientCount: v.recipients.size,
+      recipientNames: Array.from(v.recipients).slice(0, 5).map((id) => voterNames.get(id) ?? id),
+    })),
+    source: "paginated",
+  };
 }
 
 export async function generateMetadata({
@@ -141,91 +305,18 @@ export default async function BillProfilePage({
     }
   }
 
-  // Fetch ALL donations received by ALL voters on this bill
-  // This is the money map: who funded the people who voted
-  type DonationRow = {
-    id: string;
-    donor_id: string;
-    recipient_id: string;
-    amount: number;
-    date: string | null;
-    cycle: number | null;
-    type: string | null;
-  };
-  const allDonations: DonationRow[] = [];
-
-  if (voterIds.length > 0) {
-    for (let i = 0; i < voterIds.length; i += 50) {
-      const chunk = voterIds.slice(i, i + 50);
-      const { data: donations } = await supabase
-        .from("donations")
-        .select("id, donor_id, recipient_id, amount, date, cycle, type")
-        .in("recipient_id", chunk)
-        .order("amount", { ascending: false })
-        .limit(500);
-      if (donations) allDonations.push(...(donations as DonationRow[]));
-    }
-  }
-
-  // Get unique donor IDs and look up their names
-  const donorIds = Array.from(new Set(allDonations.map((d) => d.donor_id).filter(Boolean)));
-  const donorMap = new Map<string, { name: string; type: string }>();
-  if (donorIds.length > 0) {
-    for (let i = 0; i < donorIds.length; i += 50) {
-      const chunk = donorIds.slice(i, i + 50);
-      const { data: donors } = await supabase
-        .from("entities")
-        .select("id, name, type")
-        .in("id", chunk);
-      for (const d of donors ?? []) {
-        donorMap.set(d.id, { name: d.name, type: d.type });
-      }
-    }
-  }
-
-  // Aggregate donations by donor across all voters
-  const donorAggMap = new Map<string, {
-    name: string;
-    type: string;
-    totalAmount: number;
-    recipientCount: number;
-    recipients: Set<string>;
-  }>();
-
-  for (const d of allDonations) {
-    const existing = donorAggMap.get(d.donor_id);
-    const donor = donorMap.get(d.donor_id);
-    const recipientName = voterMap.get(d.recipient_id)?.name ?? d.recipient_id;
-    if (existing) {
-      existing.totalAmount += Number(d.amount);
-      existing.recipients.add(recipientName);
-      existing.recipientCount = existing.recipients.size;
-    } else {
-      donorAggMap.set(d.donor_id, {
-        name: donor?.name ?? d.donor_id,
-        type: donor?.type ?? "unknown",
-        totalAmount: Number(d.amount),
-        recipientCount: 1,
-        recipients: new Set([recipientName]),
-      });
-    }
-  }
-
-  // Sort donors by total amount
-  const topDonors = Array.from(donorAggMap.entries())
-    .map(([donorId, info]) => ({
-      donorId,
-      ...info,
-      recipientNames: Array.from(info.recipients).slice(0, 5),
-    }))
-    .sort((a, b) => b.totalAmount - a.totalAmount)
-    .slice(0, 100);
+  // The money map: who gave to the people who voted. Aggregated in SQL
+  // (migration 295) or, until that is applied, by paginating every row;
+  // independent expenditures are reported apart, never as "donor money".
+  const voterNames = new Map<string, string>();
+  voterMap.forEach((v, k) => voterNames.set(k, v.name));
+  const voterMoney = await loadVoterMoney(supabase, id, voterIds, voterNames);
+  const topDonors: TopDonor[] = voterMoney?.topDonors ?? [];
 
   // Vote summary
   const yeaVotes = (votes ?? []).filter((v) => v.vote_position === "yea");
   const nayVotes = (votes ?? []).filter((v) => v.vote_position === "nay");
   const otherVotes = (votes ?? []).filter((v) => v.vote_position !== "yea" && v.vote_position !== "nay");
-  const totalDonorMoney = topDonors.reduce((sum, d) => sum + d.totalAmount, 0);
 
   // ----------------------------------------------------------------------
   // Phase 5 P5-T2: Commenter sidebar.
@@ -234,11 +325,24 @@ export default async function BillProfilePage({
   // entities in each bucket. This is the QPQ pattern at the rule level:
   // who lobbied for it, who lobbied against it.
   // ----------------------------------------------------------------------
-  const { data: positionRels } = await supabase
-    .from("relationships")
-    .select("source_entity_id, relationship_type, description")
-    .eq("target_outcome_id", id)
-    .in("relationship_type", ["advocated_for", "opposed", "lobbied_for", "advocated_against", "commented_on"]);
+  // Paginated: a heavily lobbied bill can carry more than PostgREST's 1,000
+  // row cap. A failed read yields an empty list, never a partial one.
+  type PositionRel = {
+    source_entity_id: string;
+    relationship_type: string;
+    description: string | null;
+    metadata: Record<string, unknown> | null;
+  };
+  const positionRels: PositionRel[] = await fetchAll<PositionRel>(
+    supabase
+      .from("relationships")
+      .select("source_entity_id, relationship_type, description, metadata")
+      .eq("target_outcome_id", id)
+      .in("relationship_type", ["advocated_for", "opposed", "lobbied_for", "advocated_against", "commented_on"])
+      .order("id", { ascending: true }),
+  )
+    .then((r) => r.data)
+    .catch(() => []);
 
   type Position = { entityId: string; relationshipType: string; description: string | null };
   const supporting: Position[] = [];
@@ -247,13 +351,22 @@ export default async function BillProfilePage({
   // comments do not indicate whether the entity supports or opposes the
   // rule — they only indicate that the entity engaged with the rulemaking.
   const engaged: Position[] = [];
-  for (const r of positionRels ?? []) {
+  // Edges the ingest INFERRED from donations ("Inferred from PAC donations
+  // to candidates who voted on or advocated for this outcome"). These are
+  // not positions: the donation produced the edge, so listing the donor as
+  // "Supporting" and then pointing at the donation is circular (audit
+  // finding 7; 278 of FIT21's 291 "supporting" rows). Shown apart, as what
+  // they are: entities that gave to legislators who voted on this.
+  const gaveToVoters: Position[] = [];
+  for (const r of positionRels) {
     const item: Position = {
       entityId: r.source_entity_id,
       relationshipType: r.relationship_type,
       description: r.description,
     };
-    if (r.relationship_type === "opposed" || r.relationship_type === "advocated_against") {
+    if (isInferredStanceEdge(r.metadata)) {
+      gaveToVoters.push(item);
+    } else if (r.relationship_type === "opposed" || r.relationship_type === "advocated_against") {
       opposing.push(item);
     } else if (r.relationship_type === "advocated_for") {
       supporting.push(item);
@@ -267,7 +380,7 @@ export default async function BillProfilePage({
   // lobbied bill can carry hundreds of position entities, and an unchunked
   // .in() overflows the gateway's URL limit ("Request Header Or Cookie Too
   // Large" — seen live on /bill/ 2026-08-13).
-  const positionEntityIds = Array.from(new Set([...supporting, ...opposing, ...engaged].map((p) => p.entityId)));
+  const positionEntityIds = Array.from(new Set([...supporting, ...opposing, ...engaged, ...gaveToVoters].map((p) => p.entityId)));
   const positionEntityMap = new Map<string, { name: string; type: string }>();
   for (let i = 0; i < positionEntityIds.length; i += 50) {
     const chunk = positionEntityIds.slice(i, i + 50);
@@ -345,7 +458,7 @@ export default async function BillProfilePage({
 
       {/* Phase 5 P5-T2 \u2014 Positions sidebar (rendered inline above the
           fold for now; can be moved to a true sidebar layout later). */}
-      {(supporting.length > 0 || opposing.length > 0 || engaged.length > 0) && (
+      {(supporting.length > 0 || opposing.length > 0 || engaged.length > 0 || gaveToVoters.length > 0) && (
         <section
           aria-label="Positions on this rule"
           className="mb-10 rounded-xl overflow-hidden"
@@ -355,6 +468,11 @@ export default async function BillProfilePage({
             <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#8B2D1B] mb-3">
               Who took a position
             </div>
+            <p className="text-[11px] text-[#3A3530]/70 mb-3">
+              Supporting and opposing lists hold cited positions only. Lobbying filings say an entity
+              lobbied on the measure, not which way. Positions the ingest inferred from donations are
+              not positions and are listed separately below as giving to the legislators who voted.
+            </p>
             <div className={`grid grid-cols-1 ${supporting.length > 0 || opposing.length > 0 ? "sm:grid-cols-2 lg:grid-cols-3" : ""} gap-6`}>
               {/* Lobbied on / commented on — direction unknown */}
               {engaged.length > 0 && (
@@ -449,6 +567,38 @@ export default async function BillProfilePage({
                 </ul>
               </div>
             </div>
+            {gaveToVoters.length > 0 && (
+              <div className="mt-6 pt-4 border-t border-[#8B2D1B]/15">
+                <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[#3A3530]/70 mb-2">
+                  Gave to legislators who voted on this ({gaveToVoters.length})
+                </div>
+                <p className="text-[11px] text-[#3A3530]/60 mb-2">
+                  Not a stated position. These entities&apos; PACs gave to members who voted on this
+                  measure; the record does not say whether they supported or opposed it.
+                </p>
+                <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                  {gaveToVoters.slice(0, 24).map((p, i) => {
+                    const e = positionEntityMap.get(p.entityId);
+                    if (!e) return null;
+                    return (
+                      <li key={i}>
+                        <Link
+                          href={`/entity/${p.entityId}`}
+                          className="text-[12px] text-[#3A3530] hover:text-[#6B1A1A] hover:underline decoration-[#8B2D1B]/30 underline-offset-2"
+                        >
+                          {e.name}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                  {gaveToVoters.length > 24 && (
+                    <li className="text-[11px] text-[#3A3530]/60 italic">
+                      and {gaveToVoters.length - 24} more
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -478,15 +628,43 @@ export default async function BillProfilePage({
             <p className="text-lg font-semibold text-red-700">{nayVotes.length}</p>
           </div>
           <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
-            <p className="text-xs text-[#64748B] mb-1">Tracked donor money behind these voters</p>
-            <p
-              className="text-lg font-semibold text-orange-700"
-              title="Sum of donations from donors we track to legislators who voted on this bill. Counts the donor money flowing to the voters, not money targeted at this specific bill."
-            >
-              {formatCurrency(totalDonorMoney)}
-            </p>
+            <p className="text-xs text-[#64748B] mb-1">Tracked direct giving to these voters</p>
+            {voterMoney ? (
+              <>
+                <p
+                  className="text-lg font-semibold text-orange-700"
+                  title="Sum of tracked direct contributions (not independent expenditures) to the legislators on the final roll call, across all of each donor's giving to them. Not money targeted at this bill."
+                >
+                  {formatCurrency(voterMoney.directTotal)}
+                </p>
+                <p className="text-[10px] text-[#64748B] mt-0.5">
+                  {voterMoney.directDonorCount.toLocaleString()} donors, {voterMoney.directRowCount.toLocaleString()} contributions; all cycles tracked
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-[#64748B]">unavailable (donation read did not complete)</p>
+            )}
           </div>
         </div>
+        {voterMoney && (voterMoney.ieSupportTotal > 0 || voterMoney.ieOpposeTotal > 0 || voterMoney.ieUndirectedTotal > 0) && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+              <p className="text-xs text-[#64748B] mb-1">Independent expenditures supporting these voters</p>
+              <p className="text-lg font-semibold text-emerald-700">{formatCurrency(voterMoney.ieSupportTotal)}</p>
+              <p className="text-[10px] text-[#64748B] mt-0.5">spent for, not given to; not included above</p>
+            </div>
+            <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+              <p className="text-xs text-[#64748B] mb-1">Independent expenditures opposing these voters</p>
+              <p className="text-lg font-semibold text-amber-800">{formatCurrency(voterMoney.ieOpposeTotal)}</p>
+              <p className="text-[10px] text-[#64748B] mt-0.5">spent against; never counted as giving</p>
+            </div>
+            <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+              <p className="text-xs text-[#64748B] mb-1">Independent expenditures, direction not filed</p>
+              <p className="text-lg font-semibold text-[#64748B]">{formatCurrency(voterMoney.ieUndirectedTotal)}</p>
+              <p className="text-[10px] text-[#64748B] mt-0.5">FEC rows without a support/oppose indicator</p>
+            </div>
+          </div>
+        )}
         </>
       )}
 
@@ -496,9 +674,13 @@ export default async function BillProfilePage({
           <section>
             <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">Money Behind This Bill</h2>
             <p className="text-sm text-[#64748B] mb-3">
-              Donors who gave money to legislators who voted on this bill, ranked by total contributions we track. The
-              dollar figures below are QPQ-tracked totals across all of each donor&apos;s giving to these voters; they may
-              undercount the donor&apos;s full FEC cycle activity.
+              Donors who made direct contributions to legislators on the final roll call, ranked by the total we track.
+              Independent expenditures are excluded here and totalled separately above. The dollar figures are
+              tracked totals across all of each donor&apos;s giving to these voters, in every cycle held here; they
+              may undercount the donor&apos;s full FEC activity.
+              {voterMoney && voterMoney.directDonorCount > topDonors.length
+                ? ` Showing the top ${topDonors.length} of ${voterMoney.directDonorCount.toLocaleString()} donors.`
+                : ""}
             </p>
             <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
@@ -506,7 +688,7 @@ export default async function BillProfilePage({
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Donor</th>
                     <th className="px-4 py-2.5 font-medium">Type</th>
-                    <th className="px-4 py-2.5 font-medium text-right" title="Sum of donations from this donor to the legislators who voted on this bill. May undercount the donor's full FEC cycle activity.">Tracked giving to voters</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Sum of tracked direct contributions from this donor to the legislators who voted on this bill. Excludes independent expenditures. May undercount the donor's full FEC cycle activity.">Tracked direct giving to voters</th>
                     <th className="px-4 py-2.5 font-medium text-right">Voters Funded</th>
                     <th className="px-4 py-2.5 font-medium">Recipients</th>
                   </tr>
@@ -659,7 +841,7 @@ export default async function BillProfilePage({
         )}
 
         {/* Empty state — context-appropriate for legislation vs regulations */}
-        {(votes?.length ?? 0) === 0 && topDonors.length === 0 && supporting.length === 0 && opposing.length === 0 && engaged.length === 0 && (
+        {(votes?.length ?? 0) === 0 && topDonors.length === 0 && supporting.length === 0 && opposing.length === 0 && engaged.length === 0 && gaveToVoters.length === 0 && (
           <div className="text-center py-12 text-[#64748B] border border-dashed border-[#D9DEE4] rounded bg-white">
             {isLegislation ? (
               <>

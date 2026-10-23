@@ -88,9 +88,13 @@ export default function AboutPage() {
       {/* Data Sources */}
       <SectionHeading>Data Sources</SectionHeading>
       <p className="text-[14px] text-[#10132A] leading-relaxed mb-6">
-        Every data point in the tracker is linked to its source citation for
-        verification. The following public data sources feed the tracker through
-        automated ingestion pipelines.
+        Every transactional row in the tracker carries a link to the filing or
+        record it was drawn from, or an explicit editorial-inference tag where a
+        relationship was entered from reporting rather than a filing (see the{" "}
+        <a href="/methodology" className="text-[#2563EB] hover:text-[#1A3656]">methodology</a>
+        ). The following public data sources feed the tracker through automated
+        ingestion pipelines; sources listed are ones the pipelines actually
+        load from.
       </p>
 
       {/* FEC */}
@@ -260,25 +264,6 @@ export default function AboutPage() {
         </p>
       </SourceCard>
 
-      {/* Court Listener */}
-      <SourceCard
-        name="CourtListener (Free Law Project)"
-        url="https://www.courtlistener.com/help/api/rest/"
-      >
-        <p className="mb-2">
-          Federal and state court opinions, dockets, oral arguments, and
-          judicial financial disclosures. Connects legal proceedings to the
-          entities and relationships in the tracker, including cases involving
-          campaign finance violations, lobbying disclosure enforcement, and
-          corporate fraud. Judicial financial disclosures reveal potential
-          conflicts of interest.
-        </p>
-        <p className="text-[#64748B]">
-          Free API with rate limits. Bulk data available. Maintained by the
-          Free Law Project, a 501(c)(3) nonprofit.
-        </p>
-      </SourceCard>
-
       {/* LobbyView */}
       <SourceCard
         name="LobbyView (MIT Political Science)"
@@ -307,9 +292,11 @@ export default function AboutPage() {
         relationships.
       </p>
       <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
-        An NLP pipeline extracts entities and relationships from investigative
-        reporting. All machine-extracted data passes through a human
-        review queue before entering the production database.
+        Relationships that come from investigative reporting rather than a
+        filing are entered by hand and tagged as editorial inferences, with the
+        article cited. There is no automated text-extraction pipeline; one is
+        planned, and anything it produces will pass through a review queue
+        before it enters the production database.
       </p>
 
       {/* Best Practices */}
@@ -335,11 +322,13 @@ export default function AboutPage() {
             Source attribution
           </p>
           <p>
-            Every row in the database is linked to a source citation with a
-            URL pointing to the original filing or record. When data is
-            enriched from multiple sources, each enrichment carries its own
-            citation. Users can click through to the underlying government
-            record for any data point displayed in the tracker.
+            Transactional rows (donations, lobbying filings, contracts, votes)
+            link to the filing or record they were drawn from. Relationships
+            without such a link carry an explicit editorial-inference tag and
+            cite the reporting they rest on. When data is enriched from
+            multiple sources, each enrichment carries its own citation. A small
+            share of older seed rows still lack a URL; they are being
+            re-sourced or retired, and are flagged where shown.
           </p>
         </div>
 

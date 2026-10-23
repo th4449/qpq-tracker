@@ -1,7 +1,10 @@
 // src/app/insider-trading/crypto-policy/page.tsx
 // Crypto Influence Watch — ties crypto-industry political money to abnormal
 // token moves around the policy decisions those entities lobbied and funded.
-// Reads get_crypto_watch_summary() and get_crypto_influence_chains().
+// Reads get_crypto_watch_summary() and get_crypto_influence_chains()
+// (migration 294: direct giving, IE for and IE against are separate numbers,
+// transfers between tracked crypto entities are excluded, and the per-event
+// columns are windowed to the 12 months before the decision).
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { BackLink } from "@/components/layout/BackLink";
@@ -12,7 +15,7 @@ export const fetchCache = "force-no-store";
 export const revalidate = 0;
 
 export const metadata = {
-  title: "Crypto Influence Watch | PurchasingPolicy.org",
+  title: "Crypto Influence Watch",
   description:
     "Where crypto-industry lobbying and political money line up with abnormal token moves around the policy decisions that benefit them.",
 };
@@ -20,8 +23,9 @@ export const metadata = {
 type Summary = {
   events: number; tokens: number; linkedEntities: number;
   lobbyingTotal: number; lobbyingFilings: number;
-  politicalSpend: number; donationsCount: number; politiciansFunded: number;
-  scored: number; flagged: number;
+  politicalSpend: number; directGiving?: number; donationsCount: number; politiciansFunded: number;
+  ieSupport?: number; ieOppose?: number; ieUnknownStance?: number; internalTransfers?: number;
+  scored: number; flagged: number; scoresComputedAt?: string | null;
 };
 type Chain = {
   asset_symbol: string; event_id: string; event_date: string; event_title: string; event_url: string | null;
@@ -29,14 +33,18 @@ type Chain = {
   linked_entities: string[]; lobbying_total: number; lobbying_filings: number;
   donations_total: number; donations_count: number; politicians_funded: number;
   spend_window: number; spend_window_pols: number;
+  lobbying_window?: number; lobbying_window_filings?: number;
+  direct_window?: number; direct_window_recipients?: number;
+  ie_support_window?: number; ie_oppose_window?: number;
+  scores_computed_at?: string | null;
 };
 type EventRow = { id: string; event_date: string; title: string; type: string; jurisdiction: string | null; source_url: string | null };
 
 const usd = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(n || 0);
-const fmtDate = (s: string | null) => {
+const fmtDate = (s: string | null | undefined) => {
   if (!s) return "—";
-  const d = new Date(s + "T00:00:00");
+  const d = new Date(s.length === 10 ? s + "T00:00:00" : s);
   return isNaN(d.getTime()) ? s : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 };
 
@@ -51,10 +59,13 @@ export default async function CryptoPolicyPage() {
   const chains = (chainsRaw ?? []) as Chain[];
   const events = (eventsRaw ?? []) as EventRow[];
 
+  const directGiving = Number(s.directGiving ?? s.politicalSpend ?? 0);
+  const scoresComputedAt = s.scoresComputedAt ?? chains[0]?.scores_computed_at ?? null;
+
   const stats = [
     { n: (s.events ?? 0).toString(), label: "Policy events" },
     { n: (s.tokens ?? 0).toString(), label: "Tokens" },
-    { n: usd(s.politicalSpend ?? 0), label: "Political spend" },
+    { n: usd(directGiving), label: "Direct giving (net of internal transfers)" },
     { n: (s.flagged ?? 0).toString(), label: "Flagged signals" },
   ];
 
@@ -66,11 +77,11 @@ export default async function CryptoPolicyPage() {
           <div className="text-[11px] text-amber-400 uppercase tracking-[0.12em] font-semibold mb-3">Conflict of Interest · Crypto</div>
           <h1 className="text-[32px] sm:text-[40px] font-bold tracking-[-0.03em] leading-tight mb-3">Crypto Influence Watch</h1>
           <p className="text-[17px] text-white/60 max-w-2xl mb-8">
-            The crypto industry spends heavily to shape policy. This watch lines up that money — lobbying and political
-            spending by crypto companies, their PACs, and their executives — against abnormal moves in the tokens they
-            benefit from, around the policy decisions that broke their way.
+            The crypto industry spends heavily to shape policy. This watch lines up that money — lobbying, direct
+            giving and independent expenditures by crypto companies, their PACs, and their executives — against
+            abnormal moves in the tokens they benefit from, around the policy decisions that went their way.
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-2xl overflow-hidden max-w-2xl" style={{ background: "rgba(255,255,255,0.08)" }}>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-2xl overflow-hidden max-w-3xl" style={{ background: "rgba(255,255,255,0.08)" }}>
             {stats.map((x) => (
               <div key={x.label} className="py-4 px-3 text-center" style={{ background: "rgba(255,255,255,0.03)" }}>
                 <div className="text-[20px] font-bold tracking-tight text-white leading-none">{x.n}</div>
@@ -86,29 +97,42 @@ export default async function CryptoPolicyPage() {
           <div className="rounded-lg border border-[#8B2D1B]/15 bg-[#FBF7EF] px-5 py-4 mb-6 text-[13px] leading-[1.6] text-[#3A3530]">
             An abnormal token move around a favorable decision is a triage signal, not proof of coordination or insider
             knowledge. The link from an entity to a specific token is editorial inference — token holdings are not public,
-            so this shows who benefits from the appreciation, not a traced dollar of profit. Political spend includes PAC
-            independent expenditures, not only direct donations. Every event links to its official filing.
+            so this shows who benefits from the appreciation, not a traced dollar of profit. Direct giving, independent
+            expenditures for and against candidates, and lobbying are separate numbers and are never added together.
+            Money moving between tracked crypto entities (for example, exchange and venture donors funding the Fairshake
+            super PAC, which then spends it) is counted once, as the recipient&apos;s outflow, not twice.
+            {scoresComputedAt ? ` Anomaly scores were last computed ${fmtDate(scoresComputedAt)}; the money figures are live.` : ""}
+            {" "}Every event links to its official filing.
           </div>
 
           {/* Money-in summary — always available */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-3">
             {[
-              { n: usd(s.lobbyingTotal ?? 0), label: `Lobbying (${s.lobbyingFilings ?? 0} filings)` },
-              { n: usd(s.politicalSpend ?? 0), label: `Political spend (${s.donationsCount ?? 0} contributions)` },
-              { n: (s.politiciansFunded ?? 0).toString(), label: "Politicians funded" },
+              { n: usd(s.lobbyingTotal ?? 0), label: `Lobbying client spend, LDA, lifetime (${s.lobbyingFilings ?? 0} filings)` },
+              { n: usd(directGiving), label: `Direct giving to candidates, parties and PACs (${s.donationsCount ?? 0} contributions)` },
+              { n: usd(s.ieSupport ?? 0), label: "Independent expenditures supporting candidates" },
+              { n: usd(s.ieOppose ?? 0), label: "Independent expenditures opposing candidates" },
+              { n: (s.politiciansFunded ?? 0).toString(), label: "Recipients of direct giving" },
               { n: (s.linkedEntities ?? 0).toString(), label: "Crypto entities tracked" },
             ].map((x) => (
               <div key={x.label} className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-4">
                 <div className="text-[22px] font-bold text-[#10132A] leading-none tabular-nums">{x.n}</div>
-                <div className="text-[11px] text-[#64748B] mt-1.5">{x.label}</div>
+                <div className="text-[11px] text-[#64748B] mt-1.5 leading-snug">{x.label}</div>
               </div>
             ))}
           </div>
+          <p className="text-[11px] text-[#94A3B8] mb-6 leading-relaxed">
+            Excluded from the figures above: {usd(s.internalTransfers ?? 0)} in transfers between tracked crypto entities
+            {s.ieUnknownStance ? `, and ${usd(s.ieUnknownStance)} of independent expenditures whose filing does not code a stance (not counted as giving or as for/against)` : ""}.
+            Direct giving includes transfers to affiliated super PACs outside the tracked set (for example Fairshake&apos;s
+            transfers to Defend American Jobs and Protect Progress).
+          </p>
 
           {chains.length > 0 ? (
             <div className="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden">
               <div className="px-5 py-3 border-b border-[#EEF1F4] text-[12px] text-[#64748B]">
                 {chains.length} token-event signals, ranked. Score combines the abnormal/early/decoupled price move with the influence spend behind the token.
+                Money columns cover the 12 months before each decision; lifetime totals appear underneath.
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-[13px]">
@@ -118,8 +142,9 @@ export default async function CryptoPolicyPage() {
                       <th className="px-4 py-3 font-semibold">Token</th>
                       <th className="px-4 py-3 font-semibold">Policy decision</th>
                       <th className="px-4 py-3 font-semibold">Abnormal move</th>
-                      <th className="px-4 py-3 font-semibold text-right">Lobbying</th>
-                      <th className="px-4 py-3 font-semibold text-right">Political spend (12mo prior)</th>
+                      <th className="px-4 py-3 font-semibold text-right">Lobbying (12 mo prior)</th>
+                      <th className="px-4 py-3 font-semibold text-right">Direct giving (12 mo prior)</th>
+                      <th className="px-4 py-3 font-semibold text-right">IEs for / against (12 mo prior)</th>
                       <th className="px-4 py-3 font-semibold"></th>
                     </tr>
                   </thead>
@@ -138,10 +163,17 @@ export default async function CryptoPolicyPage() {
                           <div>pre-event {Math.round(c.pre_event_score)} · decoupling {Math.round(c.decoupling_score)}</div>
                           <div className="text-[11px] text-[#94A3B8]">magnitude {Math.round(c.magnitude_score)}</div>
                         </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums text-[#475569]">{usd(c.lobbying_total)}</td>
                         <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums text-[#475569]">
-                          {usd(c.spend_window)}
-                          <div className="text-[11px] text-[#94A3B8]">{c.spend_window_pols} pols</div>
+                          {usd(Number(c.lobbying_window ?? 0))}
+                          <div className="text-[11px] text-[#94A3B8]">{Number(c.lobbying_window_filings ?? 0)} filings · lifetime {usd(c.lobbying_total)}</div>
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums text-[#475569]">
+                          {usd(Number(c.direct_window ?? c.spend_window ?? 0))}
+                          <div className="text-[11px] text-[#94A3B8]">{Number(c.direct_window_recipients ?? c.spend_window_pols ?? 0)} recipients · lifetime {usd(c.donations_total)}</div>
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums text-[#475569]">
+                          <div>for {usd(Number(c.ie_support_window ?? 0))}</div>
+                          <div className="text-[11px] text-[#94A3B8]">against {usd(Number(c.ie_oppose_window ?? 0))}</div>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           {c.event_url ? <a href={c.event_url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#2563EB] hover:text-[#1A3656]">Filing →</a> : null}

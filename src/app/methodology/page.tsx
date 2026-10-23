@@ -46,7 +46,80 @@ export default function MethodologyIndexPage() {
       <Para>
         Direct contributions, independent expenditures, and lobbying client
         spend are counted separately and are never added together into a
-        single unlabeled number.
+        single unlabeled number. Independent expenditures spent <em>for</em> a
+        candidate and those spent <em>against</em> one are likewise separate
+        figures: money spent against a candidate is never counted as giving to
+        or receipts of that candidate. Where a page shows one figure per row
+        (the leaderboard, the sector cards on the home page) each column is
+        labelled with the single kind of money it contains.
+      </Para>
+      <Para>
+        Tracked money is counted one hop at a time. When a firm gives to a
+        super PAC and that super PAC spends, the sector total counts the firm&apos;s
+        gift or the PAC&apos;s spending, not both. Party committees, candidate
+        committees and joint-fundraising committees are never treated as
+        members of an industry sector, whatever tags they inherited from their
+        donors; their outflows are transfers of other people&apos;s money.
+      </Para>
+
+      <SectionHeading>Federal and state rows</SectionHeading>
+      <Para>
+        The database holds FEC filings and itemized rows from a growing set of
+        state campaign-finance systems (Texas, California, Illinois, Virginia,
+        Georgia, Louisiana, Pennsylvania and others). A figure labelled
+        <em> federal</em> uses FEC-sourced rows only; the home page&apos;s donor
+        cards and its donor-concentration figure are federal. Leaderboard
+        totals include state rows for the donors active in those states, and
+        say so.
+      </Para>
+      <Para>
+        The donor-concentration figure (&ldquo;share of tracked federal
+        individual giving from the 25 largest donors&rdquo;) combines duplicate
+        person records of one donor by name before ranking (&ldquo;GRIFFIN,
+        KENNETH C.&rdquo; and &ldquo;Kenneth C. Griffin&rdquo; are one donor).
+        The records themselves are not merged until a human has confirmed
+        the match.
+      </Para>
+
+      <SectionHeading>Election outcomes</SectionHeading>
+      <Para>
+        Win/loss tallies for the candidates a sector backed are computed as
+        distinct 2024 general-election candidates the sector gave to or spent
+        independent expenditures in support of, never including candidates it
+        only opposed, and only results whose row names the source the result
+        was taken from count. They are not shown on the site at present: on
+        2026-10-23 no row of the election-results table recorded a source for
+        its result (the won/lost values were load defaults), so every such
+        tally is zero by this rule. When shown, the number of candidates with
+        a sourced result is stated beside the tally.
+      </Para>
+
+      <SectionHeading>Donor-position vote alignment</SectionHeading>
+      <Para>
+        Legislator profiles show a figure labelled <em>donor-position vote
+        alignment</em> (formerly &ldquo;QPQ Score&rdquo;). It is computed
+        from three inputs: the tracked direct contributions to that
+        legislator and the entities that made them (independent expenditures,
+        including those spent against the legislator, are excluded: money
+        spent about a candidate is not money given to them); the positions
+        those donors took on specific bills, recorded as{" "}
+        <em>advocated_for</em> or <em>advocated_against</em> relationships
+        that cite a source (positions the ingest inferred from the donations
+        themselves are excluded, since scoring a vote against a position
+        derived from the same donation would be circular); and the
+        legislator&apos;s yea/nay roll-call votes on those bills. The figure is
+        the share of such votes that went the way the legislator&apos;s donors
+        advocated.
+      </Para>
+      <Para>
+        Two limits apply. The recorded positions are overwhelmingly
+        &ldquo;for&rdquo; (about 99.7% of position rows on 2026-10-23), so the
+        figure mostly measures how often a legislator voted yes on bills their
+        donors supported; a legislator who votes yes on most bills will score
+        high regardless of donors. And alignment is not quid pro quo: donors
+        tend to give to legislators who already agree with them, and the
+        figure cannot distinguish that from influence. It is a description of
+        the voting record beside the giving record, nothing more.
       </Para>
 
       <SectionHeading>Detailed notes</SectionHeading>
@@ -80,9 +153,14 @@ export default function MethodologyIndexPage() {
       <Para>
         Every relationship in the database carries either a link to the
         transactional record it was drawn from or an explicit editorial
-        inference tag. Wikipedia is not used as a source. Editorial
-        descriptions cite filings, government records, or established
-        financial and investigative press.
+        inference tag; a small residue of early seed rows that have neither is
+        being re-sourced or retired. Wikipedia is not used as a source.
+        Editorial descriptions cite filings, government records, or
+        established financial and investigative press. Survey figures on the
+        home page cite the Pew Research Center report they come from;
+        donor-population figures cite OpenSecrets, and where this site has done
+        arithmetic on OpenSecrets&apos; counts (the share of U.S. adults who gave
+        $3,300 or more) the page says so.
       </Para>
 
       <SectionHeading>Corrections</SectionHeading>

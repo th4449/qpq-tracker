@@ -253,9 +253,9 @@ export function ContractActionsBrowser({
           <thead className="bg-[#1A3656] text-left text-white/80">
             <tr>
               <th className="px-3 py-2 font-medium">Fiscal year</th>
-              <th className="px-3 py-2 font-medium text-right">Contracts</th>
-              {hasGrants && <th className="px-3 py-2 font-medium text-right">Grants</th>}
-              {hasOther && <th className="px-3 py-2 font-medium text-right">Other</th>}
+              <th className="px-3 py-2 font-medium text-right">Contract obligations</th>
+              {hasGrants && <th className="px-3 py-2 font-medium text-right">Grant obligations</th>}
+              {hasOther && <th className="px-3 py-2 font-medium text-right">Other obligations</th>}
               <th className="px-3 py-2 font-medium text-right">Total obligated</th>
               <th className="px-3 py-2 font-medium">Top awarding agencies</th>
             </tr>
@@ -307,7 +307,7 @@ export function ContractActionsBrowser({
                 <thead className="bg-[#F5F7FA] text-left text-[#64748B] text-[11px]">
                   <tr>
                     <th className="px-3 py-2 font-medium">Action date</th>
-                    <th className="px-3 py-2 font-medium text-right">Amount</th>
+                    <th className="px-3 py-2 font-medium text-right">Obligation</th>
                     <th className="px-3 py-2 font-medium">Agency</th>
                     <th className="px-3 py-2 font-medium">Award</th>
                     <th className="px-3 py-2 font-medium">Description</th>

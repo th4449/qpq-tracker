@@ -54,14 +54,25 @@ export default async function LeaderboardPage() {
   // 22s before the tables were vacuumed and 11.6s after. They now read
   // leaderboard_panel_cache (migration 131), refreshed from
   // refresh_homepage_stats_cache() on the weekly cron.
-  const [donorsRes, recipientsRes, panelsRes] = await Promise.all([
+  // Migration 290: joint-fundraising committees (Harris Victory Fund, the
+  // Trump JFCs) are not donors — their outflows are transfers to the
+  // participant committees — so refresh_leaderboard_cache() files them under
+  // category 'donors_jfc' and this page lists them separately.
+  const [donorsRes, recipientsRes, jfcRes, panelsRes] = await Promise.all([
     supabase.rpc("get_top_donors", { n: 15 }),
     supabase.rpc("get_top_recipients", { n: 15 }),
+    supabase
+      .from("leaderboard_cache")
+      .select("entity_id, entity_name, entity_type, total_amount")
+      .eq("category", "donors_jfc")
+      .order("rank", { ascending: true })
+      .limit(8),
     supabase.from("leaderboard_panel_cache").select("panel, payload"),
   ]);
 
   if (donorsRes.error) console.error("get_top_donors error:", donorsRes.error);
   if (recipientsRes.error) console.error("get_top_recipients error:", recipientsRes.error);
+  if (jfcRes.error) console.error("leaderboard_cache donors_jfc error:", jfcRes.error);
   if (panelsRes.error) console.error("leaderboard_panel_cache error:", panelsRes.error);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -75,6 +86,7 @@ export default async function LeaderboardPage() {
 
   const topDonors = donorsRes.data;
   const topRecipients = recipientsRes.data;
+  const topJfcs = jfcRes.data ?? [];
   const topPacSpenders = panel("pac_spenders", 10);
   const topConnected = panel("connected", 15);
   const topVotedBills = panel("voted_bills", 10);
@@ -103,13 +115,16 @@ export default async function LeaderboardPage() {
         </p>
         <div className="border border-[#E4D9C8] bg-[#FBF6EC] rounded px-4 py-3 max-w-3xl text-[12px] text-[#5C4A2C] leading-relaxed">
           <span className="font-medium text-[#3F2F18]">Methodology.</span>{" "}
-          The dollar figures below are <span className="font-medium">QPQ-tracked totals</span> &mdash;
-          sums of donations we have ingested from FEC, OpenSecrets, ReadTheDonation, and LDA filings.
-          They are not the same as a committee&apos;s full FEC cycle receipts or disbursements.
-          For an entity like the Trump 47 Committee whose joint-fundraising structure spans many
-          subsidiary committees, the official cycle total reported by the FEC may exceed our
-          tracked figure. Click any entity to see the per-PAC breakdown and a link to its FEC
-          committee profile for the official totals.
+          The dollar figures below are <span className="font-medium">tracked totals</span> &mdash;
+          sums of the itemized rows this database has ingested from FEC filings and from the
+          state campaign-finance systems it covers (Texas, California, Illinois, Virginia,
+          Georgia and others). They are not a committee&apos;s full FEC cycle receipts or
+          disbursements, and coverage varies by entity and cycle, so each is a floor.
+          Contributions and transfers are shown separately from independent expenditures, and
+          independent expenditures for a candidate separately from those against; the columns are
+          never added together. Joint-fundraising committees, whose outflows are transfers to
+          their participants, are listed on their own. Click any entity for the itemized rows
+          and a link to its FEC committee profile for the official totals.
         </div>
       </div>
 
@@ -126,11 +141,12 @@ export default async function LeaderboardPage() {
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
-                    <th className="px-4 py-2.5 font-medium text-right" title="Direct contributions and independent expenditures recorded from this entity, as one labeled figure (the methodology keeps them apart elsewhere; the entity page shows them separately). May undercount the FEC cycle total.">Tracked giving (contributions + IEs)</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Tracked contributions and transfers FROM this entity to recipients in this database (non-IE rows). May undercount the FEC cycle total.">Contributions &amp; transfers</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Tracked independent expenditures reported by this entity: spent FOR candidates / spent AGAINST candidates (or of unrecorded direction). Never added to the contributions column.">IE for / against</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
-                  {(topDonors ?? []).map((row: { entity_id: string; entity_name: string; entity_type: string; total_amount: number }, i: number) => (
+                  {(topDonors ?? []).map((row: { entity_id: string; entity_name: string; entity_type: string; total_amount: number; ie_support: number | null; ie_oppose: number | null }, i: number) => (
                     <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                       <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
@@ -141,7 +157,12 @@ export default async function LeaderboardPage() {
                           {TYPE_LABELS[row.entity_type] || row.entity_type}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(row.total_amount)}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(Number(row.total_amount ?? 0))}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-[12px] text-[#475569] whitespace-nowrap">
+                        {Number(row.ie_support ?? 0) + Number(row.ie_oppose ?? 0) > 0
+                          ? `${formatCurrency(Number(row.ie_support ?? 0))} / ${formatCurrency(Number(row.ie_oppose ?? 0))}`
+                          : "—"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -151,6 +172,47 @@ export default async function LeaderboardPage() {
             <p className="text-[13px] text-[#64748B] border border-dashed border-[#D9DEE4] rounded-lg p-6 text-center">
               No donation data yet.
             </p>
+          )}
+          <p className="mt-2 text-[11px] text-[#64748B] leading-relaxed">
+            Ranked by the larger of the two columns. Includes state filing-system rows for
+            donors active in the states this database covers.
+          </p>
+
+          {topJfcs.length > 0 && (
+            <div className="mt-5">
+              <h3 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-2">
+                Joint-fundraising committees
+              </h3>
+              <p className="text-[11px] text-[#64748B] mb-2 leading-relaxed">
+                Listed separately: a joint-fundraising committee&apos;s outflows are transfers of
+                its donors&apos; money to the participant committees, not giving of its own.
+              </p>
+              <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+                <table className="w-full text-[13px]">
+                  <thead className="bg-[#F5F7FA] text-left text-[#475569]">
+                    <tr>
+                      <th className="px-4 py-2 font-medium w-8">#</th>
+                      <th className="px-4 py-2 font-medium">Committee</th>
+                      <th className="px-4 py-2 font-medium text-right" title="Tracked transfers from this joint-fundraising committee to its participant committees.">Transfers to participants</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#D9DEE4]/50">
+                    {topJfcs.map((row: { entity_id: string; entity_name: string; entity_type: string; total_amount: number }, i: number) => (
+                      <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
+                        <td className="px-4 py-2 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
+                        <td className="px-4 py-2">
+                          <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
+                            {row.entity_name}
+                          </Link>
+                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#FBF6EC] text-[#5C4A2C]">JFC</span>
+                        </td>
+                        <td className="px-4 py-2 text-right font-mono text-[#10132A]">{formatCurrency(Number(row.total_amount ?? 0))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           )}
         </section>
 
@@ -166,7 +228,7 @@ export default async function LeaderboardPage() {
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">Name</th>
-                    <th className="px-4 py-2.5 font-medium text-right" title="Direct contributions and independent expenditures recorded in support of this entity, as one labeled figure. May undercount the FEC cycle total if Schedule A inflows have not been ingested.">Tracked receipts (contributions + IEs)</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Tracked contributions and transfers received by this entity from donors in this database (non-IE rows). Independent expenditures about a candidate are not receipts and are not included. May undercount the FEC cycle total if Schedule A inflows have not been ingested.">Contributions &amp; transfers received</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
@@ -206,19 +268,32 @@ export default async function LeaderboardPage() {
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
                     <th className="px-4 py-2.5 font-medium">PAC</th>
-                    <th className="px-4 py-2.5 font-medium text-right" title="Sum of donations FROM this PAC to candidates we track. Includes both direct contributions and independent expenditures.">Tracked PAC giving</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Tracked direct contributions from this PAC to candidates and their committees (non-IE rows).">Direct to candidates</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Tracked transfers from this PAC to other committees (affiliates, party committees, other PACs). Not giving to candidates.">To other committees</th>
+                    <th className="px-4 py-2.5 font-medium text-right" title="Tracked independent expenditures reported by this PAC: spent FOR candidates / spent AGAINST candidates. Expenditures whose direction the filing does not record are listed in the footnote and in neither column.">IE for / against</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
-                  {(topPacSpenders ?? []).map((row: { entity_id: string; entity_name: string; total_amount: number }, i: number) => (
+                  {(topPacSpenders ?? []).map((row: { entity_id: string; entity_name: string; total_amount: number; direct_to_candidates: number; transfers_to_committees: number; ie_support: number; ie_oppose: number; ie_unspecified: number }, i: number) => (
                     <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                       <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
                         <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                           {row.entity_name}
                         </Link>
+                        {Number(row.ie_unspecified ?? 0) > 0 && (
+                          <span className="ml-2 text-[10px] text-[#64748B]" title="Independent expenditures whose support/oppose direction the filing does not record.">
+                            +{formatCurrency(Number(row.ie_unspecified))} IE, direction unrecorded
+                          </span>
+                        )}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(row.total_amount)}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{Number(row.direct_to_candidates ?? 0) > 0 ? formatCurrency(Number(row.direct_to_candidates)) : "—"}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-[#475569]">{Number(row.transfers_to_committees ?? 0) > 0 ? formatCurrency(Number(row.transfers_to_committees)) : "—"}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-[12px] text-[#10132A] whitespace-nowrap">
+                        {Number(row.ie_support ?? 0) + Number(row.ie_oppose ?? 0) > 0
+                          ? `${formatCurrency(Number(row.ie_support ?? 0))} / ${formatCurrency(Number(row.ie_oppose ?? 0))}`
+                          : "—"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -229,6 +304,12 @@ export default async function LeaderboardPage() {
               No PAC spending data yet.
             </p>
           )}
+          <p className="mt-2 text-[11px] text-[#64748B] leading-relaxed">
+            Ranked by the larger of direct giving to candidates and total independent
+            expenditures. Party, candidate and joint-fundraising committees are not listed as
+            PACs here. Fairshake&apos;s $86.3M to other committees is its transfers to Defend
+            American Jobs and Protect Progress, not candidate giving.
+          </p>
         </section>
 
         {/* Most Connected */}
@@ -269,6 +350,12 @@ export default async function LeaderboardPage() {
               No relationship data yet.
             </p>
           )}
+          <p className="mt-2 text-[11px] text-[#64748B] leading-relaxed">
+            Connections are relationship rows of every type (votes, donations, lobbying,
+            employment). Names are shown as filed; persons filed as &ldquo;LAST, FIRST&rdquo; are
+            reformatted for display. Donor-advised-fund sponsors rank high because each
+            IRS Schedule I grant is a row.
+          </p>
         </section>
 
         {/* Bills with Most Connections */}

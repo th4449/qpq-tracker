@@ -208,7 +208,46 @@ type SectorTopEntity = {
   entity_description: string | null;
   degree: number;
   total_donations: number;
+  // Set by refresh_sector_page_cache() from migration 293 onwards. Its
+  // absence means the cache row still carries the pre-293 definition.
+  metric?: "tracked_receipts";
 };
+
+// Extra totals that refresh_sector_page_cache() (migration 293) stores
+// under type_counts._totals. Absent until the cache is refreshed under 293.
+type SectorExtraTotals = {
+  total_ie_support: number;
+  total_ie_oppose: number;
+  total_intra_sector: number;
+  total_candidate_committee_receipts_excluded: number;
+  definition: string;
+};
+
+const fmtCompact = (n: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0, notation: "compact" }).format(n);
+
+// What the cached total_donations figure measures, by cache definition.
+const RECEIPTS_TOOLTIP_V293 =
+  "Tracked direct receipts: countable direct contributions to the sector's organizations and PACs from donors not tagged with the sector. Excludes transfers between sector members, all independent expenditures, conduit memos, self-transfers, unverified name matches, quarantined and superseded rows, and the receipts of candidate, party and leadership committees that carry a sector tag. PurchasingPolicy-tracked rows only; may undercount FEC cycle totals.";
+// Until refresh_sector_page_cache() runs under migration 293, the cached
+// total and key players use the old definition: party committees (DCCC,
+// state Democratic parties), candidate committees and government bodies
+// rank as "key players" and their receipts are summed as sector money
+// (pharmaceuticals showed $437.5M on 2026-10-23, almost all of it party
+// and candidate committee receipts). Those figures are not rendered; the
+// key-player list is filtered by the stopgap below and shown without
+// amounts. Once the cache carries the v293 definition both come straight
+// from SQL, where the full rule (qpq_is_campaign_committee plus
+// qpq_committee_exclusions) applies.
+const LEGACY_EXCLUDED_TYPES = new Set(["government_body", "legislative_body", "country"]);
+const LEGACY_COMMITTEE_NAME =
+  /(\bFOR (CONGRESS|SENATE|US SENATE|PRESIDENT|GOVERNOR|ALL OF US)\b|\b(DNC|DSCC|DCCC|NRCC|NRSC|RNC)\b|CAMPAIGN COMMITTEE|CONGRESSIONAL COMMITTEE|SENATORIAL COMMITTEE|VICTORY|FRIENDS OF|MAJORITY (PAC|FUND|BUILDERS|COMMITTEE)|LEADERSHIP (PAC|FUND)|(DEMOCRATIC|REPUBLICAN) (PARTY|STATE|NATIONAL|CENTRAL|EXECUTIVE|FEDERAL)|FEDERAL ELECTIONS? COMMITTEE|^TEAM [A-Z'.]+$|GOVERNORS'? ASSOCIATION|JOINT FUNDRAISING|CHC BOLD|BLUE DOG|\b(MONTANANS|TEXANS|IOWANS|ALASKANS|NEVADANS|OHIOANS) FOR\b)/i;
+// "GILLEN FOR NY", "MAGGIE FOR NH": case-sensitive so "Fund for an ..." is not caught.
+const LEGACY_FOR_STATE = /\b(FOR|For) [A-Z]{2}$/;
+function legacyKeyPlayer(e: SectorTopEntity): boolean {
+  const name = e.entity_name || "";
+  return !LEGACY_EXCLUDED_TYPES.has(e.entity_type) && !LEGACY_COMMITTEE_NAME.test(name) && !LEGACY_FOR_STATE.test(name);
+}
 
 export default async function SectorsPage() {
   const supabase = createServiceClient();
@@ -256,6 +295,13 @@ export default async function SectorsPage() {
   // Build sector data
   const sectorData = SECTOR_DEFS.map((def) => {
     const c = cacheMap.get(def.slug);
+    const rawCounts = (c?.type_counts ?? {}) as Record<string, unknown>;
+    const extra = (rawCounts._totals as SectorExtraTotals | undefined) ?? null;
+    const typeCounts: Record<string, number> = {};
+    for (const [k, v] of Object.entries(rawCounts)) {
+      if (k === "_totals") continue;
+      typeCounts[k] = Number(v) || 0;
+    }
 
     return {
       ...def,
@@ -263,8 +309,15 @@ export default async function SectorsPage() {
       totalOutcomes: Number(c?.outcome_count ?? 0),
       sectorDonationTotal: Number(c?.total_donations ?? 0),
       sectorConnectionTotal: Number(c?.total_connections ?? 0),
-      typeCounts: c?.type_counts ?? {},
-      topEntities: c?.top_entities ?? [],
+      // True once the cache row was produced by the migration-293 refresh.
+      receiptsDefinitionV293: extra?.definition === "direct_receipts_external_donors_v293",
+      ieSupport: Number(extra?.total_ie_support ?? 0),
+      ieOppose: Number(extra?.total_ie_oppose ?? 0),
+      intraSector: Number(extra?.total_intra_sector ?? 0),
+      typeCounts,
+      topEntities: extra?.definition === "direct_receipts_external_donors_v293"
+        ? (c?.top_entities ?? [])
+        : (c?.top_entities ?? []).filter(legacyKeyPlayer),
       outcomes: c?.outcomes ?? [],
     };
   });
@@ -303,11 +356,35 @@ export default async function SectorsPage() {
                     {sector.totalEntities} entities &middot;{" "}
                     {sector.sectorConnectionTotal.toLocaleString()} connections &middot;{" "}
                     {sector.totalOutcomes} policy outcomes
-                    {sector.sectorDonationTotal > 0 && (
+                    {sector.receiptsDefinitionV293 && sector.sectorDonationTotal > 0 && (
                       <>
                         {" "}&middot;{" "}
-                        <span title="Sum of donations from sector-tagged donors plus donations to sector-tagged recipients across all of QPQ-tracked data. May undercount the FEC cycle totals for individual sector PACs.">
-                          {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0, notation: "compact" }).format(sector.sectorDonationTotal)} tracked
+                        <span title={RECEIPTS_TOOLTIP_V293}>
+                          {fmtCompact(sector.sectorDonationTotal)} tracked direct receipts
+                        </span>
+                      </>
+                    )}
+                    {!sector.receiptsDefinitionV293 && (
+                      <>
+                        {" "}&middot;{" "}
+                        <span className="italic" title="The cached sector total still counts receipts of party and candidate committees that carry a sector tag. It is not shown until the sector cache is rebuilt under migration 293.">
+                          tracked receipts pending recalculation
+                        </span>
+                      </>
+                    )}
+                    {sector.receiptsDefinitionV293 && sector.ieSupport > 0 && (
+                      <>
+                        {" "}&middot;{" "}
+                        <span title="Independent expenditures spent FOR candidates by donors tagged with this sector. Outside spending, not receipts; kept separate from the receipts figure.">
+                          {fmtCompact(sector.ieSupport)} IE supporting
+                        </span>
+                      </>
+                    )}
+                    {sector.receiptsDefinitionV293 && sector.ieOppose > 0 && (
+                      <>
+                        {" "}&middot;{" "}
+                        <span title="Independent expenditures spent AGAINST candidates by donors tagged with this sector. Money spent to defeat candidates; never counted as giving or receipts.">
+                          {fmtCompact(sector.ieOppose)} IE opposing
                         </span>
                       </>
                     )}
@@ -342,10 +419,16 @@ export default async function SectorsPage() {
                   </div>
 
                   {/* Top entities */}
-                  <p className="text-[11px] font-medium text-[#1A3656] uppercase tracking-wider mb-2">
+                  <p className="text-[11px] font-medium text-[#1A3656] uppercase tracking-wider mb-2" title="The five sector-tagged organizations and PACs with the most tracked relationships. Government bodies, legislatures, and candidate, party and leadership committees are excluded.">
                     Key players
                   </p>
                   <div className="space-y-1.5">
+                    {sector.topEntities.length === 0 && (
+                      <p className="text-[11px] text-[#94A3B8] italic">
+                        Key players are listed once the sector cache is rebuilt
+                        without party, candidate and government entries.
+                      </p>
+                    )}
                     {sector.topEntities.map((entity) => (
                       <div key={entity.entity_id} className="flex items-center gap-2">
                         <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium flex-shrink-0 ${typeBadgeClass(entity.entity_type)}`}>
@@ -359,8 +442,14 @@ export default async function SectorsPage() {
                         </Link>
                         <span className="text-[10px] text-[#64748B] whitespace-nowrap ml-auto">
                           {entity.degree} connections
-                          {entity.total_donations > 0 && (
-                            <> &middot; {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(entity.total_donations)}</>
+                          {entity.metric === "tracked_receipts" && entity.total_donations > 0 && (
+                            <>
+                              {" "}&middot;{" "}
+                              <span title={RECEIPTS_TOOLTIP_V293}>
+                                {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(entity.total_donations)}{" "}
+                                tracked direct receipts
+                              </span>
+                            </>
                           )}
                         </span>
                       </div>

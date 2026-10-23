@@ -1,8 +1,8 @@
 // src/app/investigations/page.tsx
 // Index page listing both curated investigation paths (from code) and
 // database-driven investigations (from investigation_drafts table).
-// Published drafts appear alongside curated investigations; the user
-// cannot distinguish them.
+// Only drafts with status 'published' are listed (getPublishedInvestigations)
+// and only those render at /investigations/[slug].
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -15,7 +15,7 @@ export const fetchCache = "force-no-store";
 export const metadata: Metadata = {
   title: "Investigations",
   description:
-    "Curated investigation paths that trace the flow of money from donors through PACs and lobbyists to policy outcomes. Follow the story step by step.",
+    "Curated investigation paths that trace documented money flows from donors through PACs and lobbyists to policy outcomes, step by step, with the record at each stop.",
 };
 
 const SECTOR_LABELS: Record<string, string> = {
@@ -48,10 +48,11 @@ export default async function InvestigationsPage() {
           Investigations
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl leading-relaxed">
-          Curated investigations that trace the flow of money from donors
-          through PACs and lobbyists to policy outcomes. Each investigation
-          walks you through a corruption pattern step by step, connecting the
-          dots between entities in our database.
+          Curated investigations that trace documented money flows from donors
+          through PACs and lobbyists to policy outcomes. Each one walks through
+          the record step by step — who gave, who spent for or against whom,
+          and what was voted or enacted — with a source at each stop. The
+          trails show sequence and proximity, not cause.
         </p>
         <div className="mt-4">
           <Link

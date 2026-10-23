@@ -48,8 +48,9 @@ export default async function RevolvingDoorPage() {
         <p className="text-[14px] text-[#64748B] max-w-2xl leading-relaxed">
           Former government officials who are now registered federal lobbyists.
           Every registered lobbyist must disclose covered government positions
-          held in the prior twenty years on each Lobbying Disclosure Act filing;
-          this page reads that field directly from the Senate&rsquo;s filings.
+          held in the prior twenty years on their Lobbying Disclosure Act
+          registration or the first quarterly report that names them; this page
+          reads that field directly from the Senate&rsquo;s filings.
         </p>
       </div>
 

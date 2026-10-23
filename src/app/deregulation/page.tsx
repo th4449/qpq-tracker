@@ -1,9 +1,14 @@
 // src/app/deregulation/page.tsx
 //
-// Cross-industry deregulation tracker. Shows rules withdrawn, repealed,
-// or amended — the "industry pays, rule dies" pattern — with the
-// lobbying and donation money connected to each rollback. Unlike the
-// sector pages this cuts across all industries.
+// Cross-industry deregulation tracker. Lists rules the Federal Register
+// loader classified as withdrawn, repealed or amended, who issued each, and
+// the lobbying clients and other entities whose records touch it. Every
+// count and total is computed in SQL over all rolled-back rules
+// (migration 291).
+//
+// This page makes no claim about sequence or cause: an LDA filing says a
+// client lobbied on an issue, not which way, and none of the lobbying
+// links here is dated before the rule's publication.
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -15,23 +20,57 @@ import {
   getDeregulationNetwork,
   type RolledBackRule,
   type DeregulationAdvocate,
+  type DeregulationStats,
+  type StanceType,
 } from "@/lib/queries/deregulation";
 import { formatUsd, METRIC_DESCRIPTIONS } from "@/lib/utils/money-labels";
 
 export const metadata: Metadata = {
   title: "Deregulation Tracker",
   description:
-    "Track which rules have been withdrawn, repealed, or amended and which industries, PACs, and lobbyists pushed for each rollback.",
+    "Rules withdrawn, repealed, or amended across all industries, who issued each, and which lobbying clients' filings touch them.",
 };
+
+const STANCE_LABEL: Record<StanceType, string> = {
+  lobbied_for: "Lobbied on the rule (direction not disclosed)",
+  advocated_for: "Supported",
+  opposed: "Opposed",
+  commented_on: "Commented in the docket",
+};
+
+const STANCE_MARK: Record<StanceType, string> = {
+  lobbied_for: "",
+  advocated_for: "+ ",
+  opposed: "− ",
+  commented_on: "· ",
+};
+
+const STANCE_CLASS: Record<StanceType, string> = {
+  lobbied_for: "border-[#8B2D1B]/20 bg-[#8B2D1B]/5 text-[#8B2D1B]",
+  advocated_for: "border-green-200 bg-green-50 text-green-800",
+  opposed: "border-amber-200 bg-amber-50 text-amber-800",
+  commented_on: "border-[#D9DEE4] bg-[#F5F7FA] text-[#1A3656]",
+};
+
+function fmtDate(d: string | null): string | null {
+  if (!d) return null;
+  const dt = new Date(d + "T00:00:00Z");
+  if (Number.isNaN(dt.getTime())) return d;
+  return dt.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 export default async function DeregulationPage() {
   const supabase = createServiceClient();
-  const network = await getDeregulationNetwork(supabase);
-
-  const totalRules =
-    network.stats.totalWithdrawn +
-    network.stats.totalRepealed +
-    network.stats.totalAmended;
+  const network = await getDeregulationNetwork(supabase, {
+    ruleLimit: 50,
+    advocateLimit: 20,
+  });
+  const { stats } = network;
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-10">
@@ -53,40 +92,32 @@ export default async function DeregulationPage() {
               Deregulation Tracker
             </h1>
             <p className="text-[14px] text-[#64748B] max-w-3xl leading-relaxed">
-              Rules that have been withdrawn, repealed, or amended across all
-              industries. Each card shows the entities that lobbied for or
-              against the rollback. This page surfaces the &ldquo;industry
-              pays, rule dies&rdquo; pattern that cuts across sectors.
+              Rules withdrawn, repealed, or amended across all industries, as
+              classified from the Federal Register action field. Each card
+              shows who issued the rule and which lobbying clients&apos; LDA
+              filings or docket records touch it. LDA filings disclose that a
+              client lobbied on an issue, not which way, so nothing here is
+              read as support for or against a rollback.
             </p>
           </div>
         </div>
 
         {/* Summary tiles */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
-          <StatTile
-            label="Rules withdrawn"
-            value={network.stats.totalWithdrawn}
-            tone="warn"
-          />
-          <StatTile
-            label="Rules repealed"
-            value={network.stats.totalRepealed}
-            tone="warn"
-          />
-          <StatTile
-            label="Rules amended"
-            value={network.stats.totalAmended}
-            tone="neutral"
-          />
+          <StatTile label="Rules withdrawn" value={stats.totalWithdrawn} tone="warn" />
+          <StatTile label="Rules repealed" value={stats.totalRepealed} tone="warn" />
+          <StatTile label="Rules amended" value={stats.totalAmended} tone="neutral" />
           <div className="border border-[#D9DEE4] rounded px-4 py-3 bg-white">
             <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-1">
-              Advocate lobbying spend
+              Rules named in an LDA filing or docket
             </p>
-            <p
-              className="text-[18px] font-mono text-[#7A1D1D]"
-              title={METRIC_DESCRIPTIONS.lobbying_client_spend}
-            >
-              {formatUsd(network.stats.totalLobbyingSpend)}
+            <p className="text-[22px] font-mono text-[#10132A]">
+              {stats.rulesWithNamedPositions.toLocaleString()}
+            </p>
+            <p className="text-[10px] text-[#94A3B8] leading-snug mt-1">
+              {stats.rulesKeywordOnly > 0
+                ? `${stats.rulesKeywordOnly.toLocaleString()} more linked to ${stats.keywordOnlyEntities.toLocaleString()} clients only by a keyword in a filing's issue text`
+                : "No keyword-only matches"}
             </p>
           </div>
         </div>
@@ -95,33 +126,44 @@ export default async function DeregulationPage() {
       {/* Sector breakdown */}
       {network.sectorBreakdown.length > 1 && (
         <section className="mb-10">
-          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
+          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">
             Rollbacks by sector
           </h2>
+          <p className="text-[11px] text-[#94A3B8] mb-3">
+            Sector tags on the rules themselves; a rule tagged with two sectors
+            appears under both.
+          </p>
           <div className="flex flex-wrap gap-2">
             {network.sectorBreakdown.map((s) => (
               <span
                 key={s.sector}
                 className="text-[12px] border border-[#D9DEE4] rounded-full px-3 py-1 bg-white text-[#10132A]"
               >
-                {sectorLabel(s.sector)} — {s.count}
+                {sectorLabel(s.sector)} — {s.count.toLocaleString()}
               </span>
             ))}
           </div>
         </section>
       )}
 
-      {/* Two-column layout: rules + advocates */}
+      {/* Two-column layout: rules + lobbying clients */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
         {/* Rules list — takes 2 cols */}
         <div className="lg:col-span-2">
-          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-            {totalRules > 0
-              ? `${totalRules} rules rolled back or amended`
+          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">
+            {stats.total > 0
+              ? `${stats.total.toLocaleString()} rules rolled back or amended`
               : "No rolled-back rules found yet"}
           </h2>
+          {stats.total > 0 && (
+            <p className="text-[11px] text-[#94A3B8] mb-3">
+              Showing {Math.min(network.rules.length, stats.total).toLocaleString()}: rules
+              named in a filing or record first, then rules with keyword
+              matches, then the most recently published.
+            </p>
+          )}
           <div className="space-y-3">
-            {network.rules.slice(0, 50).map((rule) => (
+            {network.rules.map((rule) => (
               <RuleCard key={rule.id} rule={rule} />
             ))}
           </div>
@@ -134,32 +176,22 @@ export default async function DeregulationPage() {
           )}
         </div>
 
-        {/* Top advocates sidebar */}
+        {/* Lobbying clients sidebar */}
         <div>
-          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-            Top deregulation advocates
+          <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">
+            Entities linked to the most rolled-back rules
           </h2>
+          <p className="text-[11px] text-[#94A3B8] mb-3">
+            Government bodies excluded. &ldquo;Rules&rdquo; counts distinct
+            rolled-back rules; &ldquo;named&rdquo; means a filing or record
+            names the rule, &ldquo;keyword&rdquo; a keyword match only.
+          </p>
           <AdvocateTable rows={network.topAdvocates} />
         </div>
       </div>
 
       {/* Methodology footnote */}
-      <section className="border-t border-[#D9DEE4] pt-6">
-        <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-2">
-          Methodology
-        </h2>
-        <p className="text-[12px] text-[#64748B] leading-relaxed max-w-3xl">
-          This page surfaces policy outcomes where metadata.rule_action is
-          &ldquo;withdrawn,&rdquo; &ldquo;repealed,&rdquo; or
-          &ldquo;amended&rdquo; — as classified by the Federal Register
-          ingestion script from the document action field. Advocate counts
-          come from relationship rows of type lobbied_for, advocated_for,
-          commented_on, and shaped_policy pointing at these outcomes.
-          Lobbying dollar figures are LDA-reported totals from Senate
-          quarterly filings and may understate actual spending. Click any
-          entity or rule to see its full profile.
-        </p>
-      </section>
+      <Methodology stats={stats} />
     </div>
   );
 }
@@ -181,7 +213,7 @@ function StatTile({
       <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-1">
         {label}
       </p>
-      <p className={`text-[22px] font-mono ${cls}`}>{value}</p>
+      <p className={`text-[22px] font-mono ${cls}`}>{value.toLocaleString()}</p>
     </div>
   );
 }
@@ -193,6 +225,9 @@ function RuleCard({ rule }: { rule: RolledBackRule }) {
       : rule.ruleAction === "withdrawn"
         ? "bg-amber-100 text-amber-800"
         : "bg-stone-100 text-stone-700";
+
+  const published = fmtDate(rule.publishedOn);
+  const effective = fmtDate(rule.effectiveOn);
 
   return (
     <div className="border border-[#D9DEE4] rounded-lg px-4 py-3 bg-white hover:shadow-sm transition-shadow">
@@ -212,32 +247,66 @@ function RuleCard({ rule }: { rule: RolledBackRule }) {
         </span>
       </div>
 
-      <div className="flex items-center gap-3 text-[11px] text-[#94A3B8] mb-2">
-        {rule.agency && <span>{rule.agency}</span>}
-        {rule.sector && (
-          <span className="border border-[#D9DEE4] rounded px-1.5 py-0.5">
-            {sectorLabel(rule.sector)}
+      <div className="flex items-center gap-3 flex-wrap text-[11px] text-[#94A3B8] mb-2">
+        {rule.issuedBy.length > 0 && (
+          <span>
+            <span className="text-[#64748B]">Issued by</span>{" "}
+            {rule.issuedBy.join(", ")}
           </span>
         )}
-        {rule.advocateCount > 0 && (
-          <span>{rule.advocateCount} entities took a position</span>
-        )}
+        {published && <span>Published {published}</span>}
+        {effective && effective !== published && <span>Effective {effective}</span>}
+        {rule.sectors.map((s) => (
+          <span key={s} className="border border-[#D9DEE4] rounded px-1.5 py-0.5">
+            {sectorLabel(s)}
+          </span>
+        ))}
       </div>
 
-      {rule.topAdvocates.length > 0 && (
+      {(rule.namedCount > 0 || rule.keywordMatchCount > 0) && (
+        <div className="text-[11px] text-[#64748B] mb-2">
+          {rule.namedCount > 0 && (
+            <span>
+              {rule.namedCount.toLocaleString()}{" "}
+              {rule.namedCount === 1 ? "entity" : "entities"} named this rule in a filing or
+              record
+              {rule.lobbiedCount > 0 && ` (${rule.lobbiedCount} lobbied on it`}
+              {rule.supportedCount > 0 && `, ${rule.supportedCount} supported`}
+              {rule.opposedCount > 0 && `, ${rule.opposedCount} opposed`}
+              {rule.commentedCount > 0 && `, ${rule.commentedCount} commented`}
+              {rule.lobbiedCount > 0 && ")"}
+            </span>
+          )}
+          {rule.namedCount > 0 && rule.keywordMatchCount > 0 && " · "}
+          {rule.keywordMatchCount > 0 && (
+            <span className="text-[#94A3B8]">
+              {rule.keywordMatchCount.toLocaleString()}{" "}
+              {rule.keywordMatchCount === 1 ? "client's filing shares" : "clients' filings share"} a
+              keyword with this rule (keyword match, not a named reference)
+            </span>
+          )}
+        </div>
+      )}
+
+      {rule.topEntities.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
-          {rule.topAdvocates.map((a) => (
+          {rule.topEntities.map((a) => (
             <Link
               key={a.id}
               href={`/entity/${a.id}`}
-              className={`text-[11px] px-2 py-0.5 rounded-full border ${
-                a.side === "supporting"
-                  ? "border-green-200 bg-green-50 text-green-800"
-                  : "border-amber-200 bg-amber-50 text-amber-800"
-              } hover:underline`}
-              title={`${a.side === "supporting" ? "Advocated for" : "Opposed"} this rollback`}
+              className={`text-[11px] px-2 py-0.5 rounded-full border hover:underline ${
+                a.evidence === "named"
+                  ? STANCE_CLASS[a.relationshipType]
+                  : "border-dashed border-[#D9DEE4] bg-white text-[#94A3B8]"
+              }`}
+              title={
+                a.evidence === "named"
+                  ? STANCE_LABEL[a.relationshipType]
+                  : "Keyword match between an LDA filing's issue text and this rule; the filing does not name the rule"
+              }
             >
-              {a.side === "supporting" ? "+" : "−"} {a.name}
+              {a.evidence === "named" ? STANCE_MARK[a.relationshipType] : "~ "}
+              {a.name.length > 36 ? a.name.slice(0, 36) + "…" : a.name}
             </Link>
           ))}
         </div>
@@ -250,7 +319,8 @@ function AdvocateTable({ rows }: { rows: DeregulationAdvocate[] }) {
   if (rows.length === 0) {
     return (
       <p className="text-[12px] text-[#94A3B8] italic">
-        No advocate data yet.
+        No entity outside government has a filing or record touching a
+        rolled-back rule yet.
       </p>
     );
   }
@@ -262,7 +332,7 @@ function AdvocateTable({ rows }: { rows: DeregulationAdvocate[] }) {
             <th className="px-3 py-2 font-medium">Entity</th>
             <th
               className="px-3 py-2 font-medium text-right"
-              title="Number of rolled-back rules this entity lobbied for or advocated for"
+              title="Distinct rolled-back rules this entity's filings or records touch: named in a filing or record / keyword match only"
             >
               Rules
             </th>
@@ -270,7 +340,7 @@ function AdvocateTable({ rows }: { rows: DeregulationAdvocate[] }) {
               className="px-3 py-2 font-medium text-right"
               title={METRIC_DESCRIPTIONS.lobbying_client_spend}
             >
-              Lobbying
+              LDA spend, all issues
             </th>
           </tr>
         </thead>
@@ -288,19 +358,91 @@ function AdvocateTable({ rows }: { rows: DeregulationAdvocate[] }) {
                   {r.type}
                 </span>
               </td>
-              <td className="px-3 py-2 text-right font-mono">
-                {r.rulesInfluenced}
+              <td className="px-3 py-2 text-right font-mono whitespace-nowrap">
+                {r.ruleCount}
+                <span className="block text-[9px] text-[#94A3B8] font-sans">
+                  {r.namedRuleCount} named · {r.keywordRuleCount} keyword
+                </span>
               </td>
-              <td className="px-3 py-2 text-right font-mono">
-                {r.lobbyingSpend > 0
-                  ? formatUsd(r.lobbyingSpend, { compact: true })
-                  : "—"}
+              <td
+                className="px-3 py-2 text-right font-mono"
+                title="This client's whole LDA total across every issue it reported, not spend on these rules"
+              >
+                {r.hasFilings ? formatUsd(r.ldaSpendAllIssues, { compact: true }) : "—"}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <p className="text-[10px] text-[#94A3B8] px-3 py-2 border-t border-[#D9DEE4]/50 leading-snug">
+        LDA spend is each client&apos;s whole reported total across all issues
+        (filings superseded by an amendment or flagged excluded are skipped).
+        It is not spend on these rules.
+      </p>
     </div>
+  );
+}
+
+function Methodology({ stats }: { stats: DeregulationStats }) {
+  const links = stats.namedEdges + stats.keywordEdges;
+  return (
+    <section className="border-t border-[#D9DEE4] pt-6">
+      <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-2">
+        Methodology
+      </h2>
+      <div className="text-[12px] text-[#64748B] leading-relaxed max-w-3xl space-y-2">
+        <p>
+          <strong>Rules.</strong> Policy outcomes whose metadata.rule_action is
+          &ldquo;withdrawn,&rdquo; &ldquo;repealed,&rdquo; or
+          &ldquo;amended,&rdquo; as classified by the Federal Register
+          ingestion script from the document action field. Counts cover every
+          such rule in the database, not only the rules listed on this page.
+          &ldquo;Issued by&rdquo; is the agency list on the Federal Register
+          record.
+        </p>
+        <p>
+          <strong>Positions.</strong> Relationship rows of type lobbied_for,
+          advocated_for, opposed, advocated_against and commented_on pointing
+          at a rolled-back rule, from entities that are not government or
+          legislative bodies. Rows inferred from PAC donations (tagged
+          editorial_inference) are excluded, as are the issuing-agency rows
+          (shaped_policy, issued_rule, proposed_rule), which are shown as
+          &ldquo;Issued by&rdquo; instead. lobbied_for is rendered
+          &ldquo;lobbied on&rdquo;: an LDA filing lists the issues a client
+          lobbied on, not which way.
+        </p>
+        <p>
+          <strong>Named versus keyword match.</strong> A position is
+          &ldquo;named&rdquo; when the LDA filing, docket record or curated
+          stance names the rule. Rows created by matching a keyword in a
+          filing&apos;s issue text to a rule&apos;s subject are shown as
+          keyword matches, styled apart, and never counted as a position on
+          the rule. At present {stats.rulesWithNamedPositions.toLocaleString()}{" "}
+          rolled-back {stats.rulesWithNamedPositions === 1 ? "rule is" : "rules are"} named
+          in a filing or record and {stats.rulesKeywordOnly.toLocaleString()} have keyword
+          matches only ({stats.keywordEdges.toLocaleString()} rows from{" "}
+          {stats.keywordOnlyEntities.toLocaleString()} clients).
+        </p>
+        <p>
+          <strong>Dollar figures.</strong> The only amounts on this page are
+          each client&apos;s whole LDA total across all issues, with filings
+          superseded by an amendment or flagged excluded skipped. Summed once
+          per client, the {stats.namedClientsWithFilings.toLocaleString()} clients whose
+          filings name a rolled-back rule report{" "}
+          {formatUsd(stats.namedClientsLdaSpendAllIssues)} in all-issue LDA spend; the{" "}
+          {stats.keywordClientsWithFilings.toLocaleString()} keyword-matched clients report{" "}
+          {formatUsd(stats.keywordClientsLdaSpendAllIssues)}. Neither figure is
+          spend on these rules.
+        </p>
+        <p>
+          <strong>Sequence.</strong> {stats.edgesDatedBeforePublication.toLocaleString()} of
+          the {links.toLocaleString()} position and keyword rows carry a date before the
+          rule&apos;s publication, and there is no comparison group of rules
+          that were not rolled back. This page therefore makes no claim that
+          lobbying preceded or caused any rollback.
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -310,6 +452,7 @@ function sectorLabel(s: string): string {
     crypto: "Crypto",
     defense: "Defense",
     energy_fossil_fuels: "Energy",
+    energy: "Energy",
     finance_banking: "Finance",
     insurance: "Insurance",
     israel_lobby: "Israel Lobby",
@@ -324,6 +467,7 @@ function sectorLabel(s: string): string {
     immigration: "Immigration",
     labor: "Labor",
     environment: "Environment",
+    trump_inc: "Trump Inc.",
     untagged: "Untagged",
   };
   return labels[s] ?? s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());

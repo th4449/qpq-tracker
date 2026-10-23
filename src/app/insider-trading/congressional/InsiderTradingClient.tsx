@@ -1,9 +1,9 @@
 "use client";
 
-// src/app/insider-trading/InsiderTradingClient.tsx
+// src/app/insider-trading/congressional/InsiderTradingClient.tsx
 // Interactive table and timeline of Congressional stock trades.
-// Shows conflict-of-interest flags, filtering by member/ticker/type,
-// and a disclosure delay indicator.
+// Filtering by member/ticker/type, and a disclosure delay column that is
+// only filled where the source carries a disclosure date.
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
@@ -23,9 +23,10 @@ type Trade = {
   amountLow: number;
   amountHigh: number;
   transactionDate: string;
-  disclosureDate: string;
+  disclosureDate: string | null;
   committee: string | null;
   note: string | null;
+  source: string | null;
 };
 
 const PARTY_COLOR: Record<string, string> = {
@@ -43,6 +44,20 @@ function daysBetween(a: string, b: string) {
   return Math.round(ms / (1000 * 60 * 60 * 24));
 }
 
+// STOCK Act transaction types as filed. Anything that is not a purchase or a
+// sale (the filings' "exchange" rows) is shown as an exchange, not a sale.
+function typeLabel(t: string, upper = false) {
+  const l = t === "purchase" ? "Buy" : t === "sale" ? "Sell" : "Exchange";
+  return upper ? l.toUpperCase() : l;
+}
+function typeClass(t: string) {
+  return t === "purchase"
+    ? "bg-green-50 text-green-700"
+    : t === "sale"
+      ? "bg-red-50 text-red-700"
+      : "bg-slate-100 text-slate-700";
+}
+
 type NewsEvent = {
   id: string;
   headline: string;
@@ -57,9 +72,11 @@ type NewsEvent = {
 export function InsiderTradingClient({
   trades,
   newsEvents = [],
+  tradesWithDisclosure = 0,
 }: {
   trades: Trade[];
   newsEvents?: NewsEvent[];
+  tradesWithDisclosure?: number;
 }) {
   const [filterMember, setFilterMember] = useState<string>("all");
   const [filterType, setFilterType] = useState<string>("all");
@@ -92,27 +109,33 @@ export function InsiderTradingClient({
   const filtered = useMemo(() => {
     return trades.filter((t) => {
       if (filterMember !== "all" && t.memberId !== filterMember) return false;
-      if (filterType !== "all" && t.transactionType !== filterType) return false;
+      if (filterType === "exchange") {
+        if (t.transactionType === "purchase" || t.transactionType === "sale") return false;
+      } else if (filterType !== "all" && t.transactionType !== filterType) return false;
       if (filterChamber !== "all" && t.chamber !== filterChamber) return false;
       if (dateCutoff && t.transactionDate < dateCutoff) return false;
       return true;
     });
   }, [trades, filterMember, filterType, filterChamber, dateCutoff]);
 
-  // Convert trades to TradingTimeline format
+  // Convert trades to TradingTimeline format. The timeline only knows buy and
+  // sell, so exchanges are left out of it (they stay in the table views).
   const timelineTrades: TimelineTrade[] = useMemo(
     () =>
-      filtered.map((t) => ({
-        id: t.id,
-        date: t.transactionDate,
-        type: t.transactionType === "purchase" ? "buy" as const : "sell" as const,
-        amount: (t.amountLow + t.amountHigh) / 2,
-        label: `${t.memberName} — ${t.ticker}`,
-        sublabel: `${fmtDollar(t.amountLow)}–${fmtDollar(t.amountHigh)}`,
-        entityId: t.memberId,
-      })),
+      filtered
+        .filter((t) => t.transactionType === "purchase" || t.transactionType === "sale")
+        .map((t) => ({
+          id: t.id,
+          date: t.transactionDate,
+          type: t.transactionType === "purchase" ? ("buy" as const) : ("sell" as const),
+          amount: (t.amountLow + t.amountHigh) / 2,
+          label: `${t.memberName} — ${t.ticker}`,
+          sublabel: `${fmtDollar(t.amountLow)}–${fmtDollar(t.amountHigh)} (disclosed range)`,
+          entityId: t.memberId,
+        })),
     [filtered]
   );
+  const exchangesOmitted = filtered.length - timelineTrades.length;
 
   // Convert news events to TradingTimeline format, respecting date window
   const timelineNewsEvents: TimelineNewsEvent[] = useMemo(
@@ -155,6 +178,7 @@ export function InsiderTradingClient({
           <option value="all">All Types</option>
           <option value="purchase">Purchases</option>
           <option value="sale">Sales</option>
+          <option value="exchange">Exchanges</option>
         </select>
 
         <select
@@ -185,7 +209,7 @@ export function InsiderTradingClient({
               view === "trading-news" ? "bg-[#1A3656] text-white" : "text-[#64748B] hover:text-[#10132A]"
             }`}
           >
-            Trades vs Events
+            Trades vs Outcomes
           </button>
           <button
             onClick={() => setView("table")}
@@ -207,28 +231,43 @@ export function InsiderTradingClient({
       </div>
 
       <p className="text-[12px] text-[#64748B] mb-4">
-        {filtered.length} trade{filtered.length !== 1 ? "s" : ""} shown
+        {filtered.length.toLocaleString()} trade{filtered.length !== 1 ? "s" : ""} shown
+        {view === "trading-news" && exchangesOmitted > 0
+          ? ` · ${exchangesOmitted.toLocaleString()} exchange${exchangesOmitted !== 1 ? "s" : ""} omitted from the timeline (it plots buys and sells only)`
+          : ""}
       </p>
 
       {view === "table" ? (
-        <TradeTable trades={filtered} />
+        <TradeTable trades={filtered} tradesWithDisclosure={tradesWithDisclosure} />
       ) : view === "timeline" ? (
         <TradeTimeline trades={filtered} />
       ) : (
-        <TradingTimeline
-          trades={timelineTrades}
-          newsEvents={timelineNewsEvents}
-          title="Congressional trades vs policy decisions, votes, and news"
-        />
+        <div>
+          <TradingTimeline
+            trades={timelineTrades}
+            newsEvents={timelineNewsEvents}
+            title="Congressional trades alongside tracked policy outcomes"
+          />
+          <p className="text-[11px] text-[#94A3B8] mt-3 leading-relaxed">
+            The outcome markers are the 200 most recent policy outcomes in the database as general context. They are
+            not matched to the tickers or the members shown, and proximity on this chart does not establish that a
+            trade and an outcome are related.
+          </p>
+        </div>
       )}
     </div>
   );
 }
 
-// Table view — detailed rows with conflict flags
-function TradeTable({ trades }: { trades: Trade[] }) {
+// Table view — detailed rows
+function TradeTable({ trades, tradesWithDisclosure }: { trades: Trade[]; tradesWithDisclosure: number }) {
   return (
     <div className="bg-white border border-[#D9DEE4] rounded-xl overflow-hidden shadow-sm">
+      <div className="px-4 py-2.5 border-b border-[#EEF1F4] text-[11px] text-[#64748B] leading-relaxed">
+        Delay is days from the transaction to the disclosure filing (the STOCK Act allows 45). Disclosure dates
+        exist only for the {tradesWithDisclosure.toLocaleString()} Capitol Trades rows (2023–2026); the Senate Stock
+        Watcher rows (2012–2020) carry none and show &ldquo;—&rdquo;.
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full text-[13px]">
           <thead>
@@ -236,17 +275,15 @@ function TradeTable({ trades }: { trades: Trade[] }) {
               <th className="text-left px-4 py-3 text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">Member</th>
               <th className="text-left px-4 py-3 text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">Ticker</th>
               <th className="text-left px-4 py-3 text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">Type</th>
-              <th className="text-left px-4 py-3 text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">Amount</th>
+              <th className="text-left px-4 py-3 text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">Disclosed range</th>
               <th className="text-left px-4 py-3 text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">Date</th>
               <th className="text-left px-4 py-3 text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">Delay</th>
-              <th className="text-left px-4 py-3 text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">Flag</th>
             </tr>
           </thead>
           <tbody>
             {trades.map((t) => {
-              const delay = daysBetween(t.transactionDate, t.disclosureDate);
-              const isLate = delay > 45; // STOCK Act requires 45-day disclosure
-              const hasConflict = !!t.committee || (t.note && t.note.toLowerCase().includes("committee"));
+              const delay = t.disclosureDate ? daysBetween(t.transactionDate, t.disclosureDate) : null;
+              const isLate = delay != null && delay > 45; // STOCK Act requires 45-day disclosure
 
               return (
                 <tr key={t.id} className="border-b border-[#F0F2F5] hover:bg-[#F8FAFC] transition-colors">
@@ -267,12 +304,8 @@ function TradeTable({ trades }: { trades: Trade[] }) {
                     <div className="text-[11px] text-[#94A3B8] truncate max-w-[140px]">{t.assetName}</div>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-medium ${
-                      t.transactionType === "purchase"
-                        ? "bg-green-50 text-green-700"
-                        : "bg-red-50 text-red-700"
-                    }`}>
-                      {t.transactionType === "purchase" ? "Buy" : "Sell"}
+                    <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-medium ${typeClass(t.transactionType)}`}>
+                      {typeLabel(t.transactionType)}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-[#10132A]">
@@ -284,18 +317,12 @@ function TradeTable({ trades }: { trades: Trade[] }) {
                     {new Date(t.transactionDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" })}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`text-[12px] font-mono ${isLate ? "text-red-600 font-semibold" : "text-[#64748B]"}`}>
-                      {delay}d {isLate && "⚠️"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    {hasConflict && (
-                      <span className="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold uppercase">
-                        Conflict
+                    {delay == null ? (
+                      <span className="text-[12px] font-mono text-[#94A3B8]" title="No disclosure date in the source">—</span>
+                    ) : (
+                      <span className={`text-[12px] font-mono ${isLate ? "text-red-600 font-semibold" : "text-[#64748B]"}`}>
+                        {delay}d {isLate && "⚠️"}
                       </span>
-                    )}
-                    {t.committee && (
-                      <div className="text-[10px] text-[#94A3B8] mt-0.5">{t.committee}</div>
                     )}
                   </td>
                 </tr>
@@ -343,21 +370,14 @@ function TradeTimeline({ trades }: { trades: Trade[] }) {
                 <Link href={`/entity/${t.memberId}`} className="font-medium text-[#10132A] hover:text-[#2563EB] w-32 truncate flex-shrink-0">
                   {t.memberName}
                 </Link>
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold flex-shrink-0 ${
-                  t.transactionType === "purchase" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"
-                }`}>
-                  {t.transactionType === "purchase" ? "BUY" : "SELL"}
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold flex-shrink-0 ${typeClass(t.transactionType)}`}>
+                  {typeLabel(t.transactionType, true)}
                 </span>
                 <span className="font-mono font-semibold text-[#10132A] flex-shrink-0">{t.ticker}</span>
                 <span className="text-[#64748B] truncate flex-1">{t.assetName}</span>
-                <span className="text-[12px] text-[#64748B] flex-shrink-0">
+                <span className="text-[12px] text-[#64748B] flex-shrink-0" title="Disclosed range">
                   {fmtDollar(t.amountLow)}–{fmtDollar(t.amountHigh)}
                 </span>
-                {t.committee && (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[9px] font-semibold flex-shrink-0">
-                    {t.committee}
-                  </span>
-                )}
               </div>
             ))}
           </div>

@@ -32,9 +32,19 @@ function fmtCurrency(amount: number): string {
 type SectorDashboard = {
   entityCount: number;
   typeCounts: Record<string, number>;
-  topDonors: { id: string; name: string; type: string; total: number }[];
-  topRecipients: { id: string; name: string; type: string; total: number }[];
+  // total = countable direct giving (293) — or, pre-293, every donation row
+  // including oppose IEs, which is why amounts are hidden in that case.
+  topDonors: { id: string; name: string; type: string; total: number; ie_support?: number; ie_oppose?: number; intra_sector?: number }[];
+  topRecipients: { id: string; name: string; type: string; total: number; intra_sector?: number }[];
   totalFlow: number;
+  // Present from migration 293 onwards.
+  definition?: string;
+  totalDirectReceived?: number;
+  totalDirectGiven?: number;
+  totalIeSupport?: number;
+  totalIeOppose?: number;
+  totalIntraSector?: number;
+  totalCandidateCommitteeReceiptsExcluded?: number;
   relationshipCount: number;
   outcomes: {
     id: string;
@@ -67,6 +77,13 @@ export default async function SectorDashboardPage({
   const rpc = data as SectorDashboard;
   if (!rpc || rpc.entityCount === 0) return notFound();
 
+  // Until migration 293 is applied, get_sector_dashboard() is the
+  // migration-075 version: its totals count oppose independent expenditures
+  // as giving and receipts, count transfers between sector members on both
+  // sides, and apply none of the standard exclusions. Those numbers are not
+  // rendered; the names still are.
+  const v293 = rpc.definition === "v293_direct_only_external_donors";
+
   const displayName = slug
     .split("_")
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
@@ -92,33 +109,97 @@ export default async function SectorDashboardPage({
         </p>
       </div>
 
-      {/* Summary stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+      {/* Summary stats — every money tile names what it measures and each
+          kind (direct receipts, direct giving, IE support, IE oppose) is
+          its own number. */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
           <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
             Entities
           </p>
           <p className="text-[18px] text-[#1A3656]">{rpc.entityCount}</p>
         </div>
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
-          <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
-            Total Tracked Flow
-          </p>
-          <p className="text-[18px] text-[#1A3656]">{fmtCurrency(Number(rpc.totalFlow))}</p>
-        </div>
+        {v293 ? (
+          <>
+            <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
+                Tracked direct receipts
+              </p>
+              <p className="text-[18px] text-blue-700" title="Countable direct contributions to the sector's organizations and PACs from donors not tagged with the sector. Same definition as the figure on /sectors. Excludes transfers between sector members, independent expenditures, and the receipts of candidate, party and leadership committees carrying a sector tag.">
+                {fmtCurrency(Number(rpc.totalDirectReceived ?? 0))}
+              </p>
+            </div>
+            <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
+                Tracked direct giving
+              </p>
+              <p className="text-[18px] text-green-700" title="Countable direct contributions FROM sector entities to recipients outside the sector. Independent expenditures and transfers to other sector members are not included.">
+                {fmtCurrency(Number(rpc.totalDirectGiven ?? 0))}
+              </p>
+            </div>
+            <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
+                IE supporting candidates
+              </p>
+              <p className="text-[18px] text-orange-700" title="Independent expenditures spent FOR candidates by sector entities. Outside spending paid to vendors, not money given to a candidate.">
+                {fmtCurrency(Number(rpc.totalIeSupport ?? 0))}
+              </p>
+            </div>
+            <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
+                IE opposing candidates
+              </p>
+              <p className="text-[18px] text-red-800" title="Independent expenditures spent AGAINST candidates by sector entities. Money spent to defeat candidates; never counted as giving or receipts.">
+                {fmtCurrency(Number(rpc.totalIeOppose ?? 0))}
+              </p>
+            </div>
+          </>
+        ) : (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 col-span-2 lg:col-span-4">
+            <p className="text-[10px] text-amber-900 uppercase tracking-wider">
+              Tracked flow
+            </p>
+            <p className="text-[12px] text-amber-900 leading-snug">
+              Unavailable until the sector aggregate (migration 293) is
+              applied. The current function counts money spent against
+              candidates as giving and transfers between sector members twice,
+              so its total is not shown.
+            </p>
+          </div>
+        )}
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
           <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
             Relationships
           </p>
           <p className="text-[18px] text-[#1A3656]">{rpc.relationshipCount}</p>
         </div>
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
-          <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
-            Policy Outcomes
-          </p>
-          <p className="text-[18px] text-[#1A3656]">{rpc.outcomes.length}</p>
-        </div>
       </div>
+      <p className="text-[11px] text-[#64748B] mb-8 max-w-3xl leading-relaxed">
+        Policy outcomes tracked: {rpc.outcomes.length}.{" "}
+        {v293 && (
+          <>
+            Tracked direct receipts here equal the figure for this sector on{" "}
+            <Link href="/sectors" className="text-[#2563EB] hover:underline">/sectors</Link>
+            {" "}(same definition, same exclusions).{" "}
+            {Number(rpc.totalIntraSector ?? 0) > 0 && (
+              <>
+                {fmtCurrency(Number(rpc.totalIntraSector))} of transfers between
+                sector members is set aside from both receipts and giving.{" "}
+              </>
+            )}
+            {Number(rpc.totalCandidateCommitteeReceiptsExcluded ?? 0) > 0 && (
+              <>
+                {fmtCurrency(Number(rpc.totalCandidateCommitteeReceiptsExcluded))} received
+                by candidate, party or leadership committees that carry this
+                sector tag is excluded; those committees are not sector
+                organizations.{" "}
+              </>
+            )}
+            The entity list below still includes every tagged entity, which
+            is why its count can exceed the set the money figures cover.
+          </>
+        )}
+      </p>
 
       {/* Entity breakdown by type */}
       <section className="mb-8">
@@ -144,8 +225,8 @@ export default async function SectorDashboardPage({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         {/* Top donors */}
         <section>
-          <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-            Top Donors
+          <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3" title="Sector entities ranked by countable direct giving to recipients outside the sector.">
+            Top Donors (by tracked direct giving)
           </h2>
           <div className="rounded-lg border border-[#E2E8F0] bg-white divide-y divide-[#F1F5F9]">
             {rpc.topDonors.length === 0 ? (
@@ -169,9 +250,19 @@ export default async function SectorDashboardPage({
                   >
                     {d.type.replace("_", " ")}
                   </span>
-                  <span className="text-[11px] text-[#64748B] w-24 text-right">
-                    {fmtCurrency(Number(d.total))}
-                  </span>
+                  {v293 ? (
+                    <span className="text-[11px] text-[#64748B] w-40 text-right" title="Countable direct contributions from this entity to recipients outside the sector. IE support / IE oppose shown separately where present.">
+                      {fmtCurrency(Number(d.total))} direct
+                      {Number(d.ie_support ?? 0) > 0 && (
+                        <span className="block text-[10px] text-orange-700">{fmtCurrency(Number(d.ie_support))} IE support</span>
+                      )}
+                      {Number(d.ie_oppose ?? 0) > 0 && (
+                        <span className="block text-[10px] text-red-800">{fmtCurrency(Number(d.ie_oppose))} IE oppose</span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-[#94A3B8] w-24 text-right italic">amount pending 293</span>
+                  )}
                 </div>
               ))
             )}
@@ -180,8 +271,8 @@ export default async function SectorDashboardPage({
 
         {/* Top recipients */}
         <section>
-          <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-            Top Recipients
+          <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3" title="Sector organizations and PACs ranked by countable direct receipts from donors outside the sector. Candidate, party and leadership committees carrying the sector tag are not listed.">
+            Top Recipients (by tracked direct receipts)
           </h2>
           <div className="rounded-lg border border-[#E2E8F0] bg-white divide-y divide-[#F1F5F9]">
             {rpc.topRecipients.length === 0 ? (
@@ -205,9 +296,16 @@ export default async function SectorDashboardPage({
                   >
                     {r.type.replace("_", " ")}
                   </span>
-                  <span className="text-[11px] text-[#64748B] w-24 text-right">
-                    {fmtCurrency(Number(r.total))}
-                  </span>
+                  {v293 ? (
+                    <span className="text-[11px] text-[#64748B] w-40 text-right" title="Countable direct contributions to this entity from donors not tagged with the sector. Transfers from other sector members shown separately where present.">
+                      {fmtCurrency(Number(r.total))} direct receipts
+                      {Number(r.intra_sector ?? 0) > 0 && (
+                        <span className="block text-[10px] text-[#94A3B8]">+ {fmtCurrency(Number(r.intra_sector))} from sector members</span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-[#94A3B8] w-24 text-right italic">amount pending 293</span>
+                  )}
                 </div>
               ))
             )}
@@ -303,9 +401,13 @@ export default async function SectorDashboardPage({
       </section>
 
       <p className="text-[10px] text-[#94A3B8] mt-6">
-        All dollar figures represent tracked QPQ donations only — not the
-        full FEC cycle totals. See individual entity profiles for full
-        methodology disclosures and source citations.
+        All dollar figures are PurchasingPolicy-tracked donation rows that
+        pass the standard exclusions (no conduit memos, self-transfers,
+        unverified name matches, quarantined or superseded rows) — not full
+        FEC cycle totals. Direct contributions, independent expenditures
+        supporting and independent expenditures opposing are separate
+        figures and are never added together. See individual entity profiles
+        for methodology disclosures and source citations.
       </p>
     </main>
   );

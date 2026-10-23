@@ -257,9 +257,16 @@ export async function getInvestigationData(
       new Date(b.published_at).getTime() - new Date(a.published_at).getTime()
   );
 
-  // 6. Compute aggregated stats
+  // 6. Compute aggregated stats. Direct contributions only: an independent
+  // expenditure is spent for or against a candidate, not given, and an
+  // oppose IE summed into "tracked donations" would read as a gift. The
+  // reads above are capped slices (500 / 200 rows per batch), so the page
+  // labels this as the sum of the rows loaded, not a total.
   let totalDonationAmount = 0;
-  for (const d of allDonations) totalDonationAmount += d.amount || 0;
+  for (const d of allDonations) {
+    if (d.type === "independent_expenditure") continue;
+    totalDonationAmount += d.amount || 0;
+  }
 
   return {
     entities,

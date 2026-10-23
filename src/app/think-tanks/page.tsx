@@ -15,7 +15,7 @@ export const fetchCache = "force-no-store";
 export const metadata: Metadata = {
   title: "Think Tank Influence",
   description:
-    "Track how corporate and billionaire donors fund think tanks that produce research shaping policy outcomes. Follow the influence pipeline from funding to legislation.",
+    "Who funds think tanks, from the grantors' own IRS Form 990 Schedule I filings, and what those think tanks published or lobbied on. Funding is cited to the filing; policy links carry their evidence type.",
 };
 
 // Where a funding figure comes from. Only irs_990_schedule_i and
@@ -63,13 +63,36 @@ export type ThinkTankPublication = {
   description: string | null;
 };
 
+// A relationship from a think tank to a policy outcome. relationshipType is
+// what the record says the think tank did (published_research_for,
+// lobbied_for, shaped_policy, advocated_for); stance is read from the
+// relationship text where it states one; editorialInference is true when the
+// row is flagged, has no document citation, or is a sector inference.
 export type ThinkTankPolicyLink = {
   thinkTankName: string;
   thinkTankId: string;
   outcomeTitle: string;
   outcomeId: string;
   outcomeStatus: string | null;
+  outcomeDate?: string | null;
+  relationshipType?: string | null;
+  stance?: "supporting" | "opposing" | null;
   description: string | null;
+  sourceUrl?: string | null;
+  evidenceType?: string | null;
+  editorialInference?: boolean;
+};
+
+export type ThinkTankChainLink = {
+  outcomeTitle: string;
+  outcomeId: string;
+  outcomeStatus: string | null;
+  outcomeDate?: string | null;
+  relationshipType?: string | null;
+  stance?: "supporting" | "opposing" | null;
+  description?: string | null;
+  sourceUrl?: string | null;
+  editorialInference?: boolean;
 };
 
 export type ThinkTankInfluenceChain = {
@@ -79,11 +102,13 @@ export type ThinkTankInfluenceChain = {
   thinkTankId: string;
   amount: number;
   source: FundingSource;
-  policyLinks: {
-    outcomeTitle: string;
-    outcomeId: string;
-    outcomeStatus: string | null;
-  }[];
+  // Last day of the funding (end of the grant's tax year, or the donation
+  // date). Only outcomes dated after it appear in policyLinks.
+  firstFundedThrough?: string | null;
+  policyLinks: ThinkTankChainLink[];
+  // All policy links the think tank has, including ones that predate the
+  // funding and so are not chained to this funder.
+  policyLinksTotal?: number;
 };
 
 type ThinkTankRpc = {
@@ -152,7 +177,10 @@ export default async function ThinkTanksPage() {
     })),
   }));
 
-  const policyLinks: ThinkTankPolicyLink[] = rpc.policyLinks ?? [];
+  const policyLinks: ThinkTankPolicyLink[] = (rpc.policyLinks ?? []).map((l) => ({
+    ...l,
+    editorialInference: !!l.editorialInference,
+  }));
 
   const chains: ThinkTankInfluenceChain[] = (rpc.chains ?? []).map((c) => ({
     funderName: c.funderName,
@@ -161,7 +189,9 @@ export default async function ThinkTanksPage() {
     thinkTankId: c.thinkTankId,
     amount: num(c.amount),
     source: c.source,
-    policyLinks: c.policyLinks ?? [],
+    firstFundedThrough: c.firstFundedThrough ?? null,
+    policyLinks: (c.policyLinks ?? []).map((l) => ({ ...l, editorialInference: !!l.editorialInference })),
+    policyLinksTotal: num(c.policyLinksTotal),
   }));
 
   // Publications are not in the RPC (they come from entity metadata which

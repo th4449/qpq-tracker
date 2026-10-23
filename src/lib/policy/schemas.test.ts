@@ -2,7 +2,7 @@
 // Tests for the zod validation of the spending RPC payload.
 
 import { describe, it, expect } from "vitest";
-import { parseSpending } from "./schemas";
+import { parseSpending, spendingBreakdown } from "./schemas";
 
 describe("parseSpending", () => {
   it("passes through a well-formed payload", () => {
@@ -33,5 +33,31 @@ describe("parseSpending", () => {
     const s = parseSpending({ total_giving: "not-a-number" });
     expect(s.total_giving).toBe(0);
     expect(s.sector_slugs).toEqual([]);
+  });
+});
+
+describe("spendingBreakdown (migration 295 keys)", () => {
+  it("returns null for a cache computed before migration 295", () => {
+    const s = parseSpending({ total_giving: 34366763.82, donation_count: 3177 });
+    expect(spendingBreakdown(s)).toBeNull();
+  });
+
+  it("reads the candidate / PAC-transfer split when present", () => {
+    const s = parseSpending({
+      recipient_scope: "person",
+      total_giving: "891278.38",
+      donation_count: 109,
+      support_giving: 388353.75,
+      support_count: 2,
+      oppose_spending: 0,
+      oppose_count: 0,
+      pac_transfer_giving: "33083631.69",
+      pac_transfer_count: 3064,
+    });
+    const b = spendingBreakdown(s);
+    expect(b).not.toBeNull();
+    expect(b!.pacTransferGiving).toBeCloseTo(33083631.69);
+    expect(b!.pacTransferCount).toBe(3064);
+    expect(b!.supportCount).toBe(2);
   });
 });

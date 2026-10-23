@@ -1,7 +1,9 @@
 // src/app/israel-lobby/IsraelLobbyClient.tsx
-// Client component for the Israel Lobby page. Renders PAC spending
-// breakdown, candidate recipients, policy outcomes, and organizations
-// in an interactive, filterable interface.
+// Client component for the Israel Lobby page. Renders each PAC's tracked
+// money by kind (direct contributions, IE support, IE oppose, transfers to
+// other committees: separate labelled numbers, never summed), an FEC cycle
+// cross-reference where the PAC has an FEC committee id, the candidate
+// recipients, transfers, policy outcomes and organizations.
 
 "use client";
 
@@ -10,6 +12,7 @@ import Link from "next/link";
 import type {
   LobbyPac,
   LobbyRecipient,
+  LobbyTransfer,
   LobbyOutcome,
   LobbyOrg,
 } from "./page";
@@ -22,7 +25,6 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
-// Status badge colors
 function statusColor(status: string | null): string {
   switch (status) {
     case "enacted":
@@ -46,54 +48,57 @@ function partyColor(party: string | null): string {
   return "text-gray-600";
 }
 
+// Signed percentage difference of a tracked total against the FEC figure.
+export function pctDiff(tracked: number, fec: number | null): number | null {
+  if (fec == null || !(fec > 0)) return null;
+  return ((tracked - fec) / fec) * 100;
+}
+
+function fmtPct(p: number | null): string {
+  if (p == null) return "—";
+  const sign = p > 0 ? "+" : "";
+  return `${sign}${Math.round(p)}%`;
+}
+
+const KIND_LABEL: Record<"direct" | "ie_support" | "ie_oppose", string> = {
+  direct: "direct",
+  ie_support: "IE support",
+  ie_oppose: "IE oppose",
+};
+
 type Props = {
   pacs: LobbyPac[];
   recipients: LobbyRecipient[];
+  transfers: LobbyTransfer[];
   outcomes: LobbyOutcome[];
   orgs: LobbyOrg[];
 };
 
-function qpqColor(score: number | null): string {
-  if (score === null) return "text-gray-400";
-  if (score >= 0.8) return "text-red-700 bg-red-50";
-  if (score >= 0.6) return "text-orange-700 bg-orange-50";
-  return "text-green-700 bg-green-50";
-}
+type SortKey = "direct" | "ie_support" | "opposed";
 
-export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
-  const [activeTab, setActiveTab] = useState<"spending" | "bills" | "orgs">("spending");
+export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs }: Props) {
+  const [activeTab, setActiveTab] = useState<"spending" | "transfers" | "bills" | "orgs">("spending");
   const [partyFilter, setPartyFilter] = useState<"all" | "D" | "R">("all");
   const [search, setSearch] = useState("");
-  const [expandedRecipient, setExpandedRecipient] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<"amount" | "qpq">("amount");
+  const [sortBy, setSortBy] = useState<SortKey>("direct");
 
-  const totalSupport = pacs.reduce((sum, p) => sum + (p.totalSupport || p.totalSpent), 0);
-  const totalOppose = pacs.reduce((sum, p) => sum + (p.totalOppose || 0), 0);
-  const totalRecipients = recipients.length;
+  const totalDirect = pacs.reduce((sum, p) => sum + p.totalDirect, 0);
+  const totalIeSupport = pacs.reduce((sum, p) => sum + p.totalIeSupport, 0);
+  const totalOppose = pacs.reduce((sum, p) => sum + p.totalOppose, 0);
+  const totalTransfers = pacs.reduce((sum, p) => sum + p.totalTransfers, 0);
+  const candidateRecipients = recipients.filter((r) => r.recipientKind === "candidate").length;
+  const committeeRecipients = recipients.length - candidateRecipients;
 
-  // Average QPQ score across recipients who have one
-  const scoredRecipients = recipients.filter((r) => r.qpqScore !== null);
-  const avgQpq = scoredRecipients.length > 0
-    ? scoredRecipients.reduce((sum, r) => sum + (r.qpqScore ?? 0), 0) / scoredRecipients.length
-    : null;
+  const sortValue = (r: LobbyRecipient) =>
+    sortBy === "direct" ? r.totalDirect : sortBy === "ie_support" ? r.totalIeSupport : r.totalOpposed;
 
-  // Filter and sort recipients
   const filteredRecipients = recipients
     .filter((r) => {
       if (partyFilter !== "all" && r.party?.charAt(0).toUpperCase() !== partyFilter) return false;
       if (search && !r.name.toLowerCase().includes(search.toLowerCase())) return false;
       return true;
     })
-    .sort((a, b) => {
-      if (sortBy === "qpq") {
-        // Null scores go to bottom
-        if (a.qpqScore === null && b.qpqScore === null) return b.totalReceived - a.totalReceived;
-        if (a.qpqScore === null) return 1;
-        if (b.qpqScore === null) return -1;
-        return b.qpqScore - a.qpqScore;
-      }
-      return b.totalReceived - a.totalReceived;
-    });
+    .sort((a, b) => sortValue(b) - sortValue(a));
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -103,43 +108,49 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
           Israel Lobby Influence Tracker
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-3xl">
-          Tracking AIPAC, United Democracy Project, DMFI, and other
-          pro-Israel PAC spending on congressional candidates and their
-          connections to Israel-related legislation. Data sourced from FEC
-          filings and congressional vote records.
+          Tracked money from AIPAC PAC, United Democracy Project, DMFI and
+          other pro-Israel PACs: direct contributions to candidates and their
+          committees, independent expenditures for and against candidates,
+          and transfers to other committees, alongside Israel-related
+          legislation. Data sourced from FEC filings and congressional vote
+          records as ingested by QPQ; FEC cycle totals are shown beside each
+          PAC for comparison.
         </p>
       </div>
 
-      {/* Summary stats */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+      {/* Summary stats: separate measures, never summed */}
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-8">
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
-          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Support spending</div>
-          <div className="text-xl font-semibold text-green-700">{formatCurrency(totalSupport)}</div>
+          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Direct contributions to candidates</div>
+          <div className="text-xl font-semibold text-green-700">{formatCurrency(totalDirect)}</div>
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
-          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Oppose spending</div>
+          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">IE supporting candidates</div>
+          <div className="text-xl font-semibold text-orange-700">{formatCurrency(totalIeSupport)}</div>
+        </div>
+        <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
+          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">IE opposing candidates</div>
           <div className="text-xl font-semibold text-red-700">{formatCurrency(totalOppose)}</div>
+        </div>
+        <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
+          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Transfers to other committees</div>
+          <div className="text-xl font-semibold text-[#10132A]">{formatCurrency(totalTransfers)}</div>
+          <div className="text-[10px] text-[#94A3B8] mt-0.5">not candidate support</div>
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">PACs tracked</div>
           <div className="text-xl font-semibold text-[#10132A]">{pacs.length}</div>
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
-          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Recipients</div>
-          <div className="text-xl font-semibold text-[#10132A]">{totalRecipients}</div>
+          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Candidate recipients</div>
+          <div className="text-xl font-semibold text-[#10132A]">{recipients.length}</div>
+          <div className="text-[10px] text-[#94A3B8] mt-0.5">
+            {candidateRecipients} candidates, {committeeRecipients} candidate committees
+          </div>
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Policy outcomes</div>
           <div className="text-xl font-semibold text-[#10132A]">{outcomes.length}</div>
-        </div>
-        <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
-          <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Avg QPQ Score</div>
-          <div className={`text-xl font-semibold ${avgQpq !== null && avgQpq >= 0.8 ? "text-red-700" : avgQpq !== null && avgQpq >= 0.6 ? "text-orange-700" : "text-[#10132A]"}`}>
-            {avgQpq !== null ? `${Math.round(avgQpq * 100)}%` : "—"}
-          </div>
-          {avgQpq !== null && (
-            <div className="text-[10px] text-[#94A3B8] mt-0.5">{scoredRecipients.length} scored</div>
-          )}
         </div>
       </div>
 
@@ -147,32 +158,94 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
       <div className="mb-8">
         <h2 className="text-[16px] font-semibold text-[#10132A] mb-3">Major PACs</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {pacs.map((pac) => (
-            <Link
-              key={pac.id}
-              href={`/entity/${pac.id}`}
-              className="bg-white border border-[#D9DEE4] rounded-lg p-4 hover:border-blue-400 hover:shadow-sm transition-all"
-            >
-              <div className="font-medium text-[14px] text-[#10132A] mb-1">{pac.name}</div>
-              <div className="text-[12px] text-[#64748B] mb-2 line-clamp-2">{pac.description}</div>
-              <div className="flex items-center gap-4 text-[12px]">
-                <span className="font-semibold text-green-700">{formatCurrency(pac.totalSupport || pac.totalSpent)}</span>
-                {(pac.totalOppose || 0) > 0 && (
-                  <span className="font-semibold text-red-700">
-                    {formatCurrency(pac.totalOppose)} against
-                  </span>
+          {pacs.map((pac) => {
+            const fec = pac.fecCycleTotals;
+            const inflowDiff = fec ? pctDiff(pac.trackedInflow, fec.receipts) : null;
+            const outflowDiff = fec ? pctDiff(pac.trackedOutflow, fec.disbursements) : null;
+            return (
+              <div key={pac.id} className="bg-white border border-[#D9DEE4] rounded-lg p-4">
+                <Link href={`/entity/${pac.id}`} className="font-medium text-[14px] text-[#10132A] hover:text-blue-700 mb-1 block">
+                  {pac.name}
+                </Link>
+                {pac.description && (
+                  <div className="text-[12px] text-[#64748B] mb-2 line-clamp-2">{pac.description}</div>
                 )}
-                <span className="text-[#64748B]">{pac.recipientCount} recipients</span>
+                <dl className="text-[12px] grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+                  <dt className="text-[#64748B]">Direct contributions</dt>
+                  <dd className="font-semibold text-green-700 text-right">{formatCurrency(pac.totalDirect)}</dd>
+                  <dt className="text-[#64748B]">IE support</dt>
+                  <dd className="font-semibold text-orange-700 text-right">{formatCurrency(pac.totalIeSupport)}</dd>
+                  <dt className="text-[#64748B]">IE oppose</dt>
+                  <dd className="font-semibold text-red-700 text-right">{formatCurrency(pac.totalOppose)}</dd>
+                  <dt className="text-[#64748B]">Transfers to other committees</dt>
+                  <dd className="font-semibold text-[#10132A] text-right">{formatCurrency(pac.totalTransfers)}</dd>
+                </dl>
+                <div className="text-[11px] text-[#64748B] mt-2">
+                  {pac.recipientCount} candidate recipients
+                  {pac.transferCount > 0 ? `, ${pac.transferCount} other committees` : ""}
+                </div>
+
+                {/* FEC cross-reference */}
+                {pac.fecCommitteeId && (
+                  <div className="mt-3 pt-2 border-t border-[#F0F2F4] text-[11px] text-[#64748B] space-y-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="uppercase tracking-wide text-[10px] text-[#94A3B8]">
+                        FEC {fec?.cycle ?? ""} cross-reference
+                      </span>
+                      <a
+                        href={fec?.sourceUrl ?? `https://www.fec.gov/data/committee/${pac.fecCommitteeId}/`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-700 hover:underline"
+                      >
+                        {pac.fecCommitteeId}
+                      </a>
+                    </div>
+                    {fec ? (
+                      <>
+                        <div>
+                          Tracked inflow {formatCurrency(pac.trackedInflow)} vs FEC receipts{" "}
+                          {fec.receipts != null ? formatCurrency(fec.receipts) : "—"}{" "}
+                          <span className={inflowDiff != null && Math.abs(inflowDiff) > 10 ? "text-[#7A1D1D] font-medium" : ""}>
+                            ({fmtPct(inflowDiff)})
+                          </span>
+                        </div>
+                        <div>
+                          All tracked disbursements {formatCurrency(pac.trackedOutflow)} vs FEC disbursements{" "}
+                          {fec.disbursements != null ? formatCurrency(fec.disbursements) : "—"}{" "}
+                          <span className={outflowDiff != null && Math.abs(outflowDiff) > 10 ? "text-[#7A1D1D] font-medium" : ""}>
+                            ({fmtPct(outflowDiff)})
+                          </span>
+                        </div>
+                        {pac.fecDivergence && (
+                          <div className="text-[10px] text-[#94A3B8]">
+                            Stored audit divergence{pac.fecDivergence.auditedAt ? ` (${pac.fecDivergence.auditedAt.slice(0, 10)})` : ""}:
+                            inflow {fmtPct(pac.fecDivergence.inflowPct)}, outflow {fmtPct(pac.fecDivergence.outflowPct)}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div>
+                        Tracked inflow {formatCurrency(pac.trackedInflow)}; FEC cycle totals not yet recorded for this committee.
+                      </div>
+                    )}
+                  </div>
+                )}
+                {!pac.fecCommitteeId && (
+                  <div className="mt-3 pt-2 border-t border-[#F0F2F4] text-[11px] text-[#94A3B8]">
+                    No FEC committee id on this entity; cycle totals cannot be cross-referenced.
+                  </div>
+                )}
               </div>
-            </Link>
-          ))}
+            );
+          })}
         </div>
       </div>
 
       {/* Tab navigation */}
       <div className="border-b border-[#D9DEE4] mb-6">
         <div className="flex gap-6">
-          {(["spending", "bills", "orgs"] as const).map((tab) => (
+          {(["spending", "transfers", "bills", "orgs"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -182,7 +255,13 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
                   : "border-transparent text-[#64748B] hover:text-[#10132A]"
               }`}
             >
-              {tab === "spending" ? "Spending by Candidate" : tab === "bills" ? "Bills & Outcomes" : "Organizations"}
+              {tab === "spending"
+                ? "Spending by Candidate"
+                : tab === "transfers"
+                ? "Transfers to Other Committees"
+                : tab === "bills"
+                ? "Bills & Outcomes"
+                : "Organizations"}
             </button>
           ))}
         </div>
@@ -210,14 +289,15 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
             </select>
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as "amount" | "qpq")}
+              onChange={(e) => setSortBy(e.target.value as SortKey)}
               className="text-[13px] border border-[#D9DEE4] rounded-md px-3 py-1.5"
             >
-              <option value="amount">Sort by amount</option>
-              <option value="qpq">Sort by QPQ score</option>
+              <option value="direct">Sort by direct contributions</option>
+              <option value="ie_support">Sort by IE support</option>
+              <option value="opposed">Sort by spent against</option>
             </select>
             <span className="text-[12px] text-[#64748B]">
-              {filteredRecipients.length} candidates
+              {filteredRecipients.length} recipients
             </span>
           </div>
 
@@ -225,34 +305,27 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
             <table className="w-full text-[13px]">
               <thead>
                 <tr className="border-b border-[#D9DEE4] bg-[#F8F9FA]">
-                  <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">Candidate</th>
+                  <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">Candidate / committee</th>
                   <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">Party</th>
                   <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">State</th>
-                  <th className="text-right px-4 py-2.5 font-medium text-[#64748B]">Support spending</th>
+                  <th className="text-right px-4 py-2.5 font-medium text-[#64748B]">Direct contributions</th>
+                  <th className="text-right px-4 py-2.5 font-medium text-[#64748B]">IE support</th>
                   <th className="text-right px-4 py-2.5 font-medium text-[#64748B]">Spent against</th>
-                  <th className="text-center px-4 py-2.5 font-medium text-[#64748B]">QPQ Score</th>
-                  <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">Top donor</th>
+                  <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">Largest PAC total</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredRecipients.slice(0, 100).map((r) => (
-                  <>
-                    <tr
-                      key={r.id}
-                      className={`border-b border-[#F0F2F4] hover:bg-[#F8F9FA] ${r.qpqDetails.length > 0 ? "cursor-pointer" : ""}`}
-                      onClick={() => r.qpqDetails.length > 0 && setExpandedRecipient(expandedRecipient === r.id ? null : r.id)}
-                    >
+                {filteredRecipients.slice(0, 100).map((r) => {
+                  const top = r.donors[0];
+                  return (
+                    <tr key={r.id} className="border-b border-[#F0F2F4] hover:bg-[#F8F9FA]">
                       <td className="px-4 py-2.5">
-                        <Link
-                          href={`/entity/${r.id}`}
-                          className="text-blue-700 hover:underline"
-                          onClick={(e) => e.stopPropagation()}
-                        >
+                        <Link href={`/entity/${r.id}`} className="text-blue-700 hover:underline">
                           {r.name}
                         </Link>
-                        {r.qpqDetails.length > 0 && (
-                          <span className="ml-1.5 text-[10px] text-[#94A3B8]">
-                            {expandedRecipient === r.id ? "▲" : "▼"}
+                        {r.recipientKind === "candidate_committee" && (
+                          <span className="ml-1.5 text-[9px] px-1 py-0.5 rounded bg-[#F0F2F4] text-[#64748B] uppercase tracking-wide">
+                            committee
                           </span>
                         )}
                       </td>
@@ -261,7 +334,14 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
                       </td>
                       <td className="px-4 py-2.5 text-[#64748B]">{r.state ?? "—"}</td>
                       <td className="px-4 py-2.5 text-right font-medium text-[#10132A]">
-                        {formatCurrency(r.totalReceived)}
+                        {r.totalDirect > 0 ? formatCurrency(r.totalDirect) : <span className="text-[11px] text-[#94A3B8]">—</span>}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        {r.totalIeSupport > 0 ? (
+                          <span className="font-medium text-orange-700">{formatCurrency(r.totalIeSupport)}</span>
+                        ) : (
+                          <span className="text-[11px] text-[#94A3B8]">—</span>
+                        )}
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         {r.totalOpposed > 0 ? (
@@ -270,56 +350,21 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
                           <span className="text-[11px] text-[#94A3B8]">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-2.5 text-center">
-                        {r.qpqScore !== null ? (
-                          <span className={`inline-block px-2 py-0.5 rounded text-[12px] font-semibold ${qpqColor(r.qpqScore)}`}>
-                            {Math.round(r.qpqScore * 100)}%
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-[#94A3B8]">—</span>
-                        )}
-                      </td>
                       <td className="px-4 py-2.5 text-[#64748B]">
-                        {r.donors[0]?.pacName ?? "—"}
-                        {r.donors[0] && (
-                          <span className="ml-1 text-[11px]">({formatCurrency(r.donors[0].amount)})</span>
+                        {top ? (
+                          <>
+                            {top.pacName}
+                            <span className="ml-1 text-[11px]">
+                              ({formatCurrency(top.amount)} {KIND_LABEL[top.kind]})
+                            </span>
+                          </>
+                        ) : (
+                          "—"
                         )}
                       </td>
                     </tr>
-                    {expandedRecipient === r.id && r.qpqDetails.length > 0 && (
-                      <tr key={`${r.id}-details`}>
-                        <td colSpan={7} className="px-4 py-3 bg-[#FAFBFC]">
-                          <div className="text-[11px] text-[#64748B] mb-2 font-medium uppercase tracking-wide">
-                            Vote alignment with Israel lobby positions
-                          </div>
-                          <div className="space-y-1.5">
-                            {r.qpqDetails.map((d) => (
-                              <div key={d.outcomeId} className="flex items-center gap-3 text-[12px]">
-                                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-medium ${
-                                  d.aligned ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"
-                                }`}>
-                                  {d.aligned ? "✓" : "✗"}
-                                </span>
-                                <span className="text-[#10132A] flex-1 min-w-0 truncate">{d.outcomeTitle}</span>
-                                <span className="text-[#94A3B8] flex-shrink-0">
-                                  Lobby {d.lobbyPosition === "for" ? "supported" : "opposed"}
-                                </span>
-                                <span className={`flex-shrink-0 font-medium ${
-                                  d.votePosition === "yea" ? "text-green-700" : "text-red-700"
-                                }`}>
-                                  Voted {d.votePosition}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                          <div className="mt-2 text-[10px] text-[#94A3B8]">
-                            {r.qpqDetails.filter((d) => d.aligned).length} of {r.qpqDetails.length} votes aligned with lobby positions
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
             {filteredRecipients.length === 0 && (
@@ -327,7 +372,52 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
                 No candidates match the current filters.
               </div>
             )}
+            {filteredRecipients.length > 100 && (
+              <div className="px-4 py-2 text-[11px] text-[#94A3B8] border-t border-[#F0F2F4]">
+                Showing the first 100 of {filteredRecipients.length}; use search to narrow.
+              </div>
+            )}
           </div>
+        </div>
+      )}
+
+      {/* Transfers tab */}
+      {activeTab === "transfers" && (
+        <div className="bg-white border border-[#D9DEE4] rounded-lg overflow-hidden">
+          <div className="px-4 py-3 text-[12px] text-[#64748B] border-b border-[#F0F2F4]">
+            Money these PACs sent to other PACs, party committees and
+            organizations. It is not support for a candidate and is kept out of
+            the candidate figures above.
+          </div>
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="border-b border-[#D9DEE4] bg-[#F8F9FA]">
+                <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">From</th>
+                <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">To</th>
+                <th className="text-left px-4 py-2.5 font-medium text-[#64748B]">Recipient type</th>
+                <th className="text-right px-4 py-2.5 font-medium text-[#64748B]">Tracked transfers</th>
+                <th className="text-right px-4 py-2.5 font-medium text-[#64748B]">Items</th>
+              </tr>
+            </thead>
+            <tbody>
+              {transfers.slice(0, 100).map((t) => (
+                <tr key={`${t.pacId}-${t.recipientId}`} className="border-b border-[#F0F2F4] hover:bg-[#F8F9FA]">
+                  <td className="px-4 py-2.5">
+                    <Link href={`/entity/${t.pacId}`} className="text-blue-700 hover:underline">{t.pacName}</Link>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <Link href={`/entity/${t.recipientId}`} className="text-blue-700 hover:underline">{t.recipientName}</Link>
+                  </td>
+                  <td className="px-4 py-2.5 text-[#64748B]">{t.recipientType}</td>
+                  <td className="px-4 py-2.5 text-right font-medium text-[#10132A]">{formatCurrency(t.amount)}</td>
+                  <td className="px-4 py-2.5 text-right text-[#64748B]">{t.itemCount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {transfers.length === 0 && (
+            <div className="p-8 text-center text-[#64748B] text-[13px]">No transfers tracked.</div>
+          )}
         </div>
       )}
 
@@ -335,10 +425,7 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
       {activeTab === "bills" && (
         <div className="space-y-3">
           {outcomes.map((o) => (
-            <div
-              key={o.id}
-              className="bg-white border border-[#D9DEE4] rounded-lg p-4 hover:border-blue-300 transition-colors"
-            >
+            <div key={o.id} className="bg-white border border-[#D9DEE4] rounded-lg p-4 hover:border-blue-300 transition-colors">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <div className="font-medium text-[14px] text-[#10132A] mb-1">{o.title}</div>
@@ -385,10 +472,18 @@ export function IsraelLobbyClient({ pacs, recipients, outcomes, orgs }: Props) {
       )}
 
       <p className="text-[11px] text-[#94A3B8] mt-8">
-        Data sourced from FEC filings, Congress.gov vote records, and public reporting.
-        &quot;Support spending&quot; includes direct contributions and independent expenditures supporting a candidate.
-        &quot;Spent against&quot; reflects independent expenditures opposing a candidate. Spending figures
-        reflect tracked FEC filings only and may not represent total PAC expenditures.
+        Data sourced from FEC filings and Congress.gov vote records as ingested
+        by QPQ. &quot;Direct contributions&quot; are PAC contributions to a
+        candidate or the candidate&apos;s own committee. &quot;IE support&quot;
+        and &quot;Spent against&quot; are independent expenditures for and
+        against a candidate; that money never reached the candidate.
+        &quot;Transfers to other committees&quot; are payments to other PACs,
+        party committees and organizations. These measures are reported
+        separately and never added together. Conduit memo lines,
+        self-transfers, unverified name matches and superseded filings are
+        excluded. Tracked figures cover ingested filings only; the FEC cycle
+        totals beside each PAC show how much of the committee&apos;s activity
+        that is.
       </p>
     </div>
   );

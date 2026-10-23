@@ -306,10 +306,19 @@ export async function getConnectedCompanyContracts(
 
   // 3. Donations received from company-related PACs: walk donor PAC ->
   // instrument_of / affiliated_with / subsidiary_of -> company.
+  // Direct contributions only: an independent expenditure "to" this entity
+  // was spent for or against them by the PAC, not given (Fairshake's
+  // $10.1M against Katie Porter would otherwise read as a donation). Flagged
+  // rows are excluded as everywhere else.
   const { data: donations } = await supabase
     .from("donations")
     .select("donor_id, amount")
     .eq("recipient_id", entityId)
+    .or("type.is.null,type.not.in.(independent_expenditure,electioneering_communication)")
+    .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
+    .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
+    .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
+    .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
     .order("amount", { ascending: false })
     .limit(50);
 
@@ -333,7 +342,7 @@ export async function getConnectedCompanyContracts(
         supabase,
         dr.target_entity_id,
         "donation",
-        "Received donations from affiliated PAC/entity",
+        "Received direct contributions from a PAC affiliated with this company",
       );
       if (bundle) bundles.push(bundle);
     }

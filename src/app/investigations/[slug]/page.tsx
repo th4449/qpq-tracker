@@ -97,6 +97,9 @@ export type EnrichedStop = {
   narrative: string;
   connectionType?: string;
   amount?: number;
+  amountLabel?: string;
+  sources?: { label: string; url: string }[];
+  editorial?: boolean;
   entity: {
     id: string;
     name: string;
@@ -177,6 +180,11 @@ export default async function InvestigationPage({
           <p className="text-[13px] text-[#94A3B8] leading-relaxed max-w-2xl mt-3">
             {curated.description}
           </p>
+          <p className="text-[11px] text-[#94A3B8] leading-relaxed max-w-2xl mt-3">
+            Dollar figures are reconciled to the records held in this database and each one says what it
+            measures. The trail shows who gave, who spent for or against whom, and what was enacted, with
+            dates; it does not establish that one caused another.
+          </p>
         </div>
 
         <InvestigationSteps
@@ -216,8 +224,9 @@ export default async function InvestigationPage({
   const draft = await getInvestigationDraftBySlug(slug);
   if (!draft) notFound();
 
-  // Only show published or legal_review drafts to public
-  if (draft.status !== "published" && draft.status !== "legal_review") {
+  // Only PUBLISHED drafts render publicly. A draft in legal review is, by
+  // definition, not cleared for publication (audit finding 20).
+  if (draft.status !== "published") {
     notFound();
   }
 
@@ -265,10 +274,13 @@ export default async function InvestigationPage({
         </div>
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-3">
           <p className="text-[10px] text-[#94A3B8] uppercase">
-            Tracked Donations
+            Tracked direct giving (rows loaded)
           </p>
           <p className="text-[18px] text-[#1A3656] mt-1">
             {formatCurrency(investigationData.totalDonationAmount)}
+          </p>
+          <p className="text-[9px] text-[#94A3B8] mt-0.5">
+            sum of the {investigationData.donationCount.toLocaleString()} donation rows loaded for these entities, excluding independent expenditures; not a total
           </p>
         </div>
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-3">

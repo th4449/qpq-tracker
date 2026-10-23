@@ -37,22 +37,30 @@ export function MoneyTile({
   tone = "neutral",
   fecCommitteeId = null,
   compact = false,
+  label,
+  description,
 }: {
   amount: number;
   metric: MoneyMetric;
   tone?: Tone;
   fecCommitteeId?: string | null;
   compact?: boolean;
+  // Override the canonical caption / hover text when the bucket being
+  // rendered has no entry in money-labels (e.g. the giver-side IE split on
+  // entity profiles: "IE spent to support", "IE spent to oppose"). The
+  // metric still names the closest canonical measure for aria/analytics.
+  label?: string;
+  description?: string;
 }) {
   const fecUrl = fecCommitteeUrl(fecCommitteeId);
   return (
     <div>
       <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">
-        {METRIC_LABELS[metric]}
+        {label ?? METRIC_LABELS[metric]}
       </p>
       <p
         className={`text-[16px] font-mono ${TONE_CLASS[tone]}`}
-        title={METRIC_DESCRIPTIONS[metric]}
+        title={description ?? METRIC_DESCRIPTIONS[metric]}
       >
         {formatUsd(amount, { compact })}
       </p>
@@ -66,6 +74,28 @@ export function MoneyTile({
           View FEC cycle totals
         </a>
       )}
+    </div>
+  );
+}
+
+// A tile-shaped notice for a figure that cannot honestly be rendered as a
+// number (COMMON-FIX-RULES "Wording": render the limitation, not a $0 that
+// reads as a finding). Sits in the same grid as MoneyTile.
+export function MoneyNoticeTile({
+  label,
+  notice,
+  description,
+}: {
+  label: string;
+  notice: string;
+  description?: string;
+}) {
+  return (
+    <div>
+      <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">{label}</p>
+      <p className="text-[12px] leading-snug text-[#7A5A2C]" title={description}>
+        {notice}
+      </p>
     </div>
   );
 }

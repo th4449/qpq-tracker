@@ -1,10 +1,13 @@
 // src/lib/newsroom/index.ts
-// Newsroom registry — republished third-party journalism plus QPQ
-// Tracker companion analysis. Articles are maintained as code (like
-// curated investigations in src/lib/investigations.ts) because each
-// republication is an editorial decision with license obligations
-// attached: verbatim body, attribution, canonical link back to the
-// original, and no photo reuse unless we hold the rights.
+// Newsroom registry — original Anti-Corruption Action case studies
+// (marked `original: true` on their meta) plus republished third-party
+// journalism and QPQ Tracker companion analysis. Articles are maintained
+// as code (like curated investigations in src/lib/investigations.ts)
+// because each republication is an editorial decision with license
+// obligations attached: verbatim body, attribution, canonical link back
+// to the original, and no photo reuse unless we hold the rights. Pages
+// that render the registry must branch on `meta.original` so an original
+// never reads as republished.
 
 import type { ComponentType } from "react";
 import {

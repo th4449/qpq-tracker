@@ -132,7 +132,9 @@ export default async function LobbyingPage() {
             capture all influence activity. Revolving door figures come from the
             covered-position field of Senate LDA filings. Bill-level lobbying shows which
             bills were referenced in lobbying filings, not whether the lobbying
-            supported or opposed the bill.
+            supported or opposed the bill. The &ldquo;By Issue&rdquo; figures count a
+            filing&rsquo;s whole amount under every issue code it lists (about three
+            per filing), so they overlap and do not add up to the total.
           </p>
         </div>
       </div>

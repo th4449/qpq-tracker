@@ -1,8 +1,9 @@
-// src/app/insider-trading/page.tsx
-// Congressional stock trading tracker — shows members' trades with
-// conflict-of-interest indicators (trading stocks of companies they regulate).
+// src/app/insider-trading/congressional/page.tsx
+// Congressional stock trading tracker — members' disclosed trades, with the
+// amounts kept as the ranges the STOCK Act requires and the disclosure lag
+// shown only where the source carries a disclosure date.
 //
-// All aggregation pushed to get_insider_trading_data() RPC.
+// All aggregation pushed to get_insider_trading_data() RPC (migration 294).
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { InsiderTradingClient } from "./InsiderTradingClient";
@@ -16,8 +17,9 @@ export const fetchCache = "force-no-store";
 export const revalidate = 0;
 
 export const metadata = {
-  title: "Congressional Stock Trading | PurchasingPolicy.org",
-  description: "Track stock trades by Members of Congress. Identify potential conflicts of interest between committee assignments and trading activity.",
+  title: "Congressional Stock Trading",
+  description:
+    "Stock trades disclosed by Members of Congress under the STOCK Act: Senate periodic transaction reports 2012-2020 and House and Senate reports 2023-2026, with amounts as the disclosed ranges.",
 };
 
 type InsiderTradingRpc = {
@@ -37,14 +39,27 @@ type InsiderTradingRpc = {
     disclosureDate: string | null;
     committee: string | null;
     note: string | null;
+    source: string | null;
   }[];
   stats: {
     totalTrades: number;
     totalBuys: number;
     totalSells: number;
+    totalExchanges?: number;
     totalMembers: number;
     totalEstimatedValue: number;
+    totalValueLow?: number;
+    totalValueHigh?: number;
+    tradesWithDisclosure?: number;
   };
+  coverage?: {
+    source: string;
+    chamber: string | null;
+    trades: number;
+    from: string | null;
+    to: string | null;
+    withDisclosure: number;
+  }[];
   newsEvents: {
     id: string;
     headline: string;
@@ -57,6 +72,16 @@ type InsiderTradingRpc = {
   }[];
 };
 
+const SOURCE_LABEL: Record<string, string> = {
+  senate_stock_watcher: "Senate Stock Watcher",
+  capitol_trades: "Capitol Trades",
+};
+
+const fmtCompact = (n: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(n);
+
+const fmtYear = (s: string | null) => (s ? s.slice(0, 4) : "?");
+
 export default async function InsiderTradingPage() {
   const supabase = createServiceClient();
 
@@ -66,16 +91,24 @@ export default async function InsiderTradingPage() {
     console.error("get_insider_trading_data RPC error:", error);
   }
 
-  const rpc = (data ?? { trades: [], stats: { totalTrades: 0, totalBuys: 0, totalSells: 0, totalMembers: 0, totalEstimatedValue: 0 }, newsEvents: [] }) as InsiderTradingRpc;
+  const rpc = (data ?? {
+    trades: [],
+    stats: { totalTrades: 0, totalBuys: 0, totalSells: 0, totalExchanges: 0, totalMembers: 0, totalEstimatedValue: 0, totalValueLow: 0, totalValueHigh: 0, tradesWithDisclosure: 0 },
+    coverage: [],
+    newsEvents: [],
+  }) as InsiderTradingRpc;
 
-  // Ensure numeric types from jsonb and coerce nulls for client type
+  // Ensure numeric types from jsonb and coerce nulls for client type.
+  // disclosureDate stays null when the source has none — the client renders
+  // "—" rather than a delay computed against an empty string.
   const trades = rpc.trades.map((t) => ({
     ...t,
     chamber: t.chamber ?? "",
     ticker: t.ticker ?? "",
     assetName: t.assetName ?? "",
     transactionDate: t.transactionDate ?? "",
-    disclosureDate: t.disclosureDate ?? "",
+    disclosureDate: t.disclosureDate ?? null,
+    source: t.source ?? null,
     amountLow: Number(t.amountLow || 0),
     amountHigh: Number(t.amountHigh || 0),
   }));
@@ -84,14 +117,32 @@ export default async function InsiderTradingPage() {
     totalTrades: Number(rpc.stats.totalTrades),
     totalBuys: Number(rpc.stats.totalBuys),
     totalSells: Number(rpc.stats.totalSells),
+    totalExchanges: Number(rpc.stats.totalExchanges ?? 0),
     totalMembers: Number(rpc.stats.totalMembers),
-    totalEstimatedValue: Number(rpc.stats.totalEstimatedValue),
+    totalValueLow: Number(rpc.stats.totalValueLow ?? 0),
+    totalValueHigh: Number(rpc.stats.totalValueHigh ?? 0),
+    tradesWithDisclosure: Number(rpc.stats.tradesWithDisclosure ?? 0),
   };
+
+  const coverage = (rpc.coverage ?? []).map((c) => ({
+    ...c,
+    trades: Number(c.trades),
+    withDisclosure: Number(c.withDisclosure),
+  }));
 
   const newsEvents = rpc.newsEvents;
 
-  const fmtDollar = (n: number) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+  // One sentence of true coverage, built from the data rather than typed in.
+  const coverageSentence = coverage.length
+    ? coverage
+        .map(
+          (c) =>
+            `${SOURCE_LABEL[c.source] ?? c.source}: ${c.trades.toLocaleString()} ${c.chamber ?? ""} trades ${fmtYear(c.from)}–${fmtYear(c.to)}${
+              c.withDisclosure ? ` (${c.withDisclosure.toLocaleString()} with disclosure dates)` : " (no disclosure dates)"
+            }`,
+        )
+        .join(" · ")
+    : null;
 
   return (
     <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8">
@@ -111,28 +162,33 @@ export default async function InsiderTradingPage() {
             Congressional Stock Trading
           </h1>
           <p className="text-[17px] text-white/60 max-w-2xl mb-8">
-            Members of Congress trade stocks in companies they regulate. See how
-            the timing of their trades lines up with policy decisions, votes, and
-            regulatory actions — and how long they waited to disclose.
+            Stock trades Members of Congress disclosed under the STOCK Act. Amounts
+            are the ranges the law requires, never exact figures. Committee
+            assignments are not yet in this dataset, so this page does not say
+            which trades touch a member&apos;s own jurisdiction.
           </p>
 
           {/* Stats bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-px rounded-2xl overflow-hidden max-w-3xl"
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px rounded-2xl overflow-hidden max-w-4xl"
             style={{ background: "rgba(255,255,255,0.08)" }}
           >
             {[
-              { n: stats.totalTrades.toString(), label: "Total Trades" },
-              { n: stats.totalMembers.toString(), label: "Members" },
-              { n: stats.totalBuys.toString(), label: "Purchases" },
-              { n: stats.totalSells.toString(), label: "Sales" },
-              { n: fmtDollar(stats.totalEstimatedValue), label: "Est. Value" },
+              { n: stats.totalTrades.toLocaleString(), label: "Disclosed trades" },
+              { n: stats.totalMembers.toLocaleString(), label: "Members" },
+              { n: stats.totalBuys.toLocaleString(), label: "Purchases" },
+              { n: stats.totalSells.toLocaleString(), label: "Sales" },
+              { n: stats.totalExchanges.toLocaleString(), label: "Exchanges" },
+              {
+                n: `${fmtCompact(stats.totalValueLow)}–${fmtCompact(stats.totalValueHigh)}`,
+                label: "Sum of disclosed ranges",
+              },
             ].map((s) => (
               <div
                 key={s.label}
                 className="py-4 px-3 text-center transition-colors hover:bg-white/5"
                 style={{ background: "rgba(255,255,255,0.03)" }}
               >
-                <div className="text-[20px] font-bold tracking-tight text-white leading-none">
+                <div className="text-[18px] font-bold tracking-tight text-white leading-none">
                   {s.n}
                 </div>
                 <div className="text-[9px] text-white/40 mt-1.5 uppercase tracking-[0.1em] font-medium">
@@ -141,13 +197,23 @@ export default async function InsiderTradingPage() {
               </div>
             ))}
           </div>
+          {coverageSentence && (
+            <p className="text-[12px] text-white/45 mt-4 max-w-3xl leading-relaxed">
+              Coverage · {coverageSentence}. No House trades before 2023 are loaded.
+              The value range is the sum of each trade&apos;s disclosed low bound to the sum of its high bound; the true total lies somewhere inside it.
+            </p>
+          )}
         </div>
       </div>
 
       {/* Main content — client component handles filtering and display */}
       <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "#F0F2F5" }}>
         <div className="max-w-[1200px] mx-auto">
-          <InsiderTradingClient trades={trades} newsEvents={newsEvents} />
+          <InsiderTradingClient
+            trades={trades}
+            newsEvents={newsEvents}
+            tradesWithDisclosure={stats.tradesWithDisclosure}
+          />
         </div>
       </div>
     </div>

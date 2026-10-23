@@ -23,6 +23,7 @@
 // of related entities (e.g. the founder's trail).
 
 import { createServiceClient } from "@/lib/supabase/server";
+import { isInferredStanceEdge } from "@/lib/queries/policy-events";
 
 export type Direction = "given" | "received" | "via_relation";
 
@@ -31,6 +32,15 @@ export type Alignment =
   | "contradiction"    // recipient vote went against donor's advocacy
   | "no-vote"          // donor advocated but recipient never voted
   | "no-stated-position"; // donation exists but no advocacy/vote pair
+
+// Order of the gift and the vote it is compared with. A gift that follows the
+// vote cannot have preceded it, so the page must not call the pair "aligned"
+// without saying so (audit finding 9).
+export type GiftVoteTiming = "gift-before-vote" | "gift-after-vote" | "unknown";
+
+// Step 1 reads the largest N donations touching the entity, by amount. The
+// component labels its header as that slice, not as a total.
+export const MONEY_TRAIL_DONATION_LIMIT = 150;
 
 export type MoneyTrailRow = {
   // The two entities in the donation leg.
@@ -46,7 +56,9 @@ export type MoneyTrailRow = {
   outcome?: { id: string; title: string; type: string; status: string };
   donorPosition?: "advocated_for" | "opposed" | null;
   recipientVotePosition?: string | null; // "YES" | "NO" | "PRESENT" | "NOT_VOTING"
+  recipientVoteDate?: string | null;
   alignment: Alignment;
+  timing: GiftVoteTiming;
   // For sorting.
   trailStrength: number;
 };
@@ -94,6 +106,13 @@ function classifyAlignment(
   return "contradiction";
 }
 
+// Did the gift precede the vote? Both are ISO dates; a missing date is
+// "unknown", never assumed.
+function classifyTiming(donationDate: string | null, voteDate: string | null): GiftVoteTiming {
+  if (!donationDate || !voteDate) return "unknown";
+  return donationDate <= voteDate ? "gift-before-vote" : "gift-after-vote";
+}
+
 // Compute a 0-100 strength score that combines money, alignment, and
 // outcome status. Used to sort the top N rows.
 function computeStrength(row: Omit<MoneyTrailRow, "trailStrength">): number {
@@ -130,8 +149,13 @@ export async function getMoneyTrail(
     .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
     .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
     .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
+    // Standard exclusions (COMMON-FIX-RULES): self-transfers, quarantined
+    // rows and superseded filings are not gifts either.
+    .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
+    .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
+    .is("metadata->>superseded_filing", null)
     .order("amount", { ascending: false })
-    .limit(150);
+    .limit(MONEY_TRAIL_DONATION_LIMIT);
 
   const donations = rawDonations ?? [];
   if (donations.length === 0) {
@@ -171,16 +195,24 @@ export async function getMoneyTrail(
   // Step 2 — pull advocacy relationships for every counterparty.
   // We care about source_entity_id IN counterparties AND
   // target_outcome_id IS NOT NULL.
+  //
+  // lobbied_for is NOT a position: an LDA filing says the client lobbied ON
+  // the bill, not which way, so it cannot make a vote "aligned". And edges
+  // the ingest inferred from donations ("Inferred from PAC donations to
+  // candidates who voted ...", 2,069 rows) are dropped: scoring a vote
+  // against a position that was derived from the same donation is circular
+  // (audit finding 7).
   const { data: rawAdvocacy } = await supabase
     .from("relationships")
-    .select("source_entity_id, target_outcome_id, relationship_type")
+    .select("source_entity_id, target_outcome_id, relationship_type, metadata")
     .in("source_entity_id", counterpartyArr)
     .not("target_outcome_id", "is", null)
-    .in("relationship_type", ["advocated_for", "opposed", "lobbied_for", "advocated_against"]);
+    .in("relationship_type", ["advocated_for", "opposed", "advocated_against"]);
 
   // Normalise to { source -> [(outcome_id, position)] }.
   const advocacyMap = new Map<string, { outcomeId: string; position: "advocated_for" | "opposed" }[]>();
   for (const r of rawAdvocacy ?? []) {
+    if (isInferredStanceEdge(r.metadata)) continue;
     const pos: "advocated_for" | "opposed" =
       r.relationship_type === "opposed" || r.relationship_type === "advocated_against"
         ? "opposed"
@@ -206,19 +238,35 @@ export async function getMoneyTrail(
   const { data: rawVotes } = allOutcomeIds.size > 0
     ? await supabase
         .from("votes")
-        .select("member_entity_id, outcome_id, vote_position")
+        .select("member_entity_id, outcome_id, vote_position, vote_date")
         .in("member_entity_id", counterpartyArr)
         .in("outcome_id", Array.from(allOutcomeIds))
     : { data: [] };
-  const voteMap = new Map<string, string>();
+  // A member can vote on an outcome more than once (amendments, passage).
+  // Keep the latest roll, which matches the bill page's decisive roll.
+  const voteMap = new Map<string, { position: string; date: string | null }>();
   for (const v of rawVotes ?? []) {
-    voteMap.set(`${v.member_entity_id}:${v.outcome_id}`, v.vote_position);
+    const key = `${v.member_entity_id}:${v.outcome_id}`;
+    const cur = voteMap.get(key);
+    if (!cur || (v.vote_date ?? "") > (cur.date ?? "")) {
+      voteMap.set(key, { position: v.vote_position, date: v.vote_date ?? null });
+    }
   }
 
-  // Step 5 — assemble trail rows. For each donation, look up the donor's
-  // advocacy positions; for each advocacy outcome, look up the recipient's
-  // vote on it; emit one row per donation/outcome pair.
+  // Step 5 — assemble trail rows: ONE row per donation. For each donation,
+  // look up the donor's advocacy positions and the recipient's vote on each;
+  // keep the best-matching outcome (aligned > contradiction > no-vote). The
+  // earlier version emitted one row per donation/outcome pair, so a donor
+  // with two advocacy edges had every gift counted twice (Coinbase ->
+  // Fairshake: 4 gifts of $68.5M rendered as $137.0M across 8; audit
+  // finding 8).
   const rows: MoneyTrailRow[] = [];
+  const ALIGNMENT_RANK: Record<Alignment, number> = {
+    aligned: 4,
+    contradiction: 3,
+    "no-vote": 2,
+    "no-stated-position": 1,
+  };
 
   for (const d of donations) {
     const donor = entityMap.get(d.donor_id);
@@ -252,6 +300,7 @@ export async function getMoneyTrail(
         donorPosition: null,
         recipientVotePosition: null,
         alignment: "no-stated-position" as Alignment,
+        timing: "unknown" as GiftVoteTiming,
       };
       rows.push({ ...base, trailStrength: computeStrength(base) });
       continue;
@@ -263,14 +312,14 @@ export async function getMoneyTrail(
       ? (meta.support_oppose as "S" | "O")
       : null;
 
+    let best: Omit<MoneyTrailRow, "trailStrength"> | null = null;
     for (const a of advocacyList) {
       const outcome = outcomeMap.get(a.outcomeId);
       if (!outcome) continue;
-      const recipientVote = normaliseVote(
-        voteMap.get(`${d.recipient_id}:${a.outcomeId}`) ?? null,
-      );
+      const vote = voteMap.get(`${d.recipient_id}:${a.outcomeId}`);
+      const recipientVote = normaliseVote(vote?.position ?? null);
       const alignment = classifyAlignment(a.position, recipientVote);
-      const base = {
+      const candidate = {
         donor,
         recipient,
         amount: Number(d.amount),
@@ -281,27 +330,44 @@ export async function getMoneyTrail(
         outcome,
         donorPosition: a.position,
         recipientVotePosition: recipientVote,
+        recipientVoteDate: vote?.date ?? null,
         alignment,
+        timing: recipientVote ? classifyTiming(d.date, vote?.date ?? null) : ("unknown" as GiftVoteTiming),
+      };
+      if (
+        !best ||
+        ALIGNMENT_RANK[candidate.alignment] > ALIGNMENT_RANK[best.alignment] ||
+        (ALIGNMENT_RANK[candidate.alignment] === ALIGNMENT_RANK[best.alignment] &&
+          (STATUS_WEIGHT[outcome.status] ?? 0.4) > (STATUS_WEIGHT[best.outcome?.status ?? ""] ?? 0.4))
+      ) {
+        best = candidate;
+      }
+    }
+    if (!best) {
+      // Advocacy edges pointed at outcomes that no longer exist.
+      const base = {
+        donor,
+        recipient,
+        amount: Number(d.amount),
+        donationDate: d.date,
+        donationType: d.type,
+        supportOppose: supOpp,
+        direction,
+        donorPosition: null,
+        recipientVotePosition: null,
+        alignment: "no-stated-position" as Alignment,
+        timing: "unknown" as GiftVoteTiming,
       };
       rows.push({ ...base, trailStrength: computeStrength(base) });
+      continue;
     }
+    rows.push({ ...best, trailStrength: computeStrength(best) });
   }
 
-  // Deduplicate rows that share the same donor, recipient, amount, and
-  // outcome. This happens when the same donation appears in multiple
-  // advocacy records or when the same entity pair has overlapping
-  // relationship paths. Without dedup, the UI shows identical trails
-  // (e.g. trails I and III both showing Lockheed Martin → Cornerstone).
-  const seen = new Set<string>();
-  const deduped = rows.filter((r) => {
-    const key = `${r.donor.id}:${r.recipient.id}:${r.amount}:${r.outcome?.id ?? "none"}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-
-  deduped.sort((a, b) => b.trailStrength - a.trailStrength);
-  return deduped.slice(0, limit);
+  // Each donation id now yields exactly one row, so no cross-row dedup is
+  // needed; two genuinely separate gifts of the same amount both stay.
+  rows.sort((a, b) => b.trailStrength - a.trailStrength);
+  return rows.slice(0, limit);
 }
 
 
@@ -374,10 +440,12 @@ async function getRelatedEntityTrail(
     if (results.length >= limit) break;
   }
 
-  // Deduplicate indirect trails too.
+  // Each related entity's trail already holds one row per donation; two
+  // related entities can share a donation (donor and recipient both related),
+  // so dedup by donor, recipient, amount and date.
   const seen = new Set<string>();
   const deduped = results.filter((r) => {
-    const key = `${r.donor.id}:${r.recipient.id}:${r.amount}:${r.outcome?.id ?? "none"}`;
+    const key = `${r.donor.id}:${r.recipient.id}:${r.amount}:${r.donationDate ?? ""}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

@@ -17,36 +17,33 @@ export const metadata = {
 const serif = { fontFamily: "var(--font-serif), Georgia, serif" } as const;
 
 const HERO_INTRO =
-  "Two kinds of insider live in this section. Corporate insiders trading their own company's stock, and members of Congress trading the companies they oversee. Both are required to disclose. Both leave a trail in the timing. Start with whichever thread you want to pull.";
+  "Two kinds of insider live in this section. Corporate insiders trading their own company's stock, and members of Congress trading stocks while they hold office. Both are required to disclose. Both leave a trail in the timing. Start with whichever thread you want to pull.";
 
 async function getCounts() {
   const sb = createServiceClient();
-  const [scores, trades, ft, companyRows, memberRows, coEvents, cryptoSummary] = await Promise.all([
-    sb.from("insider_scores").select("*", { count: "exact", head: true }),
-    sb.from("insider_trades").select("*", { count: "exact", head: true }),
-    sb.from("financial_transactions").select("*", { count: "exact", head: true }),
-    sb.from("insider_scores").select("ticker"),
-    sb.from("financial_transactions").select("member_entity_id"),
-    sb.rpc("get_cotrading_events", { window_days: 30 }),
+  // Counts come from one SQL function (migration 294). The previous version
+  // counted distinct members over a PostgREST read capped at 1,000 rows and
+  // rendered "8 members" against a true 85.
+  const [{ data: idxRaw, error: idxErr }, { data: cryptoRaw }] = await Promise.all([
+    sb.rpc("get_insider_trading_index_counts"),
     sb.rpc("get_crypto_watch_summary"),
   ]);
-  const crypto = (cryptoSummary.data ?? {}) as { politicalSpend?: number; flagged?: number; events?: number };
-  const companies = new Set((companyRows.data ?? []).map((r: { ticker: string | null }) => r.ticker).filter(Boolean)).size;
-  const members = new Set((memberRows.data ?? []).map((r: { member_entity_id: string | null }) => r.member_entity_id).filter(Boolean)).size;
-  // Collapse co-trading pairs to distinct congressional trades that have any
-  // corporate-insider co-trade (same shape as the co-trading page).
-  type CoRow = { member_name: string; member_txn_date: string; ticker: string; member_txn_type: string; same_direction: boolean };
-  const coKeys = new Set(
-    ((coEvents.data ?? []) as CoRow[]).filter((e) => e.same_direction).map((e) => `${e.member_name}|${e.member_txn_date}|${e.ticker}|${e.member_txn_type}`)
-  );
+  if (idxErr) console.error("get_insider_trading_index_counts RPC error:", idxErr);
+  const idx = (idxRaw ?? {}) as Record<string, number | string | null>;
+  const crypto = (cryptoRaw ?? {}) as { directGiving?: number; politicalSpend?: number; flagged?: number; events?: number };
+  const n = (k: string) => Number(idx[k] ?? 0);
+  const yr = (k: string) => (idx[k] ? String(idx[k]).slice(0, 4) : null);
   return {
-    corpInsiders: scores.count ?? 0,
-    corpTrades: trades.count ?? 0,
-    corpCompanies: companies,
-    congTrades: ft.count ?? 0,
-    congMembers: members,
-    coTrades: coKeys.size,
-    cryptoSpend: Number(crypto.politicalSpend ?? 0),
+    corpInsiders: n("corpInsiders"),
+    corpTradesOpenMarket: n("corpTradesOpenMarket"),
+    corpTradesAll: n("corpTradesAll"),
+    corpCompanies: n("corpCompanies"),
+    congTrades: n("congTrades"),
+    congMembers: n("congMembers"),
+    congFrom: yr("congFrom"),
+    congTo: yr("congTo"),
+    coTrades: n("coTrades"),
+    cryptoDirectGiving: Number(crypto.directGiving ?? crypto.politicalSpend ?? 0),
     cryptoFlagged: Number(crypto.flagged ?? 0),
     cryptoEvents: Number(crypto.events ?? 0),
   };
@@ -74,7 +71,7 @@ const READ_CORP: Block = {
 const CONG: Block = {
   heading: "Congressional stock trading, explained",
   paras: [
-    "Members of Congress and senior staff must disclose their securities trades under the 2012 STOCK Act, in periodic transaction reports filed with the House and the Senate. The concern here is different from the corporate side. A lawmaker is not trading their own company. They are trading companies they write laws about, fund, investigate, or oversee from a committee seat, and trading around that official knowledge is the conflict.",
+    "Members of Congress and senior staff must disclose their securities trades under the 2012 STOCK Act, in periodic transaction reports filed with the House and the Senate. The concern here is different from the corporate side. A lawmaker is not trading their own company. They are trading while holding a seat that can write laws about, fund, investigate, or oversee the companies they trade, and trading around that official knowledge is the conflict. Whether a given trade touches a member's own committee is not something this dataset can yet say: committee assignments are not loaded.",
   ],
 };
 
@@ -82,14 +79,14 @@ const READ_CONG: Block = {
   heading: "What the congressional numbers mean",
   paras: [
     "Two things make this data read differently. First, the law requires amounts to be disclosed only as ranges, such as 1,001 to 15,000 dollars, never as exact figures, so every trade shows a low and a high rather than a single number. Second, disclosure lags. A member can report a trade weeks after making it, and a long gap between the transaction date and the disclosure date is itself worth noting.",
-    "Each row shows the member, the company and its ticker, whether the trade was a purchase or a sale, the dollar range, both dates, and any committee whose jurisdiction touches the company. This dataset is currently a seed sample and is being expanded to the full House and Senate disclosure record.",
+    "Each row shows the member, the company and its ticker, whether the trade was a purchase, a sale or an exchange, the disclosed dollar range, and the transaction date. Coverage is two sources: Senate Stock Watcher, Senate periodic transaction reports from 2012 to 2020, which carry no disclosure dates, and Capitol Trades, a smaller set of House and Senate trades from 2023 to 2026, which do. No House trades before 2023 are loaded, so the disclosure-delay column is filled only for the Capitol Trades rows.",
   ],
 };
 
 const CONNECT: Block = {
   heading: "Where the two connect",
   paras: [
-    "The strongest signal of all is when a corporate insider and a member of Congress trade the same company at the same time, two people acting on what may be the same piece of information. Cross-referencing the two datasets is the next piece of this build.",
+    "A corporate insider and a member of Congress trading the same company the same way within a month of each other is a coincidence worth a look, two people who may have been acting on the same information. It is also common by chance: insiders at the large contractors in this dataset sell so often that a random day frequently falls inside such a window. The co-trading page reports that chance baseline next to every match.",
   ],
 };
 
@@ -121,11 +118,11 @@ export default async function InsiderTradingLanding() {
       eyebrow: "Corporate",
       title: "Company insiders",
       Icon: Building,
-      blurb: "Officers and directors trading their own company's stock, scored on how well each trade was timed against the market.",
+      blurb: "Officers and directors trading their own company's stock, scored on how well each open-market trade was timed against the market.",
       stats: [
-        { n: c.corpInsiders.toLocaleString(), label: "insiders scored" },
+        { n: c.corpInsiders.toLocaleString(), label: "insider-company pairs scored" },
         { n: c.corpCompanies.toLocaleString(), label: "companies" },
-        { n: c.corpTrades.toLocaleString(), label: "trades" },
+        { n: c.corpTradesOpenMarket.toLocaleString(), label: "open-market buys & sells" },
       ],
       cta: "View the leaderboard",
       accent: "#6B1A1A",
@@ -135,11 +132,11 @@ export default async function InsiderTradingLanding() {
       eyebrow: "Congressional",
       title: "Members of Congress",
       Icon: Landmark,
-      blurb: "Lawmakers trading companies they regulate, with the gap between when they traded and when they disclosed.",
+      blurb: "Lawmakers' disclosed stock trades, with amounts as the ranges the STOCK Act requires. Senate 2012–2020 (Senate Stock Watcher) plus House and Senate 2023–2026 (Capitol Trades).",
       stats: [
-        { n: c.congTrades.toLocaleString(), label: "trades" },
+        { n: c.congTrades.toLocaleString(), label: "disclosed trades" },
         { n: c.congMembers.toLocaleString(), label: "members" },
-        { n: "Seed", label: "expanding" },
+        { n: c.congFrom && c.congTo ? `${c.congFrom}–${c.congTo}` : "—", label: "coverage" },
       ],
       cta: "View the tracker",
       accent: "#1A3656",
@@ -209,14 +206,14 @@ export default async function InsiderTradingLanding() {
                     <div className="text-[9px] uppercase tracking-[0.16em] font-semibold text-[#D9A8F0]">Where the two connect</div>
                     <h3 className="text-[20px] leading-[1.15] text-[#F5EFE6]" style={serif}>Co-trading signals</h3>
                     <p className="text-[14px] leading-[1.55] text-[#F5EFE6]/65 mt-2 max-w-xl">
-                      A Member of Congress and a corporate insider trading the same company within days — two people acting on what may be the same information.
+                      A Member of Congress and a corporate insider trading the same company the same way within 30 days, with the chance baseline for each match.
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-6 mt-5 sm:mt-0 shrink-0">
                   <div>
                     <div className="text-[24px] tabular-nums leading-none text-[#F5EFE6]" style={serif}>{c.coTrades.toLocaleString()}</div>
-                    <div className="text-[9px] text-[#F5EFE6]/45 uppercase tracking-[0.12em] mt-1">co-trades</div>
+                    <div className="text-[9px] text-[#F5EFE6]/45 uppercase tracking-[0.12em] mt-1">same-direction co-trades</div>
                   </div>
                   <div className="inline-flex items-center gap-1.5 text-[13px] text-[#D9A8F0] group-hover:gap-2.5 transition-all" style={serif}>
                     <span className="text-[15px]">View the overlaps</span>
@@ -239,16 +236,16 @@ export default async function InsiderTradingLanding() {
                     <div className="text-[9px] uppercase tracking-[0.16em] font-semibold text-[#E0A458]">Crypto · policy & market</div>
                     <h3 className="text-[20px] leading-[1.15] text-[#F5EFE6]" style={serif}>Crypto Influence Watch</h3>
                     <p className="text-[14px] leading-[1.55] text-[#F5EFE6]/65 mt-2 max-w-xl">
-                      Crypto-industry lobbying and political money, lined up against abnormal token moves around the policy decisions that benefit them.
+                      Crypto-industry lobbying, direct giving and independent expenditures, lined up against abnormal token moves around the policy decisions that benefit them.
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-6 mt-5 sm:mt-0 shrink-0">
                   <div>
                     <div className="text-[24px] tabular-nums leading-none text-[#F5EFE6]" style={serif}>
-                      {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(c.cryptoSpend || 0)}
+                      {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(c.cryptoDirectGiving || 0)}
                     </div>
-                    <div className="text-[9px] text-[#F5EFE6]/45 uppercase tracking-[0.12em] mt-1">political spend</div>
+                    <div className="text-[9px] text-[#F5EFE6]/45 uppercase tracking-[0.12em] mt-1">direct giving, net of internal transfers</div>
                   </div>
                   <div className="inline-flex items-center gap-1.5 text-[13px] text-[#E0A458] group-hover:gap-2.5 transition-all" style={serif}>
                     <span className="text-[15px]">Open the watch</span>

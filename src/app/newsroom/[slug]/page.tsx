@@ -1,8 +1,9 @@
 // src/app/newsroom/[slug]/page.tsx
-// Newsroom article page. Renders a republished third-party article
-// verbatim (with attribution, canonical link to the original, and the
-// outlet's republication tracking pixel), followed by the clearly
-// separated QPQ Tracker companion analysis when one exists.
+// Newsroom article page. Renders either an original Anti-Corruption Action
+// case study (meta.original) or a republished third-party article verbatim
+// (with attribution, canonical link to the original, and the outlet's
+// republication tracking pixel), followed by the clearly separated QPQ
+// Tracker companion analysis when one exists.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,9 +25,10 @@ export function generateMetadata({
   return {
     title: meta.title,
     description: meta.summary,
-    // Canonical points at the original publisher — we are a
-    // republisher, and search engines should treat them as the source.
-    alternates: { canonical: meta.originalUrl },
+    // For republished pieces the canonical points at the original
+    // publisher, who search engines should treat as the source. An
+    // original case study is its own source and needs no override.
+    alternates: meta.original ? undefined : { canonical: meta.originalUrl },
   };
 }
 

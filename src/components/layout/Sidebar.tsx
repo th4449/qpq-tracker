@@ -87,7 +87,7 @@ const NAV_SECTIONS = [
       { href: "/lobbying", label: "Lobbying", icon: Briefcase },
       { href: "/lobbying/revolving-door", label: "Revolving Door", icon: DoorOpen },
       { href: "/policy", label: "Policy Events", icon: Scale },
-      { href: "/regulations", label: "Regulation Costs", icon: DollarSign },
+      { href: "/regulations", label: "Regulation Lobbying", icon: DollarSign },
       { href: "/regulatory", label: "Regulatory Capture", icon: Landmark },
       { href: "/fara", label: "Foreign Influence", icon: Globe },
     ],

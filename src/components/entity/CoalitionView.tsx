@@ -48,11 +48,11 @@ export function CoalitionView({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-[#E4D9C8]">
         <div>
           <p className="text-[10px] text-[#7A623E] uppercase tracking-wide mb-0.5">
-            Combined tracked giving
+            Combined direct giving + IE support
           </p>
           <p
             className="text-[16px] font-mono text-[#3F2F18]"
-            title="Sum of donations FROM all coalition members. Includes direct contributions and independent expenditures."
+            title="Sum of direct contributions and independent expenditures SUPPORTING candidates made by all coalition members. Independent expenditures spent against candidates are shown separately and are never added here."
           >
             {formatUsd(stats.total_tracked_giving)}
           </p>
@@ -71,13 +71,26 @@ export function CoalitionView({
         {stats.total_tracked_ie > 0 && (
           <div>
             <p className="text-[10px] text-[#7A623E] uppercase tracking-wide mb-0.5">
-              Independent expenditures
+              Of which IE support
             </p>
             <p
               className="text-[16px] font-mono text-[#7A1D1D]"
-              title="Sum of independent expenditures by coalition members."
+              title="Independent expenditures supporting candidates made by coalition members. Already included in the combined figure to the left; paid to vendors, not given to the candidates."
             >
               {formatUsd(stats.total_tracked_ie)}
+            </p>
+          </div>
+        )}
+        {stats.total_tracked_oppose > 0 && (
+          <div>
+            <p className="text-[10px] text-[#7A623E] uppercase tracking-wide mb-0.5">
+              Spent against candidates (IE oppose)
+            </p>
+            <p
+              className="text-[16px] font-mono text-[#7A1D1D]"
+              title="Independent expenditures coalition members reported AGAINST candidates. Money spent to defeat someone, not giving; kept out of every other figure in this panel."
+            >
+              {formatUsd(stats.total_tracked_oppose)}
             </p>
           </div>
         )}

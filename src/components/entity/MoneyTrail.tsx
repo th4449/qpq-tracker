@@ -19,11 +19,17 @@
 // aged-gold accents, the serif display face for headings.
 
 import Link from "next/link";
-import type { MoneyTrailRow, Alignment } from "@/lib/queries/money-trail";
+import {
+  MONEY_TRAIL_DONATION_LIMIT,
+  type MoneyTrailRow,
+  type Alignment,
+  type GiftVoteTiming,
+} from "@/lib/queries/money-trail";
 import {
   remainderPhrase,
   trailHeading,
   trailScope,
+  trailSliceLabel,
   trailSubtitle,
 } from "./money-trail-heading";
 
@@ -50,8 +56,12 @@ type CounterpartyGroup = {
   bestDonorPosition: MoneyTrailRow["donorPosition"];
   bestRecipientVote: string | null;
   bestAlignment: Alignment;
-  // Aggregate alignment stats.
+  // Order of the best pair's gift and vote (audit finding 9).
+  bestTiming: GiftVoteTiming;
+  // Aggregate alignment stats. "Consistent" counts only pairs where the
+  // gift preceded the vote; a gift after the vote is counted apart.
   alignedCount: number;
+  alignedAfterVoteCount: number;
   contradictionCount: number;
   // The original entity on the other side of the direction.
   donor: { id: string; name: string; type: string };
@@ -71,10 +81,14 @@ export function MoneyTrail({ entityName, rows }: Props) {
     rows.map((r) => r.outcome?.id).filter(Boolean),
   );
   const alignedTotal = groups.reduce((s, g) => s + g.alignedCount, 0);
+  const alignedAfterTotal = groups.reduce((s, g) => s + g.alignedAfterVoteCount, 0);
   const contradictionTotal = groups.reduce(
     (s, g) => s + g.contradictionCount,
     0,
   );
+  // The query returns the largest N donations by amount; at the cap, the
+  // header figure is that slice and says so.
+  const sliceLabel = trailSliceLabel(rows.length, totalTransactions, MONEY_TRAIL_DONATION_LIMIT);
 
   // Show top groups as individual paragraphs (up to 5),
   // then collapse any remainder into a summary line.
@@ -126,6 +140,7 @@ export function MoneyTrail({ entityName, rows }: Props) {
                 {groups.length} counterpart
                 {groups.length === 1 ? "y" : "ies"}
               </div>
+              <div className="mt-0.5 text-[10px] text-[#3A3530]/60">{sliceLabel}</div>
             </div>
           )}
         </div>
@@ -154,6 +169,7 @@ export function MoneyTrail({ entityName, rows }: Props) {
           <span>
             {fmtDollar(totalDollars)} tracked across{" "}
             {groups.length} counterpart{groups.length === 1 ? "y" : "ies"}
+            {" "}({sliceLabel})
           </span>
           {distinctOutcomes.size > 0 && (
             <>
@@ -168,7 +184,15 @@ export function MoneyTrail({ entityName, rows }: Props) {
             <>
               <span className="text-[#8B2D1B]/30">&middot;</span>
               <span className="text-emerald-700">
-                {alignedTotal} aligned
+                {alignedTotal} consistent with donor position (gift before vote)
+              </span>
+            </>
+          )}
+          {alignedAfterTotal > 0 && (
+            <>
+              <span className="text-[#8B2D1B]/30">&middot;</span>
+              <span className="text-stone-600">
+                {alignedAfterTotal} same direction, gift after the vote
               </span>
             </>
           )}
@@ -227,7 +251,7 @@ function NarrativeParagraph({
               : group.bestOutcome.title}
           </Link>
         )}
-        <AlignmentChip alignment={group.bestAlignment} />
+        <AlignmentChip alignment={group.bestAlignment} timing={group.bestTiming} />
       </div>
     </div>
   );
@@ -340,18 +364,36 @@ function NarrativeSentence({
 }
 
 
-function AlignmentChip({ alignment }: { alignment: Alignment }) {
+// The chip reports direction AND order. "Consistent with donor position"
+// is only said when the gift came before the vote; a vote that preceded the
+// gift is reported as such, because the gift cannot have preceded it.
+function AlignmentChip({ alignment, timing }: { alignment: Alignment; timing: GiftVoteTiming }) {
   switch (alignment) {
     case "aligned":
+      if (timing === "gift-after-vote") {
+        return (
+          <span className="px-2 py-0.5 rounded bg-stone-700/8 text-stone-700 inline-flex items-center gap-1">
+            <span aria-hidden>&#8599;</span> same direction as donor position; gift came after the vote
+          </span>
+        );
+      }
+      if (timing === "unknown") {
+        return (
+          <span className="px-2 py-0.5 rounded bg-stone-700/8 text-stone-700 inline-flex items-center gap-1">
+            <span aria-hidden>&#8599;</span> same direction as donor position; order of gift and vote unknown
+          </span>
+        );
+      }
       return (
         <span className="px-2 py-0.5 rounded bg-emerald-700/12 text-emerald-800 inline-flex items-center gap-1">
-          <span aria-hidden>&#10003;</span> aligned with donor
+          <span aria-hidden>&#10003;</span> consistent with donor position; gift preceded the vote
         </span>
       );
     case "contradiction":
       return (
         <span className="px-2 py-0.5 rounded bg-amber-700/12 text-amber-800 inline-flex items-center gap-1">
           <span aria-hidden>&#9888;</span> against donor&apos;s position
+          {timing === "gift-after-vote" ? "; gift came after the vote" : ""}
         </span>
       );
     case "no-vote":
@@ -395,7 +437,9 @@ function aggregateByCounterparty(rows: MoneyTrailRow[]): CounterpartyGroup[] {
         bestDonorPosition: null,
         bestRecipientVote: null,
         bestAlignment: "no-stated-position",
+        bestTiming: "unknown",
         alignedCount: 0,
+        alignedAfterVoteCount: 0,
         contradictionCount: 0,
         donor: row.donor,
         recipient: row.recipient,
@@ -425,27 +469,29 @@ function aggregateByCounterparty(rows: MoneyTrailRow[]): CounterpartyGroup[] {
       }
     }
 
-    // Track alignment stats.
-    if (row.alignment === "aligned") group.alignedCount += 1;
+    // Track alignment stats. Only a gift that preceded the vote counts as
+    // consistent with the donor's position.
+    if (row.alignment === "aligned") {
+      if (row.timing === "gift-after-vote") group.alignedAfterVoteCount += 1;
+      else group.alignedCount += 1;
+    }
     if (row.alignment === "contradiction") group.contradictionCount += 1;
 
     // Keep the best (most interesting) outcome/alignment pair.
-    // Prefer aligned > contradiction > no-vote > no-stated-position.
-    const ALIGNMENT_RANK: Record<Alignment, number> = {
-      aligned: 4,
-      contradiction: 3,
-      "no-vote": 2,
-      "no-stated-position": 1,
+    // Prefer aligned (gift before vote) > aligned (after) > contradiction >
+    // no-vote > no-stated-position.
+    const rank = (a: Alignment, t: GiftVoteTiming): number => {
+      if (a === "aligned") return t === "gift-after-vote" ? 4 : 5;
+      if (a === "contradiction") return 3;
+      if (a === "no-vote") return 2;
+      return 1;
     };
-    if (
-      row.outcome &&
-      ALIGNMENT_RANK[row.alignment] >
-        ALIGNMENT_RANK[group.bestAlignment]
-    ) {
+    if (row.outcome && rank(row.alignment, row.timing) > rank(group.bestAlignment, group.bestTiming)) {
       group.bestOutcome = row.outcome;
       group.bestDonorPosition = row.donorPosition;
       group.bestRecipientVote = row.recipientVotePosition ?? null;
       group.bestAlignment = row.alignment;
+      group.bestTiming = row.timing;
     }
   }
 

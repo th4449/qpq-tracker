@@ -1,8 +1,11 @@
 // src/components/geo/GeoMap.tsx
-// Client component that renders a D3 choropleth map of the US,
-// colored by donation flow per state. Uses canvas for performance
-// and fetches GeoJSON from a CDN. Shows tooltips on hover with
-// state-level donation summaries.
+// Client component that renders a D3 choropleth map of the US, colored by
+// tracked direct contributions per state. Fetches GeoJSON from a CDN and
+// the per-state totals from /api/v1/geo (get_geo_state_totals, migration
+// 293). Two measures are offered and labelled for what they are:
+//   "by contributor state" — the donor's FEC contributor address state
+//   "by candidate state"   — the recipient candidate's state
+// They measure different populations, so there is no net-flow view.
 
 "use client";
 
@@ -43,16 +46,34 @@ const STATE_NAMES: Record<string, string> = {
 
 interface StateSummary {
   state: string;
-  donorCount: number;
-  recipientCount: number;
-  totalGiven: number;
-  totalReceived: number;
-  netFlow: number;
-  topDonors: { id: string; name: string; total: number }[];
-  topRecipients: { id: string; name: string; total: number }[];
+  contributor_count: number;
+  total_given: number;
+  top_contributors: { id: string; name: string; total: number }[];
+  candidate_count: number;
+  total_received: number;
+  top_candidates: { id: string; name: string; total: number }[];
 }
 
-type ViewMode = "totalGiven" | "totalReceived" | "netFlow";
+interface GeoResponse {
+  definition: string | null;
+  measures?: { total_given: string; total_received: string };
+  states: StateSummary[];
+  unavailable?: string;
+}
+
+type ViewMode = "total_given" | "total_received";
+
+const VIEW_LABELS: Record<ViewMode, string> = {
+  total_given: "Given, by contributor state",
+  total_received: "Received, by candidate state",
+};
+
+const VIEW_DESCRIPTIONS: Record<ViewMode, string> = {
+  total_given:
+    "Tracked direct contributions summed by the contributor's FEC address state. Countable rows only; independent expenditures are not included.",
+  total_received:
+    "Tracked direct contributions summed by the recipient candidate's state (election results, FEC candidate linkage, or profile state). Countable rows only; independent expenditures and presidential candidates are not included.",
+};
 
 function fmtCurrency(amount: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -68,20 +89,25 @@ export function GeoMap() {
   const tooltipRef = useRef<HTMLDivElement>(null);
   const [stateData, setStateData] = useState<StateSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<ViewMode>("totalGiven");
+  const [unavailable, setUnavailable] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>("total_given");
   const [selectedState, setSelectedState] = useState<StateSummary | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [geoData, setGeoData] = useState<any>(null);
 
-  // Fetch donation data
+  // Fetch per-state totals
   useEffect(() => {
     fetch("/api/v1/geo")
       .then((r) => r.json())
-      .then((d) => {
+      .then((d: GeoResponse) => {
         setStateData(d.states || []);
+        setUnavailable(d.unavailable || null);
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => {
+        setUnavailable("the geography data request failed");
+        setLoading(false);
+      });
   }, []);
 
   // Fetch US states GeoJSON (TopoJSON from CDN)
@@ -127,42 +153,21 @@ export function GeoMap() {
 
     const path = d3.geoPath().projection(projection);
 
-    // Color scale based on view mode
-    const values = stateData.map((s) => {
-      if (viewMode === "totalGiven") return s.totalGiven;
-      if (viewMode === "totalReceived") return s.totalReceived;
-      return s.netFlow;
-    });
-
+    const values = stateData.map((s) => s[viewMode]);
     const maxVal = d3.max(values) || 1;
-    const minVal = d3.min(values) || 0;
 
-    let colorScale: (v: number) => string;
-    if (viewMode === "netFlow") {
-      // Diverging scale for net flow (red = net outflow, blue = net inflow)
-      const absMax = Math.max(Math.abs(minVal), Math.abs(maxVal));
-      colorScale = (v: number) => {
-        if (v === 0) return "#F1F5F9";
-        const t = v / absMax;
-        if (t > 0) return d3.interpolateBlues(Math.min(t, 1));
-        return d3.interpolateReds(Math.min(Math.abs(t), 1));
-      };
-    } else {
-      // Sequential scale
-      colorScale = (v: number) => {
-        if (v === 0) return "#F1F5F9";
-        return d3.interpolateBlues(
-          Math.max(0.1, Math.log10(v + 1) / Math.log10(maxVal + 1))
-        );
-      };
-    }
+    // Sequential, log-scaled so the long tail of small states stays visible
+    const colorScale = (v: number) => {
+      if (v <= 0) return "#F1F5F9";
+      return d3.interpolateBlues(
+        Math.max(0.1, Math.log10(v + 1) / Math.log10(maxVal + 1))
+      );
+    };
 
     function getStateValue(abbr: string): number {
       const s = stateMap.get(abbr);
       if (!s) return 0;
-      if (viewMode === "totalGiven") return s.totalGiven;
-      if (viewMode === "totalReceived") return s.totalReceived;
-      return s.netFlow;
+      return s[viewMode];
     }
 
     // Draw states
@@ -201,17 +206,12 @@ export function GeoMap() {
             tooltipRef.current.innerHTML = `
               <div class="text-[11px] font-medium text-[#1A3656]">${name}</div>
               <div class="text-[10px] text-[#64748B] mt-1">
-                Donors: ${s.donorCount} | Recipients: ${s.recipientCount}
+                Given by ${s.contributor_count.toLocaleString()} contributors in ${abbr}: ${fmtCurrency(s.total_given)}
               </div>
               <div class="text-[10px] text-[#64748B]">
-                Given: ${fmtCurrency(s.totalGiven)}
+                Received by ${s.candidate_count.toLocaleString()} ${abbr} candidates: ${fmtCurrency(s.total_received)}
               </div>
-              <div class="text-[10px] text-[#64748B]">
-                Received: ${fmtCurrency(s.totalReceived)}
-              </div>
-              <div class="text-[10px] ${s.netFlow >= 0 ? "text-blue-600" : "text-red-600"}">
-                Net: ${fmtCurrency(s.netFlow)}
-              </div>
+              <div class="text-[9px] text-[#94A3B8] mt-1">tracked direct contributions, all cycles</div>
             `;
           } else {
             tooltipRef.current.innerHTML = `
@@ -249,30 +249,37 @@ export function GeoMap() {
     );
   }
 
+  if (unavailable) {
+    return (
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-[12px] text-amber-900">
+        State totals are unavailable: {unavailable}. Nothing is shown rather
+        than a partial figure.
+      </div>
+    );
+  }
+
   return (
     <div>
-      {/* View mode toggle */}
-      <div className="flex gap-2 mb-4">
-        {(
-          [
-            ["totalGiven", "Money Given"],
-            ["totalReceived", "Money Received"],
-            ["netFlow", "Net Flow"],
-          ] as [ViewMode, string][]
-        ).map(([mode, label]) => (
+      {/* View mode toggle — two differently-based measures, no net flow */}
+      <div className="flex flex-wrap gap-2 mb-2">
+        {(Object.keys(VIEW_LABELS) as ViewMode[]).map((mode) => (
           <button
             key={mode}
             onClick={() => setViewMode(mode)}
+            title={VIEW_DESCRIPTIONS[mode]}
             className={`px-3 py-1.5 text-[11px] rounded-md transition-colors ${
               viewMode === mode
                 ? "bg-[#1A3656] text-white"
                 : "bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]"
             }`}
           >
-            {label}
+            {VIEW_LABELS[mode]}
           </button>
         ))}
       </div>
+      <p className="text-[10px] text-[#64748B] mb-4 max-w-3xl">
+        {VIEW_DESCRIPTIONS[viewMode]}
+      </p>
 
       {/* Map container */}
       <div className="relative rounded-lg border border-[#E2E8F0] bg-white p-4">
@@ -305,42 +312,42 @@ export function GeoMap() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
             <div>
-              <p className="text-[10px] text-[#94A3B8] uppercase">Donors</p>
+              <p className="text-[10px] text-[#94A3B8] uppercase">Contributors in state</p>
               <p className="text-[14px] text-[#1A3656]">
-                {selectedState.donorCount}
+                {selectedState.contributor_count.toLocaleString()}
               </p>
             </div>
             <div>
-              <p className="text-[10px] text-[#94A3B8] uppercase">
-                Total Given
+              <p className="text-[10px] text-[#94A3B8] uppercase" title={VIEW_DESCRIPTIONS.total_given}>
+                Given, by contributor state
               </p>
               <p className="text-[14px] text-[#1A3656]">
-                {fmtCurrency(selectedState.totalGiven)}
+                {fmtCurrency(selectedState.total_given)}
               </p>
             </div>
             <div>
-              <p className="text-[10px] text-[#94A3B8] uppercase">Recipients</p>
+              <p className="text-[10px] text-[#94A3B8] uppercase">Candidates in state</p>
               <p className="text-[14px] text-[#1A3656]">
-                {selectedState.recipientCount}
+                {selectedState.candidate_count.toLocaleString()}
               </p>
             </div>
             <div>
-              <p className="text-[10px] text-[#94A3B8] uppercase">
-                Total Received
+              <p className="text-[10px] text-[#94A3B8] uppercase" title={VIEW_DESCRIPTIONS.total_received}>
+                Received, by candidate state
               </p>
               <p className="text-[14px] text-[#1A3656]">
-                {fmtCurrency(selectedState.totalReceived)}
+                {fmtCurrency(selectedState.total_received)}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Top donors */}
+            {/* Top contributors */}
             <div>
               <p className="text-[10px] text-[#94A3B8] uppercase mb-2">
-                Top Donors
+                Top contributors (tracked direct giving)
               </p>
-              {selectedState.topDonors.map((d, i) => (
+              {selectedState.top_contributors.map((d, i) => (
                 <div
                   key={d.id}
                   className="flex items-center gap-2 py-1 text-[11px]"
@@ -357,17 +364,17 @@ export function GeoMap() {
                   <span className="text-[#64748B]">{fmtCurrency(d.total)}</span>
                 </div>
               ))}
-              {selectedState.topDonors.length === 0 && (
+              {selectedState.top_contributors.length === 0 && (
                 <p className="text-[10px] text-[#94A3B8]">None tracked</p>
               )}
             </div>
 
-            {/* Top recipients */}
+            {/* Top candidates */}
             <div>
               <p className="text-[10px] text-[#94A3B8] uppercase mb-2">
-                Top Recipients
+                Top candidates (tracked direct receipts)
               </p>
-              {selectedState.topRecipients.map((r, i) => (
+              {selectedState.top_candidates.map((r, i) => (
                 <div
                   key={r.id}
                   className="flex items-center gap-2 py-1 text-[11px]"
@@ -384,7 +391,7 @@ export function GeoMap() {
                   <span className="text-[#64748B]">{fmtCurrency(r.total)}</span>
                 </div>
               ))}
-              {selectedState.topRecipients.length === 0 && (
+              {selectedState.top_candidates.length === 0 && (
                 <p className="text-[10px] text-[#94A3B8]">None tracked</p>
               )}
             </div>

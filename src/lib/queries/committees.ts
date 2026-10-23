@@ -1,10 +1,31 @@
 // src/lib/queries/committees.ts
 // Query functions for committee influence scoring.
-// Calculates an influence score for each congressional committee based on:
-//   1. Total tracked donations received by committee members
-//   2. Number of members with donation records
-//   3. Average donation per member (concentration)
-//   4. Number of distinct donor sectors targeting the committee
+//
+// All aggregation happens in get_committee_influence_data() (migration 293).
+// The previous version read member_of rows and donations through supabase-js,
+// which PostgREST caps at 1,000 rows per request: the page showed "82
+// committees, 18 members with donations, $395.6M" against 3,749 memberships
+// and 528 members in the table. It also summed a member once per committee
+// AND per subcommittee, counted IE support as receipts, and divided by
+// members-with-donations while labelling the result "Avg / Member".
+//
+// What the SQL returns per committee:
+//   member_count            members whose own chamber (latest vote, else
+//                           metadata.chamber, else latest federal election
+//                           office) matches the committee's chamber, taken
+//                           from metadata.chamber or the congress.gov system
+//                           code in committee_url (hs*/hl* House, ss*/sl*/sp*
+//                           Senate; joint committees are not filtered)
+//   members_dropped         memberships set aside because the chambers
+//                           disagree (the data defect behind "Appropriations
+//                           Committee" hsap00 carrying 14 senators)
+//   direct_total            countable direct contributions to those members,
+//                           all cycles, each member counted once
+//   ie_support / ie_oppose  independent expenditures for / against those
+//                           members, kept apart from receipts
+// member_of has no dates (2 of 3,749 rows), so every figure is the member's
+// all-cycle tracked receipts, not receipts during committee tenure, and
+// there is no non-member baseline to compare against.
 //
 // The score is a composite rank, not a dollar figure, so it avoids
 // the credibility pitfalls of presenting partial totals as absolutes.
@@ -14,237 +35,151 @@ import { createServiceClient } from "@/lib/supabase/server";
 export interface CommitteeInfluenceRow {
   id: string;
   name: string;
+  chamber: string | null;
+  systemCode: string | null;
   memberCount: number;
+  membersDropped: number;
   membersWithDonations: number;
+  // Countable direct contributions, all cycles, each member once.
   totalDonationsToMembers: number;
   donationCount: number;
+  // Independent expenditures for / against the members — never receipts.
+  ieSupport: number;
+  ieOppose: number;
+  // totalDonationsToMembers / memberCount (all members, not only those with data).
   avgPerMember: number;
   topDonorSectors: string[];
+  sectorCount: number;
   influenceScore: number;
   topMembers: { id: string; name: string; total: number }[];
 }
 
+export interface CommitteeInfluenceData {
+  available: boolean;
+  unavailableReason: string | null;
+  rows: CommitteeInfluenceRow[];
+  summary: {
+    membershipRows: number;
+    membersDropped: number;
+    distinctMembers: number;
+    membersWithDonations: number;
+    // Countable direct receipts summed over distinct members (each once).
+    directTotal: number;
+    membershipsWithDates: number;
+  };
+}
+
+type RpcRow = {
+  id: string;
+  name: string;
+  chamber: string | null;
+  system_code: string | null;
+  member_count: number;
+  members_dropped: number;
+  members_with_donations: number;
+  direct_total: number | string;
+  direct_count: number;
+  ie_support: number | string;
+  ie_oppose: number | string;
+  top_members: { id: string; name: string; total: number | string }[];
+  top_donor_sectors: string[];
+  sector_count: number;
+};
+
+type RpcPayload = {
+  committees: RpcRow[];
+  summary: {
+    membership_rows: number;
+    members_dropped: number;
+    distinct_members: number;
+    members_with_donations: number;
+    direct_total: number | string;
+    memberships_with_dates: number;
+  };
+};
+
+const num = (v: unknown) => Number(v) || 0;
+
+// Composite influence score:
+//   - 50% weight on direct receipts (log-scaled to compress range)
+//   - 25% weight on donation count (engagement breadth)
+//   - 15% weight on sector diversity (how many industries' donors reach the committee)
+//   - 10% weight on member count (committee size / jurisdiction breadth)
+function influenceScore(directTotal: number, donationCount: number, sectorCount: number, memberCount: number): number {
+  const logTotal = directTotal > 0 ? Math.log10(directTotal) : 0;
+  const logCount = donationCount > 0 ? Math.log10(donationCount) : 0;
+  const score = logTotal * 50 + logCount * 25 + sectorCount * 15 + memberCount * 0.1;
+  return Math.round(score * 100) / 100;
+}
+
 // Fetch influence data for all committees (legislative_body entities).
-// Returns them sorted by composite influence score descending.
-export async function getCommitteeInfluenceScores(): Promise<
-  CommitteeInfluenceRow[]
-> {
+// Rows are sorted by composite influence score descending.
+export async function getCommitteeInfluenceData(): Promise<CommitteeInfluenceData> {
   const supabase = createServiceClient();
+  const empty: CommitteeInfluenceData = {
+    available: false,
+    unavailableReason: null,
+    rows: [],
+    summary: { membershipRows: 0, membersDropped: 0, distinctMembers: 0, membersWithDonations: 0, directTotal: 0, membershipsWithDates: 0 },
+  };
 
-  // Step 1: Get all committees and their members
-  const { data: committees } = await supabase
-    .from("entities")
-    .select("id, name")
-    .eq("type", "legislative_body")
-    .order("name");
-
-  if (!committees || committees.length === 0) return [];
-
-  // Step 2: Get all member_of relationships pointing to legislative_body
-  const { data: memberships } = await supabase
-    .from("relationships")
-    .select(
-      "source_entity_id, target_entity_id"
-    )
-    .eq("relationship_type", "member_of")
-    .in(
-      "target_entity_id",
-      committees.map((c) => c.id)
-    );
-
-  if (!memberships) return [];
-
-  // Build committee → member IDs map
-  const committeeMemberMap = new Map<string, Set<string>>();
-  for (const m of memberships) {
-    const set =
-      committeeMemberMap.get(m.target_entity_id) || new Set<string>();
-    set.add(m.source_entity_id);
-    committeeMemberMap.set(m.target_entity_id, set);
+  const { data, error } = await supabase.rpc("get_committee_influence_data");
+  if (error || !data) {
+    if (error) console.error("get_committee_influence_data RPC error:", error);
+    // The function does not exist until migration 293 is applied. Do not
+    // fall back to the capped JS aggregation: it produced wrong numbers.
+    return {
+      ...empty,
+      unavailableReason: error
+        ? `aggregate function unavailable (${error.message}); figures are not shown until migration 293 is applied`
+        : "aggregate function returned no data",
+    };
   }
 
-  // Collect all unique member IDs
-  const allMemberIds = new Set<string>();
-  for (const set of Array.from(committeeMemberMap.values())) {
-    for (const mid of Array.from(set)) {
-      allMemberIds.add(mid);
-    }
-  }
-  const memberIdArr = Array.from(allMemberIds);
+  const payload = data as RpcPayload;
+  const rows: CommitteeInfluenceRow[] = (payload.committees || []).map((c) => {
+    const directTotal = num(c.direct_total);
+    const memberCount = num(c.member_count);
+    return {
+      id: c.id,
+      name: c.name,
+      chamber: c.chamber,
+      systemCode: c.system_code,
+      memberCount,
+      membersDropped: num(c.members_dropped),
+      membersWithDonations: num(c.members_with_donations),
+      totalDonationsToMembers: directTotal,
+      donationCount: num(c.direct_count),
+      ieSupport: num(c.ie_support),
+      ieOppose: num(c.ie_oppose),
+      avgPerMember: memberCount > 0 ? directTotal / memberCount : 0,
+      topDonorSectors: c.top_donor_sectors || [],
+      sectorCount: num(c.sector_count),
+      influenceScore: influenceScore(directTotal, num(c.direct_count), num(c.sector_count), memberCount),
+      topMembers: (c.top_members || []).map((m) => ({ id: m.id, name: m.name, total: num(m.total) })),
+    };
+  });
 
-  if (memberIdArr.length === 0) return [];
+  rows.sort((a, b) => b.influenceScore - a.influenceScore);
 
-  // Step 3: Fetch donations where recipient is a committee member
-  // Use batching to avoid URL-length limits on large IN clauses
-  const BATCH = 200;
-  const allDonations: {
-    recipient_id: string;
-    amount: number;
-    donor_id: string;
-  }[] = [];
+  return {
+    available: true,
+    unavailableReason: null,
+    rows,
+    summary: {
+      membershipRows: num(payload.summary?.membership_rows),
+      membersDropped: num(payload.summary?.members_dropped),
+      distinctMembers: num(payload.summary?.distinct_members),
+      membersWithDonations: num(payload.summary?.members_with_donations),
+      directTotal: num(payload.summary?.direct_total),
+      membershipsWithDates: num(payload.summary?.memberships_with_dates),
+    },
+  };
+}
 
-  for (let i = 0; i < memberIdArr.length; i += BATCH) {
-    const batch = memberIdArr.slice(i, i + BATCH);
-    const { data } = await supabase
-      .from("donations")
-      .select("recipient_id, amount, donor_id, type, metadata")
-      .in("recipient_id", batch);
-    if (data) allDonations.push(...data);
-  }
-
-  // Build member → total received map.
-  // Exclude IE-opposing spending — that money was spent AGAINST the
-  // member, not received by them. Counting it inflates the committee
-  // influence score and total.
-  const memberTotalMap = new Map<
-    string,
-    { total: number; count: number; donorIds: Set<string> }
-  >();
-  for (const d of allDonations) {
-    const meta = (d as Record<string, unknown>).metadata as Record<string, string> | null;
-    if ((d as Record<string, unknown>).type === "independent_expenditure" && meta?.support_oppose === "O") continue;
-    const existing = memberTotalMap.get(d.recipient_id);
-    if (existing) {
-      existing.total += d.amount || 0;
-      existing.count += 1;
-      existing.donorIds.add(d.donor_id);
-    } else {
-      memberTotalMap.set(d.recipient_id, {
-        total: d.amount || 0,
-        count: 1,
-        donorIds: new Set([d.donor_id]),
-      });
-    }
-  }
-
-  // Step 4: Fetch member names for top-member display
-  const membersWithData = Array.from(memberTotalMap.keys());
-  const memberNameMap = new Map<string, string>();
-
-  for (let i = 0; i < membersWithData.length; i += BATCH) {
-    const batch = membersWithData.slice(i, i + BATCH);
-    const { data } = await supabase
-      .from("entities")
-      .select("id, name")
-      .in("id", batch);
-    if (data) {
-      for (const e of data) {
-        memberNameMap.set(e.id, e.name);
-      }
-    }
-  }
-
-  // Step 5: Fetch donor sectors for sector concentration analysis
-  const allDonorIds = new Set<string>();
-  for (const d of allDonations) {
-    allDonorIds.add(d.donor_id);
-  }
-  const donorIdArr = Array.from(allDonorIds);
-  const donorSectorMap = new Map<string, string[]>();
-
-  for (let i = 0; i < donorIdArr.length; i += BATCH) {
-    const batch = donorIdArr.slice(i, i + BATCH);
-    const { data } = await supabase
-      .from("entities")
-      .select("id, sectors")
-      .in("id", batch);
-    if (data) {
-      for (const e of data) {
-        if (e.sectors && e.sectors.length > 0) {
-          donorSectorMap.set(e.id, e.sectors);
-        }
-      }
-    }
-  }
-
-  // Step 6: Compute influence score for each committee
-  const results: CommitteeInfluenceRow[] = [];
-
-  for (const committee of committees) {
-    const members = committeeMemberMap.get(committee.id);
-    if (!members || members.size === 0) continue;
-
-    const memberArr = Array.from(members);
-    let totalDonations = 0;
-    let donationCount = 0;
-    let membersWithDonations = 0;
-    const sectorCounts = new Map<string, number>();
-    const memberTotals: { id: string; name: string; total: number }[] = [];
-
-    for (const mid of memberArr) {
-      const mdata = memberTotalMap.get(mid);
-      if (!mdata) continue;
-      membersWithDonations += 1;
-      totalDonations += mdata.total;
-      donationCount += mdata.count;
-
-      memberTotals.push({
-        id: mid,
-        name: memberNameMap.get(mid) || "Unknown",
-        total: mdata.total,
-      });
-
-      // Count sectors of donors to this member
-      for (const did of Array.from(mdata.donorIds)) {
-        const sectors = donorSectorMap.get(did);
-        if (sectors) {
-          for (const s of sectors) {
-            sectorCounts.set(s, (sectorCounts.get(s) || 0) + 1);
-          }
-        }
-      }
-    }
-
-    // Sort member totals descending, take top 5
-    memberTotals.sort((a, b) => b.total - a.total);
-    const topMembers = memberTotals.slice(0, 5);
-
-    // Top donor sectors by count
-    const topDonorSectors = Array.from(sectorCounts.entries())
-      .filter(([s]) => s !== "government_operations")
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
-      .map(([s]) => s);
-
-    const avgPerMember =
-      membersWithDonations > 0
-        ? totalDonations / membersWithDonations
-        : 0;
-
-    // Composite influence score:
-    //   - 50% weight on total donations (log-scaled to compress range)
-    //   - 25% weight on donation count (engagement breadth)
-    //   - 15% weight on sector diversity (how many industries target this committee)
-    //   - 10% weight on member count (committee size / jurisdiction breadth)
-    const logTotal =
-      totalDonations > 0 ? Math.log10(totalDonations) : 0;
-    const logCount = donationCount > 0 ? Math.log10(donationCount) : 0;
-    const sectorDiversity = sectorCounts.size;
-
-    const influenceScore =
-      logTotal * 50 +
-      logCount * 25 +
-      sectorDiversity * 15 +
-      members.size * 0.1;
-
-    results.push({
-      id: committee.id,
-      name: committee.name,
-      memberCount: members.size,
-      membersWithDonations,
-      totalDonationsToMembers: totalDonations,
-      donationCount,
-      avgPerMember,
-      topDonorSectors,
-      influenceScore: Math.round(influenceScore * 100) / 100,
-      topMembers,
-    });
-  }
-
-  // Sort by influence score descending
-  results.sort((a, b) => b.influenceScore - a.influenceScore);
-
-  return results;
+// Backward-compatible wrapper: rows only.
+export async function getCommitteeInfluenceScores(): Promise<CommitteeInfluenceRow[]> {
+  return (await getCommitteeInfluenceData()).rows;
 }
 
 // Fetch detailed data for a single committee
@@ -259,14 +194,16 @@ export async function getCommitteeDetail(committeeId: string) {
 
   if (!committee) return null;
 
-  // Get members
+  // Get members. A committee has at most ~80 members, well under the
+  // PostgREST row cap.
   const { data: memberships } = await supabase
     .from("relationships")
     .select(
       "source_entity_id, description, source:entities!source_entity_id(id, name, type)"
     )
     .eq("target_entity_id", committeeId)
-    .eq("relationship_type", "member_of");
+    .eq("relationship_type", "member_of")
+    .limit(1000);
 
   return {
     committee,

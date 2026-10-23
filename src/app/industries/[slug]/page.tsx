@@ -19,7 +19,7 @@ import {
   type IndustryOutcome,
 } from "@/lib/queries/industry";
 import { IndustryGraph } from "./IndustryGraph";
-import { formatUsd, METRIC_DESCRIPTIONS } from "@/lib/utils/money-labels";
+import { formatUsd, METRIC_DESCRIPTIONS, METRIC_LABELS } from "@/lib/utils/money-labels";
 
 // Same SECTOR_DEFS shape as /sectors page. Keep them aligned so naming
 // matches across the site.
@@ -167,33 +167,53 @@ export default async function IndustryPage({
           </div>
         </div>
 
-        {/* Industry summary tiles */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
-          <SummaryTile
-            label="Tracked PAC receipts"
-            value={network.total_pac_receipts}
-            tooltip={METRIC_DESCRIPTIONS.tracked_receipts}
-            tone="received"
-          />
-          <SummaryTile
-            label="Tracked PAC giving"
-            value={network.total_pac_giving}
-            tooltip={METRIC_DESCRIPTIONS.tracked_pac_giving}
-            tone="given"
-          />
-          <SummaryTile
-            label="Independent expenditures"
-            value={network.total_independent_expenditures}
-            tooltip={METRIC_DESCRIPTIONS.independent_expenditures}
-            tone="ie"
-          />
-          <SummaryTile
-            label="LDA lobbying spend"
-            value={network.total_lobbying}
-            tooltip={METRIC_DESCRIPTIONS.lobbying_client_spend}
-            tone="warn"
-          />
-        </div>
+        {/* Industry summary tiles — each kind of money is its own labelled
+            number; nothing here is summed across kinds. */}
+        {network.totals_available ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6">
+            <SummaryTile
+              label="Tracked receipts of sector PACs"
+              value={network.total_pac_receipts}
+              tooltip="Countable direct contributions INTO the sector's PACs from donors not tagged with this sector. Excludes transfers between sector PACs, conduit memos, self-transfers, unverified name matches, and all independent expenditures. Same definition as the figure on /sectors."
+              tone="received"
+            />
+            <SummaryTile
+              label="Direct giving to candidates"
+              value={network.total_pac_giving}
+              tooltip="Countable direct contributions FROM sector PACs to candidates and candidate committees. Transfers to other PACs and party committees are shown separately."
+              tone="given"
+            />
+            <SummaryTile
+              label="IE supporting candidates"
+              value={network.total_independent_expenditures}
+              tooltip={METRIC_DESCRIPTIONS.independent_expenditures_supporting}
+              tone="ie"
+            />
+            <SummaryTile
+              label="IE opposing candidates"
+              value={network.total_oppose_spending}
+              tooltip={METRIC_DESCRIPTIONS.independent_expenditures_opposing}
+              tone="ie_oppose"
+            />
+            <SummaryTile
+              label="Transfers to other committees"
+              value={network.total_pac_to_committees}
+              tooltip={`Countable direct contributions from sector PACs to other PACs, party and leadership committees, organizations, and candidate committees that carry no FEC candidate linkage in the data. ${formatUsd(network.total_intra_sector, { compact: true })} of this went to other PACs tagged with this sector (e.g. a super PAC funding its affiliated committees) and is excluded from the sector receipts figure.`}
+              tone="neutral"
+            />
+            <SummaryTile
+              label={METRIC_LABELS.lobbying_client_spend}
+              value={network.total_lobbying}
+              tooltip={METRIC_DESCRIPTIONS.lobbying_client_spend}
+              tone="warn"
+            />
+          </div>
+        ) : (
+          <div className="mt-6 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-900">
+            Dollar totals for this sector are unavailable: {network.unavailable_reason}.
+            Entity names and counts below come from the entity table and are current.
+          </div>
+        )}
       </header>
 
       {/* Money trail narrative */}
@@ -223,19 +243,34 @@ export default async function IndustryPage({
       {/* Four ranked cohort tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
         <CohortTable
-          heading="Top sector PACs (by tracked giving)"
+          heading={network.totals_available ? `Top sector PACs (${network.pac_count} tracked)` : "Top sector PACs"}
           rows={network.pacs}
-          tooltip={METRIC_DESCRIPTIONS.tracked_pac_giving}
+          emptyText={network.totals_available ? undefined : "Unavailable until migration 293 is applied."}
+          showDollars={network.totals_available}
+          primaryLabel="Direct to candidates"
+          primaryTooltip="Countable direct contributions from this PAC to candidates and candidate committees."
+          secondaryLabel="IE support"
+          secondaryTooltip={METRIC_DESCRIPTIONS.independent_expenditures_supporting}
+          secondaryKey="ie_support"
         />
         <CohortTable
           heading="Top donors to sector PACs"
+          emptyText={network.totals_available ? undefined : "Unavailable until migration 293 is applied."}
           rows={network.top_donors}
-          tooltip={METRIC_DESCRIPTIONS.tracked_receipts}
+          showDollars={network.totals_available}
+          primaryLabel="Direct contributions"
+          primaryTooltip="Countable direct contributions from this donor into the sector's PACs. Donors tagged with the sector themselves are excluded (their transfers are intra-sector)."
         />
         <CohortTable
-          heading="Top recipients of sector PAC spending"
+          heading="Top candidates by sector PAC money"
+          emptyText={network.totals_available ? undefined : "Unavailable until migration 293 is applied."}
           rows={network.top_recipients}
-          tooltip={METRIC_DESCRIPTIONS.tracked_donations_to_candidate}
+          showDollars={network.totals_available}
+          primaryLabel="Direct from sector PACs"
+          primaryTooltip={METRIC_DESCRIPTIONS.tracked_donations_to_candidate}
+          secondaryLabel="IE support"
+          secondaryTooltip={METRIC_DESCRIPTIONS.independent_expenditures_supporting}
+          secondaryKey="ie_support"
         />
         <OutcomeTable
           heading="Policy outcomes the sector touched"
@@ -249,13 +284,20 @@ export default async function IndustryPage({
           Methodology
         </h2>
         <p className="text-[12px] text-[#64748B] leading-relaxed max-w-3xl">
-          Industry-level totals are computed by summing donations and lobbying
-          filings where the donor, recipient, or client is tagged with the
+          Sector PACs are the PAC-typed entities tagged
           <span className="font-mono"> {slug} </span>
-          sector. Numbers reflect QPQ-tracked totals only and may understate
-          the official FEC cycle totals where the inflow ingest is incomplete.
-          Click any entity to see its full profile with the breakdown of
-          tracked vs FEC cycle totals.
+          minus candidate, party and leadership committees (excluded by FEC
+          designation and name rule). Every dollar figure counts only
+          donation rows that pass the standard exclusions (no conduit memos,
+          self-transfers, unverified name matches, quarantined or superseded
+          rows). Direct contributions, independent expenditures supporting,
+          independent expenditures opposing, transfers to other committees and
+          LDA lobbying are reported as separate figures and never added
+          together. Receipts count donors outside the sector only, so a super
+          PAC funding its own affiliated committees is not counted twice.
+          Lobbying amounts cover every issue on each LDA filing. Numbers
+          reflect PurchasingPolicy-tracked rows only and may understate the
+          official FEC cycle totals where the inflow ingest is incomplete.
         </p>
       </section>
     </div>
@@ -271,12 +313,14 @@ function SummaryTile({
   label: string;
   value: number;
   tooltip: string;
-  tone: "received" | "given" | "ie" | "warn";
+  tone: "received" | "given" | "ie" | "ie_oppose" | "warn" | "neutral";
 }) {
   const toneClass =
     tone === "received" ? "text-blue-700" :
     tone === "given" ? "text-green-700" :
     tone === "ie" ? "text-orange-700" :
+    tone === "ie_oppose" ? "text-red-800" :
+    tone === "neutral" ? "text-[#10132A]" :
     "text-[#7A1D1D]";
   return (
     <div className="border border-[#D9DEE4] rounded px-4 py-3 bg-white">
@@ -291,11 +335,23 @@ function SummaryTile({
 function CohortTable({
   heading,
   rows,
-  tooltip,
+  showDollars,
+  primaryLabel,
+  primaryTooltip,
+  secondaryLabel,
+  secondaryTooltip,
+  secondaryKey,
+  emptyText,
 }: {
   heading: string;
   rows: IndustryMember[];
-  tooltip: string;
+  emptyText?: string;
+  showDollars: boolean;
+  primaryLabel: string;
+  primaryTooltip: string;
+  secondaryLabel?: string;
+  secondaryTooltip?: string;
+  secondaryKey?: "ie_support" | "ie_oppose" | "to_committees";
 }) {
   return (
     <section>
@@ -303,7 +359,7 @@ function CohortTable({
         {heading}
       </h3>
       {rows.length === 0 ? (
-        <p className="text-[12px] text-[#94A3B8] italic">No tracked entities yet.</p>
+        <p className="text-[12px] text-[#94A3B8] italic">{emptyText ?? "No tracked entities yet."}</p>
       ) : (
         <div className="border border-[#D9DEE4] rounded overflow-hidden">
           <table className="w-full text-[13px]">
@@ -311,9 +367,16 @@ function CohortTable({
               <tr>
                 <th className="px-3 py-2 font-medium w-8">#</th>
                 <th className="px-3 py-2 font-medium">Name</th>
-                <th className="px-3 py-2 font-medium text-right" title={tooltip}>
-                  Tracked $
-                </th>
+                {showDollars && (
+                  <th className="px-3 py-2 font-medium text-right" title={primaryTooltip}>
+                    {primaryLabel}
+                  </th>
+                )}
+                {showDollars && secondaryKey && (
+                  <th className="px-3 py-2 font-medium text-right" title={secondaryTooltip}>
+                    {secondaryLabel}
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#D9DEE4]/50">
@@ -331,9 +394,16 @@ function CohortTable({
                       {r.type}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-right font-mono">
-                    {formatUsd(r.tracked_dollars, { compact: true })}
-                  </td>
+                  {showDollars && (
+                    <td className="px-3 py-2 text-right font-mono">
+                      {formatUsd(r.tracked_dollars, { compact: true })}
+                    </td>
+                  )}
+                  {showDollars && secondaryKey && (
+                    <td className="px-3 py-2 text-right font-mono text-orange-700">
+                      {formatUsd(r[secondaryKey] ?? 0, { compact: true })}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

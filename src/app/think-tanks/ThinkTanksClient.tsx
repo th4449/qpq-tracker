@@ -16,6 +16,7 @@ import type {
   ThinkTankPublication,
   ThinkTankPolicyLink,
   ThinkTankInfluenceChain,
+  ThinkTankChainLink,
 } from "./page";
 
 function formatCurrency(value: number): string {
@@ -46,6 +47,49 @@ function SourceBadge({ source }: { source: string | undefined }) {
       {SOURCE_LABEL[source] ?? source}
     </span>
   );
+}
+
+// What the record says the think tank did, with the stance where the text
+// states one: "published research opposing", "lobbied on", "advocated for".
+// This replaces showing the outcome's own status ("Enacted") as if it were the
+// think tank's contribution.
+function relationshipLabel(type: string | null | undefined, stance: string | null | undefined): string {
+  const st = stance === "opposing" ? " opposing" : stance === "supporting" ? " supporting" : "";
+  switch (type) {
+    case "published_research_for":
+      return `published research${st}`;
+    case "lobbied_for":
+      return "lobbied on (LDA filing)";
+    case "advocated_for":
+      return `advocated${st || " on"}`;
+    case "shaped_policy":
+      return `asserted to have shaped${st ? ` (${stance})` : ""}`;
+    default:
+      return type ? type.replace(/_/g, " ") : "linked to";
+  }
+}
+
+function relationshipClass(stance: string | null | undefined): string {
+  if (stance === "opposing") return "bg-red-50 text-red-800";
+  if (stance === "supporting") return "bg-green-50 text-green-800";
+  return "bg-slate-100 text-slate-700";
+}
+
+function EditorialBadge() {
+  return (
+    <span
+      className="inline-block text-[9px] px-1 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-wide whitespace-nowrap"
+      title="Editorial inference: no document-level citation is attached to this link"
+    >
+      Editorial inference
+    </span>
+  );
+}
+
+function fmtOutcomeDate(s: string | null | undefined): string | null {
+  if (!s) return null;
+  const d = new Date(s + "T00:00:00");
+  return isNaN(d.getTime()) ? s : d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
 function statusColor(status: string | null): string {
@@ -128,12 +172,17 @@ export function ThinkTanksClient({
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">
-          Think Tank Influence Pipeline
+          Think Tank Funding and Policy Links
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-3xl">
-          How corporate donors and billionaires fund think tanks that produce
-          research shaping federal policy. Trace the influence chain from
-          funding source to policy outcome.
+          How foundations and donor-advised funds fund think tanks, from the
+          grantors&rsquo; own IRS filings, and what those think tanks published
+          or lobbied on afterwards. The largest grantors on record are
+          donor-advised-fund sponsors (Schwab Charitable, Fidelity Charitable),
+          which are the legal grantor and not the original donor. A chain here
+          means a funder gave, and the think tank is on record on an outcome
+          dated after that funding; it does not establish that the money
+          produced the research or the outcome.
         </p>
       </div>
 
@@ -172,6 +221,9 @@ export function ThinkTanksClient({
           </div>
           <div className="text-[22px] font-semibold text-[#C62828]">
             {totalPolicyLinks} links to {uniqueOutcomes.size} outcomes
+          </div>
+          <div className="text-[10px] text-[#94A3B8] mt-0.5">
+            {policyLinks.filter((l) => l.editorialInference).length} of {totalPolicyLinks} are editorial inference
           </div>
         </div>
       </div>
@@ -256,8 +308,13 @@ export function ThinkTanksClient({
           sponsor is the legal grantor, not the original donor). &quot;Press
           estimates&quot; are figures from investigative reporting seeded without
           a filing citation; they are shown for context and never added to any
-          total. &quot;Policy links&quot; indicate a think tank produced research
-          or advocacy aligned with a specific policy outcome — not proof of
+          total. &quot;Policy links&quot; are relationship records saying a think tank
+          published research on, lobbied on, or advocated on a specific policy
+          outcome; the label shows what the record says and the stance where
+          the text states one. Links flagged &quot;editorial inference&quot;
+          have no document-level citation. In the pipeline, an outcome is chained
+          to a funder only when it is dated after the end of the grant&rsquo;s
+          tax year (or after the donation date). None of this is proof of
           causation.
         </p>
       </div>
@@ -325,7 +382,7 @@ function PipelineTab({
           →
         </div>
         <div className="col-span-4 text-[11px] uppercase tracking-wider text-[#64748B] font-medium">
-          Policy Outcomes
+          On record, after the funding
         </div>
       </div>
 
@@ -379,23 +436,27 @@ function PipelineTab({
             <div className="col-span-4">
               {chain.policyLinks.length === 0 ? (
                 <span className="text-[12px] text-[#94A3B8] italic">
-                  No direct policy links yet
+                  {chain.policyLinksTotal
+                    ? `${chain.policyLinksTotal} policy link${chain.policyLinksTotal === 1 ? "" : "s"} on record, none dated after this funding${chain.firstFundedThrough ? ` (through ${chain.firstFundedThrough.slice(0, 4)})` : ""}`
+                    : "No policy links on record"}
                 </span>
               ) : (
-                <div className="space-y-1">
-                  {chain.policyLinks.slice(0, 3).map((link) => (
-                    <div key={link.outcomeId} className="flex items-center gap-2">
+                <div className="space-y-1.5">
+                  {chain.policyLinks.slice(0, 3).map((link: ThinkTankChainLink) => (
+                    <div key={link.outcomeId} className="flex items-start gap-2 flex-wrap">
                       <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded ${statusColor(link.outcomeStatus)}`}
+                        className={`text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap ${relationshipClass(link.stance)}`}
                       >
-                        {link.outcomeStatus ?? "unknown"}
+                        {relationshipLabel(link.relationshipType, link.stance)}
                       </span>
                       <Link
                         href={`/entity/${link.outcomeId}`}
-                        className="text-[12px] text-[#1E3A5F] hover:underline truncate"
+                        className="text-[12px] text-[#1E3A5F] hover:underline"
                       >
                         {link.outcomeTitle}
+                        {fmtOutcomeDate(link.outcomeDate) ? <span className="text-[#94A3B8]"> ({fmtOutcomeDate(link.outcomeDate)})</span> : null}
                       </Link>
+                      {link.editorialInference && <EditorialBadge />}
                     </div>
                   ))}
                   {chain.policyLinks.length > 3 && (
@@ -624,21 +685,33 @@ function ThinkTanksTab({
                           className="flex items-start gap-3 px-3 py-2 rounded bg-red-50/50"
                         >
                           <span
-                            className={`text-[10px] px-1.5 py-0.5 rounded mt-0.5 ${statusColor(link.outcomeStatus)}`}
+                            className={`text-[10px] px-1.5 py-0.5 rounded mt-0.5 whitespace-nowrap ${relationshipClass(link.stance)}`}
                           >
-                            {link.outcomeStatus ?? "unknown"}
+                            {relationshipLabel(link.relationshipType, link.stance)}
                           </span>
                           <div className="flex-1">
-                            <Link
-                              href={`/entity/${link.outcomeId}`}
-                              className="text-[13px] text-[#1E3A5F] hover:underline"
-                            >
-                              {link.outcomeTitle}
-                            </Link>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Link
+                                href={`/entity/${link.outcomeId}`}
+                                className="text-[13px] text-[#1E3A5F] hover:underline"
+                              >
+                                {link.outcomeTitle}
+                              </Link>
+                              <span className={`text-[9px] px-1 py-0.5 rounded ${statusColor(link.outcomeStatus)}`}>
+                                outcome {link.outcomeStatus ?? "status unknown"}
+                                {fmtOutcomeDate(link.outcomeDate) ? ` · ${fmtOutcomeDate(link.outcomeDate)}` : ""}
+                              </span>
+                              {link.editorialInference && <EditorialBadge />}
+                            </div>
                             {link.description && (
                               <p className="text-[11px] text-[#64748B] mt-0.5">
                                 {link.description}
                               </p>
+                            )}
+                            {link.sourceUrl && (
+                              <a href={link.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] text-[#2563EB] hover:underline">
+                                source →
+                              </a>
                             )}
                           </div>
                         </div>
@@ -773,32 +846,37 @@ function PolicyTab({
       outcomeTitle: string;
       outcomeId: string;
       outcomeStatus: string | null;
-      thinkTanks: { name: string; id: string; description: string | null }[];
+      thinkTanks: {
+        name: string;
+        id: string;
+        description: string | null;
+        relationshipType: string | null | undefined;
+        stance: string | null | undefined;
+        editorialInference: boolean;
+      }[];
     }
   >();
 
   for (const link of policyLinks) {
+    const entry = {
+      name: link.thinkTankName,
+      id: link.thinkTankId,
+      description: link.description,
+      relationshipType: link.relationshipType,
+      stance: link.stance,
+      editorialInference: !!link.editorialInference,
+    };
     const existing = outcomeGroup.get(link.outcomeId);
     if (existing) {
-      if (!existing.thinkTanks.some((t) => t.id === link.thinkTankId)) {
-        existing.thinkTanks.push({
-          name: link.thinkTankName,
-          id: link.thinkTankId,
-          description: link.description,
-        });
+      if (!existing.thinkTanks.some((t) => t.id === link.thinkTankId && t.relationshipType === link.relationshipType)) {
+        existing.thinkTanks.push(entry);
       }
     } else {
       outcomeGroup.set(link.outcomeId, {
         outcomeTitle: link.outcomeTitle,
         outcomeId: link.outcomeId,
         outcomeStatus: link.outcomeStatus,
-        thinkTanks: [
-          {
-            name: link.thinkTankName,
-            id: link.thinkTankId,
-            description: link.description,
-          },
-        ],
+        thinkTanks: [entry],
       });
     }
   }
@@ -839,17 +917,22 @@ function PolicyTab({
               </Link>
               <div className="mt-2">
                 <span className="text-[11px] uppercase tracking-wider text-[#64748B]">
-                  Influenced by
+                  Think tanks on record
                 </span>
                 <div className="flex flex-wrap gap-2 mt-1">
                   {outcome.thinkTanks.map((tt) => (
-                    <Link
-                      key={tt.id}
-                      href={`/entity/${tt.id}`}
-                      className="text-[12px] px-2 py-1 rounded bg-[#1E3A5F]/5 text-[#1E3A5F] hover:bg-[#1E3A5F]/10 transition-colors"
-                    >
-                      {tt.name}
-                    </Link>
+                    <span key={`${tt.id}-${tt.relationshipType ?? ""}`} className="inline-flex items-center gap-1.5">
+                      <Link
+                        href={`/entity/${tt.id}`}
+                        className="text-[12px] px-2 py-1 rounded bg-[#1E3A5F]/5 text-[#1E3A5F] hover:bg-[#1E3A5F]/10 transition-colors"
+                      >
+                        {tt.name}
+                      </Link>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded ${relationshipClass(tt.stance)}`}>
+                        {relationshipLabel(tt.relationshipType, tt.stance)}
+                      </span>
+                      {tt.editorialInference && <EditorialBadge />}
+                    </span>
                   ))}
                 </div>
               </div>

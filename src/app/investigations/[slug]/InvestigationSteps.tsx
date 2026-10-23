@@ -159,16 +159,49 @@ export function InvestigationSteps({
                 {typeLabels[info.type] || info.type}
               </span>
               {stop.amount && (
-                <span className="text-[12px] font-mono text-[#10132A] ml-auto">
+                <span
+                  className="text-[12px] font-mono text-[#10132A] ml-auto"
+                  title={stop.amountLabel ?? undefined}
+                >
                   {formatCurrency(stop.amount)}
                 </span>
               )}
             </div>
+            {/* Every figure says what it measures (credibility invariant 1). */}
+            {stop.amount && stop.amountLabel && (
+              <p className="text-[10px] text-[#94A3B8] ml-9 -mt-2 mb-3 text-right">
+                {stop.amountLabel}
+              </p>
+            )}
 
             {/* Narrative */}
             <p className="text-[13px] text-[#64748B] leading-relaxed ml-9">
               {stop.narrative}
             </p>
+
+            {/* Per-stop provenance: a source link, or an editorial mark when
+                the stop is context rather than a sourced record. */}
+            <div className="ml-9 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
+              {stop.editorial && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 uppercase tracking-wide">
+                  editorial context
+                </span>
+              )}
+              {(stop.sources ?? []).map((src, i) => (
+                <a
+                  key={i}
+                  href={src.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#2563EB] hover:underline"
+                >
+                  {src.label}
+                </a>
+              ))}
+              {!stop.editorial && (stop.sources ?? []).length === 0 && (
+                <span className="text-[#94A3B8] italic">source pending</span>
+              )}
+            </div>
 
             {/* Description from database */}
             {info.description && (

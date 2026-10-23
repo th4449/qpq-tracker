@@ -60,7 +60,9 @@ function formatDate(d: string | null): string {
 
 const CONNECTION_LABELS: Record<string, string> = {
   stock_holding: "Holds stock in",
-  donation: "Received donations from",
+  // The politician received direct contributions from a PAC affiliated
+  // with the company; the company's contracts are a separate record.
+  donation: "Received contributions from a PAC of",
   employment: "Employed by",
   contract_recipient: "Received contracts from",
 };
@@ -437,8 +439,9 @@ export function GovernmentContractsSection({
           </div>
           <p className="text-[10px] text-[#94A3B8] mt-3">
             Stock disclosures from Senate EFD / House Financial Disclosures.
-            Contract data from USASpending.gov.
-            Connection does not imply wrongdoing.
+            Contract data from USASpending.gov. Contributions and contracts are
+            separate records; neither is shown as a cause of the other, and a
+            connection does not imply wrongdoing.
           </p>
         </div>
       )}

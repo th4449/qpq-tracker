@@ -4,7 +4,12 @@
 
 import { describe, it, expect } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { listPolicyEvents, stanceFromRelationshipType } from "./policy-events";
+import {
+  isInferredStanceEdge,
+  listPolicyEvents,
+  stanceEdgeLabel,
+  stanceFromRelationshipType,
+} from "./policy-events";
 
 // A chainable stand-in for the Supabase query builder. Every builder method
 // records the call and returns `this`; awaiting the builder resolves to the
@@ -42,11 +47,16 @@ function makeFakeClient(result: {
 }
 
 describe("stanceFromRelationshipType", () => {
-  it("maps support-leaning edges to support", () => {
+  it("maps support edges to support", () => {
     expect(stanceFromRelationshipType("advocated_for")).toBe("support");
-    expect(stanceFromRelationshipType("lobbied_for")).toBe("support");
     expect(stanceFromRelationshipType("priority_bill_for")).toBe("support");
     expect(stanceFromRelationshipType("shaped_policy")).toBe("support");
+  });
+  it("treats lobbying as direction-neutral (audit finding 16)", () => {
+    // An LDA filing says a client lobbied ON a bill, not which way.
+    expect(stanceFromRelationshipType("lobbied_for")).toBe("neutral");
+    expect(stanceEdgeLabel("lobbied_for")).toBe("Lobbied on");
+    expect(stanceEdgeLabel("lobbied_for")).not.toMatch(/for|support/i);
   });
   it("maps opposition edges to oppose", () => {
     expect(stanceFromRelationshipType("opposed")).toBe("oppose");
@@ -61,6 +71,26 @@ describe("stanceFromRelationshipType", () => {
     expect(stanceFromRelationshipType("issued_rule")).toBe("unknown");
     expect(stanceFromRelationshipType("donated_to")).toBe("unknown");
     expect(stanceFromRelationshipType("")).toBe("unknown");
+  });
+});
+
+describe("isInferredStanceEdge", () => {
+  it("flags donation-derived edges by inference_basis or editorial_inference", () => {
+    expect(
+      isInferredStanceEdge({
+        inference_basis: "Inferred from PAC donations to candidates who voted on or advocated for this outcome",
+        editorial_inference: true,
+      }),
+    ).toBe(true);
+    expect(isInferredStanceEdge({ editorial_inference: "true" })).toBe(true);
+    expect(isInferredStanceEdge({ inference_basis: "Aggregated from FEC donation records in QPQ database" })).toBe(true);
+  });
+  it("keeps cited edges", () => {
+    expect(isInferredStanceEdge(null)).toBe(false);
+    expect(isInferredStanceEdge(undefined)).toBe(false);
+    expect(isInferredStanceEdge({})).toBe(false);
+    expect(isInferredStanceEdge({ source: "regulations.gov", inference_basis: "" })).toBe(false);
+    expect(isInferredStanceEdge({ editorial_inference: false })).toBe(false);
   });
 });
 

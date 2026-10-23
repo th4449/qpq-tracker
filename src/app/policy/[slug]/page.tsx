@@ -12,8 +12,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createServiceClient } from "@/lib/supabase/server";
-import { getPolicyEventBySlug } from "@/lib/queries/policy-events";
+import { getPolicyEventBySlug, stanceEdgeLabel } from "@/lib/queries/policy-events";
 import { REGULATOR_LABELS, EVENT_TYPE_LABELS } from "@/lib/policy/filters";
+import { spendingBreakdown } from "@/lib/policy/schemas";
 import type { PolicyPosition } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -49,9 +50,17 @@ const STANCE_BADGE: Record<PolicyPosition, string> = {
 const STANCE_LABEL: Record<PolicyPosition, string> = {
   support: "Supported",
   oppose: "Opposed",
-  neutral: "Commented",
+  neutral: "On record (no stated direction)",
   unknown: "On record",
 };
+
+// Badge text for one position. A lobbying filing says the client lobbied ON
+// the rule, not which way, so it never reads "Supported" (audit finding 16).
+function positionLabel(stance: PolicyPosition, relationshipType: string): string {
+  if (stance === "neutral" && relationshipType === "lobbied_for") return "Lobbied on";
+  if (stance === "neutral" && relationshipType === "commented_on") return "Commented";
+  return STANCE_LABEL[stance];
+}
 
 export async function generateMetadata({
   params,
@@ -79,6 +88,10 @@ export default async function PolicyEventDetailPage({
   if (!event) notFound();
 
   const s = event.spending;
+  // Migration 295 splits candidate giving from transfers to PACs. Until the
+  // cache is recomputed with it, total_giving is the older mixed figure and
+  // is labelled as such rather than as giving to candidates.
+  const breakdown = spendingBreakdown(s);
   const sectorList = s.sector_slugs.map((x) => x.replace(/_/g, " ")).join(", ") || "financial-sector";
   const codeList = s.issue_codes.join(", ");
   const windowStart = event.event_date
@@ -98,6 +111,7 @@ export default async function PolicyEventDetailPage({
       name: c.entity?.name ?? "Unknown entity",
       stance: c.position as PolicyPosition,
       detail: c.evidence_type.replace(/_/g, " "),
+      relationship_type: c.evidence_type,
       url: c.evidence_url,
       curated: true,
     })),
@@ -106,11 +120,23 @@ export default async function PolicyEventDetailPage({
       entity_id: d.entity_id,
       name: d.entity_name,
       stance: d.stance,
-      detail: d.relationship_type.replace(/_/g, " "),
+      detail: stanceEdgeLabel(d.relationship_type),
+      relationship_type: d.relationship_type,
       url: d.source_url,
       curated: false,
     })),
   ];
+  const curatedCount = event.curated_positions.length;
+  const derivedCount = event.derived_positions.length;
+  // Say where the positions come from only when that is where they come from.
+  const positionsSource =
+    curatedCount > 0 && derivedCount > 0
+      ? "curated and from the relationships graph"
+      : curatedCount > 0
+        ? "curated"
+        : derivedCount > 0
+          ? "cited edges in the relationships graph"
+          : "none recorded";
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
@@ -190,9 +216,12 @@ export default async function PolicyEventDetailPage({
         Traceable spending around this event
       </h2>
       <p className="text-[12px] text-[#94A3B8] mb-2">
-        Tracked giving from {sectorList} donors in the year before the event, and lobbying on{" "}
+        {breakdown
+          ? `Tracked direct contributions from ${sectorList} donors to candidates in the year before the event, with transfers to PACs and parties and independent expenditures reported apart, and lobbying on `
+          : `Tracked giving from ${sectorList} donors in the year before the event (this figure still includes transfers to PACs and parties; a candidate-only split is pending recompute), and lobbying on `}
         {codeList || "related"} issue codes in the surrounding window. These are partial, tracked
-        figures scoped to a window, not totals for the industry.
+        figures scoped to a window, not totals for the industry. Independent expenditures are spent
+        for or against candidates, not given to them, and are never added to the giving figures.
       </p>
       <p className="text-[12px] text-[#94A3B8] mb-4">
         {windowStart
@@ -208,28 +237,75 @@ export default async function PolicyEventDetailPage({
           : ""}
         {s.computed_at ? ` Figures computed ${formatDate(s.computed_at.slice(0, 10))}.` : ""}
       </p>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-        <Tile label={`Tracked giving (${sectorList})`} value={formatCurrency(s.total_giving)} sub={`${s.donation_count.toLocaleString()} donations`} />
-        <Tile label="Opposition spending" value={formatCurrency(s.oppose_spending)} sub="independent expenditures against" />
-        <Tile label={`Lobbying (${codeList || "related"})`} value={formatCurrency(s.lobbying_total)} sub={`${s.lobbying_count.toLocaleString()} filings`} />
-        <Tile label="Positions on record" value={String(positions.length)} sub="from the relationships graph" />
+      <div className={`grid grid-cols-2 ${breakdown ? "md:grid-cols-3" : "md:grid-cols-4"} gap-3 mb-8`}>
+        {breakdown ? (
+          <>
+            <Tile
+              label={`Tracked direct giving to candidates (${sectorList})`}
+              value={formatCurrency(s.total_giving)}
+              sub={`${s.donation_count.toLocaleString()} contributions to person recipients`}
+            />
+            <Tile
+              label={`Transfers to PACs and parties (${sectorList})`}
+              value={formatCurrency(breakdown.pacTransferGiving)}
+              sub={`${breakdown.pacTransferCount.toLocaleString()} contributions to non-person recipients`}
+            />
+            <Tile
+              label="IE support"
+              value={formatCurrency(s.support_giving)}
+              sub={`${breakdown.supportCount.toLocaleString()} independent expenditures for candidates`}
+            />
+            <Tile
+              label="IE oppose"
+              value={formatCurrency(s.oppose_spending)}
+              sub={`${breakdown.opposeCount.toLocaleString()} independent expenditures against candidates`}
+            />
+          </>
+        ) : (
+          <>
+            <Tile
+              label={`Tracked giving, all recipients incl. PACs (${sectorList})`}
+              value={formatCurrency(s.total_giving)}
+              sub={`${s.donation_count.toLocaleString()} rows; includes transfers to PACs and parties`}
+            />
+            <Tile label="IE oppose" value={formatCurrency(s.oppose_spending)} sub="independent expenditures against candidates" />
+          </>
+        )}
+        <Tile label={`Lobbying (${codeList || "related"})`} value={formatCurrency(s.lobbying_total)} sub={`${s.lobbying_count.toLocaleString()} filings, whole-filing LDA totals`} />
+        <Tile label="Positions on record" value={String(positions.length)} sub={positionsSource} />
       </div>
 
-      {/* Spending-window visualization: giving vs lobbying to true proportion,
-          plus the support/oppose split of tracked giving where it is known. */}
-      {(s.total_giving > 0 || s.lobbying_total > 0) && (
-        <div className="mb-8 border border-[#D9DEE4] rounded bg-white p-4">
-          <SpendBar label={`Tracked giving (${sectorList})`} value={s.total_giving} max={Math.max(s.total_giving, s.lobbying_total, 1)} color="#1A3656" />
-          <SpendBar label={`Lobbying (${codeList || "related"})`} value={s.lobbying_total} max={Math.max(s.total_giving, s.lobbying_total, 1)} color="#64748B" />
-          {(s.support_giving > 0 || s.oppose_spending > 0) && (
+      {/* Spending-window visualization: giving vs lobbying to true proportion.
+          Independent expenditures are separate labelled bars, never a share of
+          the giving figure. */}
+      {(s.total_giving > 0 || s.lobbying_total > 0 || s.support_giving > 0 || s.oppose_spending > 0) && (() => {
+        const max = Math.max(s.total_giving, s.lobbying_total, s.support_giving, s.oppose_spending, breakdown?.pacTransferGiving ?? 0, 1);
+        return (
+          <div className="mb-8 border border-[#D9DEE4] rounded bg-white p-4">
+            <SpendBar
+              label={breakdown ? `Tracked direct giving to candidates (${sectorList})` : `Tracked giving, all recipients incl. PACs (${sectorList})`}
+              value={s.total_giving}
+              max={max}
+              color="#1A3656"
+            />
+            {breakdown && breakdown.pacTransferGiving > 0 && (
+              <SpendBar label="Transfers to PACs and parties" value={breakdown.pacTransferGiving} max={max} color="#8B9BB4" />
+            )}
+            {s.support_giving > 0 && (
+              <SpendBar label="Independent expenditures supporting candidates" value={s.support_giving} max={max} color="#2F855A" />
+            )}
+            {s.oppose_spending > 0 && (
+              <SpendBar label="Independent expenditures opposing candidates" value={s.oppose_spending} max={max} color="#B7791F" />
+            )}
+            <SpendBar label={`Lobbying (${codeList || "related"})`} value={s.lobbying_total} max={max} color="#64748B" />
             <p className="text-[12px] text-[#94A3B8] mt-2">
-              Of tracked giving, {formatCurrency(s.support_giving)} was independent
-              expenditures supporting and {formatCurrency(s.oppose_spending)} opposing;
-              the remainder is direct contributions with no stated direction.
+              {breakdown
+                ? "Giving to candidates, transfers to PACs, independent expenditures and lobbying are separate figures and are not summed."
+                : "The giving bar mixes contributions to candidates with transfers to PACs and parties; independent expenditures and lobbying are separate figures and are not summed."}
             </p>
-          )}
-        </div>
-      )}
+          </div>
+        );
+      })()}
 
       {/* Positions */}
       <h2 className="text-[15px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-4 border-b border-[#D9DEE4] pb-2">
@@ -238,7 +314,7 @@ export default async function PolicyEventDetailPage({
       {positions.length === 0 ? (
         <p className="text-[14px] text-[#64748B] mb-8">
           No entity positions are recorded for this event yet. Positions are shown only where an
-          entity has a cited stance on the record.
+          entity has a cited stance on the record; stances inferred from donations are not shown.
         </p>
       ) : (
         <ul className="divide-y divide-[#E2E8F0] border border-[#D9DEE4] rounded bg-white mb-8">
@@ -265,7 +341,7 @@ export default async function PolicyEventDetailPage({
                 </p>
               </div>
               <span className={`shrink-0 text-[11px] px-2 py-0.5 rounded-full ${STANCE_BADGE[p.stance]}`}>
-                {STANCE_LABEL[p.stance]}
+                {positionLabel(p.stance, p.relationship_type)}
               </span>
             </li>
           ))}

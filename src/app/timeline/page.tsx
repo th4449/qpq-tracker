@@ -21,7 +21,22 @@ type TimelineEvent = {
   subtitle?: string;
   entityId?: string;
   amount?: number;
+  // True when the row's date is after today: an effective date on the
+  // record, not something that has happened (audit finding 21).
+  future?: boolean;
 };
+
+// Dates in this database are ISO calendar dates. `new Date("2026-11-16")`
+// parses as UTC midnight, so formatting in the server's local zone can show
+// the previous day; format in UTC.
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -182,13 +197,23 @@ export default async function TimelinePage({
     }
 
     const { data: outcomes } = await outcomeQuery;
+    // Today in UTC as YYYY-MM-DD, comparable with the ISO dates below.
+    const today = new Date().toISOString().slice(0, 10);
     for (const o of outcomes ?? []) {
+      // A regulation's `date` can be its effective date, which may be in
+      // the future (three rules on 2026-10-22 carried status "enacted" and
+      // dates in Oct-Nov 2026). Say so rather than listing a future date as
+      // something that happened.
+      const future = o.date > today;
       events.push({
         id: `outcome-${o.id}`,
         date: o.date,
         type: "outcome",
         title: o.title,
-        subtitle: `${o.type || ""} \u00B7 ${o.status || ""}`.trim(),
+        subtitle: future
+          ? `${o.type || ""} \u00B7 ${o.status || ""} \u00B7 effective date on the record, not yet reached`.trim()
+          : `${o.type || ""} \u00B7 ${o.status || ""}`.trim(),
+        future,
       });
     }
   }
@@ -223,15 +248,16 @@ export default async function TimelinePage({
                 <div className="bg-white border border-[#D9DEE4] rounded-lg px-4 py-3 shadow-sm">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs text-[#64748B] font-mono">
-                      {new Date(evt.date).toLocaleDateString("en-US", {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {formatDate(evt.date)}
                     </span>
                     <span className={`text-xs px-2 py-0.5 rounded-full text-white ${EVENT_COLORS[evt.type]}`}>
                       {EVENT_LABELS[evt.type]}
                     </span>
+                    {evt.future && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                        effective date (future)
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm font-medium text-[#10132A]">
                     {evt.entityId ? (

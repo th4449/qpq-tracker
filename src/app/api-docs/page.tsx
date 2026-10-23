@@ -43,7 +43,7 @@ const ENDPOINTS: Endpoint[] = [
   },
   {
     path: "/api/v1/elections",
-    summary: "Donor to PAC to candidate to result flows for a cycle, with summary counts.",
+    summary: "Donor to PAC to candidate to result flows for a cycle, with summary counts. Won/Lost is reported only for rows with a sourced result; the rest flow to a \"result not sourced\" node.",
     params: [
       { name: "year", note: "election year" },
       { name: "state", note: "two-letter state code" },
@@ -53,7 +53,7 @@ const ENDPOINTS: Endpoint[] = [
   },
   {
     path: "/api/v1/geo",
-    summary: "Donation totals by US state, for money originating in and flowing to each state.",
+    summary: "Tracked direct contributions by US state, as two separate measures: by contributor state (total_given, contributor_count) and by candidate state (total_received, candidate_count). The two populations differ, so no net flow is given.",
   },
   {
     path: "/api/v1/insider-trading",

@@ -354,15 +354,19 @@ function PathRow({ path }: { path: PacAttributionPath }) {
           </span>
         )}
       </div>
-      {/* Documented floor — the provable end-to-end minimum, as opposed
-          to the modeled attributed amount above. */}
+      {/* floor_amount is the smallest single reported leg on the path. It
+          is NOT an end-to-end minimum: nothing records how much of one leg
+          came from the previous one, so it can exceed the modeled estimate
+          ($4.1M "floor" under a $134K estimate, audit finding 18). */}
       {path.floorAmount != null && path.floorAmount > 0 && (
         <p className="mt-0.5 pl-1 text-[11px] text-[#3A3530]/70">
-          at least{" "}
+          smallest single documented leg{" "}
           <span className="tabular-nums text-[#3A3530]">
             {fmtDollar(path.floorAmount)}
-          </span>{" "}
-          documented end-to-end
+          </span>
+          {path.floorAmount > path.attributedAmount
+            ? " (larger than the modeled estimate: the leg carried money from other sources too)"
+            : ""}
         </p>
       )}
     </div>

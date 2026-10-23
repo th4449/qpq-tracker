@@ -18,6 +18,9 @@
 // verification and are deliberately absent: a Taylor receipt to Keystone
 // Renewal, and a Bruce Taylor contribution to the Fischer campaign.
 //
+// CORRECTIONS 2026-10-23 (site accuracy audit): listed in the "Corrections"
+// paragraph at the end of the Method section, each with its source.
+//
 // CHART DATA is hardcoded from those verified filings, not queried live —
 // these are journalism figures pinned to their verification date, exactly like
 // the Michigan companion analysis. The linked entity pages serve live data
@@ -92,7 +95,11 @@ function H2({ children }: { children: React.ReactNode }) {
 
 const ENTITY = {
   taylor: "/entity/cf7f4c1e-bc6f-474a-8bd6-2581a7ba1fd3",
-  maga: "/entity/6e80b500-d6b3-40ae-b5b0-d4149e070a16",
+  // C00892471, the committee that reported the 2025-03-26 receipt (confirmed
+  // in the tracker 2026-10-23). The 2024-cycle MAGA Inc. (C00825851) is a
+  // separate profile, linked only for its independent-expenditure record.
+  maga: "/entity/9f92d056-bb5a-4803-8715-06fe2f657e02",
+  magaPredecessor: "/entity/6e80b500-d6b3-40ae-b5b0-d4149e070a16",
   clf: "/entity/41447a6e-1bc4-41f2-84c8-b57946abac22",
   slf: "/entity/beecfecf-e3f1-4240-951d-2bb6bc6bdc8a",
   afp: "/entity/7f54c016-5004-40de-b11c-ab9b1ffd60ee",
@@ -108,6 +115,7 @@ const ENTITY = {
 
 const RECEIPTS = [
   { date: "2020-11-02", amount: 100000, to: "Senate Leadership Fund", fec: "C00571703", href: ENTITY.slf },
+  { date: "2020-11-17", amount: 150000, to: "Americans for Prosperity Action", fec: "C00687103", href: ENTITY.afp },
   { date: "2020-11-30", amount: 125000, to: "Senate Leadership Fund", fec: "C00571703", href: ENTITY.slf },
   { date: "2022-10-28", amount: 100000, to: "Congressional Leadership Fund", fec: "C00504530", href: ENTITY.clf },
   { date: "2022-10-31", amount: 200000, to: "Americans for Prosperity Action", fec: "C00687103", href: ENTITY.afp },
@@ -123,9 +131,10 @@ const RECEIPTS = [
 const REG_EVENTS = [
   { date: "2024-05-06", label: "FDA deletes numeric water criteria" },
   { date: "2025-01-16", label: "Sidley Austin registration, “Regulation of food safety”" },
-  { date: "2025-03-15", label: "FDA announces traceability delay" },
+  { date: "2025-03-20", label: "FDA announces intent to delay traceability rule" },
+  { date: "2025-08-07", label: "FDA proposes July 20, 2028 compliance date" },
   { date: "2025-11-12", label: "PL 119-37 §780 enforcement bar signed" },
-  { date: "2026-02-15", label: "Cyclosporiasis outbreak declared" },
+  { date: "2026-07-14", label: "CDC HAN 531 on the cyclosporiasis outbreak" },
 ];
 
 const LOBBY_QUARTERS = [
@@ -135,9 +144,10 @@ const LOBBY_QUARTERS = [
   { q: "Q4 2025", amount: 50000, note: "§780 signed Nov 12" },
 ];
 
-// Time scale helpers for the SVG charts. Domain 2020-07-01 .. 2026-07-01.
+// Time scale helpers for the SVG charts. Domain 2020-07-01 .. 2026-09-01
+// (extended so the July 14, 2026 CDC marker sits inside the axis).
 const T0 = Date.parse("2020-07-01");
-const T1 = Date.parse("2026-07-01");
+const T1 = Date.parse("2026-09-01");
 function tx(date: string, x0: number, x1: number): number {
   const t = Date.parse(date);
   return x0 + ((t - T0) / (T1 - T0)) * (x1 - x0);
@@ -203,8 +213,10 @@ function TimelineChart() {
       </div>
       <p className="text-[10.5px] text-[#94A3B8] mt-1.5">
         Hover any marker for its date, amount, and source. Regulatory dates
-        are Federal Register documents 2024-09153, the FDA delay announcement
-        of March 2025, and Public Law 119-37.
+        are Federal Register documents 2024-09153 and 2025-14967, the FDA
+        constituent update of March 20, 2025, Public Law 119-37, and CDC HAN
+        531 of July 14, 2026. Receipts re-checked against the tracker&rsquo;s
+        ledger on October 23, 2026.
       </p>
     </figure>
   );
@@ -234,7 +246,7 @@ function CumulativeChart() {
         Cumulative Taylor Fresh Foods super-PAC giving
       </figcaption>
       <p className="text-[11.5px] text-[#64748B] mb-2">
-        $1.475 million by the end of 2024. $3.675 million twelve months later.
+        $1.625 million by the end of 2024. $3.825 million twelve months later.
       </p>
       <div className="overflow-x-auto border border-[#D9DEE4] rounded-md bg-white">
         <svg viewBox={`0 0 ${W} ${H}`} className="min-w-[640px] w-full" role="img"
@@ -370,8 +382,10 @@ export function RulesCameFirstBody() {
         time contaminated lettuce reached American consumers, the federal
         rules that might have caught it faster had already been rewritten.
         The numeric water-quality standard was replaced with self-assessments
-        in 2024. The traceability requirement was delayed to 2028 by an
-        appropriations rider in late 2025. The million-dollar check was not
+        in 2024. The traceability requirement was pushed to 2028, first by
+        an FDA extension announced in March 2025 and proposed as a rule that
+        August, then by an appropriations rider in November 2025 that barred
+        enforcement before July 20, 2028. The million-dollar check was not
         the mechanism. It was the most visible entry in a longer ledger, most
         of which attracted no attention at all.
       </p>
@@ -429,8 +443,8 @@ export function RulesCameFirstBody() {
         committees since October 2022, of which $2,200,000 moved in 2025, the
         year the company&rsquo;s regulatory exposure peaked. The tracker
         separately holds earlier receipts, including $225,000 to the Senate
-        Leadership Fund in November 2020, each with its FEC transaction ID
-        attached.
+        Leadership Fund and $150,000 to Americans for Prosperity Action in
+        November 2020, each with its FEC transaction ID attached.
       </p>
 
       <CumulativeChart />
@@ -439,15 +453,24 @@ export function RulesCameFirstBody() {
         This is where the tracker earns its keep for a researcher. Start from
         the <T href={ENTITY.taylor}>Taylor Fresh Foods entity page</T>, and
         every receipt above is one click from its underlying FEC filing.
-        Click through to <T href={ENTITY.maga}>MAGA Inc.</T>, and the same
-        graph shows how the recipient uses money at scale. It is one of the
-        largest donor entities in the database, with $377 million in tracked
-        giving to other committees. Click through to{" "}
+        Click through to <T href={ENTITY.maga}>MAGA Inc.</T> (FEC C00892471),
+        the committee that reported the check, and from there to the{" "}
+        <T href={ENTITY.magaPredecessor}>2024-cycle MAGA Inc. committee</T>{" "}
+        (C00825851), whose profile holds roughly $377 million in itemized
+        independent expenditures, money spent for and against candidates
+        rather than given to other committees. Click through to{" "}
         <T href={ENTITY.heartland}>Heartland Resurgence</T>, and the tracker
-        shows a super PAC that was active in Nebraska&rsquo;s 2024 Senate
-        race, a race whose incumbent sits on the Senate Committee on
-        Agriculture, Nutrition, and Forestry, the committee with jurisdiction
-        over the USDA side of produce regulation. The point of the graph is
+        holds the receipt side only: two itemized receipts totalling
+        $240,000, this check among them, and no spending records yet. The
+        Nebraska Examiner{" "}
+        <A href="https://nebraskaexaminer.com/2024/09/27/sleepy-no-more-fischer-osborn-u-s-senate-race-in-nebraska-wakes-up/">
+          reported on September 27, 2024
+        </A>{" "}
+        that the committee had put nearly $480,000 into ads against Dan
+        Osborn, the challenger in Nebraska&rsquo;s 2024 Senate race, a race
+        whose incumbent sits on the Senate Committee on Agriculture,
+        Nutrition, and Forestry, the committee with jurisdiction over the
+        USDA side of produce regulation. The point of the graph is
         that the researcher does not have to take our word for any hop. Each
         edge carries its source.
       </p>
@@ -495,16 +518,18 @@ export function RulesCameFirstBody() {
         The quarterly reports, verified against the Senate database on July
         29, 2026, disclose $380,000 in the first quarter of 2025, $170,000 in
         the second, $110,000 in the third, and $50,000 in the fourth, a total
-        of $710,000 in the registration&rsquo;s first year, with filings
-        continuing into 2026. One detail in those filings deserves more
+        of $710,000 in the registration&rsquo;s first year. The filings
+        continued with $60,000 in the first quarter of 2026 and $40,000 in
+        the second; the second-quarter report, posted October 12, 2026, was
+        filed as a termination. One detail in those filings deserves more
         attention than it has received. Every quarter lists the same lobbying
         targets, the House of Representatives and the Senate, with the
         Department of Agriculture added in the second quarter. The FDA, the
         agency that writes and enforces the produce-safety rules, never
         appears. The audience for the company&rsquo;s food-regulation
-        lobbying was Congress. And Congress, not the FDA, is where the
-        traceability rule was ultimately stopped, through the appropriations
-        rider described in the next section.
+        lobbying was Congress. And Congress is where the FDA&rsquo;s own
+        proposed delay of the traceability rule was made binding, through the
+        appropriations rider described in the next section.
       </p>
 
       <LobbyChart />
@@ -521,9 +546,10 @@ export function RulesCameFirstBody() {
         and the disclosure regime as written does not answer it. In the
         tracker, the <T href={ENTITY.sidley}>Sidley Austin</T> registration
         sits in the same database as the contribution ledger above, which
-        lets a researcher notice that the registration preceded the MAGA Inc.
-        check by sixty-nine days and that both preceded the FDA&rsquo;s delay
-        announcement by weeks.
+        lets a researcher notice that the registration of January 16 preceded
+        the FDA&rsquo;s March 20 delay announcement by sixty-three days, and
+        that the MAGA Inc. check followed that announcement by six days, on
+        March 26.
       </p>
 
       <H2>The rules</H2>
@@ -562,7 +588,7 @@ export function RulesCameFirstBody() {
           docket FDA-2021-N-0471-0249
         </A>
         ). The International Fresh Produce Association, whose board Bruce
-        Taylor had chaired the year before, wrote that it appreciated the FDA
+        Taylor chaired at the time as its inaugural chairman, wrote that it appreciated the FDA
         proposing &ldquo;more tenable requirements for growers to
         implement&rdquo; (
         <A href="https://downloads.regulations.gov/FDA-2021-N-0471-0186/attachment_1.pdf">
@@ -589,10 +615,18 @@ export function RulesCameFirstBody() {
         Then came the traceability rule. FSMA Section 204 would have required
         firms handling leafy greens to produce supply-chain records within 24
         hours of an FDA request, beginning January 20, 2026. It is precisely
-        the tool an investigator would want five months into a produce
-        outbreak. But in March 2025, the FDA announced its intent to extend
-        the compliance date by thirty months. Congress then went further.
-        Section 780 of{" "}
+        the tool an investigator would want three months into a produce
+        outbreak. But on March 20, 2025, the FDA{" "}
+        <A href="https://www.fda.gov/food/hfp-constituent-updates/fda-intends-extend-compliance-date-food-traceability-rule">
+          announced its intent
+        </A>{" "}
+        to extend the compliance date by thirty months, and on August 7,
+        2025 it{" "}
+        <A href="https://www.federalregister.gov/documents/2025/08/07/2025-14967/requirements-for-additional-traceability-records-for-certain-foods-compliance-date-extension">
+          proposed a rule
+        </A>{" "}
+        (Federal Register 2025-14967) moving the date to July 20, 2028.
+        Congress then made that date binding. Section 780 of{" "}
         <A href="https://www.congress.gov/119/plaws/publ37/PLAW-119publ37.htm">
           Public Law 119-37
         </A>
@@ -605,9 +639,10 @@ export function RulesCameFirstBody() {
         June, to the Congressional Leadership Fund, the super PAC aligned
         with House Republican leadership, in June, and to the Senate
         Leadership Fund on the day the bill was signed. Appropriations riders
-        originate in Congress, and every 2025 dollar in the ledger went to
-        committees aligned with the congressional majorities that wrote and
-        passed the bill. The filings do not say what was asked, and this
+        originate in Congress. Two of those four checks, $1.1 million in all,
+        went to the super PACs aligned with the House and Senate Republican
+        leadership that wrote and passed the bill; the other two went to the
+        President&rsquo;s super PAC and to a hybrid committee. The filings do not say what was asked, and this
         study does not say what was bought. It merely places the payments and
         the outcome on the same page, which is what the tracker is for.
       </p>
@@ -630,16 +665,17 @@ export function RulesCameFirstBody() {
         After the 2006 E. coli outbreak in bagged spinach killed three
         people, the industry&rsquo;s institutional answer was the California
         Leafy Green Products Handler Marketing Agreement, a voluntary program
-        whose safety metrics are, in the agreement&rsquo;s own words,
-        &ldquo;prepared by industry scientists&rdquo; and then
-        &ldquo;accepted by the Board&rdquo; (
+        whose safety metrics are, in the agreement&rsquo;s own definition,
+        &ldquo;prepared by industry scientists, and reviewed by state and
+        federal agencies, scientifically peer reviewed by a nationally
+        renowned science panel and accepted by the Board&rdquo; (
         <A href="https://www.cdfa.ca.gov/mkt/mkt/pdf/LeafyGreensProductsHandlerMktAgmt.pdf">
           CDFA, LGMA agreement text
         </A>
-        ). Its governing board seats 13 industry members and one member of
+        , Article II, Section A.3). Its governing board seats 13 industry members and one member of
         the public. In the 2024-2025 audit year, the program logged 180
-        citations, 26 of which were classified as flagrant, but took zero
-        decertification actions (
+        citations, 26 of them classified as major and none as flagrant, and
+        took zero decertification actions (
         <A href="https://assets.lgma.ca.gov/downloads/LGMA_AnnualReport_2025_final_web-compressed.pdf">
           LGMA 2025 annual report
         </A>
@@ -674,10 +710,14 @@ export function RulesCameFirstBody() {
       <H2>The outbreak, and the company&rsquo;s account</H2>
 
       <p className={P}>
-        As of July 29, 2026, the FDA reported 4,173 laboratory-confirmed
-        cases of cyclosporiasis, with more than 7,400 additional cases under
-        evaluation, and the CDC&rsquo;s July 14 Health Alert Network notice
-        reported{" "}
+        On July 21, 2026, the{" "}
+        <A href="https://www.cdc.gov/cyclosporiasis/cases/index.html">
+          CDC reported
+        </A>{" "}
+        4,173 laboratory-confirmed, domestically acquired cases of
+        cyclosporiasis since May 1, with more than 7,400 additional reported
+        cases awaiting laboratory confirmation; its July 14 Health Alert
+        Network notice had counted 1,645 confirmed cases and{" "}
         <A href="https://www.cdc.gov/han/php/notices/han00531.html">
           141 hospitalizations
         </A>
@@ -701,8 +741,9 @@ export function RulesCameFirstBody() {
         on July 24, 2026, that the MAGA Inc. contribution &ldquo;earned me a
         seat at a dinner to discuss the ramifications of the tariff&rdquo; on
         Mexican and Canadian food imports, which he said would have added
-        more than $500 million a year to the cost of salad, and that it had
-        nothing to do with food safety. He also said the company
+        more than $500 million a year to the cost of salads and fresh food,
+        and that the donation was not made because of the traceability rule.
+        He also said the company
         &ldquo;wholeheartedly&rdquo; supports the traceability rule &ldquo;as
         we already comply.&rdquo;
       </p>
@@ -722,9 +763,11 @@ export function RulesCameFirstBody() {
       <p className={P}>
         One further record belongs here. In November 2025, OSHA proposed
         penalties exceeding $1 million against Taylor Farms over a worker
-        death at its Swedesboro, New Jersey plant, citing sixteen violations,
-        six willful. The company contested every citation, and the case
-        remains open (
+        death at its Swedesboro, New Jersey plant, citing sixteen violations
+        it described as willful and repeated, with proposed penalties of
+        $1,125,484. The release gave the company fifteen business days to
+        contest; the current status of the citations and penalties is on
+        OSHA&rsquo;s inspection record (
         <A href="https://www.osha.gov/news/newsreleases/osha-national-news-release/20251124">
           OSHA national news release
         </A>
@@ -732,8 +775,9 @@ export function RulesCameFirstBody() {
         <A href="https://www.osha.gov/ords/imis/establishment.inspection_detail?id=1826893.015">
           inspection 1826893.015
         </A>
-        ). It is cited as a disclosed enforcement record, with its contested
-        status stated.
+        ). It is cited as a disclosed enforcement record, not as a finding;
+        OSHA notes that penalties and classifications may change as the case
+        proceeds.
       </p>
 
       <H2>What the tracker shows</H2>
@@ -762,11 +806,14 @@ export function RulesCameFirstBody() {
         through 2026, on July 29, 2026. Committee identities come from the
         OpenFEC committee endpoints. Lobbying figures come from Senate LDA
         public filings, including registration f79a7932 and the four 2025
-        quarterly reports, retrieved the same day. Rulemaking documents are
-        Federal Register 2013-28869 and 2024-09153, and Public Law 119-37
-        Section 780 at congress.gov. Outbreak figures are the FDA outbreak
-        investigation page as of July 29, 2026 and CDC HAN 531 of July 14,
-        2026. LGMA material comes from the CDFA agreement text and the LGMA
+        quarterly reports, retrieved the same day; the 2026 reports and the
+        termination were checked against the tracker&rsquo;s copy of the
+        Senate database on October 23, 2026. Rulemaking documents are
+        Federal Register 2013-28869, 2024-09153 and 2025-14967, the FDA
+        constituent update of March 20, 2025, and Public Law 119-37 Section
+        780 at congress.gov. Outbreak figures are the CDC&rsquo;s
+        cyclosporiasis case-count update of July 21, 2026, CDC HAN 531 of
+        July 14, 2026, and the FDA outbreak investigation page. LGMA material comes from the CDFA agreement text and the LGMA
         2025 annual report. Company statements come from Forbes, July 24,
         2026, and the Taylor Farms newsroom. The OSHA record is the national
         news release of November 2025 and inspection detail 1826893.015.
@@ -778,6 +825,23 @@ export function RulesCameFirstBody() {
         Taylor Farms and Bruce Taylor are reported with attribution and
         without characterization. We do not suggest that any laws were
         violated with any of the above (which, in fact, is the point).
+      </p>
+
+      <p className={P}>
+        <b>Corrections, October 23, 2026.</b> A site accuracy audit found, and
+        this version fixes: the date of the FDA&rsquo;s delay announcement
+        (March 20, 2025, not March 15) and the sequencing sentence that
+        depended on it; the MAGA Inc. link, which pointed at the 2024-cycle
+        committee rather than the one that reported the check; a $150,000
+        receipt by Americans for Prosperity Action dated November 17, 2020
+        that the cumulative chart omitted; the role of the FDA&rsquo;s own
+        August 2025 proposed rule in setting the 2028 date; the LGMA citation
+        classes (26 major, none flagrant); the attribution of the outbreak
+        case count to the CDC; Bruce Taylor&rsquo;s IFPA chairmanship
+        (sitting chair in 2022); the Heartland Resurgence description; the
+        full CDFA definition now quoted; the status of the Sidley Austin
+        registration; and the OSHA paragraph, which overstated what the
+        public record shows.
       </p>
     </div>
   );

@@ -14,7 +14,7 @@ const QUICK_LINKS = [
   { href: "/elections", label: "Elections" },
   { href: "/timeline", label: "Timeline" },
   { href: "/policy", label: "Policy Events" },
-  { href: "/regulations", label: "Regulation Costs" },
+  { href: "/regulations", label: "Regulation Lobbying" },
   { href: "/regulatory", label: "Regulatory Capture" },
   { href: "/fara", label: "Foreign Influence" },
   { href: "/votes", label: "Votes" },

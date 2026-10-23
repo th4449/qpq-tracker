@@ -7,6 +7,7 @@
 import Link from "next/link";
 import { getComparisonData, getSharedConnections } from "@/lib/queries/compare";
 import { CompareSearch } from "./CompareSearch";
+import { METRIC_LABELS, METRIC_DESCRIPTIONS, type MoneyMetric } from "@/lib/utils/money-labels";
 
 // Entity type badge colors (matches entity profile page)
 const TYPE_COLORS: Record<string, string> = {
@@ -111,7 +112,8 @@ export default async function ComparePage({
           </h1>
           <p className="text-[11px] text-[#64748B]">
             Side-by-side analysis of {comparisonData.length} entities.
-            All dollar figures represent tracked QPQ donations only.
+            Every dollar figure is labelled with what it measures and counts
+            PurchasingPolicy-tracked rows only.
           </p>
         </div>
         <CompareSearch currentIds={cappedIds} />
@@ -148,7 +150,10 @@ export default async function ComparePage({
         ))}
       </div>
 
-      {/* Financial summary */}
+      {/* Financial summary — each kind of money is its own labelled tile.
+          Direct contributions, IE support and IE oppose are never summed,
+          and there is no "net flow": giving and receipts are different
+          populations of rows. */}
       <section className="mb-8">
         <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
           Tracked Donation Activity
@@ -159,47 +164,57 @@ export default async function ComparePage({
               key={cd.entity.id}
               className="rounded-lg border border-[#E2E8F0] bg-white p-4 space-y-3"
             >
-              <div>
-                <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
-                  Total Given
+              {cd.metricsAvailable ? (
+                <>
+                  <MetricRow metric="tracked_direct_giving" amount={cd.directGiven} tone="text-green-700" />
+                  <MetricRow metric="tracked_receipts" amount={cd.directReceived} tone="text-blue-700" />
+                  {(cd.ieSupportGiven > 0 || cd.ieOpposeGiven > 0) && (
+                    <div className="pt-2 border-t border-[#F1F5F9] space-y-2">
+                      <p className="text-[9px] text-[#94A3B8] uppercase tracking-wider">
+                        Independent expenditures spent by this entity
+                      </p>
+                      <MetricRow
+                        label="IE supporting candidates"
+                        tooltip="Independent expenditures this entity spent FOR candidates. Outside spending paid to vendors, not money given to a candidate."
+                        amount={cd.ieSupportGiven}
+                        tone="text-orange-700"
+                      />
+                      <MetricRow
+                        label="IE opposing candidates"
+                        tooltip="Independent expenditures this entity spent AGAINST candidates. Never counted as giving."
+                        amount={cd.ieOpposeGiven}
+                        tone="text-red-800"
+                      />
+                    </div>
+                  )}
+                  {(cd.ieSupportReceived > 0 || cd.ieOpposeReceived > 0) && (
+                    <div className="pt-2 border-t border-[#F1F5F9] space-y-2">
+                      <p className="text-[9px] text-[#94A3B8] uppercase tracking-wider">
+                        Independent expenditures about this entity
+                      </p>
+                      <MetricRow metric="independent_expenditures_supporting" amount={cd.ieSupportReceived} tone="text-orange-700" />
+                      <MetricRow metric="independent_expenditures_opposing" amount={cd.ieOpposeReceived} tone="text-red-800" />
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded p-2 leading-snug">
+                  Money figures unavailable until the comparison aggregate
+                  (migration 293) is applied. The previous in-page sums read at
+                  most 1,000 rows and are not shown.
                 </p>
-                <p className="text-[14px] text-[#1A3656]">
-                  {fmtCurrency(cd.totalGiven)}
-                </p>
-              </div>
-              <div>
-                <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
-                  Total Received
-                </p>
-                <p className="text-[14px] text-[#1A3656]">
-                  {fmtCurrency(cd.totalReceived)}
-                </p>
-              </div>
-              <div>
-                <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
-                  Net Flow
-                </p>
-                <p
-                  className={`text-[14px] ${
-                    cd.totalGiven - cd.totalReceived > 0
-                      ? "text-green-700"
-                      : cd.totalGiven - cd.totalReceived < 0
-                      ? "text-blue-700"
-                      : "text-[#64748B]"
-                  }`}
-                >
-                  {cd.totalGiven - cd.totalReceived > 0
-                    ? `+${fmtCurrency(cd.totalGiven - cd.totalReceived)} net giver`
-                    : cd.totalGiven - cd.totalReceived < 0
-                    ? `${fmtCurrency(cd.totalReceived - cd.totalGiven)} net receiver`
-                    : "Even"}
-                </p>
-              </div>
+              )}
               <div className="flex gap-4 pt-2 border-t border-[#F1F5F9]">
-                <div>
-                  <p className="text-[10px] text-[#94A3B8]">Donations</p>
-                  <p className="text-[13px] text-[#1A3656]">{cd.donationCount}</p>
-                </div>
+                {cd.metricsAvailable && (
+                  <div>
+                    <p className="text-[10px] text-[#94A3B8]" title="Countable donation rows where this entity is the donor / the recipient.">
+                      Rows given / received
+                    </p>
+                    <p className="text-[13px] text-[#1A3656]">
+                      {cd.givenCount.toLocaleString()} / {cd.receivedCount.toLocaleString()}
+                    </p>
+                  </div>
+                )}
                 <div>
                   <p className="text-[10px] text-[#94A3B8]">Relationships</p>
                   <p className="text-[13px] text-[#1A3656]">{cd.relationshipCount}</p>
@@ -217,8 +232,11 @@ export default async function ComparePage({
       {/* Top recipients */}
       <section className="mb-8">
         <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-          Top Recipients (Where Money Goes)
+          Top Recipients (tracked direct giving)
         </h2>
+        <p className="text-[10px] text-[#94A3B8] mb-3">
+          Countable direct contributions from each entity, by recipient. Independent expenditures are not included.
+        </p>
         <div className={`grid ${colClass} gap-4`}>
           {comparisonData.map((cd) => (
             <div
@@ -227,7 +245,7 @@ export default async function ComparePage({
             >
               {cd.topRecipients.length === 0 ? (
                 <p className="text-[11px] text-[#94A3B8]">
-                  No tracked outgoing donations
+                  {cd.metricsAvailable ? "No tracked outgoing direct contributions" : "Unavailable until migration 293"}
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -254,8 +272,11 @@ export default async function ComparePage({
       {/* Top donors */}
       <section className="mb-8">
         <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-          Top Donors (Where Money Comes From)
+          Top Donors (tracked direct receipts)
         </h2>
+        <p className="text-[10px] text-[#94A3B8] mb-3">
+          Countable direct contributions to each entity, by donor. Independent expenditures are not included.
+        </p>
         <div className={`grid ${colClass} gap-4`}>
           {comparisonData.map((cd) => (
             <div
@@ -264,7 +285,7 @@ export default async function ComparePage({
             >
               {cd.topDonors.length === 0 ? (
                 <p className="text-[11px] text-[#94A3B8]">
-                  No tracked incoming donations
+                  {cd.metricsAvailable ? "No tracked incoming direct contributions" : "Unavailable until migration 293"}
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -326,7 +347,9 @@ export default async function ComparePage({
           </h2>
           <p className="text-[10px] text-[#94A3B8] mb-3">
             Entities connected to two or more of the compared entities
-            through donations or relationships.
+            through donations or relationships. Built from a sample of up to
+            1,000 connections per entity, so very connected entities may have
+            shared connections not listed here.
           </p>
           <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -355,10 +378,42 @@ export default async function ComparePage({
       )}
 
       <p className="text-[10px] text-[#94A3B8] mt-6">
-        All dollar figures represent tracked QPQ donations only — not the
-        full FEC cycle activity for these entities. See individual entity
-        profiles for methodology disclaimers and source citations.
+        All dollar figures are PurchasingPolicy-tracked donation rows that
+        pass the standard exclusions (no conduit memos, self-transfers,
+        unverified name matches, quarantined or superseded rows) — not the
+        full FEC cycle activity for these entities. Direct contributions,
+        independent expenditures supporting and independent expenditures
+        opposing are separate figures and are never added together. See
+        individual entity profiles for methodology disclaimers and source
+        citations.
       </p>
     </main>
+  );
+}
+
+// One labelled money line. Either a canonical metric from money-labels.ts
+// or an explicit label + tooltip for the few kinds that file does not name.
+function MetricRow({
+  metric,
+  label,
+  tooltip,
+  amount,
+  tone,
+}: {
+  metric?: MoneyMetric;
+  label?: string;
+  tooltip?: string;
+  amount: number;
+  tone: string;
+}) {
+  const text = metric ? METRIC_LABELS[metric] : label || "";
+  const title = metric ? METRIC_DESCRIPTIONS[metric] : tooltip || "";
+  return (
+    <div>
+      <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">{text}</p>
+      <p className={`text-[14px] ${tone}`} title={title}>
+        {fmtCurrency(amount)}
+      </p>
+    </div>
   );
 }

@@ -18,10 +18,18 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { EntityGraph } from "@/components/graph/EntityGraph";
-import { computeQPQScore } from "@/lib/qpq-score";
+import { computeQPQScore, DONOR_ALIGNMENT_LABEL, DONOR_ALIGNMENT_CAVEAT } from "@/lib/qpq-score";
 import { getMoneyTrail } from "@/lib/queries/money-trail";
 import { MoneyTrail } from "@/components/entity/MoneyTrail";
-import { MoneyTile } from "@/components/entity/MoneyTile";
+import { MoneyTile, MoneyNoticeTile } from "@/components/entity/MoneyTile";
+import {
+  classifyDonation,
+  getEntityDonationSplitLive,
+  isExcludedDonationRow,
+  splitFromStats,
+  LIVE_SPLIT_MAX_ROWS,
+  type EntityDonationSplit,
+} from "@/lib/queries/donations";
 import { CoalitionView } from "@/components/entity/CoalitionView";
 import { CycleSelector } from "@/components/entity/CycleSelector";
 import { getCoalitionStats } from "@/lib/queries/coalition";
@@ -40,7 +48,9 @@ import { TYPE_COLORS, TYPE_LABELS } from "@/lib/entity-display";
 // donated_to Donald Trump" -> "Donated to Donald Trump".
 const REL_LABELS: Record<string, string> = {
   donated_to: "Donated to",
-  lobbied_for: "Lobbied for",
+  // An LDA filing records that the client lobbied ON a bill; it carries no
+  // direction, so it must not read as support (audit item 16).
+  lobbied_for: "Lobbied on",
   voted_on: "Voted on",
   employed_by: "Employed by",
   appointed: "Appointed",
@@ -89,7 +99,7 @@ const REL_LABELS: Record<string, string> = {
 const REL_LABELS_TARGET: Record<string, string> = {
   donated_to: "Received donation from",
   gave_money_to: "Received money from",
-  lobbied_for: "Lobbied by",
+  lobbied_for: "Lobbied on by",
   employed_by: "Employs",
   worked_for: "Employed",
   appointed: "Appointed by",
@@ -122,7 +132,23 @@ const REL_LABELS_TARGET: Record<string, string> = {
   affiliated_with: "Affiliated with",
 };
 
-function relLabelForTarget(rel: string): string {
+// employed_by carries two different facts. 4,637 rows are LDA retainers:
+// source = the CLIENT, target = the lobbying FIRM, description "Hired <firm>
+// to lobby (<period>)". Rendering those with the employment wording put
+// "Employed by Akin Gump" on DaVita's profile and "Employs DaVita" on the
+// firm's (audit item 17). The other rows (FARA registrations, PLUM
+// appointments) are genuine employment and keep the old wording.
+function isLobbyingRetainer(description: string | null | undefined): boolean {
+  return /\bto lobby\b/i.test(description ?? "");
+}
+
+function relLabelForSource(rel: string, description?: string | null): string {
+  if (rel === "employed_by" && isLobbyingRetainer(description)) return "Retained";
+  return REL_LABELS[rel] || rel;
+}
+
+function relLabelForTarget(rel: string, description?: string | null): string {
+  if (rel === "employed_by" && isLobbyingRetainer(description)) return "Retained by";
   return REL_LABELS_TARGET[rel] || REL_LABELS[rel] || rel;
 }
 
@@ -272,11 +298,17 @@ export async function EntityProfile({
   // Flag guards on the visible lists, matching migration 145's aggregate
   // guards. PostgREST `neq` on an absent jsonb key evaluates NULL and would
   // drop every unflagged row, so each guard is an explicit is-null-or-neq.
+  // metadata is selected so the table can badge independent expenditures
+  // (support / oppose) and drop the few superseded_filing rows in JS — that
+  // key is '' on 40 live rows, which a PostgREST is-null test cannot tell
+  // from a real supersession (see isSupersededFiling).
   let givenQuery = supabase
     .from("donations")
-    .select("id, amount, date, cycle, type, recipient_id")
+    .select("id, amount, date, cycle, type, recipient_id, metadata")
     .eq("donor_id", id)
     .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
+    .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
+    .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
     .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
     .order("amount", { ascending: false })
     .limit(50)
@@ -292,6 +324,8 @@ export async function EntityProfile({
     .select("id, amount, date, cycle, type, donor_id, metadata")
     .eq("recipient_id", id)
     .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
+    .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
+    .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
     .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
     .order("amount", { ascending: false })
     .limit(50)
@@ -333,7 +367,7 @@ export async function EntityProfile({
     // for the first 8 — both guarded.
     { pacSummary, pacPaths },
     // Helper functions with their own sub-queries, each guarded.
-    [contractProfile, connectedContractBundles, newsArticles, lobbyingProfile, policyPositions],
+    [contractProfile, connectedContractBundles, newsArticles, lobbyingProfile, policyPositions, govBodyCounts, relCounts],
   ] = await Promise.all([
     // Write-through cache (migration 145): ~2ms warm, computes-and-stores on
     // miss. Invalidated by the homepage_stats_cache watermark on every ingest.
@@ -372,7 +406,7 @@ export async function EntityProfile({
         // (election_results has vote_percentage, which this page doesn't
         // render). Selecting it made PostgREST 400 the whole query, so
         // the Election Results section silently never appeared.
-        .select("id, election_year, office, state, party, won, total_raised, total_pac_money")
+        .select("id, election_year, office, state, party, won, total_raised, total_pac_money, metadata")
         .eq("candidate_entity_id", id)
         .order("election_year", { ascending: false })
         .abortSignal(deadline()),
@@ -480,6 +514,30 @@ export async function EntityProfile({
       safeCall(() => getEntityLobbyingProfile(id), null),
       // Reverse lookup: finance -> policy events this entity took a stance on.
       safeCall(() => getEventsForEntity(supabase, id), []),
+      // Government bodies: connection counts over EVERY relationship row
+      // (migration 296; the Department of Transportation has 3,929 edges and
+      // the 100-row list reads above cannot count them). null until the
+      // function exists → the page counts the sample and says so.
+      entity.type === "government_body"
+        ? safeCall<Record<string, number> | null>(async () => {
+            const { data, error } = await supabase
+              .rpc("get_government_body_connection_counts", { p_entity_id: id })
+              .abortSignal(deadline());
+            return error || !data ? null : (data as Record<string, number>);
+          }, null)
+        : Promise.resolve(null),
+      // Exact relationship counts for the "Connections" tile, which otherwise
+      // reports the size of two LIMIT 100 reads.
+      safeCall<number | null>(async () => {
+        const [s, t] = await Promise.all([
+          supabase.from("relationships").select("id", { count: "exact", head: true })
+            .eq("source_entity_id", id).abortSignal(deadline()),
+          supabase.from("relationships").select("id", { count: "exact", head: true })
+            .eq("target_entity_id", id).abortSignal(deadline()),
+        ]);
+        if (s.error || t.error || s.count == null || t.count == null) return null;
+        return s.count + t.count;
+      }, null),
     ]),
   ]);
 
@@ -488,18 +546,48 @@ export async function EntityProfile({
   const availableCycles = (
     (Array.isArray(stats.available_cycles) ? stats.available_cycles : []) as number[]
   ).sort((a, b) => b - a);
-  const totalGiven = Number(stats.total_given ?? 0);
-  const totalReceivedDirect = Number(stats.total_received_direct ?? 0);
-  const totalReceivedIESupport = Number(stats.total_received_ie_support ?? 0);
-  const totalReceivedIEOppose = Number(stats.total_received_ie_oppose ?? 0);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const totalReceivedIEUnknown = Number(stats.total_received_ie_unknown ?? 0);
-  // The "tracked received" line uses direct + IE-supporting only.
-  // IE-opposing is money spent AGAINST the entity (credibility invariant #1).
-  const totalReceived = totalReceivedDirect + totalReceivedIESupport;
-  // Dark money aggregate totals (cross-cycle, from the same RPC)
-  const totalDarkMoneyIESpent = Number(stats.total_dm_ie_spent ?? 0);
-  const totalDarkMoneyECSpent = Number(stats.total_dm_ec_spent ?? 0);
+  // ── Giving / receipts split (audit items 10, 11, 12, 22) ─────────────
+  // A cache row written by migration 296 carries the split (direct, IE
+  // support, IE oppose, IE unknown) with the standard exclusions. A pre-296
+  // row only has total_given, which sums every type — Fairshake's $152.3M
+  // "giving" was $86.3M of contributions plus $66.0M of independent
+  // expenditures, $14.7M of it spent AGAINST candidates. Until the cache is
+  // recomputed, entities with few enough rows get the split computed live;
+  // the rest render total_given under a label that says what it contains.
+  const cachedSplit = splitFromStats(stats);
+  const split: EntityDonationSplit | null =
+    cachedSplit ??
+    (await safeCall(
+      () => getEntityDonationSplitLive(supabase, id, validCycle, LIVE_SPLIT_MAX_ROWS).catch(() => null),
+      null,
+      8000,
+    ));
+  const totalGivenLegacy = Number(stats.total_given ?? 0);
+  const totalReceivedDirect = split ? split.received_direct : Number(stats.total_received_direct ?? 0);
+  const totalReceivedIESupport = split ? split.received_ie_support : Number(stats.total_received_ie_support ?? 0);
+  const totalReceivedIEOppose = split ? split.received_ie_oppose : Number(stats.total_received_ie_oppose ?? 0);
+  const totalReceivedIEUnknown = split ? split.received_ie_unknown : Number(stats.total_received_ie_unknown ?? 0);
+  const hasAnyGiving = split
+    ? split.given_direct + split.given_ie_support + split.given_ie_oppose + split.given_ie_unknown + split.given_ec > 0
+    : totalGivenLegacy > 0;
+  const hasIEReceipts = totalReceivedIESupport + totalReceivedIEOppose + totalReceivedIEUnknown > 0;
+  // Pre-296 rows have no inflow probe; a direct receipt is the only evidence.
+  const inflowsIngested = split ? split.inflows_ingested : totalReceivedDirect > 0;
+  // Dark money aggregate totals (cross-cycle, from the same RPC).
+  // total_dm_ie_spent sums EVERY independent expenditure the entity made,
+  // so on its own it labelled $1.73B of registered super PACs' itemized,
+  // donor-disclosing IEs (Fairshake's $66.0M among them) as Form 5 "dark
+  // money" (2026-10-23 review). Only a non-committee filer (FEC id C9...,
+  // or dark_money_filer) or a nonprofit that does not disclose donors
+  // gets these figures; a registered PAC's IEs are in its header tiles.
+  const taxStatus = String((meta as Record<string, unknown>).tax_status ?? "");
+  const spendsUndisclosed =
+    meta.dark_money_filer === true ||
+    ((entity.external_ids as Record<string, string> | null)?.fec_committee_id || "").startsWith("C9") ||
+    /^501\(c\)\((4|5|6)\)$/.test(taxStatus) ||
+    taxStatus === "unknown_nonprofit";
+  const totalDarkMoneyIESpent = spendsUndisclosed ? Number(stats.total_dm_ie_spent ?? 0) : 0;
+  const totalDarkMoneyECSpent = spendsUndisclosed ? Number(stats.total_dm_ec_spent ?? 0) : 0;
   const totalDarkMoneySpent = totalDarkMoneyIESpent + totalDarkMoneyECSpent;
 
   // Lobbying client set (P7-T10): this entity plus anything it is an
@@ -518,9 +606,15 @@ export async function EntityProfile({
   // donation counterparts, relationship counterparts, dark money
   // counterparts, and Schedule I grant chain members. One unified map
   // replaces the three sequential chunk loops that ran before.
+  // superseded_filing is '' on 40 rows that are NOT superseded, so the
+  // PostgREST read cannot test it; the 9 real supersessions leave here.
+  const givenList = (donationsGiven ?? []).filter(
+    (d) => !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "given"));
+  const receivedList = (donationsReceived ?? []).filter(
+    (d) => !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "received"));
   const counterpartIds = new Set<string>();
-  for (const d of donationsGiven ?? []) if (d.recipient_id) counterpartIds.add(d.recipient_id);
-  for (const d of donationsReceived ?? []) if (d.donor_id) counterpartIds.add(d.donor_id);
+  for (const d of givenList) if (d.recipient_id) counterpartIds.add(d.recipient_id);
+  for (const d of receivedList) if (d.donor_id) counterpartIds.add(d.donor_id);
   for (const r of relsAsSource ?? []) if (r.target_entity_id) counterpartIds.add(r.target_entity_id);
   for (const r of relsAsTarget ?? []) if (r.source_entity_id) counterpartIds.add(r.source_entity_id);
   for (const d of darkMoneySpentIE ?? []) if (d.recipient_id) counterpartIds.add(d.recipient_id);
@@ -571,6 +665,11 @@ export async function EntityProfile({
   const recentLobbying = (lobbyingByYear.get(2024) || 0) + (lobbyingByYear.get(2025) || 0);
 
   const totalRelationships = (relsAsSource?.length ?? 0) + (relsAsTarget?.length ?? 0);
+  // The two relationship reads stop at 100 rows each; the tile shows the
+  // exact count when it could be read, else says it is a floor.
+  const relationshipsSampled =
+    (relsAsSource?.length ?? 0) >= 100 || (relsAsTarget?.length ?? 0) >= 100;
+  const connectionsCount = relCounts ?? totalRelationships;
 
   // Money Trail renders as the primary narrative when it has at least
   // 3 rows; otherwise the page falls back to the stat tiles.
@@ -595,18 +694,38 @@ export async function EntityProfile({
     (scheduleIGiven?.length ?? 0) > 0 ||
     (scheduleIReceived?.length ?? 0) > 0;
 
-  // Compute net flow direction
-  const netFlow = totalGiven - totalReceived;
-  // Net flow label discloses that the figure is computed from QPQ-tracked
-  // donations only, not the entity's full FEC cycle activity. Per the
+  // Net flow: direct contributions only, and only when it can be stated
+  // honestly. The old figure subtracted (direct + IE support) from a total
+  // that included IEs, so Ruben Gallego's header read "Tracked receipts
+  // exceed tracked giving by $16.5M" on $61K of contributions (audit item
+  // 11). Omitted when: the split is unknown (pre-296 cache, too many rows
+  // to recompute live); a candidate has outside spending for or against
+  // them; or a PAC's inflows were never ingested (5,076 of 8,556 PACs with
+  // tracked giving — item 12).
+  const isCandidateProfile =
+    entity.type === "person" &&
+    (isLegislator ||
+      (electionResults?.length ?? 0) > 0 ||
+      Boolean((entity.external_ids as Record<string, unknown> | null)?.fec_candidate_id) ||
+      Boolean((entity.external_ids as Record<string, unknown> | null)?.bioguide) ||
+      Boolean((entity.external_ids as Record<string, unknown> | null)?.bioguide_id));
+  const showNetFlow =
+    split !== null &&
+    inflowsIngested &&
+    !(entity.type === "person" && hasIEReceipts) &&
+    (split.given_direct > 0 || split.received_direct > 0);
+  const netFlow = split ? split.given_direct - split.received_direct : 0;
+  // Label discloses that the figure is computed from QPQ-tracked direct
+  // contributions only, not the entity's full FEC cycle activity. Per the
   // credibility invariants, no bare "Net Donor / Net Recipient" labels.
   const flowLabel = netFlow > 0
-    ? "Tracked giving exceeds tracked receipts by"
+    ? "Tracked direct giving exceeds tracked direct receipts by"
     : netFlow < 0
-    ? "Tracked receipts exceed tracked giving by"
-    : "Tracked giving and receipts net to";
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const flowColor = netFlow > 0 ? "text-green-700" : netFlow < 0 ? "text-blue-700" : "text-[#64748B]";
+    ? "Tracked direct receipts exceed tracked direct giving by"
+    : "Tracked direct giving and receipts net to";
+
+  const fecCommitteeId: string | null =
+    ((entity.external_ids as Record<string, string> | null) ?? {}).fec_committee_id || null;
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -692,14 +811,14 @@ export async function EntityProfile({
               )}
             </div>
             {/* Net flow indicator */}
-            {(totalGiven > 0 || totalReceived > 0) && (
+            {showNetFlow && (
               <div className="text-right flex-shrink-0 max-w-[260px]">
                 <p className="text-[10px] text-white/40 uppercase tracking-wide mb-0.5 leading-tight">
                   {flowLabel}
                 </p>
                 <p
                   className="text-[20px] font-mono text-white/90"
-                  title="Computed from QPQ-tracked donations only. Not the full FEC cycle activity for this entity."
+                  title="Computed from QPQ-tracked direct contributions only (independent expenditures excluded). Not the full FEC cycle activity for this entity."
                 >
                   {formatCurrency(Math.abs(netFlow))}
                 </p>
@@ -773,32 +892,103 @@ export async function EntityProfile({
               direct contributions and IE-supporting spending as separate
               categories. */}
           <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 ${availableCycles.length <= 1 ? "pt-3 border-t border-[#F0F2F4]" : ""}`}>
-            <MoneyTile
-              amount={totalGiven}
-              metric={entity.type === "pac" ? "tracked_pac_giving" : "tracked_direct_giving"}
-              tone="given"
-              fecCommitteeId={(entity.external_ids || {}).fec_committee_id || null}
-            />
-            {/*
-              Three-bucket inflow rendering. We split independent expenditures
-              by support_oppose so a candidate's profile does not display
-              attack-ad money as if it were donations received. Each tile is
-              only rendered when its bucket is non-zero, so a simple direct-
-              contribution-only entity collapses to a single tile.
-            */}
-            {totalReceivedDirect > 0 && (
+            {/* Giving side (audit items 10, 24). Direct contributions, IE
+                spent supporting and IE spent opposing candidates are separate
+                labelled figures and are never added together. */}
+            {split ? (
+              <>
+                {(split.given_direct > 0 || (!hasAnyGiving && !isCandidateProfile)) && (
+                  <MoneyTile
+                    amount={split.given_direct}
+                    metric="tracked_direct_giving"
+                    tone="given"
+                    description="Direct contributions FROM this entity to committees and candidates we track. Independent expenditures are shown separately. May undercount the FEC cycle total."
+                    fecCommitteeId={fecCommitteeId}
+                  />
+                )}
+                {split.given_ie_support > 0 && (
+                  <MoneyTile
+                    amount={split.given_ie_support}
+                    metric="independent_expenditures"
+                    tone="ie"
+                    label="IE spent supporting candidates"
+                    description="Independent expenditures this entity reported FOR candidates (FEC Schedule E, support). Paid to ad and mail vendors; not given to the candidates."
+                  />
+                )}
+                {split.given_ie_oppose > 0 && (
+                  <MoneyTile
+                    amount={split.given_ie_oppose}
+                    metric="independent_expenditures"
+                    tone="ie_oppose"
+                    label="IE spent opposing candidates"
+                    description="Independent expenditures this entity reported AGAINST candidates (FEC Schedule E, oppose). Money spent to defeat someone: not giving, and never added to any other figure."
+                  />
+                )}
+                {split.given_ie_unknown > 0 && (
+                  <MoneyTile
+                    amount={split.given_ie_unknown}
+                    metric="independent_expenditures"
+                    tone="neutral"
+                    label="IE, support/oppose not recorded"
+                    description="Independent expenditures whose filing row carries no support/oppose code in our data. Counted as neither support nor opposition."
+                  />
+                )}
+              </>
+            ) : totalGivenLegacy > 0 ? (
+              <MoneyTile
+                amount={totalGivenLegacy}
+                metric="tracked_pac_giving"
+                tone="given"
+                label="Tracked PAC spending incl. independent expenditures (split unavailable)"
+                description="Direct contributions plus independent expenditures for AND against candidates, summed by the previous stats version. The split into direct giving, IE support and IE oppose has not been computed for this entity yet, so do not read this figure as giving."
+                fecCommitteeId={fecCommitteeId}
+              />
+            ) : !isCandidateProfile ? (
+              <MoneyTile
+                amount={0}
+                metric="tracked_direct_giving"
+                tone="given"
+                fecCommitteeId={fecCommitteeId}
+              />
+            ) : null}
+            {/* Receipts side (items 11, 12, 24). Direct receipts only; an
+                organisation never gets the candidate caption; a PAC whose
+                Schedule A receipts were never ingested gets a notice, not $0. */}
+            {totalReceivedDirect > 0 ? (
               <MoneyTile
                 amount={totalReceivedDirect}
-                metric={entity.type === "pac" ? "tracked_receipts" : "tracked_donations_to_candidate"}
+                metric={isCandidateProfile ? "tracked_donations_to_candidate" : "tracked_receipts"}
                 tone="received"
-                fecCommitteeId={(entity.external_ids || {}).fec_committee_id || null}
+                fecCommitteeId={fecCommitteeId}
               />
-            )}
+            ) : entity.type === "pac" && hasAnyGiving && !inflowsIngested ? (
+              <MoneyNoticeTile
+                label="Tracked receipts"
+                notice="Inflows not ingested"
+                description="This committee's receipts (FEC Schedule A) have not been loaded into the tracker, so its receipts are unknown, not zero. No net flow is computed for it."
+              />
+            ) : inflowsIngested ? (
+              <MoneyTile
+                amount={0}
+                metric={isCandidateProfile ? "tracked_donations_to_candidate" : "tracked_receipts"}
+                tone="received"
+                fecCommitteeId={fecCommitteeId}
+              />
+            ) : isCandidateProfile ? (
+              <MoneyNoticeTile
+                label="Tracked donations to candidate"
+                notice="None in tracked data"
+                description="No direct contribution to this candidate appears in the filings we have ingested. That is a limit of our coverage, not a finding that the candidate raised nothing."
+              />
+            ) : null}
+            {/* Outside spending ABOUT this entity: paid to vendors by other
+                groups, never received by its committee. */}
             {totalReceivedIESupport > 0 && (
               <MoneyTile
                 amount={totalReceivedIESupport}
                 metric="independent_expenditures_supporting"
                 tone="ie"
+                label="IE for this entity (not received)"
               />
             )}
             {totalReceivedIEOppose > 0 && (
@@ -806,14 +996,16 @@ export async function EntityProfile({
                 amount={totalReceivedIEOppose}
                 metric="independent_expenditures_opposing"
                 tone="ie_oppose"
+                label="IE against this entity (not received)"
               />
             )}
-            {totalReceivedDirect === 0 && totalReceivedIESupport === 0 && totalReceivedIEOppose === 0 && (
+            {totalReceivedIEUnknown > 0 && (
               <MoneyTile
-                amount={0}
-                metric={entity.type === "pac" ? "tracked_receipts" : "tracked_donations_to_candidate"}
-                tone="received"
-                fecCommitteeId={(entity.external_ids || {}).fec_committee_id || null}
+                amount={totalReceivedIEUnknown}
+                metric="independent_expenditures"
+                tone="neutral"
+                label="IE about this entity, direction not recorded (not received)"
+                description="Independent expenditures naming this entity whose filing row carries no support/oppose code in our data. Paid to vendors by outside groups; none of it reached this entity's committee."
               />
             )}
             {totalLobbying > 0 && (
@@ -825,7 +1017,16 @@ export async function EntityProfile({
             )}
             <div>
               <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Connections</p>
-              <p className="text-[16px] font-mono text-[#10132A]">{totalRelationships}</p>
+              <p
+                className="text-[16px] font-mono text-[#10132A]"
+                title="Relationship records in which this entity is the source or the target."
+              >
+                {connectionsCount.toLocaleString("en-US")}
+                {relCounts == null && relationshipsSampled ? "+" : ""}
+              </p>
+              {relCounts == null && relationshipsSampled && (
+                <p className="text-[9px] text-[#94A3B8]">first 100 per direction counted</p>
+              )}
             </div>
             {(votes?.length ?? 0) > 0 && (
             <div>
@@ -836,31 +1037,36 @@ export async function EntityProfile({
             {qpq?.score != null && (
               <div>
                 <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">
-                  QPQ Score
+                  {DONOR_ALIGNMENT_LABEL}
                 </p>
-                <p className={`text-[16px] font-mono ${
-                  qpq.score >= 0.8 ? "text-red-600" :
-                  qpq.score >= 0.6 ? "text-orange-600" :
-                  "text-[#10132A]"
-                }`}>
+                <p className="text-[16px] font-mono text-[#10132A]">
                   {(qpq.score * 100).toFixed(0)}%
                 </p>
                 <p className="text-[9px] text-[#94A3B8]">
-                  {qpq.alignedVotes}/{qpq.totalTrackable} aligned
+                  {qpq.alignedVotes}/{qpq.totalTrackable} votes in donors&apos; direction
                 </p>
               </div>
             )}
           </div>
 
-          {/* QPQ Score methodology note */}
+          {hasIEReceipts && (
+            <p className="text-[10px] text-[#94A3B8] leading-relaxed mt-3">
+              Independent expenditures are paid by outside groups to ad and mail
+              vendors. None of that money reached this entity&apos;s committee, and
+              none of it is counted as a receipt.
+            </p>
+          )}
+
+          {/* Donor-position alignment caveat (qpq-score.ts owns the wording) */}
           {qpq?.score != null && (
             <div className="mt-3 pt-3 border-t border-[#F0F2F4]">
               <p className="text-[10px] text-[#94A3B8] leading-relaxed">
-                The QPQ Score measures how often this legislator voted in line with
-                their donors&apos; advocacy positions. {qpq.alignedVotes} of{" "}
-                {qpq.totalTrackable} trackable votes aligned with donor interests
-                across {qpq.donorCount} donors. This metric shows correlation, not
-                causation.
+                {DONOR_ALIGNMENT_CAVEAT} Here, {qpq.alignedVotes} of {qpq.totalTrackable}{" "}
+                scored votes went in the direction of a cited position held by one
+                of this legislator&apos;s {qpq.donorCount} tracked direct donors. The
+                scored votes carry {qpq.forPositions} donor &ldquo;for&rdquo;{" "}
+                position{qpq.forPositions === 1 ? "" : "s"} and{" "}
+                {qpq.againstPositions} &ldquo;against&rdquo;.
               </p>
             </div>
           )}
@@ -905,14 +1111,15 @@ export async function EntityProfile({
       {hasDarkMoneyData && (
         <div className="mb-10">
           <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-1">
-            Dark Money Spending
+            Outside Spending and Dark Money
           </h2>
           <p className="text-[12px] text-[#64748B] mb-4 leading-relaxed max-w-2xl">
-            Election spending by organizations that do not disclose their donors.
-            Dark money flows through 501(c)(4) social welfare organizations,
-            501(c)(6) trade associations, and similar entities that are not required
-            to reveal their funders. Figures below are never combined with
-            disclosed-donor totals.
+            Dark money is election spending by organizations that do not disclose
+            their donors: 501(c)(4) social welfare organizations, 501(c)(6) trade
+            associations, and similar non-committee filers (FEC Form 5 and Form 9).
+            Registered super PACs also make independent expenditures, but they
+            itemize their donors with the FEC, so their spending is not dark money.
+            Figures below are never combined with disclosed-donor totals.
           </p>
 
           {/* Dark money stat tiles — methodology-labeled */}
@@ -943,7 +1150,7 @@ export async function EntityProfile({
           )}
 
           {/* Dark money spending table — Form 5 IEs this entity filed */}
-          {(darkMoneySpentIE?.length ?? 0) > 0 && (
+          {spendsUndisclosed && (darkMoneySpentIE?.length ?? 0) > 0 && (
             <div className="mb-4">
               <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-2">
                 Form 5 Independent Expenditures Filed
@@ -995,7 +1202,7 @@ export async function EntityProfile({
           )}
 
           {/* Form 9 Electioneering Communications this entity filed */}
-          {(darkMoneySpentEC?.length ?? 0) > 0 && (
+          {spendsUndisclosed && (darkMoneySpentEC?.length ?? 0) > 0 && (
             <div className="mb-4">
               <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-2">
                 Form 9 Electioneering Communications Filed
@@ -1037,7 +1244,13 @@ export async function EntityProfile({
           {((darkMoneyTargetingIE?.length ?? 0) > 0 || (darkMoneyTargetingEC?.length ?? 0) > 0) && (
             <div className="mb-4">
               <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider mb-2">
-                Dark Money Targeting This Entity
+                Outside Spending About This Entity
+              </p>
+              <p className="text-[10px] text-[#94A3B8] mb-2 max-w-2xl">
+                Every independent expenditure and electioneering communication in
+                the tracked filings that names this entity, by any filer. Most
+                filers here are super PACs that disclose their donors; only
+                non-committee nonprofits among them are dark money.
               </p>
               <div className="overflow-x-auto border border-[#E2E8F0] rounded">
                 <table className="w-full text-sm">
@@ -1522,15 +1735,17 @@ export async function EntityProfile({
       </div>
 
       <div className="space-y-10">
-        {/* QPQ Score Breakdown — shown when score exists with details */}
+        {/* Donor-position alignment, vote by vote — shown when details exist */}
         {qpq?.details && qpq.details.length > 0 && (
           <section>
             <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-              QPQ Score Breakdown
+              {DONOR_ALIGNMENT_LABEL} &mdash; vote by vote
             </h2>
             <p className="text-[12px] text-[#64748B] mb-3 leading-relaxed max-w-2xl">
-              Each row shows a vote where this legislator&apos;s donors had an advocacy
-              position. &ldquo;Aligned&rdquo; means the vote matched what donors wanted.
+              Each row is a yea/nay vote on an outcome where a direct donor to this
+              legislator holds a cited advocacy position. &ldquo;In donors&apos;
+              direction&rdquo; means the vote went the same way as that position. It
+              records agreement, not a reason for the vote.
             </p>
             <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
@@ -1540,7 +1755,7 @@ export async function EntityProfile({
                     <th className="px-4 py-2.5 font-medium">Vote</th>
                     <th className="px-4 py-2.5 font-medium">Donor Position</th>
                     <th className="px-4 py-2.5 font-medium">Donor</th>
-                    <th className="px-4 py-2.5 font-medium">Aligned</th>
+                    <th className="px-4 py-2.5 font-medium">In donors&apos; direction</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
@@ -1572,11 +1787,9 @@ export async function EntityProfile({
                         {d.donorName}
                       </td>
                       <td className="px-4 py-2.5">
-                        {d.aligned ? (
-                          <span className="text-xs text-red-600 font-medium">Yes</span>
-                        ) : (
-                          <span className="text-xs text-green-700 font-medium">No</span>
-                        )}
+                        <span className="text-xs text-[#10132A] font-medium">
+                          {d.aligned ? "Yes" : "No"}
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -1600,7 +1813,7 @@ export async function EntityProfile({
                     <th className="px-4 py-2.5 font-medium">Party</th>
                     <th className="px-4 py-2.5 font-medium">Result</th>
                     <th className="px-4 py-2.5 font-medium text-right">Total Raised</th>
-                    <th className="px-4 py-2.5 font-medium text-right">PAC Money</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Tracked direct PAC giving</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
@@ -1621,17 +1834,36 @@ export async function EntityProfile({
                         {er.party}
                       </td>
                       <td className="px-4 py-2.5">
-                        <span className={`text-xs px-2 py-0.5 rounded font-medium ${
-                          er.won ? "text-green-700 bg-green-50" : "text-red-700 bg-red-50"
-                        }`}>
-                          {er.won ? "Won" : "Lost"}
-                        </span>
+                        {/* Migration 292: won=false on the FEC-summary rows is a
+                            load default and no row cites a result, so Won/Lost
+                            renders only when the row names its source. */}
+                        {(() => {
+                          const erMeta = (er.metadata as Record<string, unknown> | null) ?? {};
+                          const sourced = Boolean(erMeta.result_source_url || erMeta.result_source);
+                          if (!sourced || er.won == null) {
+                            return (
+                              <span
+                                className="text-xs px-2 py-0.5 rounded font-medium text-[#64748B] bg-[#F5F7FA]"
+                                title="No sourced election result is on file for this row."
+                              >
+                                Result not sourced
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                              er.won ? "text-green-700 bg-green-50" : "text-red-700 bg-red-50"
+                            }`}>
+                              {er.won ? "Won" : "Lost"}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono">
                         {er.total_raised ? formatCurrency(Number(er.total_raised)) : "—"}
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono">
-                        {er.total_pac_money ? formatCurrency(Number(er.total_pac_money)) : "—"}
+                        {er.total_pac_money != null ? formatCurrency(Number(er.total_pac_money)) : "—"}
                       </td>
                     </tr>
                   ))}
@@ -1648,43 +1880,76 @@ export async function EntityProfile({
               Regulatory Capture Assessment
             </h2>
             <p className="text-[13px] text-[#64748B] mb-4 leading-relaxed max-w-2xl">
-              Regulatory capture occurs when a regulatory agency advances the
-              interests of the industry it is meant to oversee. The indicators
-              below track evidence of capture for this agency. According to the
-              academic literature (Stigler 1971, Carpenter &amp; Moss 2013),
-              captured agencies exhibit declining enforcement, revolving door
-              personnel pipelines, and rule-making that favors incumbents over
-              public interest.
+              Regulatory capture is when an agency advances the interests of the
+              industry it oversees (Stigler 1971; Carpenter &amp; Moss 2013). The
+              counts below are records in this tracker that connect outside parties
+              to this agency. They are context for that question, not evidence that
+              capture occurred.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-              <div className="border border-[#D9DEE4] rounded p-3">
-                <div className="text-[10px] font-semibold text-[#64748B] uppercase tracking-[0.08em] mb-1">Industry connections</div>
-                <div className="text-lg font-semibold text-[#10132A]">
-                  {(relsAsTarget ?? []).filter((r) =>
-                    ["lobbied_for", "gave_money_to", "invested_in", "funded_research_at"].includes(r.relationship_type)
-                  ).length}
-                </div>
-              </div>
-              <div className="border border-[#D9DEE4] rounded p-3">
-                <div className="text-[10px] font-semibold text-[#64748B] uppercase tracking-[0.08em] mb-1">Enforcement actions</div>
-                <div className="text-lg font-semibold text-[#10132A]">
-                  {(relsAsSource ?? []).filter((r) =>
+            {(() => {
+              const sampled = govBodyCounts == null;
+              const industry = sampled
+                ? (relsAsTarget ?? []).filter((r) =>
+                    ["lobbied_for", "gave_money_to", "invested_in", "funded_research_at", "contracted_with"].includes(r.relationship_type)
+                  ).length
+                : Number(govBodyCounts.industry_edges ?? 0);
+              const stance = sampled
+                ? (relsAsSource ?? []).filter((r) =>
                     ["opposed", "enabled", "benefited"].includes(r.relationship_type)
-                  ).length}
-                </div>
-              </div>
-              <div className="border border-[#D9DEE4] rounded p-3">
-                <div className="text-[10px] font-semibold text-[#64748B] uppercase tracking-[0.08em] mb-1">Revolving door</div>
-                <div className="text-lg font-semibold text-[#10132A]">
-                  {(relsAsSource ?? []).filter((r) =>
+                  ).length
+                : Number(govBodyCounts.stance_edges ?? 0);
+              const revolving = sampled
+                ? (relsAsSource ?? []).filter((r) =>
                     ["worked_for", "employed_by", "appointed"].includes(r.relationship_type)
                   ).length + (relsAsTarget ?? []).filter((r) =>
                     ["worked_for", "employed_by", "appointed"].includes(r.relationship_type)
-                  ).length}
-                </div>
-              </div>
-            </div>
+                  ).length
+                : Number(govBodyCounts.revolving_door_edges ?? 0);
+              const tiles: { label: string; value: number; title: string }[] = [
+                {
+                  label: "Industry connection records",
+                  value: industry,
+                  title: "Lobbying, money, investment, research-funding and contract records pointing at this agency.",
+                },
+                {
+                  label: "Opposed / enabled / benefited records",
+                  value: stance,
+                  title: "Relationship records of type opposed, enabled or benefited with this agency as the source. Not a count of enforcement actions.",
+                },
+                {
+                  label: "Revolving-door records",
+                  value: revolving,
+                  title: "Employment and appointment records linking people to this agency, in either direction.",
+                },
+              ];
+              if (!sampled) {
+                tiles.push({
+                  label: "Rules issued or proposed",
+                  value: Number(govBodyCounts.rules_issued ?? 0),
+                  title: "Distinct rules this agency issued or proposed, from Federal Register records.",
+                });
+              }
+              return (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-2">
+                    {tiles.map((t) => (
+                      <div key={t.label} className="border border-[#D9DEE4] rounded p-3">
+                        <div className="text-[10px] font-semibold text-[#64748B] uppercase tracking-[0.08em] mb-1">{t.label}</div>
+                        <div className="text-lg font-semibold text-[#10132A]" title={t.title}>
+                          {t.value.toLocaleString("en-US")}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-[#94A3B8] mb-4">
+                    {sampled
+                      ? "Counted from a 100-row sample of this agency's relationship records in each direction; the full counts are not available yet."
+                      : `Counted over all ${Number(govBodyCounts.total_edges ?? 0).toLocaleString("en-US")} relationship records for this agency.`}
+                  </p>
+                </>
+              );
+            })()}
 
             <Link
               href="/regulatory"
@@ -1696,9 +1961,14 @@ export async function EntityProfile({
         )}
 
         {/* Donations Given */}
-        {(donationsGiven?.length ?? 0) > 0 && (
+        {givenList.length > 0 && (
           <section>
-            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">Donations Given</h2>
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">Donations Given and Outside Spending</h2>
+            <p className="text-[11px] text-[#94A3B8] mb-3 max-w-2xl">
+              Largest 50 records. Rows badged &ldquo;Spent to support&rdquo; or &ldquo;Spent to
+              oppose&rdquo; are independent expenditures this entity paid to vendors
+              for or against the named candidate; that money was not given to them.
+            </p>
             <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
                 <thead className="bg-[#1A3656] text-left text-white/80">
@@ -1710,18 +1980,47 @@ export async function EntityProfile({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
-                  {(donationsGiven ?? []).map((d) => (
-                    <tr key={d.id} className="hover:bg-[#F5F7FA]">
+                  {givenList.map((d) => {
+                    // An independent expenditure is money this entity spent
+                    // for or against the named candidate, paid to vendors; it
+                    // is badged and never presented as a gift (audit item 10).
+                    const bucket = classifyDonation(d.type, d.metadata as Record<string, unknown> | null);
+                    const isOppose = bucket === "ie_oppose";
+                    return (
+                    <tr key={d.id} className={`hover:bg-[#F5F7FA] ${isOppose ? "bg-red-50/40" : ""}`}>
                       <td className="px-4 py-2.5">
                         <Link href={`/entity/${d.recipient_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                           {entityNameMap.get(d.recipient_id) || d.recipient_id}
                         </Link>
+                        {isOppose && (
+                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-medium uppercase tracking-wide">
+                            Spent to oppose
+                          </span>
+                        )}
+                        {bucket === "ie_support" && (
+                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 font-medium uppercase tracking-wide">
+                            Spent to support
+                          </span>
+                        )}
+                        {bucket === "ie_unknown" && (
+                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#F5F7FA] text-[#64748B] font-medium uppercase tracking-wide">
+                            IE, direction not recorded
+                          </span>
+                        )}
+                        {bucket === "ec" && (
+                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#F5F7FA] text-[#64748B] font-medium uppercase tracking-wide">
+                            Electioneering ad
+                          </span>
+                        )}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(Number(d.amount))}</td>
+                      <td className={`px-4 py-2.5 text-right font-mono ${isOppose ? "text-red-600" : ""}`}>
+                        {isOppose ? "−" : ""}{formatCurrency(Number(d.amount))}
+                      </td>
                       <td className="px-4 py-2.5 text-[#64748B]">{formatDate(d.date)}</td>
                       <td className="px-4 py-2.5 text-[#64748B]">{d.cycle ?? ""}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1729,9 +2028,14 @@ export async function EntityProfile({
         )}
 
         {/* Donations Received */}
-        {(donationsReceived?.length ?? 0) > 0 && (
+        {receivedList.length > 0 && (
           <section>
-            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">Donations Received</h2>
+            <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">Donations Received and Outside Spending</h2>
+            <p className="text-[11px] text-[#94A3B8] mb-3 max-w-2xl">
+              Largest 50 records. Badged rows are independent expenditures other
+              groups paid to vendors for or against this entity; that money did not
+              reach its committee.
+            </p>
             <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
                 <thead className="bg-[#1A3656] text-left text-white/80">
@@ -1743,11 +2047,10 @@ export async function EntityProfile({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
-                  {(donationsReceived ?? []).map((d) => {
-                    const isOppose = d.type === "independent_expenditure"
-                      && (d.metadata as Record<string, string> | null)?.support_oppose === "O";
-                    const isIeSupport = d.type === "independent_expenditure"
-                      && (d.metadata as Record<string, string> | null)?.support_oppose !== "O";
+                  {receivedList.map((d) => {
+                    const bucket = classifyDonation(d.type, d.metadata as Record<string, unknown> | null);
+                    const isOppose = bucket === "ie_oppose";
+                    const isIeSupport = bucket === "ie_support";
                     return (
                     <tr key={d.id} className={`hover:bg-[#F5F7FA] ${isOppose ? "bg-red-50/40" : ""}`}>
                       <td className="px-4 py-2.5">
@@ -1761,7 +2064,12 @@ export async function EntityProfile({
                         )}
                         {isIeSupport && (
                           <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 font-medium uppercase tracking-wide">
-                            IE support
+                            Spent to support
+                          </span>
+                        )}
+                        {bucket === "ie_unknown" && (
+                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#F5F7FA] text-[#64748B] font-medium uppercase tracking-wide">
+                            IE, direction not recorded
                           </span>
                         )}
                       </td>
@@ -1840,7 +2148,7 @@ export async function EntityProfile({
                   {(relsAsSource ?? []).map((r) => (
                     <tr key={r.id} className="hover:bg-[#F5F7FA]">
                       <td className="px-4 py-2.5 text-[#10132A]">
-                        {REL_LABELS[r.relationship_type] || r.relationship_type}
+                        {relLabelForSource(r.relationship_type, r.description)}
                       </td>
                       <td className="px-4 py-2.5">
                         {r.target_entity_id ? (
@@ -1875,7 +2183,7 @@ export async function EntityProfile({
                   {(relsAsTarget ?? []).map((r) => (
                     <tr key={r.id} className="hover:bg-[#F5F7FA]">
                       <td className="px-4 py-2.5 text-[#10132A]">
-                        {relLabelForTarget(r.relationship_type)}
+                        {relLabelForTarget(r.relationship_type, r.description)}
                       </td>
                       <td className="px-4 py-2.5">
                         <Link href={`/entity/${r.source_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
@@ -1956,8 +2264,8 @@ export async function EntityProfile({
         ) : null}
 
         {/* Empty state */}
-        {(donationsGiven?.length ?? 0) === 0 &&
-         (donationsReceived?.length ?? 0) === 0 &&
+        {givenList.length === 0 &&
+         receivedList.length === 0 &&
          (votes?.length ?? 0) === 0 &&
          (electionResults?.length ?? 0) === 0 &&
          totalRelationships === 0 && (

@@ -7,7 +7,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import type { CountryData, FaraPrincipal } from "./page";
+import type { CountryData, FaraPrincipal, FaraSummary } from "./page";
 import { WorldMap } from "@/components/graph/WorldMap";
 
 // Build a lookup from principal ID to principal name for agent detail display
@@ -21,24 +21,19 @@ function buildPrincipalNameMap(
   return map;
 }
 
-export function FaraClient({ countries }: { countries: CountryData[] }) {
+export function FaraClient({ countries, summary }: { countries: CountryData[]; summary: FaraSummary }) {
   const [selectedCountry, setSelectedCountry] = useState<string>(
     countries.length > 0 ? countries[0].country : ""
   );
 
   const selected = countries.find((c) => c.country === selectedCountry) ?? null;
 
-  // Summary stats across all countries
-  const totalCountries = countries.length;
-  const totalPrincipals = countries.reduce(
-    (n, c) => n + c.principals.length,
-    0
-  );
-  const totalAgents = countries.reduce((n, c) => n + c.agents.length, 0);
-  const totalRegistrations = countries.reduce(
-    (n, c) => n + c.totalRegistrations,
-    0
-  );
+  // Summary stats come from the page (distinct agents across countries, not
+  // the per-country sum; countries exclude DOJ's non-country buckets).
+  const totalCountries = summary.countries;
+  const totalPrincipals = summary.principals;
+  const totalAgents = summary.distinctAgents;
+  const totalRegistrations = summary.registrations;
 
   // Build country → registration count map for the choropleth
   const countryValues = useMemo(() => {
@@ -64,7 +59,9 @@ export function FaraClient({ countries }: { countries: CountryData[] }) {
         <p className="text-[15px] text-[#64748B] leading-relaxed max-w-3xl">
           Country-by-country view of foreign principals registered under the
           Foreign Agents Registration Act and the U.S.-based agents who
-          represent them. Select a country to see its foreign principals
+          represent them, as filed with the Justice Department. Registrations
+          are everything on record, not only current ones: the source carries
+          no termination dates. Select a country to see its foreign principals
           and their registered agents.
         </p>
       </div>
@@ -77,6 +74,9 @@ export function FaraClient({ countries }: { countries: CountryData[] }) {
           </div>
           <div className="text-[10px] text-[#64748B] uppercase tracking-wide mt-0.5">
             Countries
+          </div>
+          <div className="text-[10px] text-[#94A3B8] mt-0.5">
+            {summary.jurisdictionsAsFiled} jurisdictions as filed
           </div>
         </div>
         <div className="border border-[#D9DEE4] rounded-lg p-3 text-center">
@@ -94,16 +94,31 @@ export function FaraClient({ countries }: { countries: CountryData[] }) {
           <div className="text-[10px] text-[#64748B] uppercase tracking-wide mt-0.5">
             Registered agents
           </div>
+          <div className="text-[10px] text-[#94A3B8] mt-0.5">
+            distinct; {summary.agentCountryPairs.toLocaleString()} agent-country pairs
+          </div>
         </div>
         <div className="border border-[#D9DEE4] rounded-lg p-3 text-center">
           <div className="text-xl font-semibold text-[#2563EB]">
             {totalRegistrations}
           </div>
           <div className="text-[10px] text-[#64748B] uppercase tracking-wide mt-0.5">
-            Active registrations
+            Registrations on record
+          </div>
+          <div className="text-[10px] text-[#94A3B8] mt-0.5">
+            all-time; no termination data
           </div>
         </div>
       </div>
+
+      {summary.nonCountryJurisdictions.length > 0 && (
+        <p className="text-[11px] text-[#64748B] -mt-5 mb-8">
+          The country count leaves out {summary.nonCountryJurisdictions.length} non-country jurisdiction
+          {summary.nonCountryJurisdictions.length === 1 ? "" : "s"} that appear in the filings as filed (
+          {Array.from(new Set(summary.nonCountryJurisdictions)).join(", ")}); their principals and agents are still
+          listed below.
+        </p>
+      )}
 
       {/* World map choropleth */}
       <div className="mb-8">
@@ -119,7 +134,7 @@ export function FaraClient({ countries }: { countries: CountryData[] }) {
           }}
         />
         <p className="text-[11px] text-[#64748B] mt-2">
-          Click any country to see its FARA-registered foreign principals and agents. Darker shading indicates more active registrations.
+          Click any country to see its FARA-registered foreign principals and agents. Darker shading indicates more registrations on record.
         </p>
       </div>
 
@@ -273,7 +288,7 @@ export function FaraClient({ countries }: { countries: CountryData[] }) {
       {/* All countries grid */}
       <section className="mb-10">
         <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-          All countries
+          All jurisdictions as filed
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {countries.map((c) => (

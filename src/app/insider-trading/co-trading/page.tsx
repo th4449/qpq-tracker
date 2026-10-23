@@ -2,8 +2,10 @@
 // Co-trading: a Member of Congress and a corporate insider trading the SAME
 // company the SAME way within a short window. Same-direction only — two people
 // doing the opposite thing are not acting on shared information. Shows company,
-// both real filings, sizes, the member's party/state, the gap, and the company's
-// federal-contractor/lobbying context as why the stock is policy-sensitive.
+// both real filings, sizes, the member's party/state, the gap, the company's
+// federal-contractor/lobbying context, and — per row — the chance baseline:
+// how much of the calendar is within the window of an insider trade of that
+// ticker anyway, from get_cotrading_chance_baseline() (migration 294).
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { BackLink } from "@/components/layout/BackLink";
@@ -25,6 +27,7 @@ type CoEvent = {
   company_context_score: number | null; company_contract_amount: number | null; company_lobbying_income: number | null;
 };
 type Collapsed = CoEvent & { coTraderCount: number };
+type Baseline = { ticker: string; direction: string; insider_trades: number; span_days: number; covered_days: number; share: number };
 
 const usd = (n: number | null) =>
   n == null ? null : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(n);
@@ -38,17 +41,33 @@ const fmtDate = (s: string | null) => {
   const d = new Date(s + "T00:00:00");
   return isNaN(d.getTime()) ? s : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 };
+const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 export default async function CoTradingPage() {
   const supabase = createServiceClient();
-  const { data, error } = await supabase.rpc("get_cotrading_events", { window_days: WINDOW_DAYS });
+  const [{ data, error }, { data: baselineRaw, error: baselineErr }] = await Promise.all([
+    supabase.rpc("get_cotrading_events", { window_days: WINDOW_DAYS }),
+    supabase.rpc("get_cotrading_chance_baseline", { window_days: WINDOW_DAYS }),
+  ]);
   if (error) console.error("get_cotrading_events RPC error:", error);
+  if (baselineErr) console.error("get_cotrading_chance_baseline RPC error:", baselineErr);
 
   const all = (data ?? []) as CoEvent[];
   // Same-direction only: both bought, or both sold.
   const events = all.filter((e) => e.same_direction);
 
-  // Collapse to one row per congressional trade, keeping its tightest corporate match.
+  // Chance baseline keyed by ticker + insider direction.
+  const baseline = new Map<string, Baseline>();
+  for (const b of (baselineRaw ?? []) as Baseline[]) {
+    baseline.set(`${b.ticker.toUpperCase()}|${b.direction}`, { ...b, share: Number(b.share), insider_trades: Number(b.insider_trades), span_days: Number(b.span_days) });
+  }
+  const baselineFor = (ticker: string, memberType: string) =>
+    baseline.get(`${ticker.toUpperCase()}|${memberType === "purchase" || memberType === "buy" ? "buy" : "sell"}`) ?? null;
+
+  // Collapse to one row per congressional trade, keeping its tightest corporate
+  // match. The key includes the disclosed range so two same-day trades of the
+  // same ticker in different ranges stay separate; the index card uses the
+  // same key (get_insider_trading_index_counts).
   const groups = new Map<string, Collapsed>();
   for (const e of events) {
     const key = `${e.member_name}|${e.member_txn_date}|${e.ticker}|${e.member_txn_type}|${e.member_amount_low}-${e.member_amount_high}`;
@@ -68,6 +87,11 @@ export default async function CoTradingPage() {
     { n: `${tightest}d`, label: "Tightest gap" },
   ];
 
+  // Baselines for the tickers on this page, for the explanatory box.
+  const pageBaselines = Array.from(tickers)
+    .flatMap((t) => [baseline.get(`${t.toUpperCase()}|buy`), baseline.get(`${t.toUpperCase()}|sell`)])
+    .filter((b): b is Baseline => !!b);
+
   const DirBadge = ({ t }: { t: string }) => {
     const buy = t === "purchase" || t === "buy";
     return <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide" style={buy ? { background: "rgba(22,101,52,0.12)", color: "#166534" } : { background: "rgba(153,27,27,0.12)", color: "#991B1B" }}>{buy ? "Bought" : "Sold"}</span>;
@@ -83,9 +107,9 @@ export default async function CoTradingPage() {
           <h1 className="text-[32px] sm:text-[40px] font-bold tracking-[-0.03em] leading-tight mb-3">Co-Trading Signals</h1>
           <p className="text-[17px] text-white/60 max-w-2xl mb-8">
             A Member of Congress and a corporate insider buying — or selling — the same company within {WINDOW_DAYS} days of
-            each other, in the same direction. Two people acting the same way on the same stock at the same time is the
-            pattern worth a look. Opposite-direction pairs are excluded, since betting against each other is not shared
-            information.
+            each other, in the same direction. Each row carries a chance baseline: for most of these companies, insiders
+            sell so often that a random trading day already sits inside such a window. Opposite-direction pairs are
+            excluded.
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-2xl overflow-hidden max-w-2xl" style={{ background: "rgba(255,255,255,0.08)" }}>
             {stats.map((s) => (
@@ -101,11 +125,22 @@ export default async function CoTradingPage() {
       <div className="px-4 sm:px-6 lg:px-8 py-8" style={{ background: "#F0F2F5" }}>
         <div className="max-w-[1200px] mx-auto">
           <div className="rounded-lg border border-[#8B2D1B]/15 bg-[#FBF7EF] px-5 py-4 mb-6 text-[13px] leading-[1.6] text-[#3A3530]">
-            A co-trade is a timing coincidence worth investigating, not proof anyone acted on advance knowledge. Each row
+            A co-trade is a timing coincidence worth checking, not proof anyone acted on advance knowledge. Each row
             shows the company&apos;s federal-contract and lobbying exposure — why its stock is sensitive to government
             decisions — but we do not assert that a specific decision moved it on that date, and the dataset does not yet
             include the member&apos;s committee assignments, so we cannot state their regulatory role here. Both sides link
             to the actual filing: the member&apos;s STOCK Act disclosure and the insider&apos;s SEC Form 4.
+            {pageBaselines.length > 0 && (
+              <>
+                {" "}<strong>Chance baseline.</strong> The share of calendar days (from {WINDOW_DAYS} days before the first
+                open-market insider trade of a ticker to {WINDOW_DAYS} days after the last) that fall within ±{WINDOW_DAYS} days
+                of a same-direction insider trade:{" "}
+                {pageBaselines
+                  .map((b) => `${b.ticker} ${b.direction === "buy" ? "buys" : "sales"} ${pct(b.share)} (${b.insider_trades.toLocaleString()} insider ${b.direction === "buy" ? "buys" : "sales"})`)
+                  .join(" · ")}
+                . A member trade placed on a random day in that span would match an insider trade with that probability by chance.
+              </>
+            )}
           </div>
 
           {error && <div className="rounded-lg border border-red-500/40 bg-red-50 px-4 py-3 text-sm text-red-700 mb-6">Could not load co-trading events. {error.message}</div>}
@@ -115,6 +150,7 @@ export default async function CoTradingPage() {
             <div className="space-y-3">
               {rows.map((r, i) => {
                 const before = new Date(r.insider_txn_date) < new Date(r.member_txn_date);
+                const b = baselineFor(r.ticker, r.member_txn_type);
                 return (
                   <div key={i} className="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5">
                     <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -135,7 +171,7 @@ export default async function CoTradingPage() {
                         <div className="text-[11px] mb-1.5" style={{ color: partyColor(r.member_party) }}>
                           {r.member_party ?? "?"}{r.member_chamber ? ` · ${r.member_chamber === "senate" ? "Senate" : "House"}` : ""}{r.member_state ? ` · ${r.member_state}` : ""}
                         </div>
-                        <div className="text-[13px] text-[#475569]"><DirBadge t={r.member_txn_type} /> {fmtRange(r.member_amount_low, r.member_amount_high)} · {fmtDate(r.member_txn_date)}</div>
+                        <div className="text-[13px] text-[#475569]"><DirBadge t={r.member_txn_type} /> {fmtRange(r.member_amount_low, r.member_amount_high)} <span className="text-[11px] text-[#94A3B8]">(disclosed range)</span> · {fmtDate(r.member_txn_date)}</div>
                         {r.member_source_url ? <a href={r.member_source_url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#2563EB] hover:text-[#1A3656]">STOCK Act filing →</a> : null}
                       </div>
                       <div className="rounded-lg bg-[#F8FAFC] border border-[#EEF1F4] p-3">
@@ -145,6 +181,17 @@ export default async function CoTradingPage() {
                         <div className="text-[13px] text-[#475569]"><DirBadge t={r.insider_txn_type} /> {usd(r.insider_txn_value) ?? "size n/d"} · {fmtDate(r.insider_txn_date)}</div>
                         {r.insider_source_url ? <a href={r.insider_source_url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#2563EB] hover:text-[#1A3656]">SEC Form 4 →</a> : null}
                       </div>
+                    </div>
+                    <div className="mt-3 text-[11px] text-[#64748B] leading-relaxed">
+                      {b ? (
+                        <>
+                          <span className="font-semibold text-[#3A3530]">Chance baseline {pct(b.share)}.</span>{" "}
+                          {pct(b.share)} of calendar days in the span of {r.ticker} insider {b.direction === "buy" ? "buys" : "sales"} ({b.insider_trades.toLocaleString()} open-market
+                          {" "}{b.direction === "buy" ? "buys" : "sales"} on file) are within {WINDOW_DAYS} days of one, so a {r.ticker} {r.member_txn_type === "purchase" ? "purchase" : "sale"} on a random day would co-trade with that probability by chance.
+                        </>
+                      ) : (
+                        <span>Chance baseline not available for this ticker.</span>
+                      )}
                     </div>
                   </div>
                 );
@@ -156,7 +203,8 @@ export default async function CoTradingPage() {
             Member trades come from STOCK Act periodic transaction reports (amounts disclosed only as ranges). Insider
             trades come from SEC Form 4 filings (exact share counts; a dollar value where the filing provides one). A match
             means both traded the same ticker the same direction within {WINDOW_DAYS} days; it does not establish that
-            either knew of the other.
+            either knew of the other. The baseline counts open-market buys and sells only (grants, option exercises and
+            tax-withholding sales are excluded) and leaves out two Form 3 rows dated in the future.
           </p>
         </div>
       </div>

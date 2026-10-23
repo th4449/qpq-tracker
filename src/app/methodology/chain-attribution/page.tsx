@@ -64,27 +64,88 @@ export default function ChainAttributionMethodologyPage() {
       {/* The data */}
       <SectionHeading>The Data</SectionHeading>
       <Para>
-        The inputs are itemized transactions from FEC filings, classified by
-        their FEC transaction type code into three roles.
+        The inputs are the itemized donation rows in this database that fall
+        inside the two-year cycle being built (dated January 1 of the odd year
+        through December 31 of the even year, amount greater than zero;
+        undated rows are left out). Each row becomes an edge in a graph and is
+        classified into one of three roles, origin, transfer or terminal, by
+        the rules in <code>scripts/ingest/pac-chain-attribution.js</code>.
+      </Para>
+      <Para>
+        Where a row carries an FEC transaction type code from the filing it
+        came from (stored as <code>fec_transaction_type</code>), the code is
+        checked against three sets first.
       </Para>
       <ul className="list-disc pl-6 text-[14px] text-[#10132A] leading-relaxed mb-4 space-y-2">
         <li>
-          Origin transactions (codes 11a and 11c) are contributions from
-          individuals or organizations entering the committee network. These
-          are the donors at the start of a chain.
+          Origin: 11A, 11C, 15, 15E and 15F. Only 15 (contribution) and 15E
+          (earmarked contribution) do any work: 11A and 11C are Schedule A
+          line numbers (individual contributions; contributions from other
+          committees), not transaction type codes, and no row carries them.
+          These are the donors at the start of a chain.
         </li>
         <li>
-          Transfer transactions (codes 22Y and 22Z) are committee-to-committee
-          transfers. These are the intermediate hops.
+          Transfer: 22Y and 22Z. In the FEC&apos;s scheme those are
+          contribution refunds, not committee-to-committee transfers
+          (transfers in are 18G and 18K; transfers out are 24G and 24K), and
+          one row in the database carries either code, so in practice no
+          transfer edge is classified by code. This is a known defect in the
+          builder, noted here rather than hidden; the transfer edges that
+          drive the chains come from the fallback rule below.
         </li>
         <li>
-          Terminal transactions (the 24-series, including 24K direct
-          contributions, 24A and 24E independent expenditures, and 24T
-          earmarked conduit contributions) are where money reaches a
-          candidate or is spent for or against one. These are the ends of
-          chains.
+          Terminal: 24K (contribution made to a nonaffiliated committee,
+          usually a candidate&apos;s), 24A (independent expenditure opposing a
+          candidate), 24E (independent expenditure supporting one) and 24T
+          (earmarked contribution passed through to the recipient). These
+          are the ends of chains. Because 24K also covers PAC-to-PAC
+          contributions, some committee-to-committee hops end a chain here
+          rather than continuing it.
         </li>
       </ul>
+      <Para>
+        A row whose code is in none of the three sets (for example 10, 15J
+        or 24I) falls through to the fallback rule, as does a row with no
+        code.
+      </Para>
+      <Para>
+        Most rows do not carry a code. On 2026-10-23, about 1.55 million of
+        the 1.66 million donation rows had no FEC transaction type recorded
+        (the code was added to the ingest after most rows were loaded and has
+        not been backfilled), so for about 94% of edges the builder infers the role
+        from the row&apos;s donation type and the types of the two entities:
+      </Para>
+      <ul className="list-disc pl-6 text-[14px] text-[#10132A] leading-relaxed mb-4 space-y-2">
+        <li>
+          A row typed <em>independent_expenditure</em> is a terminal edge,
+          whether it supported or opposed the candidate.
+        </li>
+        <li>
+          A row typed <em>individual</em> from a person or an organization is
+          an origin edge.
+        </li>
+        <li>
+          Any row from a PAC to another PAC is a transfer edge; any row from a
+          PAC to a person is a terminal edge.
+        </li>
+        <li>
+          Any row from a person or an organization to a PAC is an origin
+          edge.
+        </li>
+        <li>
+          Anything else is left unclassified and takes no part in a chain.
+        </li>
+      </ul>
+      <Para>
+        Two consequences follow. A PAC&apos;s payment to a candidate&apos;s committee
+        that is stored here as a committee (type PAC) rather than as the
+        person is treated as a transfer, not a terminal, so chains can run
+        through candidate committees; and because support and oppose are not
+        distinguished at classification time, an independent expenditure
+        against a candidate is a terminal edge to that candidate exactly as
+        one in support is. The entity pages label each terminal&apos;s direction
+        from the filing; the chain builder does not.
+      </Para>
 
       {/* The algorithm */}
       <SectionHeading>The Algorithm</SectionHeading>

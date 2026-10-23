@@ -11,15 +11,21 @@
 // with a query against the `featured_stories` table. The homepage
 // picks the row whose active window contains today's date; if more
 // than one matches, the lowest priority number wins. If nothing is
-// active, falls back to the most-recent row.
+// active, nothing is rendered. (Until 2026-10-23 it fell back to the
+// most recent expired row, which put the unreviewed Koch story, with its
+// unsourced "$50 million" and its 2025 CRA repeal dated "2024", on the
+// homepage after its window closed.)
 //
-// The Act 2 number is computed live from donations whenever
+// The Act 2 number is computed live from itemized donations whenever
 // `act2_donor_entity_id` is set on the row, so the headline figure
-// stays accurate as ingestion runs. The seeded `act2_big_number_amount`
-// is the fallback when no donor entity is specified or no donations
-// are found.
+// stays accurate as ingestion runs. There is deliberately NO fallback to
+// the seeded `act2_big_number_amount` (2026-10-23 accuracy audit): a
+// dollar figure the homepage shows must be a sum of itemized records the
+// reader can click through to, not a number typed into a row. When no
+// donor entity is set, or nothing matches, the callout is not rendered.
 
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export type FeaturedStory = {
   slug: string;
@@ -63,60 +69,68 @@ function fmtBigNumber(amount: number): string {
   return `$${amount.toLocaleString()}`;
 }
 
-// Compute the Act 2 number live: sum donations where the donor is
-// `donorId` and the recipient is the case-study entity (or that
-// entity's affiliated campaign committee, if we can find one). Returns
-// 0 when nothing matches; the caller falls back to the seeded amount.
+type DonationRow = {
+  id: string;
+  amount: number | string;
+  type: string;
+  metadata: Record<string, unknown> | null;
+};
+
+function flagged(m: Record<string, unknown>, key: string): boolean {
+  const v = m[key];
+  return v === true || v === "true";
+}
+
+// Compute the Act 2 number live: sum itemized donations whose donor is
+// `donorId` and whose recipient is the case-study entity. Applies the
+// site's standard exclusions (conduit memos, self-transfers, unverified
+// name matches, quarantined and superseded rows) and never counts an
+// independent expenditure made AGAINST the entity (support_oppose = 'O')
+// as support for it. Reads through fetchAll so a donor with more than
+// 1,000 rows is not silently truncated by PostgREST. Returns 0 when
+// nothing matches; the caller then renders no callout.
 async function computeAct2Number(
   supabase: Awaited<ReturnType<typeof createClient>>,
   caseStudyEntityId: string,
   donorEntityId: string,
   relationshipFilter: string | null,
 ): Promise<number> {
-  // Find the entity's principal campaign committee (if any) so the
-  // sum picks up money flowing into the campaign as well as money
-  // routed at the candidate's person entity.
-  const { data: committees } = await supabase
-    .from("entities")
-    .select("id, name")
-    .ilike("name", `%${"FOR"}%`) // narrow but fine; we further filter below
-    .or(`name.ilike.%for senate%,name.ilike.%for congress%,name.ilike.%for america%,name.ilike.%for ${"president"}%`)
-    .limit(50);
-
-  // We can't easily find the committee from the entity table alone, so
-  // we fall back to summing donations whose recipient_id matches either
-  // the case-study entity or any committee with `_for_` in its
-  // internal_key that names the candidate. For the seeded rows we set
-  // act2_big_number_amount as a safe fallback, so we don't need to be
-  // perfect here.
-  void committees;
-
   let q = supabase
     .from("donations")
-    .select("amount, recipient_id, type")
-    .eq("donor_id", donorEntityId);
+    .select("id, amount, type, metadata")
+    .eq("donor_id", donorEntityId)
+    .eq("recipient_id", caseStudyEntityId);
 
   if (relationshipFilter === "independent_expenditure") {
     q = q.eq("type", "independent_expenditure");
   }
 
-  const { data: rows } = await q;
-  // Sum any donation from this donor that goes to the case study entity
-  // OR (heuristic) to a recipient entity whose name contains the case
-  // study name. Cheap; conservative.
-  const total = (rows ?? []).reduce((sum, r) => {
-    if (r.recipient_id === caseStudyEntityId) return sum + Number(r.amount);
-    return sum;
+  let rows: DonationRow[];
+  try {
+    ({ data: rows } = await fetchAll<DonationRow>(q, { idColumn: "id" }));
+  } catch {
+    // A short or failed read must not surface a partial sum as a headline.
+    return 0;
+  }
+
+  return rows.reduce((sum, r) => {
+    const m = r.metadata ?? {};
+    if (flagged(m, "is_conduit_memo")) return sum;
+    if (flagged(m, "self_transfer")) return sum;
+    if (flagged(m, "unverified_name_match")) return sum;
+    if (flagged(m, "quarantined")) return sum;
+    if (m.superseded_filing != null) return sum;
+    if (r.type === "independent_expenditure" && m.support_oppose === "O") return sum;
+    return sum + Number(r.amount);
   }, 0);
-  return total;
 }
 
-export async function getFeaturedStory(): Promise<FeaturedStory> {
+export async function getFeaturedStory(): Promise<FeaturedStory | null> {
   const supabase = await createClient();
 
   // Pick the active row.
   const today = new Date().toISOString().slice(0, 10);
-  let { data: activeRows } = await supabase
+  const { data: activeRows } = await supabase
     .from("featured_stories")
     .select("*")
     .lte("active_from", today)
@@ -124,34 +138,8 @@ export async function getFeaturedStory(): Promise<FeaturedStory> {
     .order("priority", { ascending: true })
     .limit(1);
 
-  // Fallback: most-recent row if nothing is currently active.
-  if (!activeRows || activeRows.length === 0) {
-    const { data: anyRows } = await supabase
-      .from("featured_stories")
-      .select("*")
-      .order("active_from", { ascending: false, nullsFirst: false })
-      .limit(1);
-    activeRows = anyRows ?? [];
-  }
-
-  if (activeRows.length === 0) {
-    // Empty database guard. Return a placeholder.
-    return {
-      slug: "empty",
-      subjectName: "",
-      subjectId: "",
-      hero: "No featured story is currently active.",
-      act1Headline: "",
-      act1Body: "",
-      act2Headline: "",
-      act2Body: "",
-      act2BigNumber: "",
-      act2BigNumberLabel: "",
-      act3Headline: "",
-      act3Body: "",
-      act3Bullets: [],
-    };
-  }
+  // No active story: render nothing rather than an expired, unreviewed one.
+  if (!activeRows || activeRows.length === 0) return null;
 
   const row = activeRows[0] as StoryRow;
 
@@ -163,20 +151,18 @@ export async function getFeaturedStory(): Promise<FeaturedStory> {
     .maybeSingle();
   const subjectName = subjectRows?.name ?? "";
 
-  // Compute the Act 2 number live when possible; otherwise use the
-  // seeded fallback amount.
-  let act2Amount = 0;
-  if (row.act2_donor_entity_id) {
-    act2Amount = await computeAct2Number(
-      supabase,
-      row.case_study_entity_id,
-      row.act2_donor_entity_id,
-      row.act2_donor_relationship_filter,
-    );
-  }
-  if (act2Amount === 0 && row.act2_big_number_amount != null) {
-    act2Amount = Number(row.act2_big_number_amount);
-  }
+  // Compute the Act 2 number live from itemized rows. No fallback to the
+  // seeded `act2_big_number_amount` (see header): the rows seeded with
+  // $25,000,000 (Adelson) and $50,000,000 (Koch) have no donor entity and
+  // no itemized basis, so their callouts stay hidden until they do.
+  const act2Amount = row.act2_donor_entity_id
+    ? await computeAct2Number(
+        supabase,
+        row.case_study_entity_id,
+        row.act2_donor_entity_id,
+        row.act2_donor_relationship_filter,
+      )
+    : 0;
 
   return {
     slug: row.slug,

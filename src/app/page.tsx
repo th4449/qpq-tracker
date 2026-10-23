@@ -20,6 +20,7 @@ import { FeaturedStory } from "@/components/home/FeaturedStory";
 import { getFeaturedStory } from "@/lib/queries/featured-story";
 import { RegulationsUnderReview } from "@/components/home/RegulationsUnderReview";
 import { getRegulationsUnderReview } from "@/lib/queries/regulations-under-review";
+import { getDataCenterStudy } from "@/lib/data-centers";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -38,10 +39,27 @@ type SectorCardData = {
   sectorLabel: string;
   headline: string;
   description: string;
+  // Legacy: direct giving (candidates + committees), one hop, standard
+  // exclusions. Kept for callers that still read total_amount.
   totalAmount: number;
   candidateCount: number;
+  // won/lost are computed by get_sector_investigation_stats() from
+  // election_results but are NOT rendered: no row of that table yet names
+  // the source of its result (won=false is a load default; migration 292),
+  // so since migration 290 §6 the function counts only sourced results and
+  // returns 0/0. No win-rate claim is made anywhere on this page.
   wonCount: number;
   lostCount: number;
+  // The five money figures the card renders, each labelled. A donation whose
+  // recipient also carries the sector tag is not counted (no counting at
+  // every hop); party/candidate/JFC committees are not sector donors.
+  directToCandidates: number;
+  directToCommittees: number;
+  ieSupport: number;
+  ieOppose: number;
+  ieUnspecified: number;
+  // Distinct 2024-cycle candidates the sector gave to or spent IE support on.
+  backed2024: number;
   topPacs: string[];
   flowSteps: string[];
   href: string;
@@ -175,8 +193,11 @@ const SOURCES = {
     "https://www.opensecrets.org/elections-overview/donor-demographics?cycle=2024&display=A",
   osBiggestDonors:
     "https://www.opensecrets.org/elections-overview/biggest-donors?cycle=2024",
+  // Pew, Sep 19 2023, "Americans' Dismal Views of the Nation's Politics":
+  // the report overview carries the 80% / 73% / 72% figures and the 8,480
+  // sample size (the old link pointed at one chapter of the report).
   pewMoneyInPolitics:
-    "https://www.pewresearch.org/politics/2023/09/19/money-power-and-the-influence-of-ordinary-people-in-american-politics/",
+    "https://www.pewresearch.org/politics/2023/09/19/americans-dismal-views-of-the-nations-politics/",
   // Fairshake PAC's own FEC-reported 2024 outside spending ($40.7M).
   osFairshakeOutside:
     "https://www.opensecrets.org/outside-spending/detail/2024?cmte=C00835959&tab=summary",
@@ -206,40 +227,40 @@ const SECTOR_CONFIGS = [
   {
     sector: "crypto",
     sectorLabel: "Crypto Industry",
-    headline: "Crypto super PACs spent $135M+ to reshape Congress",
+    headline: "Crypto super PACs spent $135M+ in the 2024 congressional races",
     description:
-      "Fairshake and its affiliates poured unprecedented sums into congressional races, backing candidates who pledged to loosen digital asset regulation — and most of them won.",
-    flowSteps: ["Crypto firms", "Super PACs", "Candidates", "Looser regulation"],
+      "Fairshake and its affiliates spent record sums for candidates who favoured lighter digital-asset rules and against those who did not. The GENIUS Act, the industry's stablecoin framework, was signed eight months after the election.",
+    flowSteps: ["Crypto firms", "Super PACs", "Candidates", "Stablecoin law"],
     href: "/elections",
     accentColor: "#3B82F6",
   },
   {
     sector: "israel_lobby",
     sectorLabel: "Israel Lobby",
-    headline: "AIPAC set spending records to reshape the Democratic caucus",
+    headline: "AIPAC-aligned PACs set spending records in Democratic primaries",
     description:
-      "Pro-Israel PACs, led by AIPAC's United Democracy Project, targeted primary challengers and spent record sums shaping which Democrats made it to Congress.",
-    flowSteps: ["Donors", "AIPAC / UDP", "Primary challengers", "Reshaped caucus"],
+      "Pro-Israel PACs, led by AIPAC's United Democracy Project, spent record sums for and against candidates in 2024 Democratic primaries. The filings show who paid and who was targeted; the results are the voters'.",
+    flowSteps: ["Donors", "AIPAC / UDP", "Primary spending", "Primary results"],
     href: "/israel-lobby",
     accentColor: "#8B5CF6",
   },
   {
     sector: "defense",
     sectorLabel: "Defense / Military-Industrial",
-    headline: "Defense contractors funded the lawmakers who approve their contracts",
+    headline: "Defense contractor PACs give to the members who write the Pentagon budget",
     description:
-      "Defense giants funneled millions through PACs to Armed Services Committee members, creating a self-reinforcing cycle where campaign money led to contract approvals.",
-    flowSteps: ["Contractors", "PACs", "Armed Services members", "Contract approvals"],
+      "Boeing, Lockheed Martin and General Dynamics PACs give to members of the Armed Services and Appropriations committees. We track the donations and the USASpending.gov contract awards side by side; the record shows timing and proximity, not cause.",
+    flowSteps: ["Contractors", "PACs", "Armed Services members", "Contract awards"],
     href: "/industries/defense",
     accentColor: "#EF4444",
   },
   {
     sector: "think_tanks",
     sectorLabel: "Think Tanks",
-    headline: "Corporate-funded research became the basis for legislation",
+    headline: "Who funds the think tanks whose papers reach Congress",
     description:
-      "Corporations and billionaires funded think tanks that produced policy recommendations — which then became the laws and regulations those same donors wanted.",
-    flowSteps: ["Corporate donors", "Think tanks", "Policy papers", "Laws and regulations"],
+      "Think tanks disclose few donors, so the tracked money here is thin. This database records what is disclosed and links think-tank output to the bills and rulemakings that cite it; it claims nothing the filings do not show.",
+    flowSteps: ["Disclosed donors", "Think tanks", "Policy papers", "Bills and rules"],
     href: "/think-tanks",
     accentColor: "#14B8A6",
   },
@@ -341,17 +362,30 @@ async function getHeroDonorCards(): Promise<DonorCardData[]> {
     .sort((a, b) => b.trackedTotal - a.trackedTotal);
 }
 
-// Count the stablecoin-framework regulations tracked since the GENIUS Act
+// Count the stablecoin-framework rulemakings tracked since the GENIUS Act
 // was signed (July 18, 2025) — the "rules change" step of the case study.
-async function getStablecoinRuleCount(): Promise<number> {
+// Counted by distinct title, not by row: the Federal Register ingest stores
+// a proposed rule and its re-publication as separate rows with the same
+// title (16 rows were 13 rulemakings on 2026-10-23). Final rules are the
+// rows whose status is enacted; everything else is a proposed rule.
+async function getStablecoinRuleCounts(): Promise<{ rulemakings: number; finalRules: number }> {
   const supabase = createServiceClient();
-  const { count } = await supabase
+  const { data } = await supabase
     .from("policy_outcomes")
-    .select("id", { count: "exact", head: true })
+    .select("title, status")
     .eq("type", "regulation")
     .gte("date", "2025-07-18")
-    .or("title.ilike.%GENIUS%,title.ilike.%stablecoin%");
-  return count ?? 0;
+    .or("title.ilike.%GENIUS%,title.ilike.%stablecoin%")
+    .limit(1000);
+  const titles = new Set<string>();
+  const finalTitles = new Set<string>();
+  for (const row of data ?? []) {
+    const t = (row.title ?? "").trim().toLowerCase();
+    if (!t) continue;
+    titles.add(t);
+    if (row.status === "enacted") finalTitles.add(t);
+  }
+  return { rulemakings: titles.size, finalRules: finalTitles.size };
 }
 
 // Data fetching — investigation cards per sector
@@ -365,15 +399,25 @@ async function getSectorInvestigationData(): Promise<SectorCardData[]> {
   // same 23 rows and is refreshed by refresh_homepage_stats_cache().
   const supabase = createServiceClient();
 
+  // Migration 290 split the old all-in total into direct giving to
+  // candidates, direct giving to other committees, IE support, IE oppose
+  // and IE of unrecorded direction, and added the distinct count of
+  // 2024-cycle candidates backed.
   const { data: sectorStats } = await supabase
     .from("sector_stats_cache")
-    .select("sector, total_amount, candidate_count, won_count, lost_count, top_pacs");
+    .select("sector, total_amount, candidate_count, won_count, lost_count, top_pacs, direct_to_candidates, direct_to_committees, ie_support, ie_oppose, ie_unspecified, backed_2024");
 
   const statsMap = new Map<string, {
     total_amount: number;
     candidate_count: number;
     won_count: number;
     lost_count: number;
+    direct_to_candidates: number;
+    direct_to_committees: number;
+    ie_support: number;
+    ie_oppose: number;
+    ie_unspecified: number;
+    backed_2024: number;
     top_pacs: string[];
   }>();
 
@@ -383,6 +427,12 @@ async function getSectorInvestigationData(): Promise<SectorCardData[]> {
       candidate_count: Number(row.candidate_count ?? 0),
       won_count: Number(row.won_count ?? 0),
       lost_count: Number(row.lost_count ?? 0),
+      direct_to_candidates: Number(row.direct_to_candidates ?? 0),
+      direct_to_committees: Number(row.direct_to_committees ?? 0),
+      ie_support: Number(row.ie_support ?? 0),
+      ie_oppose: Number(row.ie_oppose ?? 0),
+      ie_unspecified: Number(row.ie_unspecified ?? 0),
+      backed_2024: Number(row.backed_2024 ?? 0),
       top_pacs: Array.isArray(row.top_pacs) ? row.top_pacs : [],
     });
   }
@@ -398,6 +448,12 @@ async function getSectorInvestigationData(): Promise<SectorCardData[]> {
       candidateCount: stats?.candidate_count ?? 0,
       wonCount: stats?.won_count ?? 0,
       lostCount: stats?.lost_count ?? 0,
+      directToCandidates: stats?.direct_to_candidates ?? 0,
+      directToCommittees: stats?.direct_to_committees ?? 0,
+      ieSupport: stats?.ie_support ?? 0,
+      ieOppose: stats?.ie_oppose ?? 0,
+      ieUnspecified: stats?.ie_unspecified ?? 0,
+      backed2024: stats?.backed_2024 ?? 0,
       topPacs: stats?.top_pacs ?? [],
       flowSteps: config.flowSteps,
       href: config.href,
@@ -478,7 +534,7 @@ function DonorCard({ donor }: { donor: DonorCardData }) {
 
         <div className="mt-2 text-[10px] text-[#64748B]">
           {donor.openSecrets2024 !== null
-            ? `OpenSecrets, 2024 cycle: ${fmtDollar(donor.openSecrets2024)}`
+            ? `OpenSecrets, 2024 cycle (incl. family): ${fmtDollar(donor.openSecrets2024)}`
             : donor.topCycle !== null
               ? `Largest tracked cycle: ${donor.topCycle} (${fmtDollar(donor.topCycleAmount)})`
               : null}
@@ -530,10 +586,31 @@ function CaseLink({ href, children }: { href: string; children: React.ReactNode 
 }
 
 // Compressed sector card. Keeps the headline, one compact flow trail, and
-// the two facts that matter for the QPQ pattern: tracked spending and
-// candidates-won-of-backed.
+// the sector's money as separate labelled figures: direct giving to
+// candidates, independent expenditures for, independent expenditures
+// against, plus the number of distinct 2024-cycle candidates backed. A
+// figure under $100K is not shown as a headline number (the think-tank
+// sector has $5K of tracked giving, which would read as a finding under a
+// sweeping headline). Win/loss tallies are withheld until election_results
+// is repaired (see SectorCardData).
 function InvestigationCard({ card }: { card: SectorCardData }) {
-  const wonTotal = card.wonCount + card.lostCount;
+  const MIN_SHOWN = 100_000;
+  const figures: { n: string; label: string }[] = [];
+  if (card.directToCandidates >= MIN_SHOWN) {
+    figures.push({ n: fmtDollar(card.directToCandidates), label: "Direct to candidates" });
+  }
+  if (card.ieSupport >= MIN_SHOWN) {
+    figures.push({ n: fmtDollar(card.ieSupport), label: "IE for" });
+  }
+  if (card.ieOppose >= MIN_SHOWN) {
+    figures.push({ n: fmtDollar(card.ieOppose), label: "IE against" });
+  }
+  if (card.ieUnspecified >= MIN_SHOWN) {
+    figures.push({ n: fmtDollar(card.ieUnspecified), label: "IE, direction not recorded" });
+  }
+  if (card.backed2024 > 1) {
+    figures.push({ n: card.backed2024.toLocaleString(), label: "Candidates backed, 2024" });
+  }
   return (
     <Link href={card.href} className="block group">
       <div
@@ -566,33 +643,26 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
             ))}
           </div>
 
-          {/* Two facts — tracked $ and won/lost */}
-          <div className="flex items-baseline gap-5 pt-3 border-t border-[#8B2D1B]/12">
-            {card.totalAmount > 0 && (
-              <div>
-                <div
-                  className="text-[20px] tabular-nums text-[#6B1A1A] leading-none font-display"
-                >
-                  {fmtDollar(card.totalAmount)}
+          {/* Labelled figures — never summed */}
+          {figures.length > 0 ? (
+            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-3 pt-3 border-t border-[#8B2D1B]/12">
+              {figures.map((f) => (
+                <div key={f.label}>
+                  <div className="text-[18px] tabular-nums text-[#6B1A1A] leading-none font-display">
+                    {f.n}
+                  </div>
+                  <div className="text-[9px] text-[#8B2D1B]/55 uppercase tracking-[0.12em] mt-1">
+                    {f.label}
+                  </div>
                 </div>
-                <div className="text-[9px] text-[#8B2D1B]/55 uppercase tracking-[0.12em] mt-1">
-                  Tracked
-                </div>
-              </div>
-            )}
-            {wonTotal > 0 && (
-              <div>
-                <div
-                  className="text-[20px] tabular-nums text-[#6B1A1A] leading-none font-display"
-                >
-                  {card.wonCount}/{wonTotal}
-                </div>
-                <div className="text-[9px] text-[#8B2D1B]/55 uppercase tracking-[0.12em] mt-1">
-                  Won
-                </div>
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="pt-3 border-t border-[#8B2D1B]/12 text-[11px] leading-snug text-[#64748B]">
+              Under $100K of tracked giving — too little to headline. Disclosed
+              funding is listed on the sector page.
+            </div>
+          )}
         </div>
 
       </div>
@@ -603,18 +673,46 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
 // Page component
 
 export default async function HomePage() {
-  const [entryPoints, donorCards, stablecoinRuleCount, sectorCards, featuredStory, regsUnderReview] =
+  const [entryPoints, donorCards, stablecoinRules, sectorCards, featuredStory, regsUnderReview, dataCenterStudy] =
     await Promise.all([
       getEntryPoints(),
       getHeroDonorCards(),
-      getStablecoinRuleCount(),
+      getStablecoinRuleCounts(),
       getSectorInvestigationData(),
       getFeaturedStory(),
       getRegulationsUnderReview(),
+      getDataCenterStudy(),
     ]);
 
-  // Share of tracked individual giving supplied by the 25 largest
-  // individual donors in this database (computed by the cache refresh).
+  // Data center callout figures, read from data_center_study_cache rather
+  // than hardcoded (finding 20: the page said $33.8M where the cache held
+  // $33.72M). Payer money is corporate and PAC direct giving in the states'
+  // filing systems; the LDA figure is whole-filing client spend on filings
+  // that mention data centers, an upper bound by construction.
+  // The Georgia Power -> Kemp sentence is quoted from the itemized Georgia
+  // rows: the company treasury gave six contributions, $1,125,000, from
+  // 2023-11-13 to 2026-06-02 ($50,000 before the 2024-05-07 veto; the two
+  // $500,000 cheques are dated 2025-10-10 and 2026-01-19). The company's
+  // State Employee PAC, a separate donor, gave a further $25,000 on
+  // 2023-10-04. The old copy said "$1.1 million ... in two cheques", which
+  // the rows do not support.
+  const dcFamily = (name: string) =>
+    dataCenterStudy?.study.families.find((f) => f.family === name)?.amt ?? null;
+  const dcDominion = dcFamily("Dominion Energy");
+  const dcPge = dcFamily("PG&E");
+  const dcLda = dataCenterStudy?.study.totals.lda_amount ?? null;
+  const dcStates = dataCenterStudy?.study.totals.states ?? null;
+  const dcYear = (d: string | null | undefined) => (d ? d.slice(0, 4) : null);
+  const dcFirstYear = dcYear(dataCenterStudy?.study.totals.first_date);
+  const dcLastYear = dcYear(dataCenterStudy?.study.totals.last_date);
+  const fmtMillion = (n: number | null) =>
+    n === null ? "—" : `$${(n / 1_000_000).toFixed(1)} million`;
+
+  // Share of tracked FEC-itemized individual giving supplied by the 25
+  // largest individual donors in this database, duplicate person records
+  // combined by name (migration 290: donor_concentration_key()). State
+  // filing-system rows are excluded so a $115M Illinois self-funder does
+  // not read as a federal donor.
   const top25Share =
     entryPoints.personDonorTotal > 0
       ? Math.round((entryPoints.top25PersonTotal / entryPoints.personDonorTotal) * 100)
@@ -668,7 +766,8 @@ export default async function HomePage() {
 
           <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#F5EFE6]/65 max-w-[700px] mb-4">
             In the 2024 federal elections, donors who gave $3,300 or more —
-            about 0.14% of U.S. adults — supplied $8.1 billion, more
+            roughly 0.14% of U.S. adults, by our arithmetic from
+            OpenSecrets&rsquo; donor counts — supplied $8.1 billion, more
             than three-quarters of all itemized individual giving.{" "}
             <a
               href={SOURCES.osDonorDemographics}
@@ -733,7 +832,8 @@ export default async function HomePage() {
                   Lead investigation
                 </span>
                 <span className="text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/45 font-medium">
-                  Sixteen states and Washington, 2023&ndash;2026
+                  {dcStates ?? "—"} states and Washington
+                  {dcFirstYear && dcLastYear ? `, ${dcFirstYear}–${dcLastYear}` : ""}
                 </span>
               </div>
 
@@ -744,32 +844,40 @@ export default async function HomePage() {
 
               <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[780px] mb-5">
                 The payer of record is usually the utility, not the hyperscaler.
-                Dominion gave $33.8 million in Virginia; PG&amp;E $30.4 million
-                in California; Georgia Power&rsquo;s treasury $1.1 million to the
-                governor who vetoed the bill that would have paused the sales-tax
-                exemption. We read the filings beside the votes, the vetoes and
-                the commission orders in sixteen states, and the two floor votes
-                in Congress, and verified every figure against the record it
-                came from.
+                Dominion gave {fmtMillion(dcDominion)} in Virginia; PG&amp;E{" "}
+                {fmtMillion(dcPge)} in California (corporate and PAC direct
+                giving in the state filing systems). Georgia Power&rsquo;s
+                treasury gave Gov. Brian Kemp $1.125 million in six
+                contributions from November 2023 to June 2026: $50,000 before
+                his May 7, 2024 veto of the bill that would have paused the
+                sales-tax exemption, and $1.0 million in two $500,000 cheques on
+                October 10, 2025 and January 19, 2026 &mdash; seventeen and
+                twenty months after it. Its employee PAC gave him another
+                $25,000 in October 2023. We read the filings beside the votes,
+                the vetoes and the commission orders in{" "}
+                {dcStates ?? "the"} states, and the two floor votes in Congress,
+                and verified every figure against the record it came from.
               </p>
 
               <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">
                 <div>
-                  <div className="text-[17px] text-[#7FB3D5] font-semibold tabular-nums">16</div>
+                  <div className="text-[17px] text-[#7FB3D5] font-semibold tabular-nums">{dcStates ?? "—"}</div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
-                    states&rsquo; filing systems read, every payer row reconciled
+                    states&rsquo; campaign-finance filing systems read, each payer row linked to its filing
                   </div>
                 </div>
                 <div>
-                  <div className="text-[17px] text-[#7FB3D5] font-semibold tabular-nums">$336.5M</div>
+                  <div className="text-[17px] text-[#7FB3D5] font-semibold tabular-nums">{dcLda === null ? "—" : fmtDollar(dcLda)}</div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
-                    of lobbying client spend on filings that mention data centers
+                    of lobbying client spend (LDA, whole filing) on filings that
+                    mention data centers &mdash; an upper bound
                   </div>
                 </div>
                 <div>
                   <div className="text-[17px] text-[#7FB3D5] font-semibold tabular-nums">99&ndash;1</div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
-                    the Senate vote that struck the industry&rsquo;s top federal ask
+                    the Senate vote of July 1, 2025 that struck the ten-year
+                    moratorium on state AI laws from H.R. 1
                   </div>
                 </div>
               </div>
@@ -816,9 +924,10 @@ export default async function HomePage() {
                 The United Democracy Project&rsquo;s $80.3 million war chest is
                 usually described as pro-Israel donor money. Itemized, it is
                 more specific than that: AIPAC&rsquo;s own 501(c)(4) treasury
-                supplied <strong className="text-[#F5EFE6] font-semibold">$51.6 million</strong>{" "}
-                of it in direct transfers since 2022 — including $25 million on
-                a single day in September 2025. Because that 501(c)(4) is a
+                supplied <strong className="text-[#F5EFE6] font-semibold">$30 million</strong>{" "}
+                of it this cycle — including $25 million on a single day in
+                September 2025 — and $51.6 million in direct transfers across
+                the 2022&ndash;2026 cycles. Because that 501(c)(4) is a
                 nonprofit and does not disclose its own donors, more than a
                 third of the money behind the blitz is, in disclosure terms, a
                 dead end by design.
@@ -830,7 +939,8 @@ export default async function HomePage() {
                     $51.6M
                   </div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
-                    from AIPAC&rsquo;s own c4 since 2022
+                    from AIPAC&rsquo;s own c4 to UDP, 2022&ndash;2026 cycles
+                    ($30M of it this cycle)
                   </div>
                 </div>
                 <div>
@@ -847,7 +957,7 @@ export default async function HomePage() {
                   </div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
                     from ConocoPhillips and Chevron into the &ldquo;centrist
-                    Democrat&rdquo; machine
+                    Democrat&rdquo; machine, 2024 cycle
                   </div>
                 </div>
               </div>
@@ -941,7 +1051,7 @@ export default async function HomePage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10 pt-10 border-t border-[#F5EFE6]/15">
             <Stat
               n="0.14%"
-              label="of Americans supplied $8.1B of 2024 itemized giving (OpenSecrets)"
+              label="of U.S. adults supplied $8.1B of 2024 itemized giving (our arithmetic from OpenSecrets' donor counts)"
             />
             <Stat
               n="80%"
@@ -949,11 +1059,11 @@ export default async function HomePage() {
             />
             <Stat
               n={num(entryPoints.personDonorCount)}
-              label="individual donors tracked in this graph"
+              label="individual federal donors tracked in this graph (duplicate records combined by name)"
             />
             <Stat
               n={ok ? `${top25Share}%` : "—"}
-              label="of that tracked individual giving comes from just 25 people"
+              label="of that tracked federal individual giving comes from the 25 largest donors"
             />
           </div>
         </div>
@@ -974,7 +1084,7 @@ export default async function HomePage() {
               These ten are among the largest individual donors tracked in this
               database — out
               of {num(entryPoints.personDonorCount)} individual
-              donors in the graph. Their giving spans both parties and every
+              federal donors in the graph, duplicate records combined by name. Their giving spans both parties and every
               major spending vehicle. Each card shows where the largest share
               of their tracked money went; click through to see the donor&apos;s
               full network — the PACs they fund, the candidates those PACs
@@ -1033,7 +1143,7 @@ export default async function HomePage() {
             <h2
               className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#F5EFE6] mb-3 font-display"
             >
-              The crypto industry, 2024–2026: from checks to law in eighteen months.
+              The crypto industry, 2024–2026: the checks, the races, and the law that followed.
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#F5EFE6]/65">
               One industry, one election cycle, one complete chain in the data —
@@ -1066,9 +1176,11 @@ export default async function HomePage() {
               network and its affiliates{" "}
               <CaseLink href={`/entity/${IDS.defendAmericanJobs}`}>Defend American Jobs</CaseLink> and{" "}
               <CaseLink href={`/entity/${IDS.protectProgress}`}>Protect Progress</CaseLink>.
-              Coinbase alone accounts for $75.5M of that across the 2024 FEC
-              cycle — $50.5M before election day, and another $25.0M banked in
-              December 2024, after the votes were counted. Each funder&apos;s
+              Coinbase alone gave $75.5M to federal super PACs across the 2024
+              FEC cycle — $73.5M of it to Fairshake, Defend American Jobs and
+              Protect Progress, and $2.0M to the four congressional leadership
+              super PACs; $50.5M arrived before election day and $25.0M was
+              banked in December 2024, after the votes were counted. Each funder&apos;s
               itemized contributions, with FEC filing links, are on their
               entity page.
             </CaseStep>
@@ -1105,9 +1217,8 @@ export default async function HomePage() {
 
             <CaseStep step="3" title="The seats change">
               Moreno won; Brown, a three-term incumbent, lost. Porter finished
-              third in her primary. Across the map, the industry entered 2025
-              with a Congress measurably friendlier to digital-asset
-              legislation.{" "}
+              third in her primary. The Congress seated in January 2025 passed
+              the industry&apos;s two priority bills by July.{" "}
               <CaseLink href="/elections">See every race the money touched →</CaseLink>
             </CaseStep>
 
@@ -1118,8 +1229,9 @@ export default async function HomePage() {
               <CaseLink href={`/bill/${IDS.geniusAct}`}>GENIUS Act</CaseLink> — the
               stablecoin framework the industry sought — was signed into law.
               Since then this database has
-              tracked {stablecoinRuleCount} federal implementing regulations
-              writing that framework into the agency rulebook.{" "}
+              tracked {stablecoinRules.rulemakings} distinct federal
+              rulemakings implementing that framework
+              ({stablecoinRules.finalRules} final, the rest proposed rules).{" "}
               <CaseLink href="/regulations">Follow the rulemaking →</CaseLink>
             </CaseStep>
           </div>
@@ -1151,13 +1263,13 @@ export default async function HomePage() {
             <h2
               className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3 font-display"
             >
-              Concentrated money doesn&apos;t just elect. It removes.
+              Concentrated money doesn&apos;t just elect. It also spends against incumbents.
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
               Independent-expenditure campaigns funded by a handful of donors
-              decided who appeared on November ballots at all. Three documented
-              removals from the 2024 cycle — and one reminder that money
-              doesn&apos;t always win.
+              spent heavily against three Democrats in 2024 primaries, and all
+              three lost — two incumbents and one open-seat candidate. And one
+              reminder that money doesn&apos;t always win.
             </p>
           </div>
 
@@ -1406,19 +1518,19 @@ export default async function HomePage() {
             {[
               {
                 title: "Follow AIPAC’s money",
-                subtitle: "See how $100M+ flowed from donors through AIPAC’s PAC network to reshape Congressional primaries",
+                subtitle: "$150M+ in tracked receipts to AIPAC’s PAC and the United Democracy Project, 2022–2026 cycles — follow it into the Democratic primaries",
                 steps: ["Donors", "AIPAC", "United Democracy Project", "Primary challengers", "Votes"],
                 href: "/explore?start=AIPAC",
               },
               {
                 title: "Trace crypto to the Senate",
-                subtitle: "Fairshake and affiliates spent $135M+ backing crypto-friendly candidates — see who gave, who won, and what changed",
+                subtitle: "Fairshake and affiliates spent $135M+ for and against candidates in 2024 — see who gave, what was spent where, and what legislation followed",
                 steps: ["Crypto firms", "Fairshake PAC", "Senate candidates", "Legislation"],
                 href: "/explore?start=Fairshake",
               },
               {
                 title: "Defense contractor loop",
-                subtitle: "Defense companies donate to Armed Services Committee members who approve their contracts — trace the donations and pull the USASpending.gov contract data",
+                subtitle: "Defense contractor PACs give to members of the committees that authorize Pentagon spending — trace the donations beside the USASpending.gov contract awards",
                 steps: ["Lockheed Martin", "PACs", "Armed Services members", "Federal contracts"],
                 href: "/explore?start=Lockheed+Martin",
               },
@@ -1455,8 +1567,8 @@ export default async function HomePage() {
 
         </div>
       </div>
-      {/* Featured Story — Bernie Moreno told as 3 acts */}
-      <FeaturedStory story={featuredStory} />
+      {/* Featured story: rendered only while a row is in its active window. */}
+      {featuredStory && <FeaturedStory story={featuredStory} />}
       {/* Pattern grid — the same QPQ pattern repeats across sectors */}
       <div className="px-4 sm:px-6 lg:px-8 py-16 sm:py-20" style={{ background: "#FBF7EF" }}>
         <div className="max-w-[1100px] mx-auto">
@@ -1470,12 +1582,14 @@ export default async function HomePage() {
               Different industry. Same playbook.
             </h2>
             <p className="mt-4 text-[15px] leading-[1.6] text-[#3A3530]">
-              Crypto bought the Senate Banking subcommittee. Defense contractors
-              fund the members who approve their contracts — and we track both
-              the donations and the federal contracts via USASpending.gov.
-              Israel-lobby PACs reshape the Democratic caucus through primary
-              spending. Each card traces money in to the policy out, with
-              corporate records from OpenCorporates on every donor.
+              Crypto super PACs spent against the Senate Banking chairman and
+              for his challenger. Defense contractor PACs give to the members
+              who sit on the committees that authorize their programs — and we
+              track both the donations and the federal contracts via
+              USASpending.gov. Israel-lobby PACs spend heavily for and against
+              candidates in Democratic primaries. Each card lays the money in
+              beside the policy record that followed, with corporate records
+              from OpenCorporates on every donor.
             </p>
           </div>
 
@@ -1484,6 +1598,17 @@ export default async function HomePage() {
               <InvestigationCard key={card.sector} card={card} />
             ))}
           </div>
+          <p className="mt-4 text-[11px] leading-[1.6] text-[#64748B] max-w-[860px]">
+            Figures are tracked FEC and state filings ingested into this
+            database, one hop from the sector&apos;s own firms and PACs: direct
+            giving to candidates, independent expenditures for, independent
+            expenditures against, and independent expenditures whose filing
+            does not record a direction are reported separately and never summed.
+            Party, candidate and joint-fundraising committees are not counted
+            as sector donors. Win/loss tallies are withheld until the election
+            results table has been verified. See{" "}
+            <Link href="/methodology" className="underline underline-offset-2 hover:text-[#6B1A1A]">methodology</Link>.
+          </p>
 
           <div className="mt-10">
             <Link
@@ -1518,7 +1643,7 @@ export default async function HomePage() {
               { href: "/explore", label: "Connection graph" },
               { href: "/leaderboard", label: "Top donors" },
               { href: "/sectors", label: "By sector" },
-              { href: "/regulations", label: "Regulation costs" },
+              { href: "/regulations", label: "Regulation lobbying" },
               { href: "/elections", label: "Elections" },
               { href: "/timeline", label: "Timeline" },
             ].map((link) => (

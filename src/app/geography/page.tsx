@@ -1,7 +1,8 @@
 // src/app/geography/page.tsx
 // Geographic analysis page — choropleth map of US states colored by
-// tracked donation flows. Shows where political money originates and
-// where it lands, with drill-down into per-state donor/recipient lists.
+// tracked direct contributions. Two labelled measures: where the money
+// came from (contributor state) and where the candidates who received it
+// run (candidate state).
 
 import { GeoMap } from "@/components/geo/GeoMap";
 
@@ -14,12 +15,14 @@ export default function GeographyPage() {
           Geographic Analysis
         </h1>
         <p className="text-[11px] text-[#64748B] max-w-3xl leading-relaxed">
-          Visualizes where tracked political money originates and where
-          it lands across the United States. States are colored by total
-          donation volume — toggle between money given, money received,
-          and net flow. Click any state for a detailed breakdown. All
-          figures represent QPQ-tracked donations only, not full FEC
-          cycle totals.
+          Maps tracked direct contributions across the United States two
+          ways: by the contributor&apos;s state (where the money came from)
+          and by the candidate&apos;s state (which state&apos;s candidates
+          received it). The two measures count different populations, so
+          they are shown separately and not netted. Click any state for a
+          detailed breakdown. All figures are PurchasingPolicy-tracked
+          direct contributions only — no independent expenditures, not full
+          FEC cycle totals.
         </p>
       </div>
 
@@ -27,11 +30,14 @@ export default function GeographyPage() {
       <GeoMap />
 
       <p className="text-[10px] text-[#94A3B8] mt-6">
-        State assignments are based on FEC contributor address data where
-        available. Entities without a known state are excluded from this
-        map. Dollar figures represent tracked QPQ donations only — not
-        full FEC cycle totals. See individual entity profiles for
-        methodology disclosures and source citations.
+        Contributor state is the FEC contributor address state; candidate
+        state comes from election results, FEC candidate registration, or
+        the candidate&apos;s profile. Entities without a known state are
+        excluded from the measure that needs it; presidential candidates are
+        not assigned a state. Only donation rows that pass the standard
+        exclusions (no conduit memos, self-transfers, unverified name
+        matches, quarantined or superseded rows) are counted. See individual
+        entity profiles for methodology disclosures and source citations.
       </p>
     </main>
   );

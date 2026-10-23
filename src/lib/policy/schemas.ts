@@ -30,7 +30,47 @@ export const policyEventSpendingSchema = z.object({
   computed_at: z.string().optional().catch(undefined),
   donations_through: z.string().optional().catch(undefined),
   lobbying_through: z.coerce.number().int().optional().catch(undefined),
+  // Migration 295 keys. Present only once the cache has been recomputed with
+  // the candidate-only definition of total_giving; absent on an older cache,
+  // where total_giving still includes transfers to PACs and parties.
+  recipient_scope: z.string().optional().catch(undefined),
+  pac_transfer_giving: z.coerce.number().finite().optional().catch(undefined),
+  pac_transfer_count: z.coerce.number().finite().optional().catch(undefined),
+  support_count: z.coerce.number().finite().optional().catch(undefined),
+  oppose_count: z.coerce.number().finite().optional().catch(undefined),
 });
+
+// The migration-295 breakdown, when the cache carries it.
+export type SpendingBreakdown = {
+  // total_giving counts direct contributions to candidates (person
+  // recipients) only; this is the money that went to PACs, parties and other
+  // organisations instead, reported apart.
+  pacTransferGiving: number;
+  pacTransferCount: number;
+  supportCount: number;
+  opposeCount: number;
+};
+
+// Read the migration-295 keys off a parsed payload. Returns null for a cache
+// computed by the earlier function, whose total_giving mixed candidate giving
+// with transfers to PACs; the page then labels the figure as that mix rather
+// than guessing a split.
+export function spendingBreakdown(s: PolicyEventSpending): SpendingBreakdown | null {
+  const r = s as PolicyEventSpending & {
+    recipient_scope?: string;
+    pac_transfer_giving?: number;
+    pac_transfer_count?: number;
+    support_count?: number;
+    oppose_count?: number;
+  };
+  if (r.recipient_scope !== "person" || typeof r.pac_transfer_giving !== "number") return null;
+  return {
+    pacTransferGiving: r.pac_transfer_giving,
+    pacTransferCount: r.pac_transfer_count ?? 0,
+    supportCount: r.support_count ?? 0,
+    opposeCount: r.oppose_count ?? 0,
+  };
+}
 
 // Parse an unknown RPC payload into a typed, safe PolicyEventSpending.
 export function parseSpending(raw: unknown): PolicyEventSpending {

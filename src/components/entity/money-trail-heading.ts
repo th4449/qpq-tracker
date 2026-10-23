@@ -60,3 +60,22 @@ export function remainderPhrase(scope: TrailScope): string {
       return "is connected by money to";
   }
 }
+
+/**
+ * The header figure is the sum of the rows the query returned, and the query
+ * reads the largest `limit` donations by amount (money-trail.ts step 1). When
+ * the entity has at least that many donations the sum is a slice, not a
+ * total, and the label must say so (audit finding 8).
+ */
+export function trailSliceLabel(
+  rowCount: number,
+  transactionCount: number,
+  limit: number,
+): string {
+  const n = transactionCount;
+  const plural = n === 1 ? "" : "s";
+  if (rowCount >= limit) {
+    return `sum of the ${n} largest tracked donation${plural} shown, not a total`;
+  }
+  return `sum of ${n} tracked donation${plural} shown`;
+}

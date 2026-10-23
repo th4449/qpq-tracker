@@ -259,6 +259,12 @@ export function IndustryGraph({ data }: { data: IndustryGraphData }) {
           ctx.strokeStyle = "rgba(245, 158, 11, 0.35)";
           ctx.lineWidth = 1.8 / k;
           ctx.setLineDash([4 / k, 3 / k]);
+        } else if (e.type === "ie_oppose") {
+          // Independent expenditures AGAINST the target: money spent to
+          // defeat them, never money given to them. Drawn red and dashed.
+          ctx.strokeStyle = "rgba(185, 28, 28, 0.45)";
+          ctx.lineWidth = 1.8 / k;
+          ctx.setLineDash([2 / k, 4 / k]);
         } else if (e.type === "donated_to") {
           ctx.strokeStyle = "rgba(245, 158, 11, 0.4)";
           ctx.lineWidth = Math.max(1, Math.min(3, Math.log10(e.amount + 1) / 2)) / k;

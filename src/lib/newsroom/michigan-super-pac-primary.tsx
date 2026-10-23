@@ -88,6 +88,8 @@ export function MichiganSuperPacPrimaryBody() {
         Images) and interactive charts are omitted from this republication for
         licensing reasons. Both are available in the{" "}
         <A href={michiganSuperPacPrimaryMeta.originalUrl}>original article</A>.
+        The original spells the surname of El-Sayed&rsquo;s father-in-law
+        &ldquo;Tayed&rdquo;; FEC records, and our profile, spell it Tayeb.
       </p>
 
       <p className={P}>
@@ -547,6 +549,14 @@ const ID = {
   aif: "86e796c5-107a-4a47-be5d-7938a19cffbe",
   tayeb: "dde871b0-88d7-48d2-a0c2-e1436c17aed4",
   lubetzky: "a2e98b1b-1284-488c-8110-98d8d37e9f29",
+  // Seven-figure UDP donors omitted from the table (confirmed 2026-10-23)
+  zalik: "bce11e81-584f-4d6f-acbe-deb0e7720406",
+  rubin: "99b87047-3688-4ba6-8e16-fc7fa303f75b",
+  deToledo: "befc1fa9-40cc-4de9-bdd4-7febd75ab200",
+  leffell: "60bce60a-7c84-479d-9b07-ee32e215ef35",
+  levy: "de9be7cb-02e4-4817-9b38-04c02cfe5c51",
+  kraft: "7fb4c4d0-502d-46df-9f75-ecb981870d47",
+  kraftGroup: "667bc265-648f-46b4-bb87-59ec4f3e3bd2",
 } as const;
 
 const UDP_FUNDERS: {
@@ -623,7 +633,7 @@ export function MichiganSuperPacPrimaryAnalysis() {
       </p>
 
       <h2 className={H2}>
-        1. The $20 million against El-Sayed comes from a war chest one
+        1. The $20 million spent in this race comes from a war chest one
         organization mostly filled
       </h2>
 
@@ -644,7 +654,10 @@ export function MichiganSuperPacPrimaryAnalysis() {
         design.
       </p>
 
-      <p className={P}>The rest of the seven-figure roster, from our itemized records:</p>
+      <p className={P}>
+        The largest of the remaining seven-figure donors, from our itemized
+        records:
+      </p>
 
       <div className="overflow-x-auto mb-4">
         <table className="w-full text-[12.5px] border border-[#D9DEE4] rounded-md overflow-hidden">
@@ -683,7 +696,19 @@ export function MichiganSuperPacPrimaryAnalysis() {
         ) that we have not yet attached to a profile: two &ldquo;Paul
         Singer&rdquo; donor records in the raw FEC data mix several different
         people, and we don&rsquo;t merge identities until the split is
-        verified. That caution is the point of this database.
+        verified. That caution is the point of this database. Seven-figure
+        donors not shown above, from the same itemized records (checked
+        October 23, 2026): <E id={ID.zalik}>David Zalik</E> $2,100,000,{" "}
+        <E id={ID.rubin}>Linda Rubin</E> $1,650,000,{" "}
+        <E id={ID.deToledo}>Phil De Toledo</E> $1,300,000,{" "}
+        <E id={ID.leffell}>Michael Leffell</E> $1,000,000,{" "}
+        <E id={ID.levy}>Paul Levy</E> $1,000,000, and the Kraft Group,
+        $2,000,000 across two profiles we have not yet merged (
+        <E id={ID.kraft}>Kraft</E> and{" "}
+        <E id={ID.kraftGroup}>Kraft Group LLC</E>). We also hold 19 small
+        month-end receipts reported from Chain Bridge Bank, the
+        committee&rsquo;s bank, totalling $1.35 million; we do not list them
+        as contributions pending review of the underlying filings.
       </p>
 
       <p className={P}>
@@ -707,9 +732,11 @@ export function MichiganSuperPacPrimaryAnalysis() {
         <E id={ID.bowman}>Jamaal Bowman</E> (44 itemized opposition buys in
         our records; Bowman lost his primary),{" "}
         and <E id={ID.bush}>Cori Bush</E> (52 itemized opposition buys; Bush
-        lost). The crypto side ran the same play: Fairshake spent roughly
-        $10.1 million against <E id={ID.porter}>Katie Porter</E> in
-        California&rsquo;s Senate primary, and Porter lost. UDP also supported <E id={ID.latimer}>George Latimer</E> against
+        lost). The crypto side ran the same play: Fairshake reported roughly
+        $10.1 million in independent expenditures against{" "}
+        <E id={ID.porter}>Katie Porter</E> in California&rsquo;s Senate
+        primary (held in our records as one FEC aggregate across 60 filings,
+        not as itemized buys), and Porter lost. UDP also supported <E id={ID.latimer}>George Latimer</E> against
         Bowman and <E id={ID.elfreth}>Sarah Elfreth</E> in Maryland &mdash;
         both won. The record is not unbroken:{" "}
         <E id={ID.min}>Dave Min</E> absorbed roughly $4.6 million in UDP
@@ -758,8 +785,8 @@ export function MichiganSuperPacPrimaryAnalysis() {
         &ldquo;centrist Democrat&rdquo; infrastructure now boosting Stevens is,
         on its own filings, capitalized in part by oil majors and run by
         corporate lobbyists. (Its ad dollars, OpenSecrets notes, flow to{" "}
-        <E id={ID.waterfront}>Waterfront Strategies</E> &mdash; the same
-        Washington media firm that has placed billions in Democratic TV buys.)
+        <E id={ID.waterfront}>Waterfront Strategies</E>, a Washington
+        media-buying firm.)
       </p>
 
       <h2 className={H2}>
@@ -781,7 +808,7 @@ export function MichiganSuperPacPrimaryAnalysis() {
         <A href="https://www.mlive.com/public-interest/2024/05/a-newspaper-delivered-to-1-million-michigan-mailboxes-might-be-pink-slime.html">
           mailed to a million Michigan households in 2024
         </A>{" "}
-        &mdash; reporting $58.6 million in 2024
+        &mdash; reporting $58.7 million in 2024
         contributions from donors it does not name &mdash; disclosed an{" "}
         <A href="https://projects.propublica.org/nonprofits/organizations/331137541">
           $11,000,000 grant to Democracy Matters
@@ -820,7 +847,7 @@ export function MichiganSuperPacPrimaryAnalysis() {
             <>
               <E id={ID.udp}>United Democracy Project</E>{" "}
               <span className="text-[#64748B]">
-                &#8594; ~$20M vs. El-Sayed
+                &#8594; ~$20M spent in the MI race
               </span>
             </>
           }
@@ -936,7 +963,13 @@ export function MichiganSuperPacPrimaryAnalysis() {
           removed an unsourced $25 million &ldquo;Adelson&rdquo; entry that
           did not exist in FEC data, reattributed a $300,000 Center Forward
           Committee receipt from a same-surname individual to ConocoPhillips
-          per the FEC record, and merged ten duplicate donor profiles. See{" "}
+          per the FEC record, and merged ten duplicate donor profiles. On
+          October 23, 2026 we corrected the American Independent
+          Foundation&rsquo;s 2024 contributions figure to $58.7 million,
+          re-labelled UDP&rsquo;s roughly $20 million as spending in the race
+          rather than against one candidate, narrowed the donor table&rsquo;s
+          heading and listed the seven-figure donors it omits, and noted that
+          the Fairshake figure is an FEC aggregate. See{" "}
           <Link href="/methodology" className="text-[#2563EB] underline">
             our methodology
           </Link>{" "}

@@ -1,7 +1,9 @@
 // src/app/newsroom/page.tsx
-// Newsroom index — republished journalism from partner outlets, each
+// Newsroom index — original Anti-Corruption Action case studies
+// (meta.original) and republished journalism from partner outlets, each
 // paired (where our data supports it) with a QPQ Tracker companion
-// analysis that follows the same money one layer deeper.
+// analysis that follows the same money one layer deeper. Copy, badge and
+// byline branch on meta.original: an original must not read as republished.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,7 +12,7 @@ import { getAllNewsroomArticles } from "@/lib/newsroom";
 export const metadata: Metadata = {
   title: "Newsroom",
   description:
-    "Republished money-in-politics journalism paired with QPQ Tracker companion analysis — itemized FEC receipts, IRS grant trails, and lobbying records behind the headlines.",
+    "Original case studies and republished money-in-politics journalism, paired with QPQ Tracker companion analysis — itemized FEC receipts, IRS grant trails, and lobbying records behind the headlines.",
 };
 
 export default function NewsroomPage() {
@@ -23,11 +25,12 @@ export default function NewsroomPage() {
           Newsroom
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl leading-relaxed">
-          Reporting from nonprofit newsrooms we republish with permission,
-          paired with our own companion analysis: for each story, we follow
-          the committees and donors it names one layer further back through
-          itemized FEC receipts, IRS grant filings, and lobbying disclosures
-          in our database.
+          Original Anti-Corruption Action case studies alongside reporting
+          from nonprofit newsrooms we republish with permission. Where our
+          data supports it, each is paired with our own companion analysis:
+          we follow the committees and donors a story names one layer further
+          back through itemized FEC receipts, IRS grant filings, and lobbying
+          disclosures in our database.
         </p>
       </div>
 
@@ -41,9 +44,15 @@ export default function NewsroomPage() {
             <div className="h-1.5 bg-[#0EA5E9]" />
             <div className="p-5">
               <div className="flex items-center gap-2 mb-2">
-                <span className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-[#E0F2FE] text-[#0369A1]">
-                  {meta.source}
-                </span>
+                {meta.original ? (
+                  <span className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-[#FDF6EC] text-[#8a6d3b] border border-[#E5D5B8]">
+                    QPQ Tracker case study
+                  </span>
+                ) : (
+                  <span className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-[#E0F2FE] text-[#0369A1]">
+                    {meta.source}
+                  </span>
+                )}
                 {meta.hasAnalysis && (
                   <span className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-[#EEF2FF] text-[#4F46E5]">
                     + QPQ Tracker analysis
@@ -63,7 +72,11 @@ export default function NewsroomPage() {
                 {meta.summary}
               </p>
               <p className="text-[11px] text-[#CBD5E1] mt-3">
-                By {meta.author}, {meta.source}
+                {meta.original ? (
+                  <>By {meta.author}</>
+                ) : (
+                  <>By {meta.author}, {meta.source}</>
+                )}
               </p>
             </div>
           </Link>

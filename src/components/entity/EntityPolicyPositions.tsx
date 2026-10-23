@@ -5,6 +5,7 @@
 
 import Link from "next/link";
 import type { EntityPolicyPosition, PolicyPosition } from "@/types/database";
+import { stanceEdgeLabel } from "@/lib/queries/policy-events";
 
 const STANCE_BADGE: Record<PolicyPosition, string> = {
   support: "bg-green-100 text-green-800",
@@ -43,7 +44,7 @@ export function EntityPolicyPositions({
                 {p.event.title}
               </Link>
               <p className="text-[11px] text-[#94A3B8] mt-0.5">
-                {p.relationship_type.replace(/_/g, " ")}
+                {stanceEdgeLabel(p.relationship_type)}
                 {p.source_url ? (
                   <>
                     {" · "}
@@ -62,7 +63,9 @@ export function EntityPolicyPositions({
             <span
               className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full ${STANCE_BADGE[p.stance]}`}
             >
-              {STANCE_LABEL[p.stance]}
+              {/* An LDA filing records that the client lobbied ON the event;
+                  it carries no direction, so it must not read as "Commented". */}
+              {p.relationship_type === "lobbied_for" ? "Lobbied on" : STANCE_LABEL[p.stance]}
             </span>
           </div>
         ))}

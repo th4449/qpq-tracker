@@ -28,9 +28,9 @@ export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
 export const metadata: Metadata = {
-  title: "Trump Inc — Quid Pro Quo Investigation",
+  title: "Trump Inc — Follow the Money",
   description:
-    "An investigation into donations to Trump-aligned PACs and the policy outcomes that followed. Connecting mega-donors, dark money groups, and executive actions.",
+    "Donations to Trump-aligned committees, transfers between Trump's own committees, and the documented benefits recorded against Trump-linked entities, with the evidence behind each.",
 };
 
 // Types shared with client
@@ -58,7 +58,40 @@ export type TrumpOutcome = {
   type: string;
   status: string | null;
   description: string | null;
+  date?: string | null;
+  officialUrl?: string | null;
   beneficiaryCount: number;
+};
+
+// Transfers out of Trump's own committees (JFCs, the campaign, America First
+// Action). These are committee-to-committee movements, not donations, and are
+// reported separately from donors.
+export type TrumpCommitteeTransfer = {
+  fromId: string;
+  fromName: string;
+  toId: string | null;
+  toName: string;
+  amount: number;
+  count: number;
+};
+
+// A `benefited` relationship from a Trump-linked entity to an outcome, with
+// its citation. editorialInference is true when the row carries the flag or
+// cites only a bare domain.
+export type TrumpBenefit = {
+  relationshipId: string;
+  sourceId: string;
+  sourceName: string;
+  sourceType: string | null;
+  outcomeId: string | null;
+  outcomeTitle: string | null;
+  outcomeDate: string | null;
+  outcomeStatus: string | null;
+  outcomeType: string | null;
+  description: string | null;
+  sourceUrl: string | null;
+  evidenceType: string | null;
+  editorialInference: boolean;
 };
 
 export type TrumpPerson = {
@@ -76,6 +109,7 @@ export type TrumpRelationship = {
   type: string;
   targetOutcomeId: string | null;
   targetOutcomeName: string | null;
+  editorialInference?: boolean;
 };
 
 async function getTrumpIncData() {
@@ -108,6 +142,11 @@ async function getTrumpIncData() {
         people: [] as TrumpPerson[],
         relationships: [] as TrumpRelationship[],
         totalDonated: 0,
+        committeeTransfers: [] as TrumpCommitteeTransfer[],
+        committeeTransfersTotal: 0,
+        outcomesTaggedTotal: 0,
+        outcomesFederalRegisterBulk: 0,
+        benefits: [] as TrumpBenefit[],
       };
     }
     data = live;
@@ -120,6 +159,11 @@ async function getTrumpIncData() {
     people: TrumpPerson[];
     relationships: TrumpRelationship[];
     totalDonated: number;
+    committeeTransfers?: TrumpCommitteeTransfer[];
+    committeeTransfersTotal?: number;
+    outcomesTaggedTotal?: number;
+    outcomesFederalRegisterBulk?: number;
+    benefits?: TrumpBenefit[];
   };
 
   return {
@@ -129,6 +173,11 @@ async function getTrumpIncData() {
     people: rpc.people ?? [],
     relationships: rpc.relationships ?? [],
     totalDonated: Number(rpc.totalDonated ?? 0),
+    committeeTransfers: (rpc.committeeTransfers ?? []).map((t) => ({ ...t, amount: Number(t.amount ?? 0), count: Number(t.count ?? 0) })),
+    committeeTransfersTotal: Number(rpc.committeeTransfersTotal ?? 0),
+    outcomesTaggedTotal: Number(rpc.outcomesTaggedTotal ?? 0),
+    outcomesFederalRegisterBulk: Number(rpc.outcomesFederalRegisterBulk ?? 0),
+    benefits: (rpc.benefits ?? []).map((b) => ({ ...b, editorialInference: !!b.editorialInference })),
   };
 }
 

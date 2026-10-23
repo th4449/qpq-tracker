@@ -1,7 +1,9 @@
 // src/app/israel-lobby/page.tsx
-// Dedicated Israel Lobby page showing AIPAC, UDP, DMFI spending by candidate,
-// bill positions, and policy outcomes. All aggregation pushed to
-// get_israel_lobby_data() RPC.
+// Dedicated Israel Lobby page: AIPAC PAC, UDP, DMFI and other
+// israel_lobby-tagged PACs, their tracked money by kind, the candidates and
+// candidate committees that received it, transfers to other committees,
+// bill positions and policy outcomes. All aggregation runs in the
+// get_israel_lobby_data() RPC (migration 292).
 
 import type { Metadata } from "next";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -16,15 +18,45 @@ export const metadata: Metadata = {
     "Track AIPAC, United Democracy Project, DMFI, and other pro-Israel PAC spending on congressional candidates, bill positions, and policy outcomes.",
 };
 
-// Types shared with client
+export type FecCycleTotals = {
+  cycle: number | null;
+  receipts: number | null;
+  disbursements: number | null;
+  sourceUrl: string | null;
+};
+
+export type FecDivergence = {
+  cycle: number | null;
+  inflowPct: number | null;
+  outflowPct: number | null;
+  auditedAt: string | null;
+};
+
 export type LobbyPac = {
   id: string;
   name: string;
   description: string | null;
-  totalSpent: number;
-  totalSupport: number;
+  // separate measures, never summed
+  totalDirect: number;
+  totalIeSupport: number;
   totalOppose: number;
+  totalTransfers: number;
+  // every tracked disbursement of any kind, for the FEC cross-reference only
+  trackedOutflow: number;
+  trackedInflow: number;
+  trackedInflowItems: number;
   recipientCount: number;
+  transferCount: number;
+  fecCommitteeId: string | null;
+  fecCycleTotals: FecCycleTotals | null;
+  fecDivergence: FecDivergence | null;
+};
+
+export type LobbyDonor = {
+  pacName: string;
+  amount: number;
+  supportOppose: string;
+  kind: "direct" | "ie_support" | "ie_oppose";
 };
 
 export type LobbyRecipient = {
@@ -33,17 +65,21 @@ export type LobbyRecipient = {
   party: string | null;
   state: string | null;
   chamber: string | null;
-  totalReceived: number;
+  recipientKind: "candidate" | "candidate_committee";
+  totalDirect: number;
+  totalIeSupport: number;
   totalOpposed: number;
-  donors: { pacName: string; amount: number; supportOppose: string }[];
-  qpqScore: number | null;
-  qpqDetails: {
-    outcomeId: string;
-    outcomeTitle: string;
-    lobbyPosition: "for" | "against";
-    votePosition: string;
-    aligned: boolean;
-  }[];
+  donors: LobbyDonor[];
+};
+
+export type LobbyTransfer = {
+  pacId: string;
+  pacName: string;
+  recipientId: string;
+  recipientName: string;
+  recipientType: string;
+  amount: number;
+  itemCount: number;
 };
 
 export type LobbyOutcome = {
@@ -61,41 +97,58 @@ export type LobbyOrg = {
   description: string | null;
 };
 
+type RpcPac = {
+  id: string;
+  name: string;
+  description: string | null;
+  totalDirect: number | string | null;
+  totalIeSupport: number | string | null;
+  totalOppose: number | string | null;
+  totalTransfers: number | string | null;
+  trackedOutflow: number | string | null;
+  trackedInflow: number | string | null;
+  trackedInflowItems: number | string | null;
+  recipientCount: number | string | null;
+  transferCount: number | string | null;
+  fecCommitteeId: string | null;
+  fecCycleTotals: { cycle?: number; receipts?: number; disbursements?: number; source_url?: string } | null;
+  fecDivergencePct: { cycle?: number; inflow?: number; outflow?: number; audited_at?: string } | null;
+};
+
+type RpcRecipient = {
+  id: string;
+  name: string;
+  party: string | null;
+  state: string | null;
+  chamber: string | null;
+  recipientKind: "candidate" | "candidate_committee";
+  totalDirect: number | string | null;
+  totalIeSupport: number | string | null;
+  totalOpposed: number | string | null;
+  donors: { pacName: string; amount: number | string; supportOppose: string; kind: LobbyDonor["kind"] }[] | null;
+};
+
+type RpcTransfer = {
+  pacId: string;
+  pacName: string;
+  recipientId: string;
+  recipientName: string;
+  recipientType: string;
+  amount: number | string;
+  itemCount: number | string;
+};
+
 type IsraelLobbyRpc = {
-  pacs: {
-    id: string;
-    name: string;
-    description: string | null;
-    totalSpent: number;
-    totalSupport: number;
-    totalOppose: number;
-    recipientCount: number;
-  }[];
-  recipients: {
-    id: string;
-    name: string;
-    party: string | null;
-    state: string | null;
-    chamber: string | null;
-    totalReceived: number;
-    totalOpposed: number;
-    donors: { pacName: string; amount: number; supportOppose: string }[];
-    qpqScore: number | null;
-    qpqDetails: unknown[];
-  }[];
-  outcomes: {
-    id: string;
-    title: string;
-    type: string;
-    status: string | null;
-    description: string | null;
-    voteCount: number;
-  }[];
-  orgs: {
-    id: string;
-    name: string;
-    description: string | null;
-  }[];
+  pacs: RpcPac[] | null;
+  recipients: RpcRecipient[] | null;
+  transfers: RpcTransfer[] | null;
+  outcomes: { id: string; title: string; type: string; status: string | null; description: string | null; voteCount: number | string }[] | null;
+  orgs: LobbyOrg[] | null;
+};
+
+const num = (v: number | string | null | undefined): number => {
+  const n = Number(v ?? 0);
+  return Number.isFinite(n) ? n : 0;
 };
 
 export default async function IsraelLobbyPage() {
@@ -107,58 +160,84 @@ export default async function IsraelLobbyPage() {
     console.error("get_israel_lobby_data RPC error:", error);
   }
 
-  const rpc = (data ?? {
-    pacs: [],
-    recipients: [],
-    outcomes: [],
-    orgs: [],
-  }) as IsraelLobbyRpc;
+  const rpc = (data ?? {}) as IsraelLobbyRpc;
 
-  // Ensure numeric types from jsonb
-  const pacs: LobbyPac[] = rpc.pacs.map((p) => ({
+  const pacs: LobbyPac[] = (rpc.pacs ?? []).map((p) => ({
     id: p.id,
     name: p.name,
     description: p.description,
-    totalSpent: Number(p.totalSpent || 0),
-    totalSupport: Number(p.totalSupport || 0),
-    totalOppose: Number(p.totalOppose || 0),
-    recipientCount: Number(p.recipientCount || 0),
+    totalDirect: num(p.totalDirect),
+    totalIeSupport: num(p.totalIeSupport),
+    totalOppose: num(p.totalOppose),
+    totalTransfers: num(p.totalTransfers),
+    trackedOutflow: num(p.trackedOutflow),
+    trackedInflow: num(p.trackedInflow),
+    trackedInflowItems: num(p.trackedInflowItems),
+    recipientCount: num(p.recipientCount),
+    transferCount: num(p.transferCount),
+    fecCommitteeId: p.fecCommitteeId ?? null,
+    fecCycleTotals: p.fecCycleTotals
+      ? {
+          cycle: p.fecCycleTotals.cycle ?? null,
+          receipts: p.fecCycleTotals.receipts ?? null,
+          disbursements: p.fecCycleTotals.disbursements ?? null,
+          sourceUrl: p.fecCycleTotals.source_url ?? null,
+        }
+      : null,
+    fecDivergence: p.fecDivergencePct
+      ? {
+          cycle: p.fecDivergencePct.cycle ?? null,
+          inflowPct: p.fecDivergencePct.inflow ?? null,
+          outflowPct: p.fecDivergencePct.outflow ?? null,
+          auditedAt: p.fecDivergencePct.audited_at ?? null,
+        }
+      : null,
   }));
 
-  const recipients: LobbyRecipient[] = rpc.recipients.map((r) => ({
+  const recipients: LobbyRecipient[] = (rpc.recipients ?? []).map((r) => ({
     id: r.id,
     name: r.name,
     party: r.party,
     state: r.state,
     chamber: r.chamber,
-    totalReceived: Number(r.totalReceived || 0),
-    totalOpposed: Number(r.totalOpposed || 0),
+    recipientKind: r.recipientKind === "candidate_committee" ? "candidate_committee" : "candidate",
+    totalDirect: num(r.totalDirect),
+    totalIeSupport: num(r.totalIeSupport),
+    totalOpposed: num(r.totalOpposed),
     donors: (r.donors ?? []).map((d) => ({
       pacName: d.pacName,
-      amount: Number(d.amount || 0),
+      amount: num(d.amount),
       supportOppose: d.supportOppose ?? "S",
+      kind: d.kind ?? (d.supportOppose === "O" ? "ie_oppose" : "direct"),
     })),
-    // QPQ score is computed as null in the RPC for now — the full
-    // per-recipient vote-alignment computation would need enhancement later
-    qpqScore: r.qpqScore != null ? Number(r.qpqScore) : null,
-    qpqDetails: (r.qpqDetails ?? []) as LobbyRecipient["qpqDetails"],
   }));
 
-  const outcomes: LobbyOutcome[] = rpc.outcomes.map((o) => ({
+  const transfers: LobbyTransfer[] = (rpc.transfers ?? []).map((t) => ({
+    pacId: t.pacId,
+    pacName: t.pacName,
+    recipientId: t.recipientId,
+    recipientName: t.recipientName,
+    recipientType: t.recipientType,
+    amount: num(t.amount),
+    itemCount: num(t.itemCount),
+  }));
+
+  const outcomes: LobbyOutcome[] = (rpc.outcomes ?? []).map((o) => ({
     id: o.id,
     title: o.title,
     type: o.type,
     status: o.status,
     description: o.description,
-    voteCount: Number(o.voteCount || 0),
+    voteCount: num(o.voteCount),
   }));
 
-  const orgs: LobbyOrg[] = rpc.orgs;
+  const orgs: LobbyOrg[] = rpc.orgs ?? [];
 
   return (
     <IsraelLobbyClient
       pacs={pacs}
       recipients={recipients}
+      transfers={transfers}
       outcomes={outcomes}
       orgs={orgs}
     />

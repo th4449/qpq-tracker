@@ -1,50 +1,98 @@
 // src/lib/queries/deregulation.ts
 //
-// Cross-industry deregulation page. Shows rules that have been
-// withdrawn, repealed, or amended — the "industry pays, rule dies"
-// pattern — along with which industries, PACs, and lobbyists pushed
-// for each rollback. This is a dedicated page, not a sector page,
-// because deregulation cuts across all sectors.
+// Cross-industry deregulation page: rules whose Federal Register action
+// the loader classified as withdrawn, repealed or amended, with the
+// lobbying clients and other entities whose records touch each one.
 //
-// Follows the same query + typed-return pattern as industry.ts.
+// Everything is aggregated in SQL (migration 291) over every rolled-back
+// rule. The earlier version stopped at .limit(500) of 2,308 rules, summed
+// lobbying from PostgREST pages capped at 1,000 rows, counted the issuing
+// agency's shaped_policy edge as an "advocate", read a metadata.sector key
+// that is always null, and counted edges rather than distinct rules.
+//
+// Terms used here:
+//   * named position: a stance edge whose source names the rule — an LDA
+//     filing that lists it, a docket record, or a curated stance.
+//   * keyword match: a lobbied_for edge a loader made by matching a keyword
+//     in a filing's issue text to the rule. Reported as a count, styled
+//     apart, and never summed into a headline dollar figure.
+//   * all-issue LDA spend: a client's whole LDA total (superseded and
+//     excluded filings skipped). It is never spend on the rule itself.
+//
+// Edges from government and legislative bodies are not positions; the
+// issuing agency is rendered separately as "Issued by". lobbied_for is
+// direction-neutral: an LDA filing says a client lobbied on an issue, not
+// which way, so nothing here is "advocacy for the rollback".
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+export type StanceType =
+  | "lobbied_for"
+  | "advocated_for"
+  | "opposed"
+  | "commented_on";
+
+export type EvidenceClass = "named" | "keyword";
+
+export type RuleEntity = {
+  id: string;
+  name: string;
+  type: string;
+  relationshipType: StanceType;
+  evidence: EvidenceClass;
+  ldaSpendAllIssues: number;
+};
 
 // A rule that was rolled back (withdrawn, repealed, or amended)
 export type RolledBackRule = {
   id: string;
   title: string;
   status: string;
-  ruleAction: string;          // withdrawn | repealed | amended
-  agency: string | null;
-  effectiveDate: string | null;
-  sector: string | null;       // primary sector tag if any
-  advocateCount: number;       // entities that lobbied for / advocated for rollback
-  topAdvocates: {
-    id: string;
-    name: string;
-    type: string;
-    side: "supporting" | "opposing";
-  }[];
+  ruleAction: string; // withdrawn | repealed | amended
+  issuedBy: string[]; // agencies from the Federal Register record
+  publishedOn: string | null;
+  effectiveOn: string | null;
+  sectors: string[];
+  namedCount: number; // entities whose filing or record names the rule
+  keywordMatchCount: number; // entities linked only by a keyword match
+  lobbiedCount: number;
+  supportedCount: number;
+  opposedCount: number;
+  commentedCount: number;
+  topEntities: RuleEntity[];
 };
 
-// An entity (PAC, org, person) that pushed for deregulatory outcomes
+// A non-government entity with stance edges on rolled-back rules
 export type DeregulationAdvocate = {
   id: string;
   name: string;
   type: string;
-  rulesInfluenced: number;     // how many rolled-back rules this entity touched
-  lobbyingSpend: number;       // LDA lobbying dollars from this entity
-  totalDonations: number;      // tracked donations (giving)
+  ruleCount: number; // distinct rolled-back rules
+  namedRuleCount: number; // of which named in a filing or record
+  keywordRuleCount: number; // of which keyword matches only
+  edgeCount: number;
+  ldaSpendAllIssues: number;
+  hasFilings: boolean;
 };
 
-// Summary stats for the deregulation page hero tiles
 export type DeregulationStats = {
   totalWithdrawn: number;
   totalRepealed: number;
   totalAmended: number;
-  totalAdvocates: number;     // distinct entities that took a position
-  totalLobbyingSpend: number; // sum of lobbying by advocates
+  total: number;
+  rulesWithNamedPositions: number;
+  rulesKeywordOnly: number;
+  namedEntities: number;
+  keywordOnlyEntities: number;
+  namedEdges: number;
+  keywordEdges: number;
+  edgesDatedBeforePublication: number;
+  namedClients: number;
+  namedClientsWithFilings: number;
+  namedClientsLdaSpendAllIssues: number;
+  keywordClients: number;
+  keywordClientsWithFilings: number;
+  keywordClientsLdaSpendAllIssues: number;
 };
 
 export type DeregulationNetwork = {
@@ -54,217 +102,176 @@ export type DeregulationNetwork = {
   sectorBreakdown: { sector: string; count: number }[];
 };
 
+const EMPTY_STATS: DeregulationStats = {
+  totalWithdrawn: 0,
+  totalRepealed: 0,
+  totalAmended: 0,
+  total: 0,
+  rulesWithNamedPositions: 0,
+  rulesKeywordOnly: 0,
+  namedEntities: 0,
+  keywordOnlyEntities: 0,
+  namedEdges: 0,
+  keywordEdges: 0,
+  edgesDatedBeforePublication: 0,
+  namedClients: 0,
+  namedClientsWithFilings: 0,
+  namedClientsLdaSpendAllIssues: 0,
+  keywordClients: 0,
+  keywordClientsWithFilings: 0,
+  keywordClientsLdaSpendAllIssues: 0,
+};
+
+function num(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function toStanceType(v: unknown): StanceType {
+  switch (v) {
+    case "advocated_for":
+      return "advocated_for";
+    case "opposed":
+    case "advocated_against":
+      return "opposed";
+    case "commented_on":
+      return "commented_on";
+    default:
+      return "lobbied_for";
+  }
+}
+
 export async function getDeregulationNetwork(
   supabase: SupabaseClient,
+  options: { ruleLimit?: number; advocateLimit?: number } = {},
 ): Promise<DeregulationNetwork> {
-  // 1. Pull all rules with deregulatory rule_action
-  const { data: ruleRows } = await supabase
-    .from("policy_outcomes")
-    .select("id, title, status, type, metadata")
-    .or(
-      "metadata->>rule_action.eq.withdrawn," +
-      "metadata->>rule_action.eq.repealed," +
-      "metadata->>rule_action.eq.amended"
-    )
-    .limit(500);
+  const { ruleLimit = 50, advocateLimit = 20 } = options;
 
-  const rules = ruleRows || [];
-  const ruleIds = rules.map((r) => r.id);
+  const [statsRes, rulesRes, advocatesRes, sectorsRes] = await Promise.all([
+    supabase.rpc("get_deregulation_stats"),
+    supabase.rpc("get_deregulation_rules", { p_limit: ruleLimit }),
+    supabase.rpc("get_deregulation_advocates", { p_limit: advocateLimit }),
+    supabase.rpc("get_deregulation_sector_breakdown"),
+  ]);
 
-  // Count by action type
-  let totalWithdrawn = 0;
-  let totalRepealed = 0;
-  let totalAmended = 0;
-  for (const r of rules) {
-    const meta = r.metadata as Record<string, unknown> | null;
-    const action = (meta?.rule_action as string) || "";
-    if (action === "withdrawn") totalWithdrawn++;
-    else if (action === "repealed") totalRepealed++;
-    else if (action === "amended") totalAmended++;
+  for (const [name, res] of [
+    ["get_deregulation_stats", statsRes],
+    ["get_deregulation_rules", rulesRes],
+    ["get_deregulation_advocates", advocatesRes],
+    ["get_deregulation_sector_breakdown", sectorsRes],
+  ] as const) {
+    if (res.error) console.error(`${name}:`, res.error.message);
   }
 
-  // 2. Fetch all relationships pointing at these rules
-  const relTypes = [
-    "advocated_for", "lobbied_for", "commented_on",
-    "advocated_against", "opposed", "shaped_policy",
-  ];
-  let rels: { source_entity_id: string; target_outcome_id: string; relationship_type: string }[] = [];
-  if (ruleIds.length > 0) {
-    // Chunk ruleIds in case there are many
-    for (let i = 0; i < ruleIds.length; i += 100) {
-      const chunk = ruleIds.slice(i, i + 100);
-      const { data } = await supabase
-        .from("relationships")
-        .select("source_entity_id, target_outcome_id, relationship_type")
-        .in("target_outcome_id", chunk)
-        .in("relationship_type", relTypes);
-      if (data) rels = rels.concat(data);
-    }
-  }
-
-  // 3. Group advocates per rule, count per entity
-  const ruleAdvocateMap = new Map<string, Map<string, "supporting" | "opposing">>();
-  const entityRuleCount = new Map<string, number>();
-  const allEntityIds = new Set<string>();
-
-  for (const r of rels) {
-    if (!r.target_outcome_id || !r.source_entity_id) continue;
-    const side: "supporting" | "opposing" =
-      r.relationship_type === "opposed" || r.relationship_type === "advocated_against"
-        ? "opposing"
-        : "supporting";
-
-    if (!ruleAdvocateMap.has(r.target_outcome_id)) {
-      ruleAdvocateMap.set(r.target_outcome_id, new Map());
-    }
-    ruleAdvocateMap.get(r.target_outcome_id)!.set(r.source_entity_id, side);
-    allEntityIds.add(r.source_entity_id);
-
-    // Count distinct rules each entity touched
-    const key = r.source_entity_id;
-    const counted = entityRuleCount.get(key) || 0;
-    entityRuleCount.set(key, counted + 1);
-  }
-
-  // 4. Resolve entity names in bulk
-  const entityMap = new Map<string, { name: string; type: string }>();
-  const entityIds = Array.from(allEntityIds);
-  for (let i = 0; i < entityIds.length; i += 100) {
-    const chunk = entityIds.slice(i, i + 100);
-    const { data: ents } = await supabase
-      .from("entities")
-      .select("id, name, type")
-      .in("id", chunk);
-    for (const e of ents || []) {
-      entityMap.set(e.id, { name: e.name, type: e.type });
-    }
-  }
-
-  // 5. Fetch lobbying spend for all advocates
-  const lobbyingByEntity = new Map<string, number>();
-  if (entityIds.length > 0) {
-    for (let i = 0; i < entityIds.length; i += 100) {
-      const chunk = entityIds.slice(i, i + 100);
-      const { data: lobbying } = await supabase
-        .from("lobbying_filings")
-        .select("client_entity_id, amount")
-        .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
-        .in("client_entity_id", chunk);
-      for (const f of lobbying || []) {
-        const amt = Number(f.amount) || 0;
-        lobbyingByEntity.set(
-          f.client_entity_id,
-          (lobbyingByEntity.get(f.client_entity_id) || 0) + amt,
-        );
-      }
-    }
-  }
-
-  // 6. Fetch tracked donations (as donor) for top advocates
-  const donationsByEntity = new Map<string, number>();
-  if (entityIds.length > 0) {
-    for (let i = 0; i < entityIds.length; i += 100) {
-      const chunk = entityIds.slice(i, i + 100);
-      const { data: donations } = await supabase
-        .from("donations")
-        .select("donor_id, amount, type, metadata")
-        .in("donor_id", chunk);
-      for (const d of donations || []) {
-        const meta = d.metadata as Record<string, string> | null;
-        // Exclude oppose IEs per site-wide convention
-        if (d.type === "independent_expenditure" && meta?.support_oppose === "O") continue;
-        const amt = Number(d.amount) || 0;
-        donationsByEntity.set(
-          d.donor_id,
-          (donationsByEntity.get(d.donor_id) || 0) + amt,
-        );
-      }
-    }
-  }
-
-  // 7. Build the rules list with top advocates per rule
-  const builtRules: RolledBackRule[] = rules.map((r) => {
-    const meta = (r.metadata ?? {}) as Record<string, unknown>;
-    const agencies = (meta.fr_agencies as string[] | undefined) ?? [];
-    const sector = (meta.sector as string | undefined) ?? null;
-    const advocateMap = ruleAdvocateMap.get(r.id);
-    const advocateCount = advocateMap ? advocateMap.size : 0;
-
-    const topAdvocates: RolledBackRule["topAdvocates"] = [];
-    if (advocateMap) {
-      const supporting: RolledBackRule["topAdvocates"] = [];
-      const opposing: RolledBackRule["topAdvocates"] = [];
-      advocateMap.forEach((side, eid) => {
-        const ent = entityMap.get(eid);
-        if (!ent) return;
-        const item = { id: eid, name: ent.name, type: ent.type, side };
-        (side === "supporting" ? supporting : opposing).push(item);
-      });
-      // Two from each side for balance
-      topAdvocates.push(...supporting.slice(0, 2));
-      topAdvocates.push(...opposing.slice(0, 2));
-    }
-
-    return {
-      id: r.id,
-      title: r.title,
-      status: r.status,
-      ruleAction: (meta.rule_action as string) || "",
-      agency: agencies[0] ?? null,
-      effectiveDate: (meta.effective_on as string | undefined) ?? null,
-      sector,
-      advocateCount,
-      topAdvocates,
-    };
-  });
-
-  // Sort by advocate count descending (most-fought-over rules first)
-  builtRules.sort((a, b) => b.advocateCount - a.advocateCount);
-
-  // 8. Build the top advocates list
-  const topAdvocates: DeregulationAdvocate[] = Array.from(entityRuleCount.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 20)
-    .map(([id, rulesInfluenced]) => {
-      const ent = entityMap.get(id);
-      if (!ent) return null;
-      return {
-        id,
-        name: ent.name,
-        type: ent.type,
-        rulesInfluenced,
-        lobbyingSpend: lobbyingByEntity.get(id) || 0,
-        totalDonations: donationsByEntity.get(id) || 0,
+  // 1. Hero counts over every rolled-back rule
+  const s = (statsRes.data ?? {}) as Record<string, unknown>;
+  const stats: DeregulationStats = statsRes.error
+    ? EMPTY_STATS
+    : {
+        totalWithdrawn: num(s.withdrawn),
+        totalRepealed: num(s.repealed),
+        totalAmended: num(s.amended),
+        total: num(s.total),
+        rulesWithNamedPositions: num(s.rules_with_named_positions),
+        rulesKeywordOnly: num(s.rules_topical_only),
+        namedEntities: num(s.named_entities),
+        keywordOnlyEntities: num(s.topical_only_entities),
+        namedEdges: num(s.named_edges),
+        keywordEdges: num(s.topical_edges),
+        edgesDatedBeforePublication: num(s.edges_dated_before_publication),
+        namedClients: num(s.named_clients),
+        namedClientsWithFilings: num(s.named_clients_with_filings),
+        namedClientsLdaSpendAllIssues: num(s.named_clients_all_issue_spend),
+        keywordClients: num(s.topical_clients),
+        keywordClientsWithFilings: num(s.topical_clients_with_filings),
+        keywordClientsLdaSpendAllIssues: num(s.topical_clients_all_issue_spend),
       };
-    })
-    .filter((x): x is DeregulationAdvocate => x !== null);
 
-  // 9. Sector breakdown — count rules by sector tag
-  const sectorCounts = new Map<string, number>();
-  for (const r of builtRules) {
-    const s = r.sector || "untagged";
-    sectorCounts.set(s, (sectorCounts.get(s) || 0) + 1);
-  }
-  const sectorBreakdown = Array.from(sectorCounts.entries())
-    .map(([sector, count]) => ({ sector, count }))
-    .sort((a, b) => b.count - a.count);
-
-  // 10. Compute total lobbying across all advocates
-  let totalLobbyingSpend = 0;
-  for (const amt of Array.from(lobbyingByEntity.values())) {
-    totalLobbyingSpend += amt;
-  }
-
-  return {
-    rules: builtRules,
-    topAdvocates,
-    stats: {
-      totalWithdrawn,
-      totalRepealed,
-      totalAmended,
-      totalAdvocates: allEntityIds.size,
-      totalLobbyingSpend,
-    },
-    sectorBreakdown,
+  // 2. Rules, most-named first, then most keyword matches, then newest
+  type RuleRow = {
+    id: string;
+    title: string;
+    status: string | null;
+    rule_action: string | null;
+    issued_by: string[] | null;
+    published_on: string | null;
+    effective_on: string | null;
+    sectors: string[] | null;
+    named_count: number;
+    topical_count: number;
+    lobbied_count: number;
+    supported_count: number;
+    opposed_count: number;
+    commented_count: number;
+    top_entities:
+      | {
+          id: string;
+          name: string | null;
+          type: string | null;
+          relationship_type: string;
+          evidence_class: string;
+          lda_spend: number | string;
+        }[]
+      | null;
   };
+
+  const rules: RolledBackRule[] = ((rulesRes.data ?? []) as RuleRow[]).map((r) => ({
+    id: r.id,
+    title: r.title,
+    status: r.status ?? "",
+    ruleAction: r.rule_action ?? "",
+    issuedBy: r.issued_by ?? [],
+    publishedOn: r.published_on ?? null,
+    effectiveOn: r.effective_on ?? null,
+    sectors: r.sectors ?? [],
+    namedCount: num(r.named_count),
+    keywordMatchCount: num(r.topical_count),
+    lobbiedCount: num(r.lobbied_count),
+    supportedCount: num(r.supported_count),
+    opposedCount: num(r.opposed_count),
+    commentedCount: num(r.commented_count),
+    topEntities: (r.top_entities ?? []).map((e) => ({
+      id: e.id,
+      name: e.name ?? "Unknown",
+      type: e.type ?? "unknown",
+      relationshipType: toStanceType(e.relationship_type),
+      evidence: e.evidence_class === "named" ? "named" : "keyword",
+      ldaSpendAllIssues: num(e.lda_spend),
+    })),
+  }));
+
+  // 3. Entities with the most rolled-back rules touched (distinct rules)
+  type AdvocateRow = {
+    entity_id: string;
+    name: string | null;
+    type: string | null;
+    rule_count: number;
+    named_rule_count: number;
+    topical_rule_count: number;
+    edge_count: number;
+    all_issue_lda_spend: number | string;
+    has_filings: boolean;
+  };
+
+  const topAdvocates: DeregulationAdvocate[] = ((advocatesRes.data ?? []) as AdvocateRow[]).map(
+    (a) => ({
+      id: a.entity_id,
+      name: a.name ?? "Unknown",
+      type: a.type ?? "unknown",
+      ruleCount: num(a.rule_count),
+      namedRuleCount: num(a.named_rule_count),
+      keywordRuleCount: num(a.topical_rule_count),
+      edgeCount: num(a.edge_count),
+      ldaSpendAllIssues: num(a.all_issue_lda_spend),
+      hasFilings: Boolean(a.has_filings),
+    }),
+  );
+
+  // 4. Sector breakdown from the sectors array; a rule tagged with two
+  //    sectors appears under both, untagged rules under "untagged"
+  const sectorBreakdown = ((sectorsRes.data ?? []) as { sector: string; rule_count: number }[]).map(
+    (row) => ({ sector: row.sector, count: num(row.rule_count) }),
+  );
+
+  return { rules, topAdvocates, stats, sectorBreakdown };
 }
