@@ -174,9 +174,29 @@ The 2024 Schedule E reconcile ran as a script (`scripts/cleanup/reconcile-schedu
 | `282_site_review_statuses_types_and_functions.sql` | `282_site_review_statuses_types_and_functions` | applied 2026-10-23 UTC in execute_sql blocks and the pg_cron one-off audit-282-merges-and-caches (apply_migration rolled back once on the ActBlue collision, then timed out on the connector; ledger row added by hand): second site review: 45 federal bills and 11 Virginia bills restatused from congress.gov and LIS, an `election` outcome type, two executive-order dates moved to the signing date, the roll question stored on four procedural votes, 3,201 frozen PAC descriptions and 14,731 field-label person descriptions rewritten, 1,084 FEC committees retyped from organization (56 merged into their pac rows), industry sector tags off 581 candidate and party committees, DCCC and Business Roundtable merges, Hoover's Stanford EIN and 118 grants moved to Stanford, LOC Nation filings excluded, 286 duplicate LDA rows tagged, the lobbying and study-compute functions redefined with the site's exclusions (the israel-lobby and sector functions moved to a parallel session's 292 and 293) |
 | `283_data_center_study_window_and_tags.sql` | `283_data_center_study_window_and_tags` | applied 2026-10-23 UTC through execute_sql (ledger row added by hand): study compute starts on 2023-01-01 (1,744 Louisiana rows from 2015–2022, $1.65M, fell outside the 2023–2026 label); Meta's own state committees (Forge the Future TX and GA, Making Our Tomorrow IL; $2,398,414) carry the payer-PAC role so Meta's transfers into them leave the payer total; eleven Ohio and Wisconsin outcomes and the Blackburn amendment tagged data_center_study |
 
-All of 257–262 are on main since the 2026-10-20 branch merges. A parallel
-session holds 290–299 (it records its own rows; ledger rows 291 and 294a–294d2
-were live on 2026-10-23 UTC). The next free number for new work is 284.
+All of 257–262 are on main since the 2026-10-20 branch merges. The next free
+number for new work is 284; 290–299 belong to the site accuracy review below.
+
+### 290–297: site accuracy review (2026-10-23), files not yet committed
+
+A parallel session wrote these during the site-wide accuracy review
+(`docs/reports/QPQ-Site-Accuracy-Review-2026-10-23.md`). On 2026-10-23 the
+files were uncommitted in the main working tree. Status as checked against
+the database that day:
+
+| File | Status | Ledger rows |
+|---|---|---|
+| `290_home_leaderboard_accuracy.sql` | applied | `290_s6_sector_won_lost_sourced_only`, `290_s7_pac_spenders_panel_order`; the earlier sections have no row |
+| `291_regulations_deregulation_aggregates.sql` | applied | `291_regulations_deregulation_aggregates` |
+| `292_elections_israel_lobby_accuracy.sql` | applied (statement by statement; `get_israel_lobby_data` carries its filters) | none |
+| `293_sector_committee_geo_compare_aggregates.sql` | written, not applied (awaiting review) | none |
+| `294_tracker_pages_accuracy.sql` | applied in parts | `294a`, `294b`, `294b2`, `294c`, `294d`, `294d2` |
+| `295_policy_stance_and_spending_accuracy.sql` | written, not applied (awaiting review) | none |
+| `296_entity_profile_stats_accuracy.sql` | written, not applied (awaiting review) | none |
+| `297_newsroom_data_fixes.sql` | applied (backup tables `qpq_fix_20261023_newsroom_backup_donations` and `_relationships` exist) | none |
+
+Migration 282 does not redefine `get_israel_lobby_data` or
+`get_sector_dashboard`; 292 and 293 own them.
 
 ## Ledger entries with no file anywhere on main
 
