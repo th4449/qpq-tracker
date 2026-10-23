@@ -990,7 +990,8 @@ apply): bill statuses from congress.gov and LIS, an election outcome type,
 procedural roll-call questions, PAC and contributor description rewrites,
 1,084 committee retypes, sector tags off candidate committees, the Hoover
 and Stanford EIN, the LOC Nation exclusion, duplicate LDA rows, and the
-lobbying, israel-lobby, sector and study-compute functions. Code (same
+lobbying and study-compute functions (israel-lobby and sector functions:
+migrations 292-293 in a parallel session). Code (same
 commit): shared outcome labels (status, type, vote position, party code) on
 the bill, sector, search, elections and entity pages, UTC dates, regulatory
 and explore edge labels, leaderboard columns labelled as contributions plus

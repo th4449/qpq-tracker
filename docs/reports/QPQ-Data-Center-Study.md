@@ -1287,7 +1287,8 @@ by 581 candidate and party committees; the DCCC's three rows (one keyed
 to another committee's id); the Hoover Institution's Stanford EIN and 118
 Stanford grants; an implausible LDA filer (LOC Nation, $220M in 17
 filings) excluded from every lobbying total; 286 duplicate LDA rows; and
-the lobbying, Israel-lobby, sector and study-compute functions, which now
+the lobbying and study-compute functions (the Israel-lobby and sector
+functions went to a parallel session's migrations 292 and 293), which now
 apply the same exclusions as the pages (conduit memos, self-transfers,
 excluded filers; the study's payer money also drops a person's giving and
 payer-to-payer-PAC transfers, and a losing candidate reads "Candidate
