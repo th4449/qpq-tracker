@@ -386,7 +386,7 @@ export default function AboutPage() {
 
       {/* Contact */}
       <SectionHeading>Contact</SectionHeading>
-      <p className="text-[14px] text-[#10132A] leading-relaxed mb-12">
+      <p className="text-[14px] text-[#10132A] leading-relaxed mb-8">
         For questions, corrections, or partnership inquiries, contact
         Anti-Corruption Action at{" "}
         <a
@@ -396,6 +396,10 @@ export default function AboutPage() {
           info@anticorruptionaction.org
         </a>
         .
+      </p>
+      <p className="text-[11px] text-[#94A3B8] mb-12">
+        Anti-Corruption Action (formerly The Dekleptocracy Project), a
+        501(c)(3) nonprofit, EIN 85-3315551.
       </p>
     </div>
   );

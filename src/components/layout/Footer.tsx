@@ -138,9 +138,14 @@ export function Footer() {
 
         {/* Bottom bar — copyright and disclaimer */}
         <div className="mt-10 pt-6 border-t border-[#1A3656]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <p className="text-[11px] text-slate-500">
-            &copy; {year} Anti-Corruption Action. All data sourced from public records.
-          </p>
+          <div>
+            <p className="text-[11px] text-slate-500">
+              &copy; {year} Anti-Corruption Action. All data sourced from public records.
+            </p>
+            <p className="text-[10px] text-slate-600 mt-1">
+              Anti-Corruption Action (formerly The Dekleptocracy Project), a 501(c)(3) nonprofit, EIN 85-3315551.
+            </p>
+          </div>
           <p className="text-[10px] text-slate-600">
             This database is for informational purposes only and does not constitute legal or financial advice.
           </p>
