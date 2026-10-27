@@ -4,8 +4,13 @@
 // PAC → candidate → outcome chain plus an editorial money-trail
 // narrative. The user can click any entity to drill in.
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
+
+// No build-time renders: each page renders on first request, then is cached.
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  return [];
+}
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -296,7 +301,7 @@ export default async function IndustryPage({
           together. Receipts count donors outside the sector only, so a super
           PAC funding its own affiliated committees is not counted twice.
           Lobbying amounts cover every issue on each LDA filing. Numbers
-          reflect PurchasingPolicy-tracked rows only and may understate the
+          reflect QPQ Tracker rows only and may understate the
           official FEC cycle totals where the inflow ingest is incomplete.
         </p>
       </section>

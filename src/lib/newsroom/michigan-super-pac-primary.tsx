@@ -33,14 +33,14 @@ export const michiganSuperPacPrimaryMeta: NewsroomArticleMeta = {
   originalUrl:
     "https://www.opensecrets.org/news/2026/07/pacs-galore-michigans-democratic-senate-primary-is-now-a-super-pac-battleground",
   summary:
-    "Outside groups have poured more than $52 million into Michigan's open-seat Senate primary — second only to Texas — overwhelming the candidates' own fundraising. OpenSecrets maps the four super PACs driving it. Our companion analysis follows each of those machines one layer deeper: who capitalizes them, what they did last cycle, and where the disclosure gaps are.",
+    "Outside groups have poured more than $52 million into Michigan's open-seat Senate primary, second only to Texas, overwhelming the candidates' own fundraising. OpenSecrets maps the four super PACs driving it. Our companion analysis follows each of those machines one layer deeper: who capitalizes them, what they did last cycle, and where the disclosure gaps are.",
   licenseNote:
     "This article was originally published by OpenSecrets, a nonpartisan, nonprofit organization that tracks money in politics, and is republished here with attribution per its republishing guidelines. The original photo (Getty Images) and interactive charts are not included in this republication.",
   trackingPixelUrl:
     "https://www.opensecrets.org/news/wordpress_news/track-embed?article_id=45846",
   hasAnalysis: true,
   analysisTitle:
-    "Going one layer deeper: the machines behind the Michigan money",
+    "Who funds the groups spending in the Michigan primary",
 };
 
 // ---------------------------------------------------------------------------
@@ -620,10 +620,10 @@ export function MichiganSuperPacPrimaryAnalysis() {
     <div>
       <p className={P}>
         OpenSecrets&rsquo; reporting maps the four super PACs that have taken
-        over the Michigan primary. Our database &mdash; built transaction by
+        over the Michigan primary. Our database, built transaction by
         transaction from itemized FEC receipts, IRS 990 Schedule&nbsp;I
-        grants, and lobbying disclosures &mdash; lets you follow each of those
-        machines one layer further back. Three things emerge that the daily
+        grants, and lobbying disclosures, lets you follow each of those
+        committees one layer further back. It shows three things that daily
         coverage can&rsquo;t easily show: who capitalized these committees
         before they arrived in Michigan, what the same committees did with
         that money last cycle, and where the disclosure calendar goes dark.
@@ -641,16 +641,15 @@ export function MichiganSuperPacPrimaryAnalysis() {
         chest&rdquo; is often described as pro-Israel donor money. The itemized
         receipts are more specific:{" "}
         <E id={ID.aipacOrg}>AIPAC&rsquo;s own 501(c)(4) treasury</E> is by far
-        the dominant funder of <E id={ID.udp}>United Democracy Project</E> —
-        $51.6 million in direct transfers since 2022, including{" "}
+        the dominant funder of <E id={ID.udp}>United Democracy Project</E>,
+        with $51.6 million in direct transfers since 2022, including{" "}
         <A href="https://www.fec.gov/data/receipts/individual-contributions/?committee_id=C00799031&contributor_name=AMERICAN%20ISRAEL%20PUBLIC%20AFFAIRS%20COMMITTEE&two_year_transaction_period=2026">
           $25 million on September 25, 2025 and $5 million on December 23,
           2025
         </A>{" "}
         for the current cycle. Because AIPAC is itself a nonprofit that does
         not disclose its donors, more than a third of the war chest behind the
-        anti&#8209;El&#8209;Sayed blitz is, in disclosure terms, a dead end by
-        design.
+        anti&#8209;El&#8209;Sayed blitz is, in disclosure terms, a dead end.
       </p>
 
       <p className={P}>
@@ -695,7 +694,7 @@ export function MichiganSuperPacPrimaryAnalysis() {
         ) that we have not yet attached to a profile: two &ldquo;Paul
         Singer&rdquo; donor records in the raw FEC data mix several different
         people, and we don&rsquo;t merge identities until the split is
-        verified. That caution is the point of this database. Seven-figure
+        verified. Seven-figure
         donors not shown above, from the same itemized records (checked
         October 23, 2026): <E id={ID.zalik}>David Zalik</E> $2,100,000,{" "}
         <E id={ID.rubin}>Linda Rubin</E> $1,650,000,{" "}
@@ -710,23 +709,23 @@ export function MichiganSuperPacPrimaryAnalysis() {
       </p>
 
       <p className={P}>
-        None of the donors in that table is from Michigan. And the
-        independent-expenditure lane runs alongside a conventional one:{" "}
+        None of the donors in that table is from Michigan. The
+        independent-expenditure spending runs alongside conventional giving:{" "}
         <E id={ID.aipacPac}>AIPAC&rsquo;s regular PAC</E> gave{" "}
         <E id={ID.stevensCampaign}>Stevens&rsquo; campaign committee</E> the
-        standard $10,000 maximum across two $5,000 checks in the 2024 cycle
-        &mdash; the ordinary, disclosed kind of support that the super PAC
+        standard $10,000 maximum across two $5,000 checks in the 2024 cycle,
+        the ordinary, disclosed kind of support that the super PAC
         spending then multiplies a thousandfold.
       </p>
 
-      <h2 className={H2}>2. The same machine, last cycle: what UDP&rsquo;s playbook did in 2024</h2>
+      <h2 className={H2}>2. What UDP did in the 2024 Democratic primaries</h2>
 
       <p className={P}>
         Michigan is not UDP&rsquo;s first Democratic primary. Our database
         holds its 2024 independent-expenditure record in itemized
         Schedule&nbsp;E transactions, and the pattern now running against
-        El-Sayed &mdash; heavy spending, mostly negative, rarely mentioning
-        Israel &mdash; is the same one that ran against{" "}
+        El-Sayed (heavy spending, mostly negative, rarely mentioning
+        Israel) is the same one that ran against{" "}
         <E id={ID.bowman}>Jamaal Bowman</E> (44 itemized opposition buys in
         our records; Bowman lost his primary),{" "}
         and <E id={ID.bush}>Cori Bush</E> (52 itemized opposition buys; Bush
@@ -735,35 +734,35 @@ export function MichiganSuperPacPrimaryAnalysis() {
         <E id={ID.porter}>Katie Porter</E> in California&rsquo;s Senate
         primary (held in our records as one FEC aggregate across 60 filings,
         not as itemized buys), and Porter lost. UDP also supported <E id={ID.latimer}>George Latimer</E> against
-        Bowman and <E id={ID.elfreth}>Sarah Elfreth</E> in Maryland &mdash;
+        Bowman and <E id={ID.elfreth}>Sarah Elfreth</E> in Maryland, and
         both won. The record is not unbroken:{" "}
         <E id={ID.min}>Dave Min</E> absorbed roughly $4.6 million in UDP
         opposition spending in our itemized records and won anyway.
       </p>
 
       <p className={P}>
-        One more 2024 detail rhymes with Michigan. UDP did not only spend
-        under its own name: on February 13, 2024 it moved{" "}
+        A further 2024 transaction resembles the Michigan spending. UDP did
+        not only spend under its own name: on February 13, 2024 it moved{" "}
         <E id={ID.standingStrong}>$5 million to Standing Strong PAC</E>, the
-        super PAC backing Adam Schiff in California&rsquo;s Senate race &mdash;
-        the committee that then{" "}
+        super PAC backing Adam Schiff in California&rsquo;s Senate race. That
+        committee then{" "}
         <A href="https://www.politico.com/news/2024/02/09/schiff-pac-ads-fox-news-00140785">
           bought ads on Fox News
         </A>{" "}
         nominally attacking Republican Steve Garvey in a way designed to boost
         him with GOP voters, helping squeeze Katie Porter out of the top-two
-        primary. Spending routed through another committee&rsquo;s banner is
-        structurally the same move OpenSecrets documents in Michigan &mdash;
-        Center Forward capitalizing{" "}
+        primary. Routing spending through another committee is structurally
+        the same move OpenSecrets documents in Michigan, with Center Forward
+        capitalizing{" "}
         <span className="whitespace-nowrap">A Stronger Michigan</span> and the{" "}
-        <E id={ID.centerForwardCommittee}>Center Forward Committee</E> &mdash;
-        national money arriving one step removed from its origin, wearing a
-        new name.
+        <E id={ID.centerForwardCommittee}>Center Forward Committee</E>. In
+        both cases national money arrives one step removed from its origin,
+        under a new name.
       </p>
 
       <h2 className={H2}>
-        3. Who buys the &ldquo;centrist&rdquo; infrastructure: oil majors, last
-        cycle&rsquo;s receipts
+        3. Oil majors were among last cycle&rsquo;s funders of the
+        &ldquo;centrist&rdquo; infrastructure
       </h2>
 
       <p className={P}>
@@ -774,7 +773,7 @@ export function MichiganSuperPacPrimaryAnalysis() {
         <E id={ID.centerForwardCommittee}>Center Forward Committee</E> that
         spent nearly $1 million for Stevens in May were{" "}
         <E id={ID.conocoPhillips}>ConocoPhillips</E> ($300,000, August 2023)
-        and <E id={ID.chevron}>Chevron</E> ($200,000 across two checks) &mdash;
+        and <E id={ID.chevron}>Chevron</E> ($200,000 across two checks),
         alongside $483,000 transferred in from the{" "}
         <E id={ID.centerForward}>Center Forward</E> nonprofit itself. Center
         Forward&rsquo;s principal officer Jefferies Murray founded the{" "}
@@ -788,32 +787,30 @@ export function MichiganSuperPacPrimaryAnalysis() {
       </p>
 
       <h2 className={H2}>
-        4. The layer the article couldn&rsquo;t reach: who capitalized
-        Democracy Matters
+        4. Who capitalized Democracy Matters
       </h2>
 
       <p className={P}>
         OpenSecrets traces pro-Stevens spender Unite to Win to a $1.4 million
         June contribution from{" "}
         <E id={ID.democracyMatters}>Democracy Matters</E>, a 501(c)(4) whose
-        filing shows $21 million raised &mdash; and there the FEC trail ends,
-        because c4 donors are not disclosed to the FEC. IRS filings go one
-        step further back. The{" "}
-        <E id={ID.aif}>American Independent Foundation</E> &mdash; the
+        filing shows $21 million raised. The FEC trail ends there, because c4
+        donors are not disclosed to the FEC. IRS filings go one step further
+        back. The <E id={ID.aif}>American Independent Foundation</E> is the
         Washington, D.C. 501(c)(3) led by veteran journalist Joe Conason that
         publishes The American Independent and a network of state
-        &ldquo;Independent&rdquo; news outlets &mdash; including one{" "}
+        &ldquo;Independent&rdquo; news outlets, including one{" "}
         <A href="https://www.mlive.com/public-interest/2024/05/a-newspaper-delivered-to-1-million-michigan-mailboxes-might-be-pink-slime.html">
           mailed to a million Michigan households in 2024
-        </A>{" "}
-        &mdash; reporting $58.7 million in 2024
-        contributions from donors it does not name &mdash; disclosed an{" "}
+        </A>
+        . It reported $58.7 million in 2024 contributions from donors it does
+        not name, and it disclosed an{" "}
         <A href="https://projects.propublica.org/nonprofits/organizations/331137541">
           $11,000,000 grant to Democracy Matters
         </A>{" "}
         (tax year 2024, purpose: &ldquo;educational program
-        activities,&rdquo; grantee EIN 99-2900699 &mdash; the same EIN as the
-        filing OpenSecrets cites), plus $10.1 million to the affiliated{" "}
+        activities,&rdquo; grantee EIN 99-2900699, the same EIN as the filing
+        OpenSecrets cites), plus $10.1 million to the affiliated{" "}
         <E id={ID.democracyMattersFdn}>Democracy Matters Foundation</E>, a
         501(c)(3). That single grant equals more than half of everything
         Democracy Matters reported raising.
@@ -822,15 +819,15 @@ export function MichiganSuperPacPrimaryAnalysis() {
       <p className={P}>
         To be precise about what this shows: charitable 501(c)(3) funds cannot
         legally finance electoral spending, and the grant predates and is not
-        earmarked for the Unite to Win contribution. What the chain
-        demonstrates is structure, not a violation &mdash; by the time a
+        earmarked for the Unite to Win contribution. The chain shows how the
+        money is structured; it does not show a violation. By the time a
         dollar reaches a Michigan ad buy, it has typically crossed two or
         three corporate forms, and each crossing resets the disclosure clock.
-        The &ldquo;dark money&rdquo; problem in this primary is not one
-        side&rsquo;s tactic; it is the plumbing both coalitions run on.
+        Both coalitions in this primary are funded through these
+        &ldquo;dark money&rdquo; structures.
       </p>
 
-      <h2 className={H2}>The plumbing, drawn out</h2>
+      <h2 className={H2}>How the money moves</h2>
 
       <div className="space-y-4 mb-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4">
         <Hop
@@ -922,8 +919,8 @@ export function MichiganSuperPacPrimaryAnalysis() {
       <ul className="list-disc pl-5 mb-4 space-y-2 text-[14px] leading-[1.7] text-[#334155]">
         <li>
           <strong>August 20:</strong> A Stronger Michigan&rsquo;s next monthly
-          FEC report &mdash; the first look at who funded its July ad blitz,
-          due more than two weeks after the August 4 primary is over.
+          FEC report, the first look at who funded its July ad blitz. It is
+          due more than two weeks after the August 4 primary.
         </li>
         <li>
           <strong>Daily until the primary:</strong> UDP&rsquo;s 24- and
@@ -943,7 +940,7 @@ export function MichiganSuperPacPrimaryAnalysis() {
         <li>
           <strong>After November:</strong> whether the committees that spent
           eight figures selecting a nominee spend comparably against{" "}
-          Mike Rogers &mdash; in 2024, UDP&rsquo;s general-election spending
+          Mike Rogers. In 2024, UDP&rsquo;s general-election spending
           was a fraction of its primary spending.
         </li>
       </ul>
@@ -954,8 +951,8 @@ export function MichiganSuperPacPrimaryAnalysis() {
           Figures labeled as ours are sums of itemized transactions ingested
           from FEC bulk data and filings (Schedules A, B, and E), IRS 990
           Schedule&nbsp;I e-file data, and Senate LDA lobbying disclosures.
-          They are lower bounds &mdash; itemization thresholds and filing lag
-          mean totals can exceed them &mdash; and are never presented as
+          They are lower bounds (itemization thresholds and filing lag mean
+          totals can exceed them) and are never presented as
           committee-level totals, which we link to at the FEC instead. In
           preparing this analysis we also corrected our own records: we
           removed an unsourced $25 million &ldquo;Adelson&rdquo; entry that

@@ -9,11 +9,11 @@ import type { Metadata } from "next";
 import { createServiceClient } from "@/lib/supabase/server";
 import { IsraelLobbyClient } from "./IsraelLobbyClient";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Israel Lobby — Influence Tracker",
+  title: "Israel Lobby Influence Tracker",
   description:
     "Track AIPAC, United Democracy Project, DMFI, and other pro-Israel PAC spending on congressional candidates, bill positions, and policy outcomes.",
 };

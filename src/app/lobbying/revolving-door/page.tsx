@@ -8,8 +8,8 @@ import Link from "next/link";
 import { getRevolvingDoor, getRevolvingDoorStats } from "@/lib/queries/lobbying";
 import { RevolvingDoorClient } from "./RevolvingDoorClient";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Revolving Door Explorer",

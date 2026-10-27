@@ -1,5 +1,5 @@
 // src/app/layout.tsx
-// Root layout for PurchasingPolicy.org.
+// Root layout for the Quid Pro Quo (QPQ) Tracker.
 // This wraps every page with the site header and a max-width content container.
 // The header uses client components for navigation; everything else is server-rendered.
 
@@ -47,13 +47,13 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "PurchasingPolicy.org — Tracking the Influence Network",
-    template: "%s | PurchasingPolicy.org",
+    default: "Quid Pro Quo (QPQ) Tracker",
+    template: "%s | QPQ Tracker",
   },
   description:
-    "Follow the money. An open-source investigative database connecting political donors, lobbyists, dark money, federal contracts, appointments, and policy outcomes into a searchable visual interface. A project of Anti-Corruption Action.",
+    "The Quid Pro Quo (QPQ) Tracker is a free, nonpartisan public database from Anti-Corruption Action, a 501(c)(3), that shows where political money comes from and which votes, rules and contracts follow.",
   icons: {
-    icon: "/purchasing_policy_logo_web.svg",
+    icon: "/qpq_mark.svg",
   },
 };
 

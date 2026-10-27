@@ -2,11 +2,8 @@ import { createServiceClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { Building, Landmark, AlertTriangle, Network, Coins } from "lucide-react";
 
-export const dynamic = "force-dynamic";
-// Counts here come from Supabase fetches that Next can otherwise serve stale
-// from its persistent Data Cache across deploys. Force them fresh.
-export const fetchCache = "force-no-store";
-export const revalidate = 0;
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata = {
   title: "Insider Trading",
@@ -17,7 +14,7 @@ export const metadata = {
 const serif = { fontFamily: "var(--font-serif), Georgia, serif" } as const;
 
 const HERO_INTRO =
-  "Two kinds of insider live in this section. Corporate insiders trading their own company's stock, and members of Congress trading stocks while they hold office. Both are required to disclose. Both leave a trail in the timing. Start with whichever thread you want to pull.";
+  "This section covers two kinds of insider: corporate insiders trading their own company's stock, and members of Congress trading stocks while they hold office. Both are required to disclose their trades, and the disclosures show when each trade was made.";
 
 async function getCounts() {
   const sb = createServiceClient();
@@ -54,8 +51,8 @@ type Block = { heading: string; paras: string[] };
 const CORP: Block = {
   heading: "Corporate insider trading, explained",
   paras: [
-    "A company's own officers, directors, and anyone holding more than ten percent of its stock are required by the Securities and Exchange Commission to report every trade they make in that stock, on a public filing called Form 4, within two business days. The filings are legal and routine. What they reveal is timing.",
-    "We take every open-market purchase and sale these insiders disclosed across the companies we track and ask one question of each. How did the stock move over the month after the trade, compared with the market as a whole? A sale that lands just before an abnormal drop, or a purchase just before an abnormal rise, is a trade timed to the insider's benefit.",
+    "A company's own officers, directors, and anyone holding more than ten percent of its stock are required by the Securities and Exchange Commission to report every trade they make in that stock, on a public filing called Form 4, within two business days. The filings are legal and routine, and they record the timing of each trade.",
+    "We take every open-market purchase and sale these insiders disclosed across the companies we track and measure how the stock moved over the month after each trade, compared with the market as a whole. A sale that lands just before an abnormal drop, or a purchase just before an abnormal rise, is a trade timed to the insider's benefit.",
   ],
 };
 
@@ -71,14 +68,14 @@ const READ_CORP: Block = {
 const CONG: Block = {
   heading: "Congressional stock trading, explained",
   paras: [
-    "Members of Congress and senior staff must disclose their securities trades under the 2012 STOCK Act, in periodic transaction reports filed with the House and the Senate. The concern here is different from the corporate side. A lawmaker is not trading their own company. They are trading while holding a seat that can write laws about, fund, investigate, or oversee the companies they trade, and trading around that official knowledge is the conflict. Whether a given trade touches a member's own committee is not something this dataset can yet say: committee assignments are not loaded.",
+    "Members of Congress and senior staff must disclose their securities trades under the 2012 STOCK Act, in periodic transaction reports filed with the House and the Senate. The concern differs from the corporate side: a lawmaker trades while holding a seat that can write laws about, fund, investigate, or oversee the companies they trade, and trading around knowledge gained in office is the conflict. Whether a given trade touches a member's own committee is not something this dataset can yet say: committee assignments are not loaded.",
   ],
 };
 
 const READ_CONG: Block = {
   heading: "What the congressional numbers mean",
   paras: [
-    "Two things make this data read differently. First, the law requires amounts to be disclosed only as ranges, such as 1,001 to 15,000 dollars, never as exact figures, so every trade shows a low and a high rather than a single number. Second, disclosure lags. A member can report a trade weeks after making it, and a long gap between the transaction date and the disclosure date is itself worth noting.",
+    "Two things make this data read differently. First, the law requires amounts to be disclosed only as ranges, such as 1,001 to 15,000 dollars, never as exact figures, so every trade shows a low and a high rather than a single number. Second, disclosure lags. A member can report a trade weeks after making it, and the gap between the transaction date and the disclosure date is shown as the disclosure delay.",
     "Each row shows the member, the company and its ticker, whether the trade was a purchase, a sale or an exchange, the disclosed dollar range, and the transaction date. Coverage is two sources: Senate Stock Watcher, Senate periodic transaction reports from 2012 to 2020, which carry no disclosure dates, and Capitol Trades, a smaller set of House and Senate trades from 2023 to 2026, which do. No House trades before 2023 are loaded, so the disclosure-delay column is filled only for the Capitol Trades rows.",
   ],
 };
@@ -86,7 +83,7 @@ const READ_CONG: Block = {
 const CONNECT: Block = {
   heading: "Where the two connect",
   paras: [
-    "A corporate insider and a member of Congress trading the same company the same way within a month of each other is a coincidence worth a look, two people who may have been acting on the same information. It is also common by chance: insiders at the large contractors in this dataset sell so often that a random day frequently falls inside such a window. The co-trading page reports that chance baseline next to every match.",
+    "A corporate insider and a member of Congress trading the same company the same way within a month of each other may warrant a closer look, since the two may have been acting on the same information. It is also common by chance: insiders at the large contractors in this dataset sell so often that a random day frequently falls inside such a window. The co-trading page reports that chance baseline next to every match.",
   ],
 };
 

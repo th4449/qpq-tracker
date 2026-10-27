@@ -14,8 +14,8 @@ import { TYPE_COLORS } from "@/lib/entity-display";
 import type { Metadata } from "next";
 
 // Force dynamic rendering so every request gets fresh data.
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Leaderboard",
@@ -115,7 +115,7 @@ export default async function LeaderboardPage() {
         </p>
         <div className="border border-[#E4D9C8] bg-[#FBF6EC] rounded px-4 py-3 max-w-3xl text-[12px] text-[#5C4A2C] leading-relaxed">
           <span className="font-medium text-[#3F2F18]">Methodology.</span>{" "}
-          The dollar figures below are <span className="font-medium">tracked totals</span> &mdash;
+          The dollar figures below are <span className="font-medium">tracked totals</span>:
           sums of the itemized rows this database has ingested from FEC filings and from the
           state campaign-finance systems it covers (Texas, California, Illinois, Virginia,
           Georgia and others). They are not a committee&apos;s full FEC cycle receipts or

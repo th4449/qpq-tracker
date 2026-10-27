@@ -121,7 +121,7 @@ export default async function SearchPage({
       <p className="text-[14px] text-[#64748B] mb-6">
         {sectorFilter
           ? `All entities and policy outcomes in the ${SECTOR_LABELS[sectorFilter]} sector.`
-          : "Find entities, bills, and policy outcomes in the PurchasingPolicy.org database."}
+          : "Find entities, bills, and policy outcomes in the QPQ Tracker database."}
       </p>
 
       {/* Sector back-link when browsing a sector */}

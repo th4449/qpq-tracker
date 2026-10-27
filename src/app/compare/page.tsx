@@ -113,7 +113,7 @@ export default async function ComparePage({
           <p className="text-[11px] text-[#64748B]">
             Side-by-side analysis of {comparisonData.length} entities.
             Every dollar figure is labelled with what it measures and counts
-            PurchasingPolicy-tracked rows only.
+            QPQ Tracker rows only.
           </p>
         </div>
         <CompareSearch currentIds={cappedIds} />
@@ -378,9 +378,9 @@ export default async function ComparePage({
       )}
 
       <p className="text-[10px] text-[#94A3B8] mt-6">
-        All dollar figures are PurchasingPolicy-tracked donation rows that
+        All dollar figures are QPQ Tracker donation rows that
         pass the standard exclusions (no conduit memos, self-transfers,
-        unverified name matches, quarantined or superseded rows) — not the
+        unverified name matches, quarantined or superseded rows). They are not the
         full FEC cycle activity for these entities. Direct contributions,
         independent expenditures supporting and independent expenditures
         opposing are separate figures and are never added together. See

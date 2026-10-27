@@ -24,11 +24,11 @@ import { TrumpIncClient } from "./TrumpIncClient";
 //
 // This unblocks deploys. The RPC is still slow and should get the treatment
 // migrations 091 and 092 gave the FARA and money-flow queries.
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Trump Inc — Follow the Money",
+  title: "Trump Inc: Follow the Money",
   description:
     "Donations to Trump-aligned committees, transfers between Trump's own committees, and the documented benefits recorded against Trump-linked entities, with the evidence behind each.",
 };

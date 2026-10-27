@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "API",
-  description: "Read-only JSON endpoints behind PurchasingPolicy.org.",
+  description: "Read-only JSON endpoints behind the QPQ Tracker.",
 };
 
 type Endpoint = {

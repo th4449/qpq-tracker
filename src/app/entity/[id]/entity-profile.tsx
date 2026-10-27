@@ -284,6 +284,14 @@ export async function EntityProfile({
         validCycle ? `/entity/${survivorId}/cycle/${validCycle}` : `/entity/${survivorId}`,
       );
     }
+    // Bills and rules live in policy_outcomes, rendered at /bill/[id]. Some
+    // pages linked them as /entity/[id]; send those readers to the bill.
+    const { data: outcome } = await supabase
+      .from("policy_outcomes")
+      .select("id")
+      .eq("id", id)
+      .maybeSingle();
+    if (outcome) permanentRedirect(`/bill/${id}`);
     notFound();
   }
 
@@ -1321,9 +1329,9 @@ export async function EntityProfile({
               </p>
               <p className="text-[12px] text-[#64748B] mb-3 leading-relaxed max-w-2xl">
                 Grants between nonprofits reported on IRS Form 990 Schedule I.
-                These inter-organizational transfers are a key pathway in dark
-                money flows — a nonprofit may receive a grant from one entity
-                and then spend that money on election ads.
+                Grants between organizations are one route for dark money: a
+                nonprofit may receive a grant from one entity and then spend
+                that money on election ads.
               </p>
 
               {/* Grants given */}
@@ -1739,7 +1747,7 @@ export async function EntityProfile({
         {qpq?.details && qpq.details.length > 0 && (
           <section>
             <h2 className="text-[11px] font-normal text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-              {DONOR_ALIGNMENT_LABEL} &mdash; vote by vote
+              {DONOR_ALIGNMENT_LABEL}, vote by vote
             </h2>
             <p className="text-[12px] text-[#64748B] mb-3 leading-relaxed max-w-2xl">
               Each row is a yea/nay vote on an outcome where a direct donor to this

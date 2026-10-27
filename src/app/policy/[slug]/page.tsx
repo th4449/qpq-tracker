@@ -17,10 +17,13 @@ import { REGULATOR_LABELS, EVENT_TYPE_LABELS } from "@/lib/policy/filters";
 import { spendingBreakdown } from "@/lib/policy/schemas";
 import type { PolicyPosition } from "@/types/database";
 
-export const dynamic = "force-dynamic";
-// Opt out of the Next.js Data Cache so Supabase reads are always fresh.
-export const fetchCache = "force-no-store";
-export const revalidate = 0;
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
+
+// No build-time renders: each page renders on first request, then is cached.
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  return [];
+}
 
 function formatDate(iso: string | null): string {
   if (!iso) return "Date pending";

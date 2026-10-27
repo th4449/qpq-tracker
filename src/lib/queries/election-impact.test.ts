@@ -22,7 +22,7 @@ const base = {
   incumbent: null,
   totalRaised: "51937060.2",
   totalRaisedSourced: true,
-  sourceUrl: "https://www.fec.gov/data/elections/senate/MI//2024/",
+  sourceUrl: "https://www.fec.gov/data/elections/senate/MI/2024/",
   totalPacMoney: "31000",
   ieSupportMoney: "3272445.45",
   ieOpposingMoney: "43506640.27",

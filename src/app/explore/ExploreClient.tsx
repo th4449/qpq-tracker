@@ -149,22 +149,22 @@ function drawCanvasLabel(
 const TUTORIAL_STEPS = [
   {
     title: "Search for any entity",
-    body: "Type a name in the search bar — a politician, company, PAC, lobbyist, or policy. The database has thousands of entities drawn from FEC filings, congressional records, lobbying disclosures, and more.",
+    body: "Type the name of a politician, company, PAC, lobbyist, or policy in the search bar. The database has thousands of entities drawn from FEC filings, congressional records, lobbying disclosures, and more.",
     tip: "Try searching for \"AIPAC\", \"Pfizer\", \"Bernie Moreno\", or \"Fairshake\"",
   },
   {
     title: "Read the connections",
-    body: "When you select an entity, the graph shows every documented connection — who gave them money, who they donated to, which policies they voted on, who lobbied for them. Each connection is sourced from public records.",
+    body: "When you select an entity, the graph shows every documented connection: who gave them money, who they donated to, which policies they voted on, and who lobbied for them. Each connection is sourced from public records.",
     tip: "Donation edges are highlighted in gold. Hover over nodes to see their type.",
   },
   {
     title: "Click to follow the trail",
-    body: "Click any node in the graph to re-center on it. This is how you trace money through the system — start at a donor, click through to their PAC, then to the candidate they backed, then to the votes that candidate cast.",
+    body: "Click any node in the graph to re-center on it. To trace money, start at a donor, click through to their PAC, then to the candidate they backed, then to the votes that candidate cast.",
     tip: "The path from donor to policy outcome is usually 2-4 clicks deep.",
   },
   {
     title: "Investigate the pattern",
-    body: "The QPQ (quid pro quo) pattern repeats across every sector — donors give to PACs, PACs fund candidates, candidates vote or regulate in ways that benefit the original donors. Once you see it in one sector, you will recognize it everywhere.",
+    body: "The same sequence appears in many sectors: donors give to PACs, PACs fund candidates, and candidates vote or regulate on matters that affect the original donors. Comparing sectors shows where it repeats.",
     tip: "Click any entity name to visit its full profile page with dollar amounts, vote records, and source citations.",
   },
 ];
@@ -460,8 +460,8 @@ export function ExploreClient() {
           Explore the Connection Graph
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl">
-          Search for any entity — a politician, company, PAC, or policy — then
-          visually traverse its connections. Click any node to re-center the
+          Search for a politician, company, PAC, or policy, then follow its
+          connections on the graph. Click any node to re-center the
           graph and follow the money trail.
         </p>
       </div>

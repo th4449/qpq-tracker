@@ -12,7 +12,7 @@ import { getAllNewsroomArticles } from "@/lib/newsroom";
 export const metadata: Metadata = {
   title: "Newsroom",
   description:
-    "Original case studies and republished money-in-politics journalism, paired with QPQ Tracker companion analysis — itemized FEC receipts, IRS grant trails, and lobbying records behind the headlines.",
+    "Original case studies and republished money-in-politics journalism, paired with QPQ Tracker companion analysis drawn from itemized FEC receipts, IRS grant records, and lobbying disclosures.",
 };
 
 export default function NewsroomPage() {

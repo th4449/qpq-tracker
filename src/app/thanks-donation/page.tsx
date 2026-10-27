@@ -9,7 +9,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Thank You for Your Donation",
-  description: "Thank you for supporting PurchasingPolicy.org.",
+  description: "Thank you for supporting the QPQ Tracker.",
   robots: { index: false, follow: false },
 };
 
@@ -21,7 +21,7 @@ export default function ThanksDonationPage() {
         Thank you for your donation
       </h1>
       <p className="text-sm text-[hsl(var(--aca-muted))] mb-8">
-        Your gift keeps PurchasingPolicy.org independent, open-source and free
+        Your gift keeps the QPQ Tracker independent, open-source and free
         for everyone.
       </p>
 

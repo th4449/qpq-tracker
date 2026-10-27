@@ -9,16 +9,17 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { sectorHref } from "@/lib/sector-links";
 import { createServiceClient } from "@/lib/supabase/server";
 
 // Force dynamic rendering so every request gets fresh data.
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Sectors",
   description:
-    "Browse PurchasingPolicy.org by industry sector — crypto, Israel lobby, energy, defense, pharmaceuticals, and more.",
+    "Browse the QPQ Tracker by industry sector, including crypto, the Israel lobby, energy, defense, and pharmaceuticals.",
 };
 
 // Sector definitions with display metadata
@@ -228,7 +229,7 @@ const fmtCompact = (n: number) =>
 
 // What the cached total_donations figure measures, by cache definition.
 const RECEIPTS_TOOLTIP_V293 =
-  "Tracked direct receipts: countable direct contributions to the sector's organizations and PACs from donors not tagged with the sector. Excludes transfers between sector members, all independent expenditures, conduit memos, self-transfers, unverified name matches, quarantined and superseded rows, and the receipts of candidate, party and leadership committees that carry a sector tag. PurchasingPolicy-tracked rows only; may undercount FEC cycle totals.";
+  "Tracked direct receipts: countable direct contributions to the sector's organizations and PACs from donors not tagged with the sector. Excludes transfers between sector members, all independent expenditures, conduit memos, self-transfers, unverified name matches, quarantined and superseded rows, and the receipts of candidate, party and leadership committees that carry a sector tag. QPQ Tracker rows only; may undercount FEC cycle totals.";
 // Until refresh_sector_page_cache() runs under migration 293, the cached
 // total and key players use the old definition: party committees (DCCC,
 // state Democratic parties), candidate committees and government bodies
@@ -329,10 +330,10 @@ export default async function SectorsPage() {
         Industries
       </h1>
       <p className="text-[13px] text-[#64748B] mb-8 max-w-2xl">
-        The PurchasingPolicy.org organizes influence networks by industry sector. Each
+        The QPQ Tracker organizes influence networks by industry sector. Each
         sector maps the full chain from companies and trade associations to
         PACs, political donations, individual recipients, and the policy
-        outcomes they shape.
+        outcomes linked to them.
       </p>
 
       {/* Sector cards */}
@@ -519,12 +520,14 @@ export default async function SectorsPage() {
               <div className="mt-4 pt-3 border-t border-[#D9DEE4] flex items-center gap-4">
                 {sector.totalEntities > 0 ? (
                   <>
-                    <Link
-                      href={`/industries/${sector.slug}`}
-                      className="text-[12px] font-medium text-[#7A1D1D] hover:text-[#9C2424] transition-colors"
-                    >
-                      Open {sector.name} influence map →
-                    </Link>
+                    {sectorHref(sector.slug) && (
+                      <Link
+                        href={sectorHref(sector.slug)!}
+                        className="text-[12px] font-medium text-[#7A1D1D] hover:text-[#9C2424] transition-colors"
+                      >
+                        Open {sector.name} →
+                      </Link>
+                    )}
                     <Link
                       href={`/search?sector=${sector.slug}`}
                       className="text-[12px] text-[#2563EB] hover:text-[#1A3656] transition-colors"
@@ -534,7 +537,7 @@ export default async function SectorsPage() {
                   </>
                 ) : (
                   <span className="text-[12px] text-[#94A3B8] italic">
-                    Data collection in progress — check back soon
+                    Data collection in progress.
                   </span>
                 )}
               </div>

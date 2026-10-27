@@ -8,9 +8,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Methodology — Policy Events and Spending",
+  title: "Methodology: Policy Events and Spending",
   description:
-    "How PurchasingPolicy.org maps financial-sector political spending to specific rulemakings, votes, and enforcement actions: the data used, how spending is scoped to an event window, and the limits of the method.",
+    "How the QPQ Tracker maps financial-sector political spending to specific rulemakings, votes, and enforcement actions: the data used, how spending is scoped to an event window, and the limits of the method.",
 };
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
@@ -42,8 +42,8 @@ export default function PolicySpendingMethodologyPage() {
       <SectionHeading>What a Policy Event Is</SectionHeading>
       <Para>
         A policy event is a single, docket-anchored action by a US financial
-        regulator or by Congress — a capital-requirements vote, an enforcement
-        decision, or a rulemaking. Each event records an official title, the
+        regulator or by Congress, such as a capital-requirements vote, an
+        enforcement decision, or a rulemaking. Each event records an official title, the
         issuing regulator, the relevant dates, a docket or bill identifier, and a
         link to the primary record on the Federal Register, regulations.gov, or
         the regulator&apos;s own site. Where the event corresponds to a rule
@@ -55,7 +55,7 @@ export default function PolicySpendingMethodologyPage() {
       <SectionHeading>Positions</SectionHeading>
       <Para>
         Positions show which entities engaged with an event and how. They come
-        from two sources. The first is our existing relationships graph — public
+        from two sources. The first is our existing relationships graph: public
         statements, testimony, and advocacy already recorded against a rule, each
         carrying its own citation. The second is lobbying disclosure: where a
         financial-sector entity filed a Senate Lobbying Disclosure Act report that
@@ -69,10 +69,11 @@ export default function PolicySpendingMethodologyPage() {
 
       <SectionHeading>How Spending Is Scoped to an Event</SectionHeading>
       <Para>
-        The spending figure on an event is not a total for the industry. It is the
-        tracked political giving from entities in the sectors the event bears on —
-        for example large banks for a capital rule, or digital-asset firms for a
-        crypto measure — summed over the year leading up to the event date. Sector
+        The spending figure on an event is the tracked political giving from
+        entities in the sectors the event bears on (for example large banks for a
+        capital rule, or digital-asset firms for a crypto measure), summed over
+        the year leading up to the event date. It is not a total for the
+        industry. Sector
         membership uses the same tags applied across the rest of the site. The
         lobbying figure is the reported spend on the relevant Lobbying Disclosure
         Act issue codes (such as banking and financial institutions) over the
@@ -101,8 +102,8 @@ export default function PolicySpendingMethodologyPage() {
         counted whenever it carries the relevant sector tag. Position coverage
         depends on what has been disclosed and matched so far, so an absence of
         positions on an event means none have been recorded, not that none exist.
-        The feature is a factual join between two public datasets — political
-        spending and specific regulatory events — presented so a reader can follow
+        The feature is a factual join between two public datasets, political
+        spending and specific regulatory events, presented so a reader can follow
         every figure to its primary source and judge it independently.
       </Para>
     </div>

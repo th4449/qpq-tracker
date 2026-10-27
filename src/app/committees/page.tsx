@@ -63,8 +63,8 @@ export default async function CommitteesPage() {
           that weighs tracked direct contributions received by current
           committee members, breadth of the donor base, and the number of
           industries whose donors reach the committee. Scores are relative
-          ranks — not dollar figures — because the donation data covers
-          only PurchasingPolicy-tracked contributions, not full FEC cycle
+          ranks, not dollar figures, because the donation data covers
+          only QPQ Tracker contributions, not full FEC cycle
           totals.
         </p>
         <p className="text-[11px] text-[#7A1D1D] max-w-3xl leading-relaxed mt-2">
@@ -281,8 +281,8 @@ export default async function CommitteesPage() {
       <p className="text-[10px] text-[#94A3B8] mt-6">
         All dollar figures are tracked direct contributions that pass the
         standard exclusions (no conduit memos, self-transfers, unverified
-        name matches, quarantined or superseded rows) — not full FEC cycle
-        totals — summed over each member&apos;s whole tracked history, not
+        name matches, quarantined or superseded rows), not full FEC cycle
+        totals. They are summed over each member&apos;s whole tracked history, not
         their committee tenure. Independent expenditures are reported
         separately. Influence scores are relative composite ranks, not
         absolute measures of influence. See individual entity profiles for

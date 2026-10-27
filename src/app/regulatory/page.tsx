@@ -10,13 +10,14 @@ import type { Metadata } from "next";
 import { createServiceClient } from "@/lib/supabase/server";
 import { RegulatoryClient } from "./RegulatoryClient";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Reads searchParams, so the page renders per request; its Supabase reads
+// are cached for an hour (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Regulatory Capture",
   description:
-    "How industry captures the agencies meant to regulate it. Tracking revolving doors, dismissed enforcement, and industry influence on regulatory bodies.",
+    "Indicators of regulatory capture at federal agencies: revolving-door ties, dismissed enforcement actions, and recorded industry influence on regulatory bodies.",
 };
 
 export type AgencyLeaderTie = {

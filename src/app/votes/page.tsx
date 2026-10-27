@@ -15,8 +15,9 @@ import {
 } from "@/lib/queries/votes";
 import { BillVoteView } from "@/components/graph/BillVoteView";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Reads searchParams, so the page renders per request; its Supabase reads
+// are cached for an hour (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Vote Breakdown",

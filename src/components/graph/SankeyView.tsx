@@ -575,7 +575,7 @@ export function SankeyView({
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50/50 p-6 text-sm">
         <p className="text-red-700 mb-1">
-          We couldn&apos;t load the money flow data &mdash; {error}.
+          We couldn&apos;t load the money flow data: {error}.
         </p>
         <p className="text-red-500 text-xs">
           This is usually temporary. Please try again in a moment.

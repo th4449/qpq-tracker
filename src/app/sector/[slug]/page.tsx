@@ -7,8 +7,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
+
+// No build-time renders: each page renders on first request, then is cached.
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  return [];
+}
 
 // Entity type badge colors
 const TYPE_COLORS: Record<string, string> = {
@@ -401,9 +406,9 @@ export default async function SectorDashboardPage({
       </section>
 
       <p className="text-[10px] text-[#94A3B8] mt-6">
-        All dollar figures are PurchasingPolicy-tracked donation rows that
+        All dollar figures are QPQ Tracker donation rows that
         pass the standard exclusions (no conduit memos, self-transfers,
-        unverified name matches, quarantined or superseded rows) — not full
+        unverified name matches, quarantined or superseded rows). They are not full
         FEC cycle totals. Direct contributions, independent expenditures
         supporting and independent expenditures opposing are separate
         figures and are never added together. See individual entity profiles

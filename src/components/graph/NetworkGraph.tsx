@@ -1295,7 +1295,7 @@ export function NetworkGraph({
       >
         {error && (
           <div className="absolute inset-0 flex items-center justify-center text-red-600">
-            Could not load graph &mdash; {error}
+            Could not load graph: {error}
           </div>
         )}
         {!error && !data && (
@@ -1394,7 +1394,7 @@ export function NetworkGraph({
             {scorecard && (scorecard.wins.length + scorecard.losses.length + scorecard.pending.length > 0) && (
               <div className="mb-4 p-2 bg-[#F5F7FA] rounded">
                 <h3 className="text-xs uppercase tracking-wide text-[#64748B] mb-1">
-                  Did they get what they wanted
+                  Outcomes on their positions
                 </h3>
                 <div className="text-sm grid grid-cols-3 gap-2 text-center mb-2">
                   <div>
@@ -1635,7 +1635,7 @@ function WinLossList({
               onClick={() => onSelect(it.bill.id)}>
               {it.bill.label}
             </button>
-            <span className="text-[#64748B]"> &mdash; {it.how}</span>
+            <span className="text-[#64748B]">: {it.how}</span>
           </li>
         ))}
       </ul>

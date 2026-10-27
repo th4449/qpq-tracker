@@ -8,9 +8,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Methodology — Chain Attribution",
+  title: "Methodology: Chain Attribution",
   description:
-    "How PurchasingPolicy.org computes PAC chain attribution: the FEC data used, the apportionment algorithm, what modeled estimates and the smallest documented leg mean, how the walk is bounded, and confidence levels.",
+    "How the QPQ Tracker computes PAC chain attribution: the FEC data used, the apportionment algorithm, what modeled estimates and the smallest documented leg mean, how the walk is bounded, and confidence levels.",
 };
 
 // Reusable section heading — same editorial pattern as the About page

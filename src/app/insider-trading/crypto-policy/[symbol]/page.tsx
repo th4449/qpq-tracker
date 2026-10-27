@@ -6,9 +6,13 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { BackLink } from "@/components/layout/BackLink";
 import { notFound } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
-export const revalidate = 0;
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
+
+// No build-time renders: each page renders on first request, then is cached.
+export async function generateStaticParams(): Promise<{ symbol: string }[]> {
+  return [];
+}
 
 type Score = {
   asset_symbol: string; event_date: string; score: number;
@@ -80,7 +84,7 @@ export default async function TokenDetailPage(props: { params: Promise<{ symbol:
           <div className="text-[11px] text-amber-400 uppercase tracking-[0.12em] font-semibold mb-3">Crypto · token detail</div>
           <h1 className="text-[32px] sm:text-[40px] font-bold tracking-[-0.03em] leading-tight mb-2">{name}</h1>
           <p className="text-[15px] text-white/55 max-w-2xl">
-            Price over time with each watched policy decision marked. Dot size and color scale with the anomaly score —
+            Price over time with each watched policy decision marked. Dot size and color scale with the anomaly score, which reflects
             how abnormal, early, and benchmark-decoupled the move was around that decision, weighted by the influence
             spend behind the token.
           </p>

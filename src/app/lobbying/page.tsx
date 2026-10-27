@@ -15,10 +15,8 @@ import {
 } from "@/lib/queries/lobbying";
 import { LobbyingClient } from "./LobbyingClient";
 
-export const dynamic = "force-dynamic";
-// The aggregates are Supabase RPCs (POST); without this Next's data cache
-// keeps the first response for a year and the page never sees new filings.
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Lobbying",
@@ -45,8 +43,8 @@ export default async function LobbyingPage() {
           Federal Lobbying
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl leading-relaxed">
-          Who is spending money to influence federal policy, and what are they
-          lobbying for? Data sourced from Senate LDA filings and
+          Federal lobbying spending, the clients and firms behind it, and the
+          issues they lobbied on. Data sourced from Senate LDA filings and
           LobbyView (MIT/NSF).
         </p>
       </div>

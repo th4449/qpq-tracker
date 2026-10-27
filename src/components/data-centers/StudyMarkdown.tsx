@@ -1,14 +1,13 @@
 // src/components/data-centers/StudyMarkdown.tsx
 // Renders the data center study (docs/reports/QPQ-Data-Center-Study.md) in
 // the site's type. Headings get stable ids (section 6.3 → #s-6-3) so other
-// pages can link into the report; links to the study's companion files in
-// docs/reports/data-center-study/ point at the repository, where they live.
+// pages can link into the report. Links to the study's companion files in
+// docs/reports/ render as plain text: those files live in a private
+// repository, so a link to them is a 404 for every reader.
 
 import type { ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-
-const REPO_DOCS = "https://github.com/th4449/qpq-tracker/blob/main/docs/reports/";
 
 function textOf(children: ReactNode): string {
   if (children == null || typeof children === "boolean") return "";
@@ -26,11 +25,10 @@ export function headingId(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 60);
 }
 
-function rewriteHref(href: string | undefined): string {
-  if (!href) return "#";
+function publicHref(href: string | undefined): string | null {
+  if (!href) return null;
   if (/^(https?:)?\/\//.test(href) || href.startsWith("#") || href.startsWith("/")) return href;
-  // Relative links are to files beside the study in docs/reports.
-  return REPO_DOCS + href.replace(/^\.\//, "");
+  return null;
 }
 
 const H = "font-semibold tracking-[-0.02em] text-[#10132A] scroll-mt-6";
@@ -62,7 +60,8 @@ export function StudyMarkdown({ source }: { source: string }) {
           h4: ({ children }) => <h4 className={`${H} text-[15px] mt-6 mb-2`}>{children}</h4>,
           p: ({ children }) => <p className="text-[14.5px] leading-[1.75] text-[#1F2937] mb-4">{children}</p>,
           a: ({ href, children }) => {
-            const h = rewriteHref(href);
+            const h = publicHref(href);
+            if (h === null) return <>{children}</>;
             const external = /^https?:\/\//.test(h);
             return (
               <a

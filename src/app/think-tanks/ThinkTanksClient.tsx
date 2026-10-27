@@ -450,7 +450,7 @@ function PipelineTab({
                         {relationshipLabel(link.relationshipType, link.stance)}
                       </span>
                       <Link
-                        href={`/entity/${link.outcomeId}`}
+                        href={`/bill/${link.outcomeId}`}
                         className="text-[12px] text-[#1E3A5F] hover:underline"
                       >
                         {link.outcomeTitle}
@@ -692,7 +692,7 @@ function ThinkTanksTab({
                           <div className="flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <Link
-                                href={`/entity/${link.outcomeId}`}
+                                href={`/bill/${link.outcomeId}`}
                                 className="text-[13px] text-[#1E3A5F] hover:underline"
                               >
                                 {link.outcomeTitle}
@@ -910,7 +910,7 @@ function PolicyTab({
             </span>
             <div className="flex-1">
               <Link
-                href={`/entity/${outcome.outcomeId}`}
+                href={`/bill/${outcome.outcomeId}`}
                 className="text-[14px] font-medium text-[#1E3A5F] hover:underline"
               >
                 {outcome.outcomeTitle}

@@ -9,12 +9,8 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { InsiderTradingClient } from "./InsiderTradingClient";
 import { BackLink } from "@/components/layout/BackLink";
 
-export const dynamic = "force-dynamic";
-// Opt every fetch in this route (incl. the Supabase RPC) out of Next's
-// persistent Data Cache. Without this, the get_insider_trading_data() result
-// can be served stale from a cache entry populated by an earlier deploy.
-export const fetchCache = "force-no-store";
-export const revalidate = 0;
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata = {
   title: "Congressional Stock Trading",

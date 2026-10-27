@@ -131,14 +131,14 @@ export default async function NewsroomArticlePage(
           <div className="p-6 sm:p-8">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-[#EEF2FF] text-[#4F46E5]">
-                PurchasingPolicy.org analysis
+                QPQ Tracker analysis
               </span>
             </div>
             <h2 className="text-[20px] leading-[1.3] font-semibold tracking-[-0.02em] text-[#10132A] mb-2">
               {meta.analysisTitle ?? "What our data adds"}
             </h2>
             <p className="text-[12px] text-[#64748B] mb-6 pb-6 border-b border-[#E2E8F0]">
-              By the PurchasingPolicy.org team &middot; This analysis is ours, not the
+              By the QPQ Tracker team &middot; This analysis is ours, not the
               original publisher&rsquo;s. Every linked name opens the full
               profile in our database.
             </p>

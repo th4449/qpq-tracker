@@ -20,9 +20,9 @@ export default function GeographyPage() {
           and by the candidate&apos;s state (which state&apos;s candidates
           received it). The two measures count different populations, so
           they are shown separately and not netted. Click any state for a
-          detailed breakdown. All figures are PurchasingPolicy-tracked
-          direct contributions only — no independent expenditures, not full
-          FEC cycle totals.
+          detailed breakdown. All figures are QPQ Tracker
+          direct contributions only. They exclude independent expenditures
+          and are not full FEC cycle totals.
         </p>
       </div>
 

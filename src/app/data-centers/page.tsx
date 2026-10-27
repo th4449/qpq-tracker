@@ -32,8 +32,8 @@ import {
   type StudyOutcome,
   type StudyVote, statusLabel } from "@/lib/data-centers";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Who Paid for the Data Centers",
@@ -84,14 +84,14 @@ export default async function DataCentersPage() {
         <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#1A3656]/60 to-transparent pointer-events-none" />
         <div className="relative">
           <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#7FB3D5] mb-3">
-            A PurchasingPolicy.org study &middot; sixteen states and Washington, 2023&ndash;2026
+            A QPQ Tracker study &middot; sixteen states and Washington, 2023&ndash;2026
           </p>
           <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] font-display mb-5 max-w-[820px]">
-            Who paid for the data centers, <span className="italic text-[#7FB3D5]">and what did they get?</span>
+            Who paid for the data centers <span className="italic text-[#7FB3D5]">and what the states decided</span>
           </h1>
           <p className="text-[15px] sm:text-[16.5px] leading-[1.65] text-[#F5EFE6]/70 max-w-[760px] mb-8">
             The data center boom was decided in state capitals and utility commission dockets: who builds the power
-            plants, who pays for the wires, whether the sales tax applies. This page walks the record in order. The
+            plants, who pays for the wires, whether the sales tax applies. This page walks the record in order: the
             companies that paid, the politicians they paid, the measures those politicians voted on or signed, and
             what each decision did. Every figure is recomputed from the loaded filings; every name links to the
             evidence.
@@ -130,7 +130,7 @@ export default async function DataCentersPage() {
       </nav>
 
       {/* ── 1. Who pays ────────────────────────────────────────────── */}
-      <StepHeader id="who-pays" n="1" title="Who pays" sub="The payer of record is usually the utility that will sell the power, not the company whose name is on the building. Direct giving from each company's treasury and employee PAC, as filed in the sixteen states, grouped by company.">
+      <StepHeader id="who-pays" n="1" title="Who pays" sub="The payer of record is usually the utility that will sell the power; the companies whose names are on the buildings give comparatively little. Direct giving from each company's treasury and employee PAC, as filed in the sixteen states, grouped by company.">
         <span className="text-[12px] text-[#64748B]">{totals.families} payers &middot; {fmtNum(totals.donors)} filer rows</span>
       </StepHeader>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-6">
@@ -319,7 +319,7 @@ export default async function DataCentersPage() {
       </div>
 
       {/* ── 5. The pattern ─────────────────────────────────────────── */}
-      <StepHeader id="pattern" n="5" title="The pattern" sub="The state fights are one policy, formulated nationally and executed locally. The study's findings, in brief.">
+      <StepHeader id="pattern" n="5" title="The pattern" sub="The state fights follow one policy, formulated nationally and executed locally. The cards below summarize the study's findings.">
         <Link href="/data-centers/findings#s-6-4" className="text-[12px] text-[#2563EB] hover:underline">The full argument &rarr;</Link>
       </StepHeader>
       <div className="grid gap-4 md:grid-cols-2 mb-12">
@@ -336,11 +336,11 @@ export default async function DataCentersPage() {
           utilities in the industry&rsquo;s own voluntary pledge.
         </PatternCard>
         <PatternCard title="Local execution by whoever held the gavel">
-          A House subcommittee in Richmond; a five-member commission in Atlanta; a four-to-one commission in
-          Plaquemine; a lame-duck county board in Prince William. The bodies with the least public attention carried
+          The venues were a House subcommittee in Richmond, a five-member commission in Atlanta, a
+          four-to-one commission in Plaquemine and a lame-duck county board in Prince William. The bodies with the least public attention carried
           the most consequential votes, and the money reached the people who ran them.
         </PatternCard>
-        <PatternCard title="What reversed it was voters">
+        <PatternCard title="Voters reversed it">
           Georgia&rsquo;s PSC incumbents removed at the ballot (Nov 2025); Prince William&rsquo;s board chair defeated
           over the Digital Gateway and the rezoning voided in court; Port Washington&rsquo;s first-in-the-nation
           referendum (Apr 2026); North Carolina&rsquo;s three override Democrats defeated in primaries (Mar 2026);

@@ -33,7 +33,7 @@ export default async function InsiderWatchPage() {
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
         <header className="mb-6">
           <p className="text-xs uppercase tracking-widest text-emerald-400/80">
-            Purchasing Policy · Insider Watch
+            QPQ Tracker · Insider Watch
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
             Corporate Insider Trade Timing

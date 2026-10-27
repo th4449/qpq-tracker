@@ -198,8 +198,8 @@ export function TradingTimeline({
         </div>
         <div className="text-[12px] text-[#94A3B8]">
           This timeline will populate as data is added. It overlays
-          financial trades against news events to reveal patterns of
-          suspicious timing.
+          financial trades against news events so the timing of each trade
+          can be compared with the news around it.
         </div>
       </div>
     );

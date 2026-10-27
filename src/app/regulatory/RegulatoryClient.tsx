@@ -190,9 +190,10 @@ export function RegulatoryClient({
           Regulatory Capture
         </h1>
         <p className="text-[15px] text-[#64748B] leading-relaxed max-w-3xl">
-          When the agencies meant to regulate an industry instead serve that
-          industry&rsquo;s interests. Look at one agency in detail, or compare every
-          tracked agency at once.
+          Regulatory capture is when an agency meant to regulate an industry
+          serves that industry&rsquo;s interests instead. This page lists the
+          recorded indicators for each tracked agency. Look at one agency in
+          detail, or compare every tracked agency at once.
         </p>
       </div>
 

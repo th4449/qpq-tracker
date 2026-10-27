@@ -338,7 +338,7 @@ function NarrativeSentence({
           >
             {group.bestOutcome.title}
           </Link>
-          {" "}&mdash; which {group.donor.name} {positionVerb}.
+          {", "}which {group.donor.name} {positionVerb}.
         </>
       );
     }

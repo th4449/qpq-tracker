@@ -119,7 +119,7 @@ export function TrumpIncClient({
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">
-          Trump Inc — Follow the Money
+          Trump Inc: Follow the Money
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-3xl">
           The financial network around the Trump presidency as the public record
@@ -338,8 +338,8 @@ export function TrumpIncClient({
       {activeTab === "transfers" && (
         <div>
           <p className="text-[13px] text-[#64748B] mb-4">
-            Money moving out of Trump&apos;s own committees — joint fundraising committees passing receipts to the
-            campaign and the RNC, the campaign paying state parties, America First Action funding MAGA Inc. These are
+            Money moving out of Trump&apos;s own committees: joint fundraising committees passing receipts to the
+            campaign and the RNC, the campaign paying state parties, and America First Action funding MAGA Inc. These are
             FEC committee-to-committee transfers, not donations by outside donors, and are kept out of the donor totals.
           </p>
           <div className="bg-white border border-[#D9DEE4] rounded-lg overflow-hidden">

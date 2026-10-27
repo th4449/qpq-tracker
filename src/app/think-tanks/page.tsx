@@ -9,8 +9,8 @@ import type { Metadata } from "next";
 import { createServiceClient } from "@/lib/supabase/server";
 import { ThinkTanksClient } from "./ThinkTanksClient";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Think Tank Influence",

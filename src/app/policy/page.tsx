@@ -17,11 +17,9 @@ import {
   EVENT_TYPE_LABELS,
 } from "@/lib/policy/filters";
 
-export const dynamic = "force-dynamic";
-// Opt out of the Next.js Data Cache so Supabase reads are always fresh — the
-// same fix the insider-trading routes use to avoid serving stale row counts.
-export const fetchCache = "force-no-store";
-export const revalidate = 0;
+// Reads searchParams, so the page renders per request; its Supabase reads
+// are cached for an hour (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Policy Events",

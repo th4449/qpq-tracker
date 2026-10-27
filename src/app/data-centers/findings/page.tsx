@@ -10,7 +10,7 @@ import study from "../../../../docs/reports/QPQ-Data-Center-Study.md";
 import { StudyMarkdown } from "@/components/data-centers/StudyMarkdown";
 
 export const metadata: Metadata = {
-  title: "Data center money — the findings",
+  title: "Data center money: the findings",
   description:
     "What the data center study found, state by state and in Washington: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs and vetoes that followed.",
 };

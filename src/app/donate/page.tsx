@@ -9,7 +9,7 @@ import Script from "next/script";
 export const metadata: Metadata = {
   title: "Support This Project",
   description:
-    "PurchasingPolicy.org is funded by readers, not special interests. Your tax-deductible donation keeps this open-source accountability database free for everyone.",
+    "The Quid Pro Quo (QPQ) Tracker is funded by reader donations. Your tax-deductible donation keeps this open-source accountability database free for everyone.",
 };
 
 export default function DonatePage() {
@@ -17,29 +17,29 @@ export default function DonatePage() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
       {/* Page heading */}
       <h1 className="text-2xl font-semibold text-[hsl(var(--aca-text))] mb-2">
-        Support PurchasingPolicy.org
+        Support the QPQ Tracker
       </h1>
       <p className="text-sm text-[hsl(var(--aca-muted))] mb-8">
-        Independent, open-source accountability data. Funded by readers, not
-        special interests.
+        Independent, open-source accountability data, funded by reader
+        donations.
       </p>
 
       {/* Context section */}
       <div className="bg-[hsl(var(--aca-light))] rounded-lg p-6 mb-8 border border-[hsl(var(--aca-rule))]">
         <p className="text-sm text-[hsl(var(--aca-text))] leading-relaxed mb-4">
-          PurchasingPolicy.org is an independent, open-source investigative
+          The Quid Pro Quo (QPQ) Tracker is an independent, open-source investigative
           database that tracks the connections between political donations,
           lobbying expenditures, dark money flows, federal contracts, and policy
-          outcomes. We connect the dots that the public needs to see.
+          outcomes.
         </p>
         <p className="text-sm text-[hsl(var(--aca-text))] leading-relaxed mb-4">
           Your contribution goes directly toward server hosting, database
           infrastructure, and the API access fees required to pull real-time data
-          from the FEC, ProPublica, OpenSecrets, and other primary sources. No
-          paywalls, no ads, no corporate sponsors.
+          from the FEC, ProPublica, OpenSecrets, and other primary sources. The
+          site has no paywall, no advertising and no corporate sponsors.
         </p>
         <p className="text-sm text-[hsl(var(--aca-text))] leading-relaxed">
-          PurchasingPolicy.org is a project of{" "}
+          The QPQ Tracker is a project of{" "}
           <a
             href="https://anticorruptionaction.org"
             target="_blank"

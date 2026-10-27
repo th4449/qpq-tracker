@@ -26,18 +26,17 @@ export function RegulationsUnderReview({ data }: Props) {
       <div className="max-w-[1100px] mx-auto">
         <div className="mb-10 max-w-[720px]">
           <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-3">
-            Up for grabs right now
+            Open rulemakings
           </div>
           <h2
             className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] font-display"
           >
-            Rules being written. Rules being torn up.
+            Rules under review and rules rolled back
           </h2>
           <p className="mt-4 text-[15px] leading-[1.6] text-[#3A3530]">
-            Federal regulations don&apos;t live in a vacuum. Every comment
-            period draws lobbyists, trade associations, and citizen
-            groups arguing for and against. Below, the rules with the
-            most fought-over comment trails — and the rules that got
+            Each comment period draws lobbyists, trade associations, and
+            citizen groups arguing for and against a rule. Below are the
+            proposed rules with the most recorded positions, and the rules
             rolled back this cycle.
           </p>
         </div>

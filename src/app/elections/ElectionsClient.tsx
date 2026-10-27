@@ -376,7 +376,7 @@ export function ElectionsClient({
                     <div>
                       <div className="text-[10px] text-[#94A3B8] uppercase tracking-wide font-medium mb-2">
                         Roll-call votes after the {fmtDate(race.electionDate)} election
-                        <span className="normal-case tracking-normal"> — {race.votesAfterCount} outcomes
+                        <span className="normal-case tracking-normal">: {race.votesAfterCount} outcomes
                         {race.votesBeforeCount > 0 ? `; ${race.votesBeforeCount} voted on before the election are not listed` : ""}</span>
                       </div>
                       <div className="space-y-1.5">

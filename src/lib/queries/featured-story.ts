@@ -24,7 +24,7 @@
 // reader can click through to, not a number typed into a row. When no
 // donor entity is set, or nothing matches, the callout is not rendered.
 
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export type FeaturedStory = {
@@ -90,7 +90,7 @@ function flagged(m: Record<string, unknown>, key: string): boolean {
 // 1,000 rows is not silently truncated by PostgREST. Returns 0 when
 // nothing matches; the caller then renders no callout.
 async function computeAct2Number(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: ReturnType<typeof createPublicClient>,
   caseStudyEntityId: string,
   donorEntityId: string,
   relationshipFilter: string | null,
@@ -126,7 +126,7 @@ async function computeAct2Number(
 }
 
 export async function getFeaturedStory(): Promise<FeaturedStory | null> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   // Pick the active row.
   const today = new Date().toISOString().slice(0, 10);

@@ -22,7 +22,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Follow the Money",
   description:
-    "Track how money flows from donors through PACs to candidates and ultimately to policy outcomes.",
+    "Track how money moves from donors through PACs to candidates, alongside the policy outcomes those candidates voted on.",
 };
 
 // Default view shown before the user touches any filter — keep in sync

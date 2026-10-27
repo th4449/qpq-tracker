@@ -10,8 +10,8 @@
 // client lobbied on an issue, not which way, and none of the lobbying
 // links here is dated before the rule's publication.
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 import type { Metadata } from "next";
 import Link from "next/link";

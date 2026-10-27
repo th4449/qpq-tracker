@@ -271,7 +271,11 @@ async function fetchElectionResultsFromFEC(year, office) {
             total_raised: c.total_receipts || c.receipts || null,
             total_pac_money: c.pac_money || c.other_political_committee_contributions || null,
             total_individual: c.individual_contributions || c.individual_itemized_contributions || null,
-            source_url: `https://www.fec.gov/data/elections/${officeWord}/${c.state || state}/${c.district || district || ""}/${year}/`,
+            // Senate pages have no district segment; an empty one produces
+            // ".../senate/MI//2024/", which the FEC site 404s.
+            source_url: isSenate
+              ? `https://www.fec.gov/data/elections/senate/${c.state || state}/${year}/`
+              : `https://www.fec.gov/data/elections/house/${c.state || state}/${c.district || district}/${year}/`,
             metadata: {
               fec_office_code: isSenate ? "S" : "H",
               fec_status: c.candidate_status || null,

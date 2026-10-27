@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "About PurchasingPolicy.org — mission, data sources, methodology, and attribution. A project of Anti-Corruption Action.",
+    "About the Quid Pro Quo (QPQ) Tracker: mission, data sources, methodology, and attribution. A project of Anti-Corruption Action.",
 };
 
 // Reusable section heading — ACA navy, editorial style, no bold, no colons
@@ -52,11 +52,11 @@ export default function AboutPage() {
     <div className="max-w-3xl">
       {/* Header */}
       <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">
-        About PurchasingPolicy.org
+        About the Quid Pro Quo (QPQ) Tracker
       </h1>
       <div className="border-l-2 border-[#1A3656] bg-white pl-4 py-3 pr-4 mb-8">
         <p className="text-[14px] text-[#10132A] leading-relaxed">
-          PurchasingPolicy.org is a project of{" "}
+          The QPQ Tracker is a project of{" "}
           <a
             href="https://www.anticorruptionaction.org/about"
             target="_blank"
@@ -80,7 +80,7 @@ export default function AboutPage() {
       {/* Mission */}
       <SectionHeading>Mission</SectionHeading>
       <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
-        PurchasingPolicy.org is an open-source investigative database that
+        The QPQ Tracker is an open-source investigative database that
         connects political donors, recipients, donations, policy outcomes, and
         enablers into a single searchable, visual interface. Existing platforms
         track donations or map power relationships, but none systematically
@@ -387,7 +387,7 @@ export default function AboutPage() {
       {/* Open Source */}
       <SectionHeading>Open Source</SectionHeading>
       <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
-        PurchasingPolicy.org is built on public records and open-source
+        The QPQ Tracker is built on public records and open-source
         tools. The codebase, ingestion pipelines, and database schema are
         maintained by Anti-Corruption Action. Researchers and journalists who
         want to review or replicate the pipelines can request access through

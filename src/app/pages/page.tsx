@@ -8,7 +8,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "All Pages",
-  description: "Every section of PurchasingPolicy.org: the data center study, the influence map, leaderboards, lobbying, votes, elections, trackers and tools.",
+  description: "Every section of the QPQ Tracker: the data center study, the influence map, leaderboards, lobbying, votes, elections, trackers and tools.",
 };
 
 const GROUPS: { title: string; blurb: string; links: { href: string; label: string; note?: string }[] }[] = [
@@ -104,7 +104,7 @@ export default function AllPagesPage() {
                   <Link href={l.href} className="text-[14px] text-[#1A3656] hover:text-[#2563EB] underline-offset-2 hover:underline">
                     {l.label}
                   </Link>
-                  {l.note && <span className="text-[12px] text-[#94A3B8]"> — {l.note}</span>}
+                  {l.note && <span className="text-[12px] text-[#94A3B8]"> ({l.note})</span>}
                 </li>
               ))}
             </ul>

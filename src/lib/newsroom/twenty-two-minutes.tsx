@@ -31,7 +31,7 @@ export const twentyTwoMinutesMeta: NewsroomArticleMeta = {
     "Tracker, through government documents, court records, and the " +
     "tracker's own data.",
   licenseNote:
-    "This is an original Quid Pro Quo Tracker case study by Anti-Corruption " +
+    "This is an original Quid Pro Quo (QPQ) Tracker case study by Anti-Corruption " +
     "Action, a 501(c)(3). Except where a court or federal agency found " +
     "otherwise, the conduct described is lawful and publicly disclosed, and " +
     "no violation of law is alleged.",
@@ -153,10 +153,10 @@ function LobbyChart() {
   return (
     <figure className="my-7">
       <figcaption className="text-[12px] font-semibold mb-1" style={{ color: INK }}>
-        The defense, priced. Federal lobbying reported by sugar clients, 2023 through 2025
+        Federal lobbying reported by sugar clients, 2023 through 2025
       </figcaption>
       <p className="text-[11.5px] mb-2" style={{ color: MUTED }}>
-        Lobbying Disclosure Act filings as ingested in QPQ Tracker. The filings name the
+        Lobbying Disclosure Act filings as ingested in the QPQ Tracker. The filings name the
         farm bill and the sugar program in plain language. Each bar links to the client&apos;s entity page.
       </p>
       <div className="overflow-x-auto rounded-md" style={{ border: `1px solid ${RULE}`, background: "#fff" }}>
@@ -208,7 +208,7 @@ function MachineTimeline() {
   return (
     <figure className="my-7">
       <figcaption className="text-[12px] font-semibold mb-1" style={{ color: INK }}>
-        The machine, 1959 to 2025. Threats to the position, and what followed
+        Threats to the program and what followed, 1959 to 2025
       </figcaption>
       <p className="text-[11.5px] mb-2" style={{ color: MUTED }}>
         Dark markers are moments the position was threatened. Amber markers are the
@@ -300,28 +300,29 @@ export function TwentyTwoMinutesBody() {
           The <A href={SRC.starr}>Starr Report</A>, House Document 105-310, records what
           happened next. &ldquo;Consistent with Ms. Lewinsky&apos;s recollection of a call
           from a sugar grower named &lsquo;Fanuli,&rsquo; the President talked with Alfonso
-          Fanjul of Palm Beach, Florida, from 12:42 to 1:04 p.m.&rdquo; Twenty-two minutes,
-          on a federal holiday, within hours of the announcement. Alfonso Fanjul was chairman
+          Fanjul of Palm Beach, Florida, from 12:42 to 1:04 p.m.&rdquo; The call lasted
+          twenty-two minutes and took place on a federal holiday, within hours of the
+          announcement. Alfonso Fanjul was chairman
           and chief executive of Flo-Sun, the family sugar enterprise that held Florida
           Crystals. The primary document confirms that this call occurred and lasted
           twenty-two minutes. It happened the day the administration proposed making sugar
           growers pay for the Everglades.
         </P>
         <P>
-          We know the White House quietly set the plan aside, if not why. When it resurfaced
-          that November as a Florida ballot initiative, the sugar industry spent an estimated
-          $25 million against it. It failed. Klein <A href={SRC.klein}>reported</A> that the
+          The White House quietly set the plan aside; the record does not show why. When it
+          resurfaced that November as a Florida ballot initiative, the sugar industry spent an
+          estimated $25 million against it, and it failed. Klein <A href={SRC.klein}>reported</A> that the
           Fanjuls contributed roughly $3.6 million to that campaign, and that a Fanjul
           company, Flo-Sun Land, sent the Clinton campaign a $50,000 contribution timed close
           enough to Election Day that it would not surface in press coverage before the vote.
         </P>
-        <P>This paper is about the machine that twenty-two minutes of presidential time was spent defending.</P>
+        <P>This paper describes the program, and the political machine around it, that those twenty-two minutes of presidential time were spent defending.</P>
         <P>
           The American sugar program is one of the oldest and most durable market protections
           in the federal code. It has survived free-trade administrations of both parties,
           repeated reform amendments, its own economics, and every farm bill since 1981. The
-          record assembled below, from government documents, court records, and the QPQ
-          Tracker&apos;s own data, supports a simple description.
+          record below draws on government documents, court records, and the QPQ
+          Tracker&apos;s own data.
         </P>
 
         <MachineTimeline />
@@ -339,16 +340,16 @@ export function TwentyTwoMinutesBody() {
           Brenner wrote, Cuba&apos;s half million cane cutters virtually starved for the six
           months of each year the harvest did not employ them. Havana&apos;s Museum of the
           Revolution today devotes display cases to conditions in the sugar fields, and
-          presents them as part of what brought the Batista government down. The anger of the
-          cane fields was fuel for Castro&apos;s revolution, and in 1959 the revolution
-          arrived at the family&apos;s door. Rebels laid their machine guns on the conference
+          presents them as part of what brought the Batista government down. Unrest in the
+          cane fields fed Castro&apos;s revolution, and in 1959 the revolution reached the
+          family&apos;s business. Rebels laid their machine guns on the conference
           table at the headquarters on the street named for the family&apos;s patriarch,
           circled the wall map, and announced that all of it now belonged to the state. The
           childhood home of Alfy and Pepe Fanjul is today one of Fidel Castro&apos;s former
           residences.
         </P>
         <P>
-          The family fled to Florida and landed inside an extraordinary piece of timing.
+          The family fled to Florida just as U.S. sugar policy turned in its favor.
           After Castro&apos;s victory the United States embargoed Cuban sugar, stripped Cuba
           of its American sugar quota, and created what Brenner describes as massive
           incentives for domestic production, an economic campaign aimed squarely at the
@@ -358,8 +359,9 @@ export function TwentyTwoMinutesBody() {
           Area out of the marsh, and U.S. Sugar was expanding rapidly onto the new land. The
           Fanjuls bought three dilapidated Louisiana mills for $165,000, barged them to a
           4,000-acre parcel called Osceola Farms, and took their first crop in the 1961-62
-          season. The empire that Castro seized was rebuilt on drained American wetland,
-          financed in part by an American policy of making sugar grown against Cuba pay.
+          season. The family rebuilt the business Castro had seized on drained American
+          wetland, financed in part by a U.S. policy meant to make domestic sugar profitable
+          at Cuba&apos;s expense.
         </P>
 
         <H2>The subsidy program</H2>
@@ -376,11 +378,10 @@ export function TwentyTwoMinutesBody() {
           ever since.
         </P>
         <P>
-          The mechanics interlock. The Department of Agriculture makes nonrecourse loans to
+          The program works through interlocking mechanisms. The Department of Agriculture makes nonrecourse loans to
           processors at a statutory floor price, which growers can satisfy by forfeiting
           sugar rather than repaying cash. This sets an artificial price floor for the US
-          sugar industry, regardless of global market conditions. The US sugar market has a
-          guaranteed minimum. The global market does not. Tariff-rate quotas then erect trade
+          sugar industry, regardless of global market conditions. Tariff-rate quotas then erect trade
           barriers by restricting the amount of foreign sugar that can enter before
           prohibitive duties apply. And when supply still outruns demand, the Feedstock
           Flexibility Program directs the government to buy surplus sugar and resell it to
@@ -398,11 +399,11 @@ export function TwentyTwoMinutesBody() {
           least.
         </P>
         <P>
-          Said plainly, losing money as a US sugar producer is almost impossible. American
-          fiscal hawks do not notice because this US government support is not a simple
-          transfer payment. Instead of stemming from simple wealth redistribution, the
-          culprit is market manipulation created by political interference. That political
-          interference comes at the behest of the American sugar industry.
+          Under these rules, losing money as a US sugar producer is almost impossible.
+          American fiscal hawks tend not to notice because the support does not take the
+          form of a transfer payment. It works through market manipulation created by
+          political interference, and that interference comes at the behest of the American
+          sugar industry.
         </P>
         <P>
           In its October 2023 report, <A href={SRC.gao}>GAO-24-106144</A>, the Government
@@ -410,10 +411,10 @@ export function TwentyTwoMinutesBody() {
           producers. According to the GAO, they receive an estimated $1.4 to $2.7 billion per
           year in additional benefits from the program, and studies the GAO reviewed put the
           cost to consumers at $2.5 to $3.5 billion per year. Roughly forty-five
-          congressional districts grow sugar, but every American buys food. The concentrated
-          benefit set against a diffuse cost is the textbook condition under which a small
-          industry can outspend and outlast the general public, and the sugar industry is the
-          textbook case.
+          congressional districts grow sugar, and every American buys food. A concentrated
+          benefit set against a diffuse cost is the standard condition under which a small
+          industry can outspend and outlast the general public, and the sugar program fits
+          that pattern.
         </P>
         <P>
           In 1998, Klein, citing the General Accounting Office, put the program&apos;s value
@@ -437,9 +438,10 @@ export function TwentyTwoMinutesBody() {
           <T href={ENTITY.flCrystalsLobby}>Florida Crystals</T> reported{" "}
           <T href={ENTITY.flCrystalsLobby}>$3.58 million</T>. The{" "}
           <T href={ENTITY.fscl}>Florida Sugar Cane League</T> reported{" "}
-          <T href={ENTITY.fscl}>$840,000</T>. The filings name their subject in plain
-          language, over and over. Farm bill. Sugar program. Implementation of the 2018 sugar
-          program. Legislation affecting the U.S. sugar program.
+          <T href={ENTITY.fscl}>$840,000</T>. The filings repeatedly name their subject in
+          plain language, with issue descriptions such as farm bill, sugar program,
+          implementation of the 2018 sugar program, and legislation affecting the U.S. sugar
+          program.
         </P>
 
         <LobbyChart />
@@ -450,15 +452,15 @@ export function TwentyTwoMinutesBody() {
           <T href={ENTITY.amCrystalPac}>$1.18 million</T>. The{" "}
           <T href={ENTITY.caneLeaguePac}>American Sugar Cane League&apos;s PAC</T> has given{" "}
           <T href={ENTITY.caneLeaguePac}>$1.43 million</T>. The recipients concentrate
-          exactly where a program written in the farm bill would predict.{" "}
+          where a program written in the farm bill would predict.{" "}
           <T href={ENTITY.thompson}>Friends of Glenn Thompson</T>, the committee of the House
           Agriculture Committee chairman, received{" "}
           <T href={ENTITY.thompson}>$58,500</T> across seventeen contributions in 2023 and
           2024. <T href={ENTITY.klobuchar}>Klobuchar for Minnesota</T> received{" "}
           <T href={ENTITY.klobuchar}>$55,500</T> across eighteen. Jim Costa for Congress
           received $31,000. The <T href={ENTITY.dscc}>DSCC</T> has received{" "}
-          <T href={ENTITY.dscc}>$282,500</T> from sugar PACs since 2015. Sugar money is
-          rigorously bipartisan. The industry buys insurance and hedges.
+          <T href={ENTITY.dscc}>$282,500</T> from sugar PACs since 2015. Sugar money goes
+          to both parties.
         </P>
         <P>
           In July 2024, <T href={ENTITY.floridaCrystals}>Florida Crystals Corporation</T>{" "}
@@ -474,17 +476,16 @@ export function TwentyTwoMinutesBody() {
           committee&apos;s total.
         </P>
         <P>
-          Reform, meanwhile, gets introduced and dies. The Sugar Reform Act, S.832, was
-          introduced in March 2023. It did not advance. Instead, the 2018 sugar program
-          carried forward under Public Law 115-334.
+          The Sugar Reform Act, S.832, was introduced in March 2023 and did not advance. The
+          2018 sugar program instead carried forward under Public Law 115-334.
         </P>
 
         <H2>The machine at work</H2>
         <P>
           The clearest single demonstration of the machine at work remains the 1996 farm
           bill. That spring, Representative Dan Miller of Florida sponsored a measure to
-          phase out the sugar program entirely. The coalition behind it was, on paper,
-          unbeatable. Fiscal conservatives opposed the program, calling it corporate welfare.
+          phase out the sugar program entirely. On paper, the coalition behind it was
+          broad. Fiscal conservatives opposed the program, calling it corporate welfare.
           Food manufacturers opposed it because it inflated their input costs.
           Environmentalists opposed it because of the Everglades. Consumer advocates opposed
           it because it doubled retail sugar prices. Only those forty-five sugar districts
@@ -494,8 +495,8 @@ export function TwentyTwoMinutesBody() {
           Still, the measure failed 217 to 208. Klein&apos;s reconstruction records that six
           members who had co-signed the bill switched their votes at the end, and five more
           did not vote. The Clinton White House, weeks after the Fanjul call, offered no
-          support for the measure. Speaker Gingrich did not push his side either. What the
-          leadership did instead was amend the farm bill so that $200 million of public money
+          support for the measure. Speaker Gingrich did not push his side either. The
+          leadership instead amended the farm bill so that $200 million of public money
           would go toward Everglades cleanup, removing the environmental pressure while
           leaving the program intact. Senator Bob Dole sponsored that provision in the Senate
           in the months before his presidential run. Jos&eacute; Fanjul served on Dole&apos;s
@@ -503,9 +504,9 @@ export function TwentyTwoMinutesBody() {
           in Florida in 1992.
         </P>
         <P>
-          A proposal that threatened the program appeared. Money and access were applied. The
-          proposal disappeared. A tracker built on itemized public records can document the
-          pattern, every year.
+          In 1996, proposals that threatened the program were met with money and access, and
+          the proposals failed. A tracker built on itemized public records can document
+          whether that sequence recurs each year.
         </P>
 
         <H2>The Everglades</H2>
@@ -513,23 +514,24 @@ export function TwentyTwoMinutesBody() {
           The river of grass is fed by water that now passes through several hundred thousand
           acres of sugarcane in the Everglades Agricultural Area. Its restoration has been,
           for thirty years, hostage to an industry built, sustained and subsidized by the US
-          government. The thread runs continuously from Gore&apos;s penny-a-pound proposal of
-          1996 to the land fights of the last two decades, and the money followed the thread.
+          government. The dispute runs from Gore&apos;s penny-a-pound proposal of 1996 through
+          the land fights of the last two decades, and political money has followed it
+          throughout.
         </P>
         <P>
           In June 2008, Governor Charlie Crist announced what would have been the largest
           conservation land purchase in Florida history. The state would buy United States
           Sugar Corporation outright, 187,000 acres south of Lake Okeechobee, for $1.75
           billion, and then retire the land for restoration.{" "}
-          <A href={SRC.npr2008}>NPR reported the announcement</A> on June 24, 2008. What
-          closed, twenty-eight months later, was something else. After the financial crisis,
+          <A href={SRC.npr2008}>NPR reported the announcement</A> on June 24, 2008. The
+          deal that closed twenty-eight months later was far smaller. After the financial crisis,
           litigation, and a sustained opposition campaign in which Florida Crystals fought
           the deal, the purchase closed in October 2010 at just 26,800 acres for $197
           million, per the <A href={SRC.crs}>Congressional Research Service</A>.
         </P>
         <P>
-          Crist&apos;s political career and the deal&apos;s collapse ran on the same clock.
-          The money moved as the deal shrank. A{" "}
+          Crist&apos;s political career and the deal declined over the same period, and
+          sugar industry money moved as the deal shrank. A{" "}
           <A href={SRC.tcpalm2016}>Treasure Coast Newspapers analysis</A> published in July
           2016 found that sugar industry contributions since 2011 totaled $2.7 million across
           six Florida politicians and the state party apparatus. The two largest individual
@@ -549,19 +551,19 @@ export function TwentyTwoMinutesBody() {
         <H2>The cutters</H2>
         <P>
           The industry that Everglades drainage made possible was harvested by hand for
-          thirty years, and the hands were rented from the Caribbean. Under the federal H-2
+          thirty years, by workers brought in from the Caribbean. Under the federal H-2
           guest worker program, Florida&apos;s sugar mills brought in roughly ten thousand
           cutters a season through the 1980s, most of them Jamaican, housed in remote camps
           on the farms. Alfy Fanjul himself told Brenner that the development of the
-          farmworker program was what really made the business take off. The program&apos;s
-          discipline was deportation. Cutters were assigned a task rate, a number of feet of
+          farmworker program was what really made the business take off. The program was
+          enforced by the threat of deportation. Cutters were assigned a task rate, a number of feet of
           cane to cut per hour. Those who fell behind were checked out and sent to sit on the
           bus. Three check-outs and a man could be fired and flown home, and Brenner records
           that men who refused work were marked with a code meaning do not rehire. In the
           entire Southeast, one Department of Labor official monitored the conditions.
         </P>
         <P>
-          The wage arithmetic was the quiet part. As the{" "}
+          As the{" "}
           <A href={SRC.rmn}>University of California&apos;s Rural Migration News</A>{" "}
           reconstructed from the litigation record, the mills&apos; job orders promised terms
           that worked out to $5.30 a ton, but the task rates were set in feet, only the
@@ -574,7 +576,7 @@ export function TwentyTwoMinutesBody() {
           nothing.
         </P>
         <P>
-          The men had little leverage to object. When cutters struck at Okeelanta in November
+          The men had little power to object. When cutters struck at Okeelanta in November
           1986, the response was police with dogs and the mass deportation of roughly three
           hundred workers, an episode contemporaneously reported by the{" "}
           <A href={SRC.sunSentinel}>Sun-Sentinel</A> and documented in the historian Cindy
@@ -618,8 +620,8 @@ export function TwentyTwoMinutesBody() {
           <A href={SRC.wro}>Withhold Release Order</A> against Central Romana, barring its
           sugar from American ports on information reasonably indicating forced labor. CBP
           stated that its investigation had identified five of the International Labour
-          Organization&apos;s eleven indicators. Abuse of vulnerability. Isolation.
-          Withholding of wages. Abusive working and living conditions. Excessive overtime.
+          Organization&apos;s eleven indicators: abuse of vulnerability, isolation,
+          withholding of wages, abusive working and living conditions, and excessive overtime.
           Central Romana has denied that its workers labor under forced conditions. Then, in
           March 2025, CBP <A href={SRC.wroLifted}>modified the order</A> without explanation,
           and its public listing now shows the ban inactive. The Dominican Republic&apos;s
@@ -683,16 +685,17 @@ export function TwentyTwoMinutesBody() {
 
         <H2>The shape of the machine</H2>
         <P>
-          When a threat to the program appears, whether a phase-out amendment with majority
-          logic behind it, a vice president&apos;s tax, a governor&apos;s land deal, a wage
-          lawsuit, a scientific finding, or an import ban, money is then applied. A White
-          House call and a well-timed contribution in 1996. A $25 million campaign against a
-          ballot initiative. Contributions flowing to the politicians who decide whether the
-          state completes a land purchase. Appeals that outlast the cutters who won at
-          trial. A commissioned literature review. Seven-figure annual lobbying
-          expenditures. The threat goes away. The program lives on. Wash. Rinse. Repeat.
-          History and the tracker document how the same families and organizations paid at
-          every decision point across six decades, ensuring the program&apos;s survival.
+          When a threat to the program has appeared, whether a phase-out amendment with
+          majority logic behind it, a vice president&apos;s tax, a governor&apos;s land deal,
+          a wage lawsuit, a scientific finding, or an import ban, the industry has responded
+          with money and access. The responses documented here include a White House call
+          and a well-timed contribution in 1996, a $25 million campaign against a ballot
+          initiative, contributions to the politicians who decide whether the state
+          completes a land purchase, appeals that outlasted the cutters who won at trial, a
+          commissioned literature review, and seven-figure annual lobbying expenditures.
+          Each time, the threat receded and the program survived. History and the tracker
+          document the same families and organizations paying at every decision point
+          across six decades.
         </P>
         <P>
           The sugar program will be before Congress again in the next farm bill cycle. The

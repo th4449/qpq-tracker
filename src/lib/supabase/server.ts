@@ -52,3 +52,19 @@ export function createServiceClient() {
     }
   );
 }
+
+// Anonymous client without cookies, for public reads on cached pages.
+// createClient() reads cookies, and reading cookies makes the whole route
+// render on every request, which is what kept the home page uncached.
+export function createPublicClient() {
+  return createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    }
+  );
+}

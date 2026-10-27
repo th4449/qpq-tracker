@@ -12,8 +12,8 @@ import { getElectionImpact } from "@/lib/queries/election-impact";
 import { ElectionsClient } from "./ElectionsClient";
 import { BackLink } from "@/components/layout/BackLink";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 export const metadata = {
   title: "Election Money",

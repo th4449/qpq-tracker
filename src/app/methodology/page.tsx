@@ -9,7 +9,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Methodology",
   description:
-    "How PurchasingPolicy.org counts money, attributes it through PAC chains, scopes it to policy events, and handles corrections.",
+    "How the QPQ Tracker counts money, attributes it through PAC chains, scopes it to policy events, and handles corrections.",
 };
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
@@ -118,8 +118,9 @@ export default function MethodologyIndexPage() {
         donors supported; a legislator who votes yes on most bills will score
         high regardless of donors. And alignment is not quid pro quo: donors
         tend to give to legislators who already agree with them, and the
-        figure cannot distinguish that from influence. It is a description of
-        the voting record beside the giving record, nothing more.
+        figure cannot distinguish that from influence. It describes the
+        voting record beside the giving record and does not show that the
+        giving changed any vote.
       </Para>
 
       <SectionHeading>Detailed notes</SectionHeading>

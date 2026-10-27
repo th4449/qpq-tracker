@@ -13,6 +13,8 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { sectorHref } from "@/lib/sector-links";
 import {
   getMostLobbiedRegulations,
   getRegulationLobbyingStats,
@@ -34,6 +36,18 @@ function fmtDollar(n: number): string {
   if (n >= 1_000) return `$${(n / 1_000).toFixed(0)}K`;
   if (n === 0) return "$0";
   return `$${n.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+}
+
+// Rule tags without a sector page (housing, immigration) render as a plain
+// card rather than a link to a 404.
+function SectorCard({ href, className, children }: { href: string | null; className: string; children: ReactNode }) {
+  return href ? (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
 }
 
 const SECTOR_LABELS: Record<string, string> = {
@@ -121,7 +135,7 @@ export default async function RegulationLobbyingPage() {
           Regulation Lobbying Tracker
         </div>
         <h1 className="text-[28px] sm:text-[38px] tracking-[-0.02em] text-white leading-[1.15] mb-4 font-display">
-          Which regulations attract the most lobbying?
+          Regulations that attract the most lobbying
         </h1>
         <p className="text-[15px] text-white/70 max-w-2xl leading-relaxed mb-8">
           Companies and trade groups report the rules they lobby on in their
@@ -206,9 +220,9 @@ export default async function RegulationLobbyingPage() {
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {sectorCards.map((s) => (
-              <Link
+              <SectorCard
                 key={s.sector}
-                href={`/industries/${s.sector}`}
+                href={sectorHref(s.sector)}
                 className="block rounded-lg border border-[#8B2D1B]/12 bg-[#FBF7EF] px-5 py-4 hover:border-[#8B2D1B]/30 transition-colors"
               >
                 <div className="text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B] font-semibold mb-1">
@@ -242,7 +256,7 @@ export default async function RegulationLobbyingPage() {
                     ({s.topRegulationNamedCount})
                   </div>
                 )}
-              </Link>
+              </SectorCard>
             ))}
           </div>
         </section>

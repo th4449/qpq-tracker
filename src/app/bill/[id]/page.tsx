@@ -12,8 +12,13 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { isInferredStanceEdge } from "@/lib/queries/policy-events";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
+
+// No build-time renders: each page renders on first request, then is cached.
+export async function generateStaticParams(): Promise<{ id: string }[]> {
+  return [];
+}
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {

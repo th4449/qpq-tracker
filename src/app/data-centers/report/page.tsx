@@ -9,9 +9,9 @@ import study from "../../../../docs/reports/QPQ-Data-Center-Study.md";
 import { StudyMarkdown } from "@/components/data-centers/StudyMarkdown";
 
 export const metadata: Metadata = {
-  title: "Who Paid for the Data Centers — the report",
+  title: "Who Paid for the Data Centers: the report",
   description:
-    "The full PurchasingPolicy.org study of data center political money: who paid, which politicians took it, and the bills, orders and votes that followed in sixteen states and Washington. With methods and a verification log.",
+    "The full QPQ Tracker study of data center political money: who paid, which politicians took it, and the bills, orders and votes that followed in sixteen states and Washington. With methods and a verification log.",
 };
 
 const SECTIONS: { id: string; label: string }[] = [
@@ -35,14 +35,6 @@ export default function DataCenterReportPage() {
         <Link href="/data-centers" className="hover:text-[#2563EB]">&larr; Data centers: follow the money</Link>
         <Link href="/data-centers/findings" className="hover:text-[#2563EB]">Findings</Link>
         <Link href="/newsroom/who-paid-for-the-data-centers" className="hover:text-[#2563EB]">Case study</Link>
-        <a
-          href="https://github.com/th4449/qpq-tracker/blob/main/docs/reports/QPQ-Data-Center-Study.md"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hover:text-[#2563EB]"
-        >
-          Source document on GitHub
-        </a>
       </div>
 
       <div className="lg:grid lg:grid-cols-[220px_1fr] lg:gap-10">

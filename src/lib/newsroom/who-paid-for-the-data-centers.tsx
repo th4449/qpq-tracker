@@ -35,7 +35,7 @@ export const whoPaidForTheDataCentersMeta: NewsroomArticleMeta = {
     "Washington. This case study reads the filings side by side with the " +
     "votes.",
   licenseNote:
-    "This is an original Quid Pro Quo Tracker case study by Anti-Corruption " +
+    "This is an original Quid Pro Quo (QPQ) Tracker case study by Anti-Corruption " +
     "Action, a 501(c)(3). Every contribution, vote and order described is " +
     "lawful and publicly disclosed, and no violation of law is alleged. " +
     "Correlation is not proof of causation; the record shows what was paid " +
@@ -127,7 +127,7 @@ export function WhoPaidForTheDataCentersBody() {
         The data center boom arrived in state capitals as a question about electricity: who builds the plants, who pays
         for the wires, and who is left holding the bill if the load never comes. The answers were written into law and
         into utility commission orders between 2023 and 2026, in sixteen states and, twice, on the floor of Congress.
-        The money that moved alongside those decisions is a public record. This is what it shows.
+        The money that moved alongside those decisions is a public record, and this case study sets it out.
       </p>
 
       <H2>The payer of record is usually the utility</H2>
@@ -226,8 +226,8 @@ export function WhoPaidForTheDataCentersBody() {
 
       <H2>Washington: two votes against, one order for</H2>
       <p className={P}>
-        The federal money is of a different kind. Almost none of it is corporate PAC giving to members; it is super
-        PAC money routed through affiliates, and lobbying. Lobbying filings that mention data centers total $336.5
+        The federal money is mostly super PAC money routed through affiliates, and lobbying; almost none of it is
+        corporate PAC giving to members. Lobbying filings that mention data centers total $336.5
         million of client spend across 458 filings since 2023, an upper bound since a filing&rsquo;s amount covers
         every issue on it; the U.S. Chamber of Commerce alone accounts for $87.7 million of it in 2025 and 2026.
       </p>
@@ -245,7 +245,7 @@ export function WhoPaidForTheDataCentersBody() {
 
       <H2>One policy, formulated nationally and executed locally</H2>
       <p className={P}>
-        The state fights are not sixteen separate stories. The ask list is the same everywhere, often in the same
+        The sixteen state fights follow one script. The ask list is the same everywhere, often in the same
         phrases: keep the sales-tax exemption; certify gas generation on data center demand; keep cost allocation
         inside the utility commission and out of statute; preserve by-right or fast-track siting; no moratorium. The
         carriers are the same: the Data Center Coalition lobbied in at least eight states, urged Georgia&rsquo;s veto
@@ -256,7 +256,7 @@ export function WhoPaidForTheDataCentersBody() {
         four-to-one commission in Plaquemine, a lame-duck county board in Prince William.
       </p>
       <p className={P}>
-        What reversed it was voters, acting around their representatives. Georgia&rsquo;s PSC incumbents were removed
+        Voters reversed it, acting around their representatives. Georgia&rsquo;s PSC incumbents were removed
         at the ballot on November 4, 2025. Prince William&rsquo;s board chair lost a primary over the Digital Gateway
         and the rezoning was voided in court. Port Washington, Wisconsin, held the first referendum in the country on
         a data center and voted about two to one against it on April 7, 2026. North Carolina&rsquo;s three Democrats
@@ -265,7 +265,7 @@ export function WhoPaidForTheDataCentersBody() {
         Pennsylvania&rsquo;s governor did by executive order in August 2026, voters had moved first.
       </p>
 
-      <H2>What this is, and what it is not</H2>
+      <H2>Sources and limits</H2>
       <p className={P}>
         Every item here is a public record: a contribution on a state filing, a roll-call vote, a veto message, a
         commission order. The record shows who paid, who decided and what was decided; it does not show why. The

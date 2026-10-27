@@ -9,7 +9,7 @@
 // fought-over rules surface first, which is the right signal for the
 // "money in, policy out" narrative.
 
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 
 export type CommenterPosition = {
   entityId: string;
@@ -33,7 +33,7 @@ export type RegulationsUnderReview = {
 };
 
 export async function getRegulationsUnderReview(): Promise<RegulationsUnderReview> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   // 1) Pull proposed and pending rules, with relationship counts.
   const { data: proposedRows } = await supabase

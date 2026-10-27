@@ -142,6 +142,24 @@ supabase/
 - `pg_trgm` is enabled for fuzzy name search.
 - Indexes on all foreign keys and commonly filtered columns.
 
+## Caching
+
+- Public pages use ISR with `export const revalidate = 3600`: the HTML is
+  served from Vercel's cache and regenerated at most hourly, so new
+  ingests and migrations show up within an hour. Entity profiles use 300.
+- Pages with dynamic segments (`[id]`, `[slug]`) export an empty
+  `generateStaticParams()` so they render on first request rather than at
+  build, then cache.
+- Pages that read `searchParams` (/votes, /regulatory, /policy) render per
+  request; `revalidate = 3600` still caches their Supabase fetches.
+- Do not add `fetchCache = "force-no-store"` or `revalidate = 0` to a
+  public page. A no-store fetch makes the whole route dynamic again, which
+  is what made /fara and /elections take 12 to 36 seconds per request.
+  With a segment `revalidate`, fetches inherit the same window, so the
+  year-long stale Data Cache entries that `force-no-store` was added to
+  prevent cannot occur.
+- Admin pages and cron routes stay `force-dynamic`.
+
 ## Commands
 
 - `npm run dev` starts the dev server on localhost:3000

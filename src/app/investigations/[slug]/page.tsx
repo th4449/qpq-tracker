@@ -17,8 +17,8 @@ import {
 import { InvestigationSteps } from "./InvestigationSteps";
 import { DynamicInvestigation } from "./DynamicInvestigation";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 // Color mapping for entity type badges
 const TYPE_COLORS: Record<string, string> = {
@@ -78,7 +78,7 @@ export async function generateMetadata({
   if (draft) {
     return {
       title: draft.title,
-      description: draft.summary || "An investigation by PurchasingPolicy.org",
+      description: draft.summary || "An investigation by the QPQ Tracker",
     };
   }
 

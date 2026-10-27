@@ -12,7 +12,6 @@
 // no uncited claims, unambiguous direction.
 //
 // Server Component — all data fetching at the top level.
-// force-dynamic ensures fresh data on every request.
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { HomeSearch } from "@/components/search/HomeSearch";
@@ -22,10 +21,9 @@ import { RegulationsUnderReview } from "@/components/home/RegulationsUnderReview
 import { getRegulationsUnderReview } from "@/lib/queries/regulations-under-review";
 import { getDataCenterStudy } from "@/lib/data-centers";
 import Link from "next/link";
-import Image from "next/image";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
+export const revalidate = 3600;
 
 // Non-political donation types excluded from headline aggregates.
 // These are filtered in SQL inside the RPC functions
@@ -659,7 +657,7 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
             </div>
           ) : (
             <div className="pt-3 border-t border-[#8B2D1B]/12 text-[11px] leading-snug text-[#64748B]">
-              Under $100K of tracked giving — too little to headline. Disclosed
+              Under $100K of tracked giving, too little to headline. Disclosed
               funding is listed on the sector page.
             </div>
           )}
@@ -739,17 +737,8 @@ export default async function HomePage() {
         <div className="relative max-w-[1100px] mx-auto">
           {/* Top row — logo + project chip */}
           <div className="flex items-center justify-between mb-12">
-            <div className="flex items-center gap-3">
-              <Image
-                src="/purchasing_policy_logo_web.svg"
-                alt="PurchasingPolicy.org"
-                width={44}
-                height={28}
-                priority
-              />
-              <span className="text-[13px] tracking-[-0.01em] text-[#F5EFE6]/80">
-                PurchasingPolicy.org
-              </span>
+            <div className="text-[13px] tracking-[-0.01em] text-[#F5EFE6]/80">
+              Quid Pro Quo (QPQ) Tracker
             </div>
             <div className="hidden sm:block text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/40 font-medium">
               An Anti-Corruption Action project
@@ -760,14 +749,20 @@ export default async function HomePage() {
           <h1
             className="text-[38px] sm:text-[54px] md:text-[66px] leading-[1.02] tracking-[-0.025em] text-[#F5EFE6] mb-6 max-w-[900px] font-display"
           >
-            A fraction of one percent of Americans pays for our politics.{" "}
-            <span className="italic text-[#E0A458]">See what it buys.</span>
+            A fraction of one percent of Americans pays for our politics.
           </h1>
 
+          <p className="text-[18px] sm:text-[20px] leading-[1.5] text-[#F5EFE6] max-w-[760px] mb-6">
+            The Quid Pro Quo (QPQ) Tracker is a free, nonpartisan public
+            database from Anti-Corruption Action, a 501(c)(3), that shows where
+            political money comes from and which votes, rules and contracts
+            follow.
+          </p>
+
           <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#F5EFE6]/65 max-w-[700px] mb-4">
-            In the 2024 federal elections, donors who gave $3,300 or more —
-            roughly 0.14% of U.S. adults, by our arithmetic from
-            OpenSecrets&rsquo; donor counts — supplied $8.1 billion, more
+            In the 2024 federal elections, donors who gave $3,300 or more
+            (roughly 0.14% of U.S. adults, by our arithmetic from
+            OpenSecrets&rsquo; donor counts) supplied $8.1 billion, more
             than three-quarters of all itemized individual giving.{" "}
             <a
               href={SOURCES.osDonorDemographics}
@@ -792,7 +787,7 @@ export default async function HomePage() {
             This project turns that debate into something you can check: a
             graph of {num(entryPoints.totalEntities)} entities
             and {num(entryPoints.totalRelationships)} documented
-            connections that traces money from donor to PAC to candidate — and
+            connections that traces money from donor to PAC to candidate, and
             on to the votes, regulations, federal contracts, and lobbying
             campaigns that follow. Built from FEC filings, the Federal
             Register, USASpending.gov, Congressional voting records, and
@@ -825,8 +820,7 @@ export default async function HomePage() {
                 Why this exists
               </div>
               <h2 className="text-[22px] sm:text-[28px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-5 max-w-[820px] font-display">
-                American politics has an epidemic of money.{" "}
-                <span className="italic text-[#E0A458]">It also has a transparency problem.</span>
+                American politics has an epidemic of money and a transparency problem.
               </h2>
               <div className="space-y-4 text-[15px] sm:text-[16px] leading-[1.65] text-[#F5EFE6]/75 max-w-[820px]">
                 <p>
@@ -890,8 +884,7 @@ export default async function HomePage() {
               </div>
 
               <h2 className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[780px] font-display">
-                Who paid for the data centers,{" "}
-                <span className="italic text-[#7FB3D5]">and what did they get?</span>
+                Who paid for the data centers and what they received
               </h2>
 
               <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[780px] mb-5">
@@ -903,7 +896,7 @@ export default async function HomePage() {
                 contributions from November 2023 to June 2026: $50,000 before
                 his May 7, 2024 veto of the bill that would have paused the
                 sales-tax exemption, and $1.0 million in two $500,000 cheques on
-                October 10, 2025 and January 19, 2026 &mdash; seventeen and
+                October 10, 2025 and January 19, 2026, seventeen and
                 twenty months after it. Its employee PAC gave him another
                 $25,000 in October 2023. We read the filings beside the votes,
                 the vetoes and the commission orders in{" "}
@@ -922,7 +915,7 @@ export default async function HomePage() {
                   <div className="text-[17px] text-[#7FB3D5] font-semibold tabular-nums">{dcLda === null ? "—" : fmtDollar(dcLda)}</div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
                     of lobbying client spend (LDA, whole filing) on filings that
-                    mention data centers &mdash; an upper bound
+                    mention data centers (an upper bound)
                   </div>
                 </div>
                 <div>
@@ -943,85 +936,6 @@ export default async function HomePage() {
               </div>
             </div>
           </Link>
-          {/* Case-study callout — what the database adds to reporting that */}
-          {/* has already been done. Every figure here is quoted from the */}
-          {/* companion analysis at /newsroom/michigan-super-pac-primary-2026 */}
-          {/* and is itemized there with a primary-source link, so this box */}
-          {/* asserts nothing the article does not already evidence. */}
-          <Link
-            href="/newsroom/michigan-super-pac-primary-2026"
-            className="group block mb-12 rounded-lg border border-[#E0A458]/30 bg-[#F5EFE6]/[0.04] hover:bg-[#F5EFE6]/[0.07] hover:border-[#E0A458]/50 transition-colors"
-          >
-            <div className="border-l-2 border-[#E0A458] rounded-l-[3px] p-6 sm:p-7">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
-                <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#E0A458]">
-                  Case study
-                </span>
-                <span className="text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/45 font-medium">
-                  Republished from OpenSecrets, with our analysis
-                </span>
-              </div>
-
-              <h2
-                className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[760px] font-display"
-              >
-                OpenSecrets found $52 million of outside money in one Senate
-                primary.{" "}
-                <span className="italic text-[#E0A458]">
-                  We followed it one layer further — and it stops.
-                </span>
-              </h2>
-
-              <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[760px] mb-5">
-                The United Democracy Project&rsquo;s $80.3 million war chest is
-                usually described as pro-Israel donor money. Itemized, it is
-                more specific than that: AIPAC&rsquo;s own 501(c)(4) treasury
-                supplied <strong className="text-[#F5EFE6] font-semibold">$30 million</strong>{" "}
-                of it this cycle — including $25 million on a single day in
-                September 2025 — and $51.6 million in direct transfers across
-                the 2022&ndash;2026 cycles. Because that 501(c)(4) is a
-                nonprofit and does not disclose its own donors, more than a
-                third of the money behind the blitz is, in disclosure terms, a
-                dead end by design.
-              </p>
-
-              <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">
-                <div>
-                  <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
-                    $51.6M
-                  </div>
-                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
-                    from AIPAC&rsquo;s own c4 to UDP, 2022&ndash;2026 cycles
-                    ($30M of it this cycle)
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
-                    $5M
-                  </div>
-                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
-                    passed through to another state&rsquo;s race
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
-                    $500K
-                  </div>
-                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
-                    from ConocoPhillips and Chevron into the &ldquo;centrist
-                    Democrat&rdquo; machine, 2024 cycle
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 inline-flex items-center gap-2 text-[13px] text-[#E0A458] font-medium">
-                Read the story and our analysis
-                <span className="group-hover:translate-x-1 transition-transform">
-                  →
-                </span>
-              </div>
-            </div>
-          </Link>
           {/* Case-study callout — "The Rules Came First". Original ACA */}
           {/* investigation of money, lobbying and produce-safety */}
           {/* deregulation. Distinct rust accent so the two case-study boxes */}
@@ -1037,18 +951,15 @@ export default async function HomePage() {
                   New case study
                 </span>
                 <span className="text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/45 font-medium">
-                  An original PurchasingPolicy.org investigation
+                  An original QPQ Tracker investigation
                 </span>
               </div>
 
               <h2
                 className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[780px] font-display"
               >
-                The lettuce outbreak story is a million-dollar check and a
-                dinner.{" "}
-                <span className="italic text-[#E8845A]">
-                  The record is longer, and worse.
-                </span>
+                Before the 2026 lettuce outbreak, the produce-safety rules had
+                already been rolled back
               </h2>
 
               <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[780px] mb-5">
@@ -1098,6 +1009,82 @@ export default async function HomePage() {
               </div>
             </div>
           </Link>
+          {/* Case-study callout — what the database adds to reporting that */}
+          {/* has already been done. Every figure here is quoted from the */}
+          {/* companion analysis at /newsroom/michigan-super-pac-primary-2026 */}
+          {/* and is itemized there with a primary-source link, so this box */}
+          {/* asserts nothing the article does not already evidence. */}
+          <Link
+            href="/newsroom/michigan-super-pac-primary-2026"
+            className="group block mb-12 rounded-lg border border-[#E0A458]/30 bg-[#F5EFE6]/[0.04] hover:bg-[#F5EFE6]/[0.07] hover:border-[#E0A458]/50 transition-colors"
+          >
+            <div className="border-l-2 border-[#E0A458] rounded-l-[3px] p-6 sm:p-7">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
+                <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#E0A458]">
+                  Case study
+                </span>
+                <span className="text-[10px] uppercase tracking-[0.16em] text-[#F5EFE6]/45 font-medium">
+                  Republished from OpenSecrets, with our analysis
+                </span>
+              </div>
+
+              <h2
+                className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[760px] font-display"
+              >
+                OpenSecrets found $52 million of outside money in one Senate
+                primary. We traced it one layer further.
+              </h2>
+
+              <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[760px] mb-5">
+                The United Democracy Project&rsquo;s $80.3 million war chest is
+                usually described as pro-Israel donor money. The itemized
+                receipts are more specific: AIPAC&rsquo;s own 501(c)(4) treasury
+                supplied <strong className="text-[#F5EFE6] font-semibold">$30 million</strong>{" "}
+                of it this cycle, including $25 million on a single day in
+                September 2025, and $51.6 million in direct transfers across
+                the 2022&ndash;2026 cycles. Because that 501(c)(4) is a
+                nonprofit and does not disclose its own donors, more than a
+                third of the money behind the spending cannot be traced further
+                through public disclosures.
+              </p>
+
+              <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">
+                <div>
+                  <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
+                    $51.6M
+                  </div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    from AIPAC&rsquo;s own c4 to UDP, 2022&ndash;2026 cycles
+                    ($30M of it this cycle)
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
+                    $5M
+                  </div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    passed through to another state&rsquo;s race
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
+                    $500K
+                  </div>
+                  <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
+                    from ConocoPhillips and Chevron into the &ldquo;centrist
+                    Democrat&rdquo; machine, 2024 cycle
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 inline-flex items-center gap-2 text-[13px] text-[#E0A458] font-medium">
+                Read the story and our analysis
+                <span className="group-hover:translate-x-1 transition-transform">
+                  →
+                </span>
+              </div>
+            </div>
+          </Link>
 
           {/* Four stats — concentration outside and inside the database */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10 pt-10 border-t border-[#F5EFE6]/15">
@@ -1130,16 +1117,16 @@ export default async function HomePage() {
             <h2
               className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3 font-display"
             >
-              Ten donors. {money(donorCardsTotal)} in tracked giving.
+              Ten donors account for {money(donorCardsTotal)} in tracked giving.
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
               These ten are among the largest individual donors tracked in this
-              database — out
+              database, out
               of {num(entryPoints.personDonorCount)} individual
               federal donors in the graph, duplicate records combined by name. Their giving spans both parties and every
               major spending vehicle. Each card shows where the largest share
               of their tracked money went; click through to see the donor&apos;s
-              full network — the PACs they fund, the candidates those PACs
+              full network: the PACs they fund, the candidates those PACs
               support or oppose, and the policy record that follows.
             </p>
           </div>
@@ -1154,8 +1141,8 @@ export default async function HomePage() {
             /* Say the figures are missing rather than showing an empty grid
                under a headline that promises ten donors. */
             <div className="rounded-md border border-[#8B2D1B]/15 bg-white px-5 py-6 text-[13px] leading-[1.6] text-[#3A3530]">
-              Donor figures are temporarily unavailable — the database did not
-              respond in time for this request. Nothing here is zero; the
+              Donor figures are temporarily unavailable because the database
+              did not respond in time for this request. Nothing here is zero; the
               numbers simply could not be read.{" "}
               <Link href="/leaderboard" className="underline underline-offset-2 hover:text-[#6B1A1A]">
                 Try the donor leaderboard
@@ -1167,7 +1154,7 @@ export default async function HomePage() {
           <p className="mt-6 text-[11px] leading-[1.6] text-[#64748B] max-w-[860px]">
             Tracked totals are FEC-itemized federal contributions ingested into
             this database, deduplicated for amended filings, spanning the
-            2016–2024 cycles — coverage varies by donor, so these are a floor,
+            2016–2024 cycles. Coverage varies by donor, so these are a floor,
             not a full-cycle total, and will differ from figures reported
             elsewhere. Cross-reference:{" "}
             <a
@@ -1190,17 +1177,17 @@ export default async function HomePage() {
         <div className="max-w-[1100px] mx-auto">
           <div className="mb-10 max-w-[760px]">
             <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#E0A458] mb-3">
-              Case study — what this data can show
+              Case study: what this data can show
             </div>
             <h2
               className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#F5EFE6] mb-3 font-display"
             >
-              The crypto industry, 2024–2026: the checks, the races, and the law that followed.
+              Crypto industry money in the 2024 elections, and the 2025 law that followed
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#F5EFE6]/65">
-              One industry, one election cycle, one complete chain in the data —
-              donors to PACs, PACs to races, races to legislation, legislation
-              to the agency rulebook. Every step below links into the graph.
+              This case follows one industry through one election cycle: from
+              donors to PACs, PACs to races, races to legislation, and
+              legislation to agency rules. Every step below links into the graph.
               Crypto corporations put more than $170M into intervening in 2024
               congressional races, more than a third of all disclosed corporate
               election spending that cycle{" "}
@@ -1218,18 +1205,18 @@ export default async function HomePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
             <CaseStep step="1" title="The money goes in">
-              A short list of corporate and individual funders —{" "}
+              A short list of corporate and individual funders, including{" "}
               <CaseLink href={`/entity/${IDS.coinbase}`}>Coinbase</CaseLink>,{" "}
               <CaseLink href={`/entity/${IDS.jumpCrypto}`}>Jump Crypto</CaseLink>,{" "}
               <CaseLink href={`/entity/${IDS.andreessen}`}>Marc Andreessen</CaseLink>, and{" "}
-              <CaseLink href={`/entity/${IDS.horowitz}`}>Ben Horowitz</CaseLink> among
-              them — supplies the{" "}
+              <CaseLink href={`/entity/${IDS.horowitz}`}>Ben Horowitz</CaseLink>,
+              supplies the{" "}
               <CaseLink href={`/entity/${IDS.fairshake}`}>Fairshake</CaseLink> super-PAC
               network and its affiliates{" "}
               <CaseLink href={`/entity/${IDS.defendAmericanJobs}`}>Defend American Jobs</CaseLink> and{" "}
               <CaseLink href={`/entity/${IDS.protectProgress}`}>Protect Progress</CaseLink>.
               Coinbase alone gave $75.5M to federal super PACs across the 2024
-              FEC cycle — $73.5M of it to Fairshake, Defend American Jobs and
+              FEC cycle, $73.5M of it to Fairshake, Defend American Jobs and
               Protect Progress, and $2.0M to the four congressional leadership
               super PACs; $50.5M arrived before election day and $25.0M was
               banked in December 2024, after the votes were counted. Each funder&apos;s
@@ -1278,8 +1265,8 @@ export default async function HomePage() {
               On July 17, 2025 the{" "}
               <CaseLink href={`/bill/${IDS.clarityAct}`}>CLARITY Act</CaseLink> passed
               the House; on July 18, 2025 the{" "}
-              <CaseLink href={`/bill/${IDS.geniusAct}`}>GENIUS Act</CaseLink> — the
-              stablecoin framework the industry sought — was signed into law.
+              <CaseLink href={`/bill/${IDS.geniusAct}`}>GENIUS Act</CaseLink>, the
+              stablecoin framework the industry sought, was signed into law.
               Since then this database has
               tracked {stablecoinRules.rulemakings} distinct federal
               rulemakings implementing that framework
@@ -1290,10 +1277,9 @@ export default async function HomePage() {
 
           <div className="mt-12 pt-8 border-t border-[#F5EFE6]/15 flex flex-col sm:flex-row sm:items-center gap-5 justify-between">
             <p className="text-[13px] leading-[1.6] text-[#F5EFE6]/55 max-w-[560px]">
-              Correlation is not proof of causation — but every link in this
-              chain is a public record: an FEC filing, a certified election
-              result, a roll-call vote, a Federal Register entry. Follow it
-              yourself.
+              Correlation is not proof of causation. Every link in this chain
+              is a public record: an FEC filing, a certified election result,
+              a roll-call vote or a Federal Register entry.
             </p>
             <Link
               href="/explore?start=Fairshake"
@@ -1315,13 +1301,13 @@ export default async function HomePage() {
             <h2
               className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3 font-display"
             >
-              Concentrated money doesn&apos;t just elect. It also spends against incumbents.
+              Concentrated money is also spent to defeat incumbents.
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
               Independent-expenditure campaigns funded by a handful of donors
               spent heavily against three Democrats in 2024 primaries, and all
-              three lost — two incumbents and one open-seat candidate. And one
-              reminder that money doesn&apos;t always win.
+              three lost: two incumbents and one open-seat candidate. The fourth
+              card is a case where the money did not decide the result.
             </p>
           </div>
 
@@ -1391,15 +1377,15 @@ export default async function HomePage() {
                 href: `/entity/${IDS.porter}`,
               },
               {
-                name: "Money isn't destiny",
-                office: "The counter-example",
+                name: "Peter Thiel, 2022",
+                office: "A split result",
                 body: (
                   <>
                     In 2022, <Link href={`/entity/${IDS.thiel}`} className="underline underline-offset-2 hover:text-[#6B1A1A]">Peter Thiel</Link>{" "}
                     put $20M (tracked) into Saving Arizona PAC backing Blake
                     Masters and $15M into Protect Ohio Values backing J.D.
                     Vance. Vance won his Senate race; Masters lost his.
-                    Concentrated money shapes the ballot — it doesn&apos;t
+                    Concentrated money shapes the ballot but does not
                     guarantee the outcome.
                   </>
                 ),
@@ -1455,10 +1441,9 @@ export default async function HomePage() {
               lets you check.
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
-              Public opinion tells you what Americans believe. Public records
-              tell you what actually happened. This project connects the two —
-              so the debate about money in politics can run on receipts instead
-              of suspicion.
+              Polls show what Americans believe about money in politics. Public
+              records show what was given and what happened next. This project
+              puts the two side by side.
             </p>
           </div>
 
@@ -1472,7 +1457,7 @@ export default async function HomePage() {
                 {[
                   { n: "80%", label: "say big campaign donors have too much influence on decisions made by members of Congress" },
                   { n: "73%", label: "say the same of lobbyists and special interests" },
-                  { n: "72%", label: "support limits on campaign spending — with comparable majorities in both parties" },
+                  { n: "72%", label: "support limits on campaign spending, with comparable majorities in both parties" },
                 ].map((s) => (
                   <div key={s.n} className="flex items-baseline gap-4">
                     <div
@@ -1501,18 +1486,18 @@ export default async function HomePage() {
             {/* What the record shows — this database */}
             <div>
               <div className="text-[11px] uppercase tracking-[0.16em] font-semibold text-[#8B2D1B]/70 mb-4">
-                What the record shows — tracked in this database
+                What the record shows (tracked in this database)
               </div>
               <div className="space-y-5">
                 {[
                   {
                     n: money(entryPoints.lobbyingTrackedTotal),
-                    label: `in lobbying client spend across ${num(entryPoints.lobbyingFilingCount)} LDA filings — searchable by client, bill, and issue`,
+                    label: `in lobbying client spend across ${num(entryPoints.lobbyingFilingCount)} LDA filings, searchable by client, bill and issue`,
                     href: "/lobbying",
                   },
                   {
                     n: num(entryPoints.totalOutcomes),
-                    label: "policy outcomes tracked — laws, regulations, executive actions, and enforcement — linked to the money around them",
+                    label: "policy outcomes tracked (laws, regulations, executive actions and enforcement), linked to the money around them",
                     href: "/regulations",
                   },
                   {
@@ -1554,14 +1539,14 @@ export default async function HomePage() {
             <h2
               className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3 font-display"
             >
-              Pick a thread. Pull it.
+              Start with an investigation
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
-              Not sure where to start? These investigations drop you into the
-              graph at a key entity. Click any node to expand its connections —
-              donors reveal their PACs, PACs reveal their candidates, candidates
-              reveal their votes and the government contracts they steer. Pull
-              corporate records on any donor. Go wherever the data takes you.
+              Each of these opens the graph at a key entity. Click any node to
+              expand its connections: donors lead to their PACs, PACs to their
+              candidates, and candidates to their votes and the government
+              contracts they steer. Corporate records are available for any
+              donor.
             </p>
           </div>
 
@@ -1570,19 +1555,19 @@ export default async function HomePage() {
             {[
               {
                 title: "Follow AIPAC’s money",
-                subtitle: "$150M+ in tracked receipts to AIPAC’s PAC and the United Democracy Project, 2022–2026 cycles — follow it into the Democratic primaries",
+                subtitle: "$150M+ in tracked receipts to AIPAC’s PAC and the United Democracy Project, 2022–2026 cycles, followed into the Democratic primaries",
                 steps: ["Donors", "AIPAC", "United Democracy Project", "Primary challengers", "Votes"],
                 href: "/explore?start=AIPAC",
               },
               {
                 title: "Trace crypto to the Senate",
-                subtitle: "Fairshake and affiliates spent $135M+ for and against candidates in 2024 — see who gave, what was spent where, and what legislation followed",
+                subtitle: "Fairshake and affiliates spent $135M+ for and against candidates in 2024. See who gave, where it was spent and what legislation followed",
                 steps: ["Crypto firms", "Fairshake PAC", "Senate candidates", "Legislation"],
                 href: "/explore?start=Fairshake",
               },
               {
                 title: "Defense contractor loop",
-                subtitle: "Defense contractor PACs give to members of the committees that authorize Pentagon spending — trace the donations beside the USASpending.gov contract awards",
+                subtitle: "Defense contractor PACs give to members of the committees that authorize Pentagon spending. Trace the donations beside the USASpending.gov contract awards",
                 steps: ["Lockheed Martin", "PACs", "Armed Services members", "Federal contracts"],
                 href: "/explore?start=Lockheed+Martin",
               },
@@ -1631,12 +1616,12 @@ export default async function HomePage() {
             <h2
               className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] font-display"
             >
-              Different industry. Same playbook.
+              The same pattern appears across industries
             </h2>
             <p className="mt-4 text-[15px] leading-[1.6] text-[#3A3530]">
               Crypto super PACs spent against the Senate Banking chairman and
               for his challenger. Defense contractor PACs give to the members
-              who sit on the committees that authorize their programs — and we
+              who sit on the committees that authorize their programs, and we
               track both the donations and the federal contracts via
               USASpending.gov. Israel-lobby PACs spend heavily for and against
               candidates in Democratic primaries. Each card lays the money in
