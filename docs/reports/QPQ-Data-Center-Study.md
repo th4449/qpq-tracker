@@ -570,7 +570,7 @@ executed locally. The evidence for that is in the public record:
 - **The same asks, often in the same words.** Keep the sales-tax exemption; certify
   gas generation on data-center demand; keep cost allocation inside the
   utility commission and out of statute; preserve by-right or
-  fast-track siting; no moratorium. The same four items appear in
+  fast-track siting; no moratorium. The same five asks appear in
   Virginia, Georgia, Texas, Louisiana, Ohio, Indiana, Wisconsin,
   Tennessee, South Carolina and Arizona, often in the same phrases
   ("pay their own way", "reliable partner", "patchwork").

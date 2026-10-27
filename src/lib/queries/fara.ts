@@ -45,7 +45,7 @@ export type FaraSummary = {
   principals: number;
   distinctAgents: number;
   agentCountryPairs: number;
-  registrations: number;             // agent-principal registrations on record, all-time (no termination data)
+  registrations: number;             // agent-principal registrations on record, all-time (termination dates not stored)
 };
 
 type FaraRpcItem = {

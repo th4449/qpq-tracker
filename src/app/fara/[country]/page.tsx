@@ -57,8 +57,9 @@ export default async function FaraCountryPage({
         <p className="text-[15px] text-[#64748B] leading-relaxed max-w-3xl">
           Foreign principals in {selected.country} registered under the Foreign
           Agents Registration Act, and the U.S.-based agents who represent them,
-          as filed with the Justice Department. Registrations are everything on
-          record: the source carries no termination dates.
+          as filed with the Justice Department. The list includes current and
+          ended registrations; this database does not yet store the termination
+          dates the Justice Department records.
         </p>
         <div className="flex flex-wrap gap-2 mt-4">
           <span className="text-[11px] font-medium text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">

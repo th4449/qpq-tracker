@@ -41,9 +41,11 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
         <p className="text-[15px] text-[#64748B] leading-relaxed max-w-3xl">
           Country-by-country view of foreign principals registered under the
           Foreign Agents Registration Act and the U.S.-based agents who
-          represent them, as filed with the Justice Department. Registrations
-          are everything on record, not only current ones: the source carries
-          no termination dates. Pick a country to see its foreign principals
+          represent them, as filed with the Justice Department. The counts
+          include every registration on record, current and ended. The Justice
+          Department&rsquo;s file records a termination date for each ended
+          registration (all but about 770 of its nearly 17,000), but this
+          database does not yet store those dates. Pick a country to see its foreign principals
           and their registered agents.
         </p>
       </div>
@@ -88,7 +90,7 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
             Registrations on record
           </div>
           <div className="text-[10px] text-[#94A3B8] mt-0.5">
-            all-time; no termination data
+            all-time, current and ended
           </div>
         </div>
       </div>

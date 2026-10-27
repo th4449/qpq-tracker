@@ -210,8 +210,11 @@ export default function AboutPage() {
           Registrations filed under the Foreign Agents Registration Act with
           the Department of Justice. Identifies U.S. lobbying firms and
           individuals acting on behalf of foreign governments, political
-          parties, and foreign principals. Includes registration dates,
-          termination dates, and the countries represented.
+          parties, and foreign principals. The Justice Department&rsquo;s file
+          includes registration and termination dates and the countries
+          represented. The QPQ Tracker stores each registration and its date
+          but not yet its termination date, so FARA counts on this site include
+          registrations that have ended.
         </p>
         <p className="text-[#64748B]">
           Bulk CSV download from the FARA e-File system. No API key required.
