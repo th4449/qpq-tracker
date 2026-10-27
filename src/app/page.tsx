@@ -818,6 +818,58 @@ export default async function HomePage() {
               <HomeSearch />
             </div>
           </div>
+          {/* Why this exists — the transparency problem, and ACA attribution */}
+          <section className="mb-12 rounded-lg border border-[#E0A458]/35 bg-[#E0A458]/[0.06]">
+            <div className="border-l-2 border-[#E0A458] rounded-l-[3px] p-6 sm:p-8">
+              <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#E0A458] mb-4">
+                Why this exists
+              </div>
+              <h2 className="text-[22px] sm:text-[28px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-5 max-w-[820px] font-display">
+                American politics has an epidemic of money.{" "}
+                <span className="italic text-[#E0A458]">It also has a transparency problem.</span>
+              </h2>
+              <div className="space-y-4 text-[15px] sm:text-[16px] leading-[1.65] text-[#F5EFE6]/75 max-w-[820px]">
+                <p>
+                  To the extent Americans can track the money in politics at
+                  all, the data is spread across multiple databases that are
+                  difficult to access and built for narrow uses. With the Quid
+                  Pro Quo (QPQ) Tracker, we are making that data accessible to
+                  every American by combining those separate, tedious datasets
+                  into one easy-to-search database.
+                </p>
+                <p>
+                  Alongside campaign-finance filings, we have parsed and
+                  labeled federal regulations and the comments filed with
+                  regulators such as the SEC and CFTC, and added the federal
+                  lobbying disclosure database, the Foreign Agents Registration
+                  Act (FARA) database, and election results. The result is
+                  searchable data that lets you follow money into the political
+                  system, see who it supported and which lobbying and
+                  regulatory fights it was part of, and follow it all the way
+                  to how the outcome affects you.
+                </p>
+                <p className="text-[#F5EFE6]">
+                  Fighting corruption requires transparency and an
+                  understanding of how corruption affects you. The QPQ Tracker
+                  is built to help American citizens understand how money in
+                  politics affects them directly.
+                </p>
+              </div>
+              <div className="mt-6 pt-4 border-t border-[#F5EFE6]/10 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
+                <span className="text-[#F5EFE6]/60">
+                  A project of Anti-Corruption Action, a 501(c)(3) nonprofit.
+                </span>
+                <a
+                  href="https://www.anticorruptionaction.org/about"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-[#E0A458] hover:text-[#F5EFE6] transition-colors"
+                >
+                  About Anti-Corruption Action &rarr;
+                </a>
+              </div>
+            </div>
+          </section>
           {/* Lead callout — the data center study. It has its own hub, */}
           {/* findings, report and case study (/data-centers). Figures are */}
           {/* quoted from the study, where each is verified against the */}
