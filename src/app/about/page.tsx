@@ -54,18 +54,28 @@ export default function AboutPage() {
       <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">
         About PurchasingPolicy.org
       </h1>
-      <p className="text-[13px] text-[#64748B] mb-8">
-        A project of{" "}
+      <div className="border-l-2 border-[#1A3656] bg-white pl-4 py-3 pr-4 mb-8">
+        <p className="text-[14px] text-[#10132A] leading-relaxed">
+          PurchasingPolicy.org is a project of{" "}
+          <a
+            href="https://www.anticorruptionaction.org/about"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#2563EB] hover:text-[#1A3656]"
+          >
+            Anti-Corruption Action
+          </a>
+          , a 501(c)(3) nonprofit, which builds and maintains the tracker.
+        </p>
         <a
-          href="https://anticorruptionaction.org"
+          href="https://www.anticorruptionaction.org/about"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[#2563EB] hover:text-[#1A3656]"
+          className="inline-block mt-2 text-[13px] text-[#2563EB] hover:text-[#1A3656]"
         >
-          Anti-Corruption Action
+          About Anti-Corruption Action &rarr;
         </a>
-        , a 501(c)(3) nonprofit
-      </p>
+      </div>
 
       {/* Mission */}
       <SectionHeading>Mission</SectionHeading>
