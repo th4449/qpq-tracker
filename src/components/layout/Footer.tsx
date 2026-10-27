@@ -53,6 +53,13 @@ export function Footer() {
               influence. A project of Anti-Corruption Action, a 501(c)(3)
               nonprofit.
             </p>
+            <address className="not-italic text-[12px] leading-relaxed text-slate-500 mb-3">
+              2611 S Clark St
+              <br />
+              Suite 600
+              <br />
+              Arlington, VA 22202
+            </address>
             <a
               href="https://anticorruptionaction.org"
               target="_blank"
