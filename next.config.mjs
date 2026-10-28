@@ -56,6 +56,14 @@ const nextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async redirects() {
+    return [
+      // "Twenty-Two Minutes" is unpublished; send old links to the newsroom
+      // rather than a 404. Temporary, so the URL can come back if it is
+      // republished.
+      { source: "/newsroom/twenty-two-minutes", destination: "/newsroom", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;
