@@ -11,6 +11,6 @@ of" dates, add it to `ARTICLES`, merge the branch to main and push.
 
 | Scheduled | Analysis | Branch | Status | Figures as of | Notes |
 |---|---|---|---|---|---|
-| 2026-10-28 | Traceability census: how much outside money can be followed to a person, and who received the money that cannot | `analysis/traceability-census` | Scheduled | | |
+| 2026-10-28 | Traceability census: how much outside money can be followed to a person, and who received the money that cannot | `analysis/traceability-census` | Held, ready for review | 2026-10-28 | 2024: 9.3% of $9.75B committee receipts ends at non-disclosing entities (modeled), 12.4% unknown (un-ingested committees); top recipients SMP, SLF, HMP, MAGA Inc.; WinSenate and AFP Action IEs taken from FEC, not yet in the database |
 | 2026-11-11 | Revolving door: former congressional staff, their new clients, and their old offices | `analysis/revolving-door` | Scheduled | | |
 | 2026-11-25 | Named-bill lobbying: how funded and unfunded members voted on bills the funder's own LDA filings name | `analysis/named-bill-lobbying` | Scheduled | | |
