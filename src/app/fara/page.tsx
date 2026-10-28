@@ -5,7 +5,7 @@
 
 import type { Metadata } from "next";
 import { createServiceClient } from "@/lib/supabase/server";
-import { countryCounts, getFaraCountries, summarizeFara } from "@/lib/queries/fara";
+import { getFaraIndex } from "@/lib/queries/fara";
 import { FaraClient } from "./FaraClient";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
@@ -18,6 +18,6 @@ export const metadata: Metadata = {
 };
 
 export default async function FaraPage() {
-  const countries = await getFaraCountries(createServiceClient());
-  return <FaraClient countries={countryCounts(countries)} summary={summarizeFara(countries)} />;
+  const { countries, summary } = await getFaraIndex(createServiceClient());
+  return <FaraClient countries={countries} summary={summary} />;
 }

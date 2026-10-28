@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
-import { getFaraCountries } from "@/lib/queries/fara";
+import { getFaraCountry } from "@/lib/queries/fara";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -38,8 +38,8 @@ export default async function FaraCountryPage({
   params: Promise<{ country: string }>;
 }) {
   const name = decodeURIComponent((await params).country);
-  const countries = await getFaraCountries(createServiceClient());
-  const selected = countries.find((c) => c.country === name);
+  // Throws on a database error, so an outage is never cached as a 404.
+  const selected = await getFaraCountry(createServiceClient(), name);
   if (!selected) notFound();
 
   const principalName = new Map(selected.principals.map((p) => [p.id, p.name]));
