@@ -265,7 +265,7 @@ function TradeTable({ trades, tradesWithDisclosure }: { trades: Trade[]; tradesW
     <div className="bg-white border border-[#D9DEE4] rounded-xl overflow-hidden shadow-sm">
       <div className="px-4 py-2.5 border-b border-[#EEF1F4] text-[11px] text-[#64748B] leading-relaxed">
         Delay is days from the transaction to the disclosure filing (the STOCK Act allows 45). Disclosure dates
-        exist only for the {tradesWithDisclosure.toLocaleString()} Capitol Trades rows (2023–2026); the Senate Stock
+        exist only for the {tradesWithDisclosure.toLocaleString()} Capitol Trades rows (2023–2026). The Senate Stock
         Watcher rows (2012–2020) carry none and show &ldquo;—&rdquo;.
       </div>
       <div className="overflow-x-auto">

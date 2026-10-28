@@ -29,12 +29,12 @@ export default function ThanksDonationPage() {
       <div className="bg-[hsl(var(--aca-light))] rounded-lg p-6 mb-8 border border-[hsl(var(--aca-rule))]">
         <p className="text-sm text-[hsl(var(--aca-text))] leading-relaxed mb-4">
           A receipt is on its way to the email address you provided. Keep it for
-          your records: Anti-Corruption Action is a 501(c)(3) nonprofit, and your
+          your records. Anti-Corruption Action is a 501(c)(3) nonprofit. Your
           donation is tax-deductible to the extent allowed by law.
         </p>
         <p className="text-sm text-[hsl(var(--aca-text))] leading-relaxed">
-          Your contribution goes directly toward server hosting, database
-          infrastructure, and the API access fees required to pull data from the
+          Your contribution pays directly for server hosting, database
+          infrastructure, and the API access fees needed to pull data from the
           FEC, ProPublica, OpenSecrets, and other primary sources.
         </p>
       </div>

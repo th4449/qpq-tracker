@@ -250,7 +250,7 @@ export async function entityProfileMetadata(id: string): Promise<Metadata> {
   }
   return {
     title: `${data.name} - ${TYPE_LABELS[data.type] || data.type}`,
-    description: `Profile of ${data.name} showing all connections, donations, and policy outcomes.`,
+    description: `Profile of ${data.name}: tracked connections, donations, and policy outcomes, each with its source.`,
   };
 }
 
@@ -1125,7 +1125,7 @@ export async function EntityProfile({
             Dark money is election spending by organizations that do not disclose
             their donors: 501(c)(4) social welfare organizations, 501(c)(6) trade
             associations, and similar non-committee filers (FEC Form 5 and Form 9).
-            Registered super PACs also make independent expenditures, but they
+            Registered super PACs also make independent expenditures. But they
             itemize their donors with the FEC, so their spending is not dark money.
             Figures below are never combined with disclosed-donor totals.
           </p>
@@ -1257,7 +1257,7 @@ export async function EntityProfile({
               <p className="text-[10px] text-[#94A3B8] mb-2 max-w-2xl">
                 Every independent expenditure and electioneering communication in
                 the tracked filings that names this entity, by any filer. Most
-                filers here are super PACs that disclose their donors; only
+                filers here are super PACs that disclose their donors. Only the
                 non-committee nonprofits among them are dark money.
               </p>
               <div className="overflow-x-auto border border-[#E2E8F0] rounded">
@@ -1329,7 +1329,7 @@ export async function EntityProfile({
               </p>
               <p className="text-[12px] text-[#64748B] mb-3 leading-relaxed max-w-2xl">
                 Grants between nonprofits reported on IRS Form 990 Schedule I.
-                Grants between organizations are one route for dark money: a
+                Grants between organizations are one route for dark money. A
                 nonprofit may receive a grant from one entity and then spend
                 that money on election ads.
               </p>
@@ -1463,8 +1463,8 @@ export async function EntityProfile({
               (electioneering communications). These filings capture spending
               on ads and election communications but do not reveal the
               identity of the organization&apos;s donors. QPQ totals may differ
-              from benchmarks like the Brennan Center&apos;s estimates because
-              QPQ includes all Form 5 filers, while some benchmarks count
+              from benchmarks like the Brennan Center&apos;s estimates. QPQ
+              includes all Form 5 filers, while some benchmarks count
               only a subset of non-disclosing nonprofits. Grant chain data
               is from IRS Form 990 Schedule I and may not include all years
               or all grantee organizations.
@@ -1975,7 +1975,7 @@ export async function EntityProfile({
             <p className="text-[11px] text-[#94A3B8] mb-3 max-w-2xl">
               Largest 50 records. Rows badged &ldquo;Spent to support&rdquo; or &ldquo;Spent to
               oppose&rdquo; are independent expenditures this entity paid to vendors
-              for or against the named candidate; that money was not given to them.
+              for or against the named candidate. That money was not given to them.
             </p>
             <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
               <table className="w-full text-sm">
@@ -2041,7 +2041,7 @@ export async function EntityProfile({
             <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">Donations Received and Outside Spending</h2>
             <p className="text-[11px] text-[#94A3B8] mb-3 max-w-2xl">
               Largest 50 records. Badged rows are independent expenditures other
-              groups paid to vendors for or against this entity; that money did not
+              groups paid to vendors for or against this entity. That money did not
               reach its committee.
             </p>
             <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">

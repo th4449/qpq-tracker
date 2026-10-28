@@ -65,7 +65,7 @@ export default function AboutPage() {
           >
             Anti-Corruption Action
           </a>
-          , a 501(c)(3) nonprofit, which builds and maintains the tracker.
+          , a 501(c)(3) nonprofit. It builds and maintains the tracker.
         </p>
         <a
           href="https://www.anticorruptionaction.org/about"
@@ -80,31 +80,35 @@ export default function AboutPage() {
       {/* Mission */}
       <SectionHeading>Mission</SectionHeading>
       <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
-        The QPQ Tracker is an open-source investigative database that
-        connects political donors, recipients, donations, policy outcomes, and
-        enablers into a single searchable, visual interface. Existing platforms
-        track donations or map power relationships, but none systematically
-        connect money to specific policy outcomes. This tracker closes that gap
-        by linking campaign contributions, lobbying expenditures, and
-        independent spending to the legislative votes, regulatory actions, and
+        The QPQ Tracker is an open-source investigative database. It connects
+        political donors, recipients, donations, policy outcomes, and enablers
+        in a single searchable, visual interface. Existing platforms track
+        donations or map power relationships. But none systematically connect
+        money to specific policy outcomes. The QPQ Tracker exists to let
+        citizens examine the money and the outcomes together. It links
+        campaign contributions, lobbying expenditures, and independent
+        spending to the legislative votes, regulatory actions, and
         appointments that follow.
       </p>
       <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
-        The tracker does not assert causation between donations and outcomes. It
-        presents documented connections drawn entirely from public records and
-        lets users draw their own conclusions.
+        The tracker&rsquo;s subject is the system. Much of the money that
+        corrodes American politics moves lawfully, in public filings. The
+        tracker does not assert that any donation caused any outcome. It
+        shows documented connections drawn entirely from public records.
+        Readers draw their own conclusions.
       </p>
 
       {/* Data Sources */}
       <SectionHeading>Data Sources</SectionHeading>
       <p className="text-[14px] text-[#10132A] leading-relaxed mb-6">
-        Every transactional row in the tracker carries a link to the filing or
-        record it was drawn from, or an explicit editorial-inference tag where a
-        relationship was entered from reporting rather than a filing (see the{" "}
+        Every transactional row in the tracker links to the filing or record
+        it came from. Where a relationship was entered from reporting rather
+        than a filing, it carries an explicit editorial-inference tag (see
+        the{" "}
         <a href="/methodology" className="text-[#2563EB] hover:text-[#1A3656]">methodology</a>
-        ). The following public data sources feed the tracker through automated
-        ingestion pipelines; sources listed are ones the pipelines actually
-        load from.
+        ). The public data sources below feed the tracker through automated
+        ingestion pipelines. Every source listed is one the pipelines
+        actually load from.
       </p>
 
       {/* FEC */}
@@ -133,9 +137,8 @@ export default function AboutPage() {
         <p className="mb-2">
           Legislative data from the Library of Congress. Bill text, status,
           cosponsors, committee actions, amendments, and roll-call votes.
-          Provides the policy outcome side of the money-to-outcome chain,
-          including which legislators voted for or against specific bills and
-          when those votes occurred.
+          Provides the policy-outcome side of the money-to-outcome chain:
+          which legislators voted for or against specific bills, and when.
         </p>
         <p className="text-[#64748B]">
           Requires an API key (free). Rate limits apply. The roll-call votes
@@ -152,7 +155,7 @@ export default function AboutPage() {
           Federal rulemaking data. Proposed rules, final rules, public
           comments, and supporting documents across all federal agencies. Ties
           lobbying activity to specific rulemakings by matching docket numbers
-          to lobbying disclosure filings, revealing which organizations
+          to lobbying disclosure filings. That shows which organizations
           commented on or sought to influence particular regulatory actions.
         </p>
         <p className="text-[#64748B]">
@@ -190,9 +193,8 @@ export default function AboutPage() {
           Every federal contract, grant, loan, and other financial assistance
           award issued by the U.S. government. Connects companies and
           organizations that receive federal dollars to their lobbying and
-          campaign contribution activity, revealing potential pay-to-play
-          patterns where political spending correlates with government
-          contracts.
+          campaign contribution activity. Thus readers can see where political
+          spending and government contracts line up.
         </p>
         <p className="text-[#64748B]">
           Free, no API key required. Bulk download available. Data sourced
@@ -213,8 +215,8 @@ export default function AboutPage() {
           parties, and foreign principals. The Justice Department&rsquo;s file
           includes registration and termination dates and the countries
           represented. The QPQ Tracker stores each registration and its date
-          but not yet its termination date, so FARA counts on this site include
-          registrations that have ended.
+          but not yet its termination date. Thus FARA counts on this site
+          include registrations that have ended.
         </p>
         <p className="text-[#64748B]">
           Bulk CSV download from the FARA e-File system. No API key required.
@@ -307,9 +309,9 @@ export default function AboutPage() {
       <p className="text-[14px] text-[#10132A] leading-relaxed mb-4">
         Relationships that come from investigative reporting rather than a
         filing are entered by hand and tagged as editorial inferences, with the
-        article cited. There is no automated text-extraction pipeline; one is
-        planned, and anything it produces will pass through a review queue
-        before it enters the production database.
+        article cited. There is no automated text-extraction pipeline. One is
+        planned. Anything it produces will pass through a review queue before
+        it enters the production database.
       </p>
 
       {/* Best Practices */}
@@ -340,7 +342,7 @@ export default function AboutPage() {
             without such a link carry an explicit editorial-inference tag and
             cite the reporting they rest on. When data is enriched from
             multiple sources, each enrichment carries its own citation. A small
-            share of older seed rows still lack a URL; they are being
+            share of older seed rows still lack a URL. They are being
             re-sourced or retired, and are flagged where shown.
           </p>
         </div>

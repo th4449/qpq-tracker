@@ -11,6 +11,14 @@
 // of the three charts specified in the production notes. Do not rewrite the
 // prose here without editorial sign-off.
 //
+// AUTHOR REVISION 2026-10-27. After the site-wide copy edit, the author
+// replaced 21 passages with new wording (Rules Came First sign-off page).
+// Corrections made while applying it: the 2025 cumulative figure kept its
+// "million"; the CPS tier is "two $1M-tier funders" (two funders, not $2M);
+// the rider made the FDA's delay law (it did not originate in Congress); the
+// FDA outbreak-page citation and the Western Growers PAC wording were kept
+// accurate to the record.
+//
 // VERIFICATION. Every FEC figure was verified against the OpenFEC API on
 // 2026-07-29 and carries its committee id. Lobbying figures were verified
 // against the Senate LDA database the same day (registration f79a7932 and the
@@ -41,14 +49,14 @@ export const rulesCameFirstMeta: NewsroomArticleMeta = {
   summary:
     "Money, lobbying, and the unmaking of produce-safety oversight. The " +
     "conventional story of the 2026 lettuce outbreak is a million-dollar " +
-    "check and a White House dinner. The documented record spans several " +
-    "years. This case study reads the contribution ledger, the lobbying " +
-    "filings, and the rulemaking calendar side by side, with every figure " +
-    "verified against the FEC and the Senate lobbying database.",
+    "check and a White House dinner. But the corrupt system built up over " +
+    "several years. This case study looks at contributions, lobbying " +
+    "filings, and the rule-making calendar side by side, using the FEC and " +
+    "the Senate lobbying databases.",
   licenseNote:
     "This is an original Quid Pro Quo (QPQ) Tracker case study by Anti-Corruption " +
     "Action, a 501(c)(3). Every conduct described is lawful and publicly " +
-    "disclosed, and no violation of law is alleged.",
+    "disclosed. We allege no violation of law.",
   hasAnalysis: false,
   original: true,
 };
@@ -246,8 +254,8 @@ function CumulativeChart() {
         Cumulative Taylor Fresh Foods super-PAC giving
       </figcaption>
       <p className="text-[11.5px] text-[#64748B] mb-2">
-        $1.625 million by the end of 2024 and $3.825 million twelve months
-        later.
+        $1.625 million by the end of 2024 and $3.825 million by the end of
+        2025.
       </p>
       <div className="overflow-x-auto border border-[#D9DEE4] rounded-md bg-white">
         <svg viewBox={`0 0 ${W} ${H}`} className="min-w-[640px] w-full" role="img"
@@ -289,8 +297,7 @@ function LobbyChart() {
       </figcaption>
       <p className="text-[11.5px] text-[#64748B] mb-2">
         $710,000 disclosed in 2025. Every quarter lists the House and Senate
-        as targets, and none lists the FDA. Senate LDA filings, retrieved
-        July 29, 2026.
+        as lobbying targets. Senate LDA filings, retrieved July 29, 2026.
       </p>
       <div className="overflow-x-auto border border-[#D9DEE4] rounded-md bg-white">
         <svg viewBox={`0 0 ${W} ${H}`} className="min-w-[640px] w-full" role="img"
@@ -368,19 +375,19 @@ export function RulesCameFirstBody() {
       <H2>What the familiar account leaves out</H2>
 
       <p className={P}>
-        The version of the 2026 lettuce outbreak that has circulated is short.
-        A produce company wrote a million-dollar check to the
-        President&rsquo;s super PAC. Months later, with a cyclosporiasis
-        outbreak spreading, its founder attended a White House meeting, and a
-        limited recall followed. That sequence implies a direct exchange,
-        and it treats the outbreak as a story about a single donation and a
-        single afternoon.
+        The version of the 2026 lettuce outbreak that has circulated is that
+        a produce company wrote a million-dollar check to the
+        President&rsquo;s super PAC. When a cyclosporiasis outbreak started
+        spreading, its founder attended a White House meeting. A limited
+        recall followed shortly. But that sequence implies a single donation
+        and a single afternoon worsened the outbreak. It does not examine the
+        system that money had corroded for years.
       </p>
 
       <p className={P}>
-        The record supports a broader account. By the
-        time contaminated lettuce reached American consumers, the federal
-        rules that might have caught it faster had already been rewritten.
+        But by the time contaminated lettuce reached American consumers, the
+        regulatory system that might have caught it faster had long since
+        deteriorated.
         The numeric water-quality standard was replaced with self-assessments
         in 2024. The traceability requirement was pushed to 2028, first by
         an FDA extension announced in March 2025 and proposed as a rule that
@@ -391,10 +398,11 @@ export function RulesCameFirstBody() {
       </p>
 
       <p className={P}>
-        That ledger is what the QPQ Tracker exists to hold in one
-        place. Itemized federal contributions, super-PAC receipts,
-        independent expenditures, and lobbying disclosures live in a single
-        graph, resolved to the same entities, next to the policy record. This
+        The QPQ Tracker exists to allow citizens to examine multiple, large
+        datasets together with outcomes. Itemized federal contributions,
+        super-PAC receipts, independent expenditures, and lobbying
+        disclosures live in a single graph database, resolved to the same
+        entities, next to policy outcomes. This
         study walks through what those records show, item by item, and shows
         at each step how a researcher would pull the same thread in the
         tracker.
@@ -450,51 +458,44 @@ export function RulesCameFirstBody() {
       <CumulativeChart />
 
       <p className={P}>
-        A researcher can check each of these receipts in the tracker. Start
-        from the <T href={ENTITY.taylor}>Taylor Fresh Foods entity page</T>, and
-        every receipt above is one click from its underlying FEC filing.
+        Start from the <T href={ENTITY.taylor}>Taylor Fresh Foods entity
+        page</T>. Every data point above is one click from its underlying FEC
+        filing.
         Click through to <T href={ENTITY.maga}>MAGA Inc.</T> (FEC C00892471),
         the committee that reported the check, and from there to the{" "}
         <T href={ENTITY.magaPredecessor}>2024-cycle MAGA Inc. committee</T>{" "}
-        (C00825851), whose profile holds roughly $377 million in itemized
-        independent expenditures, money spent for and against candidates
-        rather than given to other committees. Click through to{" "}
-        <T href={ENTITY.heartland}>Heartland Resurgence</T>, and the tracker
-        holds the receipt side only: two itemized receipts totalling
-        $240,000, this check among them, and no spending records yet. The
-        Nebraska Examiner{" "}
+        (C00825851), whose profile had roughly $377 million in itemized
+        independent expenditures for and against candidates. Click through
+        to <T href={ENTITY.heartland}>Heartland Resurgence</T>, and the
+        tracker shows two itemized receipts totalling $240,000, this check
+        among them. The Nebraska Examiner{" "}
         <A href="https://nebraskaexaminer.com/2024/09/27/sleepy-no-more-fischer-osborn-u-s-senate-race-in-nebraska-wakes-up/">
-          reported on September 27, 2024
+          reported September 27, 2024
         </A>{" "}
         that the committee had put nearly $480,000 into ads against Dan
-        Osborn, the challenger in Nebraska&rsquo;s 2024 Senate race, a race
-        whose incumbent sits on the Senate Committee on Agriculture,
+        Osborn, the challenger in Nebraska&rsquo;s 2024 Senate race. The
+        winner of that race now sits on the Senate Committee on Agriculture,
         Nutrition, and Forestry, the committee with jurisdiction over the
-        USDA side of produce regulation. Each edge in the graph carries its
-        source, so the researcher does not have to take our word for any
-        hop.
+        USDA side of produce regulation. Each edge in the graph displays its
+        source.
       </p>
 
       <p className={P}>
-        Two entries warrant particular attention. The $200,000 to
-        Heartland Resurgence on October 8, 2024, is one of them, for the
-        committee-jurisdiction reason above. The other is the $100,000 to the
-        Senate Leadership Fund dated November 12, 2025, the same day the
-        President signed Public Law 119-37, whose Section 780 bars the FDA
-        from spending any funds to enforce the food-traceability rule before
-        July 20, 2028. We draw no causal conclusion from either date; both
-        are entries in a public ledger, each with its source.
+        Two entries warrant particular attention. The $200,000 to Heartland
+        Resurgence entry on October 8, 2024, is one. The other is the
+        $100,000 to the Senate Leadership Fund dated November 12, 2025, the
+        same day the President signed Public Law 119-37. Section 780 of that
+        law barred the FDA from spending any funds to enforce the
+        food-traceability rule before July 20, 2028.
       </p>
 
       <p className={P}>
-        None of these committees discloses its spending decisions in
-        accordance with its donors&rsquo; specifications, and none of these
-        contributions is illegal. The conventional story misses that the
-        checks moved through the disclosed, lawful architecture of
-        post-<i>Citizens United</i> campaign finance. Since no law is alleged
-        to have been broken, the useful question for a reader is what the
-        money&rsquo;s timing and destinations say about how a regulated
-        industry participates in the politics of its own regulation.
+        None of these contributions is illegal. The conventional story misses
+        that the money flows legally through the post-<i>Citizens United</i>{" "}
+        campaign finance plumbing. Readers should interrogate the
+        money&rsquo;s timing and destinations. Notice how the industry being
+        regulated is a full participant in the politics of its own
+        regulation.
       </p>
 
       <H2>The lobbying pivot</H2>
@@ -514,56 +515,52 @@ export function RulesCameFirstBody() {
       </p>
 
       <p className={P}>
-        The quarterly reports, verified against the Senate database on July
-        29, 2026, disclose $380,000 in the first quarter of 2025, $170,000 in
-        the second, $110,000 in the third, and $50,000 in the fourth, a total
-        of $710,000 in the registration&rsquo;s first year. The filings
-        continued with $60,000 in the first quarter of 2026 and $40,000 in
-        the second; the second-quarter report, posted October 12, 2026, was
+        The quarterly reports show $380,000 in Q1 2025, $170,000 in Q2,
+        $110,000 in Q3, and $50,000 in Q4, a total of $710,000 in the
+        registration&rsquo;s first year. The filings continued with $60,000
+        in Q1 2026 and $40,000 in Q2; the second-quarter report, posted
+        October 12, 2026, was
         filed as a termination. Every quarter lists the same lobbying
         targets, the House of Representatives and the Senate, with the
         Department of Agriculture added in the second quarter. The FDA, the
         agency that writes and enforces the produce-safety rules, never
         appears. The company&rsquo;s food-regulation lobbying was directed at
         Congress, which is where the FDA&rsquo;s own proposed delay of the
-        traceability rule was made binding, through the appropriations rider
-        described in the next section.
+        traceability rule became law. It became law via the appropriations
+        rider described in the next section.
       </p>
 
       <LobbyChart />
 
       <p className={P}>
-        Lobbying disclosures identify targets and general issues. They do not
-        disclose the position a client took, and these filings do not say
-        what Taylor Fresh Foods asked of the House and Senate. Bruce Taylor
-        has said publicly that the company supports the traceability rule and
-        already complies with it. Both facts belong in the record. The
+        Lobbying disclosures do not disclose the position a client took, and
+        these filings do not say what Taylor Fresh Foods asked of the House
+        and Senate. Bruce Taylor has said publicly that the company supports
+        the traceability rule and already complies with it. The
         company&rsquo;s lobbyists lobbied Congress on food regulation
         throughout 2025, and its founder says it supports the rule Congress
-        defunded that November; the disclosure regime as written does not
-        show how those two facts fit together. In the
-        tracker, the <T href={ENTITY.sidley}>Sidley Austin</T> registration
-        sits in the same database as the contribution ledger above, which
-        lets a researcher notice that the registration of January 16 preceded
-        the FDA&rsquo;s March 20 delay announcement by sixty-three days, and
-        that the MAGA Inc. check followed that announcement by six days, on
-        March 26.
+        defunded that November. The disclosure regime alone does not reveal
+        how those two facts fit together. In the tracker, the{" "}
+        <T href={ENTITY.sidley}>Sidley Austin</T> registration resides in the
+        same database as the contributions above. Thus, the registration of
+        January 16 preceded the FDA&rsquo;s March 20 delay announcement by 63
+        days, and the MAGA Inc. check followed that announcement by 6 days,
+        on March 26.
       </p>
 
       <H2>The rules</H2>
 
       <p className={P}>
-        The regulatory record shows the pattern over a period of years, and
-        it is where the tracker&rsquo;s method matters most. A rulemaking
-        docket shows what changed but not who was paying for political
-        outcomes while it changed. This section reads the two records side by
-        side.
+        The regulatory record is where the tracker&rsquo;s method shines. A
+        rule-making docket shows what changed but not who was paying for what
+        political outcomes while it changed. But when the two records are
+        placed alongside one another, we can draw conclusions.
       </p>
 
       <TimelineChart />
 
       <p className={P}>
-        On December 5, 2013, the USDA terminated its rulemaking on a national
+        In December 2013, the USDA terminated its rule-making on a national
         leafy-green marketing agreement (
         <A href="https://www.federalregister.gov/documents/2013/12/05/2013-28869/national-marketing-agreement-regulating-leafy-green-vegetables-termination-of-proceeding-on-proposed">
           78 FR 73104
@@ -579,7 +576,7 @@ export function RulesCameFirstBody() {
       </p>
 
       <p className={P}>
-        In April 2022, in public comments on the FDA&rsquo;s proposed
+        In April 2022, during public comments on the FDA&rsquo;s proposed
         revision, Western Growers asked the agency to &ldquo;clarify that
         adherence to the 2015 microbial standards is not required&rdquo; (
         <A href="https://downloads.regulations.gov/FDA-2021-N-0471-0249/attachment_1.pdf">
@@ -599,62 +596,61 @@ export function RulesCameFirstBody() {
         ) deleted the numeric pre-harvest water criteria and replaced them
         with grower-conducted written assessments. The industry&rsquo;s
         comment letters asked for flexibility, and the final rule delivered
-        it. Here, the tracker adds the money&rsquo;s origin to the
-        docket&rsquo;s text. Western Growers is one of the two
-        million-dollar-tier funders of the industry&rsquo;s Center for
-        Produce Safety, alongside Taylor Farms, and its{" "}
+        it. Next to that record, the tracker displays when money begins
+        influencing the docket&rsquo;s text. Western Growers is one of the
+        two $1M-tier funders of the industry&rsquo;s Center for Produce
+        Safety, alongside Taylor Farms. Taylor Farms and Western
+        Growers&rsquo;{" "}
         <T href={ENTITY.westernGrowersPac}>political action committee</T>{" "}
-        appears in the tracker&rsquo;s contribution graph as well. The
-        commenters on the water standard were interested parties, and the
-        graph documents those interests.
+        both appear in the tracker&rsquo;s contribution graph. The commenters
+        on the water standard were interested parties, and the graph
+        documents it.
       </p>
 
       <p className={P}>
         Then came the traceability rule. FSMA Section 204 would have required
         firms handling leafy greens to produce supply-chain records within 24
-        hours of an FDA request, beginning January 20, 2026. It is the tool
-        an investigator would want three months into a produce outbreak. On
-        March 20, 2025, however, the FDA{" "}
+        hours of an FDA request, beginning January 2026. Investigators would
+        have found those records useful three months into a produce outbreak.
+        In March 2025, however, the FDA{" "}
         <A href="https://www.fda.gov/food/hfp-constituent-updates/fda-intends-extend-compliance-date-food-traceability-rule">
           announced its intent
         </A>{" "}
-        to extend the compliance date by thirty months, and on August 7,
-        2025 it{" "}
+        to extend the compliance date by thirty months. In August 2025 it{" "}
         <A href="https://www.federalregister.gov/documents/2025/08/07/2025-14967/requirements-for-additional-traceability-records-for-certain-foods-compliance-date-extension">
           proposed a rule
         </A>{" "}
-        (Federal Register 2025-14967) moving the date to July 20, 2028.
+        (Federal Register 2025-14967) moving the date to July 2028.
         Congress then made that date binding. Section 780 of{" "}
         <A href="https://www.congress.gov/119/plaws/publ37/PLAW-119publ37.htm">
           Public Law 119-37
         </A>
         , signed November 12, 2025, prohibits the FDA from spending
-        appropriated funds to enforce the rule before July 20, 2028. For this
-        decision, the tracker&rsquo;s contribution is the ledger above read
-        against the calendar. The company&rsquo;s lobbyists were working the
+        appropriated funds to enforce the rule before July 20, 2028. The
+        tracker matches the donations with the calendar. The company&rsquo;s
+        lobbyists were working the
         House and Senate on food regulation all year. Its corporate checks in
         2025 went to MAGA Inc. in March, to More Jobs, Less Government in
         June, to the Congressional Leadership Fund, the super PAC aligned
         with House Republican leadership, in June, and to the Senate
-        Leadership Fund on the day the bill was signed. Appropriations riders
-        originate in Congress. Two of those four checks, $1.1 million in all,
-        went to the super PACs aligned with the House and Senate Republican
-        leadership that wrote and passed the bill; the other two went to the
-        President&rsquo;s super PAC and to a hybrid committee. The filings do not say what was asked, and this
-        study does not say what was bought. It places the payments and the
-        outcome on the same page, which is what the tracker is for.
+        Leadership Fund on the day the bill was signed. Two of those four
+        checks, $1.1 million in all, went to the super PACs aligned with the
+        House and Senate Republican leadership that wrote and passed the
+        bill. The other two went to the President&rsquo;s super PAC and a
+        hybrid committee. The tracker places the payments and the outcome on
+        the same page.
       </p>
 
       <p className={P}>
-        In sequence: numeric standards were weakened in 2024 following
-        industry comment. An in-house lobbying
+        Standards were weakened in 2024 following industry comment. An
+        in-house lobbying
         operation opened in January 2025 under the issue &ldquo;Regulation of
         food safety&rdquo; and worked Congress for the rest of the year.
         Corporate super-PAC giving reached $2.2 million in 2025. The
-        enforcement bar was signed in November 2025. The outbreak was
+        enforcement ban was signed in November 2025. The outbreak was
         declared in 2026, when the 24-hour record requirement was not in
-        force. Readers, and Congress, can examine the connections between
-        these events and judge them.
+        force. The connections between these events are there for all to
+        see.
       </p>
 
       <H2>The architecture underneath</H2>
@@ -684,17 +680,17 @@ export function RulesCameFirstBody() {
       </p>
 
       <p className={P}>
-        Two limits of that architecture matter for 2026. The
-        agreement&rsquo;s certification covers only California-grown product,
+        The agreement&rsquo;s certification covers only California-grown
+        product,
         and the lettuce in the current outbreak was grown in central Mexico
         and processed at Taylor Farms de M&eacute;xico (
         <A href="https://www.fda.gov/food/outbreaks-foodborne-illness/investigation-9-state-outbreak-cyclospora-illnesses-iceberg-lettuce-july-2026">
           FDA outbreak investigation page
         </A>
-        ). The research base on which the standards rest is also funded by
-        the industry. Taylor Farms co-founded and provided initial funding
-        for the Center for Produce Safety and remains one of its two
-        Diamond-level contributors at one million dollars and above (
+        ). The industry also funded the research base on which the standards
+        rest. Taylor Farms co-founded and provided initial funding for the
+        Center for Produce Safety and remains one of its two Diamond-level
+        contributors at $1M and above (
         <A href="https://commencement.arizona.edu/person/bruce-taylor">
           University of Arizona commencement biography
         </A>
@@ -747,10 +743,8 @@ export function RulesCameFirstBody() {
       </p>
 
       <p className={P}>
-        This study takes the tariff explanation at face value. Read that way,
-        it replaces a suspicion with a documented fact pattern. A million
-        dollars to a super PAC, by the donor&rsquo;s own account, purchased a
-        seat at a policy dinner. The food-safety rules, meanwhile, had been
+        Leave the tariff explanations aside. $1M to a super PAC, by the
+        donor&rsquo;s own account, purchased a seat at a policy dinner. The food-safety rules, meanwhile, had been
         addressed through comment letters, trade-association leadership, a
         Sidley Austin registration, and an appropriations rider, none of
         which required a dinner and little of which drew public notice.
@@ -779,20 +773,20 @@ export function RulesCameFirstBody() {
       <H2>What the tracker shows</H2>
 
       <p className={P}>
-        Every receipt in the ledger can be found on a Taylor Fresh Foods
+        Every data point in the ledger is documented on a Taylor Fresh Foods
         entity page in the tracker, with each row carrying its FEC
         transaction ID and a link to the underlying filing. The recipient
-        committees are entities in the same graph, each with its own receipt
-        and spending record. The lobbying layer sits in the same database as
-        the money, which is what makes the reading above assemblable in one
-        session rather than across four federal websites with four
-        incompatible naming schemes. A reader who wants to test this study
+        committees have entries in the same graph, each with its own receipt
+        and spending record. The lobbying layer also resides in the same
+        database. That lets the records above be compared in one session
+        rather than across four federal websites with four incompatible
+        naming schemes. A reader who wants to test this study
         should start at the{" "}
         <T href={ENTITY.taylor}>Taylor Fresh Foods page</T>, follow one check
         to its recipient, follow the recipient to its spending, and compare
         the dates against the Federal Register documents cited above. The
-        exercise takes minutes in the tracker and previously required a
-        research staff.
+        exercise takes minutes in the tracker. Previously, such research
+        required a research staff.
       </p>
 
       <H2>Method and sources</H2>
@@ -817,12 +811,12 @@ export function RulesCameFirstBody() {
       </p>
 
       <p className={P}>
-        No figure in this study rests solely on a secondary source. All
+        No figure in this study relies entirely on a secondary source. All
         conduct described is lawful and publicly disclosed. Statements by
         Taylor Farms and Bruce Taylor are reported with attribution and
-        without characterization. We do not suggest that any laws were
-        violated in any of the above. The subject of this study is conduct
-        that is lawful.
+        without characterization. And we do not suggest that any laws were
+        violated in any of the above. The subject of this study is what
+        Americans need to understand as lawful corruption.
       </p>
 
       <p className={P}>

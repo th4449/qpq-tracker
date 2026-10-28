@@ -46,9 +46,9 @@ export default function ChainAttributionMethodologyPage() {
       <SectionHeading>What Chain Attribution Is</SectionHeading>
       <Para>
         Money in federal elections often does not travel in a straight line.
-        A donor gives to a PAC, that PAC transfers money to another PAC, and
-        the second PAC spends on behalf of a candidate. Each individual
-        transaction is reported to the Federal Election Commission, but no
+        A donor gives to a PAC. That PAC transfers money to another PAC. The
+        second PAC spends on behalf of a candidate. Each individual
+        transaction is reported to the Federal Election Commission. But no
         filing connects the donor at the start of the chain to the candidate
         at the end. Chain attribution is our method for estimating those
         end-to-end connections from the individual reported transactions.
@@ -56,9 +56,7 @@ export default function ChainAttributionMethodologyPage() {
       <Para>
         Every chain shown on the site is built entirely from transactions
         that committees themselves reported to the FEC. The chains are
-        factual records of money movement between committees. They are not
-        evidence of donor intent, coordination, or any agreement between the
-        parties involved.
+        factual records of money movement between committees.
       </Para>
 
       {/* The data */}
@@ -90,8 +88,8 @@ export default function ChainAttributionMethodologyPage() {
           (transfers in are 18G and 18K; transfers out are 24G and 24K), and
           one row in the database carries either code, so in practice no
           transfer edge is classified by code. This is a known defect in the
-          builder, noted here rather than hidden; the transfer edges that
-          drive the chains come from the fallback rule below.
+          builder. The transfer edges that drive the chains come from the
+          fallback rule below.
         </li>
         <li>
           Terminal: 24K (contribution made to a nonaffiliated committee,
@@ -110,10 +108,11 @@ export default function ChainAttributionMethodologyPage() {
       </Para>
       <Para>
         Most rows do not carry a code. On 2026-10-23, about 1.55 million of
-        the 1.66 million donation rows had no FEC transaction type recorded
-        (the code was added to the ingest after most rows were loaded and has
-        not been backfilled), so for about 94% of edges the builder infers the role
-        from the row&apos;s donation type and the types of the two entities:
+        the 1.66 million donation rows had no FEC transaction type recorded.
+        The code was added to the ingest after most rows were loaded and has
+        not been backfilled. Thus for about 94% of edges the builder infers
+        the role from the row&apos;s donation type and the types of the two
+        entities:
       </Para>
       <ul className="list-disc pl-6 text-[14px] text-[#10132A] leading-relaxed mb-4 space-y-2">
         <li>
@@ -137,13 +136,13 @@ export default function ChainAttributionMethodologyPage() {
         </li>
       </ul>
       <Para>
-        Two consequences follow. A PAC&apos;s payment to a candidate&apos;s committee
-        that is stored here as a committee (type PAC) rather than as the
-        person is treated as a transfer, not a terminal, so chains can run
-        through candidate committees; and because support and oppose are not
-        distinguished at classification time, an independent expenditure
-        against a candidate is a terminal edge to that candidate exactly as
-        one in support is. The entity pages label each terminal&apos;s direction
+        Two consequences follow. First, a PAC&apos;s payment to a
+        candidate&apos;s committee that is stored here as a committee (type
+        PAC) rather than as the person is treated as a transfer, not a
+        terminal. Thus chains can run through candidate committees. Second,
+        support and oppose are not distinguished at classification time. An
+        independent expenditure against a candidate is a terminal edge to
+        that candidate exactly as one in support is. The entity pages label each terminal&apos;s direction
         from the filing; the chain builder does not.
       </Para>
 
@@ -151,11 +150,11 @@ export default function ChainAttributionMethodologyPage() {
       <SectionHeading>The Algorithm</SectionHeading>
       <Para>
         We start at each terminal transaction and walk backward. The PAC that
-        made the terminal payment received money from many sources, so we
+        made the terminal payment received money from many sources. We
         apportion the terminal amount across its inflows in proportion to
         each inflow&apos;s share of the total. If an inflow is itself a
-        transfer from another PAC, we repeat the process one level up,
-        continuing until we reach an origin contribution or hit the hop cap.
+        transfer from another PAC, we repeat the process one level up. We
+        continue until we reach an origin contribution or hit the hop cap.
       </Para>
       <Para>
         Date ordering. When apportioning a payment made on a given date, we
@@ -176,14 +175,14 @@ export default function ChainAttributionMethodologyPage() {
         donors and hundreds of expenditures would otherwise produce tens of
         millions of chains, almost all worth a few dollars. So an inflow whose
         share of a given payment would be under $25 is not traced as its own
-        chain; its dollars are pooled at that committee. Each terminal payment
+        chain. Its dollars are pooled at that committee. Each terminal payment
         keeps at most its 2,000 largest chains. Chains with the same donor,
         route, recipient and support or oppose direction are summed across a
         committee&apos;s payments, and summed chains under $100 are not stored.
-        None of this money is dropped: every dollar not stored as a chain is
-        recorded, by recipient and by the committee where it was pooled or
-        stopped, in a coverage table, and the build is rejected unless the
-        stored chains plus those remainders equal the terminal spending. For
+        None of this money is dropped. Every dollar not stored as a chain is
+        recorded in a coverage table, by recipient and by the committee where
+        it was pooled or stopped. The build is rejected unless the stored
+        chains plus those remainders equal the terminal spending. For
         the 2024 cycle, built October 23, 2026: $2.26 billion of $2.92 billion
         is stored as chains; $233 million is pooled small-donor money; $314
         million passed through committees that spent more than ten times the
@@ -210,11 +209,11 @@ export default function ChainAttributionMethodologyPage() {
           the output of the proportional apportionment described above. It
           is an estimate of how much of the terminal spending traces back to
           a given origin donor. It is not a reported transaction, and no FEC
-          filing contains that dollar figure. Because dollars are fungible
-          once they enter a committee&apos;s account, no method can
-          determine which specific dollars funded which specific payment;
-          proportional apportionment is a standard, transparent convention
-          for estimating it.
+          filing contains that dollar figure. Dollars are fungible once they
+          enter a committee&apos;s account. No method can determine which
+          specific dollars funded which specific payment. Proportional
+          apportionment is a standard, transparent convention for estimating
+          it.
         </li>
         <li>
           The smallest single documented leg is the smallest FEC-reported
@@ -261,8 +260,9 @@ export default function ChainAttributionMethodologyPage() {
         spending by organizations that do not report to the FEC, or
         non-financial relationships. Chains describe where money moved, in
         what order, and in what reported amounts. They do not establish why
-        a donor gave, whether a donor knew where the money would end up, or
-        any quid pro quo.
+        a donor gave or whether a donor knew where the money would end up.
+        They are not evidence of coordination, of any agreement between the
+        parties involved, or of any quid pro quo.
       </Para>
       <Para>
         Corrections are welcome. If you believe a chain misstates the

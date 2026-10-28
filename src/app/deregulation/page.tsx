@@ -96,7 +96,7 @@ export default async function DeregulationPage() {
               classified from the Federal Register action field. Each card
               shows who issued the rule and which lobbying clients&apos; LDA
               filings or docket records touch it. LDA filings disclose that a
-              client lobbied on an issue, not which way, so nothing here is
+              client lobbied on an issue, not which way. So nothing here is
               read as support for or against a rollback.
             </p>
           </div>
@@ -130,7 +130,7 @@ export default async function DeregulationPage() {
             Rollbacks by sector
           </h2>
           <p className="text-[11px] text-[#94A3B8] mb-3">
-            Sector tags on the rules themselves; a rule tagged with two sectors
+            Sector tags on the rules themselves. A rule tagged with two sectors
             appears under both.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -429,7 +429,7 @@ function Methodology({ stats }: { stats: DeregulationStats }) {
           superseded by an amendment or flagged excluded skipped. Summed once
           per client, the {stats.namedClientsWithFilings.toLocaleString()} clients whose
           filings name a rolled-back rule report{" "}
-          {formatUsd(stats.namedClientsLdaSpendAllIssues)} in all-issue LDA spend; the{" "}
+          {formatUsd(stats.namedClientsLdaSpendAllIssues)} in all-issue LDA spend. The{" "}
           {stats.keywordClientsWithFilings.toLocaleString()} keyword-matched clients report{" "}
           {formatUsd(stats.keywordClientsLdaSpendAllIssues)}. Neither figure is
           spend on these rules.
@@ -437,9 +437,10 @@ function Methodology({ stats }: { stats: DeregulationStats }) {
         <p>
           <strong>Sequence.</strong> {stats.edgesDatedBeforePublication.toLocaleString()} of
           the {links.toLocaleString()} position and keyword rows carry a date before the
-          rule&apos;s publication, and there is no comparison group of rules
-          that were not rolled back. This page therefore makes no claim that
-          lobbying preceded or caused any rollback.
+          rule&apos;s publication. There is no comparison group of rules that
+          were not rolled back. Thus this page makes no claim that lobbying
+          preceded or caused any rollback. The lobbying shown is publicly
+          disclosed, and no violation of law is alleged.
         </p>
       </div>
     </section>

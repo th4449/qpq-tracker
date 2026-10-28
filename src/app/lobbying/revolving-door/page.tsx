@@ -48,9 +48,10 @@ export default async function RevolvingDoorPage() {
         <p className="text-[14px] text-[#64748B] max-w-2xl leading-relaxed">
           Former government officials who are now registered federal lobbyists.
           Every registered lobbyist must disclose covered government positions
-          held in the prior twenty years on their Lobbying Disclosure Act
-          registration or the first quarterly report that names them; this page
-          reads that field directly from the Senate&rsquo;s filings.
+          held in the prior 20 years. The disclosure goes on their Lobbying
+          Disclosure Act registration or the first quarterly report that names
+          them. This page reads that field directly from the Senate&rsquo;s
+          filings.
         </p>
       </div>
 
@@ -97,11 +98,11 @@ export default async function RevolvingDoorPage() {
               lda.senate.gov
             </a>
             ). A lobbyist appears here when a filing lists a covered government
-            position for them (2 U.S.C. 1603(b)(6)); the position text is quoted
+            position for them (2 U.S.C. 1603(b)(6)). The position text is quoted
             as filed. The branch label is derived from that text and is a rough
             grouping, not a disclosed field. Filings count each quarterly report
             naming the lobbyist. The list shows the {revolvingDoor.length} former
-            officials named on the most filings; a person&rsquo;s own filings link
+            officials named on the most filings. A person&rsquo;s own filings link
             to the Senate record.
           </p>
           {sweep.length > 0 && (

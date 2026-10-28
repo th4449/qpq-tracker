@@ -10,7 +10,7 @@ import { InvestigationBuilder } from "./InvestigationBuilder";
 export const metadata: Metadata = {
   title: "Build Your Own Investigation",
   description:
-    "Select entities from our database and instantly see how they are connected through donations, relationships, and policy outcomes.",
+    "Select entities from our database. See how donations, relationships, and policy outcomes connect them.",
 };
 
 export default function BuildInvestigationPage() {
@@ -21,10 +21,9 @@ export default function BuildInvestigationPage() {
           Build Your Own Investigation
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl leading-relaxed">
-          Search for politicians, PACs, companies, or lobbyists and see how
-          they connect. Add entities to your investigation and
-          we will show you every donation, relationship, and policy outcome
-          that links them.
+          Search for politicians, PACs, companies, or lobbyists. Add them to
+          your investigation. The builder shows the donations, relationships,
+          and policy outcomes that link them.
         </p>
       </div>
 
@@ -39,10 +38,10 @@ export default function BuildInvestigationPage() {
           <p>
             Results show connections found in the QPQ database. Dollar figures
             represent tracked donations only, not full FEC cycle totals.
-            Relationships are based on public records and do not imply
-            wrongdoing. Not all connections in our database may be shown:
-            results are limited to the most significant connections by amount
-            and recency.
+            Relationships come from public records and do not imply
+            wrongdoing. Results are limited to the most significant
+            connections by amount and recency, so some connections in our
+            database may not appear.
           </p>
         </div>
       </div>

@@ -139,7 +139,7 @@ export default async function NewsroomArticlePage(
             </h2>
             <p className="text-[12px] text-[#64748B] mb-6 pb-6 border-b border-[#E2E8F0]">
               By the QPQ Tracker team &middot; This analysis is ours, not the
-              original publisher&rsquo;s. Every linked name opens the full
+              original publisher&rsquo;s. Every linked name opens its full
               profile in our database.
             </p>
             <Analysis />

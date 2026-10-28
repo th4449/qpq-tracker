@@ -448,18 +448,20 @@ export function ElectionsClient({
           &ldquo;Tracked direct PAC giving&rdquo; sums contributions of $5,000 or
           less per item from PACs that are not candidate committees, dated in
           the candidate&apos;s election cycle, as ingested by QPQ from FEC
-          filings; larger items (joint fundraising transfers, a committee&apos;s
+          filings. Larger items (joint fundraising transfers, a committee&apos;s
           own unitemized receipts, refunds) are excluded. &ldquo;IE
           support&rdquo; and &ldquo;IE oppose&rdquo; are FEC Schedule E
-          independent expenditures for and against the candidate; that money
+          independent expenditures for and against the candidate. That money
           never reached the candidate&apos;s committee. The three measures are
           reported separately and never added together. &ldquo;FEC total
           raised&rdquo; is the FEC candidate financial summary for the cycle and
           is shown only where that summary is the row&apos;s source. Win/loss
           is shown only where an election result source is attached to the
           row. Votes listed are congress.gov roll calls dated after the general
-          election date; earlier votes are counted but not listed. Timing is
-          reported as timing and establishes no causal link.
+          election date. Earlier votes are counted but not listed. Timing is
+          reported as timing. The contributions shown are publicly disclosed,
+          no violation of law is alleged, and the data establishes no causal
+          link between any contribution and any vote.
         </p>
       </div>
     </div>

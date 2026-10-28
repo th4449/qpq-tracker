@@ -35,9 +35,9 @@ export function RegulationsUnderReview({ data }: Props) {
           </h2>
           <p className="mt-4 text-[15px] leading-[1.6] text-[#3A3530]">
             Each comment period draws lobbyists, trade associations, and
-            citizen groups arguing for and against a rule. Below are the
-            proposed rules with the most recorded positions, and the rules
-            rolled back this cycle.
+            citizen groups. They argue for and against the rule. Below are
+            the proposed rules with the most recorded positions. Beside them
+            are the rules rolled back this cycle.
           </p>
         </div>
 

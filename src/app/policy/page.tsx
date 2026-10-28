@@ -83,8 +83,8 @@ export default async function PolicyEventsPage({
       <h1 className="text-2xl text-[#10132A] mb-2">Policy events</h1>
       <p className="text-[15px] text-[#64748B] mb-6 max-w-3xl">
         Votes, enforcement decisions, and rulemakings from US financial
-        regulators, each mapped to the political spending traceable to entities
-        positioned to benefit from a specific outcome. Every figure links to its
+        regulators. Each one is mapped to the political spending traceable to
+        entities positioned to benefit from a specific outcome. Every figure links to its
         official docket and the underlying disclosure records. See the{" "}
         <Link href="/methodology/policy-spending" className="text-[#2563EB] hover:text-[#1A3656]">
           methodology

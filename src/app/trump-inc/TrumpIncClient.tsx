@@ -122,11 +122,11 @@ export function TrumpIncClient({
           Trump Inc: Follow the Money
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-3xl">
-          The financial network around the Trump presidency as the public record
-          shows it: tracked donations to Trump-aligned committees, the transfers
-          Trump&apos;s own committees make among themselves and to party
-          committees, and the benefit records attached to Trump-linked entities,
-          each with its citation. Data comes from FEC filings, Federal Register
+          The financial network around the Trump presidency, as the public
+          record shows it. It includes tracked donations to Trump-aligned
+          committees and the transfers Trump&apos;s own committees make among
+          themselves and to party committees. It also includes the benefit
+          records attached to Trump-linked entities, each with its citation. Data comes from FEC filings, Federal Register
           documents and the sources cited on each row.
         </p>
       </div>
@@ -246,7 +246,7 @@ export function TrumpIncClient({
         <div>
           <p className="text-[13px] text-[#64748B] mb-4">
             Entities outside Trump&apos;s own committees whose tracked giving went to a Trump-linked recipient.
-            Trump&apos;s joint fundraising committees, the campaign and America First Action are not donors; their
+            Trump&apos;s joint fundraising committees, the campaign and America First Action are not donors. Their
             outflows are listed under Committee Transfers.
           </p>
           <div className="flex items-center gap-3 mb-4">
@@ -384,8 +384,8 @@ export function TrumpIncClient({
         <div>
           <p className="text-[13px] text-[#64748B] mb-4">
             Policy outcomes with a documented benefit record or a curated entry. {outcomesTaggedTotal.toLocaleString()} outcomes
-            carry the trump_inc tag in the database; {outcomesFederalRegisterBulk.toLocaleString()} of those are Federal Register
-            presidential documents added in bulk, which are not listed here because a proclamation is not a benefit
+            carry the trump_inc tag in the database. {outcomesFederalRegisterBulk.toLocaleString()} of those are Federal Register
+            presidential documents added in bulk. They are not listed here, because a proclamation is not a benefit
             to anyone until a record says who benefited.
           </p>
           <div className="space-y-3">
@@ -445,8 +445,7 @@ export function TrumpIncClient({
           <p className="text-[13px] text-[#64748B] mb-4">
             Every &ldquo;benefited&rdquo; record in the database whose subject is a Trump-linked entity, with the
             evidence attached to it. A record carries the Editorial inference badge when it is flagged as such or cites
-            only a website rather than a document. None of these rows is a donor; this page does not assert that any
-            donation produced any outcome.
+            only a website rather than a document. None of these rows is a donor.
           </p>
           <div className="space-y-3">
             {benefits.map((b) => (
@@ -558,10 +557,10 @@ export function TrumpIncClient({
 
       {/* Methodology note */}
       <p className="text-[11px] text-[#94A3B8] mt-8">
-        Donations and transfers come from FEC filings; outcomes from the Federal Register and the official records
-        cited on each row. &ldquo;Benefited&rdquo; records are editorial connections drawn from public reporting; where a
-        row cites only a website rather than a specific document it is marked as editorial inference. This page
-        documents timing and relationships that warrant public scrutiny; it does not allege that any donation
+        Donations and transfers come from FEC filings. Outcomes come from the Federal Register and the official
+        records cited on each row. &ldquo;Benefited&rdquo; records are editorial connections drawn from public reporting.
+        Where a row cites only a website rather than a specific document, it is marked as editorial inference. This
+        page documents timing and relationships that warrant public scrutiny. It does not allege that any donation
         produced any outcome, and it does not allege illegality.
       </p>
     </div>

@@ -49,7 +49,7 @@ export function Footer() {
               Anti-Corruption Action
             </div>
             <p className="text-[12px] leading-relaxed text-slate-500 mb-3">
-              An open-source investigative database tracking political
+              An open-source investigative database that tracks political
               influence. A project of Anti-Corruption Action, a 501(c)(3)
               nonprofit.
             </p>

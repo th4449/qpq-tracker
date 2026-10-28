@@ -1565,7 +1565,7 @@ function PacRoiSection({
   if (candidates.length === 0) {
     return (
       <div className="mb-4 p-2 bg-[#F5F7FA] rounded">
-        <h3 className="text-xs uppercase tracking-wide text-[#64748B] mb-1">Return on investment</h3>
+        <h3 className="text-xs uppercase tracking-wide text-[#64748B] mb-1">Backed candidates and their votes</h3>
         <p className="text-sm text-[#64748B]">
           No backed candidates loaded yet. Once the FEC and Congress.gov ingestion scripts run,
           this section lists every candidate this PAC supported or opposed.
@@ -1581,7 +1581,7 @@ function PacRoiSection({
   return (
     <div className="mb-4 p-2 bg-[#F5F7FA] rounded">
       <h3 className="text-xs uppercase tracking-wide text-[#64748B] mb-1">
-        Return on investment ({candidates.length} candidates)
+        Backed candidates and their votes ({candidates.length} candidates)
       </h3>
       <div className="text-sm grid grid-cols-3 gap-2 text-center mb-2">
         <div>

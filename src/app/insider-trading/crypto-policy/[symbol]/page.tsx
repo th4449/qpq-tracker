@@ -135,7 +135,7 @@ export default async function TokenDetailPage(props: { params: Promise<{ symbol:
 
           <p className="text-[11px] text-[#94A3B8] mt-4 leading-relaxed">
             Triage signal, not proof. A move correlated with a decision does not establish anyone traded on advance
-            knowledge; the entity-to-token link is editorial inference since holdings are not public.
+            knowledge. The entity-to-token link is editorial inference, since holdings are not public.
           </p>
         </div>
       </div>

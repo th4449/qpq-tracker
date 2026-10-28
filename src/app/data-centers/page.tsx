@@ -38,7 +38,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Who Paid for the Data Centers",
   description:
-    "Follow the money behind the data center boom: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs, vetoes and votes that followed in sixteen states and Washington.",
+    "Follow the money behind the data center boom: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs, vetoes and votes that followed in 16 states and Washington.",
 };
 
 const STEPS = [
@@ -84,17 +84,17 @@ export default async function DataCentersPage() {
         <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#1A3656]/60 to-transparent pointer-events-none" />
         <div className="relative">
           <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#7FB3D5] mb-3">
-            A QPQ Tracker study &middot; sixteen states and Washington, 2023&ndash;2026
+            A QPQ Tracker study &middot; 16 states and Washington, 2023&ndash;2026
           </p>
           <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] font-display mb-5 max-w-[820px]">
             Who paid for the data centers <span className="italic text-[#7FB3D5]">and what the states decided</span>
           </h1>
           <p className="text-[15px] sm:text-[16.5px] leading-[1.65] text-[#F5EFE6]/70 max-w-[760px] mb-8">
-            The data center boom was decided in state capitals and utility commission dockets: who builds the power
-            plants, who pays for the wires, whether the sales tax applies. This page walks the record in order: the
-            companies that paid, the politicians they paid, the measures those politicians voted on or signed, and
-            what each decision did. Every figure is recomputed from the loaded filings; every name links to the
-            evidence.
+            State capitals and utility commission dockets decided the data center boom: who builds the power plants,
+            who pays for the wires, whether the sales tax applies. This page walks the record in order. It starts with
+            the companies that paid, then the politicians they paid, then the measures those politicians voted on or
+            signed, and what each decision did. Every figure is recomputed from the loaded filings. Every name links
+            to the evidence.
           </p>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 pt-6 border-t border-[#F5EFE6]/10 max-w-[900px]">
@@ -130,7 +130,7 @@ export default async function DataCentersPage() {
       </nav>
 
       {/* ── 1. Who pays ────────────────────────────────────────────── */}
-      <StepHeader id="who-pays" n="1" title="Who pays" sub="The payer of record is usually the utility that will sell the power; the companies whose names are on the buildings give comparatively little. Direct giving from each company's treasury and employee PAC, as filed in the sixteen states, grouped by company.">
+      <StepHeader id="who-pays" n="1" title="Who pays" sub="The payer of record is usually the utility that will sell the power. The companies whose names are on the buildings give comparatively little. Each card groups one company's direct giving from its treasury and employee PAC, as filed in the 16 states.">
         <span className="text-[12px] text-[#64748B]">{totals.families} payers &middot; {fmtNum(totals.donors)} filer rows</span>
       </StepHeader>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-6">
@@ -213,8 +213,8 @@ export default async function DataCentersPage() {
       )}
 
       {/* ── 2. Who took it ─────────────────────────────────────────── */}
-      <StepHeader id="who-took-it" n="2" title="Who took it" sub="The officeholders and candidates who received the most from the payer set, with what each one did on the data center measures: the votes they cast, the bills they authored, the orders they signed or commented on. A yea is a vote for the measure as titled, which may be for or against the industry's ask; the measure's status says what happened to it.">
-        <span className="text-[12px] text-[#64748B]">{fmtNum(totals.politicians)} people took payer money; the {politicians.length} largest recipients are shown</span>
+      <StepHeader id="who-took-it" n="2" title="Who took it" sub="The officeholders and candidates who received the most from the payer set, and what each did on the data center measures: the votes they cast, the bills they authored, the orders they signed or commented on. A yea is a vote for the measure as titled. That may be for or against the industry's ask. The measure's status says what happened to it.">
+        <span className="text-[12px] text-[#64748B]">{fmtNum(totals.politicians)} people took payer money. The {politicians.length} largest recipients are shown.</span>
       </StepHeader>
       <div className="grid gap-3 md:grid-cols-2 mb-4">
         {leadPoliticians.map((p, i) => <PoliticianCard key={p.id} p={p} rank={i + 1} />)}
@@ -330,21 +330,22 @@ export default async function DataCentersPage() {
           same phrases.
         </PatternCard>
         <PatternCard title="One set of carriers">
-          The Data Center Coalition lobbied in at least eight states, urged Georgia&rsquo;s veto and rewrote
-          Indiana&rsquo;s local-payment clause in private meetings. ALEC&rsquo;s model accord (Aug 2026) opposes bans
-          and endorses &ldquo;cost responsibility&rdquo;. The White House enrolled 23 Republican governors and 187
+          The Data Center Coalition lobbied in at least eight states. It urged Georgia&rsquo;s veto and rewrote
+          Indiana&rsquo;s local-payment clause in private meetings. ALEC&rsquo;s model accord (August 2026) endorses
+          &ldquo;cost responsibility&rdquo; and opposes bans. The White House enrolled 23 Republican governors and 187
           utilities in the industry&rsquo;s own voluntary pledge.
         </PatternCard>
         <PatternCard title="Local execution by whoever held the gavel">
           The venues were a House subcommittee in Richmond, a five-member commission in Atlanta, a
           four-to-one commission in Plaquemine and a lame-duck county board in Prince William. The bodies with the least public attention carried
-          the most consequential votes, and the money reached the people who ran them.
+          the most consequential votes. And the money reached the people who ran them.
         </PatternCard>
         <PatternCard title="Voters reversed it">
-          Georgia&rsquo;s PSC incumbents removed at the ballot (Nov 2025); Prince William&rsquo;s board chair defeated
-          over the Digital Gateway and the rezoning voided in court; Port Washington&rsquo;s first-in-the-nation
-          referendum (Apr 2026); North Carolina&rsquo;s three override Democrats defeated in primaries (Mar 2026);
-          Tucson&rsquo;s 7-0 rejection. Where a legislature then acted, voters had moved first.
+          Georgia&rsquo;s PSC incumbents were removed at the ballot in November 2025. Prince William&rsquo;s board
+          chair was defeated over the Digital Gateway. The rezoning was voided in court. Port Washington held the
+          first-in-the-nation referendum in April 2026. North Carolina&rsquo;s three override Democrats were defeated
+          in primaries in March 2026. Tucson rejected Project Blue 7-0. Where a legislature then acted, voters had
+          moved first.
         </PatternCard>
       </div>
 
@@ -352,12 +353,12 @@ export default async function DataCentersPage() {
       <section id="method" className="rounded-lg border border-[#D9DEE4] bg-[#F8FAFC] p-5 sm:p-6 text-[13px] leading-[1.7] text-[#475569] scroll-mt-6">
         <h2 className="text-[15px] font-semibold text-[#10132A] mb-2">How to read this page</h2>
         <p className="mb-2">
-          <b className="text-[#10132A]">The money</b> is corporate-treasury and employee-PAC giving reported in the sixteen
+          <b className="text-[#10132A]">The money</b> is corporate-treasury and employee-PAC giving reported in the 16
           states&rsquo; own filing systems (and VPAP for Virginia), 2023 to the latest filing, with Louisiana&rsquo;s file
           from 2015. Transfers between a politician&rsquo;s own committees, conduit memo lines and gifts from the
           opposing side (Clean Virginia, local opposition committees) are left out. Executives&rsquo; personal cheques,
-          super PAC spending, 527 transfers and lobbying are different kinds of money; the report keeps them apart, and
-          nothing on this page adds across kinds. The federal lobbying figure, {fmtMoneyShort(totals.lda_amount)} of
+          super PAC spending, 527 transfers and lobbying are different kinds of money. The report keeps them apart.
+          Nothing on this page adds across kinds. The federal lobbying figure, {fmtMoneyShort(totals.lda_amount)} of
           client spend on {totals.lda_filings} filings that mention data centers, is an upper bound: a filing&rsquo;s
           amount covers every issue on it.
         </p>
@@ -368,8 +369,8 @@ export default async function DataCentersPage() {
           elections the study identified; each links to its official record.
         </p>
         <p className="mb-0">
-          Every payer total was reconciled against the payer&rsquo;s own reports where the state publishes them, and
-          every figure in the report was re-derived from these rows on 2026-10-22; the checks are in the
+          Every payer total was reconciled against the payer&rsquo;s own reports where the state publishes them.
+          Every figure in the report was re-derived from these rows on 2026-10-22. The checks are in the
           report&rsquo;s <Link href="/data-centers/report#s-11" className="text-[#2563EB] underline">verification log</Link>.
           Figures on this page were last recomputed on {refreshed}. Correlation is not proof of causation; the record
           shows what was paid and what was decided.
@@ -380,8 +381,8 @@ export default async function DataCentersPage() {
       <section id="coverage" className="mt-8 pt-6 border-t border-[#D9DEE4] text-[12.5px] leading-[1.7] text-[#64748B] scroll-mt-6">
         <p className="mb-3">
           <span className="text-[#10132A] font-semibold">* The state data in the Tracker.</span> For this study the
-          Tracker has read the campaign finance systems of {states.length} states, each loaded whole for the payers and
-          politicians the study follows and reconciled against the payers&rsquo; own reports:
+          Tracker has read the campaign finance systems of {states.length} states. Each is loaded whole for the payers and
+          politicians the study follows, and reconciled against the payers&rsquo; own reports:
         </p>
         <ul className="mb-4 columns-1 sm:columns-2 gap-x-8 space-y-1">
           {[...states].sort((a, b) => a.state_name.localeCompare(b.state_name)).map((s) => (
@@ -395,16 +396,15 @@ export default async function DataCentersPage() {
           ))}
         </ul>
         <p className="mb-3">
-          We are committed to adding all public data about data centers for every state. We have also reached the
-          point where the Tracker cannot take on much more and still keep what is already here in good order without
-          more staff. Every state&rsquo;s filing system is different, every load is reconciled against the
-          payers&rsquo; own reports, and every figure on these pages is re-checked when the data changes; that work
-          does not shrink once a state is in. We will find ways to build out incrementally, but not at the expense of
-          the data already on the site.
+          We are committed to adding all public data about data centers for every state. But without more staff, the
+          Tracker cannot take on much more and still keep what is already here in good order. Every state&rsquo;s
+          filing system is different. Every load is reconciled against the payers&rsquo; own reports. Every figure on
+          these pages is re-checked when the data changes. That work does not shrink once a state is in. We will
+          build out incrementally, but not at the expense of the data already on the site.
         </p>
         <p className="mb-0">
-          If you can help carry it, <Link href="/donate" className="text-[#2563EB] underline">support the project</Link>;
-          if you know a state&rsquo;s filing system well and want to help load it, <Link href="/about" className="text-[#2563EB] underline">get in touch</Link>.
+          If you can help carry it, <Link href="/donate" className="text-[#2563EB] underline">support the project</Link>.
+          If you know a state&rsquo;s filing system well and want to help load it, <Link href="/about" className="text-[#2563EB] underline">get in touch</Link>.
         </p>
       </section>
     </div>

@@ -181,9 +181,9 @@ export default async function InvestigationPage({
             {curated.description}
           </p>
           <p className="text-[11px] text-[#94A3B8] leading-relaxed max-w-2xl mt-3">
-            Dollar figures are reconciled to the records held in this database and each one says what it
+            Dollar figures are reconciled to the records held in this database. Each one says what it
             measures. The trail shows who gave, who spent for or against whom, and what was enacted, with
-            dates; it does not establish that one caused another.
+            dates. It does not establish that one caused another.
           </p>
         </div>
 
@@ -319,7 +319,7 @@ export default async function InvestigationPage({
           {draft.methodology && <p>{draft.methodology}</p>}
           <p>
             Dollar figures represent QPQ-tracked donations only, not full FEC
-            cycle totals. Relationships shown are based on public records and
+            cycle totals. Relationships shown come from public records and
             do not imply wrongdoing. All findings require independent
             verification against primary sources.
           </p>

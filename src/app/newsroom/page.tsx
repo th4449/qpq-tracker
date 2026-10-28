@@ -25,12 +25,12 @@ export default function NewsroomPage() {
           Newsroom
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl leading-relaxed">
-          Original Anti-Corruption Action case studies alongside reporting
+          Original Anti-Corruption Action case studies, alongside reporting
           from nonprofit newsrooms we republish with permission. Where our
-          data supports it, each is paired with our own companion analysis:
-          we follow the committees and donors a story names one layer further
-          back through itemized FEC receipts, IRS grant filings, and lobbying
-          disclosures in our database.
+          data supports it, we pair a story with our own companion analysis.
+          We follow the committees and donors it names one layer further
+          back, through the itemized FEC receipts, IRS grant filings, and
+          lobbying disclosures in our database.
         </p>
       </div>
 

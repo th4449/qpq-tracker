@@ -40,8 +40,8 @@ export default function DataCenterFindingsPage() {
         <p className="text-[14.5px] leading-[1.7] text-[#475569] max-w-3xl">
           Section 6 of the study. Each state row names the payers and the amounts as filed, the politicians who received
           the money, the measure they voted on or signed, and the result. Money is reported by type (corporate treasury,
-          PAC, executive) and never summed across types; every figure is checked against the filing system it came
-          from, and the check is recorded in the report&rsquo;s verification log.
+          PAC, executive) and never summed across types. Every figure is checked against the filing system it came
+          from. The report&rsquo;s verification log records each check.
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-[12px]">
           {[

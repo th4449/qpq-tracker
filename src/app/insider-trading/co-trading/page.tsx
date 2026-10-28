@@ -106,7 +106,7 @@ export default async function CoTradingPage() {
           <h1 className="text-[32px] sm:text-[40px] font-bold tracking-[-0.03em] leading-tight mb-3">Co-Trading Signals</h1>
           <p className="text-[17px] text-white/60 max-w-2xl mb-8">
             A Member of Congress and a corporate insider buying or selling the same company within {WINDOW_DAYS} days of
-            each other, in the same direction. Each row carries a chance baseline: for most of these companies, insiders
+            each other, in the same direction. Each row carries a chance baseline. For most of these companies, insiders
             sell so often that a random trading day already sits inside such a window. Opposite-direction pairs are
             excluded.
           </p>
@@ -125,9 +125,9 @@ export default async function CoTradingPage() {
         <div className="max-w-[1200px] mx-auto">
           <div className="rounded-lg border border-[#8B2D1B]/15 bg-[#FBF7EF] px-5 py-4 mb-6 text-[13px] leading-[1.6] text-[#3A3530]">
             A co-trade is a timing coincidence worth checking, not proof anyone acted on advance knowledge. Each row
-            shows the company&apos;s federal-contract and lobbying exposure, which is why its stock is sensitive to government
-            decisions, but we do not assert that a specific decision moved it on that date, and the dataset does not yet
-            include the member&apos;s committee assignments, so we cannot state their regulatory role here. Both sides link
+            shows the company&apos;s federal-contract and lobbying exposure. That exposure is why its stock is sensitive
+            to government decisions. But we do not assert that a specific decision moved it on that date. The dataset
+            does not yet include the member&apos;s committee assignments, so we cannot state their regulatory role here. Both sides link
             to the actual filing: the member&apos;s STOCK Act disclosure and the insider&apos;s SEC Form 4.
             {pageBaselines.length > 0 && (
               <>
@@ -201,8 +201,7 @@ export default async function CoTradingPage() {
           <p className="text-[11px] text-[#94A3B8] mt-4 leading-relaxed">
             Member trades come from STOCK Act periodic transaction reports (amounts disclosed only as ranges). Insider
             trades come from SEC Form 4 filings (exact share counts; a dollar value where the filing provides one). A match
-            means both traded the same ticker the same direction within {WINDOW_DAYS} days; it does not establish that
-            either knew of the other. The baseline counts open-market buys and sells only (grants, option exercises and
+            means both traded the same ticker the same direction within {WINDOW_DAYS} days. The baseline counts open-market buys and sells only (grants, option exercises and
             tax-withholding sales are excluded) and leaves out two Form 3 rows dated in the future.
           </p>
         </div>

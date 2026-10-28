@@ -111,7 +111,7 @@ export default async function LeaderboardPage() {
       <div className="mb-10">
         <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[#10132A] mb-2">Leaderboards</h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl mb-3">
-          Rankings showing who spends the most, who receives the most, and where influence concentrates.
+          These rankings show who spends the most, who receives the most, and where influence concentrates.
         </p>
         <div className="border border-[#E4D9C8] bg-[#FBF6EC] rounded px-4 py-3 max-w-3xl text-[12px] text-[#5C4A2C] leading-relaxed">
           <span className="font-medium text-[#3F2F18]">Methodology.</span>{" "}
@@ -119,10 +119,10 @@ export default async function LeaderboardPage() {
           sums of the itemized rows this database has ingested from FEC filings and from the
           state campaign-finance systems it covers (Texas, California, Illinois, Virginia,
           Georgia and others). They are not a committee&apos;s full FEC cycle receipts or
-          disbursements, and coverage varies by entity and cycle, so each is a floor.
-          Contributions and transfers are shown separately from independent expenditures, and
-          independent expenditures for a candidate separately from those against; the columns are
-          never added together. Joint-fundraising committees, whose outflows are transfers to
+          disbursements. Coverage varies by entity and cycle, so each is a floor.
+          Contributions and transfers are shown separately from independent expenditures.
+          Independent expenditures for a candidate are shown separately from those against.
+          The columns are never added together. Joint-fundraising committees, whose outflows are transfers to
           their participants, are listed on their own. Click any entity for the itemized rows
           and a link to its FEC committee profile for the official totals.
         </div>
@@ -184,7 +184,7 @@ export default async function LeaderboardPage() {
                 Joint-fundraising committees
               </h3>
               <p className="text-[11px] text-[#64748B] mb-2 leading-relaxed">
-                Listed separately: a joint-fundraising committee&apos;s outflows are transfers of
+                Listed separately. A joint-fundraising committee&apos;s outflows are transfers of
                 its donors&apos; money to the participant committees, not giving of its own.
               </p>
               <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
@@ -352,7 +352,7 @@ export default async function LeaderboardPage() {
           )}
           <p className="mt-2 text-[11px] text-[#64748B] leading-relaxed">
             Connections are relationship rows of every type (votes, donations, lobbying,
-            employment). Names are shown as filed; persons filed as &ldquo;LAST, FIRST&rdquo; are
+            employment). Names are shown as filed. Persons filed as &ldquo;LAST, FIRST&rdquo; are
             reformatted for display. Donor-advised-fund sponsors rank high because each
             IRS Schedule I grant is a row.
           </p>

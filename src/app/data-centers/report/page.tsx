@@ -11,7 +11,7 @@ import { StudyMarkdown } from "@/components/data-centers/StudyMarkdown";
 export const metadata: Metadata = {
   title: "Who Paid for the Data Centers: the report",
   description:
-    "The full QPQ Tracker study of data center political money: who paid, which politicians took it, and the bills, orders and votes that followed in sixteen states and Washington. With methods and a verification log.",
+    "The full QPQ Tracker study of data center political money: who paid, which politicians took it, and the bills, orders and votes that followed in 16 states and Washington. With methods and a verification log.",
 };
 
 const SECTIONS: { id: string; label: string }[] = [
@@ -59,7 +59,7 @@ export default function DataCenterReportPage() {
               QPQ Tracker study
             </span>
             <span className="text-[11px] text-[#94A3B8]">
-              Every figure is checked against the database and its primary record; the verification log is sections 11 and 12.
+              Every figure is checked against the database and its primary record. Sections 11 and 12 hold the verification log.
             </span>
           </div>
           <StudyMarkdown source={study} />

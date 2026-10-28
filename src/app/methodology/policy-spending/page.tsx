@@ -47,7 +47,7 @@ export default function PolicySpendingMethodologyPage() {
         issuing regulator, the relevant dates, a docket or bill identifier, and a
         link to the primary record on the Federal Register, regulations.gov, or
         the regulator&apos;s own site. Where the event corresponds to a rule
-        already catalogued in our database, it links to that record so the
+        already catalogued in our database, it links to that record. Thus the
         positions and issuing-agency relationships already attached to the rule
         appear on the event.
       </Para>
@@ -57,13 +57,13 @@ export default function PolicySpendingMethodologyPage() {
         Positions show which entities engaged with an event and how. They come
         from two sources. The first is our existing relationships graph: public
         statements, testimony, and advocacy already recorded against a rule, each
-        carrying its own citation. The second is lobbying disclosure: where a
+        carrying its own citation. The second is lobbying disclosure. Where a
         financial-sector entity filed a Senate Lobbying Disclosure Act report that
-        names the event&apos;s specific subject, we record that as a position of
-        engagement, evidenced by a link to the filing. A lobbying disclosure shows
-        that an entity worked to influence a rule; it does not by itself state
-        support or opposition, so those positions are marked as engagement rather
-        than a direction. Lobbying-derived positions are tagged as an editorial
+        names the event&apos;s specific subject, we record a position of
+        engagement. A link to the filing is the evidence. A lobbying disclosure
+        shows that an entity worked to influence a rule. It does not by itself
+        state support or opposition. Thus those positions are marked as
+        engagement rather than a direction. Lobbying-derived positions are tagged as an editorial
         topical inference, never presented as a filed statement of position.
       </Para>
 
@@ -83,27 +83,28 @@ export default function PolicySpendingMethodologyPage() {
 
       <SectionHeading>What the Numbers Do and Do Not Mean</SectionHeading>
       <Para>
-        Every dollar figure is a tracked, window-scoped, sector-scoped measure, not
-        a claim about the total money behind a rule and not a claim that any
-        specific dollar was spent to influence that specific outcome. Lobbying
-        reports cover multiple issues at once, so a client&apos;s reported spend is
-        not attributable to a single event. Where tracked giving can be split into
-        independent expenditures supporting or opposing a position, that split is
-        shown; the remainder is direct contributions, which carry no stated
-        direction. Figures reconcile against FEC and Senate disclosure records as
-        the tracked totals they are, and are labelled as such rather than as
-        cycle-wide industry totals.
+        Every dollar figure is a tracked, window-scoped, sector-scoped measure.
+        It is not a claim about the total money behind a rule. Nor is it a
+        claim that any specific dollar was spent to influence that specific
+        outcome. Lobbying reports cover multiple issues at once. Thus a
+        client&apos;s reported spend is not attributable to a single event.
+        Where tracked giving can be split into independent expenditures
+        supporting or opposing a position, that split is shown. The remainder
+        is direct contributions, which carry no stated direction. Figures
+        reconcile against FEC and Senate disclosure records as the tracked
+        totals they are. They are labelled as such rather than as cycle-wide
+        industry totals.
       </Para>
 
       <SectionHeading>Limits</SectionHeading>
       <Para>
         The one-year window is a transparent heuristic, not a causal finding.
-        Sector attribution is coarse, since a firm that gives across many issues is
+        Sector attribution is coarse. A firm that gives across many issues is
         counted whenever it carries the relevant sector tag. Position coverage
-        depends on what has been disclosed and matched so far, so an absence of
-        positions on an event means none have been recorded, not that none exist.
-        The feature is a factual join between two public datasets, political
-        spending and specific regulatory events, presented so a reader can follow
+        depends on what has been disclosed and matched so far. An absence of
+        positions on an event means none have been recorded, not that none
+        exist. The feature is a factual join between two public datasets:
+        political spending and specific regulatory events. Readers can follow
         every figure to its primary source and judge it independently.
       </Para>
     </div>

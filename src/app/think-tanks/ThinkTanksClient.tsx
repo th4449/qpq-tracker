@@ -175,14 +175,13 @@ export function ThinkTanksClient({
           Think Tank Funding and Policy Links
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-3xl">
-          How foundations and donor-advised funds fund think tanks, from the
-          grantors&rsquo; own IRS filings, and what those think tanks published
-          or lobbied on afterwards. The largest grantors on record are
-          donor-advised-fund sponsors (Schwab Charitable, Fidelity Charitable),
-          which are the legal grantor and not the original donor. A chain here
-          means a funder gave, and the think tank is on record on an outcome
-          dated after that funding; it does not establish that the money
-          produced the research or the outcome.
+          Foundations and donor-advised funds fund think tanks. This page
+          reads the grantors&rsquo; own IRS filings and shows what those think
+          tanks published or lobbied on afterwards. The largest grantors on
+          record are donor-advised-fund sponsors (Schwab Charitable, Fidelity
+          Charitable). They are the legal grantor, not the original donor. A
+          chain here means a funder gave, and the think tank is on record on
+          an outcome dated after that funding.
         </p>
       </div>
 
@@ -307,15 +306,16 @@ export function ThinkTanksClient({
           been ingested (foundations and donor-advised-fund sponsors; a DAF
           sponsor is the legal grantor, not the original donor). &quot;Press
           estimates&quot; are figures from investigative reporting seeded without
-          a filing citation; they are shown for context and never added to any
+          a filing citation. They are shown for context and never added to any
           total. &quot;Policy links&quot; are relationship records saying a think tank
           published research on, lobbied on, or advocated on a specific policy
-          outcome; the label shows what the record says and the stance where
+          outcome. The label shows what the record says and the stance where
           the text states one. Links flagged &quot;editorial inference&quot;
           have no document-level citation. In the pipeline, an outcome is chained
           to a funder only when it is dated after the end of the grant&rsquo;s
-          tax year (or after the donation date). None of this is proof of
-          causation.
+          tax year (or after the donation date). The funding shown is publicly
+          disclosed, and no violation of law is alleged. None of this is proof
+          of causation.
         </p>
       </div>
     </div>

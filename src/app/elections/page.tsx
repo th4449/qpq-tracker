@@ -93,11 +93,10 @@ export default async function ElectionsPage() {
             Election Money, Race by Race
           </h1>
           <p className="text-[17px] text-white/60 max-w-2xl mb-8">
-            For each candidate-cycle: who gave direct PAC contributions, who
-            spent independently for and against the candidate, and, for
-            candidates who went on to serve, how they voted on legislation
-            dated after the election. Timing is reported as timing; the data
-            does not establish that any vote was caused by any contribution.
+            For each candidate-cycle, see who gave direct PAC contributions
+            and who spent independently for and against the candidate. For
+            candidates who went on to serve, see how they voted on legislation
+            dated after the election.
           </p>
 
           {/* Stats bar */}

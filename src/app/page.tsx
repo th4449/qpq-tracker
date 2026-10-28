@@ -227,7 +227,7 @@ const SECTOR_CONFIGS = [
     sectorLabel: "Crypto Industry",
     headline: "Crypto super PACs spent $135M+ in the 2024 congressional races",
     description:
-      "Fairshake and its affiliates spent record sums for candidates who favoured lighter digital-asset rules and against those who did not. The GENIUS Act, the industry's stablecoin framework, was signed eight months after the election.",
+      "Fairshake and its affiliates spent record sums for candidates who favoured lighter digital-asset rules. They spent against those who did not. The GENIUS Act, the industry's stablecoin framework, became law eight months after the election.",
     flowSteps: ["Crypto firms", "Super PACs", "Candidates", "Stablecoin law"],
     href: "/elections",
     accentColor: "#3B82F6",
@@ -237,7 +237,7 @@ const SECTOR_CONFIGS = [
     sectorLabel: "Israel Lobby",
     headline: "AIPAC-aligned PACs set spending records in Democratic primaries",
     description:
-      "Pro-Israel PACs, led by AIPAC's United Democracy Project, spent record sums for and against candidates in 2024 Democratic primaries. The filings show who paid and who was targeted; the results are the voters'.",
+      "Pro-Israel PACs, led by AIPAC's United Democracy Project, spent record sums for and against candidates in 2024 Democratic primaries. The filings show who paid and who was targeted.",
     flowSteps: ["Donors", "AIPAC / UDP", "Primary spending", "Primary results"],
     href: "/israel-lobby",
     accentColor: "#8B5CF6",
@@ -247,7 +247,7 @@ const SECTOR_CONFIGS = [
     sectorLabel: "Defense / Military-Industrial",
     headline: "Defense contractor PACs give to the members who write the Pentagon budget",
     description:
-      "Boeing, Lockheed Martin and General Dynamics PACs give to members of the Armed Services and Appropriations committees. We track the donations and the USASpending.gov contract awards side by side; the record shows timing and proximity, not cause.",
+      "Boeing, Lockheed Martin and General Dynamics PACs give to members of the Armed Services and Appropriations committees. We track the donations and the USASpending.gov contract awards side by side.",
     flowSteps: ["Contractors", "PACs", "Armed Services members", "Contract awards"],
     href: "/industries/defense",
     accentColor: "#EF4444",
@@ -257,7 +257,7 @@ const SECTOR_CONFIGS = [
     sectorLabel: "Think Tanks",
     headline: "Who funds the think tanks whose papers reach Congress",
     description:
-      "Think tanks disclose few donors, so the tracked money here is thin. This database records what is disclosed and links think-tank output to the bills and rulemakings that cite it; it claims nothing the filings do not show.",
+      "Think tanks disclose few donors. Thus the tracked money here is thin. This database records what is disclosed. It links think-tank output to the bills and rulemakings that cite it.",
     flowSteps: ["Disclosed donors", "Think tanks", "Policy papers", "Bills and rules"],
     href: "/think-tanks",
     accentColor: "#14B8A6",
@@ -761,9 +761,10 @@ export default async function HomePage() {
 
           <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#F5EFE6]/65 max-w-[700px] mb-4">
             In the 2024 federal elections, donors who gave $3,300 or more
-            (roughly 0.14% of U.S. adults, by our arithmetic from
-            OpenSecrets&rsquo; donor counts) supplied $8.1 billion, more
-            than three-quarters of all itemized individual giving.{" "}
+            supplied $8.1 billion. That is more than three-quarters of all
+            itemized individual giving. Those donors are roughly 0.14% of
+            U.S. adults, by our arithmetic from OpenSecrets&rsquo; donor
+            counts.{" "}
             <a
               href={SOURCES.osDonorDemographics}
               target="_blank"
@@ -784,14 +785,14 @@ export default async function HomePage() {
             </a>
           </p>
           <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#F5EFE6]/65 max-w-[700px] mb-8">
-            This project turns that debate into something you can check: a
-            graph of {num(entryPoints.totalEntities)} entities
+            You can check that debate yourself. The tracker is a graph
+            of {num(entryPoints.totalEntities)} entities
             and {num(entryPoints.totalRelationships)} documented
-            connections that traces money from donor to PAC to candidate, and
+            connections. It traces money from donor to PAC to candidate, then
             on to the votes, regulations, federal contracts, and lobbying
-            campaigns that follow. Built from FEC filings, the Federal
-            Register, USASpending.gov, Congressional voting records, and
-            lobbying disclosures.
+            campaigns that follow. The data comes from FEC filings, the
+            Federal Register, USASpending.gov, Congressional voting records,
+            and lobbying disclosures.
           </p>
 
           {/* Primary CTA — explore the graph */}
@@ -824,28 +825,26 @@ export default async function HomePage() {
               </h2>
               <div className="space-y-4 text-[15px] sm:text-[16px] leading-[1.65] text-[#F5EFE6]/75 max-w-[820px]">
                 <p>
-                  To the extent Americans can track the money in politics at
-                  all, the data is spread across multiple databases that are
-                  difficult to access and built for narrow uses. With the Quid
-                  Pro Quo (QPQ) Tracker, we are making that data accessible to
-                  every American by combining those separate, tedious datasets
-                  into one easy-to-search database.
+                  Americans who try to track the money in politics find it
+                  spread across many databases. Each is difficult to access and
+                  built for a narrow use. The Quid Pro Quo (QPQ) Tracker
+                  combines those separate, tedious datasets into one database
+                  that every American can search.
                 </p>
                 <p>
-                  Alongside campaign-finance filings, we have parsed and
-                  labeled federal regulations and the comments filed with
-                  regulators such as the SEC and CFTC, and added the federal
-                  lobbying disclosure database, the Foreign Agents Registration
-                  Act (FARA) database, and election results. The result is
-                  searchable data that lets you follow money into the political
-                  system, see who it supported and which lobbying and
-                  regulatory fights it was part of, and follow it all the way
-                  to how the outcome affects you.
+                  We start from campaign-finance filings. We parsed and labeled
+                  federal regulations and the comments filed with regulators
+                  such as the SEC and CFTC. We added the federal lobbying
+                  disclosure database, the Foreign Agents Registration Act
+                  (FARA) database, and election results. You can follow money
+                  into the political system and see who it supported. You can
+                  see which lobbying and regulatory fights it was part of. And
+                  you can follow it all the way to how the outcome affects you.
                 </p>
                 <p className="text-[#F5EFE6]">
-                  Fighting corruption requires transparency and an
-                  understanding of how corruption affects you. The QPQ Tracker
-                  is built to help American citizens understand how money in
+                  Fighting a corrupt system requires transparency. It also
+                  requires citizens to understand how that system affects them.
+                  The QPQ Tracker exists to show American citizens how money in
                   politics affects them directly.
                 </p>
               </div>
@@ -889,19 +888,20 @@ export default async function HomePage() {
 
               <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[780px] mb-5">
                 The payer of record is usually the utility, not the hyperscaler.
-                Dominion gave {fmtMillion(dcDominion)} in Virginia; PG&amp;E{" "}
-                {fmtMillion(dcPge)} in California (corporate and PAC direct
-                giving in the state filing systems). Georgia Power&rsquo;s
-                treasury gave Gov. Brian Kemp $1.125 million in six
-                contributions from November 2023 to June 2026: $50,000 before
-                his May 7, 2024 veto of the bill that would have paused the
-                sales-tax exemption, and $1.0 million in two $500,000 cheques on
-                October 10, 2025 and January 19, 2026, seventeen and
-                twenty months after it. Its employee PAC gave him another
-                $25,000 in October 2023. We read the filings beside the votes,
-                the vetoes and the commission orders in{" "}
-                {dcStates ?? "the"} states, and the two floor votes in Congress,
-                and verified every figure against the record it came from.
+                Dominion gave {fmtMillion(dcDominion)} in Virginia. PG&amp;E
+                gave {fmtMillion(dcPge)} in California. Both are corporate and
+                PAC direct giving in the state filing systems. Georgia
+                Power&rsquo;s treasury gave Gov. Brian Kemp $1.125 million in
+                six contributions from November 2023 to June 2026. Of that,
+                $50,000 came before his May 7, 2024 veto of the bill that would
+                have paused the sales-tax exemption. Two $500,000 cheques, $1.0
+                million in all, came on October 10, 2025 and January 19, 2026,
+                17 and 20 months after the veto. Its employee PAC gave him
+                another $25,000 in October 2023. We read the filings beside the
+                votes, the vetoes and the commission orders in{" "}
+                {dcStates ?? "the"} states, and beside the two floor votes in
+                Congress. We verified every figure against the record it came
+                from.
               </p>
 
               <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">
@@ -964,11 +964,11 @@ export default async function HomePage() {
 
               <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[780px] mb-5">
                 Before contaminated lettuce reached American consumers, the
-                numeric water-safety standard had been deleted and the
-                traceability rule defunded. This study reads the contribution
-                ledger, the lobbying filings, and the rulemaking calendar side
-                by side, every figure verified against the FEC and the Senate
-                lobbying database.
+                numeric water-safety standard had been deleted. The
+                traceability rule had been defunded. This study reads the
+                contribution ledger, the lobbying filings, and the rulemaking
+                calendar side by side. Every figure is verified against the FEC
+                and the Senate lobbying database.
               </p>
 
               <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">
@@ -986,8 +986,8 @@ export default async function HomePage() {
                     $710K
                   </div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
-                    of lobbying on &ldquo;food regulation&rdquo; aimed at
-                    Congress, never the FDA
+                    of lobbying on &ldquo;Regulation of food safety&rdquo;
+                    aimed at Congress, never the FDA
                   </div>
                 </div>
                 <div>
@@ -1038,14 +1038,14 @@ export default async function HomePage() {
               <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[760px] mb-5">
                 The United Democracy Project&rsquo;s $80.3 million war chest is
                 usually described as pro-Israel donor money. The itemized
-                receipts are more specific: AIPAC&rsquo;s own 501(c)(4) treasury
+                receipts are more specific. AIPAC&rsquo;s own 501(c)(4) treasury
                 supplied <strong className="text-[#F5EFE6] font-semibold">$30 million</strong>{" "}
                 of it this cycle, including $25 million on a single day in
-                September 2025, and $51.6 million in direct transfers across
-                the 2022&ndash;2026 cycles. Because that 501(c)(4) is a
-                nonprofit and does not disclose its own donors, more than a
-                third of the money behind the spending cannot be traced further
-                through public disclosures.
+                September 2025. Across the 2022&ndash;2026 cycles, it supplied
+                $51.6 million in direct transfers. That 501(c)(4) is a
+                nonprofit and does not disclose its own donors. Thus more than
+                a third of the money behind the spending cannot be traced
+                further through public disclosures.
               </p>
 
               <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">
@@ -1121,13 +1121,13 @@ export default async function HomePage() {
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
               These ten are among the largest individual donors tracked in this
-              database, out
-              of {num(entryPoints.personDonorCount)} individual
-              federal donors in the graph, duplicate records combined by name. Their giving spans both parties and every
-              major spending vehicle. Each card shows where the largest share
-              of their tracked money went; click through to see the donor&apos;s
-              full network: the PACs they fund, the candidates those PACs
-              support or oppose, and the policy record that follows.
+              database. The graph holds {num(entryPoints.personDonorCount)}{" "}
+              individual federal donors, duplicate records combined by name.
+              Their giving spans both parties and every major spending
+              vehicle. Each card shows where the largest share of their
+              tracked money went. Click through to see the donor&apos;s full
+              network: the PACs they fund, the candidates those PACs support
+              or oppose, and the policy record that follows.
             </p>
           </div>
 
@@ -1141,9 +1141,9 @@ export default async function HomePage() {
             /* Say the figures are missing rather than showing an empty grid
                under a headline that promises ten donors. */
             <div className="rounded-md border border-[#8B2D1B]/15 bg-white px-5 py-6 text-[13px] leading-[1.6] text-[#3A3530]">
-              Donor figures are temporarily unavailable because the database
-              did not respond in time for this request. Nothing here is zero; the
-              numbers simply could not be read.{" "}
+              Donor figures are temporarily unavailable. The database did not
+              respond in time for this request. Nothing here is zero. The
+              numbers could not be read.{" "}
               <Link href="/leaderboard" className="underline underline-offset-2 hover:text-[#6B1A1A]">
                 Try the donor leaderboard
               </Link>{" "}
@@ -1153,10 +1153,10 @@ export default async function HomePage() {
 
           <p className="mt-6 text-[11px] leading-[1.6] text-[#64748B] max-w-[860px]">
             Tracked totals are FEC-itemized federal contributions ingested into
-            this database, deduplicated for amended filings, spanning the
-            2016–2024 cycles. Coverage varies by donor, so these are a floor,
-            not a full-cycle total, and will differ from figures reported
-            elsewhere. Cross-reference:{" "}
+            this database. They are deduplicated for amended filings and span
+            the 2016–2024 cycles. Coverage varies by donor, so these are a
+            floor, not a full-cycle total. They will differ from figures
+            reported elsewhere. Cross-reference:{" "}
             <a
               href={SOURCES.osBiggestDonors}
               target="_blank"
@@ -1185,12 +1185,12 @@ export default async function HomePage() {
               Crypto industry money in the 2024 elections, and the 2025 law that followed
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#F5EFE6]/65">
-              This case follows one industry through one election cycle: from
-              donors to PACs, PACs to races, races to legislation, and
-              legislation to agency rules. Every step below links into the graph.
-              Crypto corporations put more than $170M into intervening in 2024
-              congressional races, more than a third of all disclosed corporate
-              election spending that cycle{" "}
+              This case follows one industry through one election cycle. It
+              runs from donors to PACs, PACs to races, races to legislation,
+              and legislation to agency rules. Every step below links into the
+              graph. Crypto corporations put more than $170M into intervening
+              in 2024 congressional races. That was more than a third of all
+              disclosed corporate election spending that cycle{" "}
               <a
                 href={SOURCES.citizenBigCrypto}
                 target="_blank"
@@ -1216,10 +1216,11 @@ export default async function HomePage() {
               <CaseLink href={`/entity/${IDS.defendAmericanJobs}`}>Defend American Jobs</CaseLink> and{" "}
               <CaseLink href={`/entity/${IDS.protectProgress}`}>Protect Progress</CaseLink>.
               Coinbase alone gave $75.5M to federal super PACs across the 2024
-              FEC cycle, $73.5M of it to Fairshake, Defend American Jobs and
-              Protect Progress, and $2.0M to the four congressional leadership
-              super PACs; $50.5M arrived before election day and $25.0M was
-              banked in December 2024, after the votes were counted. Each funder&apos;s
+              FEC cycle. Of that, $73.5M went to Fairshake, Defend American
+              Jobs and Protect Progress, and $2.0M to the four congressional
+              leadership super PACs. $50.5M arrived before election day. The
+              other $25.0M was banked in December 2024, after the votes were
+              counted. Each funder&apos;s
               itemized contributions, with FEC filing links, are on their
               entity page.
             </CaseStep>
@@ -1235,7 +1236,7 @@ export default async function HomePage() {
               >
                 (CNBC)
               </a>
-              ; Fairshake&apos;s own FEC-reported outside spending was $40.7M{" "}
+              . Fairshake&apos;s own FEC-reported outside spending was $40.7M{" "}
               <a
                 href={SOURCES.osFairshakeOutside}
                 target="_blank"
@@ -1246,8 +1247,8 @@ export default async function HomePage() {
               </a>
               . Defend American Jobs backed{" "}
               <CaseLink href={`/entity/${IDS.moreno}`}>Bernie Moreno</CaseLink> against
-              Senator <CaseLink href={`/entity/${IDS.brown}`}>Sherrod Brown</CaseLink>,
-              who chaired the Senate Banking Committee and was among the
+              Senator <CaseLink href={`/entity/${IDS.brown}`}>Sherrod Brown</CaseLink>.
+              Brown chaired the Senate Banking Committee and was among the
               industry&apos;s most prominent skeptics. Fairshake spent $10.1M
               in tracked independent expenditures opposing{" "}
               <CaseLink href={`/entity/${IDS.porter}`}>Katie Porter</CaseLink> in
@@ -1255,19 +1256,20 @@ export default async function HomePage() {
             </CaseStep>
 
             <CaseStep step="3" title="The seats change">
-              Moreno won; Brown, a three-term incumbent, lost. Porter finished
-              third in her primary. The Congress seated in January 2025 passed
-              the industry&apos;s two priority bills by July.{" "}
+              Moreno won. Brown, a three-term incumbent, lost. Porter finished
+              third in her primary. By July, the Congress seated in January
+              2025 had enacted the GENIUS Act and the House had passed the
+              CLARITY Act, the industry&apos;s two priority bills.{" "}
               <CaseLink href="/elections">See every race the money touched →</CaseLink>
             </CaseStep>
 
             <CaseStep step="4" title="The rules change">
               On July 17, 2025 the{" "}
               <CaseLink href={`/bill/${IDS.clarityAct}`}>CLARITY Act</CaseLink> passed
-              the House; on July 18, 2025 the{" "}
+              the House. On July 18, 2025 the{" "}
               <CaseLink href={`/bill/${IDS.geniusAct}`}>GENIUS Act</CaseLink>, the
-              stablecoin framework the industry sought, was signed into law.
-              Since then this database has
+              stablecoin framework the industry sought, became law. Since
+              then this database has
               tracked {stablecoinRules.rulemakings} distinct federal
               rulemakings implementing that framework
               ({stablecoinRules.finalRules} final, the rest proposed rules).{" "}
@@ -1277,9 +1279,11 @@ export default async function HomePage() {
 
           <div className="mt-12 pt-8 border-t border-[#F5EFE6]/15 flex flex-col sm:flex-row sm:items-center gap-5 justify-between">
             <p className="text-[13px] leading-[1.6] text-[#F5EFE6]/55 max-w-[560px]">
-              Correlation is not proof of causation. Every link in this chain
-              is a public record: an FEC filing, a certified election result,
-              a roll-call vote or a Federal Register entry.
+              Every link in this chain is a public record: an FEC filing, a
+              certified election result, a roll-call vote or a Federal
+              Register entry. All of the conduct on this page is lawful and
+              publicly disclosed. We allege no violation of law and make no
+              causal claim.
             </p>
             <Link
               href="/explore?start=Fairshake"
@@ -1305,9 +1309,9 @@ export default async function HomePage() {
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
               Independent-expenditure campaigns funded by a handful of donors
-              spent heavily against three Democrats in 2024 primaries, and all
-              three lost: two incumbents and one open-seat candidate. The fourth
-              card is a case where the money did not decide the result.
+              spent heavily against three Democrats in 2024 primaries. All
+              three lost: two incumbents and one open-seat candidate. The
+              fourth card shows a split result.
             </p>
           </div>
 
@@ -1320,7 +1324,7 @@ export default async function HomePage() {
                   <>
                     <Link href={`/entity/${IDS.udp}`} className="underline underline-offset-2 hover:text-[#6B1A1A]">United Democracy Project</Link>{" "}
                     (AIPAC&apos;s super PAC) spent $9.9M in tracked independent
-                    expenditures opposing him, in what Politico called the{" "}
+                    expenditures opposing him. Politico called it the{" "}
                     <a
                       href={SOURCES.politicoBowman}
                       target="_blank"
@@ -1362,7 +1366,7 @@ export default async function HomePage() {
                   <>
                     <Link href={`/entity/${IDS.fairshake}`} className="underline underline-offset-2 hover:text-[#6B1A1A]">Fairshake</Link>{" "}
                     spent $10.1M in tracked independent expenditures opposing
-                    her. She finished third in California&apos;s open primary;{" "}
+                    her. She finished third in California&apos;s open primary.{" "}
                     <a
                       href={SOURCES.nprCaSenate}
                       target="_blank"
@@ -1382,10 +1386,10 @@ export default async function HomePage() {
                 body: (
                   <>
                     In 2022, <Link href={`/entity/${IDS.thiel}`} className="underline underline-offset-2 hover:text-[#6B1A1A]">Peter Thiel</Link>{" "}
-                    put $20M (tracked) into Saving Arizona PAC backing Blake
-                    Masters and $15M into Protect Ohio Values backing J.D.
-                    Vance. Vance won his Senate race; Masters lost his.
-                    Concentrated money shapes the ballot but does not
+                    put $20M (tracked) into Saving Arizona PAC, which backed
+                    Blake Masters. He put $15M into Protect Ohio Values, which
+                    backed J.D. Vance. Vance won his Senate race. Masters lost
+                    his. Concentrated money shapes the ballot. But it does not
                     guarantee the outcome.
                   </>
                 ),
@@ -1421,9 +1425,9 @@ export default async function HomePage() {
 
           <p className="mt-6 text-[11px] leading-[1.6] text-[#64748B] max-w-[860px]">
             &quot;Tracked&quot; figures are the independent-expenditure filings
-            ingested into this database and can undercount full-cycle totals
-            reported by the FEC. Every figure links to its filings on the
-            entity page.
+            ingested into this database. They can undercount full-cycle
+            totals reported by the FEC. Every figure links to its filings on
+            the entity page.
           </p>
         </div>
       </div>
@@ -1442,8 +1446,8 @@ export default async function HomePage() {
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
               Polls show what Americans believe about money in politics. Public
-              records show what was given and what happened next. This project
-              puts the two side by side.
+              records show what was given and what happened next. The QPQ
+              Tracker puts the two side by side.
             </p>
           </div>
 
@@ -1543,10 +1547,9 @@ export default async function HomePage() {
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
               Each of these opens the graph at a key entity. Click any node to
-              expand its connections: donors lead to their PACs, PACs to their
-              candidates, and candidates to their votes and the government
-              contracts they steer. Corporate records are available for any
-              donor.
+              expand its connections. Donors lead to their PACs, PACs to their
+              candidates, and candidates to their votes and to federal
+              contracts. Corporate records are available for any donor.
             </p>
           </div>
 
@@ -1621,12 +1624,12 @@ export default async function HomePage() {
             <p className="mt-4 text-[15px] leading-[1.6] text-[#3A3530]">
               Crypto super PACs spent against the Senate Banking chairman and
               for his challenger. Defense contractor PACs give to the members
-              who sit on the committees that authorize their programs, and we
-              track both the donations and the federal contracts via
+              who sit on the committees that authorize their programs. We
+              track both the donations and the federal contracts, via
               USASpending.gov. Israel-lobby PACs spend heavily for and against
-              candidates in Democratic primaries. Each card lays the money in
-              beside the policy record that followed, with corporate records
-              from OpenCorporates on every donor.
+              candidates in Democratic primaries. Each card lays the money
+              beside the policy record that followed. Every donor carries
+              corporate records from OpenCorporates.
             </p>
           </div>
 
@@ -1637,7 +1640,7 @@ export default async function HomePage() {
           </div>
           <p className="mt-4 text-[11px] leading-[1.6] text-[#64748B] max-w-[860px]">
             Figures are tracked FEC and state filings ingested into this
-            database, one hop from the sector&apos;s own firms and PACs: direct
+            database, one hop from the sector&apos;s own firms and PACs. Direct
             giving to candidates, independent expenditures for, independent
             expenditures against, and independent expenditures whose filing
             does not record a direction are reported separately and never summed.

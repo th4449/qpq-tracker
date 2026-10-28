@@ -243,7 +243,7 @@ function IssuesTab({ data }: { data: LobbyingIssueBreakdown[] }) {
     <div className="space-y-2">
       <p className="text-[12px] text-[#64748B] leading-relaxed">
         Each figure is the lobbying client spend (LDA, whole filing) on filings that list this issue code. A filing
-        lists about three issue codes on average and its full amount is counted under every one of them, so the
+        lists about three issue codes on average. Its full amount is counted under every one of them, so the
         totals overlap and do not sum to the headline total.
       </p>
       {data.map((issue) => (

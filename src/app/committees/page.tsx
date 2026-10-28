@@ -59,20 +59,19 @@ export default async function CommitteesPage() {
           Committee Influence Scores
         </h1>
         <p className="text-[11px] text-[#64748B] max-w-3xl leading-relaxed">
-          Ranks congressional committees by a composite influence score
-          that weighs tracked direct contributions received by current
-          committee members, breadth of the donor base, and the number of
-          industries whose donors reach the committee. Scores are relative
-          ranks, not dollar figures, because the donation data covers
-          only QPQ Tracker contributions, not full FEC cycle
-          totals.
+          This page ranks congressional committees by a composite influence
+          score. The score weighs tracked direct contributions received by
+          current committee members, the breadth of the donor base, and the
+          number of industries whose donors reach the committee. Scores are
+          relative ranks, not dollar figures. The donation data covers only
+          QPQ Tracker contributions, not full FEC cycle totals.
         </p>
         <p className="text-[11px] text-[#7A1D1D] max-w-3xl leading-relaxed mt-2">
           Caveat: every dollar figure is a current member&apos;s tracked
           receipts across all cycles, not receipts while serving on the
           committee. The membership records carry no dates
-          {data.available && <> ({data.summary.membershipsWithDates} of {fmtNumber(data.summary.membershipRows)} rows)</>}, and there is no
-          non-member baseline, so a high figure says the committee&apos;s
+          {data.available && <> ({data.summary.membershipsWithDates} of {fmtNumber(data.summary.membershipRows)} rows)</>}. There is no
+          non-member baseline. So a high figure says the committee&apos;s
           members raise a lot, not that the committee seat attracted it.
           Independent expenditures for or against members are shown
           separately and are never counted as receipts.
@@ -132,7 +131,7 @@ export default async function CommitteesPage() {
               Data note: {fmtNumber(data.summary.membersDropped)} membership
               records put a member in a committee of the other chamber (for
               example, senators listed on the House Appropriations Committee,
-              system code hsap00). Those records are set aside here: each
+              system code hsap00). Those records are set aside here. Each
               committee counts only members whose own chamber, taken from
               their voting record, matches the committee&apos;s chamber from
               its congress.gov system code (hs = House, ss = Senate). The

@@ -27,16 +27,18 @@ export default function DonatePage() {
       {/* Context section */}
       <div className="bg-[hsl(var(--aca-light))] rounded-lg p-6 mb-8 border border-[hsl(var(--aca-rule))]">
         <p className="text-sm text-[hsl(var(--aca-text))] leading-relaxed mb-4">
-          The Quid Pro Quo (QPQ) Tracker is an independent, open-source investigative
-          database that tracks the connections between political donations,
-          lobbying expenditures, dark money flows, federal contracts, and policy
-          outcomes.
+          The Quid Pro Quo (QPQ) Tracker is an independent, open-source
+          investigative database. It tracks the connections between political
+          donations, lobbying expenditures, dark money flows, federal
+          contracts, and policy outcomes. It exists so citizens can examine
+          the lawful corruption of American politics for themselves.
         </p>
         <p className="text-sm text-[hsl(var(--aca-text))] leading-relaxed mb-4">
-          Your contribution goes directly toward server hosting, database
-          infrastructure, and the API access fees required to pull real-time data
-          from the FEC, ProPublica, OpenSecrets, and other primary sources. The
-          site has no paywall, no advertising and no corporate sponsors.
+          Your contribution pays directly for server hosting, database
+          infrastructure, and the API access fees needed to pull real-time
+          data from the FEC, ProPublica, OpenSecrets, and other primary
+          sources. The site has no paywall, no advertising and no corporate
+          sponsors.
         </p>
         <p className="text-sm text-[hsl(var(--aca-text))] leading-relaxed">
           The QPQ Tracker is a project of{" "}

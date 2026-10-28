@@ -14,7 +14,7 @@ export const metadata = {
 const serif = { fontFamily: "var(--font-serif), Georgia, serif" } as const;
 
 const HERO_INTRO =
-  "This section covers two kinds of insider: corporate insiders trading their own company's stock, and members of Congress trading stocks while they hold office. Both are required to disclose their trades, and the disclosures show when each trade was made.";
+  "This section covers two kinds of insider: corporate insiders trading their own company's stock, and members of Congress trading stocks while they hold office. Both must disclose their trades. The disclosures show when each trade was made.";
 
 async function getCounts() {
   const sb = createServiceClient();
@@ -51,8 +51,8 @@ type Block = { heading: string; paras: string[] };
 const CORP: Block = {
   heading: "Corporate insider trading, explained",
   paras: [
-    "A company's own officers, directors, and anyone holding more than ten percent of its stock are required by the Securities and Exchange Commission to report every trade they make in that stock, on a public filing called Form 4, within two business days. The filings are legal and routine, and they record the timing of each trade.",
-    "We take every open-market purchase and sale these insiders disclosed across the companies we track and measure how the stock moved over the month after each trade, compared with the market as a whole. A sale that lands just before an abnormal drop, or a purchase just before an abnormal rise, is a trade timed to the insider's benefit.",
+    "A company's own officers, directors, and anyone holding more than ten percent of its stock must report every trade they make in that stock to the Securities and Exchange Commission. They report on a public filing called Form 4, within two business days. The filings are legal and routine. They record the timing of each trade.",
+    "We take every open-market purchase and sale these insiders disclosed across the companies we track. Then we measure how the stock moved over the month after each trade, compared with the market as a whole. A sale that lands just before an abnormal drop, or a purchase just before an abnormal rise, is a trade timed to the insider's benefit.",
   ],
 };
 
@@ -60,7 +60,7 @@ const READ_CORP: Block = {
   heading: "How to read the corporate score",
   paras: [
     "Each insider carries a score from 0 to 100, set by their single best-timed trade. Higher means better timed in the insider's favor.",
-    "The score is built from four parts. The largest is how unusual the move was for that particular stock, measured in standard deviations of its own history. That matters because a twelve percent move in a steady name like Lockheed Martin is a far rarer event than a twenty-seven percent move in a volatile one like Palantir, and the score treats it that way, so a number means the same thing from one company to the next. The other three parts are whether the direction favored the insider, the dollar size of the trade, and how senior the insider was, with a chief executive or chief financial officer weighted above a director above a passive large holder.",
+    "The score is built from four parts. The largest is how unusual the move was for that particular stock, measured in standard deviations of its own history. A 12 percent move in a steady name like Lockheed Martin is a far rarer event than a 27 percent move in a volatile one like Palantir. The score treats it that way, so a number means the same thing from one company to the next. The other three parts are whether the direction favored the insider, the dollar size of the trade, and how senior the insider was. A chief executive or chief financial officer is weighted above a director, and a director above a passive large holder.",
     "Open any row to see the role, the dollar value, the exact one-month window, the market-adjusted move, and the standardized z-score behind it.",
   ],
 };
@@ -68,22 +68,22 @@ const READ_CORP: Block = {
 const CONG: Block = {
   heading: "Congressional stock trading, explained",
   paras: [
-    "Members of Congress and senior staff must disclose their securities trades under the 2012 STOCK Act, in periodic transaction reports filed with the House and the Senate. The concern differs from the corporate side: a lawmaker trades while holding a seat that can write laws about, fund, investigate, or oversee the companies they trade, and trading around knowledge gained in office is the conflict. Whether a given trade touches a member's own committee is not something this dataset can yet say: committee assignments are not loaded.",
+    "Members of Congress and senior staff must disclose their securities trades under the 2012 STOCK Act. They file periodic transaction reports with the House and the Senate. The concern differs from the corporate side. A lawmaker trades while holding a seat that can write laws about, fund, investigate, or oversee the companies they trade. The law permits those trades and requires only that they be disclosed. Trading around knowledge gained in office is the conflict. This dataset cannot yet say whether a given trade touches a member's own committee, because committee assignments are not loaded.",
   ],
 };
 
 const READ_CONG: Block = {
   heading: "What the congressional numbers mean",
   paras: [
-    "Two things make this data read differently. First, the law requires amounts to be disclosed only as ranges, such as 1,001 to 15,000 dollars, never as exact figures, so every trade shows a low and a high rather than a single number. Second, disclosure lags. A member can report a trade weeks after making it, and the gap between the transaction date and the disclosure date is shown as the disclosure delay.",
-    "Each row shows the member, the company and its ticker, whether the trade was a purchase, a sale or an exchange, the disclosed dollar range, and the transaction date. Coverage is two sources: Senate Stock Watcher, Senate periodic transaction reports from 2012 to 2020, which carry no disclosure dates, and Capitol Trades, a smaller set of House and Senate trades from 2023 to 2026, which do. No House trades before 2023 are loaded, so the disclosure-delay column is filled only for the Capitol Trades rows.",
+    "Two things make this data read differently. First, the law requires amounts to be disclosed only as ranges, such as 1,001 to 15,000 dollars, never as exact figures. So every trade shows a low and a high rather than a single number. Second, disclosure lags. A member can report a trade weeks after making it, and the gap between the transaction date and the disclosure date is shown as the disclosure delay.",
+    "Each row shows the member, the company and its ticker, whether the trade was a purchase, a sale or an exchange, the disclosed dollar range, and the transaction date. Coverage comes from two sources. Senate Stock Watcher holds Senate periodic transaction reports from 2012 to 2020, which carry no disclosure dates. Capitol Trades holds a smaller set of House and Senate trades from 2023 to 2026, which do. No House trades before 2023 are loaded, so the disclosure-delay column is filled only for the Capitol Trades rows.",
   ],
 };
 
 const CONNECT: Block = {
   heading: "Where the two connect",
   paras: [
-    "A corporate insider and a member of Congress trading the same company the same way within a month of each other may warrant a closer look, since the two may have been acting on the same information. It is also common by chance: insiders at the large contractors in this dataset sell so often that a random day frequently falls inside such a window. The co-trading page reports that chance baseline next to every match.",
+    "A corporate insider and a member of Congress who trade the same company the same way within a month of each other may warrant a closer look. The two may have been acting on the same information. But such matches are also common by chance. Insiders at the large contractors in this dataset sell so often that a random day frequently falls inside such a window. The co-trading page reports that chance baseline next to every match.",
   ],
 };
 
@@ -263,7 +263,7 @@ export default async function InsiderTradingLanding() {
           <div className="rounded-lg border border-[#8B2D1B]/15 bg-[#FBF7EF] px-5 py-4 flex gap-3">
             <AlertTriangle size={18} className="text-[#8B2D1B] shrink-0 mt-0.5" />
             <p className="text-[14px] leading-[1.6] text-[#3A3530]">
-              A score is a triage signal that tells you where to look, not an accusation. A well-timed trade can be skill, luck, or a sale scheduled months in advance under a 10b5-1 plan, which the SEC feed does not yet let us flag. Grants, option exercises, and tax-withholding sales are excluded, because they are not decisions to bet on the stock.
+              A score is a triage signal that tells you where to look, not an accusation. A well-timed trade can be skill, luck, or a sale scheduled months in advance under a 10b5-1 plan. The SEC feed does not yet let us flag those plans. Grants, option exercises, and tax-withholding sales are excluded, because they are not decisions to bet on the stock.
             </p>
           </div>
         </div>

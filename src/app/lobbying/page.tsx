@@ -44,7 +44,7 @@ export default async function LobbyingPage() {
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl leading-relaxed">
           Federal lobbying spending, the clients and firms behind it, and the
-          issues they lobbied on. Data sourced from Senate LDA filings and
+          issues they lobbied on. Data comes from Senate LDA filings and
           LobbyView (MIT/NSF).
         </p>
       </div>

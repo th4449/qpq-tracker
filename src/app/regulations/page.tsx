@@ -140,8 +140,8 @@ export default async function RegulationLobbyingPage() {
         <p className="text-[15px] text-white/70 max-w-2xl leading-relaxed mb-8">
           Companies and trade groups report the rules they lobby on in their
           Senate LDA filings. We match those filings, docket records and
-          curated stances to the Federal Register rules we track and rank the
-          rules by how many entities named them. An LDA amount covers every
+          curated stances to the Federal Register rules we track. Then we rank
+          the rules by how many entities named them. An LDA amount covers every
           issue on the filing, so no dollar figure here is spend on a single
           rule.
         </p>
@@ -270,7 +270,7 @@ export default async function RegulationLobbyingPage() {
         <p className="text-[13px] text-[#64748B] mb-6">
           Rules ranked by the number of entities whose LDA filing, docket
           record or curated stance names them. &ldquo;Lobbied on&rdquo; means
-          the filing lists the rule; LDA filings do not disclose which way a
+          the filing lists the rule. LDA filings do not disclose which way a
           client lobbied. Click a rule for the full position list.
         </p>
 
@@ -404,7 +404,8 @@ export default async function RegulationLobbyingPage() {
           Filings superseded by an amendment or flagged excluded are skipped.
           An LDA amount covers every issue on a filing, so none of these
           figures is spend on a particular rule. Cost estimates for the rules
-          themselves are not in the database and are not shown.
+          themselves are not in the database and are not shown. The lobbying
+          shown is publicly disclosed, and no violation of law is alleged.
         </p>
         <p>
           Sources include{" "}

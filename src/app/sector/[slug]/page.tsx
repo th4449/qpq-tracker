@@ -108,9 +108,9 @@ export default async function SectorDashboardPage({
           {displayName} Sector Dashboard
         </h1>
         <p className="text-[11px] text-[#64748B] max-w-2xl leading-relaxed">
-          Overview of tracked entities, donation flows, and policy outcomes
-          in the {displayName.toLowerCase()} sector. All figures represent
-          QPQ-tracked activity only.
+          Tracked entities, donation flows, and policy outcomes in the{" "}
+          {displayName.toLowerCase()} sector. All figures cover QPQ-tracked
+          activity only.
         </p>
       </div>
 
@@ -196,11 +196,11 @@ export default async function SectorDashboardPage({
               <>
                 {fmtCurrency(Number(rpc.totalCandidateCommitteeReceiptsExcluded))} received
                 by candidate, party or leadership committees that carry this
-                sector tag is excluded; those committees are not sector
+                sector tag is excluded. Those committees are not sector
                 organizations.{" "}
               </>
             )}
-            The entity list below still includes every tagged entity, which
+            The entity list below still includes every tagged entity. That
             is why its count can exceed the set the money figures cover.
           </>
         )}

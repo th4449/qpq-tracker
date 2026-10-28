@@ -681,8 +681,10 @@ export default async function BillProfilePage({
             <p className="text-sm text-[#64748B] mb-3">
               Donors who made direct contributions to legislators on the final roll call, ranked by the total we track.
               Independent expenditures are excluded here and totalled separately above. The dollar figures are
-              tracked totals across all of each donor&apos;s giving to these voters, in every cycle held here; they
-              may undercount the donor&apos;s full FEC activity.
+              tracked totals across all of each donor&apos;s giving to these voters, in every cycle held here. They
+              may undercount the donor&apos;s full FEC activity. The contributions are publicly disclosed, and no
+              violation of law is alleged. A contribution to a legislator does not establish that it influenced
+              that legislator&apos;s vote.
               {voterMoney && voterMoney.directDonorCount > topDonors.length
                 ? ` Showing the top ${topDonors.length} of ${voterMoney.directDonorCount.toLocaleString()} donors.`
                 : ""}

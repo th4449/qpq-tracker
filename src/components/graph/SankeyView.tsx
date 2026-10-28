@@ -650,10 +650,10 @@ export function SankeyView({
         </h2>
         <p className="text-[13px] text-[#64748B] mt-1 max-w-xl leading-relaxed">
           This chart traces tracked money from donors through PACs to the
-          politicians who received it, then shows bills and policies in the same
-          sector that those politicians voted on. It shows the sequence of
+          politicians who received it. Then it shows bills and policies in the
+          same sector that those politicians voted on. It shows the sequence of
           records, not that any vote was given in return for money.
-          Hover any flow line for details, click a node to explore its connections.
+          Hover any flow line for details. Click a node to explore its connections.
         </p>
       </div>
 

@@ -108,13 +108,13 @@ export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs 
           Israel Lobby Influence Tracker
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-3xl">
-          Tracked money from AIPAC PAC, United Democracy Project, DMFI and
-          other pro-Israel PACs: direct contributions to candidates and their
-          committees, independent expenditures for and against candidates,
-          and transfers to other committees, alongside Israel-related
-          legislation. Data sourced from FEC filings and congressional vote
-          records as ingested by QPQ; FEC cycle totals are shown beside each
-          PAC for comparison.
+          Follow tracked money from AIPAC PAC, United Democracy Project, DMFI
+          and other pro-Israel PACs. It covers direct contributions to
+          candidates and their committees, independent expenditures for and
+          against candidates, and transfers to other committees. Israel-related
+          legislation sits alongside the money. Data comes from FEC filings and
+          congressional vote records as ingested by QPQ. FEC cycle totals are
+          shown beside each PAC for comparison.
         </p>
       </div>
 
@@ -476,14 +476,16 @@ export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs 
         by QPQ. &quot;Direct contributions&quot; are PAC contributions to a
         candidate or the candidate&apos;s own committee. &quot;IE support&quot;
         and &quot;Spent against&quot; are independent expenditures for and
-        against a candidate; that money never reached the candidate.
+        against a candidate. That money never reached the candidate.
         &quot;Transfers to other committees&quot; are payments to other PACs,
         party committees and organizations. These measures are reported
         separately and never added together. Conduit memo lines,
         self-transfers, unverified name matches and superseded filings are
-        excluded. Tracked figures cover ingested filings only; the FEC cycle
+        excluded. Tracked figures cover ingested filings only. The FEC cycle
         totals beside each PAC show how much of the committee&apos;s activity
-        that is.
+        that is. The spending shown is publicly disclosed, and no violation of
+        law is alleged. Listing legislation beside the money does not establish
+        that any contribution influenced any vote.
       </p>
     </div>
   );

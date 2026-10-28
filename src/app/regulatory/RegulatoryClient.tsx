@@ -337,7 +337,7 @@ export function RegulatoryClient({
             Dismissed actions are enforcement outcomes on record as dismissed and linked to the
             agency by a cited relationship. Industry contacts are entities with a recorded lobbying,
             contracting, or oversight relationship to the agency. Public commenters come from
-            regulations.gov comment records; rules issued from the Federal Register.
+            regulations.gov comment records. Rules issued come from the Federal Register.
           </p>
         </section>
       )}
@@ -403,9 +403,9 @@ export function RegulatoryClient({
         </h2>
         <div className="text-[14px] text-[#10132A] leading-relaxed space-y-3">
           <p>
-            Regulatory capture occurs when a regulatory agency, created to act in
-            the public interest, instead advances the commercial or political
-            concerns of the industry it is charged with regulating. The concept
+            A regulatory agency is created to act in the public interest.
+            Regulatory capture occurs when it instead advances the commercial or
+            political concerns of the industry it is charged with regulating. The concept
             was formalized by economist George Stigler in his 1971 paper
             &ldquo;The Theory of Economic Regulation,&rdquo; for which he later
             received the Nobel Prize.
@@ -416,7 +416,9 @@ export function RegulatoryClient({
             Rule-making increasingly favors incumbent firms over new entrants and
             consumers. Personnel move freely between the regulator and the
             regulated (the &ldquo;revolving door&rdquo;). Industry representatives
-            dominate advisory panels and public comment processes.
+            dominate advisory panels and public comment processes. On this page,
+            an indicator is a recorded fact, not a finding that any agency or
+            official is captured or has broken a law.
           </p>
         </div>
       </section>

@@ -228,7 +228,7 @@ export default async function TimelinePage({
     <div className="max-w-3xl mx-auto">
       <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">Timeline</h1>
       <p className="text-[14px] text-[#64748B] mb-6">
-        Chronological view of donations, votes, and policy outcomes.
+        Donations, votes, and policy outcomes in the order they happened.
         Filter by event type to trace the sequence of money and decisions.
       </p>
 

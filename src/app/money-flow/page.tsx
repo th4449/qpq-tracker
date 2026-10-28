@@ -118,18 +118,18 @@ export default async function MoneyFlowPage() {
       <BackLink />
       <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">Follow the Money</h1>
       <p className="text-[14px] text-[#64748B] mb-6">
-        Tracked money from donors through PACs to the candidates who
-        received it, alongside the sector&apos;s policy outcomes those
+        Follow tracked money from donors through PACs to the candidates who
+        received it. Next to it sit the sector&apos;s policy outcomes those
         candidates voted on. The width of each band is the tracked dollar
-        amount of the flow; a vote band records that the member voted, not
+        amount of the flow. A vote band records that the member voted, not
         why. Independent expenditures against a candidate are drawn as
         opposition, not as money given.
       </p>
       {initialData && !(initialData as GraphPayload & { definition?: string }).definition && (
         <p className="text-[12px] text-amber-900 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-4 max-w-3xl">
           Data note: until migration 293 is applied, the flows on this chart
-          come from the earlier graph function, which does not yet drop
-          conduit memo rows, self-transfers or unverified name matches, and
+          come from the earlier graph function. That function does not yet drop
+          conduit memo rows, self-transfers or unverified name matches. It also
           counts candidate and party committees carrying a sector tag as
           sector members. Band widths may overstate sector money. When you
           change the sector, the vote column may also include outcomes

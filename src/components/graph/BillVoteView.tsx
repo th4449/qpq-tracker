@@ -359,7 +359,7 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
           </div>
 
           <p className="text-xs text-[#64748B] mt-2">
-            Each dot is one member of Congress; color indicates party. Hover for details, click to
+            Each dot is one member of Congress. Color indicates party. Hover for details. Click to
             open the member&rsquo;s profile.
             {selectedRoll.source_url && (
               <>

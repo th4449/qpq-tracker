@@ -44,7 +44,7 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
           represent them, as filed with the Justice Department. The counts
           include every registration on record, current and ended. The Justice
           Department&rsquo;s file records a termination date for each ended
-          registration (all but about 770 of its nearly 17,000), but this
+          registration (all but about 770 of its nearly 17,000). But this
           database does not yet store those dates. Pick a country to see its foreign principals
           and their registered agents.
         </p>
@@ -182,10 +182,11 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
         <div className="text-[14px] text-[#10132A] leading-relaxed space-y-3">
           <p>
             The Foreign Agents Registration Act (FARA) is a United States law
-            enacted in 1938 that requires persons acting as agents of foreign
+            enacted in 1938. It requires persons acting as agents of foreign
             principals in a political or quasi-political capacity to disclose
-            their relationship with the foreign principal, as well as activities,
-            receipts, and disbursements in support of those activities.
+            their relationship with the foreign principal. They must also
+            disclose their activities, and the receipts and disbursements in
+            support of those activities.
           </p>
           <p>
             A &ldquo;foreign principal&rdquo; can be a foreign government, a

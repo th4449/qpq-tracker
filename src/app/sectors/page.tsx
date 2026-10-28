@@ -39,7 +39,7 @@ const SECTOR_DEFS: {
     bgColor: "bg-amber-50",
     borderColor: "border-amber-200",
     description:
-      "Cryptocurrency exchanges, blockchain companies, and their PACs spending to shape digital asset regulation. Includes Fairshake, Defend American Jobs, and Protect Progress super PACs.",
+      "Cryptocurrency exchanges, blockchain companies, and their PACs, active on digital asset regulation. Includes Fairshake, Defend American Jobs, and Protect Progress super PACs.",
     icon: "₿",
   },
   {
@@ -49,7 +49,7 @@ const SECTOR_DEFS: {
     bgColor: "bg-blue-50",
     borderColor: "border-blue-200",
     description:
-      "PACs, lobbying organizations, and think tanks that advocate for strong US-Israel relations and influence Middle East policy. Includes AIPAC, United Democracy Project, DMFI, and J Street.",
+      "PACs, lobbying organizations, and think tanks that advocate for strong US-Israel relations. They are active on Middle East policy. Includes AIPAC, United Democracy Project, DMFI, and J Street.",
     icon: "✡",
   },
   {
@@ -59,7 +59,7 @@ const SECTOR_DEFS: {
     bgColor: "bg-stone-50",
     borderColor: "border-stone-200",
     description:
-      "Oil, gas, coal, and petrochemical companies, trade associations like the American Petroleum Institute, and their PACs lobbying to protect fossil fuel interests and oppose climate regulations.",
+      "Oil, gas, coal, and petrochemical companies, trade associations like the American Petroleum Institute, and their PACs. They lobby on fossil fuel policy and climate regulation.",
     icon: "⛽",
   },
   {
@@ -79,7 +79,7 @@ const SECTOR_DEFS: {
     bgColor: "bg-emerald-50",
     borderColor: "border-emerald-200",
     description:
-      "Drug manufacturers, biotech companies, PhRMA, and their PACs fighting to protect pricing power and patent exclusivity while opposing Medicare drug price negotiation.",
+      "Drug manufacturers, biotech companies, PhRMA, and their PACs. They lobby on drug pricing, patent exclusivity, and Medicare drug price negotiation.",
     icon: "💊",
   },
   {
@@ -89,7 +89,7 @@ const SECTOR_DEFS: {
     bgColor: "bg-red-50",
     borderColor: "border-red-200",
     description:
-      "Members of Congress and their stock trades, tracked from mandatory financial disclosures. Highlights potential conflicts of interest between legislative actions and personal investments.",
+      "Members of Congress and their stock trades, tracked from mandatory financial disclosures. See where legislative actions and personal investments may conflict.",
     icon: "📈",
   },
   {
@@ -99,7 +99,7 @@ const SECTOR_DEFS: {
     bgColor: "bg-purple-50",
     borderColor: "border-purple-200",
     description:
-      "Foreign governments and entities that hire American lobbyists to influence US policy, as disclosed under the Foreign Agents Registration Act. Tracks who is paying, who is lobbying, and for which countries.",
+      "Foreign governments and entities that hire American lobbyists to influence US policy, as disclosed under the Foreign Agents Registration Act. See who pays, who lobbies, and for which countries.",
     icon: "🌐",
   },
   {
@@ -109,7 +109,7 @@ const SECTOR_DEFS: {
     bgColor: "bg-teal-50",
     borderColor: "border-teal-200",
     description:
-      "Policy research organizations funded by corporations and billionaires that produce research shaping legislation and regulation. Tracks the influence chain from donor to think tank to publication to policy outcome.",
+      "Policy research organizations funded by corporations and billionaires. Their research feeds legislation and regulation. Follow the chain from donor to think tank to publication to policy outcome.",
     icon: "🏛",
   },
   {
@@ -129,7 +129,7 @@ const SECTOR_DEFS: {
     bgColor: "bg-indigo-50",
     borderColor: "border-indigo-200",
     description:
-      "Major banks, Wall Street firms, and their PACs working to shape financial regulation, consumer protections, and banking oversight. Includes JPMorgan, Goldman Sachs, Citigroup, and trade groups like ABA and SIFMA.",
+      "Major banks, Wall Street firms, and their PACs, active on financial regulation, consumer protections, and banking oversight. Includes JPMorgan, Goldman Sachs, Citigroup, and trade groups like ABA and SIFMA.",
     icon: "🏦",
   },
   {
@@ -139,7 +139,7 @@ const SECTOR_DEFS: {
     bgColor: "bg-pink-50",
     borderColor: "border-pink-200",
     description:
-      "Sugar producers, processors, and their PACs that lobby to maintain import quotas, tariffs, and price supports that cost American consumers billions. Includes the Fanjul family, American Sugar Alliance, and Florida Crystals.",
+      "Sugar producers, processors, and their PACs, active on import quotas, tariffs, and price supports. Those programs cost American consumers billions. Includes the Fanjul family, American Sugar Alliance, and Florida Crystals.",
     icon: "🍬",
   },
   {
@@ -149,7 +149,7 @@ const SECTOR_DEFS: {
     bgColor: "bg-yellow-50",
     borderColor: "border-yellow-200",
     description:
-      "Corn growers, ethanol producers, agribusiness giants, and their PACs lobbying to protect the Renewable Fuel Standard, crop subsidies, and farm bill spending. Includes ADM, Deere, NCGA, and the Renewable Fuels Association.",
+      "Corn growers, ethanol producers, agribusiness giants, and their PACs. They lobby on the Renewable Fuel Standard, crop subsidies, and farm bill spending. Includes ADM, Deere, NCGA, and the Renewable Fuels Association.",
     icon: "🌽",
   },
   {
@@ -159,7 +159,7 @@ const SECTOR_DEFS: {
     bgColor: "bg-sky-50",
     borderColor: "border-sky-200",
     description:
-      "Investor-owned electric utilities and their PACs influencing energy regulation, rate structures, grid policy, and clean energy mandates. Includes Duke Energy, Southern Company, NextEra, Dominion, and the Edison Electric Institute.",
+      "Investor-owned electric utilities and their PACs, active on energy regulation, rate structures, grid policy, and clean energy mandates. Includes Duke Energy, Southern Company, NextEra, Dominion, and the Edison Electric Institute.",
     icon: "⚡",
   },
   {
@@ -331,9 +331,9 @@ export default async function SectorsPage() {
       </h1>
       <p className="text-[13px] text-[#64748B] mb-8 max-w-2xl">
         The QPQ Tracker organizes influence networks by industry sector. Each
-        sector maps the full chain from companies and trade associations to
-        PACs, political donations, individual recipients, and the policy
-        outcomes linked to them.
+        sector maps the chain from companies and trade associations to PACs,
+        political donations, and individual recipients. The chain ends at the
+        policy outcomes linked to them.
       </p>
 
       {/* Sector cards */}

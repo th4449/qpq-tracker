@@ -61,7 +61,7 @@ export default async function VotesPage({
         How every member of Congress voted on each tracked bill. Each dot is one
         legislator, colored by party: yea voters on the left, nay voters on the
         right. A bill can carry several roll calls (amendments, motions, final
-        passage); each is shown separately with a link to the official record.
+        passage). Each is shown separately with a link to the official record.
       </p>
       <BillVoteView
         outcomes={outcomes}

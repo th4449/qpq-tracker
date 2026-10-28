@@ -304,7 +304,7 @@ export default async function PolicyEventDetailPage({
             <p className="text-[12px] text-[#94A3B8] mt-2">
               {breakdown
                 ? "Giving to candidates, transfers to PACs, independent expenditures and lobbying are separate figures and are not summed."
-                : "The giving bar mixes contributions to candidates with transfers to PACs and parties; independent expenditures and lobbying are separate figures and are not summed."}
+                : "The giving bar mixes contributions to candidates with transfers to PACs and parties. Independent expenditures and lobbying are separate figures and are not summed."}
             </p>
           </div>
         );
@@ -317,7 +317,7 @@ export default async function PolicyEventDetailPage({
       {positions.length === 0 ? (
         <p className="text-[14px] text-[#64748B] mb-8">
           No entity positions are recorded for this event yet. Positions are shown only where an
-          entity has a cited stance on the record; stances inferred from donations are not shown.
+          entity has a cited stance on the record. Stances inferred from donations are not shown.
         </p>
       ) : (
         <ul className="divide-y divide-[#E2E8F0] border border-[#D9DEE4] rounded bg-white mb-8">
@@ -384,7 +384,9 @@ export default async function PolicyEventDetailPage({
         <Link href="/methodology/policy-spending" className="text-[#2563EB] hover:text-[#1A3656]">
           methodology
         </Link>{" "}
-        for how spending is scoped to an event window.
+        for how spending is scoped to an event window. The spending shown is
+        publicly disclosed, and no violation of law is alleged. Its timing
+        does not establish that any spending caused the outcome.
       </p>
     </div>
   );

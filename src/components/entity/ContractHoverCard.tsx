@@ -440,7 +440,7 @@ export function GovernmentContractsSection({
           <p className="text-[10px] text-[#94A3B8] mt-3">
             Stock disclosures from Senate EFD / House Financial Disclosures.
             Contract data from USASpending.gov. Contributions and contracts are
-            separate records; neither is shown as a cause of the other, and a
+            separate records. Neither is shown as a cause of the other, and a
             connection does not imply wrongdoing.
           </p>
         </div>

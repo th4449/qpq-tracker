@@ -58,7 +58,7 @@ export default async function FaraCountryPage({
           Foreign principals in {selected.country} registered under the Foreign
           Agents Registration Act, and the U.S.-based agents who represent them,
           as filed with the Justice Department. The list includes current and
-          ended registrations; this database does not yet store the termination
+          ended registrations. This database does not yet store the termination
           dates the Justice Department records.
         </p>
         <div className="flex flex-wrap gap-2 mt-4">

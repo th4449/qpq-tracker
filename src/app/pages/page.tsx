@@ -90,7 +90,7 @@ export default function AllPagesPage() {
       <div className="mb-8">
         <h1 className="text-[22px] font-normal tracking-[-0.02em] text-[#10132A] mb-2">All Pages</h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl leading-relaxed">
-          Every section of the site. The sidebar carries the pages most readers want; everything else is here.
+          Every section of the site. The sidebar carries the pages most readers want. Everything else is here.
         </p>
       </div>
       <div className="grid gap-6 sm:grid-cols-2">

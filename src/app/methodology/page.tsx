@@ -29,7 +29,7 @@ export default function MethodologyIndexPage() {
     <div className="max-w-3xl">
       <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">Methodology</h1>
       <p className="text-[13px] text-[#64748B] mb-8">
-        How the figures on this site are produced, and what they do and do not mean
+        How we produce the figures on this site, and what they do and do not mean
       </p>
 
       <SectionHeading>What a tracked figure is</SectionHeading>
@@ -38,9 +38,9 @@ export default function MethodologyIndexPage() {
         figure marked <em>tracked</em> is the sum of the itemized filings that
         have been ingested into this database for that entity, deduplicated
         for amended filings. Coverage varies by entity and by cycle, so a
-        tracked total is a floor, not a full-cycle figure, and it will differ
-        from totals published by the FEC or OpenSecrets. Where an official
-        total is available it is shown alongside the tracked figure as a
+        tracked total is a floor, not a full-cycle figure. It will differ from
+        totals published by the FEC or OpenSecrets. Where an official total
+        is available, it appears alongside the tracked figure as a
         cross-reference.
       </Para>
       <Para>
@@ -48,9 +48,9 @@ export default function MethodologyIndexPage() {
         spend are counted separately and are never added together into a
         single unlabeled number. Independent expenditures spent <em>for</em> a
         candidate and those spent <em>against</em> one are likewise separate
-        figures: money spent against a candidate is never counted as giving to
+        figures. Money spent against a candidate is never counted as giving to
         or receipts of that candidate. Where a page shows one figure per row
-        (the leaderboard, the sector cards on the home page) each column is
+        (the leaderboard, the sector cards on the home page), each column is
         labelled with the single kind of money it contains.
       </Para>
       <Para>
@@ -59,7 +59,7 @@ export default function MethodologyIndexPage() {
         gift or the PAC&apos;s spending, not both. Party committees, candidate
         committees and joint-fundraising committees are never treated as
         members of an industry sector, whatever tags they inherited from their
-        donors; their outflows are transfers of other people&apos;s money.
+        donors. Their outflows are transfers of other people&apos;s money.
       </Para>
 
       <SectionHeading>Federal and state rows</SectionHeading>
@@ -67,7 +67,7 @@ export default function MethodologyIndexPage() {
         The database holds FEC filings and itemized rows from a growing set of
         state campaign-finance systems (Texas, California, Illinois, Virginia,
         Georgia, Louisiana, Pennsylvania and others). A figure labelled
-        <em> federal</em> uses FEC-sourced rows only; the home page&apos;s donor
+        <em> federal</em> uses FEC-sourced rows only. The home page&apos;s donor
         cards and its donor-concentration figure are federal. Leaderboard
         totals include state rows for the donors active in those states, and
         say so.
@@ -83,43 +83,44 @@ export default function MethodologyIndexPage() {
 
       <SectionHeading>Election outcomes</SectionHeading>
       <Para>
-        Win/loss tallies for the candidates a sector backed are computed as
-        distinct 2024 general-election candidates the sector gave to or spent
-        independent expenditures in support of, never including candidates it
-        only opposed, and only results whose row names the source the result
-        was taken from count. They are not shown on the site at present: on
-        2026-10-23 no row of the election-results table recorded a source for
-        its result (the won/lost values were load defaults), so every such
-        tally is zero by this rule. When shown, the number of candidates with
-        a sourced result is stated beside the tally.
+        Win/loss tallies count the distinct 2024 general-election candidates
+        a sector gave to or spent independent expenditures in support of.
+        Candidates the sector only opposed are never included. Only results
+        whose row names the source the result was taken from count. The
+        tallies are not shown on the site at present. On 2026-10-23 no row of
+        the election-results table recorded a source for its result (the
+        won/lost values were load defaults). Thus every such tally is zero by
+        this rule. When shown, the number of candidates with a sourced result
+        is stated beside the tally.
       </Para>
 
       <SectionHeading>Donor-position vote alignment</SectionHeading>
       <Para>
         Legislator profiles show a figure labelled <em>donor-position vote
         alignment</em> (formerly &ldquo;QPQ Score&rdquo;). It is computed
-        from three inputs: the tracked direct contributions to that
-        legislator and the entities that made them (independent expenditures,
-        including those spent against the legislator, are excluded: money
-        spent about a candidate is not money given to them); the positions
-        those donors took on specific bills, recorded as{" "}
+        from three inputs. The first is the set of tracked direct
+        contributions to that legislator, with the entities that made them.
+        Independent expenditures, including those spent against the
+        legislator, are excluded: money spent about a candidate is not money
+        given to them. The second is the positions those donors took on
+        specific bills, recorded as{" "}
         <em>advocated_for</em> or <em>advocated_against</em> relationships
-        that cite a source (positions the ingest inferred from the donations
+        that cite a source. Positions the ingest inferred from the donations
         themselves are excluded, since scoring a vote against a position
-        derived from the same donation would be circular); and the
+        derived from the same donation would be circular. The third is the
         legislator&apos;s yea/nay roll-call votes on those bills. The figure is
         the share of such votes that went the way the legislator&apos;s donors
         advocated.
       </Para>
       <Para>
         Two limits apply. The recorded positions are overwhelmingly
-        &ldquo;for&rdquo; (about 99.7% of position rows on 2026-10-23), so the
-        figure mostly measures how often a legislator voted yes on bills their
-        donors supported; a legislator who votes yes on most bills will score
-        high regardless of donors. And alignment is not quid pro quo: donors
-        tend to give to legislators who already agree with them, and the
-        figure cannot distinguish that from influence. It describes the
-        voting record beside the giving record and does not show that the
+        &ldquo;for&rdquo; (about 99.7% of position rows on 2026-10-23). Thus
+        the figure mostly measures how often a legislator voted yes on bills
+        their donors supported. A legislator who votes yes on most bills will
+        score high regardless of donors. And alignment is not quid pro quo.
+        Donors tend to give to legislators who already agree with them, and
+        the figure cannot distinguish that from influence. It describes the
+        voting record beside the giving record. It does not show that the
         giving changed any vote.
       </Para>
 
@@ -154,14 +155,15 @@ export default function MethodologyIndexPage() {
       <Para>
         Every relationship in the database carries either a link to the
         transactional record it was drawn from or an explicit editorial
-        inference tag; a small residue of early seed rows that have neither is
-        being re-sourced or retired. Wikipedia is not used as a source.
+        inference tag. A small residue of early seed rows has neither. Those
+        rows are being re-sourced or retired. Wikipedia is not used as a
+        source.
         Editorial descriptions cite filings, government records, or
         established financial and investigative press. Survey figures on the
-        home page cite the Pew Research Center report they come from;
-        donor-population figures cite OpenSecrets, and where this site has done
+        home page cite the Pew Research Center report they come from.
+        Donor-population figures cite OpenSecrets. Where this site has done
         arithmetic on OpenSecrets&apos; counts (the share of U.S. adults who gave
-        $3,300 or more) the page says so.
+        $3,300 or more), the page says so.
       </Para>
 
       <SectionHeading>Corrections</SectionHeading>

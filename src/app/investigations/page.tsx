@@ -15,7 +15,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Investigations",
   description:
-    "Curated investigation paths that trace documented money flows from donors through PACs and lobbyists to policy outcomes, step by step, with the record at each stop.",
+    "Curated investigations trace documented money flows from donors through PACs and lobbyists to policy outcomes. Each step shows its record.",
 };
 
 const SECTOR_LABELS: Record<string, string> = {
@@ -48,10 +48,10 @@ export default async function InvestigationsPage() {
           Investigations
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl leading-relaxed">
-          Curated investigations that trace documented money flows from donors
-          through PACs and lobbyists to policy outcomes. Each one walks through
-          the record step by step (who gave, who spent for or against whom,
-          and what was voted or enacted), with a source at each stop. The
+          Each investigation traces documented money flows from donors
+          through PACs and lobbyists to policy outcomes. It walks through the
+          record step by step: who gave, who spent for or against whom, and
+          what was voted or enacted. Every stop carries its source. The
           trails show sequence and proximity, not cause.
         </p>
         <div className="mt-4">

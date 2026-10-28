@@ -154,17 +154,17 @@ const TUTORIAL_STEPS = [
   },
   {
     title: "Read the connections",
-    body: "When you select an entity, the graph shows every documented connection: who gave them money, who they donated to, which policies they voted on, and who lobbied for them. Each connection is sourced from public records.",
+    body: "Select an entity. The graph shows every documented connection: who gave them money, who they donated to, which policies they voted on, and who lobbied for them. Each connection comes from public records.",
     tip: "Donation edges are highlighted in gold. Hover over nodes to see their type.",
   },
   {
     title: "Click to follow the trail",
-    body: "Click any node in the graph to re-center on it. To trace money, start at a donor, click through to their PAC, then to the candidate they backed, then to the votes that candidate cast.",
+    body: "Click any node in the graph to re-center on it. To trace money, start at a donor. Click through to their PAC, then to the candidate they backed, then to the votes that candidate cast.",
     tip: "The path from donor to policy outcome is usually 2-4 clicks deep.",
   },
   {
     title: "Investigate the pattern",
-    body: "The same sequence appears in many sectors: donors give to PACs, PACs fund candidates, and candidates vote or regulate on matters that affect the original donors. Comparing sectors shows where it repeats.",
+    body: "The same sequence appears in many sectors. Donors give to PACs. PACs fund candidates. And candidates vote or regulate on matters that affect the original donors. Compare sectors to see where the system repeats.",
     tip: "Click any entity name to visit its full profile page with dollar amounts, vote records, and source citations.",
   },
 ];
@@ -460,9 +460,9 @@ export function ExploreClient() {
           Explore the Connection Graph
         </h1>
         <p className="text-[14px] text-[#64748B] max-w-2xl">
-          Search for a politician, company, PAC, or policy, then follow its
-          connections on the graph. Click any node to re-center the
-          graph and follow the money trail.
+          Search for a politician, company, PAC, or policy. Then follow its
+          connections on the graph. Click any node to re-center the graph
+          and follow the money trail.
         </p>
       </div>
 

@@ -23,18 +23,17 @@ export const twentyTwoMinutesMeta: NewsroomArticleMeta = {
   originalUrl: "https://www.purchasingpolicy.org/newsroom/twenty-two-minutes",
   summary:
     "Money, the American sugar program, and the defense of a protected " +
-    "market. On Presidents' Day 1996, hours after Al Gore proposed a " +
-    "penny-a-pound tax on sugar to repair the Everglades, the President " +
-    "spent twenty-two minutes on the phone with Alfonso Fanjul. This case " +
-    "study traces the machine that call was defending, from the cane " +
-    "fields of pre-revolutionary Cuba to the 2024 checks in the QPQ " +
-    "Tracker, through government documents, court records, and the " +
-    "tracker's own data.",
+    "market. On Presidents' Day 1996, Al Gore proposed a penny-a-pound tax " +
+    "on sugar to repair the Everglades. Hours later, the President spent " +
+    "22 minutes on the phone with Alfonso Fanjul. This case study traces " +
+    "the machine that call was defending, from the cane fields of " +
+    "pre-revolutionary Cuba to the 2024 checks in the QPQ Tracker. It uses " +
+    "government documents, court records, and the tracker's own data.",
   licenseNote:
     "This is an original Quid Pro Quo (QPQ) Tracker case study by Anti-Corruption " +
     "Action, a 501(c)(3). Except where a court or federal agency found " +
-    "otherwise, the conduct described is lawful and publicly disclosed, and " +
-    "no violation of law is alleged.",
+    "otherwise, the conduct described is lawful and publicly disclosed. We " +
+    "allege no violation of law.",
   hasAnalysis: false,
   original: true,
 };
@@ -287,36 +286,34 @@ export function TwentyTwoMinutesBody() {
         <H2>Presidents&apos; Day, 1996</H2>
         <P>
           On the morning of February 19, 1996, Vice President Al Gore stood in Everglades
-          National Park and announced a plan to levy a tax of one cent per pound on Florida
-          sugar growers. The proceeds would help fund a cleanup of the Everglades, whose
-          waters had been degraded by decades of agricultural runoff flowing south from the
-          cane fields below Lake Okeechobee. The announcement and the sequence of events that
-          followed it that afternoon were reconstructed in detail by Jeffrey Klein in Mother
-          Jones in November 1998, working from White House phone logs that had entered the
-          public record.
+          National Park and announced a plan to tax Florida sugar growers one cent per pound.
+          The proceeds would help fund a cleanup of the Everglades. Decades of agricultural
+          runoff, flowing south from the cane fields below Lake Okeechobee, had degraded its
+          waters. Jeffrey Klein reconstructed that afternoon in detail in Mother Jones in
+          November 1998. He worked from White House phone logs that had entered the public
+          record.
         </P>
         <P>
           A few hours after Gore spoke, a call came in to the White House for the President.
           The <A href={SRC.starr}>Starr Report</A>, House Document 105-310, records what
           happened next. &ldquo;Consistent with Ms. Lewinsky&apos;s recollection of a call
           from a sugar grower named &lsquo;Fanuli,&rsquo; the President talked with Alfonso
-          Fanjul of Palm Beach, Florida, from 12:42 to 1:04 p.m.&rdquo; The call lasted
-          twenty-two minutes and took place on a federal holiday, within hours of the
-          announcement. Alfonso Fanjul was chairman
+          Fanjul of Palm Beach, Florida, from 12:42 to 1:04 p.m.&rdquo; The call lasted 22
+          minutes. It took place on a federal holiday, the same day the administration
+          proposed making sugar growers pay for the Everglades. Alfonso Fanjul was chairman
           and chief executive of Flo-Sun, the family sugar enterprise that held Florida
-          Crystals. The primary document confirms that this call occurred and lasted
-          twenty-two minutes. It happened the day the administration proposed making sugar
-          growers pay for the Everglades.
+          Crystals.
         </P>
         <P>
-          The White House quietly set the plan aside; the record does not show why. When it
+          The White House quietly set the plan aside. The record does not show why. When it
           resurfaced that November as a Florida ballot initiative, the sugar industry spent an
-          estimated $25 million against it, and it failed. Klein <A href={SRC.klein}>reported</A> that the
-          Fanjuls contributed roughly $3.6 million to that campaign, and that a Fanjul
-          company, Flo-Sun Land, sent the Clinton campaign a $50,000 contribution timed close
-          enough to Election Day that it would not surface in press coverage before the vote.
+          estimated $25 million against it. It failed. Klein <A href={SRC.klein}>reported</A> that the
+          Fanjuls contributed roughly $3.6 million to that campaign. He also reported that a
+          Fanjul company, Flo-Sun Land, sent the Clinton campaign a $50,000 contribution timed
+          close enough to Election Day that it would not surface in press coverage before the
+          vote.
         </P>
-        <P>This paper describes the program, and the political machine around it, that those twenty-two minutes of presidential time were spent defending.</P>
+        <P>This paper describes the program, and the political machine around it, that those 22 minutes of presidential time were spent defending.</P>
         <P>
           The American sugar program is one of the oldest and most durable market protections
           in the federal code. It has survived free-trade administrations of both parties,
@@ -339,59 +336,59 @@ export function TwentyTwoMinutesBody() {
           While the young Alfy and Pepe Fanjul attended dances at the Havana Yacht Club,
           Brenner wrote, Cuba&apos;s half million cane cutters virtually starved for the six
           months of each year the harvest did not employ them. Havana&apos;s Museum of the
-          Revolution today devotes display cases to conditions in the sugar fields, and
+          Revolution today devotes display cases to conditions in the sugar fields. It
           presents them as part of what brought the Batista government down. Unrest in the
-          cane fields fed Castro&apos;s revolution, and in 1959 the revolution reached the
+          cane fields fed Castro&apos;s revolution. In 1959 the revolution reached the
           family&apos;s business. Rebels laid their machine guns on the conference
-          table at the headquarters on the street named for the family&apos;s patriarch,
-          circled the wall map, and announced that all of it now belonged to the state. The
+          table at the headquarters, on the street named for the family&apos;s patriarch.
+          They circled the wall map and announced that all of it now belonged to the state. The
           childhood home of Alfy and Pepe Fanjul is today one of Fidel Castro&apos;s former
           residences.
         </P>
         <P>
           The family fled to Florida just as U.S. sugar policy turned in its favor.
-          After Castro&apos;s victory the United States embargoed Cuban sugar, stripped Cuba
-          of its American sugar quota, and created what Brenner describes as massive
-          incentives for domestic production, an economic campaign aimed squarely at the
+          After Castro&apos;s victory the United States embargoed Cuban sugar and stripped
+          Cuba of its American sugar quota. It created what Brenner describes as massive
+          incentives for domestic production. The economic campaign aimed squarely at the
           island&apos;s one great export. Engineers were draining thousands of acres of
-          Everglades swamp, the continuation of the Army Corps of Engineers&apos; Central and
-          Southern Florida flood-control project that had carved the Everglades Agricultural
-          Area out of the marsh, and U.S. Sugar was expanding rapidly onto the new land. The
-          Fanjuls bought three dilapidated Louisiana mills for $165,000, barged them to a
-          4,000-acre parcel called Osceola Farms, and took their first crop in the 1961-62
-          season. The family rebuilt the business Castro had seized on drained American
-          wetland, financed in part by a U.S. policy meant to make domestic sugar profitable
-          at Cuba&apos;s expense.
+          Everglades swamp. The work continued the Army Corps of Engineers&apos; Central and
+          Southern Florida flood-control project, which had carved the Everglades Agricultural
+          Area out of the marsh. U.S. Sugar was expanding rapidly onto the new land. The
+          Fanjuls bought three dilapidated Louisiana mills for $165,000 and barged them to a
+          4,000-acre parcel called Osceola Farms. They took their first crop in the 1961-62
+          season. Thus the family rebuilt the business Castro had seized on drained American
+          wetland. A U.S. policy meant to make domestic sugar profitable at Cuba&apos;s expense
+          helped finance it.
         </P>
 
         <H2>The subsidy program</H2>
         <P>
           Sugar protection is nearly as old as the republic. Congress taxed imported sugar
-          from 1789, set import quotas from the Depression onward under the Sugar Act of
-          1934, and kept some version of quota protection in place until the Act lapsed in
+          from 1789. It set import quotas from the Depression onward under the Sugar Act of
+          1934. Some version of quota protection stayed in place until the Act lapsed in
           1974. What happened next created the modern program. A 1974 price spike drove the
-          industry into overproduction and the bottom fell out of the market. The government
-          rushed in with guaranteed loans and financing, and Brenner records the industry
+          industry into overproduction. Then the bottom fell out of the market. The government
+          rushed in with guaranteed loans and financing. Brenner records the industry
           realization that followed. If prices fell short, growers could forfeit their crops
-          to the government and could not lose money converting cattle or vegetable acreage
-          to cane. The 1981 farm bill wrote the arrangement into Title I, where it has lived
+          to the government. They could not lose money converting cattle or vegetable acreage
+          to cane. The 1981 farm bill wrote the arrangement into Title I. It has resided there
           ever since.
         </P>
         <P>
           The program works through interlocking mechanisms. The Department of Agriculture makes nonrecourse loans to
-          processors at a statutory floor price, which growers can satisfy by forfeiting
+          processors at a statutory floor price. Growers can satisfy those loans by forfeiting
           sugar rather than repaying cash. This sets an artificial price floor for the US
           sugar industry, regardless of global market conditions. Tariff-rate quotas then erect trade
-          barriers by restricting the amount of foreign sugar that can enter before
+          barriers. They restrict the amount of foreign sugar that can enter before
           prohibitive duties apply. And when supply still outruns demand, the Feedstock
           Flexibility Program directs the government to buy surplus sugar and resell it to
           ethanol producers at a loss.
         </P>
         <P>
-          The domestic price holds reliably above the world price. Because Americans pay for
-          it in higher grocery, health and manufacturing prices rather than as an
-          appropriation, it appears in no budget line. The health share of that bill is
-          measurable. A 2016 study in JAMA Internal Medicine by CDC researchers,{" "}
+          The domestic price holds reliably above the world price. Americans pay for it in
+          higher grocery, health and manufacturing prices, not as an appropriation. So it
+          appears in no budget line. The health share of that bill is measurable. A 2016
+          study in JAMA Internal Medicine by CDC researchers,{" "}
           <A href={SRC.siegel}>Siegel and colleagues</A>, found that US adults who consumed
           the most calories from subsidized food commodities, sugar prominent among them,
           had a 14 to 41 percent higher probability of obesity, abnormal blood sugar,
@@ -400,33 +397,32 @@ export function TwentyTwoMinutesBody() {
         </P>
         <P>
           Under these rules, losing money as a US sugar producer is almost impossible.
-          American fiscal hawks tend not to notice because the support does not take the
-          form of a transfer payment. It works through market manipulation created by
-          political interference, and that interference comes at the behest of the American
-          sugar industry.
+          American fiscal hawks tend not to notice. The support does not take the form of a
+          transfer payment. It works through market manipulation created by political
+          interference. And that interference comes at the behest of the American sugar
+          industry. The program is legal. It is also a textbook case of lawful corruption.
         </P>
         <P>
           In its October 2023 report, <A href={SRC.gao}>GAO-24-106144</A>, the Government
           Accountability Office estimated the value of intervention for America&apos;s sugar
           producers. According to the GAO, they receive an estimated $1.4 to $2.7 billion per
-          year in additional benefits from the program, and studies the GAO reviewed put the
-          cost to consumers at $2.5 to $3.5 billion per year. Roughly forty-five
-          congressional districts grow sugar, and every American buys food. A concentrated
-          benefit set against a diffuse cost is the standard condition under which a small
-          industry can outspend and outlast the general public, and the sugar program fits
-          that pattern.
+          year in additional benefits from the program. Studies the GAO reviewed put the
+          cost to consumers at $2.5 to $3.5 billion per year. Roughly 45 congressional
+          districts grow sugar. Every American buys food. A concentrated benefit set against
+          a diffuse cost lets a small industry outspend and outlast the general public. The
+          sugar program fits that pattern.
         </P>
         <P>
           In 1998, Klein, citing the General Accounting Office, put the program&apos;s value
-          to the Fanjul family alone at $65 million a year, flowing through Florida Crystals
-          and the family&apos;s share of the American Sugar Refining group.
+          to the Fanjul family alone at $65 million a year. That value flowed through Florida
+          Crystals and the family&apos;s share of the American Sugar Refining group.
         </P>
 
         <H2>What the defense costs</H2>
         <P>
-          Although this site&apos;s lobbying coverage is currently limited to 2023
-          through 2025, that period captures the current farm bill fight from filings under
-          the Lobbying Disclosure Act. The{" "}
+          This site&apos;s lobbying coverage currently runs from 2023 through 2025. That
+          period captures the current farm bill fight, from filings under the Lobbying
+          Disclosure Act. The{" "}
           <T href={ENTITY.beetAssn}>U.S. Beet Sugar Association</T> reported at least{" "}
           <T href={ENTITY.beetAssn}>$8.87 million</T> in lobbying spending.{" "}
           <T href={ENTITY.amCrystalCo}>American Crystal Sugar Company</T>, the Moorhead,
@@ -439,7 +435,7 @@ export function TwentyTwoMinutesBody() {
           <T href={ENTITY.flCrystalsLobby}>$3.58 million</T>. The{" "}
           <T href={ENTITY.fscl}>Florida Sugar Cane League</T> reported{" "}
           <T href={ENTITY.fscl}>$840,000</T>. The filings repeatedly name their subject in
-          plain language, with issue descriptions such as farm bill, sugar program,
+          plain language. Issue descriptions include farm bill, sugar program,
           implementation of the 2018 sugar program, and legislation affecting the U.S. sugar
           program.
         </P>
@@ -447,7 +443,7 @@ export function TwentyTwoMinutesBody() {
         <LobbyChart />
 
         <P>
-          The tracker also holds the sugar industry&apos;s itemized campaign giving.{" "}
+          The tracker also shows the sugar industry&apos;s itemized campaign giving.{" "}
           <T href={ENTITY.amCrystalPac}>American Crystal Sugar&apos;s PAC</T> has given{" "}
           <T href={ENTITY.amCrystalPac}>$1.18 million</T>. The{" "}
           <T href={ENTITY.caneLeaguePac}>American Sugar Cane League&apos;s PAC</T> has given{" "}
@@ -455,9 +451,9 @@ export function TwentyTwoMinutesBody() {
           where a program written in the farm bill would predict.{" "}
           <T href={ENTITY.thompson}>Friends of Glenn Thompson</T>, the committee of the House
           Agriculture Committee chairman, received{" "}
-          <T href={ENTITY.thompson}>$58,500</T> across seventeen contributions in 2023 and
+          <T href={ENTITY.thompson}>$58,500</T> across 17 contributions in 2023 and
           2024. <T href={ENTITY.klobuchar}>Klobuchar for Minnesota</T> received{" "}
-          <T href={ENTITY.klobuchar}>$55,500</T> across eighteen. Jim Costa for Congress
+          <T href={ENTITY.klobuchar}>$55,500</T> across 18. Jim Costa for Congress
           received $31,000. The <T href={ENTITY.dscc}>DSCC</T> has received{" "}
           <T href={ENTITY.dscc}>$282,500</T> from sugar PACs since 2015. Sugar money goes
           to both parties.
@@ -468,16 +464,16 @@ export function TwentyTwoMinutesBody() {
           <T href={ENTITY.maga}>Make America Great Again Inc.</T>, the super PAC supporting
           Donald Trump&apos;s presidential campaign. In 2023 and 2024,{" "}
           <T href={ENTITY.usSugar}>United States Sugar Corporation</T> gave{" "}
-          <T href={ENTITY.usSugar}>$500,000</T> in two checks, and Florida Crystals another{" "}
-          <T href={ENTITY.floridaCrystals}>$250,000</T>, to{" "}
+          <T href={ENTITY.usSugar}>$500,000</T> in two checks to{" "}
           <T href={ENTITY.projectRescue}>Project Rescue America</T>, the super PAC supporting
-          Senator Rick Scott&apos;s re-election. Project Rescue America raised $10.76 million
-          in that cycle, which makes the tracked sugar money roughly 7 percent of the
+          Senator Rick Scott&apos;s re-election. Florida Crystals gave it another{" "}
+          <T href={ENTITY.floridaCrystals}>$250,000</T>. Project Rescue America raised $10.76
+          million in that cycle. The tracked sugar money is roughly 7 percent of the
           committee&apos;s total.
         </P>
         <P>
-          The Sugar Reform Act, S.832, was introduced in March 2023 and did not advance. The
-          2018 sugar program instead carried forward under Public Law 115-334.
+          The Sugar Reform Act, S.832, was introduced in March 2023. It did not advance.
+          Instead, the 2018 sugar program carried forward under Public Law 115-334.
         </P>
 
         <H2>The machine at work</H2>
@@ -488,104 +484,103 @@ export function TwentyTwoMinutesBody() {
           broad. Fiscal conservatives opposed the program, calling it corporate welfare.
           Food manufacturers opposed it because it inflated their input costs.
           Environmentalists opposed it because of the Everglades. Consumer advocates opposed
-          it because it doubled retail sugar prices. Only those forty-five sugar districts
-          had a constituent interest in keeping it.
+          it because it doubled retail sugar prices. Only those 45 sugar districts had a
+          constituent interest in keeping it.
         </P>
         <P>
           Still, the measure failed 217 to 208. Klein&apos;s reconstruction records that six
-          members who had co-signed the bill switched their votes at the end, and five more
-          did not vote. The Clinton White House, weeks after the Fanjul call, offered no
-          support for the measure. Speaker Gingrich did not push his side either. The
-          leadership instead amended the farm bill so that $200 million of public money
-          would go toward Everglades cleanup, removing the environmental pressure while
-          leaving the program intact. Senator Bob Dole sponsored that provision in the Senate
+          members who had co-signed the bill switched their votes at the end. Five more did
+          not vote. The Clinton White House, weeks after the Fanjul call, offered no
+          support for the measure. Speaker Gingrich did not push his side either. Instead,
+          the leadership amended the farm bill to direct $200 million of public money toward
+          Everglades cleanup. That removed the environmental pressure and left the program
+          intact. Senator Bob Dole sponsored that provision in the Senate
           in the months before his presidential run. Jos&eacute; Fanjul served on Dole&apos;s
           campaign finance committee. Alfonso served as a co-chairman of the Clinton campaign
           in Florida in 1992.
         </P>
         <P>
-          In 1996, proposals that threatened the program were met with money and access, and
-          the proposals failed. A tracker built on itemized public records can document
+          In 1996, proposals that threatened the program were met with money and access. The
+          proposals failed. A tracker built on itemized public records can show citizens
           whether that sequence recurs each year.
         </P>
 
         <H2>The Everglades</H2>
         <P>
-          The river of grass is fed by water that now passes through several hundred thousand
-          acres of sugarcane in the Everglades Agricultural Area. Its restoration has been,
-          for thirty years, hostage to an industry built, sustained and subsidized by the US
-          government. The dispute runs from Gore&apos;s penny-a-pound proposal of 1996 through
-          the land fights of the last two decades, and political money has followed it
-          throughout.
+          Water feeding the river of grass now passes through several hundred thousand acres
+          of sugarcane in the Everglades Agricultural Area. For 30 years, its restoration has
+          been hostage to an industry built, sustained and subsidized by the US government.
+          The dispute runs from Gore&apos;s penny-a-pound proposal of 1996 through the land
+          fights of the last two decades. Political money has followed it throughout.
         </P>
         <P>
           In June 2008, Governor Charlie Crist announced what would have been the largest
           conservation land purchase in Florida history. The state would buy United States
           Sugar Corporation outright, 187,000 acres south of Lake Okeechobee, for $1.75
-          billion, and then retire the land for restoration.{" "}
-          <A href={SRC.npr2008}>NPR reported the announcement</A> on June 24, 2008. The
-          deal that closed twenty-eight months later was far smaller. After the financial crisis,
+          billion. It would then retire the land for restoration.{" "}
+          <A href={SRC.npr2008}>NPR reported the announcement</A> on June 24, 2008. But the
+          deal that closed 28 months later was far smaller. The financial crisis came, then
           litigation, and a sustained opposition campaign in which Florida Crystals fought
-          the deal, the purchase closed in October 2010 at just 26,800 acres for $197
+          the deal. The purchase closed in October 2010 at just 26,800 acres for $197
           million, per the <A href={SRC.crs}>Congressional Research Service</A>.
         </P>
         <P>
-          Crist&apos;s political career and the deal declined over the same period, and
-          sugar industry money moved as the deal shrank. A{" "}
+          Crist&apos;s political career declined over the same period as the deal. Sugar
+          industry money moved as the deal shrank. A{" "}
           <A href={SRC.tcpalm2016}>Treasure Coast Newspapers analysis</A> published in July
           2016 found that sugar industry contributions since 2011 totaled $2.7 million across
           six Florida politicians and the state party apparatus. The two largest individual
-          beneficiaries were Rick Scott, whose political committee received nearly $980,000,
-          including almost $960,000 from U.S. Sugar, and Marco Rubio, who, with his
-          supporting super PAC, received $486,765, mostly from the Fanjul family. Rubio took
-          Crist&apos;s Senate seat in 2010 after Crist left the party, with the Fanjuls
-          behind him from that first Senate run onward. He opposed completing the land
-          purchase and argued for water storage north of the lake, the same position U.S.
-          Sugar was advancing in newspaper advertisements at the time. Asked directly by a
-          reporter in 2016 whether Fanjul money influenced that position, Rubio did not
-          answer.
+          beneficiaries were Rick Scott and Marco Rubio. Scott&apos;s political committee
+          received nearly $980,000, including almost $960,000 from U.S. Sugar. Rubio, with
+          his supporting super PAC, received $486,765, mostly from the Fanjul family. Rubio
+          took Crist&apos;s Senate seat in 2010 after Crist left the party. The Fanjuls
+          backed him from that first Senate run onward. He opposed completing the land
+          purchase. He argued instead for water storage north of the lake. U.S. Sugar was
+          advancing the same position in newspaper advertisements at the time. In 2016 a
+          reporter asked Rubio directly whether Fanjul money influenced that position. He did
+          not answer.
         </P>
 
         <RubioCallout />
 
         <H2>The cutters</H2>
         <P>
-          The industry that Everglades drainage made possible was harvested by hand for
-          thirty years, by workers brought in from the Caribbean. Under the federal H-2
-          guest worker program, Florida&apos;s sugar mills brought in roughly ten thousand
-          cutters a season through the 1980s, most of them Jamaican, housed in remote camps
-          on the farms. Alfy Fanjul himself told Brenner that the development of the
+          The industry that Everglades drainage made possible was harvested by hand for 30
+          years. Workers brought in from the Caribbean did the cutting. Under the federal H-2
+          guest worker program, Florida&apos;s sugar mills brought in roughly 10,000 cutters a
+          season through the 1980s. Most were Jamaican. They lived in remote camps on the
+          farms. Alfy Fanjul himself told Brenner that the development of the
           farmworker program was what really made the business take off. The program was
           enforced by the threat of deportation. Cutters were assigned a task rate, a number of feet of
           cane to cut per hour. Those who fell behind were checked out and sent to sit on the
-          bus. Three check-outs and a man could be fired and flown home, and Brenner records
+          bus. Three check-outs and a man could be fired and flown home. Brenner records
           that men who refused work were marked with a code meaning do not rehire. In the
           entire Southeast, one Department of Labor official monitored the conditions.
         </P>
         <P>
-          As the{" "}
+          The{" "}
           <A href={SRC.rmn}>University of California&apos;s Rural Migration News</A>{" "}
-          reconstructed from the litigation record, the mills&apos; job orders promised terms
-          that worked out to $5.30 a ton, but the task rates were set in feet, only the
-          companies knew the tonnage in each field, and the mills budgeted about $3.75 a ton.
-          Class actions filed in 1989 on behalf of the cutters claimed roughly $100 million
-          in back wages. In August 1992 a Florida judge agreed and ordered $1,000 to $1,500
-          per cutter. U.S. Sugar settled its share for $5.6 million. The mills owned by the
-          Fanjuls, Okeelanta and Atlantic, appealed instead, persuaded juries that the
-          contracts had never explicitly promised a per-ton rate, and paid the cutters
+          reconstructed the pay terms from the litigation record. The mills&apos; job orders
+          promised terms that worked out to $5.30 a ton. But the task rates were set in feet.
+          Only the companies knew the tonnage in each field. The mills budgeted about $3.75 a
+          ton. Class actions filed in 1989 on behalf of the cutters claimed roughly $100
+          million in back wages. In August 1992 a Florida judge agreed and ordered $1,000 to
+          $1,500 per cutter. U.S. Sugar settled its share for $5.6 million. The mills owned
+          by the Fanjuls, Okeelanta and Atlantic, appealed instead. They persuaded juries that
+          the contracts had never explicitly promised a per-ton rate. They paid the cutters
           nothing.
         </P>
         <P>
           The men had little power to object. When cutters struck at Okeelanta in November
-          1986, the response was police with dogs and the mass deportation of roughly three
-          hundred workers, an episode contemporaneously reported by the{" "}
-          <A href={SRC.sunSentinel}>Sun-Sentinel</A> and documented in the historian Cindy
-          Hahamovitch&apos;s <A href={SRC.hahamovitch}>scholarship</A> on the program, where
-          it is remembered as the Dog War. The Washington Post&apos;s 1989 report,{" "}
+          1986, the response was police with dogs and the mass deportation of roughly 300
+          workers. The <A href={SRC.sunSentinel}>Sun-Sentinel</A> reported the episode at the
+          time. The historian Cindy Hahamovitch documents it in her{" "}
+          <A href={SRC.hahamovitch}>scholarship</A> on the program, where it is remembered as
+          the Dog War. The Washington Post&apos;s 1989 report,{" "}
           <A href={SRC.wapo1989}>The Bitter Lot of the Sugar Cane Cutter</A>, noted that it
-          had taken the Labor Department twelve years of litigation just to get toilets into
+          had taken the Labor Department 12 years of litigation just to get toilets into
           the fields. After the wage lawsuits, the industry mechanized the entire Florida
-          harvest within a few years, and the cutters were not needed at all. The sugar
+          harvest within a few years. The cutters were not needed at all. The sugar
           towns they left behind, Belle Glade, Pahokee and South Bay, remain among the
           poorest places in the United States.
         </P>
@@ -594,41 +589,42 @@ export function TwentyTwoMinutesBody() {
         <P>
           The program&apos;s beneficiaries do not only grow sugar in Florida. Central Romana
           Corporation is the largest private landowner, employer, and sugar producer in the
-          Dominican Republic, and its cane is overwhelmingly harvested by Haitian migrant
+          Dominican Republic. Its cane is overwhelmingly harvested by Haitian migrant
           workers. Mother Jones, in a{" "}
           <A href={SRC.mj2021}>September 2021 investigation</A> conducted with the Fund for
           Investigative Journalism, reported that Central Romana is owned in part by Alfonso
-          and Pepe Fanjul, that the family acquired it in 1984, and that its raw sugar ships
-          to the Fanjuls&apos; American Sugar Refining plant in Baltimore, where roughly one
-          in seven tons arriving at the refinery originated at Central Romana&apos;s port.
+          and Pepe Fanjul. According to the same report, the family acquired it in 1984. Its
+          raw sugar ships to the Fanjuls&apos; American Sugar Refining plant in Baltimore.
+          The magazine found that roughly one in seven tons arriving at the refinery
+          originated at Central Romana&apos;s port.
         </P>
         <P>
           What the family bought in 1984 was already notorious. The operation came out of
-          Gulf &amp; Western&apos;s Dominican holdings, and Brenner reports that a lawyer
-          close to the conglomerate&apos;s late chairman, preparing the sugar business for
-          sale, went down to inspect the cane cutters&apos; barracks and found them
-          &ldquo;one degree short of Dachau.&rdquo; The next day, by his account, Alfy Fanjul
-          walked in to buy. The family closed the $240 million acquisition, and the
-          conditions outlived the change in ownership. Human Rights Watch documented forced
-          Haitian labor in the Dominican harvest in{" "}
+          Gulf &amp; Western&apos;s Dominican holdings. Brenner reports that a lawyer close to
+          the conglomerate&apos;s late chairman, preparing the sugar business for sale, went
+          down to inspect the cane cutters&apos; barracks. He found them &ldquo;one degree
+          short of Dachau.&rdquo; The next day, by his account, Alfy Fanjul walked in to buy.
+          The family closed the $240 million acquisition. The conditions outlived the change
+          in ownership. Human Rights Watch documented forced Haitian labor in the Dominican
+          harvest in{" "}
           <A href={SRC.hrw}>a 1990 report</A>. The Canadian Broadcasting Corporation&apos;s
           2005 documentary Big Sugar filmed cutters on Central Romana land working
-          twelve-hour days for around two dollars.
+          12-hour days for around two dollars.
         </P>
         <P>
           In November 2022, U.S. Customs and Border Protection issued a{" "}
-          <A href={SRC.wro}>Withhold Release Order</A> against Central Romana, barring its
-          sugar from American ports on information reasonably indicating forced labor. CBP
-          stated that its investigation had identified five of the International Labour
-          Organization&apos;s eleven indicators: abuse of vulnerability, isolation,
+          <A href={SRC.wro}>Withhold Release Order</A> against Central Romana. The order
+          barred its sugar from American ports on information reasonably indicating forced
+          labor. CBP stated that its investigation had identified five of the International
+          Labour Organization&apos;s 11 indicators: abuse of vulnerability, isolation,
           withholding of wages, abusive working and living conditions, and excessive overtime.
-          Central Romana has denied that its workers labor under forced conditions. Then, in
-          March 2025, CBP <A href={SRC.wroLifted}>modified the order</A> without explanation,
-          and its public listing now shows the ban inactive. The Dominican Republic&apos;s
+          Central Romana has denied that its workers labor under forced conditions. But in
+          March 2025, CBP <A href={SRC.wroLifted}>modified the order</A> without explanation.
+          Its public listing now shows the ban inactive. The Dominican Republic&apos;s
           industry ministry welcomed what it described as the normalization of Dominican
-          sugar&apos;s access to the American market. The Department of Labor&apos;s List of
-          Goods Produced by Child Labor or Forced Labor has, throughout, included Dominican
-          sugarcane.
+          sugar&apos;s access to the American market. Throughout, the Department of
+          Labor&apos;s List of Goods Produced by Child Labor or Forced Labor has included
+          Dominican sugarcane.
         </P>
 
         <H2>The &ldquo;science&rdquo;</H2>
@@ -640,8 +636,8 @@ export function TwentyTwoMinutesBody() {
           disease.
         </P>
         <P>
-          The foundation commissioned a literature review from three Harvard nutritionists
-          and paid them $6,500, equivalent to about $48,900 in 2016 dollars. A two-part
+          The foundation commissioned a literature review from three Harvard nutritionists.
+          It paid them $6,500, equivalent to about $48,900 in 2016 dollars. A two-part
           review published in the New England Journal of Medicine followed in 1967. The
           review discounted the evidence against sugar and directed suspicion toward fat. It
           did not disclose that the Sugar Research Foundation funded it. NEJM did not require
@@ -650,58 +646,58 @@ export function TwentyTwoMinutesBody() {
         <P>
           The JAMA authors discussed documents showing that the industry paid for a review,
           shaped its scope, and received a conclusion favorable to sugar at the time the
-          country was debating the question. The health consensus that followed, which
-          treated fat as the villain and carbohydrates as safe, held for a generation. The
+          country was debating the question. The health consensus that followed treated fat
+          as the villain and carbohydrates as safe. It held for a generation. The
           bill for that generation is the one the CDC researchers priced in 2016, in the
           cardiometabolic profiles of the Americans who ate what the subsidies made cheap.
         </P>
 
         <H2>Reading it in the tracker</H2>
         <P>
-          Every tracker figure in this paper resolves to a live entity page, and the claims
-          above can be re-run against the underlying rows.{" "}
-          <T href={ENTITY.floridaCrystals}>Florida Crystals Corporation</T> holds $1.26
+          Every tracker figure in this paper links to a live entity page. Readers can re-run
+          the claims above against the underlying rows.{" "}
+          <T href={ENTITY.floridaCrystals}>Florida Crystals Corporation</T> shows $1.26
           million in tracked giving, including the MAGA Inc. contribution.{" "}
-          <T href={ENTITY.usSugar}>United States Sugar Corporation</T> holds $525,000,
+          <T href={ENTITY.usSugar}>United States Sugar Corporation</T> shows $525,000,
           including both Project Rescue America checks. The merged{" "}
           <T href={ENTITY.amCrystalPac}>American Crystal Sugar Company PAC</T> and the{" "}
           <T href={ENTITY.caneLeaguePac}>American Sugar Cane League PAC</T> carry the
-          committee giving, and <T href={ENTITY.maga}>Make America Great Again Inc.</T> and{" "}
+          committee giving. <T href={ENTITY.maga}>Make America Great Again Inc.</T> and{" "}
           <T href={ENTITY.projectRescue}>Project Rescue America</T> carry the receipts. Each
-          donation row carries its FEC source link.
+          donation row displays its FEC source link.
         </P>
         <P>
-          The tracker&apos;s FEC itemization window effectively begins in 2015 and is densest
-          from 2023 onward, so the historical episodes above rest on the cited documents.
+          The tracker&apos;s FEC itemization window effectively begins in 2015. It is densest
+          from 2023 onward. The historical episodes above therefore rest on the cited documents.
           Florida state money, where much of the industry&apos;s Tallahassee influence
           originates, is outside the tracker&apos;s current database. The Fanjul
           family&apos;s personal giving is spread across 28 fragmented tracker rows under
           various name spellings. Alfonso, Jos&eacute; senior, Jos&eacute; junior,
           Andr&eacute;s, Alexander, and Emilia Fanjul are different people and are kept
-          separate. The rows sum, across all family variants, to roughly $1.8 million in the
-          post-2015 window, a figure usable only with that fragmentation caveat attached
+          separate. Across all family variants, the rows sum to roughly $1.8 million in the
+          post-2015 window. That figure is usable only with the fragmentation caveat attached,
           until row-by-row verification against FEC records completes.
         </P>
 
         <H2>The shape of the machine</H2>
         <P>
-          When a threat to the program has appeared, whether a phase-out amendment with
-          majority logic behind it, a vice president&apos;s tax, a governor&apos;s land deal,
-          a wage lawsuit, a scientific finding, or an import ban, the industry has responded
-          with money and access. The responses documented here include a White House call
+          Threats to the program have taken many forms: a phase-out amendment with majority
+          logic behind it, a vice president&apos;s tax, a governor&apos;s land deal, a wage
+          lawsuit, a scientific finding, an import ban. The industry has responded with money
+          and access. The responses documented here include a White House call
           and a well-timed contribution in 1996, a $25 million campaign against a ballot
           initiative, contributions to the politicians who decide whether the state
           completes a land purchase, appeals that outlasted the cutters who won at trial, a
           commissioned literature review, and seven-figure annual lobbying expenditures.
           Each time, the threat receded and the program survived. History and the tracker
-          document the same families and organizations paying at every decision point
-          across six decades.
+          show the same families and organizations paying at every decision point across six
+          decades. Thus money has corroded the system itself.
         </P>
         <P>
           The sugar program will be before Congress again in the next farm bill cycle. The
-          lobbying filings for that fight are already in the tracker and are updated
-          quarterly. The contributions are itemized nightly at the FEC. Whatever happens to
-          the next reform amendment will be public and traceable here.
+          lobbying filings for that fight are already in the tracker. They are updated
+          quarterly. The contributions are itemized nightly at the FEC. Citizens can trace
+          whatever happens to the next reform amendment here.
         </P>
 
         <H2>Sources</H2>

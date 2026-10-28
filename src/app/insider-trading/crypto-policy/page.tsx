@@ -76,9 +76,10 @@ export default async function CryptoPolicyPage() {
           <div className="text-[11px] text-amber-400 uppercase tracking-[0.12em] font-semibold mb-3">Conflict of Interest · Crypto</div>
           <h1 className="text-[32px] sm:text-[40px] font-bold tracking-[-0.03em] leading-tight mb-3">Crypto Influence Watch</h1>
           <p className="text-[17px] text-white/60 max-w-2xl mb-8">
-            The crypto industry spends heavily to shape policy. This watch lines up that money (lobbying, direct
-            giving and independent expenditures by crypto companies, their PACs, and their executives) against
-            abnormal moves in the tokens they benefit from, around the policy decisions that went their way.
+            The crypto industry spends heavily to shape policy. This watch lines up that money against abnormal
+            moves in the tokens the industry benefits from. The money is lobbying, direct giving and independent
+            expenditures by crypto companies, their PACs, and their executives. The moves are measured around the
+            policy decisions that went the industry&apos;s way.
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-2xl overflow-hidden max-w-3xl" style={{ background: "rgba(255,255,255,0.08)" }}>
             {stats.map((x) => (
@@ -95,7 +96,7 @@ export default async function CryptoPolicyPage() {
         <div className="max-w-[1200px] mx-auto">
           <div className="rounded-lg border border-[#8B2D1B]/15 bg-[#FBF7EF] px-5 py-4 mb-6 text-[13px] leading-[1.6] text-[#3A3530]">
             An abnormal token move around a favorable decision is a triage signal, not proof of coordination or insider
-            knowledge. The link from an entity to a specific token is editorial inference: token holdings are not public,
+            knowledge. The link from an entity to a specific token is editorial inference. Token holdings are not public,
             so this shows who benefits from the appreciation, not a traced dollar of profit. Direct giving, independent
             expenditures for and against candidates, and lobbying are separate numbers and are never added together.
             Money moving between tracked crypto entities (for example, exchange and venture donors funding the Fairshake
