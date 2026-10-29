@@ -75,6 +75,8 @@ export default function RootLayout({
   gtag('js', new Date());
 
   gtag('config', 'G-BSF89WF48X');
+  gtag('config', 'G-1L0Z5T7JJ1');
+  gtag('config', 'AW-16833513442');
 `,
           }}
         />
