@@ -9,6 +9,8 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { DATA_CENTER_STUDY, breadcrumbs, dataCenterDatasetNode, dataCenterReportNode, graph, openGraphArticle } from "@/lib/seo";
 import {
   getDataCenterStudy,
   payerClass,
@@ -36,10 +38,42 @@ import {
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Who Paid for the Data Centers",
+  title: "Who Paid for the Data Centers | Political money in 16 states and Washington",
   description:
-    "Follow the money behind the data center boom: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs, vetoes and votes that followed in 16 states and Washington.",
+    "Follow the money behind the data center boom: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs, vetoes and votes that followed in 16 states and Washington, 2023 to 2026.",
+  keywords: [...DATA_CENTER_STUDY.keywords],
+  openGraph: openGraphArticle({
+    title: "Who paid for the data centers, and what the states decided",
+    description:
+      "A QPQ Tracker study. The utilities and hyperscalers that paid, the politicians who took it, and the sales-tax exemptions, gas plants, cost-allocation orders and votes that followed in 16 states and Washington.",
+    publishedTime: DATA_CENTER_STUDY.published,
+    modifiedTime: DATA_CENTER_STUDY.modified,
+  }),
 };
+
+// Pinned to the study's headline findings (docs/reports/QPQ-Data-Center-Study.md,
+// re-derived 2026-10-22). The live figures above and below this block are
+// recomputed nightly; these three paragraphs are the proofed summary.
+const KEY_FINDINGS: { title: string; body: string; href: string }[] = [
+  {
+    title: "In the states, the utility is the payer of record",
+    body:
+      "Dominion gave about $33.8M to Virginia candidates and committees from 2023 to October 2026, including $2.89M to the Speaker's campaign and leadership PAC. Georgia's commission then certified about 10 GW for data centers. In Louisiana, an Entergy executive wrote the motion a commissioner adopted to approve 2,200 MW of gas plants for Meta.",
+    href: "/data-centers/findings#s-6-2",
+  },
+  {
+    title: "The data center companies' own money is small and indirect",
+    body:
+      "It moves through trade group PACs, inaugural committees, caucus committees, charitable community funds and landowners. Federally it is super PAC money. Leading the Future took in $75.8M and spent $8.16M to defeat the author of New York's AI safety law. Anthropic put $40M into the opposing network.",
+    href: "/data-centers/findings#s-6-1",
+  },
+  {
+    title: "The policy results are consistent",
+    body:
+      "Sales-tax exemptions survived everywhere they were challenged: Virginia, Georgia, Ohio, Texas. Gas plants were certified on data center demand in Georgia, Louisiana and Virginia. Cost allocation went to commission dockets, not statute. In Washington, state-law preemption failed twice in Congress and moved to an executive order and DOJ litigation. The reversals have come from voters and courts.",
+    href: "/data-centers/findings#s-6-4",
+  },
+];
 
 const STEPS = [
   { id: "who-pays", n: "1", label: "Who pays" },
@@ -79,6 +113,24 @@ export default async function DataCentersPage() {
 
   return (
     <div className="max-w-6xl mx-auto">
+      <JsonLd
+        data={graph(
+          {
+            "@type": "WebPage",
+            "@id": "https://www.purchasingpolicy.org/data-centers#webpage",
+            url: "https://www.purchasingpolicy.org/data-centers",
+            name: "Who paid for the data centers, and what the states decided",
+            description: metadata.description,
+            isPartOf: { "@id": "https://www.purchasingpolicy.org/#website" },
+            about: { "@id": dataCenterReportNode["@id"] },
+            mainEntity: { "@id": dataCenterDatasetNode["@id"] },
+            dateModified: refreshedAt,
+          },
+          dataCenterDatasetNode,
+          dataCenterReportNode,
+          breadcrumbs([["QPQ Tracker", "/"], ["Who paid for the data centers", "/data-centers"]]),
+        )}
+      />
       {/* ── Hero ───────────────────────────────────────────────────── */}
       <section className="rounded-xl bg-[#0F1923] text-[#F5EFE6] px-6 py-10 sm:px-10 sm:py-14 mb-10 overflow-hidden relative">
         <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#1A3656]/60 to-transparent pointer-events-none" />
@@ -115,6 +167,29 @@ export default async function DataCentersPage() {
               The full report
             </Link>
           </div>
+        </div>
+      </section>
+
+      {/* ── Key findings ───────────────────────────────────────────── */}
+      <section aria-labelledby="key-findings" className="mb-10">
+        <div className="flex items-baseline justify-between gap-4 mb-4">
+          <h2 id="key-findings" className="text-[22px] leading-tight tracking-[-0.02em] text-[#10132A] font-display">
+            What the study found
+          </h2>
+          <Link href="/data-centers/findings" className="text-[12.5px] text-[#2563EB] hover:underline whitespace-nowrap">
+            All findings &rarr;
+          </Link>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          {KEY_FINDINGS.map((f) => (
+            <article key={f.href} className="rounded-lg border border-[#D9DEE4] bg-white p-5">
+              <h3 className="text-[15px] font-semibold text-[#10132A] leading-snug mb-2">{f.title}</h3>
+              <p className="text-[13.5px] leading-[1.7] text-[#475569] mb-3">{f.body}</p>
+              <Link href={f.href} className="text-[12.5px] text-[#2563EB] hover:underline">
+                Read the section &rarr;
+              </Link>
+            </article>
+          ))}
         </div>
       </section>
 

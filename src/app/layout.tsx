@@ -10,6 +10,8 @@ import "./globals.css";
 import { Sidebar, MobileTopBar } from "@/components/layout/Sidebar";
 import { Footer } from "@/components/layout/Footer";
 import { Analytics } from "@vercel/analytics/next";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, graph, organizationNode, websiteNode } from "@/lib/seo";
 
 // Inter for body text, JetBrains Mono for tabular data, Instrument Serif
 // for editorial headings and large figures.
@@ -46,12 +48,35 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
+  // Every relative URL in page metadata (canonical, Open Graph image) resolves
+  // against the production origin.
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
-    default: "Quid Pro Quo (QPQ) Tracker",
+    default: SITE_NAME,
     template: "%s | QPQ Tracker",
   },
-  description:
-    "The Quid Pro Quo (QPQ) Tracker is a free, nonpartisan public database from Anti-Corruption Action, a 501(c)(3), that shows where political money comes from and which votes, rules and contracts follow.",
+  description: SITE_DESCRIPTION,
+  // "./" is the current route, so every page gets a canonical for its own
+  // path. The newsroom overrides this for republished pieces, whose canonical
+  // is the original publisher.
+  alternates: { canonical: "./" },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    url: "./",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
   icons: {
     icon: "/qpq_mark.svg",
   },
@@ -96,6 +121,7 @@ export default function RootLayout({
           <Footer />
         </div>
         <Analytics />
+        <JsonLd data={graph(organizationNode, websiteNode)} />
       </body>
     </html>
   );

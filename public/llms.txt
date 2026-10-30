@@ -1,0 +1,29 @@
+# Quid Pro Quo (QPQ) Tracker
+
+> A free, nonpartisan public database from Anti-Corruption Action, a 501(c)(3), that shows where US political money comes from and which votes, rules and contracts follow. Also known as PurchasingPolicy.org. Every figure is read from a public filing (FEC, state campaign finance systems, Senate and House lobbying disclosures, FARA, USAspending, the Federal Register, STOCK Act filings) and links to its source.
+
+The site states what was paid and what was decided. It does not claim that any contribution caused any decision, and it alleges no violation of law.
+
+## The data center study (October 2026)
+
+- [Who paid for the data centers](https://www.purchasingpolicy.org/data-centers): the guided walk, recomputed nightly. The utilities and hyperscalers that paid, the governors, legislators and utility commissioners who took it, and the bills, orders and votes that followed in 16 states and Washington, 2023 to 2026.
+- [Findings](https://www.purchasingpolicy.org/data-centers/findings): section 6 of the study, federal and state by state.
+- [The full report](https://www.purchasingpolicy.org/data-centers/report): methods, universe definitions, the verification log and proofing passes. Published October 22, 2026.
+- [Case study](https://www.purchasingpolicy.org/newsroom/who-paid-for-the-data-centers): the narrative version.
+
+Headline findings: in the states the payer of record is the utility (Dominion gave about $33.8M to Virginia candidates and committees, 2023 to October 2026); the data center companies' own money is small and indirect, and federal it is super PAC money (Leading the Future took in $75.8M; Anthropic put $40M into the opposing network); sales-tax exemptions survived every challenge, gas plants were certified on data center demand, and federal preemption of state AI law failed twice in Congress before moving to an executive order.
+
+## Other sections
+
+- [Newsroom](https://www.purchasingpolicy.org/newsroom): original case studies and republished journalism with companion analysis.
+- [Leaderboard](https://www.purchasingpolicy.org/leaderboard): the largest donors, recipients and lobbying clients.
+- [Explore](https://www.purchasingpolicy.org/explore): the influence graph from any entity.
+- [Lobbying](https://www.purchasingpolicy.org/lobbying) and [FARA](https://www.purchasingpolicy.org/fara): domestic and foreign-agent disclosures.
+- [Insider trading](https://www.purchasingpolicy.org/insider-trading): STOCK Act trades beside the votes and hearings that moved the stocks.
+- [Votes](https://www.purchasingpolicy.org/votes), [Elections](https://www.purchasingpolicy.org/elections), [Regulations](https://www.purchasingpolicy.org/regulations), [Think tanks](https://www.purchasingpolicy.org/think-tanks).
+- [Methodology](https://www.purchasingpolicy.org/methodology) and [About](https://www.purchasingpolicy.org/about): sources, matching rules, attribution and limits.
+- [All pages](https://www.purchasingpolicy.org/pages).
+
+## Citing
+
+Cite as: Anti-Corruption Action, Quid Pro Quo (QPQ) Tracker, purchasingpolicy.org, with the page URL and the date read. Dollar figures are reported by money type (corporate treasury, PAC, executive) and should not be summed across types.
