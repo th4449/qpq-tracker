@@ -5,10 +5,10 @@ const isDev = process.env.NODE_ENV !== "production";
 // Every origin the browser may load code, frames or data from. Next.js injects
 // inline bootstrap scripts, so script-src needs 'unsafe-inline'; everything
 // else is pinned to this site, Supabase, the jsDelivr map atlases the D3 maps
-// download, the Donorbox widget on /donate, and the Google tag (G-BSF89WF48X),
-// which loads from googletagmanager.com and reports to Google Analytics and
-// the linked Google Ads account. Vercel Analytics is served from this origin,
-// so it needs no entry.
+// download, the Donorbox widget on /donate, and the Google tag (G-BSF89WF48X,
+// G-1L0Z5T7JJ1 and AW-16833513442), which loads from googletagmanager.com and
+// reports to Google Analytics and the linked Google Ads account. Vercel
+// Analytics is served from this origin, so it needs no entry.
 const googleTagScripts =
   "https://*.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://www.google.com";
 const googleTagConnect =
