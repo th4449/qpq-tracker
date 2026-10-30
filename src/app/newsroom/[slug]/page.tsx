@@ -5,10 +5,12 @@
 // republication tracking pixel), followed by the clearly separated QPQ
 // Tracker companion analysis when one exists.
 
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAllNewsroomArticles, getNewsroomArticle } from "@/lib/newsroom";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { DATA_CENTER_STUDY_ID, ORG_ID, SITE_URL, breadcrumbs, graph, openGraphArticle } from "@/lib/seo";
 
 export function generateStaticParams() {
   return getAllNewsroomArticles().map((a) => ({ slug: a.meta.slug }));
@@ -17,20 +19,66 @@ export function generateStaticParams() {
 export async function generateMetadata(
   props: {
     params: Promise<{ slug: string }>;
-  }
+  },
+  parent: ResolvingMetadata,
 ): Promise<Metadata> {
   const params = await props.params;
   const article = getNewsroomArticle(params.slug);
   if (!article) return {};
   const { meta } = article;
+  // The site's card image is defined in the root segment and would be lost
+  // by this page's own openGraph, so it is passed through from the parent.
+  const images = (await parent).openGraph?.images;
   return {
     title: meta.title,
     description: meta.summary,
     // For republished pieces the canonical points at the original
     // publisher, who search engines should treat as the source. An
-    // original case study is its own source and needs no override.
-    alternates: meta.original ? undefined : { canonical: meta.originalUrl },
+    // original case study is its own source and keeps the root layout's
+    // self-referencing canonical, so the key is left out rather than set
+    // to undefined, which would erase the inherited value.
+    ...(meta.original ? {} : { alternates: { canonical: meta.originalUrl } }),
+    openGraph: openGraphArticle({
+      title: meta.title,
+      description: meta.summary,
+      publishedTime: meta.publishedAt,
+      modifiedTime: meta.republishedAt,
+      authors: [meta.author],
+      section: meta.original ? "Case studies" : "Newsroom",
+      images,
+    }),
   };
+}
+
+// Structured data for original case studies only. A republished article is
+// the original outlet's work; its canonical already says so, and we do not
+// describe it as ours.
+function articleJsonLd(meta: NonNullable<ReturnType<typeof getNewsroomArticle>>["meta"]) {
+  const url = `${SITE_URL}/newsroom/${meta.slug}`;
+  const isDataCenterStudy = meta.slug === "who-paid-for-the-data-centers";
+  return graph(
+    {
+      "@type": "AnalysisNewsArticle",
+      "@id": `${url}#article`,
+      headline: meta.title,
+      description: meta.summary,
+      url,
+      mainEntityOfPage: url,
+      datePublished: meta.publishedAt,
+      dateModified: meta.republishedAt,
+      author: { "@id": ORG_ID },
+      publisher: { "@id": ORG_ID },
+      inLanguage: "en-US",
+      isAccessibleForFree: true,
+      articleSection: "Case studies",
+      ...(isDataCenterStudy ? { isBasedOn: { "@id": DATA_CENTER_STUDY_ID } } : {}),
+    },
+    breadcrumbs([
+      ["QPQ Tracker", "/"],
+      ["Newsroom", "/newsroom"],
+      [meta.title, `/newsroom/${meta.slug}`],
+    ]),
+  );
 }
 
 export default async function NewsroomArticlePage(
@@ -53,6 +101,7 @@ export default async function NewsroomArticlePage(
 
   return (
     <div className="max-w-3xl mx-auto">
+      {meta.original && <JsonLd data={articleJsonLd(meta)} />}
       <div className="mb-6">
         <Link
           href="/newsroom"

@@ -20,10 +20,17 @@ import { getFeaturedStory } from "@/lib/queries/featured-story";
 import { RegulationsUnderReview } from "@/components/home/RegulationsUnderReview";
 import { getRegulationsUnderReview } from "@/lib/queries/regulations-under-review";
 import { getDataCenterStudy } from "@/lib/data-centers";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  title: { absolute: "Quid Pro Quo (QPQ) Tracker | Who pays for American politics, and what follows" },
+  description:
+    "A free, nonpartisan public database from Anti-Corruption Action that follows political money from the donor to the vote, the rule and the contract. Campaign finance, lobbying, FARA, insider trading and the data center study, every figure linked to its public filing.",
+};
 
 // Non-political donation types excluded from headline aggregates.
 // These are filtered in SQL inside the RPC functions

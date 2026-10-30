@@ -4,16 +4,60 @@
 // from docs/reports/QPQ-Data-Center-Study.md so a reader can go straight to
 // what was found without the inventory and method sections around it.
 
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import study from "../../../../docs/reports/QPQ-Data-Center-Study.md";
 import { StudyMarkdown } from "@/components/data-centers/StudyMarkdown";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { DATA_CENTER_STUDY, DATA_CENTER_STUDY_ID, ORG_ID, SITE_URL, breadcrumbs, graph, openGraphArticle } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Data center money: the findings",
-  description:
-    "What the data center study found, state by state and in Washington: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs and vetoes that followed.",
-};
+const TITLE = "Data center money: the findings, federal and state by state";
+const DESCRIPTION =
+  "What the data center study found in Washington and 16 states: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the sales-tax exemptions, gas plants, tariffs and vetoes that followed. Section 6 of the QPQ Tracker report.";
+
+// The card image is defined one segment up (data-centers/opengraph-image.tsx)
+// and would be lost by this page's own openGraph, so it is read from the
+// resolved parent and passed through.
+export async function generateMetadata(_props: unknown, parent: ResolvingMetadata): Promise<Metadata> {
+  const images = (await parent).openGraph?.images;
+  return {
+    title: TITLE,
+    description: DESCRIPTION,
+    keywords: [...DATA_CENTER_STUDY.keywords],
+    openGraph: openGraphArticle({
+      title: TITLE,
+      description:
+        "Section 6 of the QPQ Tracker study. Each state row names the payers, the amounts as filed, the politicians who took the money, the measure they decided and the result.",
+      publishedTime: DATA_CENTER_STUDY.published,
+      modifiedTime: DATA_CENTER_STUDY.modified,
+      images,
+    }),
+  };
+}
+
+const FINDINGS_JSONLD = graph(
+  {
+    "@type": "Article",
+    "@id": `${SITE_URL}/data-centers/findings#article`,
+    headline: TITLE,
+    description: DESCRIPTION,
+    url: `${SITE_URL}/data-centers/findings`,
+    mainEntityOfPage: `${SITE_URL}/data-centers/findings`,
+    isPartOf: { "@id": DATA_CENTER_STUDY_ID },
+    datePublished: DATA_CENTER_STUDY.published,
+    dateModified: DATA_CENTER_STUDY.modified,
+    author: { "@id": ORG_ID },
+    publisher: { "@id": ORG_ID },
+    inLanguage: "en-US",
+    isAccessibleForFree: true,
+    keywords: DATA_CENTER_STUDY.keywords.join(", "),
+  },
+  breadcrumbs([
+    ["QPQ Tracker", "/"],
+    ["Who paid for the data centers", "/data-centers"],
+    ["Findings", "/data-centers/findings"],
+  ]),
+);
 
 function findingsSection(md: string): string {
   const start = md.indexOf("\n## 6. Findings");
@@ -26,6 +70,7 @@ export default function DataCenterFindingsPage() {
   const findings = findingsSection(study);
   return (
     <div className="max-w-5xl mx-auto">
+      <JsonLd data={FINDINGS_JSONLD} />
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-[#64748B]">
         <Link href="/data-centers" className="hover:text-[#2563EB]">&larr; Data centers: follow the money</Link>
         <Link href="/data-centers/report" className="hover:text-[#2563EB]">The full report</Link>
