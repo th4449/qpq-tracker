@@ -5,7 +5,7 @@
 // republication tracking pixel), followed by the clearly separated QPQ
 // Tracker companion analysis when one exists.
 
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAllNewsroomArticles, getNewsroomArticle } from "@/lib/newsroom";
@@ -19,12 +19,16 @@ export function generateStaticParams() {
 export async function generateMetadata(
   props: {
     params: Promise<{ slug: string }>;
-  }
+  },
+  parent: ResolvingMetadata,
 ): Promise<Metadata> {
   const params = await props.params;
   const article = getNewsroomArticle(params.slug);
   if (!article) return {};
   const { meta } = article;
+  // The site's card image is defined in the root segment and would be lost
+  // by this page's own openGraph, so it is passed through from the parent.
+  const images = (await parent).openGraph?.images;
   return {
     title: meta.title,
     description: meta.summary,
@@ -41,6 +45,7 @@ export async function generateMetadata(
       modifiedTime: meta.republishedAt,
       authors: [meta.author],
       section: meta.original ? "Case studies" : "Newsroom",
+      images,
     }),
   };
 }

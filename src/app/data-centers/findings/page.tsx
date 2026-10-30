@@ -4,33 +4,43 @@
 // from docs/reports/QPQ-Data-Center-Study.md so a reader can go straight to
 // what was found without the inventory and method sections around it.
 
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import study from "../../../../docs/reports/QPQ-Data-Center-Study.md";
 import { StudyMarkdown } from "@/components/data-centers/StudyMarkdown";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { DATA_CENTER_STUDY, DATA_CENTER_STUDY_ID, ORG_ID, SITE_URL, breadcrumbs, graph, openGraphArticle } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Data center money: the findings, federal and state by state",
-  description:
-    "What the data center study found in Washington and 16 states: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the sales-tax exemptions, gas plants, tariffs and vetoes that followed. Section 6 of the QPQ Tracker report.",
-  keywords: [...DATA_CENTER_STUDY.keywords],
-  openGraph: openGraphArticle({
-    title: "Data center money: the findings, federal and state by state",
-    description:
-      "Section 6 of the QPQ Tracker study. Each state row names the payers, the amounts as filed, the politicians who took the money, the measure they decided and the result.",
-    publishedTime: DATA_CENTER_STUDY.published,
-    modifiedTime: DATA_CENTER_STUDY.modified,
-  }),
-};
+const TITLE = "Data center money: the findings, federal and state by state";
+const DESCRIPTION =
+  "What the data center study found in Washington and 16 states: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the sales-tax exemptions, gas plants, tariffs and vetoes that followed. Section 6 of the QPQ Tracker report.";
+
+// The card image is defined one segment up (data-centers/opengraph-image.tsx)
+// and would be lost by this page's own openGraph, so it is read from the
+// resolved parent and passed through.
+export async function generateMetadata(_props: unknown, parent: ResolvingMetadata): Promise<Metadata> {
+  const images = (await parent).openGraph?.images;
+  return {
+    title: TITLE,
+    description: DESCRIPTION,
+    keywords: [...DATA_CENTER_STUDY.keywords],
+    openGraph: openGraphArticle({
+      title: TITLE,
+      description:
+        "Section 6 of the QPQ Tracker study. Each state row names the payers, the amounts as filed, the politicians who took the money, the measure they decided and the result.",
+      publishedTime: DATA_CENTER_STUDY.published,
+      modifiedTime: DATA_CENTER_STUDY.modified,
+      images,
+    }),
+  };
+}
 
 const FINDINGS_JSONLD = graph(
   {
     "@type": "Article",
     "@id": `${SITE_URL}/data-centers/findings#article`,
-    headline: "Data center money: the findings, federal and state by state",
-    description: metadata.description,
+    headline: TITLE,
+    description: DESCRIPTION,
     url: `${SITE_URL}/data-centers/findings`,
     mainEntityOfPage: `${SITE_URL}/data-centers/findings`,
     isPartOf: { "@id": DATA_CENTER_STUDY_ID },

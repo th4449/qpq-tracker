@@ -3,26 +3,36 @@
 // The Markdown is the document of record (it carries the verification log
 // and the proofing passes); this page is its reading copy.
 
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import study from "../../../../docs/reports/QPQ-Data-Center-Study.md";
 import { StudyMarkdown } from "@/components/data-centers/StudyMarkdown";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { DATA_CENTER_STUDY, breadcrumbs, dataCenterReportNode, graph, openGraphArticle } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Who Paid for the Data Centers: the full report",
-  description:
-    "The full QPQ Tracker study of data center political money: who paid, which politicians took it, and the bills, orders and votes that followed in 16 states and Washington, 2023 to 2026. With universe definitions, methods and a verification log. Published October 22, 2026.",
-  keywords: [...DATA_CENTER_STUDY.keywords, "verification log", "methodology"],
-  openGraph: openGraphArticle({
-    title: "Who Paid for the Data Centers: the full report",
-    description:
-      "The study of record: universe definitions, what the database holds, findings for Washington and 16 states, methods, and the verification log behind every figure.",
-    publishedTime: DATA_CENTER_STUDY.published,
-    modifiedTime: DATA_CENTER_STUDY.modified,
-  }),
-};
+const TITLE = "Who Paid for the Data Centers: the full report";
+const DESCRIPTION =
+  "The full QPQ Tracker study of data center political money: who paid, which politicians took it, and the bills, orders and votes that followed in 16 states and Washington, 2023 to 2026. With universe definitions, methods and a verification log. Published October 22, 2026.";
+
+// The card image is defined one segment up (data-centers/opengraph-image.tsx)
+// and would be lost by this page's own openGraph, so it is read from the
+// resolved parent and passed through.
+export async function generateMetadata(_props: unknown, parent: ResolvingMetadata): Promise<Metadata> {
+  const images = (await parent).openGraph?.images;
+  return {
+    title: TITLE,
+    description: DESCRIPTION,
+    keywords: [...DATA_CENTER_STUDY.keywords, "verification log", "methodology"],
+    openGraph: openGraphArticle({
+      title: TITLE,
+      description:
+        "The study of record: universe definitions, what the database holds, findings for Washington and 16 states, methods, and the verification log behind every figure.",
+      publishedTime: DATA_CENTER_STUDY.published,
+      modifiedTime: DATA_CENTER_STUDY.modified,
+      images,
+    }),
+  };
+}
 
 const SECTIONS: { id: string; label: string }[] = [
   { id: "s-1", label: "1. The question" },

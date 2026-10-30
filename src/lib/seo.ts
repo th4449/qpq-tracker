@@ -4,6 +4,8 @@
 // page's JSON-LD refers back to by @id. Page files add their own nodes
 // (Dataset, Report, Article) and point at these rather than restating them.
 
+import type { Metadata } from "next";
+
 export const SITE_URL = "https://www.purchasingpolicy.org";
 export const SITE_NAME = "Quid Pro Quo (QPQ) Tracker";
 export const SITE_ALT_NAME = "PurchasingPolicy.org";
@@ -18,9 +20,14 @@ export function absoluteUrl(path: string): string {
 }
 
 /**
- * Open Graph for an article-type page. A page's openGraph replaces the root
- * layout's rather than merging with it, so the site name, locale and the
- * self-referencing url have to be restated here.
+ * Open Graph for an article-type page. A page's openGraph replaces the
+ * parent's rather than merging with it, so the site name, locale and the
+ * self-referencing url are restated here, and the card image has to be
+ * passed in: a page below the segment that defines opengraph-image.tsx
+ * otherwise loses it. Callers read it from generateMetadata's parent:
+ * `(await parent).openGraph?.images`. The key is set only when an image is
+ * given: Next checks hasOwnProperty("images") before adding a segment's own
+ * opengraph-image.tsx, so an undefined key would suppress it.
  */
 export function openGraphArticle(fields: {
   title: string;
@@ -29,8 +36,10 @@ export function openGraphArticle(fields: {
   modifiedTime?: string;
   authors?: string[];
   section?: string;
+  images?: NonNullable<Metadata["openGraph"]>["images"];
 }) {
   return {
+    ...(fields.images ? { images: fields.images } : {}),
     type: "article" as const,
     siteName: SITE_NAME,
     locale: "en_US",
