@@ -76,7 +76,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
   const politicians = study ? statePoliticians(study, st) : [];
   const payers = (study?.families ?? [])
     .filter((f) => (f.by_state[st] ?? 0) > 0)
-    .map((f) => ({ family: f.family, amount: f.by_state[st], entity: f.entities[0], n: f.entities.length }))
+    .map((f) => ({ family: f.family, amount: f.by_state[st], entities: f.entities }))
     .sort((a, b) => b.amount - a.amount);
   const recipients = summary?.top_recipients ?? [];
   const refreshed = result ? new Date(result.refreshedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : null;
@@ -172,7 +172,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
                   <th className="px-4 py-2 font-medium">Payer</th>
                   <th className="px-4 py-2 font-medium">Class</th>
                   <th className="px-4 py-2 font-medium text-right">Direct giving in {name}</th>
-                  <th className="px-4 py-2 font-medium">Filings</th>
+                  <th className="px-4 py-2 font-medium">Filings (every state the payer files in)</th>
                 </tr>
               </thead>
               <tbody>
@@ -184,9 +184,20 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
                       <td className="px-4 py-2"><span className={`text-[10px] px-2 py-0.5 rounded border whitespace-nowrap ${CLASS_COLORS[cls]}`}>{cls}</span></td>
                       <td className="px-4 py-2 text-right tabular-nums text-[#10132A]">{fmtMoney(p.amount)}</td>
                       <td className="px-4 py-2">
-                        <Link href={`/entity/${p.entity.id}`} className="text-[#2563EB] hover:underline">
-                          {p.n === 1 ? "Filings and recipients" : `${p.n} filer rows`} &rarr;
-                        </Link>
+                        {p.entities.length === 1 ? (
+                          <Link href={`/entity/${p.entities[0].id}`} className="text-[#2563EB] hover:underline">Filings and recipients &rarr;</Link>
+                        ) : (
+                          <details>
+                            <summary className="cursor-pointer text-[#2563EB] hover:underline">{p.entities.length} filer rows &rarr;</summary>
+                            <ul className="mt-1.5 space-y-0.5">
+                              {p.entities.map((e) => (
+                                <li key={e.id}>
+                                  <Link href={`/entity/${e.id}`} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{e.name}</Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
                       </td>
                     </tr>
                   );
