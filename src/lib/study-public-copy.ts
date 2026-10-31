@@ -11,7 +11,10 @@
 const INTERNAL = new RegExp(
   [
     "migrations?\\b",
-    "\\bsessions?\\b",
+    // Work sessions, not legislative ones: "the 2026 session" and "the reconvened session" are public.
+    "\\b(?:this|federal|Texas|Virginia|Ohio\\/Wisconsin|Ohio|Wisconsin|Illinois|Michigan|Oregon|Minnesota|California|Louisiana|Pennsylvania|Georgia|North Carolina|Indiana|Arizona|Tennessee) session\\b",
+    "\\bsession notes\\b",
+    "\\bsession'?s read\\b",
     "\\bcommits? [0-9a-f]{6,}",
     "\\bworktree",
     "\\bbranch claude",
@@ -34,6 +37,8 @@ const INTERNAL = new RegExp(
     "\\bSQL\\b",
     "schedule_b",
     "\\bsources\\/",
+    "\\bFirecrawl\\b",
+    "\\bconnector\\b",
   ].join("|"),
   "i",
 );
@@ -68,14 +73,16 @@ function cleanParenthetical(content: string): string | null {
     if (pieces.length) kept.push(pieces.join(", "));
   }
   const text = kept.filter(Boolean).join("; ").replace(/^[,;\s]+|[,;\s]+$/g, "");
-  if (!text || /^(and|or|then|in|on|see|notes|from|to|of|with)$/i.test(text)) return null;
+  // "(see study 6 in )" after its file link went: nothing public is left.
+  if (!text || /(^|\s)(and|or|then|in|on|see|notes|from|to|of|with|at)$/i.test(text)) return null;
   return text;
 }
 
 /** One pass over the innermost parentheticals. */
 function cleanParentheticals(md: string): string {
   return md.replace(/ ?\(([^()\n]*)\)/g, (m, inner: string) => {
-    if (!INTERNAL.test(inner)) return m;
+    const dangling = /(^|\s)(in|see|from|of|at|to|with)\s*$/i.test(inner.trim()) || inner.trim() === "";
+    if (!INTERNAL.test(inner) && !dangling) return m;
     const cleaned = cleanParenthetical(inner);
     return cleaned === null ? "" : `${m.startsWith(" ") ? " " : ""}(${cleaned})`;
   });
@@ -94,11 +101,22 @@ function cleanClauses(line: string): string {
       })
       .join("|");
   }
-  // Prose: drop the sentences that are internal, keep the rest.
-  const sentences = line.split(/(?<=[.!?])\s+(?=[A-Z*"'`])/);
+  // Prose: cut the internal fragment out of a sentence where one can be cut
+  // (a figure's "run 2026-10-16 after migrations 203, 251 and 252" tail), and
+  // drop only the sentences that are about the database itself.
+  let text = line;
+  for (const [re, to] of FRAGMENTS) text = text.replace(re, to);
+  const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z*"'`$])/);
   const kept = sentences.filter((s) => !INTERNAL.test(s));
   return kept.join(" ");
 }
+
+/** Internal tails that can be cut from an otherwise public sentence. */
+const FRAGMENTS: [RegExp, string][] = [
+  [/,? (?:run|re-run|taken|computed|derived) \d{4}-\d{2}-\d{2} after migrations? [^.;]*/g, ""],
+  [/,? after migrations? \d[^.;]*/g, ""],
+  [/(?:, and| and|;) the session notes explain the gap/g, ""],
+];
 
 const PHRASES: [RegExp, string][] = [
   [/ by the DC-\d+ sessions?/g, ""],
@@ -139,7 +157,10 @@ export function unwrapParagraphs(md: string): string {
 
 /** The public copy of a passage of the study. */
 export function publicStudyCopy(md: string): string {
-  let out = unwrapParagraphs(md.replace(/^Evidence file:[^\n]*\n?/gm, "")).replace(/\[([^\]]*)\]\([^)]*\.(md|js|sql|ts|csv|json)\)/g, "");
+  let out = unwrapParagraphs(md.replace(/^Evidence file:[^\n]*\n?/gm, ""))
+    .replace(/\[([^\]]*)\]\([^)]*\.(md|js|sql|ts|csv|json)\)/g, "")
+    .replace(/\[case-study-[a-z-]+\.md\]/g, "the case study")
+    .replace(/\[[^\]\s]*\.(md|js|sql|ts|csv|json)\]/g, "");
   for (let i = 0; i < 4; i++) {
     const next = cleanParentheticals(out);
     if (next === out) break;

@@ -62,6 +62,25 @@ describe("publicStudyCopy", () => {
     expect(out).not.toContain("Evidence file");
   });
 
+  it("cuts the migration tail from a sentence and keeps its figure", () => {
+    const text =
+      "The Blackburn Amdt. 2814 join now returns hyperscaler-PAC money for 62 of 100 senators (it was 8 of 100): $908,850 from the five hyperscaler PACs' own filed Schedule B lines (2024 $446,850; 2026 $462,000), *corporate PAC contributions (FEC Schedule B)*, run 2026-10-16 after migrations 203, 251 and 252. Earlier runs gave $1,007,200. The later ones were taken before 203 let the PACs' own lines replace those copies, and before migrations 215, 216, 248, 251 and 252 linked more committees to their candidates.";
+    expect(publicStudyCopy(text)).toBe(
+      "The Blackburn Amdt. 2814 join now returns hyperscaler-PAC money for 62 of 100 senators (it was 8 of 100): $908,850 from the five hyperscaler PACs' own filed Schedule B lines (2024 $446,850; 2026 $462,000), *corporate PAC contributions (FEC Schedule B)*. Earlier runs gave $1,007,200.",
+    );
+  });
+
+  it("keeps legislative sessions", () => {
+    const text = "House roll calls for the 2026 session run only to Feb 5, 2026. The April 2, 2025 rolls are the reconvened session acting on Gov. Youngkin's amendments.";
+    expect(publicStudyCopy(text)).toBe(text);
+  });
+
+  it("handles bare file references", () => {
+    expect(publicStudyCopy("The crypto industry used the same structure in 2024 (see study 6 in [QPQ-Research-Case-Studies.md]). The full treatment is in [case-study-virginia.md].")).toBe(
+      "The crypto industry used the same structure in 2024. The full treatment is in the case study.",
+    );
+  });
+
   it("leaves ordinary parentheticals alone", () => {
     const text = "House 96-71 (Vote 580, Feb 27, 2024), Senate 29-22 (Vote 667, Mar 14, 2024), every member's vote loaded (migration 230).";
     expect(publicStudyCopy(text)).toBe("House 96-71 (Vote 580, Feb 27, 2024), Senate 29-22 (Vote 667, Mar 14, 2024), every member's vote loaded.");
@@ -87,7 +106,7 @@ describe("publicStudyCopy", () => {
 
   it("keeps the report's figures", () => {
     const out = publicReport(study);
-    for (const figure of ["$33.8M", "$2,256,300", "96-71", "2,200 MW", "$1,125,000", "83-4", "Vote 254"]) {
+    for (const figure of ["$33.8M", "$2,256,300", "96-71", "2,200 MW", "$1,125,000", "83-4", "Vote 254", "$908,850", "62 of 100 senators", "reconvened session"]) {
       expect(out).toContain(figure);
     }
   });
