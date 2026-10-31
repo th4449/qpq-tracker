@@ -202,6 +202,7 @@ export const dataCenterDatasetNode = {
   creator: { "@id": ORG_ID },
   publisher: { "@id": ORG_ID },
   isAccessibleForFree: true,
+  license: "https://creativecommons.org/publicdomain/zero/1.0/",
   inLanguage: "en-US",
   keywords: DATA_CENTER_STUDY.keywords.join(", "),
   temporalCoverage: DATA_CENTER_STUDY.temporalCoverage,
