@@ -80,7 +80,7 @@ export function RevolvingDoorClient({
         <div className="border border-dashed border-[#D9DEE4] rounded-lg p-8 text-center">
           <p className="text-[13px] text-[#64748B]">
             {data.length === 0
-              ? "No revolving door records loaded yet. Run scripts/ingest/lda-revolving-door.js to sweep the Senate LDA filings."
+              ? "No revolving door records are loaded yet."
               : "No results match your search."}
           </p>
         </div>

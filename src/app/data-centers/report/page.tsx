@@ -8,6 +8,7 @@ import Link from "next/link";
 import study from "../../../../docs/reports/QPQ-Data-Center-Study.md";
 import { StudyMarkdown } from "@/components/data-centers/StudyMarkdown";
 import { StateNav } from "@/components/data-centers/StateNav";
+import { publicReport } from "@/lib/study-public-copy";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { DATA_CENTER_STUDY, breadcrumbs, dataCenterReportNode, graph, openGraphArticle } from "@/lib/seo";
 
@@ -46,7 +47,6 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "s-6-4", label: "6.4 The cross-state pattern" },
   { id: "s-8", label: "8. Methodology and credibility rules" },
   { id: "s-11", label: "11. Verification log" },
-  { id: "s-12", label: "12. Proofing passes" },
 ];
 
 export default function DataCenterReportPage() {
@@ -92,10 +92,10 @@ export default function DataCenterReportPage() {
               QPQ Tracker study
             </span>
             <span className="text-[11px] text-[#94A3B8]">
-              Every figure is checked against the database and its primary record. Sections 11 and 12 hold the verification log.
+              Every figure is checked against the database and its primary record. Section 11 holds the verification log. The working notes behind the checks stay with the document of record and are not shown here.
             </span>
           </div>
-          <StudyMarkdown source={study} />
+          <StudyMarkdown source={publicReport(study)} />
         </article>
       </div>
     </div>

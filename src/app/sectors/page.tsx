@@ -368,7 +368,7 @@ export default async function SectorsPage() {
                     {!sector.receiptsDefinitionV293 && (
                       <>
                         {" "}&middot;{" "}
-                        <span className="italic" title="The cached sector total still counts receipts of party and candidate committees that carry a sector tag. It is not shown until the sector cache is rebuilt under migration 293.">
+                        <span className="italic" title="The cached sector total still counts receipts of party and candidate committees that carry a sector tag. It is not shown until the sector totals are recalculated.">
                           tracked receipts pending recalculation
                         </span>
                       </>

@@ -84,7 +84,7 @@ export function LobbyingClient({
 
 function SpendersTab({ data }: { data: LobbyingSpender[] }) {
   if (data.length === 0) {
-    return <EmptyState message="No lobbying spend data available yet. Apply migration 077 and run the LobbyView ingestion script to populate." />;
+    return <EmptyState message="No lobbying spend data is loaded yet." />;
   }
 
   const maxSpent = Math.max(...data.map((d) => d.total_spent));
@@ -298,7 +298,7 @@ function IssuesTab({ data }: { data: LobbyingIssueBreakdown[] }) {
 
 function BillsTab({ data }: { data: BillLobbyingActivity[] }) {
   if (data.length === 0) {
-    return <EmptyState message="No bill-level lobbying data available yet. This requires LobbyView data (migration 077 + CSV download)." />;
+    return <EmptyState message="No bill-level lobbying data is loaded yet." />;
   }
 
   return (

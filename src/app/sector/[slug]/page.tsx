@@ -165,8 +165,7 @@ export default async function SectorDashboardPage({
               Tracked flow
             </p>
             <p className="text-[12px] text-amber-900 leading-snug">
-              Unavailable until the sector aggregate (migration 293) is
-              applied. The current function counts money spent against
+              Not shown yet. The current calculation counts money spent against
               candidates as giving and transfers between sector members twice,
               so its total is not shown.
             </p>

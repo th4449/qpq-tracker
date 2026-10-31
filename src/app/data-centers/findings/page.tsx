@@ -9,6 +9,7 @@ import Link from "next/link";
 import study from "../../../../docs/reports/QPQ-Data-Center-Study.md";
 import { StudyMarkdown } from "@/components/data-centers/StudyMarkdown";
 import { StateNav } from "@/components/data-centers/StateNav";
+import { publicStudyCopy } from "@/lib/study-public-copy";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { DATA_CENTER_STUDY, DATA_CENTER_STUDY_ID, ORG_ID, SITE_URL, breadcrumbs, graph, openGraphArticle } from "@/lib/seo";
 
@@ -68,7 +69,7 @@ function findingsSection(md: string): string {
 }
 
 export default function DataCenterFindingsPage() {
-  const findings = findingsSection(study);
+  const findings = publicStudyCopy(findingsSection(study));
   return (
     <div className="max-w-5xl mx-auto">
       <JsonLd data={FINDINGS_JSONLD} />

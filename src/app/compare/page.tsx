@@ -199,9 +199,8 @@ export default async function ComparePage({
                 </>
               ) : (
                 <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded p-2 leading-snug">
-                  Money figures unavailable until the comparison aggregate
-                  (migration 293) is applied. The previous in-page sums read at
-                  most 1,000 rows and are not shown.
+                  Money figures are not available yet. The earlier in-page sums read
+                  at most 1,000 rows and are not shown.
                 </p>
               )}
               <div className="flex gap-4 pt-2 border-t border-[#F1F5F9]">
@@ -245,7 +244,7 @@ export default async function ComparePage({
             >
               {cd.topRecipients.length === 0 ? (
                 <p className="text-[11px] text-[#94A3B8]">
-                  {cd.metricsAvailable ? "No tracked outgoing direct contributions" : "Unavailable until migration 293"}
+                  {cd.metricsAvailable ? "No tracked outgoing direct contributions" : "Not available yet"}
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -285,7 +284,7 @@ export default async function ComparePage({
             >
               {cd.topDonors.length === 0 ? (
                 <p className="text-[11px] text-[#94A3B8]">
-                  {cd.metricsAvailable ? "No tracked incoming direct contributions" : "Unavailable until migration 293"}
+                  {cd.metricsAvailable ? "No tracked incoming direct contributions" : "Not available yet"}
                 </p>
               ) : (
                 <ul className="space-y-2">

@@ -127,8 +127,8 @@ export default async function MoneyFlowPage() {
       </p>
       {initialData && !(initialData as GraphPayload & { definition?: string }).definition && (
         <p className="text-[12px] text-amber-900 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-4 max-w-3xl">
-          Data note: until migration 293 is applied, the flows on this chart
-          come from the earlier graph function. That function does not yet drop
+          Data note: the flows on this chart come from an earlier calculation
+          that is being replaced. It does not yet drop
           conduit memo rows, self-transfers or unverified name matches. It also
           counts candidate and party committees carrying a sector tag as
           sector members. Band widths may overstate sector money. When you
