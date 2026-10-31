@@ -25,6 +25,7 @@ import {
   type StudyOutcome,
 } from "@/lib/data-centers";
 import { OutcomeGroup, OutcomeRow, PatternCard, PoliticianCard, Stat, StepHeader } from "@/components/data-centers/StudyPieces";
+import { StateNav } from "@/components/data-centers/StateNav";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -161,6 +162,9 @@ export default async function DataCentersPage() {
           </div>
         </div>
       </section>
+
+      {/* ── State pages ────────────────────────────────────────────── */}
+      <StateNav className="mb-10" />
 
       {/* ── Key findings ───────────────────────────────────────────── */}
       <section aria-labelledby="key-findings" className="mb-10">
@@ -387,6 +391,8 @@ export default async function DataCentersPage() {
           </div>
         ))}
       </div>
+
+      <StateNav className="mb-12" title="Open a state's page" sub={null} />
 
       {/* ── 5. The pattern ─────────────────────────────────────────── */}
       <StepHeader id="pattern" n="5" title="The pattern" sub="The state fights follow one policy, formulated nationally and executed locally. The cards below summarize the study's findings.">

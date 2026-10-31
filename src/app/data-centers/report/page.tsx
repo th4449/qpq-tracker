@@ -7,6 +7,7 @@ import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import study from "../../../../docs/reports/QPQ-Data-Center-Study.md";
 import { StudyMarkdown } from "@/components/data-centers/StudyMarkdown";
+import { StateNav } from "@/components/data-centers/StateNav";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { DATA_CENTER_STUDY, breadcrumbs, dataCenterReportNode, graph, openGraphArticle } from "@/lib/seo";
 
@@ -66,6 +67,8 @@ export default function DataCenterReportPage() {
         <Link href="/data-centers/findings" className="hover:text-[#2563EB]">Findings</Link>
         <Link href="/newsroom/who-paid-for-the-data-centers" className="hover:text-[#2563EB]">Case study</Link>
       </div>
+
+      <StateNav className="mb-8" title="Read a state's page" sub="The report's figures for each state, with its recipients and measures, on the state's own page." />
 
       <div className="lg:grid lg:grid-cols-[220px_1fr] lg:gap-10">
         <aside className="hidden lg:block">

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { OutcomeGroup, OutcomeRow, PoliticianCard, StepHeader } from "@/components/data-centers/StudyPieces";
+import { StateNav } from "@/components/data-centers/StateNav";
 import { STATE_PAGES } from "@/lib/data-center-states";
 import { DATA_CENTER_DATASET_ID, DATA_CENTER_STUDY, DATA_CENTER_STUDY_ID, SITE_URL, breadcrumbs, graph, openGraphArticle } from "@/lib/seo";
 import {
@@ -78,7 +79,6 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
     .map((f) => ({ family: f.family, amount: f.by_state[st], entity: f.entities[0], n: f.entities.length }))
     .sort((a, b) => b.amount - a.amount);
   const recipients = summary?.top_recipients ?? [];
-  const others = Object.entries(STATE_SLUGS).filter(([code]) => code !== st).sort((a, b) => STATE_NAMES[a[0]].localeCompare(STATE_NAMES[b[0]]));
   const refreshed = result ? new Date(result.refreshedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : null;
   const url = `${SITE_URL}/data-centers/${slug}`;
 
@@ -149,6 +149,8 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
           </div>
         </div>
       </section>
+
+      <StateNav current={st} className="mb-10" title="Other states in the study" sub={null} />
 
       {!study && (
         <p className="mb-10 text-[14px] text-[#64748B]">
@@ -321,19 +323,9 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
       </section>
 
       {/* ── Other states ───────────────────────────────────────────── */}
-      <section id="other-states" className="mt-8 pt-6 border-t border-[#D9DEE4] scroll-mt-6">
-        <h2 className="text-[15px] font-semibold text-[#10132A] mb-3">The other states in the study</h2>
-        <ul className="columns-2 sm:columns-3 lg:columns-4 gap-x-6 text-[13px] space-y-1">
-          {others.map(([code, s]) => (
-            <li key={code} className="break-inside-avoid">
-              <Link href={`/data-centers/${s}`} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{STATE_NAMES[code]}</Link>
-            </li>
-          ))}
-          <li className="break-inside-avoid">
-            <Link href="/data-centers#what-they-did" className="text-[#1A3656] hover:text-[#2563EB] hover:underline">Washington (federal)</Link>
-          </li>
-        </ul>
-      </section>
+      <div id="other-states" className="mt-8 scroll-mt-6">
+        <StateNav current={st} title="The other states in the study" sub={null} />
+      </div>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import study from "../../../../docs/reports/QPQ-Data-Center-Study.md";
 import { StudyMarkdown } from "@/components/data-centers/StudyMarkdown";
+import { StateNav } from "@/components/data-centers/StateNav";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { DATA_CENTER_STUDY, DATA_CENTER_STUDY_ID, ORG_ID, SITE_URL, breadcrumbs, graph, openGraphArticle } from "@/lib/seo";
 
@@ -99,9 +100,13 @@ export default function DataCenterFindingsPage() {
         </div>
       </div>
 
+      <StateNav className="mb-8" title="Read a state's page" sub="Each state's figures, recipients and measures, with the narrative below as its source." />
+
       <article className="bg-white border border-[#D9DEE4] rounded-lg p-6 sm:p-10 min-w-0">
         <StudyMarkdown source={findings} />
       </article>
+
+      <StateNav className="mt-8" title="Go to a state" sub={null} />
     </div>
   );
 }
