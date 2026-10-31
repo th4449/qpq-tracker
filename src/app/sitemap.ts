@@ -8,6 +8,7 @@
 
 import type { MetadataRoute } from "next";
 import { SITE_URL, DATA_CENTER_STUDY } from "@/lib/seo";
+import { STATE_SLUGS } from "@/lib/data-centers";
 import { getAllNewsroomArticles } from "@/lib/newsroom";
 
 type Entry = MetadataRoute.Sitemap[number];
@@ -28,6 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/data-centers", 0.9, "daily", studyModified),
     page("/data-centers/findings", 0.9, "weekly", studyModified),
     page("/data-centers/report", 0.9, "weekly", studyModified),
+    ...Object.values(STATE_SLUGS).map((slug) => page(`/data-centers/${slug}`, 0.8, "weekly", studyModified)),
   ];
 
   const newsroom: Entry[] = getAllNewsroomArticles()

@@ -250,7 +250,7 @@ export default async function IndustryPage({
         <CohortTable
           heading={network.totals_available ? `Top sector PACs (${network.pac_count} tracked)` : "Top sector PACs"}
           rows={network.pacs}
-          emptyText={network.totals_available ? undefined : "Unavailable until migration 293 is applied."}
+          emptyText={network.totals_available ? undefined : "Not available yet."}
           showDollars={network.totals_available}
           primaryLabel="Direct to candidates"
           primaryTooltip="Countable direct contributions from this PAC to candidates and candidate committees."
@@ -260,7 +260,7 @@ export default async function IndustryPage({
         />
         <CohortTable
           heading="Top donors to sector PACs"
-          emptyText={network.totals_available ? undefined : "Unavailable until migration 293 is applied."}
+          emptyText={network.totals_available ? undefined : "Not available yet."}
           rows={network.top_donors}
           showDollars={network.totals_available}
           primaryLabel="Direct contributions"
@@ -268,7 +268,7 @@ export default async function IndustryPage({
         />
         <CohortTable
           heading="Top candidates by sector PAC money"
-          emptyText={network.totals_available ? undefined : "Unavailable until migration 293 is applied."}
+          emptyText={network.totals_available ? undefined : "Not available yet."}
           rows={network.top_recipients}
           showDollars={network.totals_available}
           primaryLabel="Direct from sector PACs"

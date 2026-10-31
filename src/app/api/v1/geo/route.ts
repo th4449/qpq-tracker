@@ -70,7 +70,7 @@ export async function GET() {
       measures: MEASURES,
       states: [],
       unavailable: error
-        ? `aggregate function unavailable (${error.message}); state totals are not shown until migration 293 is applied`
+        ? `aggregate function unavailable (${error.message}); state totals are not available yet`
         : "aggregate function returned no data",
     };
     return NextResponse.json(body, {

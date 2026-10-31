@@ -128,9 +128,16 @@ export type DataCenterStudy = {
   totals: StudyTotals;
   families: StudyFamily[];
   politicians: StudyPolitician[];
+  /** The twelve largest recipients in each state, keyed by state code (migration 310). Absent on a cache built before it. */
+  state_politicians?: Record<string, StudyPolitician[]>;
   outcomes: StudyOutcome[];
   states: StudyState[];
 };
+
+/** A state's largest payer-set recipients: the per-state list where the cache has one, else the national list filtered. */
+export function statePoliticians(study: DataCenterStudy, st: string): StudyPolitician[] {
+  return study.state_politicians?.[st] ?? study.politicians.filter((p) => p.st === st);
+}
 
 export async function getDataCenterStudy(): Promise<{ study: DataCenterStudy; refreshedAt: string } | null> {
   const supabase = createServiceClient();
@@ -281,6 +288,21 @@ export const SOURCE_SYSTEMS: Record<string, string> = {
   VA: "Virginia Public Access Project (VPAP) and the General Assembly's roll calls",
   WI: "Ethics Commission campaign finance system",
 };
+
+/** URL segment for each state page (/data-centers/texas). */
+export const STATE_SLUGS: Record<string, string> = {
+  VA: "virginia", TX: "texas", GA: "georgia", LA: "louisiana", AZ: "arizona", OH: "ohio", PA: "pennsylvania", IN: "indiana",
+  WI: "wisconsin", NC: "north-carolina", TN: "tennessee", IL: "illinois", MI: "michigan", OR: "oregon", MN: "minnesota", CA: "california",
+};
+
+export function stateSlug(st: string): string {
+  return STATE_SLUGS[st] ?? st.toLowerCase();
+}
+
+export function stateFromSlug(slug: string): string | null {
+  const hit = Object.entries(STATE_SLUGS).find(([, s]) => s === slug);
+  return hit ? hit[0] : null;
+}
 
 export const STATE_NAMES: Record<string, string> = {
   US: "Federal", VA: "Virginia", TX: "Texas", GA: "Georgia", LA: "Louisiana", AZ: "Arizona", OH: "Ohio", PA: "Pennsylvania",

@@ -67,7 +67,7 @@ export default function ChainAttributionMethodologyPage() {
         through December 31 of the even year, amount greater than zero;
         undated rows are left out). Each row becomes an edge in a graph and is
         classified into one of three roles, origin, transfer or terminal, by
-        the rules in <code>scripts/ingest/pac-chain-attribution.js</code>.
+        the rules described on this page.
       </Para>
       <Para>
         Where a row carries an FEC transaction type code from the filing it
