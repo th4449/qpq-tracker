@@ -178,7 +178,7 @@ export const dataCenterReportNode = {
     { "@type": "Thing", name: "Data center sales-tax exemptions" },
     { "@type": "Thing", name: "Federal preemption of state AI law" },
   ],
-  spatialCoverage: { "@type": "Country", name: "United States" },
+  spatialCoverage: { "@type": "Place", name: "United States" },
   temporalCoverage: DATA_CENTER_STUDY.temporalCoverage,
   hasPart: [
     {
@@ -205,7 +205,7 @@ export const dataCenterDatasetNode = {
   inLanguage: "en-US",
   keywords: DATA_CENTER_STUDY.keywords.join(", "),
   temporalCoverage: DATA_CENTER_STUDY.temporalCoverage,
-  spatialCoverage: { "@type": "Country", name: "United States" },
+  spatialCoverage: { "@type": "Place", name: "United States" },
   datePublished: DATA_CENTER_STUDY.published,
   dateModified: DATA_CENTER_STUDY.modified,
   isBasedOn: [
@@ -213,7 +213,7 @@ export const dataCenterDatasetNode = {
     "https://www.vpap.org/",
     "https://lda.senate.gov/",
   ],
-  citation: { "@id": DATA_CENTER_STUDY_ID },
+  citation: `Anti-Corruption Action. Who Paid for the Data Centers. 2026. ${absoluteUrl("/data-centers/report")}`,
   measurementTechnique:
     "Contributions are read as filed and reported by money type (corporate treasury, PAC, executive), never summed across types. Each figure is checked against the filing system it came from.",
 };
