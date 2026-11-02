@@ -239,7 +239,7 @@ is used. Status on 2026-11-01:
 
 | Layer | Source | Access | Terms | Status |
 |---|---|---|---|---|
-| Facility | PNNL IM3 Open Source Data Center Atlas, `data_center_database/im3_us_data_center_locations.gpkg` (843,776 bytes, github.com/IMMM-SFA/datacenter-atlas); record data.msdlive.org/records/65g71-a4731 | GeoPackage; layers point, building, campus; fields id, county, operator, name, sqft, lat, lon | ODbL v1; code BSD-2 | download needs your go-ahead; no MW, no status, operator is OSM-tagged |
+| Facility | PNNL IM3 Open Source Data Center Atlas, `data_center_database/im3_us_data_center_locations.gpkg` (843,776 bytes, github.com/IMMM-SFA/datacenter-atlas); record data.msdlive.org/records/65g71-a4731 | GeoPackage; layers point, building, campus; fields id, county, operator, name, sqft, lat, lon | ODbL v1; code BSD-2 | downloaded 2026-11-02 (commit 74ab37d, Feb 12, 2026); no MW, no status, operator is OSM-tagged; `sqft` is footprint area, not a stated figure |
 | Facility | FracTracker Data Centers Tracker, fractracker.org/data-centers (ArcGIS Experience) | map only on the page; no stated field list | non-commercial, credit | locator only |
 | Action | Loudoun minutes, action reports, copy testes: Laserfiche WebLink, lfportal.loudoun.gov | per-file PDF; per-folder RSS | no terms found; robots.txt request reset | the official record; Granicus is video only and disallows all crawlers; eScribe documents sit behind a Cloudflare check |
 | Facility | Loudoun applications: LOLA_DATA GIS layer (20,576 rows, no applicant names); LandMARC (Tyler EnerGov) per-search export; parcels and approved legislative applications on logis.loudoun.gov REST | REST query | GIS disclaimer only | applicants and owners must come from packets; LandMARC is down from Nov 2, 2026; grandfathered site plans listed in the Oct 6, 2026 packet (35 rows) |
@@ -297,7 +297,9 @@ Rules, enforced in `src/lib/dc-map/identity.ts`:
 | `src/lib/dc-map/identity.ts` + `.test.ts` | section 7 rules |
 | `src/lib/dc-map/money-kinds.ts` + `.test.ts` | kind classifier that mirrors `dc_money_kind` and runs the same cases (`money-kind-cases.json`); totals typed `Record<MoneyKind, Record<MoneyForm, number>>` with no total field; `formatMoneyFigure()` refuses a figure without kind and form |
 | `src/lib/dc-map/public-payload.ts` + `.test.ts` | the cache payload's types and a guard the page runs before rendering: it refuses `lead` items, open verification keys, money without kind and form, cross-kind totals, money that does not equal its lines, and unlicensed geometry |
-| `src/app/data-centers/map/page.tsx` | map page (section 10) |
+| `src/app/data-centers/map/page.tsx` | server component: reads the cache, runs the guard (section 10) |
+| `src/components/dc-map/` | client map, project panel, official and party views, project table, filters, URL state |
+| `scripts/dc-map/geo/` | turns TIGER county boundaries and all-roads files for the two counties into one simplified TopoJSON file the page loads |
 
 Each script supports `--dry-run`, caches fetched pages on disk, honours
 robots.txt and terms, and records a gap instead of working around a
@@ -355,23 +357,104 @@ reported descriptively, with no p-value.
 Every sentence in `findings.md` states sequence, not cause: "received $X
 from [party] on [date]; voted yes on [action] on [date]."
 
-## 10. The map page
+## 10. The map interface
 
-`/data-centers/map`. A static segment, so it takes precedence over
-`/data-centers/[state]`. Server component reads `dc_map_cache`;
-`revalidate = 3600`. A client component draws the map.
+Expanded 2026-11-02 at your request, before any result. The route is
+`/data-centers/map`, a static segment, so it takes precedence over
+`/data-centers/[state]`. A server component reads `dc_map_cache` with
+`revalidate = 3600` and runs `assertPublicPayload` before rendering.
+Client components draw the map and the panels. The page reads nothing
+else.
 
-Each project popup shows: status with date; stated MW and square feet
-with sources; parties with roles; local actions with each official's vote;
-project-party contributions by kind and form, dated relative to the
-action ("41 days before the vote"); state measures from the study, marked
-as statewide context and never added to the project's money; evidence
-labels with links. `lead` items never appear.
+**What a reader can do.**
 
-Rendering: D3 is already a dependency. The default is D3 with Census
-TIGER county boundaries and primary roads (public domain), no tile
-service and no API key. The alternative is MapLibre with a self-hosted
-basemap extract (section 12).
+1. See every project in both counties on one map. One marker per project
+   at county zoom; campus and building outlines at street zoom. Marker
+   color shows status. Marker size is fixed: many projects state no MW, so
+   size would mislead.
+2. Filter by county, status, approval path (site-specific vote, area-wide
+   action only, by right, grandfathered) and action year, 2019 to 2026.
+3. Search by project name, alias, operator, application number, official
+   or party.
+4. Select a project. A panel opens with six sections, in this order:
+   - **The project.** Name, aliases, county, status history with dates,
+     stated MW and square feet with their sources, or "not stated".
+   - **Who stands to benefit.** Each party with its role, dates and
+     source. An officer shows the party entity served.
+   - **Approvals on record.** Every local action that names or covers the
+     project, oldest first: date, body, type, site or area-wide (with the
+     basis for an area-wide link), outcome, and a link to the signed
+     document or adopted minutes. A by-right project reads "No
+     discretionary local vote" and shows its site plan approval.
+   - **How each member voted.** Under each action, one row per seated
+     member: yes, no, abstain, absent or recused; mover and seconder;
+     party and district on the vote date; page locator.
+   - **Money from project parties to those members.** For each member who
+     voted on the project, contributions from the project's parties to
+     the member's committees, grouped by kind and form. Each line shows
+     date, contributor, committee, amount, and the gap to each vote in
+     days ("41 days before the vote").
+   - **State law that applies.** Each linked state measure with the basis
+     for the link (covered by statute, named in docket, served under
+     tariff, certificate holder), its roll calls from `votes` where LIS
+     has them (July 2022 on), and the study's state money to those
+     legislators. Marked statewide context. Never added to the project's
+     money.
+5. Select an official, from the panel or the search. The official view
+   lists every data center action they voted on, each vote, and money
+   from each project's parties to their committees, by kind and form.
+6. Select a party. The party view lists its projects and roles, and its
+   contributions to officials who decided those projects.
+7. Share a view. Selection and filters live in the URL
+   (`?project=<slug>`, `?official=<id>`, `?party=<id>`), so a link opens
+   the same panel.
+8. Open every source. Each row links to its primary record. A `partial`
+   row says what is unresolved. `lead` rows and rows tagged with an open
+   verification key never appear.
+
+**Words on the page.** The record shows sequence and coverage, not cause.
+Headings say "approvals on record" and "state law that applies", never
+"legislation that enabled" or "contributed to". Lines follow the
+`findings.md` form: "received $X from [party] on [date]; voted yes on
+[action] on [date]." One disclaimer sits in the footer. No total across
+money kinds appears anywhere.
+
+**Private individuals.** Donors who are private individuals appear only
+under the rule you set in section 12, item 3.
+
+**Layout.** Desktop: map left, panel right. Phone: list first, map on a
+tab, panel as a full page; 16px side gutter, no horizontal scroll. A
+sortable project table under the map carries the same data, so the page
+works with a keyboard and a screen reader.
+
+**Attribution.** The map footer credits "© OpenStreetMap contributors;
+PNNL IM3 Open Source Data Center Atlas; ODbL" for PNNL-derived geometry,
+and the Census Bureau for TIGER boundaries and roads.
+
+**Rendering.** D3 is already a dependency. The default is D3 with Census
+TIGER county boundaries and all roads for the two counties (public
+domain), d3-zoom down to street level, no tile service and no API key.
+Ashburn packs dozens of campuses into a few square miles, so street names
+matter at close zoom; TIGER all-roads carries them. The alternative is
+MapLibre with a self-hosted basemap extract (section 12, item 6).
+
+**Payload additions (migration 313, revised on staging).** `measures`
+gains each linked measure's roll calls from `votes` and the study's state
+money to those legislators, by kind. Top-level `officials` and `parties`
+indexes feed the official and party views. `public-payload.ts` checks the
+new fields under the same rules.
+
+**Review mode.** Staging starts with every row `lead`, so the public
+payload is empty until rows are verified. A staging-only function,
+`get_dc_map_review()`, returns every row with its label, and the page
+shows it only when `DC_MAP_REVIEW=1` and `VERCEL_ENV` is unset. Every
+`lead` row is marked on screen. The build fails if the flag is set on
+Vercel.
+
+**Build order.** Built on a local dev server against staging from phase 2
+on: locations first (phase 2), approvals and votes (phase 3), parties and
+the party view (phase 4), money and the official view (phase 5). Phase 7
+puts it on a Vercel preview.
 
 ## 11. Order of work and stop points
 
@@ -379,12 +462,12 @@ basemap extract (section 12).
 |---|---|---|---|
 | 0 | this plan; first pass on the five verification items | repo docs only | your review (now) |
 | 1 | staging database; migrations 311 to 313; identity and money-kind code with tests. Done 2026-11-02 | staging only | |
-| 2 | facility layer: PNNL, county inventories, project list | staging | downloading the GeoPackage |
-| 3 | action layer: minutes, votes, court rulings | staging, review queue | |
-| 4 | party layer: packets, deeds, SCC | staging, review queue | buying any records subscription |
-| 5 | money layer: ELECT local receipts, crosswalk to VPAP | staging | |
+| 2 | facility layer: PNNL, county inventories, project list; map interface with locations, local dev only. Started 2026-11-02 | staging | |
+| 3 | action layer: minutes, votes, court rulings; approvals and votes in the panel | staging, review queue | |
+| 4 | party layer: packets, deeds, SCC; parties in the panel, party view | staging, review queue | buying any records subscription |
+| 5 | money layer: ELECT local receipts, crosswalk to VPAP; money in the panel, official view | staging | |
 | 6 | tests 1 to 9; `findings.md` | repo docs | any finding that changes what the site says about a named person |
-| 7 | map page on a Vercel preview against staging | preview | applying 311+ to production |
+| 7 | map interface on a Vercel preview against staging | preview | applying 311+ to production |
 
 Commits are small, each naming the migration number and purpose. `git var
 GIT_AUTHOR_IDENT` is checked before the first commit and author settings
@@ -443,7 +526,10 @@ are left alone.
 
 ## 13. Changes after results
 
-None yet.
+None yet. Changes made before any result: the map interface in section
+10 was expanded on 2026-11-02 at your request (project, official and
+party views; state roll calls; review mode), and its build moved from
+phase 7 to phases 2 to 5 on local dev.
 
 ## 14. Verification items
 
