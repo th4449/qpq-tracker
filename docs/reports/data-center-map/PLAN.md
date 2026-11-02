@@ -155,10 +155,16 @@ party only through a documented officer or manager role in a party entity
 at the contribution date.
 
 **Money kinds.** Corporate treasury; PAC (employee or affiliated
-committee); executive or employee personal; landowner personal; union;
-independent expenditure. Form is recorded separately: cash or in-kind.
-Kinds are never summed together. A union's in-kind gift is kind `union`,
-form `in-kind`.
+committee); union (a union, a union PAC, or any contributor whose project
+role is union); executive personal (an individual who is an officer or
+manager of a party entity); landowner personal; other party personal (an
+individual party in any other role, such as an applicant's land-use
+attorney). Form is recorded separately: cash or in-kind. Kinds are never
+summed together. A union's in-kind gift is kind `union`, form `in-kind`.
+A contributor with several roles takes one kind: union first, then
+landowner, then officer. Independent expenditures are not in the local
+filings the map loads; they get a kind when a source is loaded. Added
+2026-11-02, before any result: other party personal, and the role order.
 
 **Contribution timing.** Each contribution carries its contribution date,
 its report's filing date and the action date. Phase relative to a
@@ -192,18 +198,20 @@ to `anon` or `authenticated`, `service_role` only. The page reads
 | Table | Purpose | Key columns |
 |---|---|---|
 | `dc_projects` | one row per project | `slug` (stable id), `name`, `aliases text[]`, `county` (Loudoun, Prince William), `campus_id`, `stated_mw numeric`, `stated_mw_source_id`, `stated_sqft numeric`, `stated_sqft_source_id`, `pnnl_ids text[]`, `fractracker_ids text[]`, `rules_on_acceptance` (jsonb: ordinance in force, acceptance date, Loudoun grandfathering status), `evidence_label` |
-| `dc_project_status_history` | status over time | `project_id`, `status` (proposed, approved, under_construction, operating, suspended, voided, withdrawn), `effective_date`, `source_id` |
-| `dc_project_geometries` | points, buildings, campuses, parcels | `project_id`, `kind` (point, building, campus, parcel), `geojson jsonb`, `centroid_lat`, `centroid_lon`, `bbox numeric[]`, `parcel_ids text[]`, `provenance` (pnnl, county_gis, manual), `source_record_id`, `license` (ODbL-1.0, public-record, …) |
-| `dc_project_parties` | who stands to benefit | `project_id`, `entity_id → entities`, `role`, `start_date`, `end_date`, `confidence`, `evidence_label` |
-| `dc_local_actions` | county and court actions | `project_id` (null for area-wide), `application_number`, `body` (Loudoun BOS, PWC BOCS, planning commission, BZA, circuit court, court of appeals), `action_type` (cpa, rezoning, spex, sup, proffer_amendment, by_right_site_plan, grandfathering_determination, tax_certificate, utility_agreement, court_ruling, ordinance), `scope` (site, area), `acceptance_date`, `action_date`, `outcome`, `discretionary boolean`, `minutes_source_id` |
-| `dc_action_projects` | area-wide action → projects it covers | `action_id`, `project_id`, `basis` |
-| `dc_action_votes` | each member's vote | `action_id`, `official_entity_id → entities`, `vote` (yes, no, abstain, absent, recused), `motion_text`, `minutes_citation` (document, page) |
-| `dc_project_measure_links` | state measures that apply | `project_id`, `outcome_id → policy_outcomes`, `basis` (covered_by_statute, named_in_docket, served_under_tariff, certificate_holder), `source_id` |
-| `dc_local_contributions` | ELECT and paper filings, as filed | `report_id`, `schedule`, `line_id`, `committee_name`, `committee_id`, `recipient_entity_id`, `contributor_name`, `contributor_address`, `contributor_employer`, `contributor_entity_id`, `amount`, `form` (cash, in_kind), `contribution_date`, `report_filed_date`, `vpap_donation_id → donations` (crosswalk), `raw jsonb` |
-| `dc_evidence` | one row per supporting record | `subject_table`, `subject_id`, `claim` (role, vote, date, mw, outcome, ownership, geometry), `source_id → sources`, `url`, `locator` (page, timestamp, line), `retrieved_at`, `verifier`, `verified_at`, `evidence_label`, `note` |
+| `dc_project_status_history` | status over time | `project_id`, `status` (proposed, approved, under_construction, operating, suspended, voided, withdrawn), `effective_date`, `source_id`, `evidence_label` |
+| `dc_project_geometries` | points, buildings, campuses, parcels | `project_id`, `kind` (point, building, campus, parcel), `geojson jsonb`, `centroid_lat`, `centroid_lon`, `bbox numeric[]`, `parcel_ids text[]`, `provenance` (pnnl, county_gis, manual), `source_record_id`, `license` (ODbL-1.0, public-record, public-domain; PNNL rows must be ODbL-1.0), `source_id`, `evidence_label` |
+| `dc_project_parties` | who stands to benefit | `project_id`, `entity_id → entities`, `role` (applicant, landowner, developer, operator, tenant, contractor, consultant, attorney, agent, union, officer), `via_party_id` (for an officer: the party entity served), `start_date`, `end_date`, `source_id`, `evidence_label` |
+| `dc_local_actions` | county and court actions | `project_id` (null for area-wide), `application_number`, `body` (Loudoun BOS, PWC BOCS, planning commission, BZA, circuit court, court of appeals), `action_type` (cpa, rezoning, spex, sup, proffer_amendment, by_right_site_plan, grandfathering_determination, tax_certificate, utility_agreement, court_ruling, ordinance), `scope` (site, area), `title`, `document_number` (Res. or Ord.), `parent_action_id` (procedural motions on an action), `acceptance_date`, `action_date`, `outcome`, `discretionary boolean` (false for by-right site plans, grandfathering determinations, tax certificates and court rulings), `record_kind` (adopted minutes, signed document, action report, copy teste, court record; only the first two and court records can be `documented`), `minutes_source_id`, `evidence_label` |
+| `dc_action_projects` | area-wide action → projects it covers | `action_id`, `project_id`, `basis` (inside_boundary, named_in_application, covered_by_ordinance, grandfathered_list), `source_id`, `evidence_label` |
+| `dc_action_votes` | each member's vote | `action_id`, `official_entity_id → entities`, `vote` (yes, no, abstain, absent, recused), `moved`, `seconded`, `party` and `district` as of the vote, `motion_text`, `source_id` and `locator` (page), `evidence_label` |
+| `dc_project_measure_links` | state measures that apply | `project_id`, `outcome_id → policy_outcomes`, `basis` (covered_by_statute, named_in_docket, served_under_tariff, certificate_holder), `source_id`, `evidence_label` |
+| `dc_official_committees` | the committees an official controlled, and when | `official_entity_id`, `committee_code` (ELECT `CC-` or `PAC-`), `committee_name`, `kind` (supervisor, other_office, pac_tied), `start_date`, `end_date`, `basis`, `source_id`, `evidence_label`; money reaches an official through this table on the contribution date |
+| `dc_local_contributions` | ELECT Schedule A and B lines, as filed, latest amendment only | `report_id`, `schedule` (A cash, B in kind), `line_id`, `filing_type`, `amendment_count`, `committee_code`, `committee_name`, `contributor_name`, `contributor_address`, `contributor_zip`, `contributor_employer`, `contributor_occupation`, `contributor_is_individual`, `contributor_class` (individual, organization, pac, union, union_pac; set at review), `contributor_entity_id`, `amount`, `form`, `in_kind_description`, `contribution_date`, `report_filed_date`, `vpap_donation_id → donations` (crosswalk), `raw jsonb` |
+| `dc_evidence` | one row per supporting record | `subject_table`, `subject_id`, `claim` (role, vote, date, mw, sqft, outcome, status, ownership, geometry, committee, identity, link, amount), `source_id → sources`, `url`, `locator` (page, timestamp, line), `retrieved_at`, `verifier`, `verified_at`, `evidence_label`, `note` |
 | `dc_identity_merges` | every identity decision | `left_ref`, `right_ref`, `identifier_1`, `identifier_2`, `decision` (merge, distinct, hold), `reviewer`, `decided_at`, `note` |
 | `dc_review_queue` | LLM or parser output awaiting review | `kind`, `payload jsonb`, `source_url`, `extracted_by`, `status` (pending, accepted, rejected), `reviewer`, `reviewed_at`, `promoted_to` |
-| `dc_verification_items` | open questions that gate figures | `key`, `question`, `status` (open, resolved), `resolution`, `log_anchor`; the cache drops any figure tagged with an open key |
+| `dc_verification_items` | open questions that gate figures | `key`, `question`, `status` (open, resolved), `resolution`, `log_anchor`; seeded with the five keys in section 14, all open |
+| `dc_verification_tags` | which rows a key gates | `key`, `subject_table`, `subject_id`; the cache drops any row tagged with an open key, and any money figure one of whose lines is tagged |
 
 `sources` (unique on `url`) is reused for every document; `dc_evidence`
 points to it.
@@ -213,9 +221,11 @@ points to it.
 | # | File | Contents |
 |---|---|---|
 | 311 | `311_dc_map_core_tables.sql` | the tables in section 4, indexes on every foreign key, RLS |
-| 312 | `312_dc_map_money_kinds.sql` | `dc_money_kind(contribution, party_role)`; `dc_project_party_money` view that returns one row per kind and form, with no cross-kind total column |
+| 312 | `312_dc_map_money_kinds.sql` | `dc_money_kind(class, roles)`; `dc_weakest_label()`; views `dc_party_contribution_lines` (one row per contribution and project) and `dc_project_party_money` (one row per project, official, kind and form, with no cross-kind total column) |
 | 313 | `313_dc_map_cache.sql` | `get_dc_map_compute()`, `dc_map_cache`, `refresh_dc_map_cache()` added to `refresh_all_stats_caches()`; drops `lead` and open verification keys |
 | 314+ | `314_dc_loudoun_actions.sql`, `315_dc_pwc_actions.sql`, … | curated actions and votes from adopted minutes, one migration per county, applied in short blocks |
+
+Migrations 311 to 313 are written and applied to staging (2026-11-02). Their files live in `scripts/dc-map/migrations/` until phase 7, because a migration file on a pull-request branch makes Supabase replay the whole history on a preview database, which fails and breaks the Vercel preview (2026-10-31). Each file moves to `supabase/migrations/` on main when it is applied to production, renumbered if the live ledger has passed 310. `scripts/dc-map/staging/check-311-313.sql` checks them on staging.
 
 Data migrations follow the connector limits in memory: short blocks, the
 live ledger checked before numbering, ledger rows added by hand where
@@ -281,11 +291,12 @@ Rules, enforced in `src/lib/dc-map/identity.ts`:
 | `scripts/ingest/dc-map/va-elect-local.js` | reads ELECT monthly folders saved locally (no fetching while robots.txt disallows it); Schedules A and B for every committee controlled by a supervisor in the two counties, 2019 to October 2026; keeps the latest amendment of each report and drops Large Contribution Report items that reappear in the regular report; writes `dc_local_contributions`; crosswalks to VPAP rows |
 | `scripts/ingest/dc-map/minutes-votes.js` | reads saved copies of adopted minutes and signed resolutions (no fetching from Granicus, whose robots.txt disallows it); extracts votes to the queue; a reviewer accepts each vote against the page |
 | `scripts/ingest/dc-map/promote-reviewed.js` | moves accepted queue rows into the `dc_` tables with their `dc_evidence` rows |
+| `scripts/dc-map/staging/` | `export-schema.sql`, `split-schema.py`, `load-schema.sh` rebuild staging from production's catalog; `check-311-313.sql` loads fixtures, checks constraints, the cache filter, money kinds against the TypeScript cases, and anon access, then rolls back |
 | `scripts/audit/dc-map-reconcile-va.js` | test 9: recomputes the study's Virginia figures from ELECT |
 | `scripts/analysis/dc-map-tests.js` | tests 1 to 8; every output figure lists the row ids it came from |
 | `src/lib/dc-map/identity.ts` + `.test.ts` | section 7 rules |
-| `src/lib/dc-map/money-kinds.ts` + `.test.ts` | kind classifier; totals typed `Record<MoneyKind, number>` with no total field; a render helper that refuses an unlabeled figure |
-| `src/lib/dc-map/public-payload.test.ts` | the cache builder drops `lead` items and open verification keys |
+| `src/lib/dc-map/money-kinds.ts` + `.test.ts` | kind classifier that mirrors `dc_money_kind` and runs the same cases (`money-kind-cases.json`); totals typed `Record<MoneyKind, Record<MoneyForm, number>>` with no total field; `formatMoneyFigure()` refuses a figure without kind and form |
+| `src/lib/dc-map/public-payload.ts` + `.test.ts` | the cache payload's types and a guard the page runs before rendering: it refuses `lead` items, open verification keys, money without kind and form, cross-kind totals, money that does not equal its lines, and unlicensed geometry |
 | `src/app/data-centers/map/page.tsx` | map page (section 10) |
 
 Each script supports `--dry-run`, caches fetched pages on disk, honours
@@ -367,7 +378,7 @@ basemap extract (section 12).
 | Phase | Work | Writes to | Stop before |
 |---|---|---|---|
 | 0 | this plan; first pass on the five verification items | repo docs only | your review (now) |
-| 1 | staging database; migrations 311 to 313; identity and money-kind code with tests | staging only | |
+| 1 | staging database; migrations 311 to 313; identity and money-kind code with tests. Done 2026-11-02 | staging only | |
 | 2 | facility layer: PNNL, county inventories, project list | staging | downloading the GeoPackage |
 | 3 | action layer: minutes, votes, court rulings | staging, review queue | |
 | 4 | party layer: packets, deeds, SCC | staging, review queue | buying any records subscription |
