@@ -1,0 +1,18 @@
+[
+  { "class": "individual", "roles": ["landowner"], "expected": "landowner_personal" },
+  { "class": "individual", "roles": ["officer"], "expected": "executive_personal" },
+  { "class": "individual", "roles": ["landowner", "officer"], "expected": "landowner_personal" },
+  { "class": "individual", "roles": ["applicant"], "expected": "other_party_personal" },
+  { "class": "individual", "roles": ["attorney"], "expected": "other_party_personal" },
+  { "class": "individual", "roles": [], "expected": null },
+  { "class": "individual", "roles": null, "expected": null },
+  { "class": "organization", "roles": ["landowner"], "expected": "corporate" },
+  { "class": "organization", "roles": ["applicant", "developer"], "expected": "corporate" },
+  { "class": "organization", "roles": [], "expected": null },
+  { "class": "pac", "roles": ["tenant"], "expected": "pac" },
+  { "class": "pac", "roles": ["union"], "expected": "union" },
+  { "class": "union", "roles": ["contractor"], "expected": "union" },
+  { "class": "union", "roles": [], "expected": null },
+  { "class": "union_pac", "roles": ["union"], "expected": "union" },
+  { "class": null, "roles": ["landowner"], "expected": null }
+]
