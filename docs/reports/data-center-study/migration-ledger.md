@@ -204,6 +204,34 @@ main in 346aed3 and 40e32b4. Status as checked against the database on 2026-10-2
 Migration 282 does not redefine `get_israel_lobby_data` or
 `get_sector_dashboard`; 292 and 293 own them.
 
+### 304–314 (checked 2026-11-02)
+
+Ledger rows read on 2026-11-02. 304–310 each have a file on main under the
+ledger name. 311–313 are reserved by the data center map work on its
+staging branch and have no ledger row yet. The next free number is 315.
+
+| File | Ledger name | Applied (UTC) |
+|---|---|---|
+| `304_pac_attribution_coverage.sql` | `304_pac_attribution_coverage` | 2026-10-23 14:00 |
+| `305_pac_attribution_bounded_rebuild_2024.sql` | `305_pac_attribution_bounded_rebuild_2024` | 2026-10-23 14:46 |
+| `306_fec_senate_election_urls.sql` | `306_fec_senate_election_urls` | 2026-10-27 20:07 |
+| `307_news_link_prune_archive.sql` | `307_news_link_prune_archive` | 2026-10-27 20:11 |
+| `308_replace_dead_citation_urls.sql` | `308_replace_dead_citation_urls` | 2026-10-27 20:36 |
+| `309_fara_per_country_rpcs.sql` | `309_fara_per_country_rpcs` | 2026-10-28 23:15 |
+| `310_data_center_study_state_pages.sql` | `310_data_center_study_state_pages` | 2026-10-31 18:17 |
+| `314_lock_20261023_backup_tables.sql` | `314_lock_20261023_backup_tables` | 2026-11-02 15:35 |
+
+314 closes a hole 292, 294 and 297 left. Their six rollback copies
+(`qpq_fix_20261023_elections_backup_election_results`, the three
+`_tracker_pages_backup_*` tables and the two `_newsroom_backup_*` tables)
+were made with `create table ... as select` and never had RLS turned on, so
+the public anon key could read, change or empty them. 314 turns RLS on and
+revokes every grant from anon and authenticated. The tables are kept: every
+fix they back is still live, and the 292 copy is the only record of the
+pre-292 `won` and `total_pac_money` values on 301 election rows. A backup
+made with `create table ... as select` needs `enable row level security`
+in the same block, as 299 and 301 do.
+
 ## Ledger entries with no file anywhere on main
 
 Applied from another checkout on 2026-09-23 (the PAC merge work the study
