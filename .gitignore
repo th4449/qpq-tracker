@@ -79,6 +79,7 @@ data/littlesis/
 # Data center money map: files saved by hand (docs/reports/data-center-map/downloads.md)
 # and the local Supabase staging stack
 data/dc-map/raw/
+data/dc-map/review/
 .dc-staging/
 
 # donation dedup audit cache (hundreds of MB, regenerable with --refresh)

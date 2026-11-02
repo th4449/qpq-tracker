@@ -299,7 +299,8 @@ Rules, enforced in `src/lib/dc-map/identity.ts`:
 | `src/lib/dc-map/public-payload.ts` + `.test.ts` | the cache payload's types and a guard the page runs before rendering: it refuses `lead` items, open verification keys, money without kind and form, cross-kind totals, money that does not equal its lines, and unlicensed geometry |
 | `src/app/data-centers/map/page.tsx` | server component: reads the cache, runs the guard (section 10) |
 | `src/components/dc-map/` | client map, project panel, official and party views, project table, filters, URL state |
-| `scripts/dc-map/geo/` | turns TIGER county boundaries and all-roads files for the two counties into one simplified TopoJSON file the page loads |
+| `scripts/dc-map/staging/review-payload.js` | writes the review-mode payload from staging (section 10) |
+| `scripts/dc-map/geo/` | `shapefile.js` reads TIGER shapefiles; `build-basemap.js` writes `public/data/dc-map/base.json` (county outlines, interstates, highways, ramps; 94 KB) and `streets.json` (local, private and service roads; 1.8 MB, loaded at street zoom), simplified and stored as integer deltas |
 
 Each script supports `--dry-run`, caches fetched pages on disk, honours
 robots.txt and terms, and records a gap instead of working around a
@@ -445,11 +446,14 @@ indexes feed the official and party views. `public-payload.ts` checks the
 new fields under the same rules.
 
 **Review mode.** Staging starts with every row `lead`, so the public
-payload is empty until rows are verified. A staging-only function,
-`get_dc_map_review()`, returns every row with its label, and the page
-shows it only when `DC_MAP_REVIEW=1` and `VERCEL_ENV` is unset. Every
-`lead` row is marked on screen. The build fails if the flag is set on
-Vercel.
+payload is empty until rows are verified.
+`scripts/dc-map/staging/review-payload.js` writes every staging row, with
+its label, to `data/dc-map/review/payload.json` (gitignored). The page
+reads that file only when `DC_MAP_REVIEW=1` and `VERCEL_ENV` is unset, so
+it never connects to staging and holds no key. A banner and a label on
+every row mark them unverified. `next.config.mjs` refuses to build with
+the flag set on Vercel. Without the flag the page reads `dc_map_cache` and
+returns 404 while that table is absent (checked 2026-11-02).
 
 **Build order.** Built on a local dev server against staging from phase 2
 on: locations first (phase 2), approvals and votes (phase 3), parties and
@@ -462,7 +466,7 @@ puts it on a Vercel preview.
 |---|---|---|---|
 | 0 | this plan; first pass on the five verification items | repo docs only | your review (now) |
 | 1 | staging database; migrations 311 to 313; identity and money-kind code with tests. Done 2026-11-02 | staging only | |
-| 2 | facility layer: PNNL, county inventories, project list; map interface with locations, local dev only. Started 2026-11-02 | staging | |
+| 2 | facility layer: PNNL, county inventories, project list; map interface with locations, local dev only. Started 2026-11-02: PNNL sites, the Loudoun inventory and the review-mode map are done; Prince William's inventory and the grouping into projects are open | staging | |
 | 3 | action layer: minutes, votes, court rulings; approvals and votes in the panel | staging, review queue | |
 | 4 | party layer: packets, deeds, SCC; parties in the panel, party view | staging, review queue | buying any records subscription |
 | 5 | money layer: ELECT local receipts, crosswalk to VPAP; money in the panel, official view | staging | |
