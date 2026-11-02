@@ -33,9 +33,11 @@ files = {
     '08_triggers.sql': row['trgs'] or '',
     '09_rls.sql': row['rls'] or '',
     '10_policies.sql': row['pols'] or '',
-    # Supabase's local defaults grant everything to these roles; production
-    # does not, so start from nothing and apply production's grants.
+    # Supabase's local defaults grant every table and function to these
+    # roles; production does not, so start from nothing and apply
+    # production's grants (PUBLIC included).
     '11_grants.sql': 'REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated, service_role;\n'
+                     'REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, anon, authenticated, service_role;\n'
                      + (row['grants'] or '') + '\n' + (row['fgrants'] or ''),
 }
 os.makedirs(out_dir, exist_ok=True)
