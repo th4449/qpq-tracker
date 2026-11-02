@@ -17,10 +17,10 @@
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { parseGpkgGeometry, bbox, centroid, pointInPolygon, roundGeometry } = require("./gpkg");
+const { queueSql, runSql } = require("./staging");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const DEFAULT_GPKG = path.join(ROOT, "data/dc-map/raw/pnnl/im3_us_data_center_locations.gpkg");
-const STAGING_URL = process.env.DC_STAGING_DB_URL || "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 
 // The file as accessed on 2026-11-02 (sources.md, facility datasets).
 const SOURCE = {
@@ -100,6 +100,7 @@ function buildCandidates(rows) {
     provenance: "pnnl",
     attribution: "© OpenStreetMap contributors; PNNL IM3 Open Source Data Center Atlas",
     source: SOURCE,
+    source_url: SOURCE.url,
   }));
 }
 
@@ -116,40 +117,6 @@ function summarize(candidates) {
   };
 }
 
-// Dollar-quotes a JSON document under a tag that does not occur in it.
-function dollarQuote(text) {
-  let tag = "pnnl";
-  while (text.includes(`$${tag}$`)) tag += "x";
-  return `$${tag}$${text}$${tag}$`;
-}
-
-function loadSql(candidates) {
-  return `
-\\set ON_ERROR_STOP on
-begin;
-insert into public.sources (title, url, publication, date, type)
-values (${dollarQuote(SOURCE.title)}, ${dollarQuote(SOURCE.url)}, 'PNNL IM3 (Battelle)', '${SOURCE.date}', 'database')
-on conflict (url) do nothing;
-delete from public.dc_review_queue
- where kind = 'pnnl_feature' and status = 'pending' and extracted_by = 'pnnl-atlas.js';
-insert into public.dc_review_queue (kind, payload, source_url, extracted_by)
-select 'pnnl_feature', x, ${dollarQuote(SOURCE.url)}, 'pnnl-atlas.js'
-  from jsonb_array_elements(${dollarQuote(JSON.stringify(candidates))}::jsonb) x
- where not exists (select 1 from public.dc_review_queue q
-                    where q.kind = 'pnnl_feature' and q.status <> 'pending'
-                      and q.payload->>'pnnl_key' = x->>'pnnl_key');
-select count(*) as pending_pnnl_candidates from public.dc_review_queue where kind = 'pnnl_feature' and status = 'pending';
-commit;
-`;
-}
-
-function assertLocal(url) {
-  const host = new URL(url).hostname;
-  if (!["127.0.0.1", "localhost", "::1", "[::1]"].includes(host)) {
-    throw new Error(`refusing to write to ${host}: this loader writes to local staging only (PLAN.md section 11)`);
-  }
-}
-
 function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
@@ -162,15 +129,15 @@ function main() {
     console.log(`dry run: ${candidates.length} candidates, nothing written`);
     return;
   }
-  assertLocal(STAGING_URL);
-  const r = spawnSync("psql", [STAGING_URL, "-X", "-q", "-f", "-"], { input: loadSql(candidates), encoding: "utf8" });
-  process.stdout.write(r.stdout);
-  if (r.status !== 0) {
-    process.stderr.write(r.stderr);
-    process.exit(1);
-  }
+  runSql(queueSql({
+    kind: "pnnl_feature",
+    extractedBy: "pnnl-atlas.js",
+    keyField: "pnnl_key",
+    source: { title: SOURCE.title, url: SOURCE.url, publication: "PNNL IM3 (Battelle)", date: SOURCE.date, type: "database" },
+    candidates,
+  }));
 }
 
 if (require.main === module) main();
 
-module.exports = { countyFor, buildCandidates, summarize, loadSql, assertLocal, dollarQuote, SOURCE };
+module.exports = { countyFor, readRows, buildCandidates, summarize, SOURCE };

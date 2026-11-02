@@ -10,7 +10,8 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { parseGpkgGeometry, bbox, centroid, pointInPolygon, roundGeometry } = require("./gpkg.js");
-const { countyFor, buildCandidates, assertLocal, dollarQuote } = require("./pnnl-atlas.js");
+const { countyFor, buildCandidates } = require("./pnnl-atlas.js");
+const { assertLocal, dollarQuote } = require("./staging.js");
 
 type Pt = [number, number];
 
@@ -129,6 +130,6 @@ describe("pnnl-atlas", () => {
   it("writes to this machine only, and quotes JSON safely", () => {
     expect(() => assertLocal("postgresql://postgres:postgres@127.0.0.1:54322/postgres")).not.toThrow();
     expect(() => assertLocal("postgresql://u:p@db.nutvmlnldtsvpqamrurt.supabase.co:5432/postgres")).toThrow(/refusing/);
-    expect(dollarQuote('{"a":"$pnnl$"}')).toBe('$pnnlx${"a":"$pnnl$"}$pnnlx$');
+    expect(dollarQuote('{"a":"$dc$"}')).toBe('$dcx${"a":"$dc$"}$dcx$');
   });
 });
