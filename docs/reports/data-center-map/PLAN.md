@@ -1,0 +1,459 @@
+# Data center money map: plan
+
+Draft of 2026-11-01. Pilot: Loudoun and Prince William counties,
+Virginia, 2019 to October 2026. Builds a project layer under the study
+"Who Paid for the Data Centers" (published 2026-10-22).
+
+Status: approved 2026-11-02, with a local Supabase stack as staging
+(section 12, item 1). Phases 1 to 6 write to staging only. Nothing is
+written to the production Supabase project (`nutvmlnldtsvpqamrurt`) before
+phase 7. The other decisions in section 12 are open. Section 1 and the
+Franklin item in section 14 were corrected on 2026-11-02 against
+production.
+
+---
+
+## 1. What the repository and the live database show today
+
+Read on 2026-11-01: `docs/ENGINEERING.md`, `docs/reports/data-center-study/`
+(case studies, `evidence-virginia.md`, `migration-ledger.md`), migrations
+205, 206, 275, 276, 283 and 310, `scripts/ingest/vpap-contributions.js`,
+`scripts/ingest/va-ga-votes.js`, and the live constraints.
+
+**The local layer is not in the database.** The study's Digital Gateway,
+Loudoun by-right and Prince William by-right material lives in the
+Markdown files. `policy_outcomes` has no row for any county land-use
+action. The 14 Virginia study outcomes are 12 bills and two SCC orders.
+
+**No row records a county office.** Victor Angry has a VPAP candidate
+key. Margaret A. Franklin has a House of Delegates row (`va_lis:H0404`).
+The other rows that carry officials' names are FEC individual-donor rows
+(`fec_pac_inflows`), with city, employer and occupation in `metadata` and
+no key or description. Kristen Umstattd (Leesburg), Juli Briskman
+(Sterling) and Laura TeKrony (Aldie) list Loudoun County as employer and
+supervisor as occupation. Andrea Bailey (Dumfries, not employed) and
+George Stewart (Haymarket, Geo Scope Trading) carry one identifier beyond
+the name. Three rows are other people: "Margaret Franklin" is a donor in
+Upland, California; "Mike Turner" a donor in Las Vegas; "Michael Turner"
+a donor in Summerville, South Carolina. No row will be reused for a county
+official until two identifiers match (section 7).
+
+**Local money is almost absent.** VPAP rows to Prince William or Loudoun
+supervisors: CloudHQ to Victor Angry, $5,000 on 2024-06-06 and $5,000 on
+2025-10-03; Data Center Coalition PAC to "Margaret A. Franklin", $2,500 on
+2025-12-24. A name search also returns 12 Clean Virginia rows to Lily V.
+Franklin, a delegate and a different person. The Wheeler, Vega, Boddye and
+Bailey money in the case study is not loaded.
+
+**Constraints, read live:**
+
+| Column | Allowed values |
+|---|---|
+| `policy_outcomes.type` | legislation, regulation, enforcement, executive_order, executive_action, appointment, court_ruling, election |
+| `policy_outcomes.status` | introduced, passed, failed, enacted, dismissed, pending, vetoed, proposed, challenged |
+| `votes.chamber` | house, senate |
+| `votes.vote_position` | yea, nay, not_voting, present |
+| `donations.type` | individual, pac, party, independent_expenditure, electioneering_communication, corporate |
+| `relationships.relationship_type` | 39 values; none for applicant, landowner, tenant or developer roles |
+| `entities.type` | person, organization, pac, government_body, legislative_body, industry, think_tank |
+
+**Environment.** The ledger ends at `310_data_center_study_state_pages`.
+The next free migration number is 311. PostGIS is available but not
+installed. Docker is not installed, so a local Supabase stack cannot run
+today. The project's only Supabase branch is `main`, status
+`MIGRATIONS_FAILED`; the repo's `NNN_` numbering does not replay through
+the CLI (see `migration-ledger.md`).
+
+**Licensing.** The site declares its dataset CC0 (`src/lib/seo.ts`). The
+PNNL atlas data is ODbL v1 (MSD-LIVE record 65g71-a4731, v1, June 6, 2025),
+derived from OpenStreetMap. ODbL is share-alike. Geometry derived from it
+cannot be released as CC0. FracTracker's tracker allows "non-commercial use
+with credit"; that cannot be released as CC0 either.
+
+## 2. Decisions this plan makes
+
+1. **Local actions get their own table, not `policy_outcomes` rows.**
+   Reasons: `policy_outcomes` feeds the homepage, `/policy` and the study
+   cache (`get_data_center_study_compute` counts every tagged row), so
+   hundreds of county actions would move site-wide counts. Its status list
+   has no `voided`, `withdrawn` or `approved`. The `votes` table cannot hold
+   a county board: chamber must be house or senate, and positions lack
+   abstain, absent and recused. A new `dc_local_actions` table and a
+   `dc_action_votes` table avoid all three problems. State measures stay in
+   `policy_outcomes` and connect to projects through
+   `dc_project_measure_links`.
+2. **Local contributions get their own table, not `donations` rows.** VPAP
+   republishes ELECT filings. Loading ELECT rows into `donations` would
+   count the same cheque twice wherever VPAP already has it, and individual
+   contributions would enter site-wide totals the study excludes.
+   `dc_local_contributions` holds the ELECT line as filed. A crosswalk
+   column points to the matching VPAP `donations` row where one exists.
+3. **No PostGIS for the pilot.** Geometries are stored as GeoJSON in
+   `jsonb` with a centroid and bounding box. The pilot holds hundreds of
+   projects, not millions of parcels, and parcel matching runs in the
+   ingest script. Enabling an extension in production is a separate
+   decision if the map grows.
+4. **ODbL and NC data stay labeled and out of the CC0 dataset.** Each
+   geometry row carries its license. The map shows the OpenStreetMap and
+   PNNL attribution. FracTracker is used to locate primary records; its
+   attributes are not republished.
+5. **Every public figure comes from a cache.** Like
+   `data_center_study_cache`, a single-row `dc_map_cache` is built by a
+   service-role function that drops `lead` items and any figure tied to an
+   unresolved verification item. The page reads the cache only.
+
+## 3. Pre-registered definitions
+
+These are fixed before any result is computed. A change after results are
+seen is recorded in section 13 with its date and reason.
+
+**Project.** One data center development pursued under one application
+lineage: a legislative application (CPA amendment for the site, ZMAP/REZ,
+SPEX/SUP, ZCPA/proffer amendment) and its site plans, or, for by-right
+development, one site plan series on contiguous parcels with one applicant.
+Buildings and phases on one campus are one project unless separate
+applications name separate applicants. A campus that spans both lineages
+is two projects linked by `campus_id`.
+
+**Discretionary action.** A vote by an elected or appointed body that had
+legal discretion over the project: comprehensive plan amendment,
+rezoning, special exception or special use permit, proffer amendment,
+commission permit. Site plan approval, a zoning administrator's
+determination and grandfathering status under the Loudoun resolution are
+non-discretionary for the project (the resolution itself was a
+discretionary countywide vote). Court rulings are recorded but are not
+votes.
+
+**Area-wide versus site-specific.** An action whose application names the
+project's parcels is site-specific. An action covering many parcels
+(Loudoun CPAM-2024-0001 and ZOAM-2024-0001; the Prince William Data Center
+Opportunity Zone Overlay changes; the September 22, 2026 by-right repeal)
+is area-wide. The Digital Gateway CPA is area-wide and names a bounded
+corridor; projects inside it are linked to it. Tests count the two kinds
+separately.
+
+**Deciding officials.** Every member seated on the action date, including
+members recorded absent, abstaining or recused. Seats come from the
+adopted minutes. Where minutes are not yet adopted, the Clerk's action
+report or certified copy teste stands in and the vote carries `partial`
+until the minutes appear.
+
+**An official's committees.** Money to an official is money to any
+committee the official controls on the contribution date: the supervisor
+committee, a campaign for another office, and a PAC the filings or VPAP
+tie to the official (YES PAC to Vega). Margaret Franklin's House of
+Delegates committee received $2,500 from the Data Center Coalition's
+Virginia PAC on Dec 24, 2025, while she still held the Woodbridge seat; it
+counts, labeled with the committee.
+
+**Project party.** An entity with a documented role on the project on the
+action date: applicant, landowner, developer, operator, tenant, contractor,
+consultant, attorney or agent, union. A role needs a primary record
+(application packet, proffer statement, deed, SCC filing, signed agreement,
+or an on-record company statement for tenants). An executive counts as a
+party only through a documented officer or manager role in a party entity
+at the contribution date.
+
+**Money kinds.** Corporate treasury; PAC (employee or affiliated
+committee); executive or employee personal; landowner personal; union;
+independent expenditure. Form is recorded separately: cash or in-kind.
+Kinds are never summed together. A union's in-kind gift is kind `union`,
+form `in-kind`.
+
+**Contribution timing.** Each contribution carries its contribution date,
+its report's filing date and the action date. Phase relative to a
+project: pre-filing (before the application's acceptance date), pending
+(acceptance to decision), post-decision (decision to 730 days after), or
+outside. Days from contribution to action are stored, signed.
+
+**Windows.** Primary window for tests 2 and 4: 730 days before the action
+through 365 days after. Sensitivity: the whole 2019 to October 2026
+period. Supervisors serve four-year terms with elections in November 2019
+and November 2023, so control windows for test 3 are matched to the same
+position in the election cycle.
+
+**Lame duck.** A member is a lame duck on the action date if, before that
+date, they lost a primary or general election for their seat or announced
+they would not seek re-election, and their term had not ended. An approval
+is lame-duck decided if the yes votes of lame-duck members were at least
+the approval margin.
+
+**Evidence labels.** `documented`: every link in the chain has a primary
+record. `partial`: some links are established; ownership, role or
+project-specific effect is unresolved. `lead`: unverified. A chain's label
+is the weakest label among its links. `lead` never reaches the cache.
+
+## 4. Tables (migration 311)
+
+All tables: UUID keys, `created_at`, `updated_at`, RLS enabled, no grants
+to `anon` or `authenticated`, `service_role` only. The page reads
+`dc_map_cache`.
+
+| Table | Purpose | Key columns |
+|---|---|---|
+| `dc_projects` | one row per project | `slug` (stable id), `name`, `aliases text[]`, `county` (Loudoun, Prince William), `campus_id`, `stated_mw numeric`, `stated_mw_source_id`, `stated_sqft numeric`, `stated_sqft_source_id`, `pnnl_ids text[]`, `fractracker_ids text[]`, `rules_on_acceptance` (jsonb: ordinance in force, acceptance date, Loudoun grandfathering status), `evidence_label` |
+| `dc_project_status_history` | status over time | `project_id`, `status` (proposed, approved, under_construction, operating, suspended, voided, withdrawn), `effective_date`, `source_id` |
+| `dc_project_geometries` | points, buildings, campuses, parcels | `project_id`, `kind` (point, building, campus, parcel), `geojson jsonb`, `centroid_lat`, `centroid_lon`, `bbox numeric[]`, `parcel_ids text[]`, `provenance` (pnnl, county_gis, manual), `source_record_id`, `license` (ODbL-1.0, public-record, …) |
+| `dc_project_parties` | who stands to benefit | `project_id`, `entity_id → entities`, `role`, `start_date`, `end_date`, `confidence`, `evidence_label` |
+| `dc_local_actions` | county and court actions | `project_id` (null for area-wide), `application_number`, `body` (Loudoun BOS, PWC BOCS, planning commission, BZA, circuit court, court of appeals), `action_type` (cpa, rezoning, spex, sup, proffer_amendment, by_right_site_plan, grandfathering_determination, tax_certificate, utility_agreement, court_ruling, ordinance), `scope` (site, area), `acceptance_date`, `action_date`, `outcome`, `discretionary boolean`, `minutes_source_id` |
+| `dc_action_projects` | area-wide action → projects it covers | `action_id`, `project_id`, `basis` |
+| `dc_action_votes` | each member's vote | `action_id`, `official_entity_id → entities`, `vote` (yes, no, abstain, absent, recused), `motion_text`, `minutes_citation` (document, page) |
+| `dc_project_measure_links` | state measures that apply | `project_id`, `outcome_id → policy_outcomes`, `basis` (covered_by_statute, named_in_docket, served_under_tariff, certificate_holder), `source_id` |
+| `dc_local_contributions` | ELECT and paper filings, as filed | `report_id`, `schedule`, `line_id`, `committee_name`, `committee_id`, `recipient_entity_id`, `contributor_name`, `contributor_address`, `contributor_employer`, `contributor_entity_id`, `amount`, `form` (cash, in_kind), `contribution_date`, `report_filed_date`, `vpap_donation_id → donations` (crosswalk), `raw jsonb` |
+| `dc_evidence` | one row per supporting record | `subject_table`, `subject_id`, `claim` (role, vote, date, mw, outcome, ownership, geometry), `source_id → sources`, `url`, `locator` (page, timestamp, line), `retrieved_at`, `verifier`, `verified_at`, `evidence_label`, `note` |
+| `dc_identity_merges` | every identity decision | `left_ref`, `right_ref`, `identifier_1`, `identifier_2`, `decision` (merge, distinct, hold), `reviewer`, `decided_at`, `note` |
+| `dc_review_queue` | LLM or parser output awaiting review | `kind`, `payload jsonb`, `source_url`, `extracted_by`, `status` (pending, accepted, rejected), `reviewer`, `reviewed_at`, `promoted_to` |
+| `dc_verification_items` | open questions that gate figures | `key`, `question`, `status` (open, resolved), `resolution`, `log_anchor`; the cache drops any figure tagged with an open key |
+
+`sources` (unique on `url`) is reused for every document; `dc_evidence`
+points to it.
+
+## 5. Migrations
+
+| # | File | Contents |
+|---|---|---|
+| 311 | `311_dc_map_core_tables.sql` | the tables in section 4, indexes on every foreign key, RLS |
+| 312 | `312_dc_map_money_kinds.sql` | `dc_money_kind(contribution, party_role)`; `dc_project_party_money` view that returns one row per kind and form, with no cross-kind total column |
+| 313 | `313_dc_map_cache.sql` | `get_dc_map_compute()`, `dc_map_cache`, `refresh_dc_map_cache()` added to `refresh_all_stats_caches()`; drops `lead` and open verification keys |
+| 314+ | `314_dc_loudoun_actions.sql`, `315_dc_pwc_actions.sql`, … | curated actions and votes from adopted minutes, one migration per county, applied in short blocks |
+
+Data migrations follow the connector limits in memory: short blocks, the
+live ledger checked before numbering, ledger rows added by hand where
+`execute_sql` is used, and `migration-ledger.md` updated in the same
+commit.
+
+## 6. Sources
+
+Access dates, exact URLs and terms are recorded in `sources.md` as each
+is used. Status on 2026-11-01:
+
+| Layer | Source | Access | Terms | Status |
+|---|---|---|---|---|
+| Facility | PNNL IM3 Open Source Data Center Atlas, `data_center_database/im3_us_data_center_locations.gpkg` (843,776 bytes, github.com/IMMM-SFA/datacenter-atlas); record data.msdlive.org/records/65g71-a4731 | GeoPackage; layers point, building, campus; fields id, county, operator, name, sqft, lat, lon | ODbL v1; code BSD-2 | download needs your go-ahead; no MW, no status, operator is OSM-tagged |
+| Facility | FracTracker Data Centers Tracker, fractracker.org/data-centers (ArcGIS Experience) | map only on the page; no stated field list | non-commercial, credit | locator only |
+| Action | Loudoun minutes, action reports, copy testes: Laserfiche WebLink, lfportal.loudoun.gov | per-file PDF; per-folder RSS | no terms found; robots.txt request reset | the official record; Granicus is video only and disallows all crawlers; eScribe documents sit behind a Cloudflare check |
+| Facility | Loudoun applications: LOLA_DATA GIS layer (20,576 rows, no applicant names); LandMARC (Tyler EnerGov) per-search export; parcels and approved legislative applications on logis.loudoun.gov REST | REST query | GIS disclaimer only | applicants and owners must come from packets; LandMARC is down from Nov 2, 2026; grandfathered site plans listed in the Oct 6, 2026 packet (35 rows) |
+| Action | Prince William signed resolutions and ordinances (the adopted minutes): pwcgov.granicus.com; some copies on pwcva.gov/assets | per-document PDF | **Granicus robots.txt disallows all agents**; pre-2022 records on eservice.pwcgov.org are Cloudflare-blocked | no sweep; per-document retrieval by hand or a records request (section 12) |
+| Facility, party | Prince William parcels: gisweb.pwcva.gov REST, Parcel CAMA Public layer with owner and use code; ePortal (Tyler EnerGov) for cases | REST query, 2,000 rows a request | disclaimer only | the only owner-name parcel source in either county; case PDFs on eservice are blocked |
+| Party | Deeds, Loudoun and Prince William Circuit Court clerks | Loudoun: $262 a year per user, or a free index with $0.50 a page for images | Loudoun's Subscriber Agreement bars automated tools and reposting | manual lookups only, for named project parcels; gap unless you approve the cost |
+| Party | SCC Clerk's Information System, cis.scc.virginia.gov/EntitySearch/Index | per-entity search with filing images; no bulk download found on 2026-11-01 | SCC terms | per-entity lookups for named project parties only |
+| Party | OpenCorporates (integrated, attribution), SEC EDGAR | API | attribution | existing code in `src/lib/ingest/opencorporates.ts` |
+| Money | Virginia Department of Elections CSV, apps.elections.virginia.gov/SBE_CSV/CF/ (linked from elections.virginia.gov/candidatepac-info/reporting/) | bulk CSV by filing month, 1999 to date; local committees included (Va. Code § 24.2-947.5(B)) | no terms found; **robots.txt disallows all agents** on the data hosts | no automated ingest until a route is agreed (section 12) |
+| Money | VPAP | WAF; the existing loader caches and backs off | VPAP terms | cross-check only |
+| Action | LIS bill histories and roll calls | already ingested | public | in place |
+| Action | SCC docket search | per docket | public | phase 3 |
+| Action | Data center sales-and-use tax exemption (Va. Code § 58.1-609.3(18)): each operator signs an MOU with VEDP whose Exhibit B lists facility addresses and Exhibit C its tenants (VEDP information packet); Virginia Tax's biennial report RD40 (Jan 2, 2026) gives only aggregates (56 participating companies in FY2025) | project-level MOUs are not published | a records request to VEDP is the only route; it may be refused | gap until you decide on a request (section 12) |
+| Action | Circuit Court and Court of Appeals opinions | vacourts.gov | public | phase 3 |
+| Context | JLARC Report 598 | `docs/reports/data-center-study/sources/` | public | statewide context only |
+
+## 7. Identity resolution
+
+Rules, enforced in `src/lib/dc-map/identity.ts`:
+
+1. Never match on last name alone. Never match on full name alone.
+2. A match needs two independent identifiers. For a person: name plus one
+   of street address or ZIP from the filing, employer, or a role in a
+   document that also names a registered entity they serve. For an
+   organization: SCC entity ID, or name plus registered agent or principal
+   office.
+3. Nicknames (Mike/Michael, Bill/William, Chuck/Charles) widen the name
+   test only. They never stand in for the second identifier.
+4. Different middle initials are distinct people unless a second
+   identifier overrides it. "Margaret A. Franklin" and "Lily V. Franklin"
+   are distinct.
+5. Every decision writes `dc_identity_merges`. `hold` is the default when
+   evidence is short.
+6. County officials get new rows keyed `va_local:<county>:<office>:<name>`
+   unless an existing row passes rule 2. Candidates: Umstattd, Briskman
+   and TeKrony (name plus employer and occupation), and Margaret A.
+   Franklin's delegate row (name plus the PO Box 4084, Woodbridge 22194
+   address that both her committees file from). Each reuse is logged in
+   `dc_identity_merges`. The Upland "Margaret Franklin" and both Turner
+   rows are other people and are never merged.
+
+## 8. Scripts and code
+
+| Path | Does |
+|---|---|
+| `scripts/ingest/dc-map/pnnl-atlas.js` | reads the GeoPackage with the system `sqlite3` and a small WKB parser (no new dependency); keeps Loudoun and Prince William rows; writes candidates to `dc_review_queue` |
+| `scripts/ingest/dc-map/loudoun-applications.js` | application inventory from the county's official system; writes candidates to the queue |
+| `scripts/ingest/dc-map/pwc-applications.js` | same for Prince William |
+| `scripts/ingest/dc-map/va-elect-local.js` | reads ELECT monthly folders saved locally (no fetching while robots.txt disallows it); Schedules A and B for every committee controlled by a supervisor in the two counties, 2019 to October 2026; keeps the latest amendment of each report and drops Large Contribution Report items that reappear in the regular report; writes `dc_local_contributions`; crosswalks to VPAP rows |
+| `scripts/ingest/dc-map/minutes-votes.js` | reads saved copies of adopted minutes and signed resolutions (no fetching from Granicus, whose robots.txt disallows it); extracts votes to the queue; a reviewer accepts each vote against the page |
+| `scripts/ingest/dc-map/promote-reviewed.js` | moves accepted queue rows into the `dc_` tables with their `dc_evidence` rows |
+| `scripts/audit/dc-map-reconcile-va.js` | test 9: recomputes the study's Virginia figures from ELECT |
+| `scripts/analysis/dc-map-tests.js` | tests 1 to 8; every output figure lists the row ids it came from |
+| `src/lib/dc-map/identity.ts` + `.test.ts` | section 7 rules |
+| `src/lib/dc-map/money-kinds.ts` + `.test.ts` | kind classifier; totals typed `Record<MoneyKind, number>` with no total field; a render helper that refuses an unlabeled figure |
+| `src/lib/dc-map/public-payload.test.ts` | the cache builder drops `lead` items and open verification keys |
+| `src/app/data-centers/map/page.tsx` | map page (section 10) |
+
+Each script supports `--dry-run`, caches fetched pages on disk, honours
+robots.txt and terms, and records a gap instead of working around a
+CAPTCHA or WAF.
+
+## 9. Tests to run (pre-registered)
+
+Small samples get exact tests and descriptive tables. No regression
+claims. A test with fewer than five strata that vary in exposure is
+reported descriptively, with no p-value.
+
+1. **Coverage and the by-right gap.** Unit: project. Share of projects,
+   and of stated MW where a primary document states it, that faced at
+   least one site-specific discretionary vote; that proceeded by right;
+   that were grandfathered under the Loudoun resolution. MW coverage is
+   reported next to it (how many projects have no stated MW).
+2. **Project-party money to deciding officials.** For each discretionary
+   action, contributions from that project's documented parties to each
+   deciding official in the primary window, by kind and form. Comparison:
+   the same parties' giving in the same window to officials who did not
+   decide the action (the other county's board, state legislators from
+   the two counties).
+3. **Timing.** Each project-party contribution classified pre-filing,
+   pending or post-decision. Baseline: the donor's own contribution count
+   and amount in a window of equal length at the same position in the
+   election cycle with no pending action on any project where the donor
+   holds a role. Exact binomial test on counts, conditional on the total.
+4. **Vote alignment.** Unit: official × site-specific discretionary vote.
+   Exposure: any project-party money in the primary window. Outcome: yes
+   versus no (abstain, absent and recused reported separately). Strata:
+   the action, so officials are compared on the same item. Exact
+   stratified test (Zelen's exact test for a common odds ratio), plus a
+   table by party and district. Every cell is listed by name: took money
+   and voted yes, took money and voted no, took none and voted yes, took
+   none and voted no.
+5. **Who pays at the county level.** Shares of project-party money to
+   deciding officials by role and kind, including landowners, developers,
+   executives, unions, in-kind support and Dominion's local giving. Set
+   against the study's state finding that the utility is the payer of
+   record.
+6. **Lame-duck and post-election decisions.** Every discretionary approval
+   checked against the lame-duck definition. December 13, 2023 is the
+   known case.
+7. **State-to-local connection.** Entities that appear both as study
+   payers or recipients and as project parties or deciding officials.
+   Which state measures attach to which projects, with the basis for each.
+8. **Reversals.** Later electoral results for every official who voted to
+   approve a project. Approvals later voided, withdrawn or paused.
+9. **Replication.** The study's headline Virginia figures recomputed from
+   ELECT: Dominion gross $72.1M, self-transfer $38.4M, net $33.8M;
+   Amazon $1.31M; Google $610,000; Data Center Coalition PAC $405,000
+   given; Clean Virginia $15.5M; Speaker Scott $2,885,409 (2023 to October
+   2026). Differences above 1% are recorded.
+
+Every sentence in `findings.md` states sequence, not cause: "received $X
+from [party] on [date]; voted yes on [action] on [date]."
+
+## 10. The map page
+
+`/data-centers/map`. A static segment, so it takes precedence over
+`/data-centers/[state]`. Server component reads `dc_map_cache`;
+`revalidate = 3600`. A client component draws the map.
+
+Each project popup shows: status with date; stated MW and square feet
+with sources; parties with roles; local actions with each official's vote;
+project-party contributions by kind and form, dated relative to the
+action ("41 days before the vote"); state measures from the study, marked
+as statewide context and never added to the project's money; evidence
+labels with links. `lead` items never appear.
+
+Rendering: D3 is already a dependency. The default is D3 with Census
+TIGER county boundaries and primary roads (public domain), no tile
+service and no API key. The alternative is MapLibre with a self-hosted
+basemap extract (section 12).
+
+## 11. Order of work and stop points
+
+| Phase | Work | Writes to | Stop before |
+|---|---|---|---|
+| 0 | this plan; first pass on the five verification items | repo docs only | your review (now) |
+| 1 | staging database; migrations 311 to 313; identity and money-kind code with tests | staging only | |
+| 2 | facility layer: PNNL, county inventories, project list | staging | downloading the GeoPackage |
+| 3 | action layer: minutes, votes, court rulings | staging, review queue | |
+| 4 | party layer: packets, deeds, SCC | staging, review queue | buying any records subscription |
+| 5 | money layer: ELECT local receipts, crosswalk to VPAP | staging | |
+| 6 | tests 1 to 9; `findings.md` | repo docs | any finding that changes what the site says about a named person |
+| 7 | map page on a Vercel preview against staging | preview | applying 311+ to production |
+
+Commits are small, each naming the migration number and purpose. `git var
+GIT_AUTHOR_IDENT` is checked before the first commit and author settings
+are left alone.
+
+## 12. Decisions needed from you
+
+1. **Staging database.** (a) Install Docker Desktop and run local Supabase
+   from a schema-only dump of production plus a Virginia data extract;
+   (b) create a Supabase branch, billed by the hour, loaded the same way;
+   (c) a non-public `dc_staging` schema inside production. Recommended: (a).
+   (c) still writes to the production database.
+   **Decided 2026-11-02: (a).** The Docker engine runs under Colima (MIT
+   license, from Homebrew) instead of Docker Desktop, which needs a license
+   screen accepted by hand. The stack lives in `.dc-staging/` (gitignored),
+   outside the repo's `supabase/` folder, so the CLI never replays the
+   repo's migrations. No database password or CLI login is on the working
+   machine, so the schema comes from production's catalog through the SQL
+   connector (`scripts/dc-map/staging/`), not `pg_dump`. Loaded with no
+   errors: 133 tables, 5 views, 103 functions, 120 policies and 63 foreign
+   keys, matching production. No production rows are loaded yet.
+2. **The published study.** Section 14 lists four statements the records
+   do not support. Three are about named people. Correcting the live
+   pages and the repo case study is your call; nothing has been changed.
+3. **Private individuals on the map.** Landowners and executives who gave
+   to supervisors appear in public filings. Should the map name them only
+   when they hold a documented project role, and above a dollar floor?
+4. **New state measures.** The sales-and-use tax exemption statute is not a
+   `policy_outcomes` row. Adding it, and any other measure the map links
+   to, changes site-wide counts. Which projects hold the exemption is in
+   VEDP's MOUs, which are not published. A records request to VEDP would
+   go out in your name, so it waits for your go-ahead.
+5. **Records subscriptions.** Loudoun's remote land records cost $262 a
+   year per user, or $0.50 a page through the free index, and the
+   agreement bars automated tools. Buy access for manual lookups of
+   project parcels, or record ownership chains as gaps.
+6. **Map rendering.** D3 with TIGER boundaries (no new dependency) or
+   MapLibre with a self-hosted basemap.
+7. **Licensing.** ODbL geometry and the CC0 dataset declaration: confirm
+   that PNNL-derived rows stay ODbL-labeled and outside the CC0 dataset.
+8. **Robots.txt on the official record.** Both ELECT data hosts and both
+   counties' Granicus archives disallow every automated agent. The first
+   research pass made targeted requests to them (about 100 to ELECT, and
+   per-document requests to Granicus) before this was weighed; it did not
+   crawl, and no repo script has touched them. Options: (a) ask ELECT and
+   each Clerk to the Board for permission, or for the records in bulk
+   under the Virginia FOIA; (b) download the needed files by hand from the
+   official pages, and scripts read local files only; (c) VPAP for money,
+   which republishes ELECT behind a WAF. Recommended: (b) now and (a) for
+   anything recurring. A request to ELECT or a Clerk goes out in your
+   name.
+9. **Prince William's pre-2022 record.** Six 2021–2022 data center votes
+   are known only from press because `eservice.pwcgov.org` blocks
+   automated access. A records request to the Clerk to the Board would
+   close the gap; it goes out in your name.
+
+## 13. Changes after results
+
+None yet.
+
+## 14. Verification items
+
+Resolutions are recorded in `verification-log.md` in the format of the
+study's section 11. Until an item is resolved, the figures it touches stay
+out of the cache.
+
+All five were resolved in a first pass on 2026-11-01. They stay `open`
+in `dc_verification_items` until you accept the resolutions.
+
+| Key | Resolution | Where the published text is wrong |
+|---|---|---|
+| `vega-bloc` | Vega voted no on the Digital Gateway CPA and all three rezonings, on Devlin, Hornbaker and Innovation on the Parkway, and seconded the 2026 end of by-right. She moved three in-overlay approvals in her own district and kept the 90-day grace period. | Findings page, PWC Vega row: "Pro-development bloc." Evidence file §5 and chain 9: "pro-data-center bloc." |
+| `pwc-board-money-period` | $199,495 of $297,741 is H2 2025 (PW Times, Feb 15, 2026). H1 2026 data-center money was $95,350 of $316,123, 30.2%. | Virginia case study, Vega callout: "two-thirds of the whole board's money in the first half of 2026." Evidence file: "(~2/3)" on $95,350. |
+| `ibew-in-kind` | One row: IBEW Local 26 to Wheeler, $55,000 in kind, 3/27/2023 (report 321216). Franklin, Bailey and Angry each got $7,600 cash from the national IBEW PAC. | Findings page, row "PWC Chair Ann Wheeler (D) and three supervisors," whose money column reads "IBEW Local 26 $55K in-kind." |
+| `gateway-dates` | CPA by Res. 22-508, Nov 1, 2022, 5-2. Rezonings by Ord. 23-57/58/59, Dec 13, 2023, each 4-3-1. Only the rezonings were voided. | None found in the repo. |
+| `loudoun-grandfathering-vote` | Turner opposed; Saines voted yes. The Sept 16, 2025 staff report's Attachment 1 is the error. | None. Also out of date: "voting on a 12-month pause (Oct 20, 2026)"; the vote was deferred to Nov 17, 2026. |
+
+No production row needs correcting. The VPAP row "Data Center Coalition
+PAC → Margaret A. Franklin" already records her House committee (VPAP
+committee 609159, "Franklin for Delegate - Margaret", type House) on her
+delegate row, and ELECT agrees: Margaret for Virginia (CC-25-00932),
+report 474905. The official rows in section 1 need a second identifier
+before any reuse.

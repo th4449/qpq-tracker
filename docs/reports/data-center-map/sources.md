@@ -1,0 +1,87 @@
+# Data center money map: sources
+
+Every system the map reads, with its exact URL, access route, robots.txt
+and terms as checked. First pass 2026-11-01. A row is updated whenever a
+source is used again.
+
+## Money
+
+| System | URL | robots.txt | Terms | Bulk | Notes |
+|---|---|---|---|---|---|
+| Virginia Department of Elections, reporting page | https://www.elections.virginia.gov/candidatepac-info/reporting/ | disallows `*.csv`, `*.json`, `*.xls`, `*.xlsx` | none found; copyright footer and privacy link only | links the CSV download below | data feeds update daily from 5:15 p.m. and again at 12:05 a.m. |
+| ELECT campaign finance CSV | https://apps.elections.virginia.gov/SBE_CSV/CF/ | **`User-agent: *` / `Disallow: /`** | none found | yes: yearly folders 1999 to 2011, monthly `YYYY_MM` folders from 2012_03; files rewritten daily | folders are by filing month; amendments get new ReportIds; Large Contribution Report items reappear in the regular report |
+| ELECT report viewer | https://cfreports.elections.virginia.gov/Report/Index/{ReportId} | **`Disallow: /`** | none found | no | per-report pages; used to cite a line |
+| VPAP | https://www.vpap.org | per the existing loader | VPAP terms | no | AWS WAF; returned 403 on 2026-11-01; cross-check only |
+
+Layout since 2012: `Report.csv` plus `ScheduleA.csv` (itemized cash) to
+`ScheduleI.csv`. B is in-kind, D expenditures, E loans, G receipt totals,
+H summary. Every schedule row carries `ReportId`; `Report.csv` maps it to
+`CommitteeCode` (`CC-` candidate, `PAC-` PAC), committee and candidate
+name, `IsLocal`, office, district, election cycle, period, filing type and
+amendment count.
+
+Local coverage: Va. Code § 24.2-947.5(B) requires local candidates to file
+electronically with the State Board. Both counties' supervisor committees
+and local PACs (YES PAC, PAC-24-00062) are in the CSVs.
+
+**Robots.txt.** Both ELECT hosts that serve the data disallow every
+automated agent. The first research pass made about 100 targeted requests
+to them on 2026-11-01 before this was weighed. No ingest will run against
+these hosts until a route is agreed (PLAN.md section 12).
+
+## Loudoun County
+
+| System | URL | robots.txt | Terms | Bulk | Notes |
+|---|---|---|---|---|---|
+| Laserfiche WebLink (minutes, action reports, copy testes, packets) | https://lfportal.loudoun.gov/LFPortalInternet/0/fol/98907/Row1.aspx (2025: fol/1947831; 2026: fol/1966224) | request reset by the server; gap | none found | per-folder RSS (`/LFPortalinternet/rss/dbid/0/folder/{id}/feed.rss`); per-file PDF | the official record; Minute Books scans end in 2019 |
+| Granicus video archive | https://loudoun.granicus.com/ViewPublisher.php?view_id=90 | **`User-agent: *` / `Disallow: /`** | none found | no | video only for 2025–26; no ingest |
+| eScribe (agendas after Sept 1, 2026) | https://pub-loudoun.escribemeetings.com/ | none (404) | escribemeetings.com privacy policy only | no | documents behind a Cloudflare browser check (HTTP 403); gap |
+| LandMARC (Tyler EnerGov; replaced LMIS) | https://loudouncountyvaeg.tylerhost.net/prod/selfservice#/home | none (404) | none found | per-search Excel export | down from Nov 2, 2026; result fields untested |
+| LOLA_DATA GIS layer (legacy applications) | https://logis.loudoun.gov/gis/rest/services/Projects/LOLA_DATA/MapServer/0 | none (404) | GIS disclaimer, liability only | REST query, 10,000 rows a request | 20,576 rows; plan number, name, type, status, application date; no applicant or owner |
+| GIS parcels | https://logis.loudoun.gov/gis/rest/services/COL/LandRecords/MapServer/5 ; GeoHub item 940679f5fe8444699893a1ed7bb7c2c6 | logis none; GeoHub crawl-delay 60 | GIS disclaimer | REST query, 3,000 rows a request | parcel id `PA_MCPI`; no owner names |
+| Approved legislative applications | https://logis.loudoun.gov/gis/rest/services/COL/PlanningZoning/MapServer/3 | none | GIS disclaimer | REST query | number, name, type, approval date |
+| Real estate assessment | https://loudounvapa.tylerhost.net/ | none | unverified | unverified | down for maintenance on 2026-11-01 |
+| Circuit Court land records | https://www.loudoun.gov/6256/Land-Records-Remote-Access ; https://lisweb.loudoun.gov/paxworld | none (404) | Subscriber Agreement p.3 bars automated tools and reposting | none | subscription $262 a year per user; occasional users see the index free, images $0.50 a page plus fee |
+
+Grandfathered applications: Oct 6, 2026 Board meeting, Item 10.a,
+Attachment 2 (agenda package p.44), status as of Sept 21, 2026; site plans
+only, 35 rows.
+https://lfportal.loudoun.gov/LFPortalInternet/0/edoc/1975795/10-06-26%20Business%20Meeting%20Full%20Agenda%20Package.pdf
+
+## Prince William County
+
+Adopted minutes are a packet of signed resolutions and ordinances,
+approved at a later meeting.
+
+| System | URL | robots.txt | Terms | Bulk | Notes |
+|---|---|---|---|---|---|
+| BOCS archive (agendas, briefs, packets, video, 2008–2026) | https://pwcgov.granicus.com/ViewPublisher.php?view_id=23 ; documents at `https://pwcgov.granicus.com/services/legistar/download/pdf/<id>/<file>` | **`User-agent: *` / `Disallow: /`**; the document store `legistarweb-production.s3.amazonaws.com` also disallows all | none found | RSS for agendas, briefs, video; no export or API | the signed resolutions and ordinances live here |
+| Legacy briefs and resolutions (before mid-2022) | `eservice.pwcgov.org/documents/bocs/briefs/YYYY/…` | Cloudflare block (HTTP 403) | — | no | gap |
+| County website | https://www.pwcva.gov | none published (HTTP 403 not-found page) | disclaimer and privacy policy carry no automated-access terms | some signed documents are copied under `/assets/` | |
+| Planning cases (REZ, SUP, CPA, site plans) | ePortal https://egcss.pwcgov.org/SelfService#/home ; case PDFs `eservice.pwcgov.org/planning/documents/<CASE>.pdf` ; Records Center https://www.pwcva.gov/department/development-services/development-services-records-center | ePortal none (404); eservice Cloudflare block | Records Center copies "available at a cost" | none | |
+| GIS parcels | https://gisweb.pwcva.gov/arcgis/rest/services ; GTS/Cadastral/MapServer/2 (parcels), /5 (Parcel CAMA Public, with owner and use-code fields) | none (404) | County Mapper disclaimer, liability only | REST query, 2,000 rows a request | the only parcel source in either county with owner names |
+| Real estate assessment | http://pwc.publicaccessnow.com/AddressSearch.aspx | HTTP 403 to automated requests | unreadable | none found | |
+| Circuit Court land records | https://www.pwcva.gov/department/circuit-court/land-records-online | login host behind a Cloudflare check | Individual Subscriber Agreement (2023) §7(b) bars automated tools; §7(c) bars redistribution | none | $240 a year per subscriber |
+| Court of Appeals opinions | https://www.vacourts.gov/static/opinions/opncavwp/ | public | public | per opinion | 1592254.pdf (Mar 31, 2026), 1144244.pdf (July 22, 2025) |
+
+## Robots.txt across the official record
+
+Both counties' Granicus archives and both ELECT data hosts disallow every
+automated agent. The first research pass on 2026-11-01 made targeted
+requests to them (about 100 to ELECT, and per-document requests to the two
+Granicus archives); it did not crawl. No script in the repo has touched
+them. Section 12 of PLAN.md sets out the routes for later work.
+
+## Facility datasets
+
+| Dataset | URL | License | Contents | Notes |
+|---|---|---|---|---|
+| PNNL IM3 Open Source Data Center Atlas, v1 (June 6, 2025) | https://data.msdlive.org/records/65g71-a4731 ; file `data_center_database/im3_us_data_center_locations.gpkg`, 843,776 bytes, https://github.com/IMMM-SFA/datacenter-atlas | data ODbL v1; code BSD-2 | layers point, building, campus; fields id, state, county, ref, operator, name, sqft, lat, lon, type, geometry | from OpenStreetMap; campuses and buildings overlap and are never summed; a site may sit in one layer only; rows straddling a county line appear once per county; not downloaded yet |
+| FracTracker Data Centers Tracker | https://fractracker.org/data-centers/ (map: https://experience.arcgis.com/experience/5a4d072ad01449bba5698a80103fb909) | "non-commercial use with credit to FracTracker" | existing, permitted and proposed sites | page states no field list or update date; locator only |
+
+## Party layer
+
+| System | URL | Access | Notes |
+|---|---|---|---|
+| SCC Clerk's Information System | https://cis.scc.virginia.gov/EntitySearch/Index | per-entity search with filing images | no bulk download found |
+| VEDP data center exemption MOUs | https://www.vedp.org/incentive/data-center-retail-sales-use-tax-exemption | not published | Exhibit B lists facility addresses, Exhibit C tenants; Virginia Tax RD40 (https://rga.lis.virginia.gov/Published/2026/RD40/PDF) gives aggregates only |
