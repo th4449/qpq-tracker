@@ -204,11 +204,11 @@ main in 346aed3 and 40e32b4. Status as checked against the database on 2026-10-2
 Migration 282 does not redefine `get_israel_lobby_data` or
 `get_sector_dashboard`; 292 and 293 own them.
 
-### 304–314 (checked 2026-11-02)
+### 304–315 (checked 2026-11-02)
 
 Ledger rows read on 2026-11-02. 304–310 each have a file on main under the
 ledger name. 311–313 are reserved by the data center map work on its
-staging branch and have no ledger row yet. The next free number is 315.
+staging branch and have no ledger row yet. The next free number is 316.
 
 | File | Ledger name | Applied (UTC) |
 |---|---|---|
@@ -220,6 +220,7 @@ staging branch and have no ledger row yet. The next free number is 315.
 | `309_fara_per_country_rpcs.sql` | `309_fara_per_country_rpcs` | 2026-10-28 23:15 |
 | `310_data_center_study_state_pages.sql` | `310_data_center_study_state_pages` | 2026-10-31 18:17 |
 | `314_lock_20261023_backup_tables.sql` | `314_lock_20261023_backup_tables` | 2026-11-02 15:35 |
+| `315_revoke_public_execute_on_compute_functions.sql` | `315_revoke_public_execute_on_compute_functions` | 2026-11-02 15:41 |
 
 314 closes a hole 292, 294 and 297 left. Their six rollback copies
 (`qpq_fix_20261023_elections_backup_election_results`, the three
@@ -231,6 +232,15 @@ fix they back is still live, and the 292 copy is the only record of the
 pre-292 `won` and `total_pac_money` values on 301 election rows. A backup
 made with `create table ... as select` needs `enable row level security`
 in the same block, as 299 and 301 do.
+
+315 revokes EXECUTE from PUBLIC, anon and authenticated on the four
+`*_compute` functions behind the policy-event spending, revolving door and
+think tank payloads. The anon-callable wrappers fell back to them whenever
+the cache read came back empty, and for anon it always did, because
+`page_payload_cache` has RLS on and no policy. So every anonymous RPC call
+ran the full computation. The pages call the wrappers through the service
+role and are unchanged. Same pattern as 302: a new function is executable
+by PUBLIC until revoked.
 
 ## Ledger entries with no file anywhere on main
 
