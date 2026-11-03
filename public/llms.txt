@@ -11,6 +11,27 @@ The site states what was paid and what was decided. It does not claim that any c
 - [The full report](https://www.purchasingpolicy.org/data-centers/report): methods, universe definitions, the verification log and proofing passes. Published October 22, 2026.
 - [Case study](https://www.purchasingpolicy.org/newsroom/who-paid-for-the-data-centers): the narrative version.
 
+### State pages
+
+Each state page lists the state's payers, the people they paid most and every measure the state decided, with links to the filings.
+
+- [Virginia](https://www.purchasingpolicy.org/data-centers/virginia): Dominion Energy's $33.8M to Virginia candidates and committees since 2023, the legislators who took it, and the data center bills and SCC orders that followed.
+- [Texas](https://www.purchasingpolicy.org/data-centers/texas): Oncor, Vistra, NRG and CenterPoint PAC money to Gov. Abbott and the SB 6 authors, the sales-tax exemption that survived, and the Hood County data center fight.
+- [Georgia](https://www.purchasingpolicy.org/data-centers/georgia): Georgia Power's $1.1M to Gov. Kemp's leadership committee, the veto that kept the data center sales-tax exemption, and the PSC's gas plant certifications.
+- [Louisiana](https://www.purchasingpolicy.org/data-centers/louisiana): Entergy and Cleco money to Louisiana's utility commissioners and governor, the 4-1 vote for 2,200 MW of gas plants for Meta, and the 20-year tax rebate.
+- [Arizona](https://www.purchasingpolicy.org/data-centers/arizona): Pinnacle West, SRP and Google PAC money to Arizona's parties and caucuses, Tucson's 7-0 rejection of Project Blue, and the pause on the data center exemption.
+- [Ohio](https://www.purchasingpolicy.org/data-centers/ohio): AEP's PAC to 55 Ohio committees, the hyperscalers that gave nothing and lost at PUCO, and the DeWine veto that kept the data center exemption.
+- [Pennsylvania](https://www.purchasingpolicy.org/data-centers/pennsylvania): The donors on Gov. Shapiro's summer 2026 report, and the executive order he signed a week later making data center developers pay their own energy costs.
+- [Indiana](https://www.purchasingpolicy.org/data-centers/indiana): Duke Energy, NiSource, CenterPoint and AEP money to Indiana's leaders, no data center company money in the filings, and a local-payment clause cut 14-fold.
+- [Wisconsin](https://www.purchasingpolicy.org/data-centers/wisconsin): WEC Energy and Alliant PAC money to Wisconsin's caucuses and governor, the PSC's data center tariff, the $458M Port Washington TIF and the referendum after it.
+- [North Carolina](https://www.purchasingpolicy.org/data-centers/north-carolina): Duke Energy's PAC and the three Democrats who supplied the override votes on SB 266, the carbon target it repealed, and the primaries that removed all three.
+- [Tennessee](https://www.purchasingpolicy.org/data-centers/tennessee): Amazon's $774K in corporate gifts to Tennessee committees, xAI's absence from the filings, and the 2026 law letting 50 MW data centers make their own power.
+- [Illinois](https://www.purchasingpolicy.org/data-centers/illinois): Ameren, Amazon, Vistra, Constellation and Google money to Illinois's legislative leaders, Meta's $750,000 super PAC, and the POWER Act that missed its deadline.
+- [Michigan](https://www.purchasingpolicy.org/data-centers/michigan): DTE and Consumers Energy money to Michigan's caucuses and leaders, a data center tax exemption to 2050, and the PSC's 1,383 MW Saline Township approval.
+- [Oregon](https://www.purchasingpolicy.org/data-centers/oregon): Amazon, PGE, PacifiCorp and Google money in a state with no contribution limits, the POWER Act's data center rate class, and Gov. Kotek's 2026 permit pause.
+- [Minnesota](https://www.purchasingpolicy.org/data-centers/minnesota): Utility PAC money to Minnesota's caucuses in a state that bars corporate gifts, the 35-year data center exemption, and the AG's $1B Pine Island estimate.
+- [California](https://www.purchasingpolicy.org/data-centers/california): PG&E, Google, Meta, Edison and Sempra money to California's leaders and ballot committees, and the seven data center laws Newsom signed in September 2026.
+
 Headline findings: in the states the payer of record is the utility (Dominion gave about $33.8M to Virginia candidates and committees, 2023 to October 2026); the data center companies' own money is small and indirect, and federal it is super PAC money (Leading the Future took in $75.8M; Anthropic put $40M into the opposing network); sales-tax exemptions survived every challenge, gas plants were certified on data center demand, and federal preemption of state AI law failed twice in Congress before moving to an executive order.
 
 ## Other sections
