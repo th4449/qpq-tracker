@@ -17,8 +17,9 @@ const ROOT = path.resolve(__dirname, "..", "..", "..");
 const OUT = path.join(ROOT, "data/dc-map/review/payload.json");
 
 // An application holding more PNNL sites than this is treated as area-wide
-// for display (a countywide overlay or ordinance), and its outline is left
-// out of the payload. Review sets the real scope (PLAN.md section 3).
+// for display (a countywide overlay or ordinance). Review sets the real
+// scope (PLAN.md section 3). Application outlines are not drawn and are left
+// out of the payload.
 const AREA_WIDE_SITES = 15;
 
 function build() {
@@ -56,9 +57,8 @@ function build() {
                              else null end,
       'status', payload->>'permit_status', 'ordinance_number', payload->>'ordinance_number',
       'zoning_district', payload->>'zoning_district', 'proffers', payload->>'proffers',
-      'site_keys', ${siteKeys}, 'matched_by', payload->'matched_by',
+      'site_keys', ${siteKeys}, 'matched_by', coalesce(payload->'matched_by', '[]'::jsonb),
       'area_wide_hint', ${areaWide},
-      'geojson', case when ${areaWide} then null else payload->'geojson' end,
       'conditions', coalesce(c.conditions, '[]'::json), 'record_url', payload->>'record_url',
       'record_link', coalesce(payload->>'record_link', case when payload->>'record_url' is not null then 'record' end),
       'source_url', payload->>'source_url', 'retrieved_at', payload->>'retrieved_at', 'evidence_label', 'lead'
@@ -116,6 +116,17 @@ function build() {
     ) order by payload->>'application_date' desc nulls last), '[]')
     from dc_review_queue where kind = 'loudoun_plan' and status <> 'rejected' and jsonb_array_length(payload->'pnnl_keys') > 0`);
 
+  // LandMARC record data for Loudoun applications: description, applicant
+  // of record, and the names of the documents on the record.
+  const landmarcRecords = queryJson(`
+    select coalesce(json_agg(payload - 'county' - 'plan_guid' - 'parcel' order by payload->>'application_number'), '[]')
+    from dc_review_queue where kind = 'loudoun_landmarc_record' and status <> 'rejected'`);
+
+  // Applications read as data center applications from their own paperwork.
+  const identifications = queryJson(`
+    select coalesce(json_agg((payload - 'source_url') || jsonb_build_object('status', status) order by payload->>'application_number'), '[]')
+    from dc_review_queue where kind = 'dc_application_identification'`);
+
   const payload = {
     mode: "review",
     generated_at: new Date().toISOString(),
@@ -129,6 +140,8 @@ function build() {
     applications,
     pending_cases: pendingCases,
     plans,
+    landmarc_records: landmarcRecords,
+    identifications,
   };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(payload));
@@ -143,6 +156,8 @@ function build() {
     pending_cases: pendingCases.length,
     area_wide_hint: applications.filter((a) => a.area_wide_hint).length,
     plans_holding_a_site: plans.length,
+    landmarc_records: landmarcRecords.length,
+    identifications: identifications.length,
   };
 }
 

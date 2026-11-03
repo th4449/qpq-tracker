@@ -274,7 +274,7 @@ is used. Status on 2026-11-01:
 | Facility | PNNL IM3 Open Source Data Center Atlas, `data_center_database/im3_us_data_center_locations.gpkg` (843,776 bytes, github.com/IMMM-SFA/datacenter-atlas); record data.msdlive.org/records/65g71-a4731 | GeoPackage; layers point, building, campus; fields id, county, operator, name, sqft, lat, lon | ODbL v1; code BSD-2 | downloaded 2026-11-02 (commit 74ab37d, Feb 12, 2026); no MW, no status, operator is OSM-tagged; `sqft` is footprint area, not a stated figure |
 | Facility | FracTracker Data Centers Tracker, fractracker.org/data-centers (ArcGIS Experience) | map only on the page; no stated field list | non-commercial, credit | locator only |
 | Action | Loudoun minutes, action reports, copy testes: Laserfiche WebLink, lfportal.loudoun.gov | per-file PDF; per-folder RSS | no terms found; robots.txt request reset | the official record; Granicus is video only and disallows all crawlers; eScribe documents sit behind a Cloudflare check |
-| Facility | Loudoun applications: LOLA_DATA GIS layer (20,576 rows, no applicant names); LandMARC (Tyler EnerGov) per-search export; parcels and approved legislative applications on logis.loudoun.gov REST | REST query | GIS disclaimer only | applicants and owners must come from packets; LandMARC is down from Nov 2, 2026; grandfathered site plans listed in the Oct 6, 2026 packet (35 rows) |
+| Facility | Loudoun applications: LOLA_DATA GIS layer (20,576 rows, no applicant names); LandMARC (Tyler EnerGov) per-search export; parcels and approved legislative applications on logis.loudoun.gov REST | REST query | GIS disclaimer only | applicants and owners must come from packets; LandMARC's record data gives each application's applicant of record and its document names (read 2026-11-03, sources.md); grandfathered site plans listed in the Oct 6, 2026 packet (35 rows) |
 | Action | Prince William signed resolutions and ordinances (the adopted minutes): pwcgov.granicus.com; some copies on pwcva.gov/assets | per-document PDF | **Granicus robots.txt disallows all agents**; pre-2022 records on eservice.pwcgov.org are Cloudflare-blocked | no sweep; per-document retrieval by hand or a records request (section 12) |
 | Facility, party | Prince William parcels: gisweb.pwcva.gov REST, Parcel CAMA Public layer with owner and use code; ePortal (Tyler EnerGov) for cases | REST query, 2,000 rows a request | disclaimer only | the only owner-name parcel source in either county; case PDFs on eservice are blocked |
 | Party | Deeds, Loudoun and Prince William Circuit Court clerks | Loudoun: $262 a year per user, or a free index with single documents bought for a fee (amount not checked) | Loudoun's Subscriber Agreement bars automated tools and reposting | manual lookups only, for named project parcels; gap unless you approve the cost |
@@ -518,11 +518,49 @@ new fields under the same rules.
 
 **Review mode.** Staging starts with every row `lead`, so the public
 payload is empty until rows are verified. The review map draws one marker
-per proposed project (section 3), and its panel lists the project's atlas
-sites, Prince William's county buildings and campuses with each GFA
-figure and the source the county names for it (never summed), the
-approvals and pending cases whose outlines hold them, and Loudoun's
-plans. A review bar takes the reviewer's name; the panel's review
+per proposed project (section 3).
+
+**Paperwork first (changed 2026-11-03, at your request).** The map no
+longer draws application or campus boundaries: a boundary that covers a
+site does not make a record about it (at Compass Creek it pulled in a 2012
+retail rezoning and an airport overlay). The panel leads with five
+sections, in this order:
+
+1. **Application paperwork.** Only the data center applications, each
+   with the reason it counts (`src/lib/dc-map/paperwork.ts`): Prince
+   William's data center layer names the case, the Digital Gateway layer
+   holds it, the county's map description or the LandMARC description
+   mentions a data center, a document on the record names one, or a
+   reviewer read the applicant's own paperwork (a lead until accepted).
+   Under each: the applicant of record and the documents to open on the
+   county record (application form, statement of justification, staff
+   report, disclosure of real parties in interest, signed copy teste).
+   Plans whose own name says data center follow, as staff decisions with
+   no board vote.
+2. **Approvals and votes on record.** Each application's approval date and
+   the name of its signed vote record; votes by member in phase 3.
+3. **Rules that apply.** Countywide measures that name data centers and
+   Prince William's Data Center Opportunity Zone overlay; Virginia
+   measures in phase 3.
+4. **Money from project parties.** The parties on record so far; the money
+   in phase 5, after decision 8.
+5. **Lobbying.** State lobbyist registrations for the same parties. Not
+   loaded.
+
+Then the site itself (stage, grouping, buildings, atlas sites, GFA with
+its source, never summed), and last, collapsed, the other county records
+whose boundaries cover the site.
+
+First run, 2026-11-03 (all leads). LandMARC record data for all 201
+Loudoun applications with a plan record, no failures: 159 list a signed
+copy teste, 93 a staff report, 82 a disclosure, 96 an applicant of record;
+46 descriptions mention a data center. Loudoun sites with a data center
+application rose from 21 to 31 of 128 (one of them, Compass Creek Section
+4, from its application form); 97 remain without one. Their 147 covering
+applications are the ones to read: 89 have a LandMARC record (57 of them
+list an application form, statement of justification or staff report) and
+58, from before 2010, reach LandMARC only through a search. Prince William:
+67 of 77 sites have a case its own data center layer names. A review bar takes the reviewer's name; the panel's review
 section posts decisions to `/api/dc-map/review`, which answers only in
 review mode, on a local host name, to a same-origin JSON request, and
 writes only to a database on this machine.

@@ -47,7 +47,6 @@ export type ReviewApplication = {
   site_keys: string[];
   matched_by: string[];
   area_wide_hint: boolean;
-  geojson: GeoJSON.Polygon | GeoJSON.MultiPolygon | null;
   conditions: { type: string | null; link: string | null; record_url: string | null; source_url: string }[];
   // The county's own case page, whose Attachments tab holds the documents
   // (LandMARC for Loudoun, the ePortal for Prince William). source_url is
@@ -130,7 +129,48 @@ export type ReviewCountyCampus = {
   evidence_label: "lead";
 };
 
-export type ProposalLink = { a: string; b: string; basis: "inside_pnnl_campus" | "inside_county_campus" | "county_building_in_pnnl_outline" | "same_county_case" | "data_center_application" | "reviewer_merge"; via: string | null };
+// A Loudoun application's LandMARC record (scripts/ingest/dc-map/loudoun-landmarc.js):
+// the county's description, the applicant and representative of record, and
+// the names of the documents on its Attachments tab. No document is read.
+export type LandmarcDocumentKind = "vote_record" | "disclosure" | "staff_report" | "justification" | "application" | "proffers" | "other";
+
+export type ReviewLandmarcRecord = {
+  record_key: string;
+  application_key: string;
+  application_number: string;
+  plan_type: string | null;
+  plan_status: string | null;
+  apply_date: string | null;
+  complete_date: string | null;
+  description: string | null;
+  district: string | null;
+  contacts: { role: string | null; organization: string | null; person: string | null }[];
+  documents: { name: string; added_on: string | null; kind: LandmarcDocumentKind }[];
+  data_center_terms: { description: boolean; documents: string[] };
+  record_url: string;
+  source_url: string;
+  retrieved_at: string;
+  evidence_label: "lead";
+};
+
+// A reviewer's reading of an application's own paperwork
+// (scripts/ingest/dc-map/paperwork-identifications.js). A lead until accepted.
+export type ReviewIdentification = {
+  record_key: string;
+  application_key: string;
+  application_number: string;
+  applicant: string | null;
+  document: string;
+  page: number | null;
+  quote: string;
+  record_url: string | null;
+  read_by: string;
+  read_on: string;
+  status: "pending" | "accepted" | "rejected";
+  evidence_label: "lead";
+};
+
+export type ProposalLink ={ a: string; b: string; basis: "inside_pnnl_campus" | "inside_county_campus" | "county_building_in_pnnl_outline" | "same_county_case" | "data_center_application" | "reviewer_merge"; via: string | null };
 
 export type ReviewLogEntry = { action: "accept" | "reject" | "reopen" | "rename" | "split" | "merge"; reviewer: string; at: string; note: string | null };
 
@@ -175,6 +215,9 @@ export type ReviewPayload = {
   applications: ReviewApplication[];
   pending_cases: ReviewPendingCase[];
   plans: ReviewPlan[];
+  // Absent from payloads written before 2026-11-03.
+  landmarc_records?: ReviewLandmarcRecord[];
+  identifications?: ReviewIdentification[];
 };
 
 export function reviewModeEnabled(): boolean {

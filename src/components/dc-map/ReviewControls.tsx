@@ -66,7 +66,7 @@ export function ReviewControls({ project, reviewer, onReviewer, busy, error, uni
         <div className="text-[11px] text-[#475569] mt-1 space-y-1">
           <p>The question is only whether these sites are one data center project: one development, under one set of county applications, by one applicant. Votes, owners and money come later.</p>
           <ol className="list-decimal pl-4 space-y-0.5">
-            <li>Open the county records under Approvals on record. Each one&apos;s Attachments tab holds the documents; the application or staff report names the applicant.</li>
+            <li>Open the county records under Application paperwork, or the other records at the end of the panel. Each one&apos;s Attachments tab holds the documents; the application form or staff report names the applicant.</li>
             <li><strong className="font-medium">Accept</strong> when the sites belong to one development by one applicant.</li>
             <li><strong className="font-medium">Split</strong> when different applicants or separate applications cover them. Different company names are the usual sign.</li>
             <li><strong className="font-medium">Merge</strong> when one development shows up as two groups.</li>
