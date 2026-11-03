@@ -27,7 +27,7 @@ import {
   type DataCenterApplication, type SortedRecords,
 } from "@/lib/dc-map/paperwork";
 import {
-  POSITIONS, POSITION_LABEL, actOf, buildChains, decisionsFrom, groupChains, rollCall, timing, type Chain, type Decision,
+  POSITIONS, POSITION_LABEL, actOf, buildChains, motionOf, decisionsFrom, groupChains, rollCall, timing, type Chain, type Decision,
 } from "@/lib/dc-map/money-chains";
 import { ReviewControls, type UnitOption } from "./ReviewControls";
 import type {
@@ -1453,13 +1453,14 @@ const SHOWN = 8;
 
 function OfficialRow({ o, rolls }: { o: Chain["officials"][number]; rolls?: Decision["rolls"] }) {
   const n = rolls && o.roll ? rolls.findIndex((r) => r.roll === o.roll) + 1 : 0;
+  const motion = (o.position === "yes" || o.position === "no") && n ? motionOf(rolls![n - 1].question) : null;
   const where = o.body === "Governor" ? `Governor, ${fmtDate(o.date ?? null)}` : o.body ? `${o.body}${n ? `, roll ${n}` : ""}` : null;
   const groups = d3.rollups(o.lines, (v) => v, (l) => `${l.line.contributor_class}|${l.line.form}`);
   return (
     <li>
       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
         <span className="font-medium text-[#10132A]">{o.name}</span>
-        <span className={`px-1.5 rounded text-[10px] ${positionStyle(o.position)}`}>{POSITION_LABEL[o.position]}</span>
+        <span className={`px-1.5 rounded text-[10px] ${positionStyle(o.position)}`}>{POSITION_LABEL[o.position]}{motion ? ` on ${motion}` : ""}</span>
         {where && <span className="text-[10px] text-[#94A3B8]">{where}</span>}
       </div>
       {o.lines.length <= 3 ? (
@@ -1538,6 +1539,8 @@ function VoteRecordBlock({ d }: { d: Decision }) {
 // members split both ways, and the card shows both.
 function Balance({ chain }: { chain: Chain }) {
   const d = chain.decision;
+  const motions = [...new Set((d.rolls ?? []).map((r) => motionOf(r.question)))];
+  const motion = motions.length === 1 ? motions[0] : null;
   const counts = POSITIONS.map((p) => {
     const all = [...d.positions.values()].filter((x) => x.position === p).length;
     const paid = chain.officials.filter((o) => o.position === p).length;
@@ -1546,7 +1549,7 @@ function Balance({ chain }: { chain: Chain }) {
   return (
     <div className="text-[11px] text-[#64748B]">
       {counts.map(([p, all, paid], i) => (
-        <span key={p}>{i > 0 && " · "}{POSITION_LABEL[p]}: {fmtInt(paid)} of {fmtInt(all)} received {chain.payer_group} money</span>
+        <span key={p}>{i > 0 && " · "}{POSITION_LABEL[p]}{motion && (p === "yes" || p === "no") ? ` on ${motion}` : ""}: {fmtInt(paid)} of {fmtInt(all)} received {chain.payer_group} money</span>
       ))}
     </div>
   );

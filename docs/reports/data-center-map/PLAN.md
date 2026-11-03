@@ -646,11 +646,31 @@ position, how many members received the payer's money ("Yes: 9 of 21; No:
 recipients first, each official's gifts summed within one kind and form
 with the list a click away. State laws reach data centers across Virginia,
 so the map is not narrowed for them, and each site's "Rules that apply"
-lists the 12 bills. Not in it yet: the subcommittee votes that tabled HB
-2578 and HB 155 (not in the database), the House rolls on SB 253 and HB
-1393, the two utility commission orders and the Attorney General's role in
-them (no member votes), and budget amendments. The gift rows are VPAP's;
-they are checked against ELECT as the hand-downloaded files arrive. A review bar takes the reviewer's name; the panel's review
+lists the bills.
+
+Rolls the database lacked come from the General Assembly's bulk files
+(LIS data files, sessions 20251 and 20261: VOTE.CSV, HISTORY.CSV,
+Members.csv, BILLS.CSV; 17.9 MB, saved 2026-11-03 under
+`data/dc-map/raw/lis/`): the subcommittee votes that laid HB 2578 (Jan 30,
+2025, 4-1) and HB 155 (Feb 10, 2026, 9-0) on the table, now two more
+cards (14 in all), and both chambers' votes of Apr 22, 2026 on the
+governor's amendments to SB 253 and HB 1393, the last legislative votes on
+them, which now hold those members' positions. HB 503 was continued with
+no recorded vote. Members match the database by LIS member number, then
+by an alias; three senators who had been delegates (Srinivasan, Jones,
+Bennett-Parker) and one delegate matched only on a roll both sources
+record, where name and recorded vote agree (section 7); none matched on
+name alone. Positions on a motion to table read "Yes on tabling". Not in
+it yet: the two utility commission orders and the Attorney General's role
+in them (no member votes), and budget amendments. The gift rows are
+VPAP's; they are checked against ELECT as the hand-downloaded files
+arrive.
+
+To check before anything is published: the evidence file's chain 2 is
+titled "Dominion → Herring & Lopez", but the loaded VPAP rows show no
+Dominion gift to Lopez under either of his entity rows (2023 to 2026); the
+chain's text gives a Dominion figure for Herring only. That is a claim
+about a named person and waits for your decision. A review bar takes the reviewer's name; the panel's review
 section posts decisions to `/api/dc-map/review`, which answers only in
 review mode, on a local host name, to a same-origin JSON request, and
 writes only to a database on this machine.

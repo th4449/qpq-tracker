@@ -186,6 +186,17 @@ export function timing(days: number, act = "vote"): string {
   return days < 0 ? `${n} day${n === 1 ? "" : "s"} before the ${act}` : `${n} day${n === 1 ? "" : "s"} after`;
 }
 
+// The motion a roll was on, when it was against the bill: "Subcommittee
+// recommends laying on the table" makes the positions "Yes on tabling" and
+// "No on tabling".
+export function motionOf(question: string | undefined): string | null {
+  if (!question) return null;
+  if (/lay(ing)? on the table|laid on the table/i.test(question)) return "tabling";
+  if (/pass(ed)? by indefinitely/i.test(question)) return "passing by indefinitely";
+  if (/continued to/i.test(question)) return "continuing";
+  return null;
+}
+
 export const actOf = (p: Position) => (p === "vetoed" ? "veto" : p === "signed" ? "signature" : "vote");
 
 // The full roll, by surname as the record gives it: "Yes: Angry, Bailey; No: Lawson".

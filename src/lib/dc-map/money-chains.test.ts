@@ -6,7 +6,7 @@
 // reports 321216 and 407358) and a Loudoun copy teste.
 
 import { describe, expect, it } from "vitest";
-import { buildChains, decisionsFrom, groupChains, isoDate, officialKey, rollCall, surname, timing } from "./money-chains";
+import { buildChains, decisionsFrom, groupChains, isoDate, motionOf, officialKey, rollCall, surname, timing } from "./money-chains";
 import type { ReviewApplication, ReviewCopyTeste, ReviewMoneyLine, ReviewStateDecision, ReviewVoteRecord } from "./data";
 
 const app = (key: string, county: ReviewApplication["county"], number: string): ReviewApplication => ({
@@ -44,6 +44,8 @@ describe("names and dates", () => {
     expect(timing(-261)).toBe("261 days before the vote");
     expect(timing(169)).toBe("169 days after");
     expect(timing(-118, "veto")).toBe("118 days before the veto");
+    expect(motionOf("Subcommittee recommends laying on the table (4-Y 1-N)")).toBe("tabling");
+    expect(motionOf("Read third time and passed House (57-Y 40-N)")).toBeNull();
   });
 });
 
