@@ -84,7 +84,13 @@ them. Section 12 of PLAN.md sets out the routes for later work.
 | Census TIGER/Line 2025 roads, Loudoun and Prince William | https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_51107_roads.zip (2,647,944 bytes, SHA-256 b2383dd486cf821bee5247df264652cf85e225ceb7955a44d33ab3629f0f4488); https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_51153_roads.zip (2,541,795 bytes, SHA-256 7cd46906e034c6be16d437cbf8962e6ef70db3d5a90fefd31bd8806cdf0b40c1) | public domain | every road segment with name and MTFCC class; NAD83 | **Downloaded 2026-11-02** with your go-ahead; www2.census.gov robots.txt names a few crawlers only and does not cover `/geo`. Base layer for the map |
 | Census cartographic county boundaries 2024 (1:500,000) | https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_county_500k.zip (11,626,066 bytes, SHA-256 da4051717caec55c75e3748c3608c2a3dbde8d1ff401bbaf4f952e3c3fb63ef1) | public domain | county outlines | **Downloaded 2026-11-02**; only Loudoun, Prince William, Manassas and Manassas Park are kept |
 
-## Party layer
+## Power
+
+| System | URL | robots.txt | Terms | Bulk | Notes |
+|---|---|---|---|---|---|
+| DEQ, Issued Air Permits for Data Centers | https://www.deq.virginia.gov/news-info/shortcuts/permits/air/issued-air-permits-for-data-centers | **unreadable: the server's edge returned HTTP 403 "Access Denied" to a direct request for robots.txt on 2026-11-02** | not read | one list page: air site name, registration number linked to the permit PDF, issue date, program, county | each permit lists the facility's emergency generator sets with count and standby rating (ekW and bhp) and hours limits. Permitted backup generation, not load or use. **2026-11-02:** a direct request for permit 74236-1 (Gainesville MNZ03, https://www.deq.virginia.gov/home/showpublisheddocument/25976/638633871882970000) got the same 403; a Firecrawl request sent at the same moment returned the PDF (21 pages): 20 Caterpillar C175-16 sets at 3,100 ekW each, one C27 at 750 ekW, two fire pumps, 500 hours a year each. No further automated access until a route is agreed; gap recorded |
+
+
 
 | System | URL | Access | Notes |
 |---|---|---|---|
