@@ -27,8 +27,8 @@ import {
   type DataCenterApplication, type SortedRecords,
 } from "@/lib/dc-map/paperwork";
 import {
-  POSITIONS, POSITION_LABEL, actOf, buildChains, motionOf, decisionsFrom, groupChains, politiciansFrom, rollCall, surname, timing,
-  type Chain, type Decision, type Politician, type PoliticianAct,
+  POSITION_LABEL, actOf, buildChains, decisionsFrom, groupChains, politiciansFrom, rollCall, rollSides, surname, timing,
+  type Chain, type ChainLine, type ChainOfficial, type Decision, type OfficialVote, type Politician, type PoliticianAct,
 } from "@/lib/dc-map/money-chains";
 import { SEATS, districtWord, seatLabel, seatOf, type SeatBody } from "@/lib/dc-map/seats";
 import { formerName } from "@/lib/dc-map/names";
@@ -41,7 +41,10 @@ import type {
 type County = ReviewProject["county"];
 
 const COUNTY_COLORS: Record<County, string> = { Loudoun: "#1A3656", "Prince William": "#0F766E" };
-const SELECTED = "#D93025";
+const SELECTED = "#B4472A";
+const LINK = "text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]";
+// A control in a run of text: the chosen one is ruled, the rest plain.
+const choice = (on: boolean) => (on ? "font-semibold text-[#1C1B19] border-b-2 border-[#B4472A]" : "text-[#3A3732] border-b-2 border-transparent hover:text-[#8F3A20]");
 const STREET_ZOOM = 6;
 // Building outlines and county building squares show from this zoom.
 const OUTLINE_ZOOM = 14;
@@ -113,18 +116,19 @@ const REVIEWER_KEY = "dc-map-reviewer";
 const DISTRICT_STYLE: Record<DistrictKind, { label: string; stroke: string; width: number; dash: string | null }> = {
   supervisor: { label: "Supervisor districts", stroke: "#6D28D9", width: 1.5, dash: null },
   va_senate: { label: "State Senate", stroke: "#B45309", width: 1.4, dash: "7 3" },
-  va_house: { label: "House of Delegates", stroke: "#2563EB", width: 1.1, dash: "3 3" },
+  va_house: { label: "House of Delegates", stroke: "#1D4E89", width: 1.1, dash: "3 3" },
   congress: { label: "Congress", stroke: "#BE185D", width: 2, dash: "1 4" },
 };
 const DISTRICT_KINDS = Object.keys(DISTRICT_STYLE) as DistrictKind[];
 // "HD 26" reads "House 26", "SD 32" "Senate 32", "CD 7" "Congress 7".
 const overlayLabel = (label: string) => label.replace(/^HD /, "House ").replace(/^SD /, "Senate ").replace(/^CD /, "Congress ");
 
-// The money view's seats, in the district colors above.
+// The money view's seats, all in one ink.
+const SEAT_INK = { fill: "#B4472A", ink: "#6E2A16" };
 const SEAT_STYLE: Record<SeatBody, { kind: DistrictKind; label: string; fill: string; ink: string }> = {
-  House: { kind: "va_house", label: "Delegates", fill: "#2563EB", ink: "#1E3A8A" },
-  Senate: { kind: "va_senate", label: "Senators", fill: "#B45309", ink: "#78350F" },
-  Supervisors: { kind: "supervisor", label: "Supervisors", fill: "#6D28D9", ink: "#4C1D95" },
+  House: { kind: "va_house", label: "Delegates", ...SEAT_INK },
+  Senate: { kind: "va_senate", label: "Senators", ...SEAT_INK },
+  Supervisors: { kind: "supervisor", label: "Supervisors", ...SEAT_INK },
 };
 const SEAT_BODIES = Object.keys(SEAT_STYLE) as SeatBody[];
 // A seat as the district layer names it: supervisors within their county.
@@ -134,12 +138,12 @@ const cardId = (key: string) => `pol-${key.replace(/[^A-Za-z0-9_-]/g, "_")}`;
 const moneyPx = (width: number) => (width < 640 ? 10 : 12);
 
 const ROAD_STYLE: Record<Road["kind"], { stroke: string; width: number }> = {
-  interstate: { stroke: "#94A3B8", width: 1.8 },
-  highway: { stroke: "#A8B4C4", width: 1.2 },
-  ramp: { stroke: "#B8C2CF", width: 0.8 },
-  local: { stroke: "#D5DCE5", width: 0.6 },
-  private: { stroke: "#DFE4EA", width: 0.5 },
-  service: { stroke: "#DFE4EA", width: 0.5 },
+  interstate: { stroke: "#B9B2A3", width: 1.6 },
+  highway: { stroke: "#C8C2B4", width: 1.1 },
+  ramp: { stroke: "#D3CEC2", width: 0.8 },
+  local: { stroke: "#E0DBD0", width: 0.6 },
+  private: { stroke: "#E6E2D8", width: 0.5 },
+  service: { stroke: "#E6E2D8", width: 0.5 },
 };
 
 const fmtInt = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
@@ -150,11 +154,11 @@ const projectTitle = (p: ReviewProject) => p.name || "Unnamed site";
 // Existing: solid. Under construction: faint fill. Proposed: hollow ring.
 // An accepted grouping gets a dark outline; a rejected one is grey.
 function markerStyle(p: ReviewProject, stage: Stage) {
-  const color = p.status === "rejected" ? "#94A3B8" : COUNTY_COLORS[p.county];
+  const color = p.status === "rejected" ? "#6F6A60" : COUNTY_COLORS[p.county];
   return {
     fill: stage === "proposed" ? "#FFFFFF" : color,
     fillOpacity: stage === "under_construction" ? 0.35 : 0.9,
-    stroke: p.status === "accepted" ? "#10132A" : stage === "existing" ? "#FFFFFF" : color,
+    stroke: p.status === "accepted" ? "#1C1B19" : stage === "existing" ? "#FFFFFF" : color,
     strokeWidth: p.status === "accepted" || stage !== "existing" ? 1.8 : 1,
   };
 }
@@ -489,8 +493,8 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
 
     g.append("g").selectAll("path").data(base.counties).join("path")
       .attr("d", (d) => path(rewindForD3(d.geometry)) ?? "")
-      .attr("fill", (d) => (d.properties.in_scope ? "#F5F7FA" : "#E9EDF2"))
-      .attr("stroke", "#94A3B8").attr("stroke-width", 1).attr("vector-effect", "non-scaling-stroke");
+      .attr("fill", (d) => (d.properties.in_scope ? "#F6F3EC" : "#EAE6DC"))
+      .attr("stroke", "#6F6A60").attr("stroke-width", 1).attr("vector-effect", "non-scaling-stroke");
 
     const roads = decodeRoads(base);
     const roadPath = (kind: Road["kind"], list: Road[]) => {
@@ -524,7 +528,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .on("click", (_e, b) => choose(projectOfUnit.get(b.key) ?? null));
 
     const labels = g.append("g").attr("class", "labels").style("display", "none")
-      .attr("fill", "#475569").attr("stroke", "#F5F7FA").attr("paint-order", "stroke").attr("stroke-linejoin", "round")
+      .attr("fill", "#57534B").attr("stroke", "#F6F3EC").attr("paint-order", "stroke").attr("stroke-linejoin", "round")
       .style("font-family", "inherit").style("pointer-events", "none");
     drawLabels(labels.append("g").attr("class", "base-labels"), roads, projection, "dc-base-lbl");
     labels.append("g").attr("class", "street-labels");
@@ -542,7 +546,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .on("mouseenter", (e: MouseEvent, p) => {
         const [x, y] = d3.pointer(e, wrapRef.current);
         tip.style("display", "block").style("left", `${x + 12}px`).style("top", `${y - 8}px`)
-          .html(`<div class="text-[11px] font-medium text-[#10132A]">${escapeHtml(projectTitle(p))}</div><div class="text-[10px] text-[#64748B]">${escapeHtml(`${p.county} · ${STAGE_WORD[stage(p)]} · ${plural(unitCount(p), "mapped unit")} · grouping ${STATUS_WORD[p.status]}`)}</div>`);
+          .html(`<div class="text-[13px] font-medium text-[#1C1B19]">${escapeHtml(projectTitle(p))}</div><div class="text-[12px] text-[#57534B]">${escapeHtml(`${p.county}, ${STAGE_WORD[stage(p)]}, ${plural(unitCount(p), "mapped unit")}, grouping ${STATUS_WORD[p.status]}`)}</div>`);
       })
       .on("mouseleave", () => tip.style("display", "none"));
     // The money view's names sit above the markers and are not clipped.
@@ -654,13 +658,13 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       if (!county) continue;
       layer.append("path").attr("d", path(rewindForD3(county.geometry)) ?? "")
         .attr("fill", st.fill).attr("fill-opacity", 0.1)
-        .attr("stroke", ps.some((p) => p.key === focus) ? "#10132A" : st.fill).attr("stroke-width", 3).attr("vector-effect", "non-scaling-stroke")
+        .attr("stroke", ps.some((p) => p.key === focus) ? "#1C1B19" : st.fill).attr("stroke-width", 3).attr("vector-effect", "non-scaling-stroke")
         .style("pointer-events", "none");
     }
     layer.append("g").selectAll("path").data(shapes).join("path")
       .attr("d", (d) => path(rewindForD3(d.geometry)) ?? "")
       .attr("fill", (d) => (filled.has(d.key) ? st.fill : "none")).attr("fill-opacity", 0.3)
-      .attr("stroke", (d) => (focused(d.key) ? "#10132A" : filled.has(d.key) ? st.fill : "#94A3B8"))
+      .attr("stroke", (d) => (focused(d.key) ? "#1C1B19" : filled.has(d.key) ? st.ink : "#A8A294"))
       .attr("stroke-width", (d) => (focused(d.key) ? 2.5 : filled.has(d.key) ? 1.5 : 0.8))
       .attr("vector-effect", "non-scaling-stroke")
       .style("cursor", (d) => (filled.has(d.key) ? "pointer" : "default"))
@@ -670,7 +674,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
         const ps = filled.get(d.key) ?? [];
         const [x, y] = d3.pointer(e, wrapRef.current);
         tip.style("display", "block").style("left", `${x + 12}px`).style("top", `${y - 8}px`)
-          .html(`<div class="text-[11px] font-medium text-[#10132A]">${escapeHtml(ps.map((p) => p.name).join(", "))}</div><div class="text-[10px] text-[#64748B]">${escapeHtml(districtWord(d.label))} · ${escapeHtml(plural(ps.length, "official"))} with ${escapeHtml(activePayer ?? "")} money in a vote's window</div>`);
+          .html(`<div class="text-[13px] font-medium text-[#1C1B19]">${escapeHtml(ps.map((p) => p.name).join(", "))}</div><div class="text-[12px] text-[#57534B]">${escapeHtml(districtWord(d.label))}, ${escapeHtml(plural(ps.length, "official"))} with ${escapeHtml(activePayer ?? "")} money in a vote's window</div>`);
       })
       .on("mouseleave", () => tip.style("display", "none"));
     const k = d3.zoomTransform(svg).k;
@@ -681,8 +685,8 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       const ps = filled.get(d.key);
       const t = labels.append("text").attr("x", x).attr("y", y);
       const last = (p: Politician) => p.seats.find((x) => seatKey(x.body, x.district, x.county) === d.key)?.last ?? surname(p.name);
-      if (ps) t.append("tspan").attr("x", x).attr("fill", st.ink).attr("font-weight", 600).text(ps.map(last).join(" · "));
-      t.append("tspan").attr("x", x).attr("dy", ps ? "1.15em" : 0).attr("fill", ps ? st.ink : "#94A3B8").attr("font-size", "0.8em").text(districtWord(d.label));
+      if (ps) t.append("tspan").attr("x", x).attr("fill", st.ink).attr("font-size", "1.3em").style("font-family", "var(--font-serif), Georgia, serif").text(ps.map(last).join(", "));
+      t.append("tspan").attr("x", x).attr("dy", ps ? "1.15em" : 0).attr("fill", ps ? st.ink : "#8A8478").attr("font-size", "0.85em").text(districtWord(d.label));
     }
   }, [mode, districts, activeSeat, filledSeats, focus, focusOn, activePayer, base, width, height, visibleProjects]);
 
@@ -827,259 +831,249 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       onClose={() => { if (!phone) setSelected(null); else { setSheet(false); if (tab === "list") setSelected(null); } }} />
   ) : null;
   const moneyPanel = mode === "money" ? (
-    <MoneyPanel payer={activePayer} chains={payerChains} politicians={politicians} focus={focus} onFocus={(k) => focusOn(k === focus ? null : k)}
+    <MoneyPanel payer={activePayer} chains={payerChains} politicians={politicians} focus={focus} onFocus={(k) => focusOn(k)}
       list={moneyList} onList={setMoneyList} projectsOf={projectsOfDecision} titleOf={titleOf} onSelect={(k) => choose(k)} />
   ) : null;
   const atLarge = activeSeat ? [...filledSeats.get(activeSeat)!].filter(([k]) => k.endsWith("|At-large")).flatMap(([, ps]) => ps) : [];
   const focused = focus ? politicians.find((p) => p.key === focus) ?? null : null;
 
+  const seatWord = activeSeat ? SEAT_STYLE[activeSeat].label.toLowerCase() : "";
+  const filledCount = activeSeat ? filledSeats.get(activeSeat)!.size : 0;
+  const statBits = [
+    plural(statusCounts.open, "open proposed project"),
+    `from ${plural(payload.sites.length, "atlas site")} and ${plural(payload.county_buildings.length, "county-tracked building")}`,
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-      <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 mb-5 text-[12px] text-amber-900">
-        <strong className="font-semibold">Review mode.</strong> Every row on this page is an unverified lead read from local
-        staging on {new Date(payload.generated_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/New_York" })}. Not for publication. Projects are proposed groupings of atlas
-        sites (OpenStreetMap) and Prince William&apos;s own data center layer; approvals, cases and plans come from the two
-        counties&apos; GIS.
-        <label className="mt-2 flex flex-wrap items-center gap-2">
-          <span>Reviewer</span>
-          <input value={reviewer} onChange={(e) => saveReviewer(e.target.value)} maxLength={80} placeholder="Your name or initials"
-            className="px-2 py-1 rounded border border-amber-300 bg-white text-[12px] text-[#10132A] w-48" />
-          <span className="text-[11px] text-amber-800">Recorded with each decision on local staging.</span>
-        </label>
-      </div>
-
-      <h1 className="text-[22px] tracking-[-0.02em] text-[#10132A] mb-1">Data centers in Loudoun and Prince William</h1>
-      <p className="text-[13px] text-[#64748B] mb-4 max-w-3xl">
-        {plural(statusCounts.open, "open proposed project")} from {plural(payload.sites.length, "atlas site")} and{" "}
-        {plural(payload.county_buildings.length, "county-tracked building")}. Select one to see its data center applications
-        and the documents on each county record: the application, the disclosure of parties, the staff report and the
-        signed vote. Votes by member, parties, money and lobbying join the panel as each layer is verified.
-        Loudoun shows only sites mapped in OpenStreetMap so far; its proposed projects are not loaded yet.
-      </p>
-
-      <div className="flex flex-wrap items-center gap-2 mb-3" role="tablist" aria-label="View">
-        {([["sites", "Sites"], ["money", "Money"]] as const).map(([m, label]) => (
-          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); if (m === "money") setSelected(null); }}
-            className={`px-3.5 py-1.5 text-[12px] rounded-md border transition-colors ${mode === m ? "bg-white border-[#10132A] text-[#10132A]" : "bg-[#F1F5F9] border-transparent text-[#64748B] hover:bg-[#E2E8F0]"}`}>
-            {label}
-          </button>
-        ))}
-        <span className="text-[11px] text-[#64748B]">
-          {mode === "money" ? "The officials who received a payer's money around their votes on data center decisions, by the seat they held." : "Data center sites and the county records behind them."}
-        </span>
-      </div>
-      {mode === "money" && (
-        <div className="flex flex-wrap items-center gap-1.5 mb-3" aria-label="Payer">
-          {payerGroups.map((g) => (
-            <button key={g} type="button" aria-pressed={g === activePayer} onClick={() => { setPayer(g); setSelected(null); setSeatKind(null); setFocus(null); }}
-              className={`px-3 py-1.5 text-[12px] rounded-md border transition-colors ${g === activePayer ? "bg-[#EEF4FF] border-[#2563EB] text-[#1D4ED8]" : "bg-white border-[#E2E8F0] text-[#10132A] hover:border-[#94A3B8]"}`}>
-              {g}
-              <span className={g === activePayer ? "text-[#3B82F6]" : "text-[#94A3B8]"}>
-                {officialsByPayer.has(g) ? ` · ${plural(officialsByPayer.get(g)!, "official")}` : " · not loaded"}
-              </span>
-            </button>
-          ))}
+    <div className="bg-[#FBF9F4] text-[#1C1B19] min-h-screen">
+      <div className="border-b border-[#D8D2C4] bg-[#F3EEDF] text-[13px] text-[#57534B]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span>
+            <strong className="font-semibold text-[#1C1B19]">Review copy.</strong> Unverified leads from local staging, {new Date(payload.generated_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/New_York" })}. Not for publication.
+          </span>
+          <label className="sm:ml-auto flex items-center gap-2">
+            Reviewer
+            <input value={reviewer} onChange={(e) => saveReviewer(e.target.value)} maxLength={80} placeholder="Your name"
+              className="px-1 py-0.5 border-b border-[#57534B] bg-transparent text-[#1C1B19] w-40 outline-none focus:border-[#B4472A]" />
+          </label>
         </div>
-      )}
-
-      {/* Site filters belong to the sites view; the money view keeps the map whole. */}
-      <div className={`flex flex-wrap items-center gap-2 mb-3 ${mode === "money" ? "hidden" : ""}`}>
-        {(["all", "Loudoun", "Prince William"] as const).map((c) => (
-          <button key={c} type="button" onClick={() => setCounty(c)}
-            className={`px-3 py-1.5 text-[11px] rounded-md transition-colors ${county === c ? "bg-[#1A3656] text-white" : "bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]"}`}>
-            {c === "all" ? "Both counties" : c}
-          </button>
-        ))}
-        {STATUS_FILTERS.map(([f, label]) => (
-          <button key={f} type="button" onClick={() => setStatusFilter(f)}
-            className={`px-3 py-1.5 text-[11px] rounded-md transition-colors ${statusFilter === f ? "bg-[#0F766E] text-white" : "bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]"}`}>
-            {label} ({fmtInt(statusCounts[f])})
-          </button>
-        ))}
-        <span className="w-full sm:w-auto" />
-        {([["all", "All stages"], ...STAGES] as ["all" | Stage, string][]).map(([f, label]) => (
-          <button key={f} type="button" onClick={() => setStageFilter(f)}
-            className={`px-3 py-1.5 text-[11px] rounded-md transition-colors ${stageFilter === f ? "bg-[#334155] text-white" : "bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]"}`}>
-            {label}
-          </button>
-        ))}
-        <button type="button" aria-pressed={sortKey === "flags"} onClick={() => setSortKey(sortKey === "flags" ? "latest" : "flags")}
-          className={`px-3 py-1.5 text-[11px] rounded-md transition-colors ${sortKey === "flags" ? "bg-amber-600 text-white" : "bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]"}`}>
-          Flagged first
-        </button>
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, operator, case, address"
-          aria-label="Search projects" className="ml-auto w-full sm:w-72 px-3 py-1.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white" />
       </div>
 
-      {phone && (
-        <div className="flex gap-1 mb-3" role="tablist" aria-label="View">
-          {(["list", "map"] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-              className={`flex-1 px-3 py-1.5 text-[12px] rounded-md ${tab === t ? "bg-[#1A3656] text-white" : "bg-[#F1F5F9] text-[#64748B]"}`}>
-              {t === "list" ? `List (${fmtInt(tableRows.length)})` : "Map"}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {phone && tab === "list" && moneyPanel && <div className="rounded-lg border border-[#E2E8F0] bg-white p-3">{moneyPanel}</div>}
-
-      {phone && tab === "list" && !moneyPanel && (
-        <ul className="divide-y divide-[#EEF1F5] rounded-lg border border-[#E2E8F0] bg-white">
-          {tableRows.map(({ p, apps, latest, flags }) => (
-            <li key={p.proposal_key}>
-              <button type="button" onClick={() => choose(p.proposal_key)} className="w-full text-left px-3 py-2.5">
-                <div className="text-[13px] text-[#10132A]">{projectTitle(p)}</div>
-                <div className="text-[11px] text-[#64748B]">
-                  {p.county} · {STAGE_WORD[stage(p)]} · grouping {STATUS_WORD[p.status]}{flags.length ? ` · ${flags.map((f) => FLAG_SHORT[f]).join(", ")}` : ""} · {plural(apps, "data center application")}{latest ? `, approved ${fmtDate(latest)}` : ""}
-                </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
+        <header className="pt-8 pb-5">
+          <p className="text-[14px] text-[#8F3A20]">Loudoun and Prince William counties, Virginia</p>
+          <h1 className="font-display text-[42px] sm:text-[58px] leading-[1.02] tracking-[-0.01em] mt-1 max-w-4xl font-normal">
+            {mode === "money" ? <>Who received data center money, <em>and how they voted</em></> : <>Where the data centers are, <em>and the record behind each one</em></>}
+          </h1>
+          <p className="mt-3 text-[16px] leading-[1.45] text-[#3A3732] max-w-2xl">
+            {mode === "money"
+              ? "Pick a donor. The map fills the district of each official who received its money within two years before a recorded vote on a data center decision, or one year after."
+              : `${statBits.join(" ")}. Select one to read its applications, the votes on record and the money around them. Loudoun shows only sites mapped in OpenStreetMap so far.`}
+          </p>
+          <div className="flex gap-6 mt-5 text-[16px]" role="tablist" aria-label="View">
+            {([["sites", "Sites"], ["money", "Money"]] as const).map(([m, label]) => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); if (m === "money") setSelected(null); }} className={`pb-0.5 ${choice(mode === m)}`}>
+                {label}
               </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className={phone ? (tab === "map" ? "" : "hidden") : "grid grid-cols-1 lg:grid-cols-3 gap-4"}>
-        <div className="lg:col-span-2">
-          {mode === "money" ? (
-            <div className="flex flex-wrap items-center gap-1.5 mb-2 text-[11px] text-[#64748B]" aria-label="Seats on the map">
-              <span>Seats:</span>
-              {SEAT_BODIES.map((b) => {
-                const on = activeSeat === b;
-                const n = filledSeats.get(b)!.size;
-                return (
-                  <button key={b} type="button" aria-pressed={on} onClick={() => setSeatKind(b)} title={`${plural(n, "seat")} filled for ${activePayer ?? "this payer"}`}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border ${on ? "bg-white text-[#10132A]" : "bg-[#F1F5F9] border-transparent"}`}
-                    style={on ? { borderColor: SEAT_STYLE[b].fill } : undefined}>
-                    <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: SEAT_STYLE[b].fill, opacity: n ? 0.55 : 0.2 }} />
-                    {SEAT_STYLE[b].label} ({n})
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-          <div className="flex flex-wrap items-center gap-1.5 mb-2 text-[11px] text-[#64748B]">
-            <span>District lines:</span>
-            {DISTRICT_KINDS.map((kind) => {
-              const on = shownDistricts.has(kind);
-              return (
-                <button key={kind} type="button" aria-pressed={on}
-                  onClick={() => setShownDistricts((prev) => { const next = new Set(prev); if (on) next.delete(kind); else next.add(kind); return next; })}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border ${on ? "bg-white text-[#10132A]" : "bg-[#F1F5F9] border-transparent"}`}
-                  style={on ? { borderColor: DISTRICT_STYLE[kind].stroke } : undefined}>
-                  <svg width="14" height="4" aria-hidden="true"><line x1="0" y1="2" x2="14" y2="2" stroke={DISTRICT_STYLE[kind].stroke} strokeWidth="2" strokeDasharray={DISTRICT_STYLE[kind].dash ?? undefined} /></svg>
-                  {DISTRICT_STYLE[kind].label}
-                </button>
-              );
-            })}
+            ))}
           </div>
-          )}
-          <div ref={wrapRef} className="relative rounded-lg border border-[#E2E8F0] bg-white overflow-hidden">
-            <svg ref={svgRef} width={width || undefined} height={height} className="block w-full touch-none" role="img"
-              aria-label="Map of proposed data center projects in Loudoun and Prince William counties" />
-            <div ref={tipRef} className="absolute pointer-events-none bg-white border border-[#E2E8F0] rounded-md shadow-lg px-2 py-1.5 z-10" style={{ display: "none" }} />
-            {mode === "money" && activePayer && activeSeat && (
-              <div className="absolute top-2 left-2 max-w-[75%] bg-white/90 rounded px-2 py-1 pointer-events-none">
-                <div className="text-[12px] font-medium text-[#10132A]">{activePayer}</div>
-                <div className="text-[10px] text-[#64748B]">
-                  {filledSeats.get(activeSeat)!.size
-                    ? `Filled: ${SEAT_STYLE[activeSeat].label.toLowerCase()} who received its money within a data center vote's window`
-                    : `No ${SEAT_STYLE[activeSeat].label.toLowerCase()} in seats here received its money in a vote's window`}
+        </header>
+
+        {mode === "money" && (
+          <div className="border-t border-[#1C1B19] pt-3 mb-5 text-[15px]">
+            <p className="text-[13px] text-[#57534B] mb-1">Donor, with the number of officials who received its money</p>
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5" aria-label="Donor">
+              {payerGroups.map((g) => (
+                <button key={g} type="button" aria-pressed={g === activePayer} onClick={() => { setPayer(g); setSelected(null); setSeatKind(null); setFocus(null); }} className={`pb-0.5 ${choice(g === activePayer)}`}>
+                  {g} <span className="tabular-nums font-normal text-[#6F6A60]">{officialsByPayer.has(g) ? fmtInt(officialsByPayer.get(g)!) : "not loaded"}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Site filters belong to the sites view; the money view keeps the map whole. */}
+        <div className={`border-t border-[#1C1B19] pt-3 mb-5 text-[14px] flex flex-wrap items-baseline gap-x-6 gap-y-2 ${mode === "money" ? "hidden" : ""}`}>
+          <div className="flex flex-wrap gap-x-3 gap-y-1">
+            {(["all", "Loudoun", "Prince William"] as const).map((c) => (
+              <button key={c} type="button" aria-pressed={county === c} onClick={() => setCounty(c)} className={choice(county === c)}>{c === "all" ? "Both counties" : c}</button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-1">
+            {STATUS_FILTERS.map(([f, label]) => (
+              <button key={f} type="button" aria-pressed={statusFilter === f} onClick={() => setStatusFilter(f)} className={choice(statusFilter === f)}>
+                {label} <span className="tabular-nums font-normal text-[#6F6A60]">{fmtInt(statusCounts[f])}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-1">
+            {([["all", "All stages"], ...STAGES] as ["all" | Stage, string][]).map(([f, label]) => (
+              <button key={f} type="button" aria-pressed={stageFilter === f} onClick={() => setStageFilter(f)} className={choice(stageFilter === f)}>{label}</button>
+            ))}
+          </div>
+          <button type="button" aria-pressed={sortKey === "flags"} onClick={() => setSortKey(sortKey === "flags" ? "latest" : "flags")} className={choice(sortKey === "flags")}>Flagged first</button>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, company, case, address"
+            aria-label="Search projects" className="lg:ml-auto w-full sm:w-72 px-1 py-1 border-b border-[#57534B] bg-transparent outline-none focus:border-[#B4472A]" />
+        </div>
+
+        {phone && (
+          <div className="flex gap-5 mb-3 text-[15px]" role="tablist" aria-label="Show">
+            {(["list", "map"] as const).map((t) => (
+              <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`pb-0.5 ${choice(tab === t)}`}>
+                {t === "map" ? "Map" : mode === "money" ? "Officials" : `List (${fmtInt(tableRows.length)})`}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {phone && tab === "list" && moneyPanel}
+
+        {phone && tab === "list" && !moneyPanel && (
+          <ul>
+            {tableRows.map(({ p, apps, latest, flags }) => (
+              <li key={p.proposal_key} className="border-t border-[#D8D2C4]">
+                <button type="button" onClick={() => choose(p.proposal_key)} className="w-full text-left py-2.5">
+                  <div className="font-display text-[20px] leading-tight">{projectTitle(p)}</div>
+                  <div className="text-[13px] text-[#57534B]">
+                    {p.county}, {STAGE_WORD[stage(p)]}. {plural(apps, "data center application")}{latest ? `, approved ${fmtDate(latest)}` : ""}.{flags.length ? ` Flagged: ${flags.map((f) => FLAG_SHORT[f]).join(", ")}.` : ""}
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className={phone ? (tab === "map" ? "" : "hidden") : "grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-8"}>
+          <figure className="lg:sticky lg:top-4 lg:self-start">
+            {mode === "money" ? (
+              <div className="mb-2 text-[14px]">
+                <div className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Seats on the map">
+                  {SEAT_BODIES.map((b) => {
+                    const n = filledSeats.get(b)!.size;
+                    return (
+                      <button key={b} type="button" aria-pressed={activeSeat === b} onClick={() => setSeatKind(b)} className={`pb-0.5 ${choice(activeSeat === b)}`}>
+                        {SEAT_STYLE[b].label} <span className="tabular-nums font-normal text-[#6F6A60]">{fmtInt(n)}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-                {atLarge.length > 0 && <div className="text-[10px] text-[#10132A]">Countywide: {atLarge.map((p) => p.name).join(", ")}, chair at-large</div>}
-                {focused && <div className="text-[10px] text-[#10132A] mt-0.5">Selected: {focused.name}{focused.seats.length ? `, ${focused.seats.map(seatLabel).join(" · ")}` : ""}</div>}
+                {activePayer && activeSeat && (
+                  <figcaption className="mt-1.5 text-[#3A3732]">
+                    {filledCount
+                      ? `Filled: ${seatWord} who received ${activePayer} money around a vote.`
+                      : `No ${seatWord} in these seats received ${activePayer} money around a vote.`}
+                    {atLarge.length > 0 && ` Countywide: ${atLarge.map((p) => p.name).join(", ")}, chair at-large, outlined.`}
+                    {focused && <span className="font-medium text-[#1C1B19]"> Selected: {focused.name}{focused.seats.length ? `, ${focused.seats.map(seatLabel).join("; ")}` : ""}.</span>}
+                  </figcaption>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-2 text-[13px] text-[#57534B]">
+                <span>District lines</span>
+                {DISTRICT_KINDS.map((kind) => {
+                  const on = shownDistricts.has(kind);
+                  return (
+                    <button key={kind} type="button" aria-pressed={on} className={choice(on)}
+                      onClick={() => setShownDistricts((prev) => { const next = new Set(prev); if (on) next.delete(kind); else next.add(kind); return next; })}>
+                      {DISTRICT_STYLE[kind].label}
+                    </button>
+                  );
+                })}
               </div>
             )}
-            <div className="absolute top-2 right-2 flex flex-col gap-1">
-              <button type="button" onClick={resetZoom} className="px-2 py-1 text-[10px] rounded bg-white/90 border border-[#E2E8F0] text-[#64748B] hover:text-[#10132A]">Reset view</button>
+            <div ref={wrapRef} className="relative border-y border-[#1C1B19] overflow-hidden">
+              <svg ref={svgRef} width={width || undefined} height={height} className="block w-full touch-none" role="img"
+                aria-label={mode === "money" ? "Map of the districts of officials who received the chosen donor's money" : "Map of proposed data center projects in Loudoun and Prince William counties"} />
+              <div ref={tipRef} className="absolute pointer-events-none bg-[#FBF9F4] border border-[#1C1B19] px-2 py-1.5 z-10" style={{ display: "none" }} />
+              <button type="button" onClick={resetZoom} className={`absolute top-2 right-2 text-[12px] ${LINK}`}>Reset view</button>
             </div>
-            <div className="absolute bottom-2 left-2 right-2 sm:right-auto flex flex-wrap gap-x-3 gap-y-1 bg-white/90 rounded px-2 py-1 text-[10px] text-[#64748B]">
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#57534B]">
               {mode === "money" && activeSeat ? (
                 <>
-                  <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm border" style={{ background: `${SEAT_STYLE[activeSeat].fill}4D`, borderColor: SEAT_STYLE[activeSeat].fill }} />Received {activePayer} money</span>
-                  <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-sm border border-[#94A3B8]" />Other local seats</span>
-                  <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#334155]/25" />Data center sites</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="inline-block w-3 h-3 border" style={{ background: `${SEAT_STYLE[activeSeat].fill}4D`, borderColor: SEAT_STYLE[activeSeat].ink }} />Received {activePayer} money</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="inline-block w-3 h-3 border border-[#A8A294]" />Other local seat</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#3A3732]/30" />Data center site</span>
                 </>
-              ) : (<>
-              <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#334155]" />Existing</span>
-              <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#334155]/35 border border-[#334155]" />Under construction</span>
-              <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full bg-white border-2 border-[#334155]" />Proposed</span>
-              {(Object.keys(COUNTY_COLORS) as County[]).map((c) => (
-                <span key={c} className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-1 rounded-sm" style={{ background: COUNTY_COLORS[c] }} />{c}</span>
-              ))}
-              </>)}
-            </div>
-          </div>
-          <p className="mt-2 text-[10px] text-[#94A3B8]">
-            Scroll or pinch to zoom; streets appear as you zoom in, then street names and building outlines. Atlas sites: ©
-            OpenStreetMap contributors; PNNL IM3 Open Source Data Center Atlas; ODbL. County records: Loudoun County and Prince
-            William County GIS. {base?.attribution ?? "U.S. Census Bureau TIGER/Line (public domain)"}.
-            {shownDistricts.size > 0 && mode !== "money" && districtNote ? ` ${districtNote}` : ""}
-            {mode === "money" && " District lines: Loudoun County and Prince William County GIS; state lines are the 2021 plan, in force for the 2024 to 2026 sessions. Supervisor lines are Prince William's current layer; the 2020 to 2023 board was elected on the lines in force in 2019. Seat holders: the House Clerk's member history, the Senate's member directory and Prince William's Oct. 20, 2020 board agenda."}
-          </p>
-        </div>
-
-        {!phone && (
-          <aside className="rounded-lg border border-[#E2E8F0] bg-white p-4 lg:max-h-[600px] lg:overflow-y-auto" aria-live="polite">
-            {panel ?? moneyPanel ?? (
-              <div className="text-[12px] text-[#64748B]">
-                <p className="mb-2">Select a project on the map or in the table.</p>
-                <p>The panel leads with its data center applications and links to each one&apos;s paperwork on the county record.</p>
-              </div>
-            )}
-          </aside>
-        )}
-      </div>
-
-      {phone && panel && sheet && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-white px-4 py-4" role="dialog" aria-modal="true" aria-label={projectTitle(project!)}>
-          {panel}
-        </div>
-      )}
-
-      {!phone && (
-        <section className="mt-6">
-          <h2 className="text-[14px] text-[#10132A] mb-2">All proposed projects ({fmtInt(tableRows.length)})</h2>
-          <div className="overflow-x-auto rounded-lg border border-[#E2E8F0] bg-white">
-            <table className="w-full text-[11px]">
-              <thead className="bg-[#F5F7FA] text-[#64748B]">
-                <tr>
-                  {([["name", "Project"], ["county", "County"], ["units", "Mapped units"], ["apps", "Data center applications"], ["latest", "Latest approval"]] as const).map(([k, label]) => (
-                    <th key={k} scope="col" className="text-left font-normal px-3 py-2 whitespace-nowrap">
-                      <button type="button" onClick={() => setSortKey(k)} className={sortKey === k ? "text-[#10132A] font-medium" : "hover:text-[#10132A]"}>{label}</button>
-                    </th>
+              ) : (
+                <>
+                  <span className="inline-flex items-center gap-1.5"><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#3A3732]" />Existing</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#3A3732]/35 border border-[#3A3732]" />Under construction</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#FBF9F4] border-2 border-[#3A3732]" />Proposed</span>
+                  {(Object.keys(COUNTY_COLORS) as County[]).map((c) => (
+                    <span key={c} className="inline-flex items-center gap-1.5"><span className="inline-block w-3 h-[3px]" style={{ background: COUNTY_COLORS[c] }} />{c}</span>
                   ))}
-                  <th scope="col" className="text-left font-normal px-3 py-2 whitespace-nowrap">
-                    <button type="button" onClick={() => setSortKey("flags")} className={sortKey === "flags" ? "text-[#10132A] font-medium" : "hover:text-[#10132A]"}>Review flags</button>
-                  </th>
-                  <th scope="col" className="text-left font-normal px-3 py-2">Stage</th>
-                  <th scope="col" className="text-left font-normal px-3 py-2">Grouping</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tableRows.map(({ p, apps, latest, flags }) => (
-                  <tr key={p.proposal_key} className={`border-t border-[#EEF1F5] ${p.proposal_key === selected ? "bg-[#FEF2F2]" : "hover:bg-[#F8FAFC]"}`}>
-                    <td className="px-3 py-1.5">
-                      <button type="button" className="text-[#2563EB] hover:underline text-left" onClick={() => showOnMap(p)}>{projectTitle(p)}</button>
-                    </td>
-                    <td className="px-3 py-1.5 text-[#64748B]">{p.county}</td>
-                    <td className="px-3 py-1.5 text-[#64748B]">{unitCount(p)}</td>
-                    <td className="px-3 py-1.5 text-[#64748B]">{apps}</td>
-                    <td className="px-3 py-1.5 text-[#64748B] whitespace-nowrap">{latest ? fmtDate(latest) : "none"}</td>
-                    <td className="px-3 py-1.5 text-[#64748B]">{flags.map((f) => FLAG_SHORT[f]).join(", ")}</td>
-                    <td className="px-3 py-1.5 text-[#64748B] whitespace-nowrap">{STAGE_WORD[stage(p)]}</td>
-                    <td className="px-3 py-1.5 text-[#64748B] whitespace-nowrap">{STATUS_WORD[p.status]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+                </>
+              )}
+            </div>
+            <p className="mt-2 text-[12px] leading-[1.4] text-[#6F6A60]">
+              Scroll or pinch to zoom. Streets, then building outlines, appear as you go in. Atlas sites: © OpenStreetMap contributors; PNNL IM3 Open Source Data Center Atlas; ODbL. County records: Loudoun County and Prince William County GIS. {base?.attribution ?? "U.S. Census Bureau TIGER/Line (public domain)"}.
+              {shownDistricts.size > 0 && mode !== "money" && districtNote ? ` ${districtNote}` : ""}
+              {mode === "money" && " State district lines are the 2021 plan, in force for the 2024 to 2026 sessions. Supervisor lines are Prince William's current layer; the 2020 to 2023 board was elected on the lines in force in 2019. Seat holders: the House Clerk's member history, the Senate's member directory and Prince William's Oct. 20, 2020 board agenda."}
+            </p>
+          </figure>
 
-      <p className="mt-6 text-[11px] text-[#94A3B8] max-w-3xl">
-        This page records sequence and coverage from public records. It does not say why any official acted.
-      </p>
+          {!phone && (
+            <aside className="min-w-0 text-[14px] leading-[1.45]" aria-live="polite">
+              {panel ?? moneyPanel ?? (
+                <div className="border-t border-[#1C1B19] pt-3 text-[#3A3732]">
+                  <p className="font-display text-[24px] leading-tight text-[#1C1B19]">Select a project on the map or in the table.</p>
+                  <p className="mt-2">The panel opens with its data center applications and links to each one&apos;s paperwork on the county record.</p>
+                </div>
+              )}
+            </aside>
+          )}
+        </div>
+
+        {phone && panel && sheet && (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-[#FBF9F4] px-4 py-4 text-[14px] leading-[1.45]" role="dialog" aria-modal="true" aria-label={projectTitle(project!)}>
+            {panel}
+          </div>
+        )}
+
+        {!phone && mode !== "money" && (
+          <section className="mt-10">
+            <h2 className="font-display text-[26px] leading-tight mb-2">All proposed projects <span className="text-[#6F6A60]">{fmtInt(tableRows.length)}</span></h2>
+            <div className="overflow-x-auto border-y border-[#1C1B19]">
+              <table className="w-full text-[13px]">
+                <thead className="text-[#57534B] border-b border-[#1C1B19]">
+                  <tr>
+                    {([["name", "Project"], ["county", "County"], ["units", "Mapped units"], ["apps", "Data center applications"], ["latest", "Latest approval"]] as const).map(([k, label]) => (
+                      <th key={k} scope="col" className="text-left font-normal px-2 py-2 whitespace-nowrap">
+                        <button type="button" onClick={() => setSortKey(k)} className={sortKey === k ? "text-[#1C1B19] font-semibold" : "hover:text-[#1C1B19]"}>{label}</button>
+                      </th>
+                    ))}
+                    <th scope="col" className="text-left font-normal px-2 py-2 whitespace-nowrap">
+                      <button type="button" onClick={() => setSortKey("flags")} className={sortKey === "flags" ? "text-[#1C1B19] font-semibold" : "hover:text-[#1C1B19]"}>Review flags</button>
+                    </th>
+                    <th scope="col" className="text-left font-normal px-2 py-2">Stage</th>
+                    <th scope="col" className="text-left font-normal px-2 py-2">Grouping</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tableRows.map(({ p, apps, latest, flags }) => (
+                    <tr key={p.proposal_key} className={`border-t border-[#E6E1D6] ${p.proposal_key === selected ? "bg-[#F7E9E3]" : "hover:bg-[#F3EEDF]"}`}>
+                      <td className="px-2 py-1.5">
+                        <button type="button" className={`text-left ${LINK}`} onClick={() => showOnMap(p)}>{projectTitle(p)}</button>
+                      </td>
+                      <td className="px-2 py-1.5 text-[#57534B]">{p.county}</td>
+                      <td className="px-2 py-1.5 text-[#57534B] tabular-nums">{unitCount(p)}</td>
+                      <td className="px-2 py-1.5 text-[#57534B] tabular-nums">{apps}</td>
+                      <td className="px-2 py-1.5 text-[#57534B] whitespace-nowrap">{latest ? fmtDate(latest) : "none"}</td>
+                      <td className="px-2 py-1.5 text-[#57534B]">{flags.map((f) => FLAG_SHORT[f]).join(", ")}</td>
+                      <td className="px-2 py-1.5 text-[#57534B] whitespace-nowrap">{STAGE_WORD[stage(p)]}</td>
+                      <td className="px-2 py-1.5 text-[#57534B] whitespace-nowrap">{STATUS_WORD[p.status]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        <p className="mt-10 pt-3 border-t border-[#D8D2C4] text-[13px] text-[#57534B] max-w-3xl">
+          This page records sequence and coverage from public records. It does not say why any official acted.
+        </p>
+      </div>
     </div>
   );
 }
@@ -1151,30 +1145,30 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
   const otherCount = otherSite.length + otherArea.length + otherPlans.length + (project.county === "Prince William" ? pending.length : 0);
 
   return (
-    <div className="text-[12px] text-[#10132A]">
+    <div className="text-[14px] text-[#1C1B19]">
       <div className="flex items-start justify-between gap-2 mb-1">
-        <h2 className="text-[16px] leading-tight">{projectTitle(project)}</h2>
-        <button type="button" onClick={onClose} className="shrink-0 text-[11px] text-[#94A3B8] hover:text-[#64748B]">{closeLabel}</button>
+        <h2 className="font-display text-[30px] leading-none">{projectTitle(project)}</h2>
+        <button type="button" onClick={onClose} className={`shrink-0 text-[13px] ${LINK}`}>{closeLabel}</button>
       </div>
-      <p className="text-[11px] text-[#64748B] mb-2">
-        {project.county} County · {[
+      <p className="text-[13px] text-[#57534B] mb-2">
+        {project.county} County, {[
           sites.length && plural(sites.length, "atlas site"),
           buildings.length && plural(buildings.length, "county-tracked building"),
           campuses.length && plural(campuses.length, "county campus", "county campuses"),
-        ].filter(Boolean).join(" · ")}
+        ].filter(Boolean).join(", ")}
       </p>
       <div className="flex flex-wrap gap-2 mb-4">
-        <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px]">
+        <span className="px-2 py-0.5 border-l-2 border-[#B08D3C] text-[#6B4E16] text-[12px]">
           {project.status === "accepted" ? "Grouping accepted; facts unverified" : project.status === "rejected" ? "Rejected grouping" : "Lead: proposed grouping, unverified"}
         </span>
-        <button type="button" onClick={onZoom} className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0] text-[10px]">Show on map</button>
+        <button type="button" onClick={onZoom} className={`text-[13px] ${LINK}`}>Show on map</button>
       </div>
 
       {review}
 
       <PanelSection title="Application paperwork">
         {dataCenter.length === 0 ? (
-          <div className="text-[11px] text-amber-900 bg-amber-50 rounded px-2 py-1.5">
+          <div className="text-[13px] text-[#6B4E16] border-l-2 border-[#B08D3C] px-2 py-1.5">
             <p>No county record loaded so far calls this a data center application.</p>
             {otherCount > 0 && (
               <p className="mt-1">
@@ -1189,7 +1183,7 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
         )}
         {possible.length > 0 && (
           <div className="mt-3">
-            <h4 className="text-[11px] text-[#64748B] mb-1">
+            <h4 className="text-[13px] text-[#57534B] mb-1">
               Possible data center applications: their documents mention a data center. A mention is not a request; read the quote.
             </h4>
             <ul className="space-y-3">{possible.map((d) => <DataCenterApplicationRow key={d.application.key} d={d} possible />)}</ul>
@@ -1197,44 +1191,44 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
         )}
         {dcPlans.length > 0 && (
           <div className="mt-3">
-            <h4 className="text-[11px] text-[#64748B] mb-1">Plans that name a data center (decided by county staff; no board vote)</h4>
+            <h4 className="text-[13px] text-[#57534B] mb-1">Plans that name a data center (decided by county staff; no board vote)</h4>
             <ul className="space-y-1">
               {dcPlans.slice(0, 12).map((p) => (
-                <li key={p.key} className="text-[11px]">
-                  <a href={p.record_url ?? p.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{p.number ?? p.key}</a>
-                  <span className="text-[#64748B]"> · {p.type ?? "plan"} · {p.status ?? "no status"} · filed {fmtDate(p.application_date)}</span>
-                  {p.name && <div className="text-[#64748B] truncate">{p.name}</div>}
+                <li key={p.key} className="text-[13px]">
+                  <a href={p.record_url ?? p.source_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">{p.number ?? p.key}</a>
+                  <span className="text-[#57534B]">, {p.type ?? "plan"}, {p.status ?? "no status"}, filed {fmtDate(p.application_date)}</span>
+                  {p.name && <div className="text-[#57534B] truncate">{p.name}</div>}
                 </li>
               ))}
             </ul>
-            {dcPlans.length > 12 && <p className="text-[10px] text-[#94A3B8] mt-1">and {dcPlans.length - 12} more</p>}
+            {dcPlans.length > 12 && <p className="text-[12px] text-[#6F6A60] mt-1">and {dcPlans.length - 12} more</p>}
           </div>
         )}
       </PanelSection>
 
       <PanelSection title="Approvals and votes on record">
         {dataCenter.length === 0 ? (
-          <p className="text-[11px] text-[#94A3B8]">Shown once a data center application is identified.</p>
+          <p className="text-[13px] text-[#6F6A60]">Shown once a data center application is identified.</p>
         ) : (
           <ul className="space-y-2">
             {dataCenter.map(({ application: a, landmarc }) => {
               const votes = landmarc?.documents.filter((x) => x.kind === "vote_record") ?? [];
               const read = (testesByApp.get(a.key) ?? []).filter((t) => t.decisive !== null);
               return (
-                <li key={a.key} className="text-[11px]">
-                  <div><strong className="font-medium">{a.number ?? a.key}</strong><span className="text-[#64748B]"> · {dateLine(a)}</span></div>
+                <li key={a.key} className="text-[13px]">
+                  <div><strong className="font-medium">{a.number ?? a.key}</strong><span className="text-[#57534B]">, {dateLine(a)}</span></div>
                   {read.map((t) => <CopyTesteVote key={t.record_key} t={t} />)}
                   {myDecisions.filter((d) => d.source === "vote_record" && d.application_keys.includes(a.key)).map((d) => <VoteRecordBlock key={d.key} d={d} />)}
                   {read.length === 0 && !myDecisions.some((d) => d.source === "vote_record" && d.application_keys.includes(a.key)) && (votes.length > 0 ? (
                     <div>
                       Signed record of the vote:{" "}
                       {votes.map((v, i) => (
-                        <span key={v.name}>{i > 0 && ", "}<a href={landmarc!.record_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">&ldquo;{v.name}&rdquo;</a></span>
+                        <span key={v.name}>{i > 0 && ", "}<a href={landmarc!.record_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">&ldquo;{v.name}&rdquo;</a></span>
                       ))}{" "}
-                      <span className="text-[#64748B]">(Attachments tab of the county record; not read yet)</span>
+                      <span className="text-[#57534B]">(Attachments tab of the county record; not read yet)</span>
                     </div>
                   ) : (
-                    <div className="text-[#64748B]">{landmarc ? "No signed vote record among the county record's documents." : a.county === "Loudoun" ? "No LandMARC record loaded for this application." : "The signed resolution is on the county's ePortal record; read in phase 3."}</div>
+                    <div className="text-[#57534B]">{landmarc ? "No signed vote record among the county record's documents." : a.county === "Loudoun" ? "No LandMARC record loaded for this application." : "The signed resolution is on the county's ePortal record; read in phase 3."}</div>
                   ))}
                 </li>
               );
@@ -1245,7 +1239,7 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
 
       <PanelSection title="Parties and sworn disclosures">
         {dataCenter.length === 0 ? (
-          <p className="text-[11px] text-[#94A3B8]">Shown once a data center application is identified.</p>
+          <p className="text-[13px] text-[#6F6A60]">Shown once a data center application is identified.</p>
         ) : (
           <ul className="space-y-3">
             {dataCenter.map(({ application: a }) => <DisclosureBlock key={a.key} number={a.number ?? a.key} docs={disclosuresByApp.get(a.key) ?? []} county={a.county} />)}
@@ -1255,19 +1249,19 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
 
       <PanelSection title="Rules that apply">
         {rules.length > 0 && <ul className="space-y-2 mb-2">{rules.map((a) => <ApplicationRow key={a.key} a={a} />)}</ul>}
-        <p className="text-[11px] text-[#94A3B8] mb-2">
+        <p className="text-[13px] text-[#6F6A60] mb-2">
           {project.county === "Loudoun"
             ? "Loudoun's countywide zoning amendments are not in its map layers yet."
             : rules.length ? "" : "No countywide data center measure loaded so far covers this site."}
         </p>
         {stateLaws.length > 0 && (
           <details>
-            <summary className="text-[11px] text-[#64748B] cursor-pointer">{plural(stateLaws.length, "Virginia data center bill")} the study tracks (statewide; money chains in the Money view)</summary>
+            <summary className="text-[13px] text-[#57534B] cursor-pointer">{plural(stateLaws.length, "Virginia data center bill")} the study tracks (statewide; money chains in the Money view)</summary>
             <ul className="mt-1 space-y-0.5">
               {stateLaws.map((d) => (
-                <li key={d.key} className="text-[11px]">
-                  <a href={d.document_url ?? undefined} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{d.title}</a>
-                  <span className="text-[#64748B]"> · {d.status}, {fmtDate(d.date)}</span>
+                <li key={d.key} className="text-[13px]">
+                  <a href={d.document_url ?? undefined} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">{d.title}</a>
+                  <span className="text-[#57534B]">, {d.status}, {fmtDate(d.date)}</span>
                 </li>
               ))}
             </ul>
@@ -1279,67 +1273,67 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
         {myChains.length > 0 ? (
           <div className="space-y-3">{myChains.map((c) => <ChainOfficials key={`${c.payer_group}-${c.decision.key}`} chain={c} />)}</div>
         ) : (
-          <p className="text-[11px] text-[#94A3B8]">
+          <p className="text-[13px] text-[#6F6A60]">
             {myDecisions.length ? "No gifts loaded yet to the officials who voted on it." : "Shown once a vote on its data center application is read."} Gifts
             load from the state&apos;s filings as you download them (plan decision 8).
           </p>
         )}
         {parties.length > 0 && (
-          <div className="mt-2 text-[11px]">
-            <span className="text-[#64748B]">Parties whose gifts will be matched first:</span>
-            <ul className="space-y-0.5">{parties.map(([name, where]) => <li key={name}>{name} <span className="text-[#64748B]">({where}; lead)</span></li>)}</ul>
+          <div className="mt-2 text-[13px]">
+            <span className="text-[#57534B]">Parties whose gifts will be matched first:</span>
+            <ul className="space-y-0.5">{parties.map(([name, where]) => <li key={name}>{name} <span className="text-[#57534B]">({where}; lead)</span></li>)}</ul>
           </div>
         )}
       </PanelSection>
 
       <PanelSection title="Lobbying">
-        <p className="text-[11px] text-[#94A3B8]">State lobbyist registrations for the same parties, and the bills they lobbied on. Not loaded.</p>
+        <p className="text-[13px] text-[#6F6A60]">State lobbyist registrations for the same parties, and the bills they lobbied on. Not loaded.</p>
       </PanelSection>
 
       <PanelSection title="The site">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px] mb-2">
-          <dt className="text-[#64748B]">Stage</dt>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px] mb-2">
+          <dt className="text-[#57534B]">Stage</dt>
           <dd><strong className="font-medium">{STAGES.find(([k]) => k === stage.stage)?.[1]}</strong> ({stage.basis})</dd>
-          <dt className="text-[#64748B]">Name from</dt>
+          <dt className="text-[#57534B]">Name from</dt>
           <dd>{project.name_source ?? "no record names it"}</dd>
-          <dt className="text-[#64748B]">Grouped by</dt>
+          <dt className="text-[#57534B]">Grouped by</dt>
           <dd>{bases.length ? bases.map(([b, n]) => `${LINK_BASIS[b]} (${n})`).join("; ")
             : unitCount(project) === 1 ? "one mapped unit; nothing joins it to another"
             : project.derived_from?.length ? "a reviewer's split or merge; no recorded link joins these units"
             : "no recorded link"}</dd>
-          {project.lineage_applications.length > 0 && (<><dt className="text-[#64748B]">Applications</dt><dd>{project.lineage_applications.map((k) => k.replace(/^[a-z_]+:/, "")).join(", ")}</dd></>)}
-          {project.county_case_numbers.length > 0 && (<><dt className="text-[#64748B]">County cases</dt><dd>{project.county_case_numbers.join(", ")}</dd></>)}
-          {statuses.length > 0 && (<><dt className="text-[#64748B]">County status</dt><dd>{statuses.map(([s, n]) => `${n} ${s.toLowerCase()}`).join(", ")} (county building layer)</dd></>)}
-          <dt className="text-[#64748B]">Proposal key</dt>
-          <dd className="font-mono text-[10px] break-all">{project.proposal_key}</dd>
+          {project.lineage_applications.length > 0 && (<><dt className="text-[#57534B]">Applications</dt><dd>{project.lineage_applications.map((k) => k.replace(/^[a-z_]+:/, "")).join(", ")}</dd></>)}
+          {project.county_case_numbers.length > 0 && (<><dt className="text-[#57534B]">County cases</dt><dd>{project.county_case_numbers.join(", ")}</dd></>)}
+          {statuses.length > 0 && (<><dt className="text-[#57534B]">County status</dt><dd>{statuses.map(([s, n]) => `${n} ${s.toLowerCase()}`).join(", ")} (county building layer)</dd></>)}
+          <dt className="text-[#57534B]">Proposal key</dt>
+          <dd className="font-mono text-[12px] break-all">{project.proposal_key}</dd>
         </dl>
         {flags.length > 0 && (
           <ul className="space-y-1 mb-2">
-            {flags.map((f) => <li key={f} className="text-[11px] text-amber-900 bg-amber-50 rounded px-2 py-1">{FLAG_TEXT[f]}</li>)}
+            {flags.map((f) => <li key={f} className="text-[13px] text-[#6B4E16] border-l-2 border-[#B08D3C] px-2 py-1">{FLAG_TEXT[f]}</li>)}
           </ul>
         )}
         {campuses.map((c) => (
-          <div key={c.key} className="text-[11px] mb-1.5">
-            <a href={c.record_url ?? c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.name ?? "County campus"}</a>
-            <span className="text-[#64748B]"> · county campus · {c.case_number ?? "no case"} · {c.status?.toLowerCase() ?? "no status"}</span>
+          <div key={c.key} className="text-[13px] mb-1.5">
+            <a href={c.record_url ?? c.source_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">{c.name ?? "County campus"}</a>
+            <span className="text-[#57534B]">, county campus, {c.case_number ?? "no case"}, {c.status?.toLowerCase() ?? "no status"}</span>
             <RecordLinks record={c.record_url} recordLabel="case record and documents" gis={c.source_url} />
-            {c.planned_gfa ? <div className="text-[#64748B]">Planned GFA {fmtInt(c.planned_gfa)} sq ft (county figure, layer field PlannedGFA)</div> : null}
+            {c.planned_gfa ? <div className="text-[#57534B]">Planned GFA {fmtInt(c.planned_gfa)} sq ft (county figure, layer field PlannedGFA)</div> : null}
           </div>
         ))}
         {buildings.length > 0 && (
           <details className="mb-1.5" open={buildings.length <= 6}>
-            <summary className="text-[11px] text-[#64748B] cursor-pointer">{plural(buildings.length, "county-tracked building")}</summary>
+            <summary className="text-[13px] text-[#57534B] cursor-pointer">{plural(buildings.length, "county-tracked building")}</summary>
             <ul className="space-y-1 mt-1">
               {buildings.map((b) => (
-                <li key={b.key} className="text-[11px]">
-                  <a href={b.record_url ?? b.case_url ?? b.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{b.name ?? b.address ?? "Building"}</a>
-                  <span className="text-[#64748B]"> · {b.status?.toLowerCase() ?? "no status"}{b.year_built ? ` · built ${b.year_built}` : ""}{b.planning_case ? ` · ${b.planning_case}` : ""}</span>
-                  <div className="text-[10px] text-[#64748B]">
-                    {b.record_url && <><a href={b.record_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">building permit</a> · </>}
-                    {b.case_url && <><a href={b.case_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">planning case</a> · </>}
+                <li key={b.key} className="text-[13px]">
+                  <a href={b.record_url ?? b.case_url ?? b.source_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">{b.name ?? b.address ?? "Building"}</a>
+                  <span className="text-[#57534B]">, {b.status?.toLowerCase() ?? "no status"}{b.year_built ? `, built ${b.year_built}` : ""}{b.planning_case ? `, ${b.planning_case}` : ""}</span>
+                  <div className="text-[12px] text-[#57534B]">
+                    {b.record_url && <><a href={b.record_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">building permit</a>, </>}
+                    {b.case_url && <><a href={b.case_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">planning case</a>, </>}
                     <a href={b.source_url} target="_blank" rel="noreferrer" className="hover:underline">GIS data</a>
                   </div>
-                  {b.gfa ? <div className="text-[#64748B]">GFA {fmtInt(b.gfa)} sq ft (county figure; source: {b.gfa_source ?? "not given"})</div> : null}
+                  {b.gfa ? <div className="text-[#57534B]">GFA {fmtInt(b.gfa)} sq ft (county figure; source: {b.gfa_source ?? "not given"})</div> : null}
                 </li>
               ))}
             </ul>
@@ -1347,13 +1341,13 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
         )}
         {sites.length > 0 && (
           <details open={sites.length <= 6}>
-            <summary className="text-[11px] text-[#64748B] cursor-pointer">{plural(sites.length, "atlas site")}</summary>
+            <summary className="text-[13px] text-[#57534B] cursor-pointer">{plural(sites.length, "atlas site")}</summary>
             <ul className="space-y-1 mt-1">
               {sites.map((s) => (
-                <li key={s.key} className="text-[11px]">
-                  <a href={osmUrl(s.lat, s.lon)} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{siteTitle(s)}</a>
-                  <span className="text-[#64748B]"> · {s.layer}{s.operator ? ` · company tag ${s.operator}` : ""} · OpenStreetMap</span>
-                  {s.footprint_sqft ? <div className="text-[#64748B]">{fmtInt(s.footprint_sqft)} sq ft from the mapped outline (not a stated size)</div> : null}
+                <li key={s.key} className="text-[13px]">
+                  <a href={osmUrl(s.lat, s.lon)} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">{siteTitle(s)}</a>
+                  <span className="text-[#57534B]">, {s.layer}{s.operator ? `, company tag ${s.operator}` : ""}, OpenStreetMap</span>
+                  {s.footprint_sqft ? <div className="text-[#57534B]">{fmtInt(s.footprint_sqft)} sq ft from the mapped outline (not a stated size)</div> : null}
                 </li>
               ))}
             </ul>
@@ -1363,29 +1357,29 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
 
       {otherCount > 0 && (
         <PanelSection title="Other county records covering the site">
-          <p className="text-[11px] text-[#64748B] mb-2">
+          <p className="text-[13px] text-[#57534B] mb-2">
             Their boundaries cover the site. Nothing loaded so far shows that they concern a data center.
           </p>
           {otherSite.length > 0 && (
             <details className="mb-1.5">
-              <summary className="text-[11px] text-[#64748B] cursor-pointer">{plural(otherSite.length, "site-scale application")}</summary>
+              <summary className="text-[13px] text-[#57534B] cursor-pointer">{plural(otherSite.length, "site-scale application")}</summary>
               <ul className="space-y-2 mt-2">{otherSite.map((a) => <ApplicationRow key={a.key} a={a} />)}</ul>
             </details>
           )}
           {otherArea.length > 0 && (
             <details className="mb-1.5">
-              <summary className="text-[11px] text-[#64748B] cursor-pointer">{plural(otherArea.length, "countywide or area-wide action")}</summary>
+              <summary className="text-[13px] text-[#57534B] cursor-pointer">{plural(otherArea.length, "countywide or area-wide action")}</summary>
               <ul className="space-y-2 mt-2">{otherArea.map((a) => <ApplicationRow key={a.key} a={a} />)}</ul>
             </details>
           )}
           {project.county === "Prince William" && pending.length > 0 && (
             <details className="mb-1.5">
-              <summary className="text-[11px] text-[#64748B] cursor-pointer">{plural(pending.length, "pending case")}</summary>
+              <summary className="text-[13px] text-[#57534B] cursor-pointer">{plural(pending.length, "pending case")}</summary>
               <ul className="space-y-1.5 mt-2">
                 {pending.map((c) => (
-                  <li key={c.key} className="text-[11px]">
-                    <a href={c.record_url ?? c.staff_report_link ?? c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.number ?? c.key}</a>
-                    <span className="text-[#64748B]"> · {(c.type && APPLICATION_TYPES[c.type]) ?? c.type ?? "case"} · sent to staff {fmtDate(c.transmittal_date)}</span>
+                  <li key={c.key} className="text-[13px]">
+                    <a href={c.record_url ?? c.staff_report_link ?? c.source_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">{c.number ?? c.key}</a>
+                    <span className="text-[#57534B]">, {(c.type && APPLICATION_TYPES[c.type]) ?? c.type ?? "case"}, sent to staff {fmtDate(c.transmittal_date)}</span>
                     {c.name && <div>{c.name}</div>}
                     <RecordLinks record={c.record_url ?? c.staff_report_link} recordLabel={c.record_url ? "case record and documents" : "staff report (county PDF)"} gis={c.source_url} />
                   </li>
@@ -1395,17 +1389,17 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
           )}
           {otherPlans.length > 0 && (
             <details>
-              <summary className="text-[11px] text-[#64748B] cursor-pointer">{plural(otherPlans.length, "plan")}: {planTypes.map(([t, n]) => `${n} ${t.toLowerCase()}`).join(", ")}</summary>
+              <summary className="text-[13px] text-[#57534B] cursor-pointer">{plural(otherPlans.length, "plan")}: {planTypes.map(([t, n]) => `${n} ${t.toLowerCase()}`).join(", ")}</summary>
               <ul className="space-y-1 mt-2">
                 {otherPlans.slice(0, 20).map((p) => (
-                  <li key={p.key} className="text-[11px]">
-                    <a href={p.record_url ?? p.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{p.number ?? p.key}</a>
-                    <span className="text-[#64748B]"> · {p.type ?? "plan"} · {p.status ?? "no status"} · filed {fmtDate(p.application_date)}</span>
-                    {p.name && <div className="text-[#64748B] truncate">{p.name}</div>}
+                  <li key={p.key} className="text-[13px]">
+                    <a href={p.record_url ?? p.source_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">{p.number ?? p.key}</a>
+                    <span className="text-[#57534B]">, {p.type ?? "plan"}, {p.status ?? "no status"}, filed {fmtDate(p.application_date)}</span>
+                    {p.name && <div className="text-[#57534B] truncate">{p.name}</div>}
                   </li>
                 ))}
               </ul>
-              {otherPlans.length > 20 && <p className="text-[10px] text-[#94A3B8] mt-1">and {otherPlans.length - 20} more</p>}
+              {otherPlans.length > 20 && <p className="text-[12px] text-[#6F6A60] mt-1">and {otherPlans.length - 20} more</p>}
             </details>
           )}
         </PanelSection>
@@ -1421,31 +1415,31 @@ function DataCenterApplicationRow({ d, possible = false }: { d: DataCenterApplic
   const docs = landmarc ? keyDocuments(landmarc) : [];
   const applicants = applicantsOf(landmarc);
   return (
-    <li className="text-[11px]">
+    <li className="text-[13px]">
       <div>
-        <a href={a.record_url ?? a.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline font-medium">{a.number ?? a.key}</a>
-        <span className="text-[#64748B]"> · {typeLabel(a)} · {dateLine(a)}</span>
+        <a href={a.record_url ?? a.source_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89] font-medium">{a.number ?? a.key}</a>
+        <span className="text-[#57534B]">, {typeLabel(a)}, {dateLine(a)}</span>
       </div>
       {a.name && <div>{a.project_name && a.project_name !== a.name ? `${a.name} (${a.project_name})` : a.name}</div>}
-      <div className="text-[10px] text-[#64748B]">{possible ? "Listed because" : "Counted because"} {bases.map((b) => BASIS_TEXT[b]).join("; ")}.</div>
+      <div className="text-[12px] text-[#57534B]">{possible ? "Listed because" : "Counted because"} {bases.map((b) => BASIS_TEXT[b]).join("; ")}.</div>
       {identifications.map((i) => (
-        <blockquote key={i.record_key} className="mt-1 border-l-2 border-amber-300 pl-2 text-[#334155]">
+        <blockquote key={i.record_key} className="mt-1 border-l-2 border-[#B08D3C] pl-2 text-[#3A3732]">
           &ldquo;{i.quote}&rdquo;{" "}
-          <span className="text-[#64748B]">
+          <span className="text-[#57534B]">
             ({i.document}, page {i.page ?? "not given"}
             {i.applicant ? `; applicant named there: ${i.applicant}` : ""}
             {i.method === "text_match" ? `; text match${i.mentions ? `, ${plural(i.mentions, "mention")} in the documents read` : ""}${i.ocr ? ", read by OCR" : ""}` : ""})
           </span>
         </blockquote>
       ))}
-      {applicants.length > 0 && <div className="mt-1"><span className="text-[#64748B]">Applicant of record in LandMARC:</span> {applicants.join(", ")}</div>}
+      {applicants.length > 0 && <div className="mt-1"><span className="text-[#57534B]">Applicant of record in LandMARC:</span> {applicants.join(", ")}</div>}
       {docs.length > 0 && (
         <div className="mt-1">
-          <span className="text-[#64748B]">Documents on the county record:</span>
+          <span className="text-[#57534B]">Documents on the county record:</span>
           <ul className="mt-0.5 space-y-0.5">
             {docs.map((x) => (
               <li key={`${x.kind}-${x.name}`}>
-                <span className="text-[#64748B]">{DOCUMENT_LABEL[x.kind]}:</span> &ldquo;{x.name}&rdquo;{x.added_on ? <span className="text-[#94A3B8]"> (added {fmtDate(x.added_on)})</span> : null}
+                <span className="text-[#57534B]">{DOCUMENT_LABEL[x.kind]}:</span> &ldquo;{x.name}&rdquo;{x.added_on ? <span className="text-[#6F6A60]"> (added {fmtDate(x.added_on)})</span> : null}
               </li>
             ))}
           </ul>
@@ -1459,23 +1453,23 @@ function DataCenterApplicationRow({ d, possible = false }: { d: DataCenterApplic
 
 function ApplicationRow({ a }: { a: ReviewApplication }) {
   return (
-    <li className="text-[11px]">
+    <li className="text-[13px]">
       <div>
-        <a href={a.record_url ?? a.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{a.number ?? a.key}</a>
-        <span className="text-[#64748B]"> · {typeLabel(a)} · {dateLine(a)}</span>
+        <a href={a.record_url ?? a.source_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">{a.number ?? a.key}</a>
+        <span className="text-[#57534B]">, {typeLabel(a)}, {dateLine(a)}</span>
       </div>
       <RecordLinks record={a.record_url} recordLabel={a.record_link === "search" ? "LandMARC search for this number (the plan is on the first page of results)" : "county record and documents"} gis={a.source_url}
         missing="no ePortal case id in the county layer" />
-      {a.name && <div className="text-[#10132A]">{a.project_name && a.project_name !== a.name ? `${a.name} (${a.project_name})` : a.name}</div>}
-      {a.description && <div className="text-[#64748B] line-clamp-2">{a.description}</div>}
+      {a.name && <div className="text-[#1C1B19]">{a.project_name && a.project_name !== a.name ? `${a.name} (${a.project_name})` : a.name}</div>}
+      {a.description && <div className="text-[#57534B] line-clamp-2">{a.description}</div>}
       {a.conditions.length > 0 && (
-        <div className="text-[#64748B]">
+        <div className="text-[#57534B]">
           Proffers or conditions on record:{" "}
           {a.conditions.map((c, i) => (
             <span key={`${c.type}-${i}`}>
               {i > 0 && ", "}
-              <a href={c.record_url ?? c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.type ?? "record"}</a>
-              {c.link && <> (<a href={c.link} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">county PDF</a>, not checked)</>}
+              <a href={c.record_url ?? c.source_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">{c.type ?? "record"}</a>
+              {c.link && <> (<a href={c.link} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">county PDF</a>, not checked)</>}
             </span>
           ))}
         </div>
@@ -1515,9 +1509,9 @@ function DisclosureBlock({ number, docs, county }: { number: string; docs: Revie
   const reaffirmations = docs.filter((d) => d.form === "reaffirmation");
   if (!docs.length) {
     return (
-      <li className="text-[11px]">
+      <li className="text-[13px]">
         <strong className="font-medium">{number}</strong>
-        <div className="text-[#94A3B8]">{county === "Loudoun" ? "No disclosure affidavit downloaded for this application." : "Prince William's disclosures are read in phase 4."}</div>
+        <div className="text-[#6F6A60]">{county === "Loudoun" ? "No disclosure affidavit downloaded for this application." : "Prince William's disclosures are read in phase 4."}</div>
       </li>
     );
   }
@@ -1527,25 +1521,25 @@ function DisclosureBlock({ number, docs, county }: { number: string; docs: Revie
   const notNone = answers.filter((x) => x.answer && !isNone(x.answer));
   const unread = answers.filter((x) => !x.answer);
   const doc = (d: ReviewDisclosure) => (
-    <a href={d.record_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">&ldquo;{d.document}&rdquo;</a>
+    <a href={d.record_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">&ldquo;{d.document}&rdquo;</a>
   );
   return (
-    <li className="text-[11px]">
+    <li className="text-[13px]">
       <strong className="font-medium">{number}</strong>
       {latest && (
         <div className="mt-0.5">
-          <div className="text-[#64748B]">
+          <div className="text-[#57534B]">
             From {doc(latest)}, the latest affidavit
             {latest.ocr_pages?.length ? ` (${latest.ocr_pages.length === latest.pages ? "a scan, read by OCR" : `${plural(latest.ocr_pages.length, "scanned page")} read by OCR`})` : ""}; unverified:
           </div>
           {named.length > 0 && (
             <ul className="mt-0.5">
-              {named.map((o) => <li key={o.name}>{o.name} <span className="text-[#64748B]">({o.roles.join(", ").toLowerCase()})</span></li>)}
+              {named.map((o) => <li key={o.name}>{o.name} <span className="text-[#57534B]">({o.roles.join(", ").toLowerCase()})</span></li>)}
             </ul>
           )}
           {chain.length > 0 && (
             <details className="mt-0.5">
-              <summary className="text-[#64748B] cursor-pointer">{plural(chain.length, "other company, trust or partnership", "other companies, trusts and partnerships")} in the ownership breakdown or without a role read</summary>
+              <summary className="text-[#57534B] cursor-pointer">{plural(chain.length, "other company, trust or partnership", "other companies, trusts and partnerships")} in the ownership breakdown or without a role read</summary>
               <ul className="mt-0.5">{chain.map((o) => <li key={o.name}>{o.name}</li>)}</ul>
             </details>
           )}
@@ -1553,28 +1547,28 @@ function DisclosureBlock({ number, docs, county }: { number: string; docs: Revie
       )}
       {affidavits.length > 0 && (
         <div className="mt-1">
-          <div className="text-[#64748B]">Sworn answers about Board members, in {plural(affidavits.length, "affidavit")}:</div>
+          <div className="text-[#57534B]">Sworn answers about Board members, in {plural(affidavits.length, "affidavit")}:</div>
           {notNone.map((x) => (
-            <blockquote key={`${x.d.record_key}-${x.page}-${x.question}`} className="border-l-2 border-amber-300 pl-2 mt-0.5 text-[#334155]">
-              <div className="text-[#64748B]">{QUESTION_LABEL[x.question]}:</div>
+            <blockquote key={`${x.d.record_key}-${x.page}-${x.question}`} className="border-l-2 border-[#B08D3C] pl-2 mt-0.5 text-[#3A3732]">
+              <div className="text-[#57534B]">{QUESTION_LABEL[x.question]}:</div>
               <div className="whitespace-pre-line">&ldquo;{x.answer}&rdquo;</div>
-              <span className="text-[#64748B]">({x.d.document}, page {x.page}{x.d.ocr_pages?.includes(x.page) ? ", read by OCR" : ""}; line breaks as filed)</span>
+              <span className="text-[#57534B]">({x.d.document}, page {x.page}{x.d.ocr_pages?.includes(x.page) ? ", read by OCR" : ""}; line breaks as filed)</span>
             </blockquote>
           ))}
           {notNone.length === 0 && <div>Every answer read is &ldquo;None&rdquo;.</div>}
-          {unread.length > 0 && <div className="text-amber-900 bg-amber-50 rounded px-1.5 mt-0.5">{plural(unread.length, "answer")} not read from the scan: check {[...new Set(unread.map((x) => x.d.document))].join(", ")}.</div>}
+          {unread.length > 0 && <div className="text-[#6B4E16] border-l-2 border-[#B08D3C] px-1.5 mt-0.5">{plural(unread.length, "answer")} not read from the scan: check {[...new Set(unread.map((x) => x.d.document))].join(", ")}.</div>}
         </div>
       )}
       {meetings.map((m) => (
         <div key={m.record_key} className="mt-1">
-          <div className="text-[#64748B]">
+          <div className="text-[#57534B]">
             Board Member Meeting Form{m.board_member ? ` filed for ${m.board_member}` : ""}: {doc(m)}
             {m.ocr ? " (read by OCR; handwriting reads poorly, check the scan)" : ""}
           </div>
-          <blockquote className="border-l-2 border-[#CBD5E1] pl-2 whitespace-pre-line text-[#334155] max-h-40 overflow-y-auto">{m.verbatim}</blockquote>
+          <blockquote className="border-l-2 border-[#BDB6A6] pl-2 whitespace-pre-line text-[#3A3732] max-h-40 overflow-y-auto">{m.verbatim}</blockquote>
         </div>
       ))}
-      {reaffirmations.length > 0 && <div className="mt-1 text-[#64748B]">{plural(reaffirmations.length, "reaffirmation")} on record: {reaffirmations.map((r) => r.document).join(", ")}.</div>}
+      {reaffirmations.length > 0 && <div className="mt-1 text-[#57534B]">{plural(reaffirmations.length, "reaffirmation")} on record: {reaffirmations.map((r) => r.document).join(", ")}.</div>}
     </li>
   );
 }
@@ -1588,74 +1582,50 @@ const CLASS_LABEL: Record<ReviewMoneyLine["contributor_class"], string> = {
   union: "union", union_pac: "union PAC", pac: "PAC", organization: "corporate", individual: "personal",
 };
 
-// One gift: who gave, how much, cash or in kind, when, and how far from the vote.
-function GiftLine({ line, days, act = "vote" }: { line: ReviewMoneyLine; days: number; act?: string }) {
+// One gift: who gave, how much, cash or in kind, when, and how far from the
+// vote it is timed from.
+function GiftLine({ item, act = "vote" }: { item: ChainLine; act?: string }) {
+  const { line, days, vote } = item;
   return (
-    <li className="text-[11px]">
-      <span>{usd(line.amount)} {line.form === "in_kind" ? "in kind" : "cash"}</span>
-      <span className="text-[#64748B]"> · {line.payer}, {CLASS_LABEL[line.contributor_class]} · {fmtDate(line.date)} · </span>
-      <span className={days > 0 ? "text-[#64748B]" : "text-[#10132A]"}>{timing(days, act)}</span>
-      <div className="text-[10px] text-[#94A3B8]">{line.committee ? `${line.committee}, ` : ""}{line.source.split(";")[0]}</div>
+    <li className="py-1.5 border-t border-[#E6E1D6] first:border-t-0">
+      <span className="tabular-nums font-medium">{usd(line.amount)}</span> {line.form === "in_kind" ? "in kind" : "cash"} from {line.payer} ({CLASS_LABEL[line.contributor_class]}), {fmtDate(line.date)}.{" "}
+      <span className="text-[#3A3732]">{sentenceCase(timing(days, act, fmtDate(vote.date)))}.</span>
+      <div className="text-[14px] text-[#6F6A60]">{line.committee ? `${line.committee}. ` : ""}{line.source.split(";")[0]}.</div>
     </li>
   );
 }
 
-const positionStyle = (p: string) => (p === "yes" ? "bg-[#ECFDF5] text-[#047857]" : p === "no" ? "bg-[#FEF2F2] text-[#B91C1C]" : "bg-[#F1F5F9] text-[#475569]");
+const sentenceCase = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-// Each official's position on the decision, then the gifts in the window.
-// On a state bill, the position names its roll ("roll 2", "Governor"), and
-// an official with many gifts shows them summed within one kind and form,
-// never across, with the list a click away. Long lists show the largest
-// recipients first and the rest behind "Show all".
+// Officials listed before "Show the other".
 const SHOWN = 8;
 
-function OfficialRow({ o, rolls }: { o: Chain["officials"][number]; rolls?: Decision["rolls"] }) {
-  const n = rolls && o.roll ? rolls.findIndex((r) => r.roll === o.roll) + 1 : 0;
-  const motion = (o.position === "yes" || o.position === "no") && n ? motionOf(rolls![n - 1].question) : null;
-  const where = o.body === "Governor" ? `Governor, ${fmtDate(o.date ?? null)}` : o.body ? `${o.body}${n ? `, roll ${n}` : ""}` : null;
-  const groups = d3.rollups(o.lines, (v) => v, (l) => `${l.line.contributor_class}|${l.line.form}`);
+// Gifts summed within one kind and form, never across, with the payers'
+// names as the filings give them.
+function GiftSummary({ lines }: { lines: ReviewMoneyLine[] }) {
+  const groups = d3.rollups(lines, (v) => v, (l) => `${l.contributor_class}|${l.form}`);
   return (
-    <li>
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-        <span className="font-medium text-[#10132A]">{o.name}</span>
-        <span className={`px-1.5 rounded text-[10px] ${positionStyle(o.position)}`}>{POSITION_LABEL[o.position]}{motion ? ` on ${motion}` : ""}</span>
-        {where && <span className="text-[10px] text-[#94A3B8]">{where}</span>}
-      </div>
-      {o.lines.length <= 3 ? (
-        <ul className="mt-0.5 space-y-0.5 pl-2 border-l border-[#E2E8F0]">{o.lines.map((l) => <GiftLine key={l.line.record_key} line={l.line} days={l.days} act={actOf(o.position)} />)}</ul>
-      ) : (
-        <details className="mt-0.5 pl-2 border-l border-[#E2E8F0]">
-          <summary className="text-[11px] cursor-pointer list-none">
-            {groups.map(([k, ls]) => {
-              const first = ls[0], last = ls[ls.length - 1];
-              return (
-                <div key={k}>
-                  {plural(ls.length, "gift")}, {usd(ls.reduce((s, l) => s + l.line.amount, 0))} {first.line.form === "in_kind" ? "in kind" : "cash"}
-                  <span className="text-[#64748B]"> · {CLASS_LABEL[first.line.contributor_class]} · {fmtDate(first.line.date)} to {fmtDate(last.line.date)} ({timing(first.days, actOf(o.position))} to {timing(last.days, actOf(o.position))})</span>
-                </div>
-              );
-            })}
-            <span className="text-[10px] text-[#2563EB]">Show each gift</span>
-          </summary>
-          <ul className="mt-0.5 space-y-0.5">{o.lines.map((l) => <GiftLine key={l.line.record_key} line={l.line} days={l.days} act={actOf(o.position)} />)}</ul>
-        </details>
-      )}
-    </li>
+    <div className="text-[#3A3732]">
+      {groups.map(([k, ls]) => {
+        const first = ls[0], last = ls[ls.length - 1];
+        return (
+          <div key={k}>
+            <span className="tabular-nums font-medium text-[#1C1B19]">{usd(ls.reduce((n, l) => n + l.amount, 0))}</span> {first.form === "in_kind" ? "in kind" : "cash"} in {plural(ls.length, "gift")} from {[...new Set(ls.map((l) => l.payer))].join(" and ")} ({CLASS_LABEL[first.contributor_class]}), {fmtDate(first.date)}{ls.length > 1 ? ` to ${fmtDate(last.date)}` : ""}.
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
-function OfficialGifts({ officials, rolls }: { officials: Chain["officials"]; rolls?: Decision["rolls"] }) {
-  const head = officials.slice(0, SHOWN), rest = officials.slice(SHOWN);
+// An official on a site's panel: the vote, then the gifts in the window. A
+// site decision has one vote per official.
+function OfficialRow({ o }: { o: ChainOfficial }) {
   return (
-    <>
-      <ul className="space-y-1.5">{head.map((o) => <OfficialRow key={o.key} o={o} rolls={rolls} />)}</ul>
-      {rest.length > 0 && (
-        <details className="mt-1.5">
-          <summary className="text-[11px] text-[#2563EB] cursor-pointer">Show all {officials.length} officials</summary>
-          <ul className="space-y-1.5 mt-1.5">{rest.map((o) => <OfficialRow key={o.key} o={o} rolls={rolls} />)}</ul>
-        </details>
-      )}
-    </>
+    <li className="py-2 border-t border-[#E6E1D6] first:border-t-0">
+      <div><span className="font-semibold">{o.name}</span> voted {POSITION_LABEL[o.position].toLowerCase()}{o.date ? `, ${fmtDate(o.date)}` : ""}.</div>
+      <ul className="mt-0.5">{o.lines.map((l) => <GiftLine key={l.line.record_key} item={l} act={actOf(o.position)} />)}</ul>
+    </li>
   );
 }
 
@@ -1663,11 +1633,11 @@ function OfficialGifts({ officials, rolls }: { officials: Chain["officials"]; ro
 function ChainOfficials({ chain }: { chain: Chain }) {
   return (
     <div>
-      <div className="text-[11px] text-[#64748B] mb-1">
-        From <span className="text-[#10132A]">{chain.payer_group}</span> · {chain.decision.title}, {fmtDate(chain.decision.date)}
-        {chain.party ? " · party to the application" : " · not a party to the application on record"}
+      <div className="text-[#57534B] mb-1">
+        From <span className="text-[#1C1B19] font-medium">{chain.payer_group}</span>, around {chain.decision.title}, {fmtDate(chain.decision.date)}.{" "}
+        {chain.party ? "The payer is a party to the application." : "The payer is not a party to the application on record."}
       </div>
-      <OfficialGifts officials={chain.officials} />
+      <ul>{chain.officials.map((o) => <OfficialRow key={o.key} o={o} />)}</ul>
     </div>
   );
 }
@@ -1677,262 +1647,261 @@ function ChainOfficials({ chain }: { chain: Chain }) {
 function VoteRecordBlock({ d }: { d: Decision }) {
   return (
     <div className="mt-1">
-      <div className="text-[#64748B]">
-        {fmtDate(d.date)}, {d.title}, from {d.document_url ? <a href={d.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{d.document}</a> : d.document} (unverified):
+      <div className="text-[#57534B]">
+        {fmtDate(d.date)}, {d.title}, from {d.document_url ? <a href={d.document_url} target="_blank" rel="noreferrer" className={LINK}>{d.document}</a> : d.document} (unverified):
       </div>
-      <div className="border-l-2 border-[#CBD5E1] pl-2 text-[#334155]">
+      <div className="border-l-2 border-[#BDB6A6] pl-2 text-[#3A3732]">
         {d.motion && <div>{d.motion}.</div>}
         <div>{rollCall(d)}</div>
       </div>
       {d.outcome && (
-        <div className="text-amber-900 bg-amber-50 rounded px-1.5 mt-0.5">
-          {d.outcome.url ? <a href={d.outcome.url} target="_blank" rel="noreferrer" className="hover:underline">{d.outcome.text}</a> : d.outcome.text}
+        <div className="mt-0.5 border-l-2 border-[#B08D3C] pl-2 text-[#6B4E16]">
+          {d.outcome.url ? <a href={d.outcome.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{d.outcome.text}</a> : d.outcome.text}
         </div>
       )}
     </div>
   );
 }
 
-// How many on each side received the payer's money: a state bill's
-// members split both ways, and the card shows both.
-function Balance({ chain }: { chain: Chain }) {
-  const d = chain.decision;
-  const motions = [...new Set((d.rolls ?? []).map((r) => motionOf(r.question)))];
-  const motion = motions.length === 1 ? motions[0] : null;
-  const counts = POSITIONS.map((p) => {
-    const all = [...d.positions.values()].filter((x) => x.position === p).length;
-    const paid = chain.officials.filter((o) => o.position === p).length;
-    return [p, all, paid] as const;
-  }).filter(([, all]) => all > 0);
+// A roll's question as the record words it, or the action on the bill.
+function questionOf(v: OfficialVote, d: Decision): string {
+  if (v.question) return v.question;
+  return (v.roll && d.rolls?.find((r) => r.roll === v.roll)?.question) || d.title;
+}
+
+// Who cast a vote, unless the question already says.
+function bodyNote(body: string | undefined, question: string): string {
+  if (!body || body === "Governor") return "";
+  return /committee/i.test(body) || !question.includes(body) ? body : "";
+}
+
+// Every vote an official cast on a decision: the position, the question
+// beside it, who cast it, the day.
+function VoteTable({ act, showSeat }: { act: PoliticianAct; showSeat: boolean }) {
+  const d = act.decision;
   return (
-    <div className="text-[11px] text-[#64748B]">
-      {counts.map(([p, all, paid], i) => (
-        <span key={p}>{i > 0 && " · "}{POSITION_LABEL[p]}{motion && (p === "yes" || p === "no") ? ` on ${motion}` : ""}: {fmtInt(paid)} of {fmtInt(all)} received {chain.payer_group} money</span>
-      ))}
-    </div>
+    <table className="w-full mt-1 border-collapse">
+      <caption className="sr-only">Votes on {d.title}</caption>
+      <thead className="sr-only"><tr><th scope="col">Vote</th><th scope="col">Question</th><th scope="col">Date</th></tr></thead>
+      <tbody>
+        {act.votes.map((v, i) => {
+          const question = questionOf(v, d);
+          const who = showSeat && v.seat ? seatLabel(v.seat) : d.scope === "state" ? bodyNote(v.body, question) : `${d.county} board`;
+          return (
+            <tr key={`${v.roll ?? "action"}-${i}`} className="border-t border-[#E6E1D6] align-baseline">
+              <td className="py-1 pr-2 w-[5.5rem] font-semibold whitespace-nowrap">{POSITION_LABEL[v.position]}</td>
+              <td className="py-1 pr-2">{question}{who && <span className="text-[#6F6A60]"> {who}</span>}</td>
+              <td className="py-1 text-right whitespace-nowrap tabular-nums text-[#6F6A60]">{fmtDate(v.date)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
-// The decisions a payer's chain runs through on one day (usually one): the
-// payer, the officials who acted and took its money, the decisions, and what
-// they reach: named projects, a county area, or data centers statewide.
-function ChainCard({ group, projects, titleOf, onSelect }: { group: Chain[]; projects: string[]; titleOf: (k: string) => string; onSelect: (k: string) => void }) {
-  const chain = group[0];
-  const d = chain.decision;
-  const state = d.scope === "state";
-  const court = state || !d.outcome ? null : /void/i.test(d.outcome.text) ? "Voided in court" : /upheld|stands/i.test(d.outcome.text) ? "Upheld in court" : "Court ruling";
-  const docs = group.map((c) => c.decision);
-  const title = docs.length === 1 ? d.title : `${docs.length} ${d.scope === "site" ? "rezonings" : "decisions"} the same day`;
-  const tier = state ? ["State law", "bg-[#F5F3FF] text-[#6D28D9]"] : d.scope === "site" ? ["Site approval", "bg-[#EEF4FF] text-[#1D4ED8]"] : ["County rule", "bg-amber-50 text-amber-900"];
-  return (
-    <article className="rounded-lg border border-[#E2E8F0] p-3">
-      <div className="flex flex-wrap items-center gap-1.5 mb-2 text-[10px]">
-        <span className={`px-1.5 py-0.5 rounded ${tier[1]}`}>{tier[0]}</span>
-        {state ? (
-          <span className={`px-1.5 py-0.5 rounded ${d.status === "Enacted" ? "bg-[#ECFDF5] text-[#047857]" : "bg-[#F1F5F9] text-[#475569]"}`}>{d.status}</span>
-        ) : (
-          <span className="px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#475569]">{chain.party ? "Party to the application" : "Not a party on record"}</span>
-        )}
-        {court && <span className={`px-1.5 py-0.5 rounded ${court === "Voided in court" ? "bg-[#FEF2F2] text-[#B91C1C]" : "bg-[#F1F5F9] text-[#475569]"}`}>{court}</span>}
-      </div>
-      <ol className="flex flex-wrap items-center gap-1 text-[11px] text-[#10132A] mb-2" aria-label="Chain">
-        <li className="px-1.5 py-0.5 rounded bg-[#F8FAFC]">{chain.payer_group}</li>
-        <li aria-hidden="true" className="text-[#94A3B8]">→</li>
-        <li className="px-1.5 py-0.5 rounded bg-[#F8FAFC]">{plural(chain.officials.length, "official")}</li>
-        <li aria-hidden="true" className="text-[#94A3B8]">→</li>
-        <li className="px-1.5 py-0.5 rounded bg-[#F8FAFC]">{title}</li>
-        <li aria-hidden="true" className="text-[#94A3B8]">→</li>
-        <li className="px-1.5 py-0.5 rounded bg-[#F8FAFC]">{state ? "Data centers statewide" : plural(projects.length, "data center project")}</li>
-      </ol>
-      <div className="text-[11px] text-[#64748B] mb-2">
-        {state ? (
-          <>
-            {d.rolls?.map((r, i) => (
-              <div key={r.roll}>Roll {i + 1}: {r.chamber}, {fmtDate(r.date)}: {r.question}</div>
-            ))}
-            {d.positions.size > 0 && [...d.positions.values()].some((x) => x.body === "Governor") && (
-              <div>Governor: {[...d.positions.values()].filter((x) => x.body === "Governor").map((x) => `${POSITION_LABEL[x.position].toLowerCase()} by ${x.name}, ${fmtDate(x.date ?? null)}`).join("; ")}</div>
-            )}
-            <div>{d.document_url ? <a href={d.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">General Assembly record for {d.document}</a> : d.document}</div>
-          </>
-        ) : (
-          <>
-            <div>{fmtDate(d.date)}{d.county ? ` · ${d.county}` : ""}</div>
-            {docs.map((x) => (
-              <div key={x.key}>
-                {docs.length > 1 && <span className="text-[#10132A]">{x.title}: </span>}
-                {x.document_url ? <a href={x.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{x.document}</a> : x.document}
-              </div>
-            ))}
-            <div>{rollCall(d)}</div>
-          </>
-        )}
-      </div>
-      {state && <div className="mb-2"><Balance chain={chain} /></div>}
-      <OfficialGifts officials={chain.officials} rolls={d.rolls} />
-      {!state && projects.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1">
-          {projects.map((k) => (
-            <button key={k} type="button" onClick={() => onSelect(k)} className="px-1.5 py-0.5 rounded border border-[#E2E8F0] text-[11px] text-[#2563EB] hover:border-[#2563EB]">{titleOf(k)}</button>
-          ))}
-        </div>
-      )}
-      {d.outcome && (
-        <div className="mt-2 text-[10px] text-[#64748B]">
-          {state ? d.reach : d.outcome.url ? <a href={d.outcome.url} target="_blank" rel="noreferrer" className="hover:underline">{d.outcome.text}</a> : d.outcome.text}
-        </div>
-      )}
-    </article>
-  );
-}
-
-// Gifts summed within one kind and form, never across, with the payers'
-// names as the filings give them.
-function GiftSummary({ lines }: { lines: ReviewMoneyLine[] }) {
-  const groups = d3.rollups(lines, (v) => v, (l) => `${l.contributor_class}|${l.form}`);
-  return (
-    <div className="text-[11px] text-[#334155]">
-      {groups.map(([k, ls]) => {
-        const first = ls[0], last = ls[ls.length - 1];
-        return (
-          <div key={k}>
-            {plural(ls.length, "gift")}, {usd(ls.reduce((n, l) => n + l.amount, 0))} {first.form === "in_kind" ? "in kind" : "cash"}
-            <span className="text-[#64748B]">
-              {" "}· {CLASS_LABEL[first.contributor_class]}, from {[...new Set(ls.map((l) => l.payer))].join(", ")} · {fmtDate(first.date)}{ls.length > 1 ? ` to ${fmtDate(last.date)}` : ""}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// One recorded action and the gifts in its window, the gifts a click away.
-// The seat shows when the official held more than one.
-function ActRow({ a, showSeat, projectsOf, titleOf, onSelect }: {
+// One bill or site decision under an official: every vote on it, then the
+// gifts in the windows of those votes, a click away.
+function ActBlock({ a, showSeat, projectsOf, titleOf, onSelect }: {
   a: PoliticianAct; showSeat: boolean; projectsOf: (d: Decision) => string[]; titleOf: (k: string) => string; onSelect: (k: string) => void;
 }) {
   const d = a.decision;
-  const roll = a.roll ? d.rolls?.find((r) => r.roll === a.roll) : undefined;
-  const motion = (a.position === "yes" || a.position === "no") && roll ? motionOf(roll.question) : null;
-  const where = a.body === "Governor" ? "Governor" : a.body ?? `${d.county} board`;
   const projects = d.scope === "state" ? [] : projectsOf(d);
+  const last = a.votes[a.votes.length - 1];
   return (
-    <li>
-      <details>
-        <summary className="text-[11px] cursor-pointer list-none">
-          <span className={`px-1.5 rounded text-[10px] ${positionStyle(a.position)}`}>{POSITION_LABEL[a.position]}{motion ? ` on ${motion}` : ""}</span>{" "}
-          <span className="text-[#10132A]">{d.title}</span>
-          {d.status && <span className="text-[10px] text-[#64748B]"> · {d.status}</span>}
-          <span className="block text-[10px] text-[#94A3B8]">{where}, {fmtDate(a.date)}{showSeat && a.seat ? ` · ${seatLabel(a.seat)}` : ""} · {plural(a.lines.length, "gift")} in the window</span>
-        </summary>
-        <ul className="mt-0.5 space-y-0.5 pl-2 border-l border-[#E2E8F0]">
-          {a.lines.map((l) => <GiftLine key={l.line.record_key} line={l.line} days={l.days} act={actOf(a.position)} />)}
-        </ul>
-        <div className="mt-0.5 pl-2 text-[10px] text-[#64748B]">
-          {d.scope === "state" ? d.reach : rollCall(d)}{" "}
-          {d.document_url && <a href={d.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{d.scope === "state" ? `General Assembly record for ${d.document}` : d.document}</a>}
-        </div>
-        {projects.length > 0 && (
-          <div className="mt-1 pl-2 flex flex-wrap gap-1">
-            {projects.map((k) => (
-              <button key={k} type="button" onClick={() => onSelect(k)} className="px-1.5 py-0.5 rounded border border-[#E2E8F0] text-[11px] text-[#2563EB] hover:border-[#2563EB]">{titleOf(k)}</button>
-            ))}
-          </div>
-        )}
+    <section className="mt-4">
+      <h4 className="font-medium">
+        {d.document_url ? <a href={d.document_url} target="_blank" rel="noreferrer" className={LINK}>{d.title}</a> : d.title}
+        {d.status && <span className="font-normal text-[#57534B]"> {d.status}.</span>}
+      </h4>
+      <VoteTable act={a} showSeat={showSeat} />
+      <details className="mt-1">
+        <summary className="cursor-pointer text-[#1D4E89]">{plural(a.lines.length, "gift")} in the window of these votes</summary>
+        <ul>{a.lines.map((l) => <GiftLine key={l.line.record_key} item={l} act={actOf(l.vote.position ?? last.position)} />)}</ul>
       </details>
-    </li>
+      {projects.length > 0 && (
+        <p className="mt-1">
+          <span className="text-[#57534B]">Covers </span>
+          {projects.map((k, i) => (
+            <Fragment key={k}>{i > 0 && ", "}<button type="button" onClick={() => onSelect(k)} className={LINK}>{titleOf(k)}</button></Fragment>
+          ))}.
+        </p>
+      )}
+    </section>
   );
 }
 
-// What an official outside the two counties' seats held, from the action.
+// What an official outside the two counties' seats held, from the votes.
 function placeOf(p: Politician): string {
-  const bodies = new Set(p.acts.map((a) => a.body ?? ""));
+  const bodies = new Set(p.acts.flatMap((a) => a.votes.map((v) => v.body ?? "")));
   if (bodies.has("Governor")) return "Governor";
   return [...bodies].some((b) => b.startsWith("Senate")) ? "Senator, district outside the two counties" : "Delegate, district outside the two counties";
 }
 
-// One politician: the seat, the payer's gifts once each, then each data
-// center decision they acted on with the gifts in its window.
-function PoliticianCard({ p, focused, onFocus, projectsOf, titleOf, onSelect }: {
-  p: Politician; focused: boolean; onFocus: (key: string) => void; projectsOf: (d: Decision) => string[]; titleOf: (k: string) => string; onSelect: (k: string) => void;
+// One official: the name, the seat and the gifts, and when opened, every vote.
+function PoliticianEntry({ p, open, onToggle, projectsOf, titleOf, onSelect }: {
+  p: Politician; open: boolean; onToggle: (key: string) => void; projectsOf: (d: Decision) => string[]; titleOf: (k: string) => string; onSelect: (k: string) => void;
 }) {
+  const votes = p.acts.reduce((n, a) => n + a.votes.length, 0);
   return (
-    <article id={cardId(p.key)} className={`rounded-lg border p-2.5 ${focused ? "border-[#10132A] bg-[#F8FAFC]" : "border-[#E2E8F0]"}`}>
-      <button type="button" onClick={() => onFocus(p.key)} aria-pressed={focused} className="text-left w-full">
-        <span className="text-[13px] font-medium text-[#10132A]">{p.name}</span>
-        {formerName(p.key) && <span className="text-[10px] text-[#64748B]"> (formerly {formerName(p.key)})</span>}
-        <span className="block text-[10px]" style={{ color: p.seats.length ? SEAT_STYLE[p.seats[0].body].ink : "#64748B" }}>
-          {p.seats.length ? p.seats.map(seatLabel).join(" · ") : placeOf(p)}
-        </span>
+    <article id={cardId(p.key)} className="py-3 border-t border-[#D8D2C4]">
+      <button type="button" onClick={() => onToggle(p.key)} aria-expanded={open} className="group w-full text-left">
+        <span className="font-display text-[22px] leading-tight text-[#1C1B19] group-hover:text-[#8F3A20]">{p.name}</span>
+        {formerName(p.key) && <span className="text-[#57534B]"> (formerly {formerName(p.key)})</span>}
+        <span className="block text-[#57534B]">{p.seats.length ? p.seats.map(seatLabel).join("; ") : placeOf(p)}</span>
       </button>
       <div className="mt-1"><GiftSummary lines={p.lines} /></div>
-      <ul className="mt-1.5 space-y-1">
-        {p.acts.map((a) => <ActRow key={a.decision.key} a={a} showSeat={p.seats.length > 1} projectsOf={projectsOf} titleOf={titleOf} onSelect={onSelect} />)}
-      </ul>
+      <button type="button" onClick={() => onToggle(p.key)} className={`mt-1 ${LINK}`}>
+        {open ? "Hide the votes" : `Read ${plural(votes, "vote")} on ${plural(p.acts.length, "decision")}`}
+      </button>
+      {open && p.acts.map((a) => <ActBlock key={a.decision.key} a={a} showSeat={p.seats.length > 1} projectsOf={projectsOf} titleOf={titleOf} onSelect={onSelect} />)}
+    </article>
+  );
+}
+
+// A state bill by roll: each question, how each side split, and who on each
+// side received the payer's money.
+function RollBlock({ chain, roll, onName }: { chain: Chain; roll: NonNullable<Decision["rolls"]>[number]; onName: (key: string) => void }) {
+  const sides = rollSides(chain, roll.roll);
+  return (
+    <li className="py-2 border-t border-[#E6E1D6]">
+      <div className="flex justify-between gap-3">
+        <span>{roll.question}{bodyNote(roll.chamber, roll.question) && <span className="text-[#6F6A60]"> {bodyNote(roll.chamber, roll.question)}</span>}</span>
+        <span className="whitespace-nowrap tabular-nums text-[#6F6A60]">{fmtDate(roll.date)}</span>
+      </div>
+      {sides.map((s) => (
+        <div key={s.position} className="mt-0.5">
+          <span className="font-semibold">{POSITION_LABEL[s.position]}</span>, {fmtInt(s.total)}.{" "}
+          {s.paid.length ? (
+            <span className="text-[#3A3732]">
+              {fmtInt(s.paid.length)} received {chain.payer_group} money:{" "}
+              {s.paid.map((o, i) => <Fragment key={o.key}>{i > 0 && ", "}<button type="button" onClick={() => onName(o.key)} className={LINK}>{o.name}</button></Fragment>)}.
+            </span>
+          ) : <span className="text-[#6F6A60]">None received {chain.payer_group} money.</span>}
+        </div>
+      ))}
+    </li>
+  );
+}
+
+// One decision a payer's money runs through. Votes a board took the same day
+// with the same roll call read as one entry.
+function DecisionEntry({ group, projects, titleOf, onSelect, onName }: {
+  group: Chain[]; projects: string[]; titleOf: (k: string) => string; onSelect: (k: string) => void; onName: (key: string) => void;
+}) {
+  const chain = group[0];
+  const d = chain.decision;
+  const state = d.scope === "state";
+  const docs = group.map((c) => c.decision);
+  const title = docs.length === 1 ? d.title : `${docs.length} ${d.scope === "site" ? "rezonings" : "decisions"} the same day`;
+  const governor = [...(d.votes?.values() ?? [])].flat().find((v) => v.body === "Governor");
+  const governorName = [...d.positions.values()].find((x) => x.body === "Governor")?.name;
+  return (
+    <article className="py-4 border-t border-[#D8D2C4]">
+      <h3 className="font-display text-[20px] leading-snug text-[#1C1B19]">{title}</h3>
+      {state ? (
+        <>
+          <p className="mt-1 text-[#3A3732]">
+            {d.status}.{governor ? ` ${governorName}: ${governor.question ?? POSITION_LABEL[governor.position]}, ${fmtDate(governor.date)}.` : ""} {d.reach}{" "}
+            {d.document_url && <a href={d.document_url} target="_blank" rel="noreferrer" className={LINK}>General Assembly record</a>}
+          </p>
+          <ul className="mt-2">{d.rolls?.map((r) => <RollBlock key={r.roll} chain={chain} roll={r} onName={onName} />)}</ul>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-[#3A3732]">
+            {d.scope === "site" ? "Site approval" : "County rule"}, {d.county}, {fmtDate(d.date)}.{" "}
+            {chain.party ? "The payer is a party to the application." : "The payer is not a party to the application on record."}
+          </p>
+          <p className="mt-1">
+            {docs.map((x, i) => (
+              <Fragment key={x.key}>
+                {i > 0 && ", "}
+                {docs.length > 1 && `${x.title}: `}
+                {x.document_url ? <a href={x.document_url} target="_blank" rel="noreferrer" className={LINK}>{x.document}</a> : x.document}
+              </Fragment>
+            ))}
+          </p>
+          <p className="mt-1 text-[#3A3732]">{rollCall(d)}.</p>
+          <ul className="mt-2 border-t border-[#E6E1D6]">{chain.officials.map((o) => <OfficialRow key={o.key} o={o} />)}</ul>
+          {projects.length > 0 && (
+            <p className="mt-2">
+              <span className="text-[#57534B]">Covers </span>
+              {projects.map((k, i) => <Fragment key={k}>{i > 0 && ", "}<button type="button" onClick={() => onSelect(k)} className={LINK}>{titleOf(k)}</button></Fragment>)}.
+            </p>
+          )}
+          {d.outcome && (
+            <p className="mt-2 text-[#57534B]">
+              {d.outcome.url ? <a href={d.outcome.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{d.outcome.text}</a> : d.outcome.text}
+            </p>
+          )}
+        </>
+      )}
     </article>
   );
 }
 
 // The money view's panel: the officials the chosen payer's money reached,
-// those in the two counties' seats first; or the same chains by decision.
+// those in the two counties' seats first; or the same records by decision.
 function MoneyPanel({ payer, chains, politicians, focus, onFocus, list, onList, projectsOf, titleOf, onSelect }: {
-  payer: string | null; chains: Chain[]; politicians: Politician[]; focus: string | null; onFocus: (key: string) => void;
+  payer: string | null; chains: Chain[]; politicians: Politician[]; focus: string | null; onFocus: (key: string | null) => void;
   list: "people" | "decisions"; onList: (l: "people" | "decisions") => void;
   projectsOf: (d: Decision) => string[]; titleOf: (k: string) => string; onSelect: (k: string) => void;
 }) {
-  if (!payer) return <p className="text-[12px] text-[#64748B]">No money lines loaded yet.</p>;
+  if (!payer) return <p className="text-[#57534B]">No money lines loaded yet.</p>;
   const local = politicians.filter((p) => p.seats.length);
   const others = politicians.filter((p) => !p.seats.length);
-  const card = (p: Politician) => <PoliticianCard key={p.key} p={p} focused={p.key === focus} onFocus={onFocus} projectsOf={projectsOf} titleOf={titleOf} onSelect={onSelect} />;
+  const toggle = (k: string) => onFocus(k === focus ? null : k);
+  const entry = (p: Politician) => <PoliticianEntry key={p.key} p={p} open={p.key === focus} onToggle={toggle} projectsOf={projectsOf} titleOf={titleOf} onSelect={onSelect} />;
   const groups = groupChains(chains);
+  const hiddenOpen = others.slice(SHOWN).some((p) => p.key === focus);
   return (
-    <div className="text-[12px] text-[#10132A]">
-      <h2 className="text-[16px] leading-tight mb-1">{payer}</h2>
+    <div className="text-[14px] leading-[1.45] text-[#1C1B19]">
+      <h2 className="font-display text-[30px] leading-none">{payer}</h2>
       {chains.length === 0 ? (
-        <p className="text-[11px] text-[#64748B]">
-          No gifts from {payer} are loaded yet. They load from the state&apos;s filings as you download them (plan decision 8).
-          Most of {payer}&apos;s money in the study went to state officials, so its chains will end at state laws that reach every
-          qualifying data center, and at named sites only where a record names them.
+        <p className="mt-2 text-[#3A3732]">
+          No gifts from {payer} are loaded yet. They load from the state&apos;s filings as you download them.
         </p>
       ) : (
         <>
-          <p className="text-[11px] text-[#64748B] mb-2">
-            {plural(politicians.length, "official")} received {payer} money from 730 days before a recorded action on a data center
-            decision to 365 days after: {fmtInt(local.length)} in seats that cover Loudoun or Prince William, {fmtInt(others.length)} elsewhere.
-            Each gift, vote and site is its own record. Leads, unverified.
-            {chains.some((c) => c.decision.scope === "state") && <> State gifts are VPAP&apos;s rows, as loaded for the study; VPAP republishes the state&apos;s filings.</>}
+          <p className="mt-2 text-[#3A3732]">
+            {plural(politicians.length, "official")} received {payer} money within 730 days before or 365 days after a recorded vote on a data center decision.{" "}
+            {fmtInt(local.length)} {local.length === 1 ? "holds a seat" : "hold seats"} covering Loudoun or Prince William. {fmtInt(others.length)} sit elsewhere.
           </p>
-          <div className="flex gap-1 mb-2" role="tablist" aria-label="List by">
-            {([["people", `Officials (${fmtInt(politicians.length)})`], ["decisions", `Decisions (${fmtInt(groups.length)})`]] as const).map(([k, label]) => (
+          <p className="mt-1 text-[#6F6A60] text-[13px]">
+            Votes come from the General Assembly&apos;s files and county records.{chains.some((c) => c.decision.scope === "state") && " State gifts are VPAP's rows, which republish the state's filings."} All are unverified leads.
+          </p>
+          <div className="flex gap-5 mt-3 border-b border-[#1C1B19]" role="tablist" aria-label="List by">
+            {([["people", `By official (${fmtInt(politicians.length)})`], ["decisions", `By decision (${fmtInt(groups.length)})`]] as const).map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={list === k} onClick={() => onList(k)}
-                className={`px-2.5 py-1 text-[11px] rounded-md border ${list === k ? "bg-white border-[#10132A] text-[#10132A]" : "bg-[#F1F5F9] border-transparent text-[#64748B]"}`}>
+                className={`pb-1 -mb-px border-b-2 ${list === k ? "border-[#1C1B19] font-semibold" : "border-transparent text-[#57534B] hover:text-[#1C1B19]"}`}>
                 {label}
               </button>
             ))}
           </div>
           {list === "people" ? (
             <>
-              <PanelSection title="In Loudoun and Prince William seats">
-                {local.length ? <div className="space-y-2">{local.map(card)}</div>
-                  : <p className="text-[11px] text-[#64748B]">None of the officials in these seats received {payer} money in a vote&apos;s window.</p>}
-              </PanelSection>
+              <h3 className="mt-4 font-semibold">In Loudoun and Prince William seats</h3>
+              {local.length ? <div className="mt-1">{local.map(entry)}</div>
+                : <p className="mt-1 text-[#57534B]">None of the officials in these seats received {payer} money around a vote.</p>}
               {others.length > 0 && (
-                <PanelSection title="Elsewhere in Virginia">
-                  <div className="space-y-2">{others.slice(0, SHOWN).map(card)}</div>
+                <>
+                  <h3 className="mt-6 font-semibold">Elsewhere in Virginia</h3>
+                  <div className="mt-1">{others.slice(0, SHOWN).map(entry)}</div>
                   {others.length > SHOWN && (
-                    <details className="mt-2">
-                      <summary className="text-[11px] text-[#2563EB] cursor-pointer">Show all {fmtInt(others.length)}</summary>
-                      <div className="space-y-2 mt-2">{others.slice(SHOWN).map(card)}</div>
+                    <details className="mt-2" open={hiddenOpen || undefined}>
+                      <summary className="cursor-pointer text-[#1D4E89]">Show the other {fmtInt(others.length - SHOWN)}</summary>
+                      <div className="mt-1">{others.slice(SHOWN).map(entry)}</div>
                     </details>
                   )}
-                </PanelSection>
+                </>
               )}
             </>
           ) : (
-            <div className="space-y-3">
+            <div className="mt-1">
               {groups.map((g) => (
-                <ChainCard key={g.map((c) => c.decision.key).join("+")} group={g} projects={[...new Set(g.flatMap((c) => projectsOf(c.decision)))]} titleOf={titleOf} onSelect={onSelect} />
+                <DecisionEntry key={g.map((c) => c.decision.key).join("+")} group={g} projects={[...new Set(g.flatMap((c) => projectsOf(c.decision)))]} titleOf={titleOf} onSelect={onSelect}
+                  onName={(k) => { onList("people"); onFocus(k); }} />
               ))}
             </div>
           )}
@@ -1950,20 +1919,20 @@ function CopyTesteVote({ t }: { t: ReviewCopyTeste }) {
   const m = t.motions[t.decisive!];
   return (
     <div className="mt-1">
-      <div className="text-[#64748B]">
+      <div className="text-[#57534B]">
         {t.meeting_date ?? "Date not read"}, from{" "}
-        <a href={t.record_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">&ldquo;{t.document}&rdquo;</a>
+        <a href={t.record_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">&ldquo;{t.document}&rdquo;</a>
         {t.ocr ? " (a signed scan, read by OCR; unverified)" : " (unverified)"}:
       </div>
-      <blockquote className="border-l-2 border-[#CBD5E1] pl-2 text-[#334155]">
+      <blockquote className="border-l-2 border-[#BDB6A6] pl-2 text-[#3A3732]">
         <p>{m.text}{m.seconded_by ? ` Seconded by ${m.seconded_by}.` : ""}</p>
         {m.vote_line && <p className="mt-0.5">{m.vote_line}</p>}
       </blockquote>
-      {t.checks?.map((c) => <div key={c} className="text-amber-900 bg-amber-50 rounded px-1.5 mt-0.5">Check the scan: {c}.</div>)}
+      {t.checks?.map((c) => <div key={c} className="text-[#6B4E16] border-l-2 border-[#B08D3C] px-1.5 mt-0.5">Check the scan: {c}.</div>)}
       {m.tally && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-2 mt-0.5">
           {TALLY_LABEL.filter(([k]) => m.tally![k].length).map(([k, label]) => (
-            <Fragment key={k}><dt className="text-[#64748B]">{label}</dt><dd>{m.tally![k].join(", ")}</dd></Fragment>
+            <Fragment key={k}><dt className="text-[#57534B]">{label}</dt><dd>{m.tally![k].join(", ")}</dd></Fragment>
           ))}
         </dl>
       )}
@@ -1975,17 +1944,17 @@ function CopyTesteVote({ t }: { t: ReviewCopyTeste }) {
 // documents), then the GIS row the map took it from.
 function RecordLinks({ record, recordLabel, gis, missing }: { record: string | null; recordLabel: string; gis: string; missing?: string }) {
   return (
-    <div className="text-[10px] text-[#64748B]">
-      {record ? <a href={record} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{recordLabel}</a> : <span>{missing ?? "no county record link"}</span>}
-      {" · "}<a href={gis} target="_blank" rel="noreferrer" className="hover:underline">GIS data</a>
+    <div className="text-[12px] text-[#57534B]">
+      {record ? <a href={record} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">{recordLabel}</a> : <span>{missing ?? "no county record link"}</span>}
+      {", "}<a href={gis} target="_blank" rel="noreferrer" className="hover:underline">GIS data</a>
     </div>
   );
 }
 
 function PanelSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-[#EEF1F5] pt-3 mt-3">
-      <h3 className="text-[10px] uppercase tracking-[0.08em] text-[#64748B] mb-2">{title}</h3>
+    <section className="border-t border-[#1C1B19] pt-2 mt-6">
+      <h3 className="font-display text-[20px] leading-tight mb-2">{title}</h3>
       {children}
     </section>
   );

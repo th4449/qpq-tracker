@@ -60,7 +60,7 @@ export function ReviewControls({ project, reviewer, onReviewer, busy, error, uni
 
   return (
     <section className="border-t border-[#EEF1F5] pt-3 mt-3">
-      <h3 className="text-[10px] uppercase tracking-[0.08em] text-[#64748B] mb-2">Review</h3>
+      <h3 className="font-display text-[20px] leading-tight text-[#1C1B19] mb-2">Review</h3>
       <details className="mb-2 rounded bg-[#F8FAFC] px-2 py-1.5" open={project.status === "pending"}>
         <summary className="text-[11px] text-[#334155] cursor-pointer">What to check</summary>
         <div className="text-[11px] text-[#475569] mt-1 space-y-1">
@@ -200,7 +200,7 @@ function ReviewerField({ onSave }: { onSave: (name: string) => void }) {
   const [value, setValue] = useState("");
   return (
     <form className="flex gap-1.5 mb-2" onSubmit={(e) => { e.preventDefault(); if (value.trim()) onSave(value.trim()); }}>
-      <input value={value} onChange={(e) => setValue(e.target.value)} maxLength={80} placeholder="Your name or initials, to record decisions"
+      <input value={value} onChange={(e) => setValue(e.target.value)} maxLength={80} placeholder="Your name, to record decisions"
         aria-label="Reviewer" className="flex-1 min-w-0 px-2 py-1 text-[11px] rounded border border-amber-300" />
       <button type="submit" disabled={!value.trim()} className="px-2 py-0.5 rounded text-[10px] bg-[#1A3656] text-white disabled:opacity-40">Set</button>
     </form>
