@@ -638,7 +638,10 @@ study's section 11. Until an item is resolved, the figures it touches stay
 out of the cache.
 
 All five were resolved in a first pass on 2026-11-01. They stay `open`
-in `dc_verification_items` until you accept the resolutions.
+in `dc_verification_items` until you accept the resolutions. On
+2026-11-03 you approved the corrections in `corrections-draft.md`; the
+study, case study and evidence file were corrected, and four items are
+marked resolved in local staging. `gateway-dates` stays open.
 
 | Key | Resolution | Where the published text is wrong |
 |---|---|---|
