@@ -666,11 +666,12 @@ in them (no member votes), and budget amendments. The gift rows are
 VPAP's; they are checked against ELECT as the hand-downloaded files
 arrive.
 
-To check before anything is published: the evidence file's chain 2 is
-titled "Dominion → Herring & Lopez", but the loaded VPAP rows show no
-Dominion gift to Lopez under either of his entity rows (2023 to 2026); the
-chain's text gives a Dominion figure for Herring only. That is a claim
-about a named person and waits for your decision. A review bar takes the reviewer's name; the panel's review
+Chain 2 of the evidence file was titled "Dominion → Herring & Lopez",
+but the loaded VPAP rows show no Dominion gift to Lopez under either of
+his entity rows (2023 to 2026), and the chain's text gave a Dominion
+figure for Herring only. **Retitled 2026-11-03 at your decision:**
+"Dominion → Herring → HB 2578 tabled". The text still records that Lopez
+voted to table the bill, which the roll shows. A review bar takes the reviewer's name; the panel's review
 section posts decisions to `/api/dc-map/review`, which answers only in
 review mode, on a local host name, to a same-origin JSON request, and
 writes only to a database on this machine.
