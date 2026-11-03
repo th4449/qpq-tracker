@@ -601,9 +601,9 @@ executed locally. The public record shows it:
 **Voters produced the reversals, acting outside their legislatures.**
 Every reversal in this study came from outside the legislature that
 had the power to act: Georgia's PSC incumbents removed at the ballot
-(Nov 4, 2025); Prince William's board chair defeated in a primary over
-the Digital Gateway (June 2023) and the rezoning voided in court (Aug
-2025, affirmed Mar 2026); Port Washington's first-in-the-nation
+(Nov 4, 2025); Prince William's board chair defeated in her primary
+(June 2023), seven months after she voted for the Digital Gateway plan,
+and the three rezonings voided in court (Aug 2025, affirmed Mar 2026); Port Washington's first-in-the-nation
 referendum (Apr 7, 2026, ~66%); North Carolina's three override
 Democrats defeated in primaries (Mar 3, 2026); Tucson's 7-0 rejection
 under public pressure (Aug 6, 2025); the Loudoun and Prince William
@@ -799,7 +799,7 @@ session, and how it was checked.
 | California payer rows | each payer's own Form 461 Part 5 / Schedule E contributions against recipients' Schedule A receipts, as totals per recipient committee (recipients split cheques across lines) | Google 99.9%, Meta 99.4%, PG&E 97.2%, Amazon 95.7%, Sempra 93.9%, Oracle 100%; Edison 82.2% (98.6% without one $2,000,000 gift the recipient has not reported) |
 | Prince William gifts (corrected 2026-11-03) | ELECT reports 321216, 310629, 340732, 310056, 340721, 320510, 339690 and 407358 (IBEW); 454167 and 480495 (Vega's PAC and campaign) | Corrects section 6.2. IBEW Local 26's $55,000 in kind went to Wheeler alone. Angry, Bailey and Franklin took $7,600 each in cash from the national IBEW PAC. Harney's $15,000 went to Vega's campaign, not her PAC. The Duarte Mulhausen and Kuhn gifts are out until their filings are read |
 | Vega's data center votes (corrected 2026-11-03) | signed Prince William resolutions and ordinances, 2020 to Sept 2026 | Corrects section 6.2: "Pro-development bloc" is not supported. She voted no on the Digital Gateway plan and rezonings, Devlin, Innovation on the Parkway and Hornbaker. She moved three approvals in her own district and seconded Ord. 26-67 |
-| Local outcomes (corrected 2026-11-03) | Loudoun Action Report, Oct 20, 2026; Prince William Ord. 26-67, Res. 26-559 and Ord. 23-57, 23-58 and 23-59 | Corrects section 6.2. Loudoun deferred its pause resolution to Nov 17, 2026. Prince William kept by-right data centers on overlay sites with an approval or an application filed within 90 days. The Dec 13, 2023 votes approved three rezonings, 4-3 with one abstention. "Abandoned Apr 2026" is out until the court order and the withdrawals are read |
+| Local outcomes (corrected 2026-11-03) | Loudoun Action Report, Oct 20, 2026; Prince William Ord. 26-67, Res. 26-559 and Ord. 23-57, 23-58 and 23-59 | Corrects section 6.2. Loudoun deferred its pause resolution to Nov 17, 2026. Prince William kept by-right data centers on overlay sites with an approval or an application filed within 90 days. The Dec 13, 2023 votes approved three rezonings, 4-3 with one abstention. "Abandoned Apr 2026" is out until the court order and the withdrawals are read. Section 6.4 now gives the chair's primary loss in sequence, seven months after her vote for the Gateway plan, not as a cause |
 | California committee ids | Cal-Access export cover pages | all 16 politicians' committees found by name on 2023-2026 Form 460 covers; payer ids are the public XREF filer ids, which differ from FILERNAME_CD's FILER_ID for older committees |
 
 ## 12. Proofing pass (2026-10-15)

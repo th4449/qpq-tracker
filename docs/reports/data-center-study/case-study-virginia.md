@@ -260,10 +260,9 @@ local revenue for it and Portsmouth gets the bill.
   the Amazon correspondence the old council had withheld.
 - **January 2024.** King George's new board voted to renegotiate the
   Amazon performance agreement its predecessor had signed.
-- **August 2025, March 2026, April 2026.** The Digital Gateway
-  rezoning was voided for defective public notice, affirmed on appeal,
-  and abandoned by Compass and QTS; the county dropped its defence
-  unanimously.
+- **August 2025 and March 2026.** The three Digital Gateway rezonings
+  were voided for defective public notice. The ruling was affirmed on
+  appeal.
 - **November 4, 2025.** Virginia elected a governor who had taken
   nothing from Dominion and an attorney general who had refused its
   money outright, against a ticket that had taken $260,000 and $1.45

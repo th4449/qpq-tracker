@@ -3,7 +3,7 @@
 Drafted 2026-11-03. Items 1 to 17 were approved and applied on
 2026-11-03, as written here, with chain 9 cut and the Boddye clause and
 the Briskman sentence kept. Items 18 to 22, found while applying them,
-wait for approval. Each item changes what the study says about a named
+were approved and applied the same day. Each item changes what the study says about a named
 official or about a vote. Every record cited was reread for this draft.
 The records are listed in `verification-log.md`.
 
@@ -386,7 +386,7 @@ don't support one pattern. If you keep it, use this text:
 > filing window when it limited by-right data centers on Sept 22, 2026
 > (Res. 26-559 failed 3-5; Vega voted no).
 
-## Found while applying items 1 to 17 (not applied)
+## Found while applying items 1 to 17 (applied 2026-11-03)
 
 These passages repeat the cause given in item 5, or the unread
 "abandoned" claim in item 3. Items 18 to 21 are on the site. The
