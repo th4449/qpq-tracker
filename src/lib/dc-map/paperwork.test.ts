@@ -42,19 +42,24 @@ describe("sortRecords", () => {
     expect(out.other.map((a) => a.key)).toEqual(["ZMAP-2012-0021"]);
   });
 
-  it("counts an application on its county description, its LandMARC record, or the applicant's paperwork", () => {
+  it("counts an application on its county description, its LandMARC record, the applicant's paperwork or a text match in it", () => {
     const apps = [
       app("text", { matched_by: ["pnnl_point", "text"] }),
       app("lm-desc"),
       app("lm-doc"),
       app("paper"),
       app("paper-rejected"),
+      app("match"),
     ];
     const lm = new Map([
       ["lm-desc", landmarc("lm-desc", { data_center_terms: { description: true, documents: [] } })],
       ["lm-doc", landmarc("lm-doc", { data_center_terms: { description: false, documents: ["DATA CENTER ELEVATIONS.pdf"] } })],
     ]);
-    const ids = new Map([["paper", [ident("paper")]], ["paper-rejected", [ident("paper-rejected", "rejected")]]]);
+    const ids = new Map([
+      ["paper", [ident("paper")]],
+      ["paper-rejected", [ident("paper-rejected", "rejected")]],
+      ["match", [{ ...ident("match"), method: "text_match" as const }]],
+    ]);
     const out = sortRecords(project(), apps, lm, ids);
     expect(Object.fromEntries(out.dataCenter.map((d) => [d.application.key, d.bases]))).toEqual({
       text: ["county_description"],
@@ -62,6 +67,8 @@ describe("sortRecords", () => {
       "lm-doc": ["landmarc_documents"],
       paper: ["applicant_paperwork"],
     });
+    // A text match alone makes a possible data center application only.
+    expect(out.possible.map((d) => [d.application.key, d.bases])).toEqual([["match", ["paperwork_mentions"]]]);
     expect(out.other.map((a) => a.key)).toEqual(["paper-rejected"]);
   });
 
@@ -123,6 +130,7 @@ describe("applicantsOf", () => {
       { role: "Applicant", organization: "Stack Infrastructure", person: null },
       { role: "Representative/Authorized Agent", organization: "Stack Infrastructure", person: null },
       { role: "Co-Applicant", organization: null, person: "A Person" },
+      { role: "Applicant", organization: "Legacy Conversion Contact", person: null },
     ] }))).toEqual(["Stack Infrastructure", "A Person"]);
   });
 });

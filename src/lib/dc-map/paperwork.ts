@@ -18,7 +18,8 @@ export type DataCenterBasis =
   | "county_description"
   | "landmarc_description"
   | "landmarc_documents"
-  | "applicant_paperwork";
+  | "applicant_paperwork"
+  | "paperwork_mentions";
 
 export const BASIS_TEXT: Record<DataCenterBasis, string> = {
   county_dc_layer: "Prince William's data center layer names this case",
@@ -27,6 +28,7 @@ export const BASIS_TEXT: Record<DataCenterBasis, string> = {
   landmarc_description: "its LandMARC description mentions a data center",
   landmarc_documents: "a document on its record names a data center",
   applicant_paperwork: "the applicant's paperwork asks for data center use (a reviewer's reading, unverified)",
+  paperwork_mentions: "a downloaded form or report on its record mentions a data center (text match, unverified: read the quote)",
 };
 
 const DATA_CENTER = /data\s*cent(er|re)/i;
@@ -43,7 +45,9 @@ export function dataCenterBases(
   if ((a.matched_by ?? []).includes("text")) out.push("county_description");
   if (landmarc?.data_center_terms.description) out.push("landmarc_description");
   if (landmarc?.data_center_terms.documents.length) out.push("landmarc_documents");
-  if (identifications.some((i) => i.status !== "rejected")) out.push("applicant_paperwork");
+  const open = identifications.filter((i) => i.status !== "rejected");
+  if (open.some((i) => i.method !== "text_match")) out.push("applicant_paperwork");
+  if (open.some((i) => i.method === "text_match")) out.push("paperwork_mentions");
   return out;
 }
 
@@ -56,26 +60,31 @@ export type DataCenterApplication = {
 
 export type SortedRecords = {
   dataCenter: DataCenterApplication[];
+  // Only a text match says data center: shown with the quote, not counted.
+  possible: DataCenterApplication[];
   rules: ReviewApplication[];
   other: ReviewApplication[];
 };
 
 // A countywide measure that names data centers, or Prince William's Data
 // Center Opportunity Zone overlay, is a rule that applies to the site. A
-// site-scale record with a basis is a data center application. The rest
-// cover the site and say nothing yet about a data center.
+// site-scale record with a basis is a data center application, or only a
+// possible one when its sole basis is a text match in its documents (a
+// mention is not a request). The rest cover the site and say nothing yet
+// about a data center.
 export function sortRecords(
   project: ReviewProject,
   applications: ReviewApplication[],
   landmarcByApplication: Map<string, ReviewLandmarcRecord>,
   identificationsByApplication: Map<string, ReviewIdentification[]>,
 ): SortedRecords {
-  const out: SortedRecords = { dataCenter: [], rules: [], other: [] };
+  const out: SortedRecords = { dataCenter: [], possible: [], rules: [], other: [] };
   for (const a of applications) {
     const landmarc = landmarcByApplication.get(a.key);
     const identifications = identificationsByApplication.get(a.key) ?? [];
     const bases = dataCenterBases(a, project, landmarc, identifications);
     if (a.kind === "pwc_overlay" || (a.area_wide_hint && bases.length)) out.rules.push(a);
+    else if (bases.length === 1 && bases[0] === "paperwork_mentions") out.possible.push({ application: a, bases, landmarc: landmarc ?? null, identifications });
     else if (bases.length) out.dataCenter.push({ application: a, bases, landmarc: landmarc ?? null, identifications });
     else out.other.push(a);
   }
@@ -121,7 +130,12 @@ export function keyDocuments(record: ReviewLandmarcRecord): { kind: keyof typeof
   ];
 }
 
+// LandMARC puts "Legacy Conversion Contact" on records carried over from
+// the old system: a placeholder, not an applicant.
+const PLACEHOLDER = /^legacy\b/i;
+
 export function applicantsOf(record: ReviewLandmarcRecord | null): string[] {
   if (!record) return [];
-  return [...new Set(record.contacts.filter((c) => /applicant/i.test(c.role ?? "")).map((c) => c.organization ?? c.person).filter((x): x is string => Boolean(x)))];
+  return [...new Set(record.contacts.filter((c) => /applicant/i.test(c.role ?? "")).map((c) => c.organization ?? c.person)
+    .filter((x): x is string => Boolean(x) && !PLACEHOLDER.test(x!)))];
 }

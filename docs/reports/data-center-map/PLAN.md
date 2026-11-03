@@ -560,7 +560,25 @@ application rose from 21 to 31 of 128 (one of them, Compass Creek Section
 applications are the ones to read: 89 have a LandMARC record (57 of them
 list an application form, statement of justification or staff report) and
 58, from before 2010, reach LandMARC only through a search. Prince William:
-67 of 77 sites have a case its own data center layer names. A review bar takes the reviewer's name; the panel's review
+67 of 77 sites have a case its own data center layer names.
+
+Documents, 2026-11-03 (downloads approved that day; all leads). The 37
+signed copy testes on the 41 Loudoun data center applications were read
+(`copy-teste-votes.js`): each motion and vote line is kept verbatim and
+split into yes, no, abstain, recused and absent, with names as the record
+gives them, not matched to officials. The deciding vote was read for all
+31 applications that have one; 28 of the 31 sites with a data center
+application now show it. Two votes are flagged for a check against the
+scan (a dropped comma in SPEX-2011-0018; eight names on SPEX-2015-0027).
+One misread was caught and fixed before any row was written: OCR made a
+semicolon a colon in ZMAP-2017-0003 (5-4 to approve), and the first reader
+put all nine members under No. The application forms and statements for
+the 57 covering applications were searched for "data center"
+(`paperwork-text-matches.js`): 28 mention one. A mention is not a request,
+so these show as *possible* data center applications, with the quote, and
+are not counted. Loudoun now stands at 31 sites with a data center
+application, 45 with only possible ones, and 52 with neither. The 43
+disclosures are saved and read to text; their parties are phase 4. A review bar takes the reviewer's name; the panel's review
 section posts decisions to `/api/dc-map/review`, which answers only in
 review mode, on a local host name, to a same-origin JSON request, and
 writes only to a database on this machine.

@@ -153,13 +153,19 @@ export type ReviewLandmarcRecord = {
   evidence_label: "lead";
 };
 
-// A reviewer's reading of an application's own paperwork
-// (scripts/ingest/dc-map/paperwork-identifications.js). A lead until accepted.
+// An application's own paperwork read for data center use: by a reviewer
+// (scripts/ingest/dc-map/paperwork-identifications.js) or by a text match
+// on the downloaded forms (paperwork-text-matches.js). A lead until accepted.
 export type ReviewIdentification = {
   record_key: string;
   application_key: string;
   application_number: string;
   applicant: string | null;
+  // Absent on reviewer readings.
+  method?: "text_match";
+  document_kind?: string;
+  mentions?: number;
+  ocr?: boolean;
   document: string;
   page: number | null;
   quote: string;
@@ -170,7 +176,29 @@ export type ReviewIdentification = {
   evidence_label: "lead";
 };
 
-export type ProposalLink ={ a: string; b: string; basis: "inside_pnnl_campus" | "inside_county_campus" | "county_building_in_pnnl_outline" | "same_county_case" | "data_center_application" | "reviewer_merge"; via: string | null };
+// A Loudoun copy teste, the clerk's signed record of a Board action
+// (scripts/ingest/dc-map/copy-teste-votes.js). Motions and vote lines are
+// verbatim; names are as the record gives them, not yet matched to officials.
+export type CopyTesteTally = { yes: string[]; no: string[]; abstain: string[]; absent: string[]; recused: string[]; other: string[] };
+
+export type ReviewCopyTeste = {
+  record_key: string;
+  application_key: string;
+  application_number: string;
+  document: string;
+  record_url: string;
+  ocr: boolean;
+  meeting_date: string | null;
+  motions: { mover: string; text: string; seconded_by: string | null; amended: boolean; vote_line: string | null; tally: CopyTesteTally | null }[];
+  decisive: number | null;
+  // What a reviewer should check against the scan.
+  checks: string[];
+  read_by: string;
+  status: "pending" | "accepted" | "rejected";
+  evidence_label: "lead";
+};
+
+export type ProposalLink = { a: string; b: string; basis: "inside_pnnl_campus" | "inside_county_campus" | "county_building_in_pnnl_outline" | "same_county_case" | "data_center_application" | "reviewer_merge"; via: string | null };
 
 export type ReviewLogEntry = { action: "accept" | "reject" | "reopen" | "rename" | "split" | "merge"; reviewer: string; at: string; note: string | null };
 
@@ -218,6 +246,7 @@ export type ReviewPayload = {
   // Absent from payloads written before 2026-11-03.
   landmarc_records?: ReviewLandmarcRecord[];
   identifications?: ReviewIdentification[];
+  copy_testes?: ReviewCopyTeste[];
 };
 
 export function reviewModeEnabled(): boolean {

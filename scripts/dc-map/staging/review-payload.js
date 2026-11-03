@@ -127,6 +127,11 @@ function build() {
     select coalesce(json_agg((payload - 'source_url') || jsonb_build_object('status', status) order by payload->>'application_number'), '[]')
     from dc_review_queue where kind = 'dc_application_identification'`);
 
+  // Signed copy testes read for each data center application's vote.
+  const copyTestes = queryJson(`
+    select coalesce(json_agg((payload - 'source_url' - 'sha256' - 'county') || jsonb_build_object('status', status) order by payload->>'application_number'), '[]')
+    from dc_review_queue where kind = 'loudoun_copy_teste' and status <> 'rejected'`);
+
   const payload = {
     mode: "review",
     generated_at: new Date().toISOString(),
@@ -142,6 +147,7 @@ function build() {
     plans,
     landmarc_records: landmarcRecords,
     identifications,
+    copy_testes: copyTestes,
   };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(payload));
@@ -158,6 +164,7 @@ function build() {
     plans_holding_a_site: plans.length,
     landmarc_records: landmarcRecords.length,
     identifications: identifications.length,
+    copy_testes: copyTestes.length,
   };
 }
 

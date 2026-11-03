@@ -17,7 +17,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as d3 from "d3";
 import { decodeDistricts, decodeRoads, rewindForD3, type BaseFile, type DistrictKind, type DistrictsFile, type Road, type StreetsFile } from "@/lib/dc-map/basemap";
@@ -28,7 +28,7 @@ import {
 } from "@/lib/dc-map/paperwork";
 import { ReviewControls, type UnitOption } from "./ReviewControls";
 import type {
-  ProposalLink, ReviewApplication, ReviewCountyBuilding, ReviewCountyCampus, ReviewIdentification, ReviewLandmarcRecord,
+  CopyTesteTally, ProposalLink, ReviewApplication, ReviewCopyTeste, ReviewCountyBuilding, ReviewCountyCampus, ReviewIdentification, ReviewLandmarcRecord,
   ReviewPayload, ReviewPendingCase, ReviewPlan, ReviewProject, ReviewSite,
 } from "@/lib/dc-map/data";
 
@@ -273,6 +273,11 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     for (const i of payload.identifications ?? []) m.set(i.application_key, [...(m.get(i.application_key) ?? []), i]);
     return m;
   }, [payload.identifications]);
+  const testesByApp = useMemo(() => {
+    const m = new Map<string, ReviewCopyTeste[]>();
+    for (const t of payload.copy_testes ?? []) m.set(t.application_key, [...(m.get(t.application_key) ?? []), t]);
+    return m;
+  }, [payload.copy_testes]);
   const sortedFor = useCallback((p: ReviewProject) => sortRecords(p, applicationsFor(p), landmarcByApp, identsByApp), [applicationsFor, landmarcByApp, identsByApp]);
   const plansFor = useCallback((p: ReviewProject) => collect(plansByUnit, p.pnnl_keys)
     .sort((a, b) => (b.application_date ?? "").localeCompare(a.application_date ?? "")), [plansByUnit]);
@@ -647,7 +652,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       }} />
   ) : null;
   const panel = project ? (
-    <ProjectPanel project={project} sorted={sortedFor(project)} plans={plansFor(project)} pending={pendingFor(project)}
+    <ProjectPanel project={project} sorted={sortedFor(project)} testesByApp={testesByApp} plans={plansFor(project)} pending={pendingFor(project)}
       sitesByKey={sitesByKey} buildingsByKey={buildingsByKey} campusesByKey={campusesByKey} review={review}
       stage={stageByKey.get(project.proposal_key) ?? { stage: "existing", basis: "" }}
       onZoom={() => showOnMap(project)} closeLabel={phone ? `Back to ${tab}` : "Close"}
@@ -858,9 +863,10 @@ function shownFlags(p: ReviewProject, dataCenterApplications: number): ReviewPro
   return p.flags.filter((f) => !(f === "no_data_center_application_found" && dataCenterApplications > 0));
 }
 
-function ProjectPanel({ project, sorted, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, onZoom, onClose, closeLabel }: {
+function ProjectPanel({ project, sorted, testesByApp, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, onZoom, onClose, closeLabel }: {
   project: ReviewProject;
   sorted: SortedRecords;
+  testesByApp: Map<string, ReviewCopyTeste[]>;
   plans: ReviewPlan[];
   pending: ReviewPendingCase[];
   sitesByKey: Map<string, ReviewSite>;
@@ -872,10 +878,10 @@ function ProjectPanel({ project, sorted, plans, pending, sitesByKey, buildingsBy
   onClose: () => void;
   closeLabel: string;
 }) {
-  const { dataCenter, rules, other } = sorted;
+  const { dataCenter, possible, rules, other } = sorted;
   // The plans layer repeats each legislative application as a plan row.
-  const appNumbers = new Set([...dataCenter.map((d) => d.application), ...rules, ...other].map((a) => a.number).filter(Boolean));
-  const dcPlans = dataCenterPlans(plans, [...dataCenter.map((d) => d.application), ...rules, ...other]);
+  const appNumbers = new Set([...dataCenter.map((d) => d.application), ...possible.map((d) => d.application), ...rules, ...other].map((a) => a.number).filter(Boolean));
+  const dcPlans = dataCenterPlans(plans, [...dataCenter.map((d) => d.application), ...possible.map((d) => d.application), ...rules, ...other]);
   const otherPlans = plans.filter((p) => !dcPlans.includes(p) && !(p.number && appNumbers.has(p.number)));
   const otherSite = other.filter((a) => !a.area_wide_hint);
   const otherArea = other.filter((a) => a.area_wide_hint);
@@ -931,6 +937,14 @@ function ProjectPanel({ project, sorted, plans, pending, sitesByKey, buildingsBy
         ) : (
           <ul className="space-y-3">{dataCenter.map((d) => <DataCenterApplicationRow key={d.application.key} d={d} />)}</ul>
         )}
+        {possible.length > 0 && (
+          <div className="mt-3">
+            <h4 className="text-[11px] text-[#64748B] mb-1">
+              Possible data center applications: their documents mention a data center. A mention is not a request; read the quote.
+            </h4>
+            <ul className="space-y-3">{possible.map((d) => <DataCenterApplicationRow key={d.application.key} d={d} possible />)}</ul>
+          </div>
+        )}
         {dcPlans.length > 0 && (
           <div className="mt-3">
             <h4 className="text-[11px] text-[#64748B] mb-1">Plans that name a data center (decided by county staff; no board vote)</h4>
@@ -955,21 +969,22 @@ function ProjectPanel({ project, sorted, plans, pending, sitesByKey, buildingsBy
           <ul className="space-y-2">
             {dataCenter.map(({ application: a, landmarc }) => {
               const votes = landmarc?.documents.filter((x) => x.kind === "vote_record") ?? [];
+              const read = (testesByApp.get(a.key) ?? []).filter((t) => t.decisive !== null);
               return (
                 <li key={a.key} className="text-[11px]">
                   <div><strong className="font-medium">{a.number ?? a.key}</strong><span className="text-[#64748B]"> · {dateLine(a)}</span></div>
-                  {votes.length > 0 ? (
+                  {read.map((t) => <CopyTesteVote key={t.record_key} t={t} />)}
+                  {read.length === 0 && (votes.length > 0 ? (
                     <div>
                       Signed record of the vote:{" "}
                       {votes.map((v, i) => (
                         <span key={v.name}>{i > 0 && ", "}<a href={landmarc!.record_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">&ldquo;{v.name}&rdquo;</a></span>
                       ))}{" "}
-                      <span className="text-[#64748B]">(Attachments tab of the county record)</span>
+                      <span className="text-[#64748B]">(Attachments tab of the county record; not read yet)</span>
                     </div>
                   ) : (
-                    <div className="text-[#64748B]">{landmarc ? "No signed vote record among the county record's documents." : a.county === "Loudoun" ? "No LandMARC record loaded for this application." : "The signed resolution is on the county's ePortal record."}</div>
-                  )}
-                  <div className="text-[#94A3B8]">How each supervisor voted: read from that record in phase 3.</div>
+                    <div className="text-[#64748B]">{landmarc ? "No signed vote record among the county record's documents." : a.county === "Loudoun" ? "No LandMARC record loaded for this application." : "The signed resolution is on the county's ePortal record; read in phase 3."}</div>
+                  ))}
                 </li>
               );
             })}
@@ -1123,7 +1138,7 @@ function ProjectPanel({ project, sorted, plans, pending, sitesByKey, buildingsBy
 
 // One data center application: why it counts as one, who applied, and the
 // documents to open on its county record.
-function DataCenterApplicationRow({ d }: { d: DataCenterApplication }) {
+function DataCenterApplicationRow({ d, possible = false }: { d: DataCenterApplication; possible?: boolean }) {
   const { application: a, bases, landmarc, identifications } = d;
   const docs = landmarc ? keyDocuments(landmarc) : [];
   const applicants = applicantsOf(landmarc);
@@ -1134,10 +1149,15 @@ function DataCenterApplicationRow({ d }: { d: DataCenterApplication }) {
         <span className="text-[#64748B]"> · {typeLabel(a)} · {dateLine(a)}</span>
       </div>
       {a.name && <div>{a.project_name && a.project_name !== a.name ? `${a.name} (${a.project_name})` : a.name}</div>}
-      <div className="text-[10px] text-[#64748B]">Counted because {bases.map((b) => BASIS_TEXT[b]).join("; ")}.</div>
+      <div className="text-[10px] text-[#64748B]">{possible ? "Listed because" : "Counted because"} {bases.map((b) => BASIS_TEXT[b]).join("; ")}.</div>
       {identifications.map((i) => (
         <blockquote key={i.record_key} className="mt-1 border-l-2 border-amber-300 pl-2 text-[#334155]">
-          &ldquo;{i.quote}&rdquo; <span className="text-[#64748B]">({i.document}, page {i.page ?? "not given"}{i.applicant ? `; applicant named there: ${i.applicant}` : ""})</span>
+          &ldquo;{i.quote}&rdquo;{" "}
+          <span className="text-[#64748B]">
+            ({i.document}, page {i.page ?? "not given"}
+            {i.applicant ? `; applicant named there: ${i.applicant}` : ""}
+            {i.method === "text_match" ? `; text match${i.mentions ? `, ${plural(i.mentions, "mention")} in the documents read` : ""}${i.ocr ? ", read by OCR" : ""}` : ""})
+          </span>
         </blockquote>
       ))}
       {applicants.length > 0 && <div className="mt-1"><span className="text-[#64748B]">Applicant of record in LandMARC:</span> {applicants.join(", ")}</div>}
@@ -1183,6 +1203,35 @@ function ApplicationRow({ a }: { a: ReviewApplication }) {
         </div>
       )}
     </li>
+  );
+}
+
+const TALLY_LABEL: [keyof CopyTesteTally, string][] = [["yes", "Yes"], ["no", "No"], ["abstain", "Abstain"], ["recused", "Recused"], ["absent", "Absent"], ["other", "Unread"]];
+
+// The deciding motion from a copy teste, verbatim, then the vote line split
+// into columns. Names are as the record gives them.
+function CopyTesteVote({ t }: { t: ReviewCopyTeste }) {
+  const m = t.motions[t.decisive!];
+  return (
+    <div className="mt-1">
+      <div className="text-[#64748B]">
+        {t.meeting_date ?? "Date not read"}, from{" "}
+        <a href={t.record_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">&ldquo;{t.document}&rdquo;</a>
+        {t.ocr ? " (a signed scan, read by OCR; unverified)" : " (unverified)"}:
+      </div>
+      <blockquote className="border-l-2 border-[#CBD5E1] pl-2 text-[#334155]">
+        <p>{m.text}{m.seconded_by ? ` Seconded by ${m.seconded_by}.` : ""}</p>
+        {m.vote_line && <p className="mt-0.5">{m.vote_line}</p>}
+      </blockquote>
+      {t.checks?.map((c) => <div key={c} className="text-amber-900 bg-amber-50 rounded px-1.5 mt-0.5">Check the scan: {c}.</div>)}
+      {m.tally && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-2 mt-0.5">
+          {TALLY_LABEL.filter(([k]) => m.tally![k].length).map(([k, label]) => (
+            <Fragment key={k}><dt className="text-[#64748B]">{label}</dt><dd>{m.tally![k].join(", ")}</dd></Fragment>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 
