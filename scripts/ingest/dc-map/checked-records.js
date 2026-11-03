@@ -1,0 +1,119 @@
+// scripts/ingest/dc-map/checked-records.js
+//
+// Records already read by hand from primary documents in this project, so
+// the money view (PLAN.md section 10) has its first chains before the
+// hand-downloaded ELECT files and signed resolutions arrive:
+//
+//   votes   the Digital Gateway plan amendment and its three rezonings, as
+//           read from Res. 22-508 and Ord. 23-57, 23-58 and 23-59
+//           (verification-log.md, section 5, gateway-dates)
+//   money   IBEW gifts to the Prince William supervisors who voted on them,
+//           as read from ELECT reports (corrections-draft.md, item 1,
+//           "Record"; committee names from the report index read the same
+//           day)
+//
+// Each row cites its document. When the ELECT files and signed resolutions
+// are loaded, those loaders write the same kinds and these rows are checked
+// against them. Rows go to dc_review_queue as pending leads.
+//
+//   node scripts/ingest/dc-map/checked-records.js [--dry-run]
+
+const { queueSql, runSql } = require("./staging");
+
+const GATEWAY = ["REZ2022-00032", "REZ2022-00033", "REZ2022-00036"];
+const VOID = {
+  text: "Void ab initio: Prince William Circuit Court, CL24-375, order of Aug 7, 2025 (final order effective Sept 15, 2025); affirmed by the Court of Appeals of Virginia, Mar 31, 2026",
+  url: "https://www.vacourts.gov/static/opinions/opncavwp/1592254.pdf",
+};
+const REZ_TALLY = { yes: ["Angry", "Bailey", "Franklin", "Wheeler"], no: ["Lawson", "Vega", "Weir"], abstain: ["Boddye"], absent: [], recused: [] };
+
+const VOTES = [
+  {
+    record_key: "pwc:res-22-508", title: "PW Digital Gateway comprehensive plan amendment", application_numbers: ["CPA2021-00004"],
+    covers_applications: GATEWAY, scope: "area", date: "2022-11-01", document: "Res. 22-508", document_id: null, page: 7,
+    url: "https://www.pwcva.gov/assets/2023-01/CPA2021-00004%20BoCS%20Res._No._22-508.pdf", moved_by: "Angry", seconded_by: "Bailey",
+    tally: { yes: ["Angry", "Bailey", "Boddye", "Franklin", "Wheeler"], no: ["Lawson", "Vega"], abstain: [], absent: ["Candland"], recused: [] },
+    outcome: { text: "Upheld: Court of Appeals of Virginia, No. 1144-24-4, July 22, 2025 (the plan amendment stands)", url: "https://www.vacourts.gov/static/opinions/opncavwp/1144244.pdf" },
+    date_note: "meeting of Nov 1, 2022, adjourned 9:47 a.m. Nov 2 (Res. 22-509)",
+  },
+  { record_key: "pwc:ord-23-57", title: "Compass Datacenters PWC Campus 1 rezoning", application_numbers: ["REZ2022-00036"], document: "Ord. 23-57", document_id: "GDL 2358607" },
+  { record_key: "pwc:ord-23-58", title: "PW Digital Gateway South rezoning", application_numbers: ["REZ2022-00033"], document: "Ord. 23-58", document_id: "GDL 2358609" },
+  { record_key: "pwc:ord-23-59", title: "PW Digital Gateway North rezoning", application_numbers: ["REZ2022-00032"], document: "Ord. 23-59", document_id: "GDL 2358610" },
+].map((v) => ({
+  county: "Prince William",
+  covers_applications: v.application_numbers,
+  scope: "site",
+  date: "2023-12-13",
+  page: 2,
+  url: null,
+  moved_by: "Angry",
+  seconded_by: "Bailey",
+  tally: REZ_TALLY,
+  outcome: VOID,
+  date_note: null,
+  ...v,
+  // Full names where a filing gives them; others as the record gives them.
+  names: { Angry: "Victor Angry", Bailey: "Andrea Bailey", Boddye: "Kenny Boddye", Franklin: "Margaret Franklin", Wheeler: "Ann Wheeler", Vega: "Yesli Vega" },
+  source_note: "read from the signed document; verification-log.md, section 5 (gateway-dates)",
+  source_url: v.url ?? "docs/reports/data-center-map/verification-log.md",
+  evidence_label: "lead",
+}));
+
+const COMMITTEES = {
+  wheeler: ["Wheeler for PWC", "CC-18-00478"],
+  angry: ["Friends of Victor Angry", "CC-19-00301"],
+  bailey: ["Friends of Andrea Bailey", "CC-15-00011"],
+  franklin: ["Margaret For Woodbridge", "CC-18-00416"],
+  boddye: ["Boddye for Supervisor", "CC-18-00418"],
+};
+
+// [official, name, payer, class, report, amended by, date, amount, form, description, line]
+const LINES = [
+  ["wheeler", "Ann Wheeler", "IBEW Local 26", "union", "321216", null, "2023-03-27", 55000, "in_kind", "Market research", "240777"],
+  ["franklin", "Margaret Franklin", "IBEW PAC (national)", "union_pac", "310629", null, "2022-12-16", 5000, "cash", null, null],
+  ["franklin", "Margaret Franklin", "IBEW PAC (national)", "union_pac", "340732", null, "2023-06-09", 2600, "cash", null, null],
+  ["bailey", "Andrea Bailey", "IBEW PAC (national)", "union_pac", "310056", null, "2022-12-31", 5000, "cash", null, null],
+  ["bailey", "Andrea Bailey", "IBEW PAC (national)", "union_pac", "340721", null, "2023-06-09", 2600, "cash", null, null],
+  ["angry", "Victor Angry", "IBEW PAC (national)", "union_pac", "320510", null, "2023-03-31", 5000, "cash", null, null],
+  ["angry", "Victor Angry", "IBEW PAC (national)", "union_pac", "339690", null, "2023-06-29", 2600, "cash", null, null],
+  ["angry", "Victor Angry", "IBEW PAC (national)", "union_pac", "407358", null, "2024-05-30", 2600, "cash", null, null],
+  // The record gives these as "the IBEW and its PAC" without saying which
+  // paid each; both are kind union under PLAN.md section 3.
+  ["boddye", "Kenny Boddye", "IBEW or its PAC", "union", "305423", "306580", "2022-12-07", 10000, "cash", null, null],
+  ["boddye", "Kenny Boddye", "IBEW or its PAC", "union", "330485", "342629", "2023-04-18", 27500, "in_kind", "Polling", null],
+  ["boddye", "Kenny Boddye", "IBEW or its PAC", "union", "350759", null, "2023-08-09", 10000, "cash", null, null],
+].map(([official, name, payer, cls, report, amendedBy, date, amount, form, description, line]) => ({
+  record_key: `elect:${report}:${date}:${amount}`,
+  county: "Prince William",
+  payer,
+  payer_group: "IBEW",
+  contributor_class: cls,
+  official_key: `Prince William:${official}`,
+  official_name: name,
+  // Angry's 2024 report is not in the report index read for 2022-23.
+  committee: report === "407358" ? null : COMMITTEES[official][0],
+  committee_code: report === "407358" ? null : COMMITTEES[official][1],
+  report_id: report,
+  amended_by: amendedBy,
+  schedule: form === "in_kind" ? "B" : "A",
+  line_id: line,
+  date,
+  amount,
+  form,
+  description,
+  source: `ELECT report ${report}${amendedBy ? ` (amended by ${amendedBy})` : ""}, Schedule ${form === "in_kind" ? "B" : "A"}${line ? `, line ${line}` : ""}; corrections-draft.md, item 1`,
+  source_url: "docs/reports/data-center-map/corrections-draft.md",
+  evidence_label: "lead",
+}));
+
+function main() {
+  const dryRun = process.argv.includes("--dry-run");
+  console.log(JSON.stringify({ votes: VOTES.length, money_lines: LINES.length }, null, 2));
+  if (dryRun) { console.log("dry run: nothing written"); return; }
+  runSql(queueSql({ kind: "dc_vote_record", extractedBy: "checked-records.js", keyField: "record_key", candidates: VOTES }));
+  runSql(queueSql({ kind: "dc_money_line", extractedBy: "checked-records.js", keyField: "record_key", candidates: LINES }));
+}
+
+if (require.main === module) main();
+
+module.exports = { VOTES, LINES };
