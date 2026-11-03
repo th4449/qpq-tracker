@@ -72,6 +72,12 @@ describe("planning records", () => {
     expect(z).toMatchObject({ record_key: "pwc_zoning:REZ2022-00019", application_type: "REZ", pnnl_keys: ["building:1"], county_keys: ["pwc_dcb:b"], matched_by: ["site_point"], approval_date: null });
   });
 
+  it("marks the 1958 initial zoning area-wide, as an editorial inference", () => {
+    const z = planningCandidate("zoning", { attributes: { OBJECTID: 3, ZoningCaseNumber: "REZ1958-0000", ZoningCaseName: "BOCS", ZoningDistrict: "A-1" }, geometry: { rings: [square] }, retrieved_at: at }, points);
+    expect(z.area_wide).toBe(true);
+    expect(z.area_wide_basis).toMatch(/^editorial_inference:/);
+  });
+
   it("keeps a record by name alone, and drops one with neither", () => {
     const named = planningCandidate("permits", { attributes: { OBJECTID: 6, ZoningCaseNumber: "NCU2020-00206", UsePermitType: "NCU", ZoningCaseName: "MIDWOOD CENTER - DATA CENTER", DateApproved: Date.UTC(2020, 6, 10) }, geometry: { rings: [[[20, 20], [20, 21], [21, 21], [21, 20], [20, 20]]] }, retrieved_at: at }, points);
     expect(named).toMatchObject({ matched_by: ["text"], approval_date: "2020-07-10", application_type: "NCU" });

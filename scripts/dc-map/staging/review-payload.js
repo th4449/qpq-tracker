@@ -2,8 +2,8 @@
 //
 // Writes the review-mode payload for the map page (PLAN.md section 10) from
 // the local staging database to data/dc-map/review/payload.json, which is
-// gitignored. Every row in it is unverified: PNNL sites and county records
-// still in dc_review_queue. The page reads this file only when
+// gitignored. Every row in it is unverified: proposed projects, PNNL sites
+// and county records still in dc_review_queue. The page reads this file only when
 // DC_MAP_REVIEW=1 and VERCEL_ENV is unset, and marks every row as a lead.
 // No keys, no network: the page never connects to staging itself.
 //
@@ -34,17 +34,73 @@ function build() {
     ) order by payload->>'county', payload->>'layer', payload->>'name'), '[]')
     from dc_review_queue where kind = 'pnnl_feature' and status <> 'rejected'`);
 
+  // Approvals on record from both counties, in one shape. Prince William's
+  // zoning layer carries no dates; its use permits and the overlay do.
+  const siteKeys = `coalesce(payload->'pnnl_keys', '[]'::jsonb) || coalesce(payload->'county_keys', '[]'::jsonb)`;
+  const areaWide = `(coalesce((payload->>'area_wide')::boolean, false) or jsonb_array_length(payload->'pnnl_keys') > ${AREA_WIDE_SITES})`;
   const applications = queryJson(`
+    with c as (
+      select payload->>'application_number' as number,
+             json_agg(json_build_object('type', payload->>'application_type', 'link', payload->>'hyperlink', 'source_url', payload->>'source_url')
+                      order by payload->>'application_type') as conditions
+        from dc_review_queue where kind = 'pwc_impact_condition' and status <> 'rejected'
+       group by 1
+    )
+    select coalesce(json_agg(json_build_object(
+      'key', payload->>'record_key', 'county', payload->>'county', 'kind', kind, 'number', payload->>'application_number',
+      'type', payload->>'application_type', 'name', payload->>'name', 'project_name', payload->>'project_name',
+      'description', payload->>'description',
+      'approval_date', coalesce(payload->>'approval_date', payload->>'action_date'),
+      'date_note', case kind when 'pwc_zoning_case' then 'approval date not in the county layer'
+                             when 'pwc_digital_gateway' then 'master zoning plan features on the county''s Digital Gateway layer'
+                             else null end,
+      'status', payload->>'permit_status', 'ordinance_number', payload->>'ordinance_number',
+      'zoning_district', payload->>'zoning_district', 'proffers', payload->>'proffers',
+      'site_keys', ${siteKeys}, 'matched_by', payload->'matched_by',
+      'area_wide_hint', ${areaWide},
+      'geojson', case when ${areaWide} then null else payload->'geojson' end,
+      'conditions', coalesce(c.conditions, '[]'::json),
+      'source_url', payload->>'source_url', 'retrieved_at', payload->>'retrieved_at', 'evidence_label', 'lead'
+    ) order by coalesce(payload->>'approval_date', payload->>'action_date') desc nulls last, payload->>'record_key'), '[]')
+    from dc_review_queue q left join c on c.number = q.payload->>'application_number'
+          and q.kind in ('pwc_zoning_case', 'pwc_use_permit')
+    where kind in ('loudoun_legislative_application', 'pwc_zoning_case', 'pwc_use_permit', 'pwc_digital_gateway', 'pwc_overlay')
+      and status <> 'rejected'`);
+
+  const pendingCases = queryJson(`
     select coalesce(json_agg(json_build_object(
       'key', payload->>'record_key', 'county', payload->>'county', 'number', payload->>'application_number',
-      'type', payload->>'application_type', 'name', payload->>'name', 'project_name', payload->>'project_name',
-      'description', payload->>'description', 'approval_date', payload->>'approval_date',
-      'site_keys', payload->'pnnl_keys', 'matched_by', payload->'matched_by',
-      'area_wide_hint', jsonb_array_length(payload->'pnnl_keys') > ${AREA_WIDE_SITES},
-      'geojson', case when jsonb_array_length(payload->'pnnl_keys') > ${AREA_WIDE_SITES} then null else payload->'geojson' end,
-      'source_url', payload->>'source_url', 'retrieved_at', payload->>'retrieved_at', 'evidence_label', 'lead'
-    ) order by payload->>'approval_date' desc nulls last), '[]')
-    from dc_review_queue where kind = 'loudoun_legislative_application' and status <> 'rejected'`);
+      'type', payload->>'application_type', 'name', payload->>'name', 'transmittal_date', payload->>'transmittal_date',
+      'staff_report_link', payload->>'staff_report_link', 'site_keys', ${siteKeys},
+      'source_url', payload->>'source_url', 'evidence_label', 'lead'
+    ) order by payload->>'transmittal_date' desc nulls last), '[]')
+    from dc_review_queue where kind = 'pwc_pending_case' and status <> 'rejected'`);
+
+  const countyBuildings = queryJson(`
+    select coalesce(json_agg(json_build_object(
+      'key', payload->>'record_key', 'county', payload->>'county', 'name', payload->>'name', 'address', payload->>'address',
+      'status', payload->>'building_status', 'year_built', payload->'year_built', 'occupancy_date', payload->>'occupancy_date',
+      'permit_case', payload->>'permit_case', 'planning_case', payload->>'planning_case_number',
+      'gfa', payload->'gfa', 'gfa_source', payload->>'gfa_source', 'in_dcoz', payload->>'in_dcoz',
+      'lat', (payload->>'centroid_lat')::numeric, 'lon', (payload->>'centroid_lon')::numeric,
+      'source_url', payload->>'source_url', 'evidence_label', 'lead'
+    ) order by payload->>'name'), '[]')
+    from dc_review_queue where kind = 'pwc_dc_building' and status <> 'rejected'`);
+
+  const countyCampuses = queryJson(`
+    select coalesce(json_agg(json_build_object(
+      'key', payload->>'record_key', 'county', payload->>'county', 'name', payload->>'name',
+      'case_number', payload->>'case_number', 'case_name', payload->>'case_name', 'status', payload->>'project_status',
+      'zoning_district', payload->>'zoning_district', 'planned_gfa', payload->'planned_gfa', 'remaining_gfa', payload->'remaining_gfa',
+      'in_dcoz', payload->>'in_dcoz', 'geojson', payload->'geojson',
+      'source_url', payload->>'source_url', 'evidence_label', 'lead'
+    ) order by payload->>'name'), '[]')
+    from dc_review_queue where kind = 'pwc_dc_campus' and status <> 'rejected'`);
+
+  const projects = queryJson(`
+    select coalesce(json_agg((payload - 'rule' - 'source_url') || jsonb_build_object('status', status)
+      order by payload->>'county', payload->>'name' nulls last), '[]')
+    from dc_review_queue where kind = 'project_proposal' and status <> 'rejected'`);
 
   const plans = queryJson(`
     select coalesce(json_agg(json_build_object(
@@ -61,8 +117,12 @@ function build() {
     note: "Review mode. Every row is an unverified lead from local staging. Not for publication.",
     counties: ["Loudoun", "Prince William"],
     licenses: ["ODbL-1.0", "public-record"],
+    projects,
     sites,
+    county_buildings: countyBuildings,
+    county_campuses: countyCampuses,
     applications,
+    pending_cases: pendingCases,
     plans,
   };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
@@ -70,8 +130,12 @@ function build() {
   return {
     file: path.relative(ROOT, OUT),
     bytes: fs.statSync(OUT).size,
+    projects: projects.length,
     sites: sites.length,
+    county_buildings: countyBuildings.length,
+    county_campuses: countyCampuses.length,
     applications: applications.length,
+    pending_cases: pendingCases.length,
     area_wide_hint: applications.filter((a) => a.area_wide_hint).length,
     plans_holding_a_site: plans.length,
   };

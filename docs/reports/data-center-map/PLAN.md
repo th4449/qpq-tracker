@@ -464,7 +464,12 @@ indexes feed the official and party views. `public-payload.ts` checks the
 new fields under the same rules.
 
 **Review mode.** Staging starts with every row `lead`, so the public
-payload is empty until rows are verified.
+payload is empty until rows are verified. The review map draws one marker
+per proposed project (section 3), and its panel lists the project's atlas
+sites, Prince William's county buildings and campuses with each GFA
+figure and the source the county names for it (never summed), the
+approvals and pending cases whose outlines hold them, and Loudoun's
+plans.
 `scripts/dc-map/staging/review-payload.js` writes every staging row, with
 its label, to `data/dc-map/review/payload.json` (gitignored). The page
 reads that file only when `DC_MAP_REVIEW=1` and `VERCEL_ENV` is unset, so
@@ -484,7 +489,7 @@ puts it on a Vercel preview.
 |---|---|---|---|
 | 0 | this plan; first pass on the five verification items | repo docs only | your review (now) |
 | 1 | staging database; migrations 311 to 313; identity and money-kind code with tests. Done 2026-11-02 | staging only | |
-| 2 | facility layer: PNNL, county inventories, project list; map interface with locations, local dev only. Started 2026-11-02: PNNL sites, the Loudoun inventory and the review-mode map are done; Prince William's inventory and the grouping into projects are open | staging | |
+| 2 | facility layer: PNNL, county inventories, project list; map interface with locations, local dev only. 2026-11-02: PNNL sites, both county inventories, 205 proposed projects (all leads) and the review-mode map (one marker per proposed project, phone layout, street names) are done. Open: a reviewer's pass over the proposals, and a check that the EnerGov case links open the cited case | staging | |
 | 3 | action layer: minutes, votes, court rulings; approvals and votes in the panel | staging, review queue | |
 | 4 | party layer: packets, deeds, SCC; parties in the panel, party view | staging, review queue | buying any records subscription |
 | 5 | money layer: ELECT local receipts, crosswalk to VPAP; money in the panel, official view | staging | |

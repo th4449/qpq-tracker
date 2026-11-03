@@ -1,25 +1,38 @@
 // src/components/dc-map/DcMapReview.tsx
 //
 // Review-mode map for /data-centers/map (PLAN.md section 10, phase 2). Draws
-// Loudoun and Prince William from Census TIGER, every PNNL data center site
-// from local staging, and, for a selected site, the county applications and
-// plans whose outlines hold it. Every row here is an unverified lead; the
-// page renders this only when DC_MAP_REVIEW=1 on a local machine. Votes,
-// parties, money and state law join the panel in phases 3 to 5.
+// Loudoun and Prince William from Census TIGER, one marker per proposed
+// project from local staging, and, for a selected project, its sites, the
+// county approvals and pending cases whose outlines hold them, and the
+// plans filed for them. Every row here is an unverified lead; the page
+// renders this only when DC_MAP_REVIEW=1 on a local machine. Votes, parties,
+// money and state law join the panel in phases 3 to 5.
+//
+// Desktop: map left, panel right, table below. Phone: list first, map on a
+// tab, the panel as a full page.
 
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
 import { decodeRoads, rewindForD3, type BaseFile, type Road, type StreetsFile } from "@/lib/dc-map/basemap";
-import type { ReviewApplication, ReviewPayload, ReviewPlan, ReviewSite } from "@/lib/dc-map/data";
+import type {
+  ProposalLink, ReviewApplication, ReviewCountyBuilding, ReviewCountyCampus, ReviewPayload, ReviewPendingCase,
+  ReviewPlan, ReviewProject, ReviewSite,
+} from "@/lib/dc-map/data";
 
-const COUNTY_COLORS: Record<ReviewSite["county"], string> = { Loudoun: "#1A3656", "Prince William": "#0F766E" };
+type County = ReviewProject["county"];
+
+const COUNTY_COLORS: Record<County, string> = { Loudoun: "#1A3656", "Prince William": "#0F766E" };
 const SELECTED = "#D93025";
 const STREET_ZOOM = 6;
 const OUTLINE_ZOOM = 14;
+// Street names show from this zoom, each once the road is long enough on
+// screen to hold its name.
+const LABEL_BUCKETS = [10, 20, 40, 80, 160, 320];
+const LABEL_PX = 10;
 
-// Loudoun application codes with a settled meaning; others show the code.
+// Application codes with a settled meaning; others show the code.
 const APPLICATION_TYPES: Record<string, string> = {
   ZMAP: "Rezoning (zoning map amendment)",
   SPEX: "Special exception",
@@ -29,6 +42,18 @@ const APPLICATION_TYPES: Record<string, string> = {
   CMPT: "Commission permit",
   CPAM: "Comprehensive plan amendment",
   SIDP: "Sign development plan",
+  REZ: "Rezoning",
+  SUP: "Special use permit",
+  NCU: "Non-conforming use permit",
+  CPA: "Comprehensive plan amendment",
+};
+
+const LINK_BASIS: Record<ProposalLink["basis"], string> = {
+  inside_pnnl_campus: "an atlas building inside an atlas campus",
+  inside_county_campus: "inside a county data center campus",
+  county_building_in_pnnl_outline: "a county building inside an atlas outline",
+  same_county_case: "a county building filed under the campus's case",
+  data_center_application: "inside one data center application",
 };
 
 const ROAD_STYLE: Record<Road["kind"], { stroke: string; width: number }> = {
@@ -43,11 +68,70 @@ const ROAD_STYLE: Record<Road["kind"], { stroke: string; width: number }> = {
 const fmtInt = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
 const fmtDate = (iso: string | null) =>
   iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : "no date";
-const siteTitle = (s: ReviewSite) => s.name || s.operator || "Unnamed site";
+const plural = (n: number, one: string, many = `${one}s`) => `${fmtInt(n)} ${n === 1 ? one : many}`;
+const projectTitle = (p: ReviewProject) => p.name || "Unnamed site";
+const siteTitle = (s: ReviewSite) => s.name || s.operator || "Unnamed atlas site";
+const unitCount = (p: ReviewProject) => p.pnnl_keys.length + p.county_building_keys.length + p.county_campus_keys.length;
+const memberKeys = (p: ReviewProject) => [...p.pnnl_keys, ...p.county_building_keys, ...p.county_campus_keys];
 
-function readSiteFromUrl(): string | null {
-  if (typeof window === "undefined") return null;
-  return new URL(window.location.href).searchParams.get("site");
+function typeLabel(a: ReviewApplication): string {
+  if (a.kind === "pwc_zoning_case") return `Zoning case${a.type ? ` (${a.type})` : ""}`;
+  if (a.kind === "pwc_digital_gateway") return "Rezoning, Digital Gateway layer";
+  if (a.kind === "pwc_overlay") return `Overlay district${a.type ? ` (${a.type})` : ""}`;
+  return (a.type && APPLICATION_TYPES[a.type]) ?? a.type ?? "application";
+}
+
+function dateLine(a: ReviewApplication): string {
+  if (a.kind === "pwc_overlay") return `${a.ordinance_number ?? "ordinance"}, ${fmtDate(a.approval_date)}`;
+  if (a.approval_date) return `approved ${fmtDate(a.approval_date)}`;
+  return a.date_note ?? "no date";
+}
+
+function readSelectionFromUrl(): { project: string | null; site: string | null } {
+  if (typeof window === "undefined") return { project: null, site: null };
+  const p = new URL(window.location.href).searchParams;
+  return { project: p.get("project"), site: p.get("site") };
+}
+
+// Indexes a list by every key in a field, so a project finds what holds any
+// of its members.
+function byKeys<T>(rows: T[], keys: (row: T) => string[]): Map<string, T[]> {
+  const m = new Map<string, T[]>();
+  for (const r of rows) for (const k of keys(r)) m.set(k, [...(m.get(k) ?? []), r]);
+  return m;
+}
+
+function collect<T extends { key: string }>(index: Map<string, T[]>, keys: string[]): T[] {
+  const seen = new Map<string, T>();
+  for (const k of keys) for (const r of index.get(k) ?? []) seen.set(r.key, r);
+  return [...seen.values()];
+}
+
+// One label per named road: on its longest part, drawn left to right, shown
+// from the zoom at which the part is long enough on screen for the name.
+function drawLabels(layer: d3.Selection<SVGGElement, unknown, null, undefined>, roads: Road[], projection: d3.GeoProjection, prefix: string) {
+  const defs = layer.append("defs");
+  const buckets = new Map(LABEL_BUCKETS.map((b) => [b, layer.append("g").attr("class", "label-bucket").attr("data-k", b).style("display", "none")]));
+  roads.forEach((r, i) => {
+    if (!r.name) return;
+    let best: [number, number][] | null = null;
+    let bestLen = 0;
+    for (const part of r.geometry.coordinates) {
+      const pts = part.map((c) => projection(c as [number, number])).filter(Boolean) as [number, number][];
+      let len = 0;
+      for (let j = 1; j < pts.length; j++) len += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
+      if (len > bestLen) { bestLen = len; best = pts; }
+    }
+    if (!best || bestLen <= 0) return;
+    const kMin = (r.name.length * LABEL_PX * 0.58 + 16) / bestLen;
+    const bucket = LABEL_BUCKETS.find((b) => b >= kMin);
+    if (!bucket) return;
+    if (best[0][0] > best[best.length - 1][0]) best = best.slice().reverse();
+    const id = `${prefix}-${i}`;
+    defs.append("path").attr("id", id).attr("d", d3.line()(best) ?? "");
+    buckets.get(bucket)!.append("text").append("textPath")
+      .attr("href", `#${id}`).attr("startOffset", "50%").attr("text-anchor", "middle").text(r.name);
+  });
 }
 
 export function DcMapReview({ payload }: { payload: ReviewPayload }) {
@@ -61,80 +145,94 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const [streets, setStreets] = useState<Road[] | null>(null);
   const [wantStreets, setWantStreets] = useState(false);
   const [width, setWidth] = useState(0);
+  const [phone, setPhone] = useState(false);
+  const [tab, setTab] = useState<"list" | "map">("list");
+  const [pendingZoom, setPendingZoom] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  // On a phone the panel is a full page over the list or map.
+  const [sheet, setSheet] = useState(false);
+  const choose = useCallback((key: string | null) => { setSelected(key); setSheet(key !== null); }, []);
   const [query, setQuery] = useState("");
-  const [county, setCounty] = useState<"all" | ReviewSite["county"]>("all");
-  const [sortKey, setSortKey] = useState<"name" | "operator" | "county" | "apps" | "latest">("latest");
+  const [county, setCounty] = useState<"all" | County>("all");
+  const [sortKey, setSortKey] = useState<"name" | "county" | "units" | "apps" | "latest">("latest");
 
   const height = width < 640 ? 420 : 600;
 
   // Indexes ----------------------------------------------------------------
 
+  const projectsByKey = useMemo(() => new Map(payload.projects.map((p) => [p.proposal_key, p])), [payload.projects]);
   const sitesByKey = useMemo(() => new Map(payload.sites.map((s) => [s.key, s])), [payload.sites]);
-
-  // A campus also answers for the buildings inside it.
-  const siteFamily = useCallback((s: ReviewSite) => [s.key, ...s.buildings, ...s.in_campus], []);
-
-  const appsBySite = useMemo(() => {
-    const m = new Map<string, ReviewApplication[]>();
-    for (const a of payload.applications) for (const k of a.site_keys) m.set(k, [...(m.get(k) ?? []), a]);
+  const buildingsByKey = useMemo(() => new Map(payload.county_buildings.map((b) => [b.key, b])), [payload.county_buildings]);
+  const campusesByKey = useMemo(() => new Map(payload.county_campuses.map((c) => [c.key, c])), [payload.county_campuses]);
+  const projectOfUnit = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of payload.projects) for (const k of memberKeys(p)) m.set(k, p.proposal_key);
     return m;
-  }, [payload.applications]);
+  }, [payload.projects]);
 
-  const plansBySite = useMemo(() => {
-    const m = new Map<string, ReviewPlan[]>();
-    for (const p of payload.plans) for (const k of p.site_keys) m.set(k, [...(m.get(k) ?? []), p]);
-    return m;
-  }, [payload.plans]);
+  const appsByUnit = useMemo(() => byKeys(payload.applications, (a) => a.site_keys), [payload.applications]);
+  const plansByUnit = useMemo(() => byKeys(payload.plans, (p) => p.site_keys), [payload.plans]);
+  const pendingByUnit = useMemo(() => byKeys(payload.pending_cases, (p) => p.site_keys), [payload.pending_cases]);
 
-  const applicationsFor = useCallback((s: ReviewSite) => {
-    const seen = new Map<string, ReviewApplication>();
-    for (const k of siteFamily(s)) for (const a of appsBySite.get(k) ?? []) seen.set(a.key, a);
-    return [...seen.values()].sort((a, b) => (b.approval_date ?? "").localeCompare(a.approval_date ?? ""));
-  }, [appsBySite, siteFamily]);
+  const applicationsFor = useCallback((p: ReviewProject) => collect(appsByUnit, memberKeys(p))
+    .sort((a, b) => (b.approval_date ?? "").localeCompare(a.approval_date ?? "") || (a.number ?? "").localeCompare(b.number ?? "")), [appsByUnit]);
+  const plansFor = useCallback((p: ReviewProject) => collect(plansByUnit, p.pnnl_keys)
+    .sort((a, b) => (b.application_date ?? "").localeCompare(a.application_date ?? "")), [plansByUnit]);
+  const pendingFor = useCallback((p: ReviewProject) => collect(pendingByUnit, memberKeys(p))
+    .sort((a, b) => (b.transmittal_date ?? "").localeCompare(a.transmittal_date ?? "")), [pendingByUnit]);
 
-  const plansFor = useCallback((s: ReviewSite) => {
-    const seen = new Map<string, ReviewPlan>();
-    for (const k of siteFamily(s)) for (const p of plansBySite.get(k) ?? []) seen.set(p.key, p);
-    return [...seen.values()].sort((a, b) => (b.application_date ?? "").localeCompare(a.application_date ?? ""));
-  }, [plansBySite, siteFamily]);
-
-  const visibleSites = useMemo(() => {
+  const visibleProjects = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return payload.sites.filter((s) => {
-      if (county !== "all" && s.county !== county) return false;
+    return payload.projects.filter((p) => {
+      if (county !== "all" && p.county !== county) return false;
       if (!q) return true;
-      const hay = [s.name, s.operator, s.ref, s.key, ...applicationsFor(s).map((a) => `${a.number} ${a.name}`)].join(" ").toLowerCase();
+      const hay = [
+        p.name, p.proposal_key, ...p.operators_osm, ...p.county_case_numbers,
+        ...p.pnnl_keys.map((k) => { const s = sitesByKey.get(k); return s ? `${s.name ?? ""} ${s.operator ?? ""} ${s.ref ?? ""}` : ""; }),
+        ...p.county_building_keys.map((k) => { const b = buildingsByKey.get(k); return b ? `${b.name ?? ""} ${b.address ?? ""} ${b.planning_case ?? ""}` : ""; }),
+        ...applicationsFor(p).map((a) => `${a.number ?? ""} ${a.name ?? ""}`),
+        ...pendingFor(p).map((c) => `${c.number ?? ""} ${c.name ?? ""}`),
+      ].join(" ").toLowerCase();
       return hay.includes(q);
     });
-  }, [payload.sites, county, query, applicationsFor]);
+  }, [payload.projects, county, query, sitesByKey, buildingsByKey, applicationsFor, pendingFor]);
 
   const tableRows = useMemo(() => {
-    const rows = visibleSites.map((s) => {
-      const site = applicationsFor(s).filter((a) => !a.area_wide_hint);
-      return { s, apps: site.length, latest: site[0]?.approval_date ?? "" };
+    const rows = visibleProjects.map((p) => {
+      const site = applicationsFor(p).filter((a) => !a.area_wide_hint);
+      return { p, apps: site.length, latest: site.find((a) => a.approval_date)?.approval_date ?? "" };
     });
     const by: Record<typeof sortKey, (a: (typeof rows)[number], b: (typeof rows)[number]) => number> = {
-      name: (a, b) => siteTitle(a.s).localeCompare(siteTitle(b.s)),
-      operator: (a, b) => (a.s.operator ?? "~").localeCompare(b.s.operator ?? "~"),
-      county: (a, b) => a.s.county.localeCompare(b.s.county) || siteTitle(a.s).localeCompare(siteTitle(b.s)),
+      name: (a, b) => projectTitle(a.p).localeCompare(projectTitle(b.p)),
+      county: (a, b) => a.p.county.localeCompare(b.p.county) || projectTitle(a.p).localeCompare(projectTitle(b.p)),
+      units: (a, b) => unitCount(b.p) - unitCount(a.p),
       apps: (a, b) => b.apps - a.apps,
-      latest: (a, b) => b.latest.localeCompare(a.latest),
+      latest: (a, b) => b.latest.localeCompare(a.latest) || projectTitle(a.p).localeCompare(projectTitle(b.p)),
     };
     return rows.sort(by[sortKey]);
-  }, [visibleSites, applicationsFor, sortKey]);
+  }, [visibleProjects, applicationsFor, sortKey]);
 
-  // Data and size ------------------------------------------------------------
+  // Data, size and URL -------------------------------------------------------
 
   useEffect(() => {
     fetch("/data/dc-map/base.json").then((r) => r.json()).then(setBase).catch((e) => console.error("base map", e));
-    setSelected(readSiteFromUrl());
-  }, []);
+    const { project, site } = readSelectionFromUrl();
+    // A ?site= link from the first review build opens the project holding it.
+    choose(project ?? (site ? projectOfUnit.get(site) ?? null : null));
+  }, [projectOfUnit, choose]);
 
   useEffect(() => {
     if (!wantStreets || streets) return;
     fetch("/data/dc-map/streets.json").then((r) => r.json()).then((f: StreetsFile) => setStreets(decodeRoads(f))).catch((e) => console.error("streets", e));
   }, [wantStreets, streets]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const set = () => setPhone(mq.matches);
+    set();
+    mq.addEventListener("change", set);
+    return () => mq.removeEventListener("change", set);
+  }, []);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -149,8 +247,9 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
 
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (selected) url.searchParams.set("site", selected);
-    else url.searchParams.delete("site");
+    url.searchParams.delete("site");
+    if (selected) url.searchParams.set("project", selected);
+    else url.searchParams.delete("project");
     window.history.replaceState(null, "", url);
   }, [selected]);
 
@@ -186,37 +285,63 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
 
     g.append("g").attr("class", "app-outlines");
 
+    const members = new Set(visibleProjects.flatMap(memberKeys));
     const outlines = g.append("g").attr("class", "site-outlines").style("display", "none");
-    outlines.selectAll("path").data(visibleSites.filter((s) => s.geojson)).join("path")
+    outlines.selectAll("path.campus-shape").data(payload.county_campuses.filter((c) => c.geojson && members.has(c.key))).join("path")
+      .attr("class", "campus-shape")
+      .attr("d", (c) => (c.geojson ? path(rewindForD3(c.geojson)) ?? "" : ""))
+      .attr("fill", COUNTY_COLORS["Prince William"]).attr("fill-opacity", 0.06)
+      .attr("stroke", COUNTY_COLORS["Prince William"]).attr("stroke-width", 1).attr("stroke-dasharray", "2 2").attr("vector-effect", "non-scaling-stroke")
+      .style("cursor", "pointer")
+      .on("click", (_e, c) => choose(projectOfUnit.get(c.key) ?? null));
+    outlines.selectAll("path.site-shape").data(payload.sites.filter((s) => s.geojson && members.has(s.key))).join("path")
       .attr("class", "site-shape")
       .attr("d", (s) => (s.geojson ? path(rewindForD3(s.geojson)) ?? "" : ""))
       .attr("fill", (s) => COUNTY_COLORS[s.county]).attr("fill-opacity", (s) => (s.layer === "campus" ? 0.12 : 0.45))
       .attr("stroke", (s) => COUNTY_COLORS[s.county]).attr("stroke-width", 0.8).attr("vector-effect", "non-scaling-stroke")
       .style("cursor", "pointer")
-      .on("click", (_e, s) => setSelected(s.key));
+      .on("click", (_e, s) => choose(projectOfUnit.get(s.key) ?? null));
+    outlines.selectAll("rect.county-building").data(payload.county_buildings.filter((b) => members.has(b.key))).join("rect")
+      .attr("class", "county-building")
+      .attr("fill", "#FFFFFF").attr("stroke", COUNTY_COLORS["Prince William"]).attr("stroke-width", 1).attr("vector-effect", "non-scaling-stroke")
+      .style("cursor", "pointer")
+      .on("click", (_e, b) => choose(projectOfUnit.get(b.key) ?? null));
+
+    const labels = g.append("g").attr("class", "labels").style("display", "none")
+      .attr("fill", "#475569").attr("stroke", "#F5F7FA").attr("paint-order", "stroke").attr("stroke-linejoin", "round")
+      .style("font-family", "inherit").style("pointer-events", "none");
+    drawLabels(labels.append("g").attr("class", "base-labels"), roads, projection, "dc-base-lbl");
+    labels.append("g").attr("class", "street-labels");
 
     const tip = d3.select(tipRef.current);
-    g.append("g").attr("class", "markers").selectAll("circle").data(visibleSites).join("circle")
-      .attr("class", "site-marker")
-      .attr("cx", (s) => projection([s.lon, s.lat])?.[0] ?? 0)
-      .attr("cy", (s) => projection([s.lon, s.lat])?.[1] ?? 0)
+    g.append("g").attr("class", "markers").selectAll("circle").data(visibleProjects).join("circle")
+      .attr("class", "project-marker")
+      .attr("cx", (p) => projection([p.lon, p.lat])?.[0] ?? 0)
+      .attr("cy", (p) => projection([p.lon, p.lat])?.[1] ?? 0)
       .attr("r", 4.5)
-      .attr("fill", (s) => COUNTY_COLORS[s.county]).attr("fill-opacity", 0.85)
+      .attr("fill", (p) => COUNTY_COLORS[p.county]).attr("fill-opacity", 0.85)
       .attr("stroke", "#FFFFFF").attr("stroke-width", 1).attr("vector-effect", "non-scaling-stroke")
       .style("cursor", "pointer")
-      .on("click", (_e, s) => setSelected(s.key))
-      .on("mouseenter", (e: MouseEvent, s) => {
+      .on("click", (_e, p) => choose(p.proposal_key))
+      .on("mouseenter", (e: MouseEvent, p) => {
         const [x, y] = d3.pointer(e, wrapRef.current);
         tip.style("display", "block").style("left", `${x + 12}px`).style("top", `${y - 8}px`)
-          .html(`<div class="text-[11px] font-medium text-[#10132A]">${escapeHtml(siteTitle(s))}</div><div class="text-[10px] text-[#64748B]">${escapeHtml([s.operator, s.county, s.layer].filter(Boolean).join(" · "))}</div>`);
+          .html(`<div class="text-[11px] font-medium text-[#10132A]">${escapeHtml(projectTitle(p))}</div><div class="text-[10px] text-[#64748B]">${escapeHtml(`${p.county} · ${plural(unitCount(p), "mapped unit")}`)}</div>`);
       })
       .on("mouseleave", () => tip.style("display", "none"));
 
     const applyZoom = (k: number) => {
       streetLayer.style("display", k >= STREET_ZOOM ? "inline" : "none");
       outlines.style("display", k >= OUTLINE_ZOOM ? "inline" : "none");
-      g.selectAll<SVGCircleElement, ReviewSite>("circle.site-marker")
-        .attr("r", (s) => (s.layer === "building" && s.in_campus.length && k < OUTLINE_ZOOM ? 0 : 4.5 / k));
+      labels.style("display", k >= LABEL_BUCKETS[0] ? "inline" : "none")
+        .attr("font-size", LABEL_PX / k).attr("stroke-width", 3 / k);
+      labels.selectAll<SVGGElement, unknown>("g.label-bucket").style("display", function () { return k >= Number(this.dataset.k) ? "inline" : "none"; });
+      g.selectAll<SVGCircleElement, ReviewProject>("circle.project-marker").attr("r", 4.5 / k);
+      const side = 5 / k;
+      g.selectAll<SVGRectElement, ReviewCountyBuilding>("rect.county-building")
+        .attr("x", (b) => (projection([b.lon, b.lat])?.[0] ?? 0) - side / 2)
+        .attr("y", (b) => (projection([b.lon, b.lat])?.[1] ?? 0) - side / 2)
+        .attr("width", side).attr("height", side);
       if (k >= STREET_ZOOM) setWantStreets(true);
     };
     const zoom = d3.zoom<SVGSVGElement, unknown>()
@@ -228,9 +353,9 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     const current = d3.zoomTransform(svg);
     g.attr("transform", current.toString());
     applyZoom(current.k);
-  }, [base, width, height, visibleSites]);
+  }, [base, width, height, visibleProjects, payload.sites, payload.county_campuses, payload.county_buildings, projectOfUnit, choose]);
 
-  // Streets arrive once, at street zoom, and fill their layer without a
+  // Streets arrive once, at street zoom, and fill their layers without a
   // redraw, so a zoom in progress is not interrupted.
   useEffect(() => {
     const svg = svgRef.current;
@@ -244,22 +369,30 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       layer.append("path").attr("d", path({ type: "MultiLineString", coordinates: coords }) ?? "").attr("fill", "none")
         .attr("stroke", ROAD_STYLE[kind].stroke).attr("stroke-width", ROAD_STYLE[kind].width).attr("vector-effect", "non-scaling-stroke");
     }
-  }, [streets, base, width, height, visibleSites]);
+    const labels = d3.select(svg).select<SVGGElement>("g.street-labels");
+    labels.selectAll("*").remove();
+    drawLabels(labels, streets.filter((r) => r.kind === "local"), projection, "dc-street-lbl");
+    const k = d3.zoomTransform(svg).k;
+    labels.selectAll<SVGGElement, unknown>("g.label-bucket").style("display", function () { return k >= Number(this.dataset.k) ? "inline" : "none"; });
+  }, [streets, base, width, height, visibleProjects]);
 
-  // Selection: highlight the site and draw the site-scale applications that hold it.
+  // Selection: highlight the project, its outlines, and the site-scale
+  // applications that hold any of its sites.
   useEffect(() => {
     const svg = svgRef.current;
     const projection = projRef.current;
     if (!svg || !projection || !base) return;
     const root = d3.select(svg);
-    root.selectAll<SVGCircleElement, ReviewSite>("circle.site-marker")
-      .attr("fill", (s) => (s.key === selected ? SELECTED : COUNTY_COLORS[s.county]))
-      .attr("fill-opacity", (s) => (s.key === selected ? 1 : 0.85));
-    root.selectAll<SVGPathElement, ReviewSite>("path.site-shape")
-      .attr("stroke", (s) => (s.key === selected ? SELECTED : COUNTY_COLORS[s.county]));
-    const site = selected ? sitesByKey.get(selected) : undefined;
+    const project = selected ? projectsByKey.get(selected) : undefined;
+    const mine = new Set(project ? memberKeys(project) : []);
+    root.selectAll<SVGCircleElement, ReviewProject>("circle.project-marker")
+      .attr("fill", (p) => (p.proposal_key === selected ? SELECTED : COUNTY_COLORS[p.county]))
+      .attr("fill-opacity", (p) => (p.proposal_key === selected ? 1 : 0.85));
+    root.selectAll<SVGPathElement, ReviewSite>("path.site-shape").attr("stroke", (s) => (mine.has(s.key) ? SELECTED : COUNTY_COLORS[s.county]));
+    root.selectAll<SVGPathElement, ReviewCountyCampus>("path.campus-shape").attr("stroke", (c) => (mine.has(c.key) ? SELECTED : COUNTY_COLORS["Prince William"]));
+    root.selectAll<SVGRectElement, ReviewCountyBuilding>("rect.county-building").attr("stroke", (b) => (mine.has(b.key) ? SELECTED : COUNTY_COLORS["Prince William"]));
     const path = d3.geoPath(projection);
-    const apps = site ? applicationsFor(site).filter((a) => a.geojson) : [];
+    const apps = project ? applicationsFor(project).filter((a) => a.geojson && !a.area_wide_hint) : [];
     root.select("g.app-outlines").selectAll("path").data(apps).join("path")
       .attr("d", (a) => (a.geojson ? path(rewindForD3(a.geojson)) ?? "" : ""))
       .attr("fill", "#E5A100").attr("fill-opacity", 0.03)
@@ -267,38 +400,78 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .style("pointer-events", "none");
     // Runs after every redraw (a resize, a filter) as well as on selection,
     // so the highlight is never lost.
-  }, [selected, base, width, height, sitesByKey, applicationsFor, visibleSites]);
+  }, [selected, base, width, height, projectsByKey, applicationsFor, visibleProjects]);
 
-  const zoomTo = useCallback((s: ReviewSite) => {
+  // Animates to a view. A hidden or throttled page may run no animation
+  // frames, so if the transition has not arrived shortly after it should
+  // have, jump there.
+  const moveTo = useCallback((target: d3.ZoomTransform, ms: number) => {
     const svg = svgRef.current;
-    const projection = projRef.current;
     const zoom = zoomRef.current;
-    if (!svg || !projection || !zoom) return;
-    const [x, y] = projection([s.lon, s.lat]) ?? [width / 2, height / 2];
-    const target = d3.zoomIdentity.translate(width / 2, height / 2).scale(40).translate(-x, -y);
-    // A hidden page runs no animation frames; jump straight there.
-    if (document.hidden) d3.select(svg).call(zoom.transform, target);
-    else d3.select(svg).transition().duration(600).call(zoom.transform, target);
-  }, [width, height]);
+    if (!svg || !zoom) return;
+    if (document.hidden) {
+      d3.select(svg).call(zoom.transform, target);
+      return;
+    }
+    d3.select(svg).transition().duration(ms).call(zoom.transform, target);
+    window.setTimeout(() => {
+      const now = d3.zoomTransform(svg);
+      if (now.k !== target.k || now.x !== target.x || now.y !== target.y) d3.select(svg).interrupt().call(zoom.transform, target);
+    }, ms + 300);
+  }, []);
 
-  const resetZoom = () => {
-    if (svgRef.current && zoomRef.current) d3.select(svgRef.current).transition().duration(400).call(zoomRef.current.transform, d3.zoomIdentity);
+  const zoomTo = useCallback((p: ReviewProject) => {
+    const projection = projRef.current;
+    if (!projection) return;
+    const [x, y] = projection([p.lon, p.lat]) ?? [width / 2, height / 2];
+    moveTo(d3.zoomIdentity.translate(width / 2, height / 2).scale(40).translate(-x, -y), 600);
+  }, [width, height, moveTo]);
+
+  // On a phone the map sits on its own tab: switch to it, then zoom once it
+  // has been measured and drawn.
+  useEffect(() => {
+    if (!pendingZoom || !width || !base || !projRef.current) return;
+    const p = projectsByKey.get(pendingZoom);
+    if (p) zoomTo(p);
+    wrapRef.current?.scrollIntoView({ block: "start" });
+    setPendingZoom(null);
+  }, [pendingZoom, width, base, projectsByKey, zoomTo]);
+
+  const showOnMap = (p: ReviewProject) => {
+    setSelected(p.proposal_key);
+    if (phone) {
+      setSheet(false);
+      setTab("map");
+      setPendingZoom(p.proposal_key);
+    } else {
+      zoomTo(p);
+    }
   };
 
-  const site = selected ? sitesByKey.get(selected) ?? null : null;
+  const resetZoom = () => moveTo(d3.zoomIdentity, 400);
+
+  const project = selected ? projectsByKey.get(selected) ?? null : null;
+  const panel = project ? (
+    <ProjectPanel project={project} applications={applicationsFor(project)} plans={plansFor(project)} pending={pendingFor(project)}
+      sitesByKey={sitesByKey} buildingsByKey={buildingsByKey} campusesByKey={campusesByKey}
+      onZoom={() => showOnMap(project)} closeLabel={phone ? `Back to ${tab}` : "Close"}
+      onClose={() => { if (!phone) setSelected(null); else { setSheet(false); if (tab === "list") setSelected(null); } }} />
+  ) : null;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
       <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 mb-5 text-[12px] text-amber-900">
         <strong className="font-semibold">Review mode.</strong> Every row on this page is an unverified lead read from local
-        staging on {fmtDate(payload.generated_at.slice(0, 10))}. Not for publication. Sites come from the PNNL atlas
-        (OpenStreetMap); approvals and plans come from Loudoun County GIS and have not been matched to projects.
+        staging on {new Date(payload.generated_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/New_York" })}. Not for publication. Projects are proposed groupings of atlas
+        sites (OpenStreetMap) and Prince William&apos;s own data center layer; approvals, cases and plans come from the two
+        counties&apos; GIS.
       </div>
 
       <h1 className="text-[22px] tracking-[-0.02em] text-[#10132A] mb-1">Data centers in Loudoun and Prince William</h1>
       <p className="text-[13px] text-[#64748B] mb-4 max-w-3xl">
-        {fmtInt(payload.sites.length)} sites from the atlas. Select one to see the county approvals and plans whose outlines
-        hold it. Votes, parties, money and state law join this panel as each layer is verified.
+        {plural(payload.projects.length, "proposed project")} from {plural(payload.sites.length, "atlas site")} and{" "}
+        {plural(payload.county_buildings.length, "county-tracked building")}. Select one to see its sites and the county
+        records whose outlines hold them. Votes, parties, money and state law join the panel as each layer is verified.
       </p>
 
       <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -308,76 +481,111 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
             {c === "all" ? "Both counties" : c}
           </button>
         ))}
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, operator, application"
-          aria-label="Search sites" className="ml-auto w-full sm:w-72 px-3 py-1.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white" />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, operator, case, address"
+          aria-label="Search projects" className="ml-auto w-full sm:w-72 px-3 py-1.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      {phone && (
+        <div className="flex gap-1 mb-3" role="tablist" aria-label="View">
+          {(["list", "map"] as const).map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+              className={`flex-1 px-3 py-1.5 text-[12px] rounded-md ${tab === t ? "bg-[#1A3656] text-white" : "bg-[#F1F5F9] text-[#64748B]"}`}>
+              {t === "list" ? `List (${fmtInt(tableRows.length)})` : "Map"}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {phone && tab === "list" && (
+        <ul className="divide-y divide-[#EEF1F5] rounded-lg border border-[#E2E8F0] bg-white">
+          {tableRows.map(({ p, apps, latest }) => (
+            <li key={p.proposal_key}>
+              <button type="button" onClick={() => choose(p.proposal_key)} className="w-full text-left px-3 py-2.5">
+                <div className="text-[13px] text-[#10132A]">{projectTitle(p)}</div>
+                <div className="text-[11px] text-[#64748B]">
+                  {p.county} · {plural(unitCount(p), "mapped unit")} · {plural(apps, "site-scale approval")}{latest ? `, latest ${fmtDate(latest)}` : ""}
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className={phone ? (tab === "map" ? "" : "hidden") : "grid grid-cols-1 lg:grid-cols-3 gap-4"}>
         <div className="lg:col-span-2">
           <div ref={wrapRef} className="relative rounded-lg border border-[#E2E8F0] bg-white overflow-hidden">
             <svg ref={svgRef} width={width || undefined} height={height} className="block w-full touch-none" role="img"
-              aria-label="Map of data center sites in Loudoun and Prince William counties" />
+              aria-label="Map of proposed data center projects in Loudoun and Prince William counties" />
             <div ref={tipRef} className="absolute pointer-events-none bg-white border border-[#E2E8F0] rounded-md shadow-lg px-2 py-1.5 z-10" style={{ display: "none" }} />
             <div className="absolute top-2 right-2 flex flex-col gap-1">
               <button type="button" onClick={resetZoom} className="px-2 py-1 text-[10px] rounded bg-white/90 border border-[#E2E8F0] text-[#64748B] hover:text-[#10132A]">Reset view</button>
             </div>
-            <div className="absolute bottom-2 left-2 flex flex-wrap gap-3 bg-white/90 rounded px-2 py-1 text-[10px] text-[#64748B]">
-              {(Object.keys(COUNTY_COLORS) as ReviewSite["county"][]).map((c) => (
+            <div className="absolute bottom-2 left-2 right-2 sm:right-auto flex flex-wrap gap-x-3 gap-y-1 bg-white/90 rounded px-2 py-1 text-[10px] text-[#64748B]">
+              {(Object.keys(COUNTY_COLORS) as County[]).map((c) => (
                 <span key={c} className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: COUNTY_COLORS[c] }} />{c}</span>
               ))}
+              <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-2 border border-dashed border-[#0F766E]" />County campus</span>
               <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-2 border border-dashed border-[#C48A00] bg-[#E5A100]/10" />Application outline</span>
             </div>
           </div>
           <p className="mt-2 text-[10px] text-[#94A3B8]">
-            Scroll or pinch to zoom; streets appear as you zoom in, building outlines closer still. Sites: © OpenStreetMap
-            contributors; PNNL IM3 Open Source Data Center Atlas; ODbL. {base?.attribution ?? "U.S. Census Bureau TIGER/Line (public domain)"}.
+            Scroll or pinch to zoom; streets appear as you zoom in, then street names and site outlines. Atlas sites: ©
+            OpenStreetMap contributors; PNNL IM3 Open Source Data Center Atlas; ODbL. County records: Loudoun County and Prince
+            William County GIS. {base?.attribution ?? "U.S. Census Bureau TIGER/Line (public domain)"}.
           </p>
         </div>
 
-        <aside className="rounded-lg border border-[#E2E8F0] bg-white p-4 lg:max-h-[600px] lg:overflow-y-auto" aria-live="polite">
-          {site ? (
-            <SitePanel site={site} applications={applicationsFor(site)} plans={plansFor(site)} sitesByKey={sitesByKey}
-              onSelect={(k) => setSelected(k)} onZoom={() => zoomTo(site)} onClose={() => setSelected(null)} />
-          ) : (
-            <div className="text-[12px] text-[#64748B]">
-              <p className="mb-2">Select a site on the map or in the table.</p>
-              <p>The panel lists the approvals on record whose outlines hold the site, then the plans filed for it.</p>
-            </div>
-          )}
-        </aside>
+        {!phone && (
+          <aside className="rounded-lg border border-[#E2E8F0] bg-white p-4 lg:max-h-[600px] lg:overflow-y-auto" aria-live="polite">
+            {panel ?? (
+              <div className="text-[12px] text-[#64748B]">
+                <p className="mb-2">Select a project on the map or in the table.</p>
+                <p>The panel lists its sites, the approvals and pending cases whose outlines hold them, and the plans filed for them.</p>
+              </div>
+            )}
+          </aside>
+        )}
       </div>
 
-      <section className="mt-6">
-        <h2 className="text-[14px] text-[#10132A] mb-2">All sites ({fmtInt(tableRows.length)})</h2>
-        <div className="overflow-x-auto rounded-lg border border-[#E2E8F0] bg-white">
-          <table className="w-full text-[11px]">
-            <thead className="bg-[#F5F7FA] text-[#64748B]">
-              <tr>
-                {([["name", "Site"], ["operator", "Operator (OSM tag)"], ["county", "County"], ["apps", "Site-scale approvals"], ["latest", "Latest approval"]] as const).map(([k, label]) => (
-                  <th key={k} scope="col" className="text-left font-normal px-3 py-2 whitespace-nowrap">
-                    <button type="button" onClick={() => setSortKey(k)} className={sortKey === k ? "text-[#10132A] font-medium" : "hover:text-[#10132A]"}>{label}</button>
-                  </th>
-                ))}
-                <th scope="col" className="text-left font-normal px-3 py-2">Layer</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tableRows.map(({ s, apps, latest }) => (
-                <tr key={s.key} className={`border-t border-[#EEF1F5] ${s.key === selected ? "bg-[#FEF2F2]" : "hover:bg-[#F8FAFC]"}`}>
-                  <td className="px-3 py-1.5">
-                    <button type="button" className="text-[#2563EB] hover:underline text-left" onClick={() => { setSelected(s.key); zoomTo(s); }}>{siteTitle(s)}</button>
-                  </td>
-                  <td className="px-3 py-1.5 text-[#64748B]">{s.operator ?? "not tagged"}</td>
-                  <td className="px-3 py-1.5 text-[#64748B]">{s.county}</td>
-                  <td className="px-3 py-1.5 text-[#64748B]">{s.county === "Loudoun" ? apps : "not loaded"}</td>
-                  <td className="px-3 py-1.5 text-[#64748B] whitespace-nowrap">{latest ? fmtDate(latest) : "none"}</td>
-                  <td className="px-3 py-1.5 text-[#64748B]">{s.layer}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {phone && panel && sheet && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-white px-4 py-4" role="dialog" aria-modal="true" aria-label={projectTitle(project!)}>
+          {panel}
         </div>
-      </section>
+      )}
+
+      {!phone && (
+        <section className="mt-6">
+          <h2 className="text-[14px] text-[#10132A] mb-2">All proposed projects ({fmtInt(tableRows.length)})</h2>
+          <div className="overflow-x-auto rounded-lg border border-[#E2E8F0] bg-white">
+            <table className="w-full text-[11px]">
+              <thead className="bg-[#F5F7FA] text-[#64748B]">
+                <tr>
+                  {([["name", "Project"], ["county", "County"], ["units", "Mapped units"], ["apps", "Site-scale approvals"], ["latest", "Latest dated approval"]] as const).map(([k, label]) => (
+                    <th key={k} scope="col" className="text-left font-normal px-3 py-2 whitespace-nowrap">
+                      <button type="button" onClick={() => setSortKey(k)} className={sortKey === k ? "text-[#10132A] font-medium" : "hover:text-[#10132A]"}>{label}</button>
+                    </th>
+                  ))}
+                  <th scope="col" className="text-left font-normal px-3 py-2">Review flags</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tableRows.map(({ p, apps, latest }) => (
+                  <tr key={p.proposal_key} className={`border-t border-[#EEF1F5] ${p.proposal_key === selected ? "bg-[#FEF2F2]" : "hover:bg-[#F8FAFC]"}`}>
+                    <td className="px-3 py-1.5">
+                      <button type="button" className="text-[#2563EB] hover:underline text-left" onClick={() => showOnMap(p)}>{projectTitle(p)}</button>
+                    </td>
+                    <td className="px-3 py-1.5 text-[#64748B]">{p.county}</td>
+                    <td className="px-3 py-1.5 text-[#64748B]">{unitCount(p)}</td>
+                    <td className="px-3 py-1.5 text-[#64748B]">{apps}</td>
+                    <td className="px-3 py-1.5 text-[#64748B] whitespace-nowrap">{latest ? fmtDate(latest) : "none"}</td>
+                    <td className="px-3 py-1.5 text-[#64748B]">{p.flags.length ? p.flags.map((f) => FLAG_SHORT[f]).join(", ") : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <p className="mt-6 text-[11px] text-[#94A3B8] max-w-3xl">
         This page records sequence and coverage from public records. It does not say why any official acted.
@@ -386,52 +594,116 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   );
 }
 
-function SitePanel({ site, applications, plans, sitesByKey, onSelect, onZoom, onClose }: {
-  site: ReviewSite;
+const FLAG_SHORT: Record<ReviewProject["flags"][number], string> = {
+  operators_differ: "operator tags differ",
+  large_group: "large group",
+  no_data_center_application_found: "no application found",
+  no_name: "no name",
+};
+
+const FLAG_TEXT: Record<ReviewProject["flags"][number], string> = {
+  operators_differ: "The OpenStreetMap operator tags on these sites differ. If separate applications name separate applicants, these are separate projects.",
+  large_group: "More than 20 mapped units joined; check each link.",
+  no_data_center_application_found: "No data center application or county case holds these sites. Either the use was by right, or its application is not in the county layer.",
+  no_name: "No record names this site.",
+};
+
+function ProjectPanel({ project, applications, plans, pending, sitesByKey, buildingsByKey, campusesByKey, onZoom, onClose, closeLabel }: {
+  project: ReviewProject;
   applications: ReviewApplication[];
   plans: ReviewPlan[];
+  pending: ReviewPendingCase[];
   sitesByKey: Map<string, ReviewSite>;
-  onSelect: (key: string) => void;
+  buildingsByKey: Map<string, ReviewCountyBuilding>;
+  campusesByKey: Map<string, ReviewCountyCampus>;
   onZoom: () => void;
   onClose: () => void;
+  closeLabel: string;
 }) {
   const siteScale = applications.filter((a) => !a.area_wide_hint);
   const areaWide = applications.filter((a) => a.area_wide_hint);
   const planTypes = d3.rollups(plans, (v) => v.length, (p) => p.type ?? "Other").sort((a, b) => b[1] - a[1]);
-  const campus = site.in_campus.map((k) => sitesByKey.get(k)).filter(Boolean) as ReviewSite[];
+  const sites = project.pnnl_keys.map((k) => sitesByKey.get(k)).filter(Boolean) as ReviewSite[];
+  const buildings = project.county_building_keys.map((k) => buildingsByKey.get(k)).filter(Boolean) as ReviewCountyBuilding[];
+  const campuses = project.county_campus_keys.map((k) => campusesByKey.get(k)).filter(Boolean) as ReviewCountyCampus[];
+  const bases = d3.rollups(project.links, (v) => v.length, (l) => l.basis);
+  const statuses = Object.entries(project.county_building_status);
 
   return (
     <div className="text-[12px] text-[#10132A]">
       <div className="flex items-start justify-between gap-2 mb-1">
-        <h2 className="text-[16px] leading-tight">{siteTitle(site)}</h2>
-        <button type="button" onClick={onClose} className="text-[11px] text-[#94A3B8] hover:text-[#64748B]" aria-label="Close panel">Close</button>
+        <h2 className="text-[16px] leading-tight">{projectTitle(project)}</h2>
+        <button type="button" onClick={onClose} className="shrink-0 text-[11px] text-[#94A3B8] hover:text-[#64748B]">{closeLabel}</button>
       </div>
-      <p className="text-[11px] text-[#64748B] mb-2">{[site.operator, `${site.county} County`, site.layer].filter(Boolean).join(" · ")}</p>
+      <p className="text-[11px] text-[#64748B] mb-2">
+        {project.county} County · {[
+          sites.length && plural(sites.length, "atlas site"),
+          buildings.length && plural(buildings.length, "county-tracked building"),
+          campuses.length && plural(campuses.length, "county campus", "county campuses"),
+        ].filter(Boolean).join(" · ")}
+      </p>
       <div className="flex flex-wrap gap-2 mb-4">
-        <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px]">Lead: unverified</span>
-        <button type="button" onClick={onZoom} className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0] text-[10px]">Zoom to site</button>
+        <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px]">Lead: proposed grouping, unverified</span>
+        <button type="button" onClick={onZoom} className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0] text-[10px]">Show on map</button>
       </div>
 
-      <PanelSection title="The site">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px]">
-          <dt className="text-[#64748B]">Footprint</dt>
-          <dd>{site.footprint_sqft ? `${fmtInt(site.footprint_sqft)} sq ft, from the mapped outline (not a stated size)` : "no outline"}</dd>
-          <dt className="text-[#64748B]">Location</dt>
-          <dd>{site.lat.toFixed(5)}, {site.lon.toFixed(5)}</dd>
-          {site.ref && (<><dt className="text-[#64748B]">Operator ref</dt><dd>{site.ref}</dd></>)}
-          {campus.length > 0 && (<><dt className="text-[#64748B]">Part of</dt><dd>{campus.map((c) => (
-            <button key={c.key} type="button" className="text-[#2563EB] hover:underline mr-2" onClick={() => onSelect(c.key)}>{siteTitle(c)}</button>))}</dd></>)}
-          {site.buildings.length > 0 && (<><dt className="text-[#64748B]">Buildings</dt><dd>{site.buildings.length} mapped inside this campus</dd></>)}
-          <dt className="text-[#64748B]">Atlas key</dt>
-          <dd className="font-mono text-[10px]">{site.key}</dd>
+      <PanelSection title="The project">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px] mb-2">
+          <dt className="text-[#64748B]">Name from</dt>
+          <dd>{project.name_source ?? "no record names it"}</dd>
+          <dt className="text-[#64748B]">Grouped by</dt>
+          <dd>{bases.length ? bases.map(([b, n]) => `${LINK_BASIS[b]} (${n})`).join("; ") : "one mapped unit; nothing joins it to another"}</dd>
+          {project.lineage_applications.length > 0 && (<><dt className="text-[#64748B]">Applications</dt><dd>{project.lineage_applications.map((k) => k.replace(/^[a-z_]+:/, "")).join(", ")}</dd></>)}
+          {project.county_case_numbers.length > 0 && (<><dt className="text-[#64748B]">County cases</dt><dd>{project.county_case_numbers.join(", ")}</dd></>)}
+          {statuses.length > 0 && (<><dt className="text-[#64748B]">County status</dt><dd>{statuses.map(([s, n]) => `${n} ${s.toLowerCase()}`).join(", ")} (county building layer)</dd></>)}
+          <dt className="text-[#64748B]">Proposal key</dt>
+          <dd className="font-mono text-[10px] break-all">{project.proposal_key}</dd>
         </dl>
+        {project.flags.length > 0 && (
+          <ul className="space-y-1 mb-2">
+            {project.flags.map((f) => <li key={f} className="text-[11px] text-amber-900 bg-amber-50 rounded px-2 py-1">{FLAG_TEXT[f]}</li>)}
+          </ul>
+        )}
+        {campuses.map((c) => (
+          <div key={c.key} className="text-[11px] mb-1.5">
+            <a href={c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.name ?? "County campus"}</a>
+            <span className="text-[#64748B]"> · county campus · {c.case_number ?? "no case"} · {c.status?.toLowerCase() ?? "no status"}</span>
+            {c.planned_gfa ? <div className="text-[#64748B]">Planned GFA {fmtInt(c.planned_gfa)} sq ft (county figure, layer field PlannedGFA)</div> : null}
+          </div>
+        ))}
+        {buildings.length > 0 && (
+          <details className="mb-1.5" open={buildings.length <= 6}>
+            <summary className="text-[11px] text-[#64748B] cursor-pointer">{plural(buildings.length, "county-tracked building")}</summary>
+            <ul className="space-y-1 mt-1">
+              {buildings.map((b) => (
+                <li key={b.key} className="text-[11px]">
+                  <a href={b.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{b.name ?? b.address ?? "Building"}</a>
+                  <span className="text-[#64748B]"> · {b.status?.toLowerCase() ?? "no status"}{b.year_built ? ` · built ${b.year_built}` : ""}{b.planning_case ? ` · ${b.planning_case}` : ""}</span>
+                  {b.gfa ? <div className="text-[#64748B]">GFA {fmtInt(b.gfa)} sq ft (county figure; source: {b.gfa_source ?? "not given"})</div> : null}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {sites.length > 0 && (
+          <details open={sites.length <= 6}>
+            <summary className="text-[11px] text-[#64748B] cursor-pointer">{plural(sites.length, "atlas site")}</summary>
+            <ul className="space-y-1 mt-1">
+              {sites.map((s) => (
+                <li key={s.key} className="text-[11px]">
+                  {siteTitle(s)}
+                  <span className="text-[#64748B]"> · {s.layer}{s.operator ? ` · operator tag ${s.operator}` : ""}</span>
+                  {s.footprint_sqft ? <div className="text-[#64748B]">{fmtInt(s.footprint_sqft)} sq ft from the mapped outline (not a stated size)</div> : null}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </PanelSection>
 
       <PanelSection title="Approvals on record">
-        {site.county !== "Loudoun" ? (
-          <p className="text-[11px] text-[#64748B]">Prince William&apos;s application inventory is not loaded yet.</p>
-        ) : siteScale.length === 0 ? (
-          <p className="text-[11px] text-[#64748B]">No site-scale application outline holds this site.</p>
+        {siteScale.length === 0 ? (
+          <p className="text-[11px] text-[#64748B]">No site-scale application outline holds these sites.</p>
         ) : (
           <ul className="space-y-2">
             {siteScale.map((a) => <ApplicationRow key={a.key} a={a} />)}
@@ -439,31 +711,51 @@ function SitePanel({ site, applications, plans, sitesByKey, onSelect, onZoom, on
         )}
         {areaWide.length > 0 && (
           <details className="mt-2">
-            <summary className="text-[11px] text-[#64748B] cursor-pointer">{areaWide.length} countywide or area-wide action{areaWide.length === 1 ? "" : "s"} also cover it</summary>
+            <summary className="text-[11px] text-[#64748B] cursor-pointer">{plural(areaWide.length, "countywide or area-wide action")} also {areaWide.length === 1 ? "covers" : "cover"} these sites</summary>
             <ul className="space-y-2 mt-2">{areaWide.map((a) => <ApplicationRow key={a.key} a={a} />)}</ul>
           </details>
         )}
       </PanelSection>
 
-      <PanelSection title="Plans on record">
-        {plans.length === 0 ? (
-          <p className="text-[11px] text-[#64748B]">{site.county === "Loudoun" ? "No plan outline holds this site." : "Not loaded yet."}</p>
-        ) : (
-          <>
-            <p className="text-[11px] text-[#64748B] mb-2">{planTypes.map(([t, n]) => `${n} ${t.toLowerCase()}`).join(", ")}.</p>
-            <ul className="space-y-1">
-              {plans.slice(0, 12).map((p) => (
-                <li key={p.key} className="text-[11px]">
-                  <a href={p.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{p.number ?? p.key}</a>
-                  <span className="text-[#64748B]"> · {p.type ?? "plan"} · {p.status ?? "no status"} · filed {fmtDate(p.application_date)}</span>
-                  {p.name && <div className="text-[#64748B] truncate">{p.name}</div>}
+      {project.county === "Prince William" && (
+        <PanelSection title="Pending cases">
+          {pending.length === 0 ? (
+            <p className="text-[11px] text-[#64748B]">No pending case outline holds these sites.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {pending.map((c) => (
+                <li key={c.key} className="text-[11px]">
+                  <a href={c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.number ?? c.key}</a>
+                  <span className="text-[#64748B]"> · {(c.type && APPLICATION_TYPES[c.type]) ?? c.type ?? "case"} · sent to staff {fmtDate(c.transmittal_date)}</span>
+                  {c.name && <div>{c.name}</div>}
                 </li>
               ))}
             </ul>
-            {plans.length > 12 && <p className="text-[10px] text-[#94A3B8] mt-1">and {plans.length - 12} more</p>}
-          </>
-        )}
-      </PanelSection>
+          )}
+        </PanelSection>
+      )}
+
+      {project.county === "Loudoun" && (
+        <PanelSection title="Plans on record">
+          {plans.length === 0 ? (
+            <p className="text-[11px] text-[#64748B]">No plan outline holds these sites.</p>
+          ) : (
+            <>
+              <p className="text-[11px] text-[#64748B] mb-2">{planTypes.map(([t, n]) => `${n} ${t.toLowerCase()}`).join(", ")}.</p>
+              <ul className="space-y-1">
+                {plans.slice(0, 12).map((p) => (
+                  <li key={p.key} className="text-[11px]">
+                    <a href={p.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{p.number ?? p.key}</a>
+                    <span className="text-[#64748B]"> · {p.type ?? "plan"} · {p.status ?? "no status"} · filed {fmtDate(p.application_date)}</span>
+                    {p.name && <div className="text-[#64748B] truncate">{p.name}</div>}
+                  </li>
+                ))}
+              </ul>
+              {plans.length > 12 && <p className="text-[10px] text-[#94A3B8] mt-1">and {plans.length - 12} more</p>}
+            </>
+          )}
+        </PanelSection>
+      )}
 
       {[
         ["Who stands to benefit", "Parties from application packets, deeds and SCC filings arrive in phase 4."],
@@ -482,10 +774,22 @@ function ApplicationRow({ a }: { a: ReviewApplication }) {
     <li className="text-[11px]">
       <div>
         <a href={a.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{a.number ?? a.key}</a>
-        <span className="text-[#64748B]"> · {(a.type && APPLICATION_TYPES[a.type]) ?? a.type ?? "application"} · approved {fmtDate(a.approval_date)}</span>
+        <span className="text-[#64748B]"> · {typeLabel(a)} · {dateLine(a)}</span>
       </div>
-      {a.name && <div className="text-[#10132A]">{a.name}</div>}
+      {a.name && <div className="text-[#10132A]">{a.project_name && a.project_name !== a.name ? `${a.name} (${a.project_name})` : a.name}</div>}
       {a.description && <div className="text-[#64748B] line-clamp-2">{a.description}</div>}
+      {a.conditions.length > 0 && (
+        <div className="text-[#64748B]">
+          Proffers or conditions on record:{" "}
+          {a.conditions.map((c, i) => (
+            <span key={`${c.type}-${i}`}>
+              {i > 0 && ", "}
+              <a href={c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.type ?? "record"}</a>
+              {c.link && <> (<a href={c.link} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">county PDF</a>, not checked)</>}
+            </span>
+          ))}
+        </div>
+      )}
     </li>
   );
 }

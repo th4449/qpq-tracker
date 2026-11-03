@@ -31,18 +31,39 @@ export type ReviewSite = {
 export type ReviewApplication = {
   key: string;
   county: "Loudoun" | "Prince William";
+  kind: "loudoun_legislative_application" | "pwc_zoning_case" | "pwc_use_permit" | "pwc_digital_gateway" | "pwc_overlay";
   number: string | null;
   type: string | null;
   name: string | null;
   project_name: string | null;
   description: string | null;
   approval_date: string | null;
+  // Why a row has no date, or what kind of record it is (Prince William).
+  date_note: string | null;
+  status: string | null;
+  ordinance_number: string | null;
+  zoning_district: string | null;
+  proffers: string | null;
   site_keys: string[];
   matched_by: string[];
   area_wide_hint: boolean;
   geojson: GeoJSON.Polygon | GeoJSON.MultiPolygon | null;
+  conditions: { type: string | null; link: string | null; source_url: string }[];
   source_url: string;
   retrieved_at: string;
+  evidence_label: "lead";
+};
+
+export type ReviewPendingCase = {
+  key: string;
+  county: "Prince William";
+  number: string | null;
+  type: string | null;
+  name: string | null;
+  transmittal_date: string | null;
+  staff_report_link: string | null;
+  site_keys: string[];
+  source_url: string;
   evidence_label: "lead";
 };
 
@@ -59,14 +80,78 @@ export type ReviewPlan = {
   evidence_label: "lead";
 };
 
+// Prince William's own data center tracking layer. GFA is the county's
+// figure, always shown with the source the county names for it.
+export type ReviewCountyBuilding = {
+  key: string;
+  county: "Prince William";
+  name: string | null;
+  address: string | null;
+  status: string | null;
+  year_built: number | null;
+  occupancy_date: string | null;
+  permit_case: string | null;
+  planning_case: string | null;
+  gfa: number | null;
+  gfa_source: string | null;
+  in_dcoz: string | null;
+  lat: number;
+  lon: number;
+  source_url: string;
+  evidence_label: "lead";
+};
+
+export type ReviewCountyCampus = {
+  key: string;
+  county: "Prince William";
+  name: string | null;
+  case_number: string | null;
+  case_name: string | null;
+  status: string | null;
+  zoning_district: string | null;
+  planned_gfa: number | null;
+  remaining_gfa: number | null;
+  in_dcoz: string | null;
+  geojson: GeoJSON.Polygon | GeoJSON.MultiPolygon | null;
+  source_url: string;
+  evidence_label: "lead";
+};
+
+export type ProposalLink = { a: string; b: string; basis: "inside_pnnl_campus" | "inside_county_campus" | "county_building_in_pnnl_outline" | "same_county_case" | "data_center_application"; via: string | null };
+
+// A proposed project (PLAN.md section 3, "Proposed groupings").
+export type ReviewProject = {
+  proposal_key: string;
+  county: "Loudoun" | "Prince William";
+  name: string | null;
+  name_source: string | null;
+  lat: number;
+  lon: number;
+  pnnl_keys: string[];
+  county_building_keys: string[];
+  county_campus_keys: string[];
+  lineage_applications: string[];
+  county_case_numbers: string[];
+  links: ProposalLink[];
+  operators_osm: string[];
+  county_building_status: Record<string, number>;
+  flags: ("operators_differ" | "large_group" | "no_data_center_application_found" | "no_name")[];
+  status: "pending" | "accepted";
+  evidence_label: "lead";
+};
+
 export type ReviewPayload = {
   mode: "review";
   generated_at: string;
   note: string;
   counties: string[];
   licenses: string[];
+  projects: ReviewProject[];
   sites: ReviewSite[];
+  county_buildings: ReviewCountyBuilding[];
+  county_campuses: ReviewCountyCampus[];
   applications: ReviewApplication[];
+  pending_cases: ReviewPendingCase[];
   plans: ReviewPlan[];
 };
 

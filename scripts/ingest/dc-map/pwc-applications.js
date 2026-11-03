@@ -62,6 +62,9 @@ const LAYERS = {
 };
 
 const DATA_CENTER = /DATA ?CENTER|DATA ?CTR/i;
+// The layer says the county was first zoned in 1958; this case is read as
+// that countywide zoning, not a site approval.
+const INITIAL_ZONING = "REZ1958-0000";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function fetchPage(layer, after) {
@@ -242,7 +245,10 @@ function planningCandidate(layerKey, feature, points) {
   };
   const key = (tag) => `${tag}:${number || `oid${a.OBJECTID}`}`;
   if (layerKey === "zoning") {
-    return { record_key: key("pwc_zoning"), ...common, application_type: prefix(number), name: blank(a.ZoningCaseName), zoning_district: blank(a.ZoningDistrict), proffers: blank(a.PROFFERS), energov_id: blank(a.EGOV_CASE_ID), approval_date: null };
+    return {
+      record_key: key("pwc_zoning"), ...common, application_type: prefix(number), name: blank(a.ZoningCaseName), zoning_district: blank(a.ZoningDistrict), proffers: blank(a.PROFFERS), energov_id: blank(a.EGOV_CASE_ID), approval_date: null,
+      ...(number === INITIAL_ZONING ? { area_wide: true, area_wide_basis: "editorial_inference: case 0000 of 1958, filed by the Board, read as the county's initial zoning, which the layer description dates to 1958" } : {}),
+    };
   }
   if (layerKey === "permits") {
     return { record_key: key("pwc_permit"), ...common, application_type: blank(a.UsePermitType) || prefix(number), name: blank(a.ZoningCaseName), approval_date: isoDate(a.DateApproved), expiry_date: isoDate(a.DateExpired), permit_status: blank(a.UsePermitStatus), energov_id: blank(a.EGOV_CaseID) };
