@@ -13,6 +13,7 @@
 // county by surname, which is unique on each board in the years read.
 
 import type { ReviewApplication, ReviewCopyTeste, ReviewMoneyLine, ReviewStateDecision, ReviewVoteRecord, VoteTally } from "./data";
+import type { Seat } from "./seats";
 
 // A board member's vote, a legislator's recorded position on a roll call, or
 // a governor's action on a bill.
@@ -40,8 +41,8 @@ export type Decision = {
   motion: string | null;
   vote_line: string | null;
   // By official key. A state decision gives each position its own date,
-  // body and roll.
-  positions: Map<string, { name: string; position: Position; date?: string; body?: string; roll?: string | null }>;
+  // body, roll and LIS member number.
+  positions: Map<string, { name: string; position: Position; date?: string; body?: string; roll?: string | null; member?: string | null }>;
   outcome: { text: string; url: string | null } | null;
   source: "copy_teste" | "vote_record" | "state";
   // State decisions only.
@@ -115,7 +116,7 @@ export function decisionsFrom(copyTestes: ReviewCopyTeste[], voteRecords: Review
     out.push({
       key: s.record_key, county: s.county, title: s.title, date: s.date, scope: "state", application_keys: [],
       document: s.bill, document_url: s.url, page: null, ocr: false, motion: null, vote_line: null,
-      positions: new Map(s.actions.map((a) => [a.official_key, { name: a.name, position: a.position, date: a.date, body: a.body, roll: a.roll }])),
+      positions: new Map(s.actions.map((a) => [a.official_key, { name: a.name, position: a.position, date: a.date, body: a.body, roll: a.roll, member: a.member ?? null }])),
       outcome: { text: `${s.status}. ${s.reach}`, url: s.url }, source: "state", status: s.status, reach: s.reach, rolls: s.rolls,
     });
   }
@@ -123,7 +124,7 @@ export function decisionsFrom(copyTestes: ReviewCopyTeste[], voteRecords: Review
 }
 
 export type ChainLine = { line: ReviewMoneyLine; days: number };
-export type ChainOfficial = { key: string; name: string; position: Position; body?: string; roll?: string | null; date?: string; lines: ChainLine[] };
+export type ChainOfficial = { key: string; name: string; position: Position; body?: string; roll?: string | null; date?: string; member?: string | null; lines: ChainLine[] };
 export type Chain = { payer_group: string; decision: Decision; officials: ChainOfficial[]; party: boolean };
 
 const norm = (s: string) => s.toLowerCase().replace(/\b(?:llc|inc|lp|ltd|corp|corporation|company|co|pc|llp|lc|pac)\b\.?/g, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -148,7 +149,7 @@ export function buildChains(lines: ReviewMoneyLine[], decisions: Decision[], par
           .map((line) => ({ line, days: daysBetween(at, line.date) }))
           .filter((x) => x.days >= -WINDOW.before && x.days <= WINDOW.after)
           .sort((a, b) => a.days - b.days);
-        if (mine.length) officials.push({ key, name: mine[0].line.official_name || pos.name, position: pos.position, body: pos.body, roll: pos.roll, date: pos.date, lines: mine });
+        if (mine.length) officials.push({ key, name: mine[0].line.official_name || pos.name, position: pos.position, body: pos.body, roll: pos.roll, date: pos.date, member: pos.member, lines: mine });
       }
       if (!officials.length) continue;
       const names = d.application_keys.flatMap((k) => parties.get(k) ?? []).map(norm).filter((n) => n.length >= 4);
@@ -203,4 +204,44 @@ export const actOf = (p: Position) => (p === "vetoed" ? "veto" : p === "signed" 
 export function rollCall(d: Decision): string {
   return POSITIONS.map((p) => [p, [...d.positions.values()].filter((x) => x.position === p).map((x) => surname(x.name))] as const)
     .filter(([, names]) => names.length).map(([p, names]) => `${POSITION_LABEL[p]}: ${names.join(", ")}`).join("; ");
+}
+
+// The money view by politician: each official who received the payer's
+// money in the window of a recorded action, the local seat held at each
+// action (null outside the two counties), and each gift once, though it
+// may fall in more than one action's window.
+export type PoliticianAct = { decision: Decision; position: Position; date: string | null; roll?: string | null; body?: string; seat: Seat | null; lines: ChainLine[] };
+export type Politician = { key: string; name: string; seats: Seat[]; acts: PoliticianAct[]; lines: ReviewMoneyLine[] };
+
+type SeatOf = (official: { key: string; member?: string | null }, date: string | null | undefined) => Seat | null;
+
+const SEAT_ORDER = ["Supervisors", "Senate", "House"];
+const districtNo = (s: Seat) => Number(s.district.match(/\d+/)?.[0] ?? 0);
+
+export function politiciansFrom(chains: Chain[], seatOf: SeatOf): Politician[] {
+  const byKey = new Map<string, Politician>();
+  for (const c of chains) for (const o of c.officials) {
+    const p = byKey.get(o.key) ?? { key: o.key, name: o.name, seats: [], acts: [], lines: [] };
+    const date = o.date ?? c.decision.date;
+    const seat = seatOf(o, date);
+    p.acts.push({ decision: c.decision, position: o.position, date, roll: o.roll, body: o.body, seat, lines: o.lines });
+    if (seat && !p.seats.includes(seat)) p.seats.push(seat);
+    for (const l of o.lines) if (!p.lines.some((x) => x.record_key === l.line.record_key)) p.lines.push(l.line);
+    byKey.set(o.key, p);
+  }
+  const total = (p: Politician) => p.lines.reduce((n, l) => n + l.amount, 0);
+  const out = [...byKey.values()];
+  for (const p of out) {
+    p.acts.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
+    p.lines.sort((a, b) => a.date.localeCompare(b.date));
+    p.seats.sort((a, b) => SEAT_ORDER.indexOf(a.body) - SEAT_ORDER.indexOf(b.body) || districtNo(a) - districtNo(b));
+  }
+  // Local seats first, by body and district; then the rest, the largest
+  // recipients first (a sort key only; no sum is shown across kinds).
+  return out.sort((a, b) => {
+    const [sa, sb] = [a.seats[0], b.seats[0]];
+    if (sa && sb) return SEAT_ORDER.indexOf(sa.body) - SEAT_ORDER.indexOf(sb.body) || districtNo(sa) - districtNo(sb) || sa.district.localeCompare(sb.district) || surname(a.name).localeCompare(surname(b.name));
+    if (sa || sb) return sa ? -1 : 1;
+    return total(b) - total(a) || surname(a.name).localeCompare(surname(b.name));
+  });
 }

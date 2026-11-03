@@ -671,7 +671,49 @@ but the loaded VPAP rows show no Dominion gift to Lopez under either of
 his entity rows (2023 to 2026), and the chain's text gave a Dominion
 figure for Herring only. **Retitled 2026-11-03 at your decision:**
 "Dominion → Herring → HB 2578 tabled". The text still records that Lopez
-voted to table the bill, which the roll shows. A review bar takes the reviewer's name; the panel's review
+voted to table the bill, which the roll shows.
+
+**Politicians first (changed 2026-11-03, at your request).** Switching
+payers barely changed the map: state chains reach every site, so nothing
+faded. The money view now maps the officials. A row of seat kinds
+(Delegates, Senators, Supervisors, each with its count of filled seats)
+picks one kind. The map outlines that kind's local seats and fills each
+district whose official received the chosen payer's money in the window of
+a recorded data center action, labeled with the official's surname. A
+county chair's seat is the county. Sites fade, except those a county
+decision in the payer's chains covers. The panel lists the officials, those
+in Loudoun and Prince William seats first: the seat; the payer's gifts once
+each, summed within one kind and form, with the payers' names; then each
+data center decision they acted on, with the position and the gifts in its
+window a click away. "Decisions" keeps the chain cards. Clicking a filled
+district selects its official. With the records loaded, Amazon fills 10
+House and 3 Senate seats; CloudHQ 6 and 3; the Data Center Coalition 5 and
+2; Dominion 5 House seats; IBEW four supervisor districts and the county
+chair; Google none.
+
+Seats (`src/lib/dc-map/seats.ts`; sources.md, "Seats"): delegates from each
+member's "service by session" table on the House Clerk's history site;
+senators from the Senate's member directory, each also in the 2025 and 2026
+LIS member files; Prince William's 2020 to 2023 board from its Oct. 20, 2020
+agenda. A state district is local when its lines cover part of either
+county on the counties' GIS: House 19 to 30 and Senate 29 to 33. House 10
+and Senate 36 touch the county line only (under 0.1% of their area) and
+stay off. State lines are the 2021 plan, in force for every session the
+chains use (2024 to 2026). Supervisor lines are Prince William's current
+layer; the 2020 to 2023 board was elected on the lines in force in 2019,
+and the map's note says so. Loudoun's supervisors have no gift lines
+loaded yet.
+
+Kannan Srinivasan's and Eric Phillips's roll-call rows sit in production on
+FEC donors of the same name (Chelmsford, Massachusetts; Atlanta, Georgia),
+while the gifts to their Virginia committees ("Srinivasan for Senate -
+Kannan", "Phillips for Delegate - Eric") sit on the candidate entities that
+VPAP's rows made. Production already marks each pair as possible twins
+(migration 258 log). In staging their rolls now key to the candidate
+entity (section 7: the name and the Virginia office agree), which adds 8
+gift lines (1,117 in all). Fixing production needs your approval.
+
+A review bar takes the reviewer's name; the panel's review
 section posts decisions to `/api/dc-map/review`, which answers only in
 review mode, on a local host name, to a same-origin JSON request, and
 writes only to a database on this machine.

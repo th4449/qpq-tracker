@@ -6,7 +6,8 @@
 // reports 321216 and 407358) and a Loudoun copy teste.
 
 import { describe, expect, it } from "vitest";
-import { buildChains, decisionsFrom, groupChains, isoDate, motionOf, officialKey, rollCall, surname, timing } from "./money-chains";
+import { buildChains, decisionsFrom, groupChains, isoDate, motionOf, officialKey, politiciansFrom, rollCall, surname, timing } from "./money-chains";
+import { seatOf } from "./seats";
 import type { ReviewApplication, ReviewCopyTeste, ReviewMoneyLine, ReviewStateDecision, ReviewVoteRecord } from "./data";
 
 const app = (key: string, county: ReviewApplication["county"], number: string): ReviewApplication => ({
@@ -121,6 +122,16 @@ describe("buildChains", () => {
       ["Del. A", "no", "House", -22],
     ]);
     expect(groupChains([...chains, { ...chains[0], decision: { ...chains[0].decision, key: "va:SB1449:2025" } }])).toHaveLength(2);
+  });
+
+  it("groups chains by politician, with the seat held at each action and each gift once", () => {
+    const two = decisionsFrom([], [ord, { ...ord, record_key: "pwc:ord-23-58", title: "South" }], apps, counties);
+    const chains = buildChains([line("angry", "Victor Angry", "2023-03-31", 1000), line("wheeler", "Ann Wheeler", "2023-03-27", 55000, { form: "in_kind" })], two, new Map());
+    const ps = politiciansFrom(chains, seatOf);
+    expect(ps.map((p) => [p.name, p.seats.map((s) => s.district), p.acts.length, p.lines.length])).toEqual([
+      ["Ann Wheeler", ["At-large"], 2, 1],
+      ["Victor Angry", ["Neabsco"], 2, 1],
+    ]);
   });
 
   it("marks a payer that holds a documented role on the application", () => {
