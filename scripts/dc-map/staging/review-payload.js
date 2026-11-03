@@ -141,6 +141,16 @@ function build() {
                              order by payload->>'application_number', payload->>'added_on'), '[]')
     from dc_review_queue where kind = 'loudoun_disclosure' and status <> 'rejected'`);
 
+  // Votes read from signed records other than Loudoun copy testes, and
+  // money lines read from filings (scripts/ingest/dc-map/checked-records.js,
+  // then the ELECT loader).
+  const voteRecords = queryJson(`
+    select coalesce(json_agg((payload - 'source_url') || jsonb_build_object('status', status) order by payload->>'date', payload->>'record_key'), '[]')
+    from dc_review_queue where kind = 'dc_vote_record' and status <> 'rejected'`);
+  const moneyLines = queryJson(`
+    select coalesce(json_agg((payload - 'source_url') || jsonb_build_object('status', status) order by payload->>'date', payload->>'record_key'), '[]')
+    from dc_review_queue where kind = 'dc_money_line' and status <> 'rejected'`);
+
   const payload = {
     mode: "review",
     generated_at: new Date().toISOString(),
@@ -158,6 +168,8 @@ function build() {
     identifications,
     copy_testes: copyTestes,
     disclosures,
+    vote_records: voteRecords,
+    money_lines: moneyLines,
   };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(payload));
@@ -176,6 +188,8 @@ function build() {
     identifications: identifications.length,
     copy_testes: copyTestes.length,
     disclosures: disclosures.length,
+    vote_records: voteRecords.length,
+    money_lines: moneyLines.length,
   };
 }
 

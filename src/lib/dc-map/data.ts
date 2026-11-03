@@ -221,6 +221,62 @@ export type ReviewDisclosure = {
   evidence_label: "lead";
 };
 
+// A vote read from a signed record other than a Loudoun copy teste: Prince
+// William's resolutions and ordinances (scripts/ingest/dc-map/checked-records.js).
+// Names in the tally are as the record gives them.
+export type VoteTally = { yes: string[]; no: string[]; abstain: string[]; absent: string[]; recused: string[] };
+
+export type ReviewVoteRecord = {
+  record_key: string;
+  county: "Loudoun" | "Prince William";
+  title: string;
+  application_numbers: string[];
+  // The applications whose sites the vote decides or covers. For an
+  // area-wide plan amendment, the cases inside its corridor.
+  covers_applications: string[];
+  scope: "site" | "area";
+  date: string;
+  date_note: string | null;
+  document: string;
+  document_id: string | null;
+  page: number | null;
+  url: string | null;
+  moved_by: string | null;
+  seconded_by: string | null;
+  tally: VoteTally;
+  outcome: { text: string; url: string | null } | null;
+  names: Record<string, string>;
+  source_note: string;
+  status: "pending" | "accepted" | "rejected";
+  evidence_label: "lead";
+};
+
+// One gift from a filing (ELECT): who gave, to which official's committee,
+// when, how much, cash or in kind. Never summed across kinds or forms.
+export type ReviewMoneyLine = {
+  record_key: string;
+  county: "Loudoun" | "Prince William";
+  payer: string;
+  // Groups a payer's entities ("IBEW Local 26", "IBEW PAC (national)").
+  payer_group: string;
+  contributor_class: "union" | "union_pac" | "pac" | "organization" | "individual";
+  official_key: string;
+  official_name: string;
+  committee: string | null;
+  committee_code: string | null;
+  report_id: string;
+  amended_by: string | null;
+  schedule: "A" | "B";
+  line_id: string | null;
+  date: string;
+  amount: number;
+  form: "cash" | "in_kind";
+  description: string | null;
+  source: string;
+  status: "pending" | "accepted" | "rejected";
+  evidence_label: "lead";
+};
+
 export type ProposalLink = { a: string; b: string; basis: "inside_pnnl_campus" | "inside_county_campus" | "county_building_in_pnnl_outline" | "same_county_case" | "data_center_application" | "reviewer_merge"; via: string | null };
 
 export type ReviewLogEntry = { action: "accept" | "reject" | "reopen" | "rename" | "split" | "merge"; reviewer: string; at: string; note: string | null };
@@ -271,6 +327,8 @@ export type ReviewPayload = {
   identifications?: ReviewIdentification[];
   copy_testes?: ReviewCopyTeste[];
   disclosures?: ReviewDisclosure[];
+  vote_records?: ReviewVoteRecord[];
+  money_lines?: ReviewMoneyLine[];
 };
 
 export function reviewModeEnabled(): boolean {
