@@ -86,7 +86,7 @@ function stageOf(p: ReviewProject, buildings: Map<string, ReviewCountyBuilding>,
       ? { stage: "existing", basis: "county campus layer: completed" }
       : { stage: "proposed", basis: `county campus layer: ${[...new Set(campusStatus)].join(", ").toLowerCase()}` };
   }
-  if (p.pnnl_keys.length) return { stage: "existing", basis: "mapped in OpenStreetMap through the PNNL atlas; no county status loaded yet" };
+  if (p.pnnl_keys.length) return { stage: "existing", basis: "mapped in OpenStreetMap; the PNNL atlas describes its sites as existing data centers; no county status loaded yet" };
   return { stage: "proposed", basis: "no status on record" };
 }
 
@@ -851,7 +851,7 @@ const FLAG_SHORT: Record<ReviewProject["flags"][number], string> = {
 const FLAG_TEXT: Record<ReviewProject["flags"][number], string> = {
   operators_differ: "These sites carry different company names in OpenStreetMap (for example Amazon and Equinix). Different companies usually mean different projects. Open the county records below: if they name different applicants, split this group.",
   large_group: "More than 20 mapped units were joined. Check that each belongs.",
-  no_data_center_application_found: "No county application found here mentions a data center. The building may have gone up by right under older zoning, with no vote needed, or its application is missing from the county's map data.",
+  no_data_center_application_found: "No county case holds these sites, and no site-scale county application that holds them mentions a data center. The building may have gone up by right under older zoning, with no vote needed, or its application is missing from the county's map data.",
   no_name: "No record names this site. Rename it if the county records give a name.",
 };
 
@@ -1041,8 +1041,8 @@ function ApplicationRow({ a }: { a: ReviewApplication }) {
         <a href={a.record_url ?? a.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{a.number ?? a.key}</a>
         <span className="text-[#64748B]"> · {typeLabel(a)} · {dateLine(a)}</span>
       </div>
-      <RecordLinks record={a.record_url} recordLabel="county record and documents" gis={a.source_url}
-        missing={a.county === "Loudoun" ? "not in LandMARC (applications before 2010)" : "no ePortal case id in the county layer"} />
+      <RecordLinks record={a.record_url} recordLabel={a.record_link === "search" ? "LandMARC search for this number (the plan is on the first page of results)" : "county record and documents"} gis={a.source_url}
+        missing="no ePortal case id in the county layer" />
       {a.name && <div className="text-[#10132A]">{a.project_name && a.project_name !== a.name ? `${a.name} (${a.project_name})` : a.name}</div>}
       {a.description && <div className="text-[#64748B] line-clamp-2">{a.description}</div>}
       {a.conditions.length > 0 && (

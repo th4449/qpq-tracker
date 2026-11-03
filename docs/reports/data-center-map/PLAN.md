@@ -459,26 +459,35 @@ the ePortal for Prince William. The GIS row it came from is a second link,
 "GIS data". Patterns checked 2026-11-02 on BDCOR-2025-0041 and
 ZMAP-2011-0002 (Loudoun) and REZ2018-00008, PLN2004-00071 and
 BLD2017-00581 (Prince William); every link gets its own check before
-publication. Loudoun's 84 applications from before 2010 have no LandMARC
-record, and Prince William's pending cases carry no ePortal id (their staff
-report PDF is linked instead). Atlas sites link to their spot on
-OpenStreetMap; the atlas ids are not OpenStreetMap ids.
+publication. Loudoun's 80 applications from before 2010 are in LandMARC
+but not in the county's plans layer, so they link to a LandMARC search for
+their number. Prince William's pending cases carry no ePortal id (their
+staff report PDF is linked instead). Atlas sites link to their spot on
+OpenStreetMap: the atlas ids are OpenStreetMap ids (building 19787207 is
+relation 19787207, "Microsoft Data Center 1"), but the file does not record
+whether each is a node, way or relation, so an exact link needs that
+resolved first.
 
 **Stage.** Markers show the stage on record: existing (solid), under
 construction (faint) or proposed (hollow ring). Prince William's building
 and campus layers give it; a site known only from OpenStreetMap counts as
-existing, and the panel says so. Loudoun's proposed projects are not
+existing, as the atlas publisher describes its sites ("Existing data
+centers", repository README), and the panel says so. Loudoun's proposed projects are not
 loaded yet. The published status comes from `dc_project_status_history`
 with its sources.
 
 **District lines.** Supervisor districts, House of Delegates, state Senate
 and Congress, switched on and off above the map and clipped to the two
 counties, from the counties' own GIS (`scripts/dc-map/geo/build-districts.js`).
-The state and congressional lines are the 2021 plans, still in force in
-2026 after the Supreme Court of Virginia struck down the April 2026
-redistricting amendment (opinion 1260127, May 8, 2026). Votes before 2024
-were cast by supervisors elected under earlier lines; Loudoun's GIS keeps
-its 2011 plans for that use in phase 3.
+The state and congressional lines are the 2021 plans: Loudoun names its
+layers 2021, and Prince William's were last edited Dec 28, 2021. They stay
+in force in 2026: the Supreme Court of Virginia held the April 2026
+redistricting referendum void on May 8, 2026 (No. 260127, as quoted in the
+stay application in U.S. Supreme Court docket 25A1240, where a stay was
+denied May 15, 2026; the opinion itself is unread, see sources.md).
+Loudoun's supervisor layer is its "Election Districts 2022"; which lines
+applied to each member at each vote is checked in phase 3, and Loudoun's
+GIS keeps its 2011 plans for that.
 
 **Attribution.** The map footer credits "© OpenStreetMap contributors;
 PNNL IM3 Open Source Data Center Atlas; ODbL" for PNNL-derived geometry,

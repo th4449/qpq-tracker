@@ -60,6 +60,7 @@ function build() {
       'area_wide_hint', ${areaWide},
       'geojson', case when ${areaWide} then null else payload->'geojson' end,
       'conditions', coalesce(c.conditions, '[]'::json), 'record_url', payload->>'record_url',
+      'record_link', coalesce(payload->>'record_link', case when payload->>'record_url' is not null then 'record' end),
       'source_url', payload->>'source_url', 'retrieved_at', payload->>'retrieved_at', 'evidence_label', 'lead'
     ) order by coalesce(payload->>'approval_date', payload->>'action_date') desc nulls last, payload->>'record_key'), '[]')
     from dc_review_queue q left join c on c.number = q.payload->>'application_number'

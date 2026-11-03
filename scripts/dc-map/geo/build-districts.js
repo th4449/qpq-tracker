@@ -6,14 +6,15 @@
 // disclaimer only), simplified, and written to
 // public/data/dc-map/districts.json in the base map's delta encoding.
 //
-// Plans: the state and congressional layers are the 2021 plans (the
-// Supreme Court of Virginia's maps of Dec 28, 2021), still in force in 2026
-// after the court struck down the April 2026 redistricting amendment
-// (opinion 1260127, May 8, 2026). Loudoun's supervisor districts are its
-// 2022 plan, first used in the 2023 election; Prince William's are the
-// layer as the county keeps it. Votes before 2024 were cast by supervisors
-// elected under the earlier lines; Loudoun also keeps its 2011 layers
-// (ElectionDistricts layers 1, 2 and 4) for that use later.
+// Plans: the state and congressional layers are the 2021 plans (Loudoun
+// names them 2021; Prince William's were last edited Dec 28, 2021), still in
+// force in 2026: the Supreme Court of Virginia held the April 2026
+// redistricting referendum void on May 8, 2026 (No. 260127, as quoted in
+// U.S. Supreme Court docket 25A1240, stay denied May 15, 2026).
+// Loudoun's supervisor layer is its "Election Districts 2022"; Prince
+// William's is the layer as the county keeps it. Which lines applied to
+// each member at each vote is checked in phase 3; Loudoun also keeps its
+// 2011 layers (ElectionDistricts layers 1, 2 and 4).
 //
 //   node scripts/dc-map/geo/build-districts.js [--refresh]
 
@@ -128,7 +129,7 @@ async function main() {
     scale: SCALE,
     built: new Date().toISOString().slice(0, 10),
     attribution: "District lines: Loudoun County and Prince William County GIS",
-    note: "State and congressional lines are the 2021 plans, in force through 2026. Supervisor lines are the current county layers; Loudoun's 2022 plan took effect with the 2023 election.",
+    note: "State and congressional lines are the 2021 plans, in force in 2026. Supervisor lines are the current county layers (Loudoun's is its 2022 plan); lines at the time of each vote are checked separately.",
     sources,
     districts,
   };

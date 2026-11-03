@@ -2,12 +2,13 @@
 //
 // Prince William's GIS stores geometry in NAD83 / Virginia North, US survey
 // feet (EPSG:2283, the server's wkid 102746). The server's own reprojection
-// to WGS84 runs ten times slower and times out under load, so the PWC
-// loader asks for native coordinates and converts them here: the inverse of
-// the ellipsoidal Lambert conformal conic projection (Snyder, Map
-// Projections: A Working Manual, USGS PP 1395, eqs. 15-1 to 15-11 and
-// 7-9), on GRS80. NAD83 is taken as WGS84; the two differ by about a metre
-// here, below the precision the map uses.
+// to WGS84 is slow (48 s against 3 s in one test) and times out under load,
+// so the PWC loader asks for native coordinates and converts them here: the
+// inverse of the ellipsoidal Lambert conformal conic projection (as in
+// Snyder, Map Projections: A Working Manual, USGS Professional Paper 1395),
+// on GRS80. Checked against the server's own WGS84 output for all 247 data
+// center buildings: within 0.94 m (2026-11-02), which is the NAD83 to WGS84
+// shift this file ignores.
 
 const A = 6378137;
 const F = 1 / 298.257222101;

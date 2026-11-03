@@ -53,6 +53,9 @@ export type ReviewApplication = {
   // (LandMARC for Loudoun, the ePortal for Prince William). source_url is
   // the GIS row the record came from.
   record_url: string | null;
+  // "search" when the link is a LandMARC search for the number, not the
+  // record itself.
+  record_link: "record" | "search" | null;
   source_url: string;
   retrieved_at: string;
   evidence_label: "lead";

@@ -38,6 +38,10 @@ const BASE = "https://logis.loudoun.gov/gis/rest/services";
 // publication.
 const LANDMARC = "https://loudouncountyvaeg.tylerhost.net/prod/selfservice#/plan";
 const landmarcUrl = (guid) => (guid ? `${LANDMARC}/${guid}?tab=attachments` : null);
+// LandMARC's public search for a plan number. The plan appears on the first
+// page of results, among related records: first for ZMOD-1999-0002, second
+// for ZMAP-2008-0009 (checked 2026-11-02).
+const landmarcSearch = (number) => (number ? `https://loudouncountyvaeg.tylerhost.net/prod/selfservice#/search?m=1&fm=1&ps=10&pn=1&em=true&st=${encodeURIComponent(number)}` : null);
 
 const LAYERS = {
   legislative: {
@@ -206,13 +210,15 @@ function mergeByKey(candidates) {
 }
 
 // The legislative layer carries no plan id; the plans layer lists most
-// legislative applications under the same number with one. Applications
-// from before 2010 are not in LandMARC.
+// legislative applications under the same number with one. The rest (all
+// from before 2010) are in LandMARC but not in the plans layer, so they
+// link to a LandMARC search for their number.
 function linkRecords(legislative, plans) {
   const guid = new Map(plans.filter((p) => p.plan_number && p.plan_guid).map((p) => [p.plan_number, p.plan_guid]));
   for (const a of legislative) {
     a.plan_guid = guid.get(a.application_number) || null;
-    a.record_url = landmarcUrl(a.plan_guid);
+    a.record_url = landmarcUrl(a.plan_guid) || landmarcSearch(a.application_number);
+    a.record_link = a.plan_guid ? "record" : a.record_url ? "search" : null;
   }
   return legislative;
 }
@@ -259,4 +265,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { esriToGeoJson, toCandidate, mergeByKey, linkRecords, landmarcUrl, textWhere, summarize, LAYERS };
+module.exports = { esriToGeoJson, toCandidate, mergeByKey, linkRecords, landmarcUrl, landmarcSearch, textWhere, summarize, LAYERS };

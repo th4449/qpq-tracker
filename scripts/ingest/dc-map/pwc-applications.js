@@ -19,7 +19,8 @@
 //   Planning/Zoning/MapServer/7   Data Center Opportunity Zone Overlay
 //
 // The server times out on filtered queries under load, and its reprojection
-// to WGS84 runs ten times slower than a plain read, so each layer is
+// to WGS84 is slow (48 s against 3 s for the same five rows in one test),
+// so each layer is
 // downloaded whole in its native NAD83 / Virginia North feet, 1,000 rows a
 // request by OBJECTID, one request every two seconds, then converted
 // (va-north.js) and filtered here. A planning record is kept when its outline

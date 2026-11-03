@@ -71,12 +71,14 @@ describe("toCandidate and mergeByKey", () => {
 });
 
 describe("linkRecords", () => {
-  it("gives a legislative application the LandMARC page of the plan with its number, and none when there is no plan", () => {
+  it("gives a legislative application the LandMARC page of the plan with its number, or a LandMARC search when there is no plan id", () => {
     const [a, b] = linkRecords(
       [{ application_number: "ZMAP-2011-0002" }, { application_number: "ZMOD-1999-0002" }],
       [{ plan_number: "ZMAP-2011-0002", plan_guid: "0E9FAEB5-24FF-4934-9126-EA29070CC374" }],
     );
     expect(a.record_url).toBe("https://loudouncountyvaeg.tylerhost.net/prod/selfservice#/plan/0E9FAEB5-24FF-4934-9126-EA29070CC374?tab=attachments");
-    expect(b.record_url).toBeNull();
+    expect(a.record_link).toBe("record");
+    expect(b.record_url).toBe("https://loudouncountyvaeg.tylerhost.net/prod/selfservice#/search?m=1&fm=1&ps=10&pn=1&em=true&st=ZMOD-1999-0002");
+    expect(b.record_link).toBe("search");
   });
 });
