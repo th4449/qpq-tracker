@@ -713,6 +713,26 @@ VPAP's rows made. Production already marks each pair as possible twins
 staging (section 7: the name and the Virginia office agree), which added 8
 gift lines. Migration 316 then fixed production, below.
 
+**Every vote, from the General Assembly's files (changed 2026-11-03, at your
+request).** The state chains no longer read `relationships`, which hold one roll
+per member per bill, whichever the loader reached first. `state-chains.js` reads
+every committee, subcommittee and floor roll on each bill from the LIS files, with
+its question. Rolls that only move a bill along are left out: reading dispensed or
+waived, passed by for the day, voice votes, a chamber insisting or acceding before
+a conference. The 14 bills hold 97 substantive rolls and 4,543 positions. Governors'
+vetoes and signatures come from each bill's history, which added Spanberger's
+signatures on HB 153, HB 496, HB 507, SB 94 and SB 553. No single vote stands for a
+member's position on a bill: each official lists every vote with the question beside
+it. A gift joins a bill when it falls in the window of any of the official's votes,
+and it is timed from the next vote after it, or the last. The by-decision view gives
+each roll's split and names who on each side received the payer's money.
+
+**Design (changed 2026-11-03, at your request).** The page should not read as
+machine-made. It takes the study pages' voice: warm paper, Instrument Serif
+headlines, ruled sections, one ink on the map. No pills, nested cards, all-caps
+labels, middots or inner scrolling; type of 12px and up. The map stays pinned while
+the list scrolls.
+
 **Officials audit (2026-11-03, at your request).** Every vote and gift
 the money view uses was checked against the General Assembly's LIS files
 and each gift's committee (verification-log.md, section 7). The only
@@ -723,7 +743,9 @@ so the next vote load finds them; the staging crosswalk is gone, and
 rebuilding from production changed no gift line or action. The vote loader,
 whose name collisions caused it, now gives a member a record of their own
 rather than another person's. HB 338's 2024 roll matches LIS, all 100 votes
-(2024 files saved 2026-11-03, verification-log.md, section 7). Names on the page carry no middle initials, and
+(2024 files saved 2026-11-03). `audit-votes.js` now fails on any floor vote
+missing from production; it still fails, and verification-log.md, section 7, says
+on what. Names on the page carry no middle initials, and
 districts read "District 28", not "HD 28" (`src/lib/dc-map/names.ts`).
 Senator Emily Jordan's card reads "formerly Emily Brewer", so the gift to
 "Brewer for Delegate - Emily" reads as the senator's. Wheeler's $7,500 from the

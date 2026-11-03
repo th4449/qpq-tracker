@@ -294,26 +294,56 @@ SV283, SB 94 SV361, SB 253 SV472) and HB 153's House roll lacks
 Bennett-Parker; the votes table holds all of them in full, and the money
 view reads the later roll for each member, so the map is unchanged.
 
-### Coverage: what the checks above do not cover (found 2026-11-03)
+### Coverage: every floor vote on record (2026-11-03)
 
-The checks above compare rolls production holds. They skip rolls it does not
-hold, so "every position matches" does not mean every vote is present. Two
-problems remain, neither yet fixed:
+The checks above compare rolls production holds, and skip rolls it does not
+hold. `scripts/ingest/dc-map/audit-votes.js` replaces them. For each session it
+reads every floor roll with a history line on a bill in the General Assembly's
+files, and every member on it, against production. It fails on a roll, member or
+bill production lacks, a position that differs, a number no record holds, or a
+row the roll does not list. It exits 1.
 
-- **2026 House floor votes are missing from production.** `scripts/ingest/va-ga-votes.js`
-  accepts floor roll ids of exactly seven digits. On Feb. 5, 2026 the House's ids
-  rolled from 2619999 to 26110000. The 2026 files hold 1,380 eight-digit rolls on
-  1,177 bills through Apr. 22, 2026, 137,026 member rows, before the loader's own
-  filters. The votes table holds none of them. The study and entity pages read
-  that table.
-- **The money view's rolls are not chosen.** It reads `relationships`, and the
-  loader keeps one `voted_on` row per member per bill, from whichever roll it
-  reached first. An earlier note called these the rolls the study linked; that was
-  wrong. So a member's position on the map can be an early roll, not the last: HB
-  1601 shows first passage, not the conference reports; a Senate "No" on SB 1449 is
-  on rejecting the governor's recommendation. HB 496, HB 507, SB 94 and SB 553 show
-  no House votes, and HB 153 shows only the first House passage. Gift timing runs
-  from the same roll dates.
+Two loader defects caused the gaps. `scripts/ingest/va-ga-votes.js` accepted
+numeric roll ids of exactly seven digits, and the House's ids rolled from 2619999
+to 26110000 on Feb. 5, 2026. It also kept one bill per roll, while a block vote is
+one roll with a history line on every bill it covers, so all but one bill lacked
+it. The loader now takes both. New rows carry `metadata.load_tag`.
 
-The earlier statement that a later roll sets each member's position holds only
-within the rolls the links contain.
+**Backfilled 2026-11-03 at the owner's instruction**, tag
+`house-long-ids-2026-11-03`: the House's eight-digit rolls in sessions 20261 and
+20262. 187,408 member votes, 111,636 `voted_on` links, 479 bill records. The dry
+run gave the same counts. Bennett-Parker's and Michael J. Jones's Senate numbers
+joined their records as aliases. No new person record was made. The study cache
+was refreshed.
+
+**The audit after it: FAILED, as it should.**
+
+| Session | Roll-and-bill pairs | Member votes on record | Matched in production |
+|---|---|---|---|
+| 20241 | 4,924 | 302,538 | 220,435 |
+| 20242 | 68 | 4,158 | 4,063 |
+| 20251 | 4,676 | 294,956 | 147,399 |
+| 20261 | 5,787 | 360,799 | 263,145 |
+| 20262 | 31 | 2,127 | 1,487 |
+| All | 15,486 | 964,578 | 636,529 |
+
+No position differs anywhere. What remains:
+
+- **Block votes on other bills, and 20262's Senate rolls:** the loader's dry run
+  counts 322,810 member votes, 106,283 links and 468 bills with no record. On bills
+  that have a record, 5,495 roll-and-bill pairs are missing, 240,871 member rows:
+  143,391 procedural (mostly "Constitutional reading dispensed") and 97,480
+  substantive (mostly passage votes). Not yet loaded: the backfill approved was
+  the House's long ids. This write waits for approval.
+- **H0381, Kannan Srinivasan's House number:** 1,778 rows read as `no_record` and
+  1,775 as `extra_row`, because no record holds that number. Migration 317 adds the
+  alias and the three rows truly missing. It has been shown to the owner and has
+  not been run.
+
+Not checked by the audit, and not failures: 731 floor-format rolls with no history
+line on any bill, which no outcome can hold, and committee rolls, which the votes
+table does not hold by design. The money view reads committee rolls from the files.
+
+An earlier note called the rolls the money view read "the rolls the study linked".
+That was wrong: the loader keeps one `voted_on` row per member per bill, from
+whichever roll it reached first. The money view no longer reads them.

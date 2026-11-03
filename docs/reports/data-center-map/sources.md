@@ -44,7 +44,7 @@ by hand on 2026-11-03: one page per member, no automated collection.
 
 | System | URL | robots.txt | Terms | Bulk | Notes |
 |---|---|---|---|---|---|
-| LIS data files, sessions 20241, 20251, 20261 | https://lis.blob.core.windows.net/lisfiles/{session}/ | none: the file host answers HTTP 400 for robots.txt (read 2026-11-03) | none found on the file host; the LIS site's terms were not read | yes: `VOTE.CSV`, `Members.csv`; `HISTORY.CSV` and `BILLS.CSV` for 20251 and 20261. Saved 2026-11-03 under `data/dc-map/raw/lis/` on the owner's approval | 20241 sha-256: `VOTE.CSV` 70bb34c5…, `Members.csv` b4b7c44c…. The 2024 file pads roll ids with spaces. The 20242 special session is not saved. The LIS member API needs a key (401); the key embedded in the site is not used |
+| LIS data files, sessions 20241, 20242, 20251, 20261, 20262 | https://lis.blob.core.windows.net/lisfiles/{session}/ | none: the file host answers HTTP 400 for robots.txt (read 2026-11-03) | none found on the file host; the LIS site's terms were not read | yes: `VOTE.CSV`, `Members.csv`, `HISTORY.CSV`, `BILLS.CSV`. Saved 2026-11-03 under `data/dc-map/raw/lis/`, on the owner's instruction to read rolls from these files and check every vote. 20241 (`VOTE.CSV` 4,124,101 bytes, `Members.csv` 6,345, `HISTORY.CSV` 5,259,742, `BILLS.CSV` 1,618,323); 20242 (86,837; 6,480; 172,106; 53,126); 20262 (35,059; 7,067; 90,181; 92,281) | 20241 sha-256: `VOTE.CSV` 70bb34c5…, `Members.csv` b4b7c44c…. The 2024 files pad roll ids with spaces, and their history dates read 2024-02-13T00:00:00. The LIS member API needs a key (401); the key embedded in the site is not used |
 
 ## Loudoun County
 

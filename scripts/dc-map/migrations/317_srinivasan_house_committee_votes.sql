@@ -1,7 +1,8 @@
 -- 317_srinivasan_house_committee_votes.sql
 --
--- STATUS: NOT APPLIED. Written and dry-run (read-only) 2026-11-03; waits for
--- approval before it runs against production.
+-- STATUS: NOT APPLIED. Written and dry-run (read-only) 2026-11-03; shown to the
+-- owner; waits for the word to run. It must run before any 2024 load: without
+-- the alias, that load would make a second record for the member.
 --
 -- Adds three House committee votes that production lacks. Kannan Srinivasan
 -- (LIS member H0381, House District 26) voted yes on all three in Privileges
