@@ -115,6 +115,23 @@ Buildings and phases on one campus are one project unless separate
 applications name separate applicants. A campus that spans both lineages
 is two projects linked by `campus_id`.
 
+**Proposed groupings.** `scripts/ingest/dc-map/project-proposals.js`
+proposes projects from the facility rows. Each proposal is a `lead` in the
+review queue; a reviewer accepts, splits or merges it against the
+application packets. Units are PNNL features and Prince William's county
+data center buildings and campuses. Two units are proposed as one project
+only when (a) one lies inside the other's outline; (b) a county building's
+planning case is the case of exactly one county campus; or (c) both lie
+inside one legislative application, use permit or
+Digital Gateway case whose own name or description says data center and
+which holds no more than 15 PNNL sites. Nothing else joins units: an old
+rezoning of a business park does not make its campuses one project. Each
+proposal lists every link and its basis, and is flagged when its OSM
+operator tags differ, when it has more than 20 units, and when neither a
+data center application nor a county case was found (by right, or not yet
+found). Added 2026-11-02, before any result; rule (b) narrowed the same
+day (section 13).
+
 **Discretionary action.** A vote by an elected or appointed body that had
 legal discretion over the project: comprehensive plan amendment,
 rezoning, special exception or special use permit, proffer amendment,
@@ -287,7 +304,8 @@ Rules, enforced in `src/lib/dc-map/identity.ts`:
 |---|---|
 | `scripts/ingest/dc-map/pnnl-atlas.js` | reads the GeoPackage with the system `sqlite3` and a small WKB parser (no new dependency); keeps Loudoun and Prince William rows; writes candidates to `dc_review_queue` |
 | `scripts/ingest/dc-map/loudoun-applications.js` | application inventory from the county's official system; writes candidates to the queue |
-| `scripts/ingest/dc-map/pwc-applications.js` | same for Prince William |
+| `scripts/ingest/dc-map/pwc-applications.js` | same for Prince William, from the county's data center building and campus layers and its zoning, use permit, condition, pending case, Digital Gateway and overlay layers; `va-north.js` converts the server's native Virginia North feet to WGS84 |
+| `scripts/ingest/dc-map/project-proposals.js` | proposes projects from the facility rows under the section 3 grouping rule; writes `project_proposal` rows to the queue, each with every link and its basis |
 | `scripts/ingest/dc-map/va-elect-local.js` | reads ELECT monthly folders saved locally (no fetching while robots.txt disallows it); Schedules A and B for every committee controlled by a supervisor in the two counties, 2019 to October 2026; keeps the latest amendment of each report and drops Large Contribution Report items that reappear in the regular report; writes `dc_local_contributions`; crosswalks to VPAP rows |
 | `scripts/ingest/dc-map/minutes-votes.js` | reads saved copies of adopted minutes and signed resolutions (no fetching from Granicus, whose robots.txt disallows it); extracts votes to the queue; a reviewer accepts each vote against the page |
 | `scripts/ingest/dc-map/promote-reviewed.js` | moves accepted queue rows into the `dc_` tables with their `dc_evidence` rows |
@@ -530,7 +548,17 @@ are left alone.
 
 ## 13. Changes after results
 
-None yet. Changes made before any result: the map interface in section
+2026-11-02, after the first dry run of the grouping script (a list of
+proposals, before any test result): rule (b) of the proposed groupings
+first also joined county campuses that share a case. The county's campus
+layer gives several campuses one old business-park rezoning
+(REZ1958-0021, University Business Park), and the rule joined 24 units
+into one proposal. Rule (b) now joins a building to a campus by case only
+when exactly one campus carries that case, and never joins campuses by
+case, in line with rule (c). The same run showed an application whose
+project name is "N/A"; placeholders are no longer taken as names.
+
+Changes made before any result: the map interface in section
 10 was expanded on 2026-11-02 at your request (project, official and
 party views; state roll calls; review mode), and its build moved from
 phase 7 to phases 2 to 5 on local dev.
