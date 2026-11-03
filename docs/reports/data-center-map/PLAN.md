@@ -600,7 +600,32 @@ verbatim. Individuals' names (people listed under each party,
 shareholders, partners, trust beneficiaries, signers) stay in staging for
 phase 5 matching and off the panel until item 3 of section 12 is settled.
 The sworn answers and meeting forms are claims about named officials:
-none goes to the public map without your decision. A review bar takes the reviewer's name; the panel's review
+none goes to the public map without your decision.
+
+**Money view (built 2026-11-03, at your request; review mode).** A
+"Sites | Money" switch at the top of the map. In Money, a row of payers;
+choosing one fades every project its money does not reach and lists its
+chains: payer → officials → decision → data center projects. Each chain
+card carries how far the decision reaches (site approval, county rule;
+state law once state measures load), whether the payer is a party to the
+application on record, and any court outcome; then the date, the signed
+record and the full roll call; then each official's position and every gift
+in the window, with amount, cash or in kind, kind, date, days before or
+after the vote, committee and ELECT report. Votes a board took the same
+day with the same roll call share a card. Each site's panel gains "Money
+to the officials who decided it" with the same rows. No figure is summed
+across kinds or forms, and nothing says why anyone voted. A gift joins a
+decision when its official cast a recorded position on it and the gift
+falls 730 days before to 365 days after the vote (section 3, "Windows");
+officials are matched within a county by surname
+(`src/lib/dc-map/money-chains.ts`). The first chains are the Digital
+Gateway's, from records already read: the plan amendment (Res. 22-508,
+5-2) and the three rezonings (Ord. 23-57, 23-58, 23-59, each 4-3-1), and
+eleven IBEW gift lines to five supervisors from ELECT reports
+(`scripts/ingest/dc-map/checked-records.js`). Payers the study names
+(Dominion, Amazon, Google, the Data Center Coalition, CloudHQ) show as
+"not loaded" until the hand-downloaded filings arrive. The view's address
+(`?view=money&payer=IBEW`) opens the same chains. A review bar takes the reviewer's name; the panel's review
 section posts decisions to `/api/dc-map/review`, which answers only in
 review mode, on a local host name, to a same-origin JSON request, and
 writes only to a database on this machine.

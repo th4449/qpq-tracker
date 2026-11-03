@@ -26,9 +26,12 @@ import {
   BASIS_TEXT, DOCUMENT_LABEL, applicantsOf, dataCenterPlans, keyDocuments, sortRecords,
   type DataCenterApplication, type SortedRecords,
 } from "@/lib/dc-map/paperwork";
+import {
+  POSITION_LABEL, buildChains, decisionsFrom, groupChains, rollCall, timing, type Chain, type Decision,
+} from "@/lib/dc-map/money-chains";
 import { ReviewControls, type UnitOption } from "./ReviewControls";
 import type {
-  CopyTesteTally, ProposalLink, ReviewApplication, ReviewCopyTeste, ReviewCountyBuilding, ReviewCountyCampus, ReviewDisclosure, ReviewIdentification, ReviewLandmarcRecord,
+  CopyTesteTally, ProposalLink, ReviewApplication, ReviewCopyTeste, ReviewCountyBuilding, ReviewCountyCampus, ReviewDisclosure, ReviewIdentification, ReviewLandmarcRecord, ReviewMoneyLine,
   ReviewPayload, ReviewPendingCase, ReviewPlan, ReviewProject, ReviewSite,
 } from "@/lib/dc-map/data";
 
@@ -154,10 +157,10 @@ function dateLine(a: ReviewApplication): string {
   return a.date_note ?? "no date";
 }
 
-function readSelectionFromUrl(): { project: string | null; site: string | null } {
-  if (typeof window === "undefined") return { project: null, site: null };
+function readSelectionFromUrl(): { project: string | null; site: string | null; view: string | null; payer: string | null } {
+  if (typeof window === "undefined") return { project: null, site: null, view: null, payer: null };
   const p = new URL(window.location.href).searchParams;
-  return { project: p.get("project"), site: p.get("site") };
+  return { project: p.get("project"), site: p.get("site"), view: p.get("view"), payer: p.get("payer") };
 }
 
 // Indexes a list by every key in a field, so a project finds what holds any
@@ -219,6 +222,9 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const [tab, setTab] = useState<"list" | "map">("list");
   const [pendingZoom, setPendingZoom] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  // "money" shows chains from a payer to officials to decisions to sites.
+  const [mode, setMode] = useState<"sites" | "money">("sites");
+  const [payer, setPayer] = useState<string | null>(null);
   // On a phone the panel is a full page over the list or map.
   const [sheet, setSheet] = useState(false);
   const choose = useCallback((key: string | null) => { setSelected(key); setSheet(key !== null); }, []);
@@ -283,6 +289,34 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     for (const d of payload.disclosures ?? []) m.set(d.application_key, [...(m.get(d.application_key) ?? []), d]);
     return m;
   }, [payload.disclosures]);
+  const countyByApp = useMemo(() => new Map(payload.applications.map((a) => [a.key, a.county])), [payload.applications]);
+  // Organizations with a documented role on each application: the
+  // disclosure affidavits and LandMARC's applicant of record.
+  const partiesByApp = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const d of payload.disclosures ?? []) for (const o of d.organizations ?? []) if (o.roles.length) m.set(d.application_key, [...(m.get(d.application_key) ?? []), o.name]);
+    for (const r of payload.landmarc_records ?? []) m.set(r.application_key, [...(m.get(r.application_key) ?? []), ...applicantsOf(r)]);
+    return m;
+  }, [payload.disclosures, payload.landmarc_records]);
+  const decisions = useMemo(() => decisionsFrom(payload.copy_testes ?? [], payload.vote_records ?? [], payload.applications, countyByApp),
+    [payload.copy_testes, payload.vote_records, payload.applications, countyByApp]);
+  const chains = useMemo(() => buildChains(payload.money_lines ?? [], decisions, partiesByApp), [payload.money_lines, decisions, partiesByApp]);
+  // The open projects whose sites an application's outline holds.
+  const projectsOfApp = useCallback((appKey: string) => {
+    const a = appsByKey.get(appKey);
+    return [...new Set((a?.site_keys ?? []).map((k) => projectOfUnit.get(k)).filter((x): x is string => Boolean(x)))];
+  }, [appsByKey, projectOfUnit]);
+  const projectsOfDecision = useCallback((d: Decision) => [...new Set(d.application_keys.flatMap(projectsOfApp))], [projectsOfApp]);
+  const payerGroups = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const c of chains) n.set(c.payer_group, (n.get(c.payer_group) ?? 0) + 1);
+    const loaded = [...n.keys()].sort((a, b) => (n.get(b) ?? 0) - (n.get(a) ?? 0) || a.localeCompare(b));
+    return [...loaded, ...STUDY_PAYERS.filter((p) => !n.has(p))];
+  }, [chains]);
+  const activePayer = mode === "money" ? payer ?? payerGroups[0] ?? null : null;
+  const payerChains = useMemo(() => chains.filter((c) => c.payer_group === activePayer), [chains, activePayer]);
+  // In the money view, the projects the chosen payer's chains reach.
+  const highlight = useMemo(() => (mode === "money" ? new Set(payerChains.flatMap((c) => projectsOfDecision(c.decision))) : null), [mode, payerChains, projectsOfDecision]);
   const sortedFor = useCallback((p: ReviewProject) => sortRecords(p, applicationsFor(p), landmarcByApp, identsByApp), [applicationsFor, landmarcByApp, identsByApp]);
   const plansFor = useCallback((p: ReviewProject) => collect(plansByUnit, p.pnnl_keys)
     .sort((a, b) => (b.application_date ?? "").localeCompare(a.application_date ?? "")), [plansByUnit]);
@@ -292,6 +326,8 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const visibleProjects = useMemo(() => {
     const q = query.trim().toLowerCase();
     return payload.projects.filter((p) => {
+      // The money view shows every open project; its filters are hidden.
+      if (mode === "money") return p.status !== "rejected";
       if (statusFilter === "open" ? p.status === "rejected" : p.status !== statusFilter) return false;
       if (stageFilter !== "all" && stage(p) !== stageFilter) return false;
       if (county !== "all" && p.county !== county) return false;
@@ -305,7 +341,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       ].join(" ").toLowerCase();
       return hay.includes(q);
     });
-  }, [payload.projects, statusFilter, stageFilter, stage, county, query, sitesByKey, buildingsByKey, applicationsFor, pendingFor]);
+  }, [payload.projects, statusFilter, stageFilter, stage, county, query, sitesByKey, buildingsByKey, applicationsFor, pendingFor, mode]);
 
   const tableRows = useMemo(() => {
     const rows = visibleProjects.map((p) => {
@@ -335,7 +371,8 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   useEffect(() => {
     if (readUrl.current) return;
     readUrl.current = true;
-    const { project, site } = readSelectionFromUrl();
+    const { project, site, view, payer: payerParam } = readSelectionFromUrl();
+    if (view === "money") { setMode("money"); setPayer(payerParam); }
     // A ?site= link from the first review build opens the project holding it.
     choose(project ?? (site ? projectOfUnit.get(site) ?? null : null));
   }, [projectOfUnit, choose]);
@@ -377,8 +414,13 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     url.searchParams.delete("site");
     if (selected) url.searchParams.set("project", selected);
     else url.searchParams.delete("project");
+    // ?view=money&payer=IBEW opens the same chains.
+    if (mode === "money") url.searchParams.set("view", "money");
+    else url.searchParams.delete("view");
+    if (mode === "money" && payer) url.searchParams.set("payer", payer);
+    else url.searchParams.delete("payer");
     window.history.replaceState(null, "", url);
-  }, [selected]);
+  }, [selected, mode, payer]);
 
   // Drawing ------------------------------------------------------------------
 
@@ -536,12 +578,14 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     const mine = new Set(project ? memberKeys(project) : []);
     root.selectAll<SVGCircleElement, ReviewProject>("circle.project-marker")
       .attr("fill", (p) => (p.proposal_key === selected ? SELECTED : markerStyle(p, stage(p)).fill))
-      .attr("fill-opacity", (p) => (p.proposal_key === selected ? 1 : markerStyle(p, stage(p)).fillOpacity));
+      .attr("fill-opacity", (p) => (p.proposal_key === selected ? 1 : markerStyle(p, stage(p)).fillOpacity))
+      // The money view fades the projects the chosen payer's chains do not reach.
+      .attr("opacity", (p) => (highlight && !highlight.has(p.proposal_key) && p.proposal_key !== selected ? 0.18 : 1));
     root.selectAll<SVGPathElement, ReviewSite>("path.site-shape").attr("stroke", (s) => (mine.has(s.key) ? SELECTED : COUNTY_COLORS[s.county]));
     root.selectAll<SVGRectElement, ReviewCountyBuilding>("rect.county-building").attr("stroke", (b) => (mine.has(b.key) ? SELECTED : COUNTY_COLORS["Prince William"]));
     // Runs after every redraw (a resize, a filter) as well as on selection,
     // so the highlight is never lost.
-  }, [selected, base, width, height, projectsByKey, visibleProjects, stage]);
+  }, [selected, base, width, height, projectsByKey, visibleProjects, stage, highlight]);
 
   // Animates to a view. A hidden or throttled page may run no animation
   // frames, so if the transition has not arrived shortly after it should
@@ -657,11 +701,15 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       }} />
   ) : null;
   const panel = project ? (
-    <ProjectPanel project={project} sorted={sortedFor(project)} testesByApp={testesByApp} disclosuresByApp={disclosuresByApp} plans={plansFor(project)} pending={pendingFor(project)}
+    <ProjectPanel project={project} sorted={sortedFor(project)} testesByApp={testesByApp} disclosuresByApp={disclosuresByApp} decisions={decisions} chains={chains}
+      plans={plansFor(project)} pending={pendingFor(project)}
       sitesByKey={sitesByKey} buildingsByKey={buildingsByKey} campusesByKey={campusesByKey} review={review}
       stage={stageByKey.get(project.proposal_key) ?? { stage: "existing", basis: "" }}
-      onZoom={() => showOnMap(project)} closeLabel={phone ? `Back to ${tab}` : "Close"}
+      onZoom={() => showOnMap(project)} closeLabel={phone ? `Back to ${tab}` : mode === "money" ? "Back to money" : "Close"}
       onClose={() => { if (!phone) setSelected(null); else { setSheet(false); if (tab === "list") setSelected(null); } }} />
+  ) : null;
+  const moneyPanel = mode === "money" ? (
+    <MoneyPanel payer={activePayer} chains={payerChains} projectsOf={projectsOfDecision} titleOf={titleOf} onSelect={(k) => choose(k)} />
   ) : null;
 
   return (
@@ -688,7 +736,30 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
         Loudoun shows only sites mapped in OpenStreetMap so far; its proposed projects are not loaded yet.
       </p>
 
-      <div className="flex flex-wrap items-center gap-2 mb-3">
+      <div className="flex flex-wrap items-center gap-2 mb-3" role="tablist" aria-label="View">
+        {([["sites", "Sites"], ["money", "Money"]] as const).map(([m, label]) => (
+          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); if (m === "money") setSelected(null); }}
+            className={`px-3.5 py-1.5 text-[12px] rounded-md border transition-colors ${mode === m ? "bg-white border-[#10132A] text-[#10132A]" : "bg-[#F1F5F9] border-transparent text-[#64748B] hover:bg-[#E2E8F0]"}`}>
+            {label}
+          </button>
+        ))}
+        <span className="text-[11px] text-[#64748B]">
+          {mode === "money" ? "Gifts in the filings loaded so far, to officials who voted on data center decisions, in date order." : "Data center sites and the county records behind them."}
+        </span>
+      </div>
+      {mode === "money" && (
+        <div className="flex flex-wrap items-center gap-1.5 mb-3" aria-label="Payer">
+          {payerGroups.map((g) => (
+            <button key={g} type="button" aria-pressed={g === activePayer} onClick={() => { setPayer(g); setSelected(null); }}
+              className={`px-3 py-1.5 text-[12px] rounded-md border transition-colors ${g === activePayer ? "bg-[#EEF4FF] border-[#2563EB] text-[#1D4ED8]" : "bg-white border-[#E2E8F0] text-[#10132A] hover:border-[#94A3B8]"}`}>
+              {g}{chains.some((c) => c.payer_group === g) ? "" : <span className="text-[#94A3B8]"> · not loaded</span>}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Site filters belong to the sites view; the money view keeps the map whole. */}
+      <div className={`flex flex-wrap items-center gap-2 mb-3 ${mode === "money" ? "hidden" : ""}`}>
         {(["all", "Loudoun", "Prince William"] as const).map((c) => (
           <button key={c} type="button" onClick={() => setCounty(c)}
             className={`px-3 py-1.5 text-[11px] rounded-md transition-colors ${county === c ? "bg-[#1A3656] text-white" : "bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]"}`}>
@@ -727,7 +798,9 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
         </div>
       )}
 
-      {phone && tab === "list" && (
+      {phone && tab === "list" && moneyPanel && <div className="rounded-lg border border-[#E2E8F0] bg-white p-3">{moneyPanel}</div>}
+
+      {phone && tab === "list" && !moneyPanel && (
         <ul className="divide-y divide-[#EEF1F5] rounded-lg border border-[#E2E8F0] bg-white">
           {tableRows.map(({ p, apps, latest, flags }) => (
             <li key={p.proposal_key}>
@@ -785,7 +858,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
 
         {!phone && (
           <aside className="rounded-lg border border-[#E2E8F0] bg-white p-4 lg:max-h-[600px] lg:overflow-y-auto" aria-live="polite">
-            {panel ?? (
+            {panel ?? moneyPanel ?? (
               <div className="text-[12px] text-[#64748B]">
                 <p className="mb-2">Select a project on the map or in the table.</p>
                 <p>The panel leads with its data center applications and links to each one&apos;s paperwork on the county record.</p>
@@ -868,11 +941,13 @@ function shownFlags(p: ReviewProject, dataCenterApplications: number): ReviewPro
   return p.flags.filter((f) => !(f === "no_data_center_application_found" && dataCenterApplications > 0));
 }
 
-function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, onZoom, onClose, closeLabel }: {
+function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decisions, chains, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, onZoom, onClose, closeLabel }: {
   project: ReviewProject;
   sorted: SortedRecords;
   testesByApp: Map<string, ReviewCopyTeste[]>;
   disclosuresByApp: Map<string, ReviewDisclosure[]>;
+  decisions: Decision[];
+  chains: Chain[];
   plans: ReviewPlan[];
   pending: ReviewPendingCase[];
   sitesByKey: Map<string, ReviewSite>;
@@ -885,6 +960,11 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, plans, p
   closeLabel: string;
 }) {
   const { dataCenter, possible, rules, other } = sorted;
+  // Every recorded vote on this project's data center applications, from a
+  // copy teste or a signed resolution, oldest first, and the chains through them.
+  const dcKeys = new Set(dataCenter.map((d) => d.application.key));
+  const myDecisions = decisions.filter((d) => d.application_keys.some((k) => dcKeys.has(k))).sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
+  const myChains = chains.filter((c) => myDecisions.includes(c.decision));
   // The plans layer repeats each legislative application as a plan row.
   const appNumbers = new Set([...dataCenter.map((d) => d.application), ...possible.map((d) => d.application), ...rules, ...other].map((a) => a.number).filter(Boolean));
   const dcPlans = dataCenterPlans(plans, [...dataCenter.map((d) => d.application), ...possible.map((d) => d.application), ...rules, ...other]);
@@ -980,7 +1060,8 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, plans, p
                 <li key={a.key} className="text-[11px]">
                   <div><strong className="font-medium">{a.number ?? a.key}</strong><span className="text-[#64748B]"> · {dateLine(a)}</span></div>
                   {read.map((t) => <CopyTesteVote key={t.record_key} t={t} />)}
-                  {read.length === 0 && (votes.length > 0 ? (
+                  {myDecisions.filter((d) => d.source === "vote_record" && d.application_keys.includes(a.key)).map((d) => <VoteRecordBlock key={d.key} d={d} />)}
+                  {read.length === 0 && !myDecisions.some((d) => d.source === "vote_record" && d.application_keys.includes(a.key)) && (votes.length > 0 ? (
                     <div>
                       Signed record of the vote:{" "}
                       {votes.map((v, i) => (
@@ -1017,17 +1098,21 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, plans, p
         </p>
       </PanelSection>
 
-      <PanelSection title="Money from project parties">
-        {parties.length > 0 && (
-          <ul className="text-[11px] mb-1 space-y-0.5">
-            {parties.map(([name, where]) => <li key={name}>{name} <span className="text-[#64748B]">({where}; lead)</span></li>)}
-          </ul>
+      <PanelSection title="Money to the officials who decided it">
+        {myChains.length > 0 ? (
+          <div className="space-y-3">{myChains.map((c) => <ChainOfficials key={`${c.payer_group}-${c.decision.key}`} chain={c} />)}</div>
+        ) : (
+          <p className="text-[11px] text-[#94A3B8]">
+            {myDecisions.length ? "No gifts loaded yet to the officials who voted on it." : "Shown once a vote on its data center application is read."} Gifts
+            load from the state&apos;s filings as you download them (plan decision 8).
+          </p>
         )}
-        <p className="text-[11px] text-[#94A3B8]">
-          Gifts to the officials who voted, from the applicant, the companies and people named in each disclosure (listed
-          above, people kept off the panel for now), the lawyers and the operator. Each dated against the vote and kept by
-          kind. The money waits on plan decision 8: the state&apos;s campaign finance hosts bar automated collection.
-        </p>
+        {parties.length > 0 && (
+          <div className="mt-2 text-[11px]">
+            <span className="text-[#64748B]">Parties whose gifts will be matched first:</span>
+            <ul className="space-y-0.5">{parties.map(([name, where]) => <li key={name}>{name} <span className="text-[#64748B]">({where}; lead)</span></li>)}</ul>
+          </div>
+        )}
       </PanelSection>
 
       <PanelSection title="Lobbying">
@@ -1314,6 +1399,163 @@ function DisclosureBlock({ number, docs, county }: { number: string; docs: Revie
       ))}
       {reaffirmations.length > 0 && <div className="mt-1 text-[#64748B]">{plural(reaffirmations.length, "reaffirmation")} on record: {reaffirmations.map((r) => r.document).join(", ")}.</div>}
     </li>
+  );
+}
+
+// Payers the study names in its Virginia chains (evidence-virginia.md,
+// section 7). Shown before their filings load so a reader can find them.
+const STUDY_PAYERS = ["Dominion Energy", "Amazon", "Google", "Data Center Coalition", "CloudHQ"];
+
+const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+const CLASS_LABEL: Record<ReviewMoneyLine["contributor_class"], string> = {
+  union: "union", union_pac: "union PAC", pac: "PAC", organization: "corporate", individual: "personal",
+};
+
+// One gift: who gave, how much, cash or in kind, when, and how far from the vote.
+function GiftLine({ line, days }: { line: ReviewMoneyLine; days: number }) {
+  return (
+    <li className="text-[11px]">
+      <span>{usd(line.amount)} {line.form === "in_kind" ? "in kind" : "cash"}</span>
+      <span className="text-[#64748B]"> · {line.payer}, {CLASS_LABEL[line.contributor_class]} · {fmtDate(line.date)} · </span>
+      <span className={days > 0 ? "text-[#64748B]" : "text-[#10132A]"}>{timing(days)}</span>
+      <div className="text-[10px] text-[#94A3B8]">{line.committee ? `${line.committee}, ` : ""}{line.source.split(";")[0]}</div>
+    </li>
+  );
+}
+
+const positionStyle = (p: string) => (p === "yes" ? "bg-[#ECFDF5] text-[#047857]" : p === "no" ? "bg-[#FEF2F2] text-[#B91C1C]" : "bg-[#F1F5F9] text-[#475569]");
+
+// Each official's position on the decision, then the gifts in the window.
+function OfficialGifts({ officials }: { officials: Chain["officials"] }) {
+  return (
+    <ul className="space-y-1.5">
+      {officials.map((o) => (
+        <li key={o.key}>
+          <div className="flex items-center gap-1.5 text-[11px]">
+            <span className="font-medium text-[#10132A]">{o.name}</span>
+            <span className={`px-1.5 rounded text-[10px] ${positionStyle(o.position)}`}>{POSITION_LABEL[o.position]}</span>
+          </div>
+          <ul className="mt-0.5 space-y-0.5 pl-2 border-l border-[#E2E8F0]">{o.lines.map((l) => <GiftLine key={l.line.record_key} line={l.line} days={l.days} />)}</ul>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// The officials on one chain, for a site's panel.
+function ChainOfficials({ chain }: { chain: Chain }) {
+  return (
+    <div>
+      <div className="text-[11px] text-[#64748B] mb-1">
+        From <span className="text-[#10132A]">{chain.payer_group}</span> · {chain.decision.title}, {fmtDate(chain.decision.date)}
+        {chain.party ? " · party to the application" : " · not a party to the application on record"}
+      </div>
+      <OfficialGifts officials={chain.officials} />
+    </div>
+  );
+}
+
+// A vote read from a signed resolution or ordinance: the record, the full
+// roll call, and what a court later did with it.
+function VoteRecordBlock({ d }: { d: Decision }) {
+  return (
+    <div className="mt-1">
+      <div className="text-[#64748B]">
+        {fmtDate(d.date)}, {d.title}, from {d.document_url ? <a href={d.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{d.document}</a> : d.document} (unverified):
+      </div>
+      <div className="border-l-2 border-[#CBD5E1] pl-2 text-[#334155]">
+        {d.motion && <div>{d.motion}.</div>}
+        <div>{rollCall(d)}</div>
+      </div>
+      {d.outcome && (
+        <div className="text-amber-900 bg-amber-50 rounded px-1.5 mt-0.5">
+          {d.outcome.url ? <a href={d.outcome.url} target="_blank" rel="noreferrer" className="hover:underline">{d.outcome.text}</a> : d.outcome.text}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// The decisions a payer's chain runs through on one day (usually one): the
+// payer, the officials who voted and took its money, the decisions, and the
+// projects they cover.
+function ChainCard({ group, projects, titleOf, onSelect }: { group: Chain[]; projects: string[]; titleOf: (k: string) => string; onSelect: (k: string) => void }) {
+  const chain = group[0];
+  const d = chain.decision;
+  const court = !d.outcome ? null : /void/i.test(d.outcome.text) ? "Voided in court" : /upheld|stands/i.test(d.outcome.text) ? "Upheld in court" : "Court ruling";
+  const docs = group.map((c) => c.decision);
+  const title = docs.length === 1 ? d.title : `${docs.length} ${d.scope === "site" ? "rezonings" : "decisions"} the same day`;
+  return (
+    <article className="rounded-lg border border-[#E2E8F0] p-3">
+      <div className="flex flex-wrap items-center gap-1.5 mb-2 text-[10px]">
+        <span className={`px-1.5 py-0.5 rounded ${d.scope === "site" ? "bg-[#EEF4FF] text-[#1D4ED8]" : "bg-amber-50 text-amber-900"}`}>{d.scope === "site" ? "Site approval" : "County rule"}</span>
+        <span className="px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#475569]">{chain.party ? "Party to the application" : "Not a party on record"}</span>
+        {court && <span className={`px-1.5 py-0.5 rounded ${court === "Voided in court" ? "bg-[#FEF2F2] text-[#B91C1C]" : "bg-[#F1F5F9] text-[#475569]"}`}>{court}</span>}
+      </div>
+      <ol className="flex flex-wrap items-center gap-1 text-[11px] text-[#10132A] mb-2" aria-label="Chain">
+        <li className="px-1.5 py-0.5 rounded bg-[#F8FAFC]">{chain.payer_group}</li>
+        <li aria-hidden="true" className="text-[#94A3B8]">→</li>
+        <li className="px-1.5 py-0.5 rounded bg-[#F8FAFC]">{plural(chain.officials.length, "official")}</li>
+        <li aria-hidden="true" className="text-[#94A3B8]">→</li>
+        <li className="px-1.5 py-0.5 rounded bg-[#F8FAFC]">{title}</li>
+        <li aria-hidden="true" className="text-[#94A3B8]">→</li>
+        <li className="px-1.5 py-0.5 rounded bg-[#F8FAFC]">{plural(projects.length, "data center project")}</li>
+      </ol>
+      <div className="text-[11px] text-[#64748B] mb-2">
+        <div>{fmtDate(d.date)}{d.county ? ` · ${d.county}` : ""}</div>
+        {docs.map((x) => (
+          <div key={x.key}>
+            {docs.length > 1 && <span className="text-[#10132A]">{x.title}: </span>}
+            {x.document_url ? <a href={x.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{x.document}</a> : x.document}
+          </div>
+        ))}
+        <div>{rollCall(d)}</div>
+      </div>
+      <OfficialGifts officials={chain.officials} />
+      {projects.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {projects.map((k) => (
+            <button key={k} type="button" onClick={() => onSelect(k)} className="px-1.5 py-0.5 rounded border border-[#E2E8F0] text-[11px] text-[#2563EB] hover:border-[#2563EB]">{titleOf(k)}</button>
+          ))}
+        </div>
+      )}
+      {d.outcome && (
+        <div className="mt-2 text-[10px] text-[#64748B]">
+          {d.outcome.url ? <a href={d.outcome.url} target="_blank" rel="noreferrer" className="hover:underline">{d.outcome.text}</a> : d.outcome.text}
+        </div>
+      )}
+    </article>
+  );
+}
+
+// The money view's panel: the chosen payer's chains, oldest decision first.
+function MoneyPanel({ payer, chains, projectsOf, titleOf, onSelect }: {
+  payer: string | null; chains: Chain[]; projectsOf: (d: Decision) => string[]; titleOf: (k: string) => string; onSelect: (k: string) => void;
+}) {
+  if (!payer) return <p className="text-[12px] text-[#64748B]">No money lines loaded yet.</p>;
+  return (
+    <div className="text-[12px] text-[#10132A]">
+      <h2 className="text-[16px] leading-tight mb-1">{payer}</h2>
+      {chains.length === 0 ? (
+        <p className="text-[11px] text-[#64748B]">
+          No gifts from {payer} are loaded yet. They load from the state&apos;s filings as you download them (plan decision 8).
+          Most of {payer}&apos;s money in the study went to state officials, so its chains will end at state laws that reach every
+          qualifying data center, and at named sites only where a record names them.
+        </p>
+      ) : (
+        <>
+          <p className="text-[11px] text-[#64748B] mb-3">
+            {plural(chains.length, "data center decision")} by officials who received {payer} money from 730 days before the vote to
+            365 days after. Each gift, vote and site is its own record, shown in date order. Leads, unverified.
+          </p>
+          <div className="space-y-3">
+            {groupChains(chains).map((g) => (
+              <ChainCard key={g.map((c) => c.decision.key).join("+")} group={g} projects={[...new Set(g.flatMap((c) => projectsOf(c.decision)))]} titleOf={titleOf} onSelect={onSelect} />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
