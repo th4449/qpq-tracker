@@ -41,7 +41,7 @@ function build() {
   const applications = queryJson(`
     with c as (
       select payload->>'application_number' as number,
-             json_agg(json_build_object('type', payload->>'application_type', 'link', payload->>'hyperlink', 'source_url', payload->>'source_url')
+             json_agg(json_build_object('type', payload->>'application_type', 'link', payload->>'hyperlink', 'record_url', payload->>'record_url', 'source_url', payload->>'source_url')
                       order by payload->>'application_type') as conditions
         from dc_review_queue where kind = 'pwc_impact_condition' and status <> 'rejected'
        group by 1
@@ -59,7 +59,7 @@ function build() {
       'site_keys', ${siteKeys}, 'matched_by', payload->'matched_by',
       'area_wide_hint', ${areaWide},
       'geojson', case when ${areaWide} then null else payload->'geojson' end,
-      'conditions', coalesce(c.conditions, '[]'::json),
+      'conditions', coalesce(c.conditions, '[]'::json), 'record_url', payload->>'record_url',
       'source_url', payload->>'source_url', 'retrieved_at', payload->>'retrieved_at', 'evidence_label', 'lead'
     ) order by coalesce(payload->>'approval_date', payload->>'action_date') desc nulls last, payload->>'record_key'), '[]')
     from dc_review_queue q left join c on c.number = q.payload->>'application_number'
@@ -71,7 +71,7 @@ function build() {
     select coalesce(json_agg(json_build_object(
       'key', payload->>'record_key', 'county', payload->>'county', 'number', payload->>'application_number',
       'type', payload->>'application_type', 'name', payload->>'name', 'transmittal_date', payload->>'transmittal_date',
-      'staff_report_link', payload->>'staff_report_link', 'site_keys', ${siteKeys},
+      'staff_report_link', payload->>'staff_report_link', 'record_url', payload->>'record_url', 'site_keys', ${siteKeys},
       'source_url', payload->>'source_url', 'evidence_label', 'lead'
     ) order by payload->>'transmittal_date' desc nulls last), '[]')
     from dc_review_queue where kind = 'pwc_pending_case' and status <> 'rejected'`);
@@ -83,6 +83,7 @@ function build() {
       'permit_case', payload->>'permit_case', 'planning_case', payload->>'planning_case_number',
       'gfa', payload->'gfa', 'gfa_source', payload->>'gfa_source', 'in_dcoz', payload->>'in_dcoz',
       'lat', (payload->>'centroid_lat')::numeric, 'lon', (payload->>'centroid_lon')::numeric,
+      'record_url', payload->>'record_url', 'case_url', payload->>'case_url',
       'source_url', payload->>'source_url', 'evidence_label', 'lead'
     ) order by payload->>'name'), '[]')
     from dc_review_queue where kind = 'pwc_dc_building' and status <> 'rejected'`);
@@ -92,7 +93,7 @@ function build() {
       'key', payload->>'record_key', 'county', payload->>'county', 'name', payload->>'name',
       'case_number', payload->>'case_number', 'case_name', payload->>'case_name', 'status', payload->>'project_status',
       'zoning_district', payload->>'zoning_district', 'planned_gfa', payload->'planned_gfa', 'remaining_gfa', payload->'remaining_gfa',
-      'in_dcoz', payload->>'in_dcoz', 'geojson', payload->'geojson',
+      'in_dcoz', payload->>'in_dcoz', 'geojson', payload->'geojson', 'record_url', payload->>'record_url',
       'source_url', payload->>'source_url', 'evidence_label', 'lead'
     ) order by payload->>'name'), '[]')
     from dc_review_queue where kind = 'pwc_dc_campus' and status <> 'rejected'`);
@@ -110,7 +111,7 @@ function build() {
       'key', payload->>'record_key', 'county', payload->>'county', 'number', payload->>'plan_number',
       'type', payload->>'plan_type', 'status', payload->>'plan_status', 'name', payload->>'name',
       'application_date', payload->>'application_date', 'site_keys', payload->'pnnl_keys',
-      'source_url', payload->>'source_url', 'evidence_label', 'lead'
+      'record_url', payload->>'record_url', 'source_url', payload->>'source_url', 'evidence_label', 'lead'
     ) order by payload->>'application_date' desc nulls last), '[]')
     from dc_review_queue where kind = 'loudoun_plan' and status <> 'rejected' and jsonb_array_length(payload->'pnnl_keys') > 0`);
 

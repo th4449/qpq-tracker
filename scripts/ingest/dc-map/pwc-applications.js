@@ -49,6 +49,15 @@ const GPKG = path.join(ROOT, "data/dc-map/raw/pnnl/im3_us_data_center_locations.
 const BASE = "https://gisweb.pwcva.gov/arcgis/rest/services";
 const PAGE = 1000;
 const PUBLICATION = "Prince William County, Planning Office and Geospatial Technology Services";
+// The county's public ePortal (Tyler EnerGov). A case's Attachments tab
+// holds its documents (approved ordinance, proffers, staff packets,
+// applicant submissions). Patterns checked 2026-11-02 on REZ2018-00008
+// (plan) and BLD2017-00581 (permit); each link still needs its own check
+// before publication.
+const EPORTAL = "https://egcss.pwcgov.org/SelfService#";
+const GUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const caseUrl = (id) => { const m = GUID.exec(id || ""); return m ? `${EPORTAL}/plan/${m[0].toLowerCase()}?tab=attachments` : null; };
+const permitUrl = (id) => { const m = GUID.exec(id || ""); return m ? `${EPORTAL}/permit/${m[0].toLowerCase()}?tab=attachments` : null; };
 
 const LAYERS = {
   buildings: { kind: "pwc_dc_building", url: `${BASE}/CountyMapper/LandDevelopment/MapServer/10`, title: "Prince William County GIS, Data Center Buildings (CountyMapper/LandDevelopment/MapServer/10)" },
@@ -180,6 +189,8 @@ function buildingCandidate(feature, pnnl) {
     planning_case_name: blank(a.PlanningCaseName),
     energov_id: blank(a.EnergovID),
     plan_energov_id: blank(a.PlanCaseEnergovID),
+    record_url: permitUrl(a.EnergovID),
+    case_url: caseUrl(a.PlanCaseEnergovID),
     layer_edited: isoDate(a.LastEditDate),
     ...placed(geometry),
     pnnl_keys: geometry ? outlines.filter((p) => pointInPolygon(geometry.coordinates, p.geojson)).map((p) => p.pnnl_key) : [],
@@ -209,6 +220,7 @@ function campusCandidate(feature, pnnl) {
     magisterial_district: blank(a.MagistDist),
     gis_acreage: a.GISAcreage ?? null,
     energov_id: blank(a.EnergovID),
+    record_url: caseUrl(a.EnergovID),
     layer_edited: isoDate(a.LastEditDate),
     ...placed(geometry),
     interior_point: inside ? inside.map(round6) : null,
@@ -246,18 +258,18 @@ function planningCandidate(layerKey, feature, points) {
   const key = (tag) => `${tag}:${number || `oid${a.OBJECTID}`}`;
   if (layerKey === "zoning") {
     return {
-      record_key: key("pwc_zoning"), ...common, application_type: prefix(number), name: blank(a.ZoningCaseName), zoning_district: blank(a.ZoningDistrict), proffers: blank(a.PROFFERS), energov_id: blank(a.EGOV_CASE_ID), approval_date: null,
+      record_key: key("pwc_zoning"), ...common, application_type: prefix(number), name: blank(a.ZoningCaseName), zoning_district: blank(a.ZoningDistrict), proffers: blank(a.PROFFERS), energov_id: blank(a.EGOV_CASE_ID), record_url: caseUrl(a.EGOV_CASE_ID), approval_date: null,
       ...(number === INITIAL_ZONING ? { area_wide: true, area_wide_basis: "editorial_inference: case 0000 of 1958, filed by the Board, read as the county's initial zoning, which the layer description dates to 1958" } : {}),
     };
   }
   if (layerKey === "permits") {
-    return { record_key: key("pwc_permit"), ...common, application_type: blank(a.UsePermitType) || prefix(number), name: blank(a.ZoningCaseName), approval_date: isoDate(a.DateApproved), expiry_date: isoDate(a.DateExpired), permit_status: blank(a.UsePermitStatus), energov_id: blank(a.EGOV_CaseID) };
+    return { record_key: key("pwc_permit"), ...common, application_type: blank(a.UsePermitType) || prefix(number), name: blank(a.ZoningCaseName), approval_date: isoDate(a.DateApproved), expiry_date: isoDate(a.DateExpired), permit_status: blank(a.UsePermitStatus), energov_id: blank(a.EGOV_CaseID), record_url: caseUrl(a.EGOV_CaseID) };
   }
   if (layerKey === "conditions") {
-    return { record_key: `pwc_condition:${number || `oid${a.OBJECTID}`}:${blank(a.ConditionType) || "none"}`, ...common, application_type: blank(a.ConditionType), name: null, hyperlink: blank(a.Hyperlink), energov_id: blank(a.EGOV_CaseID) };
+    return { record_key: `pwc_condition:${number || `oid${a.OBJECTID}`}:${blank(a.ConditionType) || "none"}`, ...common, application_type: blank(a.ConditionType), name: null, hyperlink: blank(a.Hyperlink), energov_id: blank(a.EGOV_CaseID), record_url: caseUrl(a.EGOV_CaseID) };
   }
   if (layerKey === "pending") {
-    return { record_key: key("pwc_pending"), ...common, application_type: blank(a.PlanningCaseType) || prefix(number), name: blank(a.PlanningCaseName), transmittal_date: isoDate(a.TransmittalDate), staff_report_link: blank(a.StaffReportLink), magisterial_district: blank(a.MagisterialDistrict), energov_id: blank(a.EnergovID) };
+    return { record_key: key("pwc_pending"), ...common, application_type: blank(a.PlanningCaseType) || prefix(number), name: blank(a.PlanningCaseName), transmittal_date: isoDate(a.TransmittalDate), staff_report_link: blank(a.StaffReportLink), magisterial_district: blank(a.MagisterialDistrict), energov_id: blank(a.EnergovID), record_url: caseUrl(a.EnergovID) };
   }
   throw new Error(`no planning layer ${layerKey}`);
 }
@@ -295,6 +307,9 @@ function gatewayCandidates(features, points) {
       feature_counts: counts,
       map_reference_links: [...new Set(list.map((f) => blank(f.attributes.MapReferenceLink)).filter(Boolean))].sort(),
       energov_link: blank(list[0].attributes.EnergovID),
+      // The layer links the county's staff application; the same id opens
+      // the public ePortal.
+      record_url: caseUrl(list[0].attributes.EnergovID),
       ...placed(geometry),
       pnnl_keys: held.filter((p) => p.source === "pnnl").map((p) => p.key),
       county_keys: held.filter((p) => p.source !== "pnnl").map((p) => p.key),
@@ -322,6 +337,7 @@ function overlayCandidate(feature, points) {
     action_date: isoDate(a.ActionDate),
     gis_acreage: a.GISAcreage ?? null,
     case_link: blank(a.Hyperlink1),
+    record_url: caseUrl(a.Hyperlink1),
     ...placed(geometry),
     pnnl_keys: held.filter((p) => p.source === "pnnl").map((p) => p.key),
     county_keys: held.filter((p) => p.source !== "pnnl").map((p) => p.key),
@@ -425,4 +441,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { LAYERS, DATA_CENTER, shape, buildingCandidate, campusCandidate, planningCandidate, gatewayCandidates, overlayCandidate, sitePoints, mergeByKey, summarize };
+module.exports = { caseUrl, permitUrl, LAYERS, DATA_CENTER, shape, buildingCandidate, campusCandidate, planningCandidate, gatewayCandidates, overlayCandidate, sitePoints, mergeByKey, summarize };

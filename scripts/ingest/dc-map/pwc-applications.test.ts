@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { toLonLat } = require("./va-north.js");
-const { DATA_CENTER, buildingCandidate, campusCandidate, planningCandidate, gatewayCandidates, overlayCandidate, sitePoints, mergeByKey } = require("./pwc-applications.js");
+const { caseUrl, permitUrl, DATA_CENTER, buildingCandidate, campusCandidate, planningCandidate, gatewayCandidates, overlayCandidate, sitePoints, mergeByKey } = require("./pwc-applications.js");
 
 type Pt = [number, number];
 // Esri order: clockwise outer rings (y up).
@@ -111,5 +111,15 @@ describe("planning records", () => {
   it("marks the overlay area-wide", () => {
     const o = overlayCandidate({ attributes: { OBJECTID: 1, CaseNumber: "DPA2016-00003", OrdinanceNumber: "Ord. No. 16-21", ActionDate: Date.UTC(2016, 4, 17) }, geometry: { rings: [square] }, retrieved_at: at }, points);
     expect(o).toMatchObject({ record_key: "pwc_overlay:DPA2016-00003", area_wide: true, action_date: "2016-05-17", application_type: "DPA" });
+  });
+});
+
+describe("record links", () => {
+  it("builds ePortal case and permit pages from an id, including one inside the county's staff-app URL", () => {
+    expect(caseUrl("E84871AA-43C8-4189-9B23-16244C45106E")).toBe("https://egcss.pwcgov.org/SelfService#/plan/e84871aa-43c8-4189-9b23-16244c45106e?tab=attachments");
+    expect(caseUrl("https://energovappnew.pwcgov.org/energov_prod/manageplan/#/plan/a3bccddf-fb99-4d00-9e2b-41916f8455aa/summary"))
+      .toBe("https://egcss.pwcgov.org/SelfService#/plan/a3bccddf-fb99-4d00-9e2b-41916f8455aa?tab=attachments");
+    expect(permitUrl("18cc783b-67dd-4a38-8bda-00ea9132d778")).toContain("#/permit/18cc783b");
+    expect(caseUrl(null)).toBeNull();
   });
 });

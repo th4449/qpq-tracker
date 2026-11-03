@@ -32,6 +32,12 @@ const ROOT = path.resolve(__dirname, "..", "..", "..");
 const CACHE = path.join(ROOT, "data/dc-map/raw/loudoun-gis");
 const GPKG = path.join(ROOT, "data/dc-map/raw/pnnl/im3_us_data_center_locations.gpkg");
 const BASE = "https://logis.loudoun.gov/gis/rest/services";
+// LandMARC, the county's online plan system (Tyler EnerGov). A plan's page
+// lists its documents on the Attachments tab. Pattern checked 2026-11-02
+// on BDCOR-2025-0041; each link still needs its own check before
+// publication.
+const LANDMARC = "https://loudouncountyvaeg.tylerhost.net/prod/selfservice#/plan";
+const landmarcUrl = (guid) => (guid ? `${LANDMARC}/${guid}?tab=attachments` : null);
 
 const LAYERS = {
   legislative: {
@@ -139,6 +145,8 @@ function toCandidate(layerKey, feature, pnnl, matchedBy) {
   return {
     record_key: `loudoun_plan:${blank(a.PlanNumber) || blank(a.PlanGuid) || `oid${a.OBJECTID}`}`,
     plan_number: blank(a.PlanNumber),
+    plan_guid: blank(a.PlanGuid),
+    record_url: landmarcUrl(blank(a.PlanGuid)),
     plan_type: blank(a.PlanType),
     plan_status: blank(a.PlanStatus),
     name: blank(a.PlanName),
@@ -197,6 +205,18 @@ function mergeByKey(candidates) {
   });
 }
 
+// The legislative layer carries no plan id; the plans layer lists most
+// legislative applications under the same number with one. Applications
+// from before 2010 are not in LandMARC.
+function linkRecords(legislative, plans) {
+  const guid = new Map(plans.filter((p) => p.plan_number && p.plan_guid).map((p) => [p.plan_number, p.plan_guid]));
+  for (const a of legislative) {
+    a.plan_guid = guid.get(a.application_number) || null;
+    a.record_url = landmarcUrl(a.plan_guid);
+  }
+  return legislative;
+}
+
 function summarize(kind, candidates) {
   const count = (fn) => candidates.reduce((m, c) => { const k = fn(c); m[k] = (m[k] || 0) + 1; return m; }, {});
   const dateOf = (c) => c.approval_date || c.application_date;
@@ -207,6 +227,7 @@ function summarize(kind, candidates) {
     dated_2019_on: candidates.filter((c) => dateOf(c) && dateOf(c) >= "2019-01-01").length,
     by_type: count((c) => c.application_type || c.plan_type || "(none)"),
     duplicate_keys: candidates.length - new Set(candidates.map((c) => c.record_key)).size,
+    with_record_link: candidates.filter((c) => c.record_url).length,
   };
 }
 
@@ -216,9 +237,13 @@ async function main() {
   const refresh = args.includes("--refresh");
   const pnnl = buildCandidates(readRows(GPKG)).filter((p) => p.county === "Loudoun");
 
+  const collected = {};
+  for (const layerKey of Object.keys(LAYERS)) collected[layerKey] = await collect(layerKey, pnnl, refresh);
+  linkRecords(collected.legislative, collected.plans);
+
   for (const layerKey of Object.keys(LAYERS)) {
     const layer = LAYERS[layerKey];
-    const candidates = await collect(layerKey, pnnl, refresh);
+    const candidates = collected[layerKey];
     console.log(JSON.stringify(summarize(layer.kind, candidates), null, 2));
     if (dryRun) continue;
     runSql(queueSql({
@@ -234,4 +259,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { esriToGeoJson, toCandidate, mergeByKey, textWhere, summarize, LAYERS };
+module.exports = { esriToGeoJson, toCandidate, mergeByKey, linkRecords, landmarcUrl, textWhere, summarize, LAYERS };

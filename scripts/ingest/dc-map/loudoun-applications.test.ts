@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { esriToGeoJson, toCandidate, mergeByKey, textWhere } = require("./loudoun-applications.js");
+const { esriToGeoJson, toCandidate, mergeByKey, linkRecords, textWhere } = require("./loudoun-applications.js");
 
 type Pt = [number, number];
 // Clockwise with y up: outer ring in Esri order.
@@ -67,5 +67,16 @@ describe("toCandidate and mergeByKey", () => {
 
   it("searches every text field for the three spellings", () => {
     expect(textWhere(["A", "B"]).match(/like/g)).toHaveLength(6);
+  });
+});
+
+describe("linkRecords", () => {
+  it("gives a legislative application the LandMARC page of the plan with its number, and none when there is no plan", () => {
+    const [a, b] = linkRecords(
+      [{ application_number: "ZMAP-2011-0002" }, { application_number: "ZMOD-1999-0002" }],
+      [{ plan_number: "ZMAP-2011-0002", plan_guid: "0E9FAEB5-24FF-4934-9126-EA29070CC374" }],
+    );
+    expect(a.record_url).toBe("https://loudouncountyvaeg.tylerhost.net/prod/selfservice#/plan/0E9FAEB5-24FF-4934-9126-EA29070CC374?tab=attachments");
+    expect(b.record_url).toBeNull();
   });
 });

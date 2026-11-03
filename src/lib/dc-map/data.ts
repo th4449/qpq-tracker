@@ -48,7 +48,11 @@ export type ReviewApplication = {
   matched_by: string[];
   area_wide_hint: boolean;
   geojson: GeoJSON.Polygon | GeoJSON.MultiPolygon | null;
-  conditions: { type: string | null; link: string | null; source_url: string }[];
+  conditions: { type: string | null; link: string | null; record_url: string | null; source_url: string }[];
+  // The county's own case page, whose Attachments tab holds the documents
+  // (LandMARC for Loudoun, the ePortal for Prince William). source_url is
+  // the GIS row the record came from.
+  record_url: string | null;
   source_url: string;
   retrieved_at: string;
   evidence_label: "lead";
@@ -62,6 +66,7 @@ export type ReviewPendingCase = {
   name: string | null;
   transmittal_date: string | null;
   staff_report_link: string | null;
+  record_url: string | null;
   site_keys: string[];
   source_url: string;
   evidence_label: "lead";
@@ -76,6 +81,7 @@ export type ReviewPlan = {
   name: string | null;
   application_date: string | null;
   site_keys: string[];
+  record_url: string | null;
   source_url: string;
   evidence_label: "lead";
 };
@@ -97,6 +103,9 @@ export type ReviewCountyBuilding = {
   in_dcoz: string | null;
   lat: number;
   lon: number;
+  // The building permit's ePortal page, and the planning case's.
+  record_url: string | null;
+  case_url: string | null;
   source_url: string;
   evidence_label: "lead";
 };
@@ -113,6 +122,7 @@ export type ReviewCountyCampus = {
   remaining_gfa: number | null;
   in_dcoz: string | null;
   geojson: GeoJSON.Polygon | GeoJSON.MultiPolygon | null;
+  record_url: string | null;
   source_url: string;
   evidence_label: "lead";
 };

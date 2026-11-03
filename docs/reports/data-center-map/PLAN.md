@@ -452,6 +452,34 @@ tab, panel as a full page; 16px side gutter, no horizontal scroll. A
 sortable project table under the map carries the same data, so the page
 works with a keyboard and a screen reader.
 
+**Record links.** Each county row links first to the county's own record
+page, whose Attachments tab holds the documents (application, staff
+report, approved ordinance or copy teste, proffers): LandMARC for Loudoun,
+the ePortal for Prince William. The GIS row it came from is a second link,
+"GIS data". Patterns checked 2026-11-02 on BDCOR-2025-0041 and
+ZMAP-2011-0002 (Loudoun) and REZ2018-00008, PLN2004-00071 and
+BLD2017-00581 (Prince William); every link gets its own check before
+publication. Loudoun's 84 applications from before 2010 have no LandMARC
+record, and Prince William's pending cases carry no ePortal id (their staff
+report PDF is linked instead). Atlas sites link to their spot on
+OpenStreetMap; the atlas ids are not OpenStreetMap ids.
+
+**Stage.** Markers show the stage on record: existing (solid), under
+construction (faint) or proposed (hollow ring). Prince William's building
+and campus layers give it; a site known only from OpenStreetMap counts as
+existing, and the panel says so. Loudoun's proposed projects are not
+loaded yet. The published status comes from `dc_project_status_history`
+with its sources.
+
+**District lines.** Supervisor districts, House of Delegates, state Senate
+and Congress, switched on and off above the map and clipped to the two
+counties, from the counties' own GIS (`scripts/dc-map/geo/build-districts.js`).
+The state and congressional lines are the 2021 plans, still in force in
+2026 after the Supreme Court of Virginia struck down the April 2026
+redistricting amendment (opinion 1260127, May 8, 2026). Votes before 2024
+were cast by supervisors elected under earlier lines; Loudoun's GIS keeps
+its 2011 plans for that use in phase 3.
+
 **Attribution.** The map footer credits "© OpenStreetMap contributors;
 PNNL IM3 Open Source Data Center Atlas; ODbL" for PNNL-derived geometry,
 and the Census Bureau for TIGER boundaries and roads.

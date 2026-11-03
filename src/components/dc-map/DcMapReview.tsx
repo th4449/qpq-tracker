@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as d3 from "d3";
-import { decodeRoads, rewindForD3, type BaseFile, type Road, type StreetsFile } from "@/lib/dc-map/basemap";
+import { decodeDistricts, decodeRoads, rewindForD3, type BaseFile, type DistrictKind, type DistrictsFile, type Road, type StreetsFile } from "@/lib/dc-map/basemap";
 import { draftFor } from "@/lib/dc-map/review-draft";
 import { ReviewControls, type UnitOption } from "./ReviewControls";
 import type {
@@ -62,10 +62,48 @@ const LINK_BASIS: Record<ProposalLink["basis"], string> = {
   reviewer_merge: "joined by a reviewer",
 };
 
+// Stage on record. Prince William's own building and campus layers give a
+// status; a site known only from OpenStreetMap counts as existing (a
+// mapped building or campus), and the panel says so.
+type Stage = "existing" | "under_construction" | "proposed";
+const STAGES: [Stage, string][] = [["existing", "Existing"], ["under_construction", "Under construction"], ["proposed", "Proposed"]];
+const STAGE_WORD: Record<Stage, string> = { existing: "existing", under_construction: "under construction", proposed: "proposed" };
+
+function stageOf(p: ReviewProject, buildings: Map<string, ReviewCountyBuilding>, campuses: Map<string, ReviewCountyCampus>): { stage: Stage; basis: string } {
+  const statuses = p.county_building_keys.map((k) => buildings.get(k)?.status).filter((x): x is string => Boolean(x));
+  const done = statuses.filter((x) => x === "Completed").length;
+  const building = statuses.filter((x) => x === "Under Construction").length;
+  const planned = statuses.filter((x) => x === "Planned" || x === "Pending").length;
+  const rest = [building && `${building} under construction`, planned && `${planned} planned or pending`].filter(Boolean).join(", ");
+  if (statuses.length) {
+    if (done) return { stage: "existing", basis: `county building layer: ${done} completed${rest ? `, ${rest}` : ""}` };
+    if (building) return { stage: "under_construction", basis: `county building layer: ${rest}` };
+    return { stage: "proposed", basis: `county building layer: ${rest || "no building completed"}` };
+  }
+  const campusStatus = p.county_campus_keys.map((k) => campuses.get(k)?.status).filter((x): x is string => Boolean(x));
+  if (campusStatus.length) {
+    return campusStatus.includes("Completed")
+      ? { stage: "existing", basis: "county campus layer: completed" }
+      : { stage: "proposed", basis: `county campus layer: ${[...new Set(campusStatus)].join(", ").toLowerCase()}` };
+  }
+  if (p.pnnl_keys.length) return { stage: "existing", basis: "mapped in OpenStreetMap through the PNNL atlas; no county status loaded yet" };
+  return { stage: "proposed", basis: "no status on record" };
+}
+
+const osmUrl = (lat: number, lon: number) => `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=19/${lat}/${lon}`;
+
 type StatusFilter = "open" | ReviewProject["status"];
 const STATUS_FILTERS: [StatusFilter, string][] = [["open", "Open"], ["pending", "To review"], ["accepted", "Accepted"], ["rejected", "Rejected"]];
 const STATUS_WORD: Record<ReviewProject["status"], string> = { pending: "to review", accepted: "accepted", rejected: "rejected" };
 const REVIEWER_KEY = "dc-map-reviewer";
+
+const DISTRICT_STYLE: Record<DistrictKind, { label: string; stroke: string; width: number; dash: string | null }> = {
+  supervisor: { label: "Supervisor districts", stroke: "#6D28D9", width: 1.5, dash: null },
+  va_senate: { label: "State Senate", stroke: "#B45309", width: 1.4, dash: "7 3" },
+  va_house: { label: "House of Delegates", stroke: "#2563EB", width: 1.1, dash: "3 3" },
+  congress: { label: "Congress", stroke: "#BE185D", width: 2, dash: "1 4" },
+};
+const DISTRICT_KINDS = Object.keys(DISTRICT_STYLE) as DistrictKind[];
 
 const ROAD_STYLE: Record<Road["kind"], { stroke: string; width: number }> = {
   interstate: { stroke: "#94A3B8", width: 1.8 },
@@ -81,7 +119,17 @@ const fmtDate = (iso: string | null) =>
   iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : "no date";
 const plural = (n: number, one: string, many = `${one}s`) => `${fmtInt(n)} ${n === 1 ? one : many}`;
 const projectTitle = (p: ReviewProject) => p.name || "Unnamed site";
-const markerFill = (p: ReviewProject) => (p.status === "rejected" ? "#94A3B8" : COUNTY_COLORS[p.county]);
+// Existing: solid. Under construction: faint fill. Proposed: hollow ring.
+// An accepted grouping gets a dark outline; a rejected one is grey.
+function markerStyle(p: ReviewProject, stage: Stage) {
+  const color = p.status === "rejected" ? "#94A3B8" : COUNTY_COLORS[p.county];
+  return {
+    fill: stage === "proposed" ? "#FFFFFF" : color,
+    fillOpacity: stage === "under_construction" ? 0.35 : 0.9,
+    stroke: p.status === "accepted" ? "#10132A" : stage === "existing" ? "#FFFFFF" : color,
+    strokeWidth: p.status === "accepted" || stage !== "existing" ? 1.8 : 1,
+  };
+}
 const siteTitle = (s: ReviewSite) => s.name || s.operator || "Unnamed atlas site";
 const unitCount = (p: ReviewProject) => p.pnnl_keys.length + p.county_building_keys.length + p.county_campus_keys.length;
 const memberKeys = (p: ReviewProject) => [...p.pnnl_keys, ...p.county_building_keys, ...p.county_campus_keys];
@@ -156,6 +204,9 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const [base, setBase] = useState<BaseFile | null>(null);
   const [streets, setStreets] = useState<Road[] | null>(null);
   const [wantStreets, setWantStreets] = useState(false);
+  const [districts, setDistricts] = useState<ReturnType<typeof decodeDistricts> | null>(null);
+  const [districtNote, setDistrictNote] = useState<string | null>(null);
+  const [shownDistricts, setShownDistricts] = useState<Set<DistrictKind>>(new Set());
   const [width, setWidth] = useState(0);
   const [phone, setPhone] = useState(false);
   const [tab, setTab] = useState<"list" | "map">("list");
@@ -168,6 +219,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const [county, setCounty] = useState<"all" | County>("all");
   const [sortKey, setSortKey] = useState<"name" | "county" | "units" | "apps" | "latest" | "flags">("latest");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("open");
+  const [stageFilter, setStageFilter] = useState<"all" | Stage>("all");
   const [reviewer, setReviewer] = useState("");
   const [busy, setBusy] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
@@ -194,6 +246,8 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     return m;
   }, [payload.projects]);
   const appsByKey = useMemo(() => new Map(payload.applications.map((a) => [a.key, a])), [payload.applications]);
+  const stageByKey = useMemo(() => new Map(payload.projects.map((p) => [p.proposal_key, stageOf(p, buildingsByKey, campusesByKey)])), [payload.projects, buildingsByKey, campusesByKey]);
+  const stage = useCallback((p: ReviewProject) => stageByKey.get(p.proposal_key)?.stage ?? "existing", [stageByKey]);
   const statusCounts = useMemo(() => {
     const c: Record<StatusFilter, number> = { open: 0, pending: 0, accepted: 0, rejected: 0 };
     for (const p of payload.projects) { c[p.status] += 1; if (p.status !== "rejected") c.open += 1; }
@@ -215,6 +269,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     const q = query.trim().toLowerCase();
     return payload.projects.filter((p) => {
       if (statusFilter === "open" ? p.status === "rejected" : p.status !== statusFilter) return false;
+      if (stageFilter !== "all" && stage(p) !== stageFilter) return false;
       if (county !== "all" && p.county !== county) return false;
       if (!q) return true;
       const hay = [
@@ -226,7 +281,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       ].join(" ").toLowerCase();
       return hay.includes(q);
     });
-  }, [payload.projects, statusFilter, county, query, sitesByKey, buildingsByKey, applicationsFor, pendingFor]);
+  }, [payload.projects, statusFilter, stageFilter, stage, county, query, sitesByKey, buildingsByKey, applicationsFor, pendingFor]);
 
   const tableRows = useMemo(() => {
     const rows = visibleProjects.map((p) => {
@@ -266,6 +321,14 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     fetch("/data/dc-map/streets.json").then((r) => r.json()).then((f: StreetsFile) => setStreets(decodeRoads(f))).catch((e) => console.error("streets", e));
   }, [wantStreets, streets]);
 
+  // District lines load the first time one is switched on.
+  useEffect(() => {
+    if (!shownDistricts.size || districts) return;
+    fetch("/data/dc-map/districts.json").then((r) => r.json())
+      .then((f: DistrictsFile) => { setDistricts(decodeDistricts(f)); setDistrictNote(`${f.attribution}. ${f.note}`); })
+      .catch((e) => console.error("districts", e));
+  }, [shownDistricts, districts]);
+
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 639px)");
     const set = () => setPhone(mq.matches);
@@ -304,6 +367,9 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     const path = d3.geoPath(projection);
     const root = d3.select(svg);
     root.selectAll("*").remove();
+    // District lines run past the counties; they are clipped to the two.
+    root.append("defs").append("clipPath").attr("id", "dc-scope").append("path")
+      .attr("d", inScope.map((c) => path(rewindForD3(c.geometry)) ?? "").join(" "));
     const g = root.append("g").attr("class", "zoom-layer");
 
     g.append("g").selectAll("path").data(base.counties).join("path")
@@ -323,6 +389,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
         .attr("stroke", ROAD_STYLE[kind].stroke).attr("stroke-width", ROAD_STYLE[kind].width).attr("vector-effect", "non-scaling-stroke");
     }
 
+    g.append("g").attr("class", "districts").attr("clip-path", "url(#dc-scope)");
     g.append("g").attr("class", "app-outlines");
 
     const members = new Set(visibleProjects.flatMap(memberKeys));
@@ -359,14 +426,14 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .attr("cx", (p) => projection([p.lon, p.lat])?.[0] ?? 0)
       .attr("cy", (p) => projection([p.lon, p.lat])?.[1] ?? 0)
       .attr("r", 4.5)
-      .attr("fill", (p) => markerFill(p)).attr("fill-opacity", 0.85)
-      .attr("stroke", (p) => (p.status === "accepted" ? "#10132A" : "#FFFFFF")).attr("stroke-width", (p) => (p.status === "accepted" ? 1.6 : 1)).attr("vector-effect", "non-scaling-stroke")
+      .attr("fill", (p) => markerStyle(p, stage(p)).fill).attr("fill-opacity", (p) => markerStyle(p, stage(p)).fillOpacity)
+      .attr("stroke", (p) => markerStyle(p, stage(p)).stroke).attr("stroke-width", (p) => markerStyle(p, stage(p)).strokeWidth).attr("vector-effect", "non-scaling-stroke")
       .style("cursor", "pointer")
       .on("click", (_e, p) => choose(p.proposal_key))
       .on("mouseenter", (e: MouseEvent, p) => {
         const [x, y] = d3.pointer(e, wrapRef.current);
         tip.style("display", "block").style("left", `${x + 12}px`).style("top", `${y - 8}px`)
-          .html(`<div class="text-[11px] font-medium text-[#10132A]">${escapeHtml(projectTitle(p))}</div><div class="text-[10px] text-[#64748B]">${escapeHtml(`${p.county} · ${plural(unitCount(p), "mapped unit")} · ${STATUS_WORD[p.status]}`)}</div>`);
+          .html(`<div class="text-[11px] font-medium text-[#10132A]">${escapeHtml(projectTitle(p))}</div><div class="text-[10px] text-[#64748B]">${escapeHtml(`${p.county} · ${STAGE_WORD[stage(p)]} · ${plural(unitCount(p), "mapped unit")} · grouping ${STATUS_WORD[p.status]}`)}</div>`);
       })
       .on("mouseleave", () => tip.style("display", "none"));
 
@@ -377,6 +444,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
         .attr("font-size", LABEL_PX / k).attr("stroke-width", 3 / k);
       labels.selectAll<SVGGElement, unknown>("g.label-bucket").style("display", function () { return k >= Number(this.dataset.k) ? "inline" : "none"; });
       g.selectAll<SVGCircleElement, ReviewProject>("circle.project-marker").attr("r", 4.5 / k);
+      g.select("g.district-labels").attr("font-size", 11 / k).attr("stroke-width", 3 / k);
       const side = 5 / k;
       g.selectAll<SVGRectElement, ReviewCountyBuilding>("rect.county-building")
         .attr("x", (b) => (projection([b.lon, b.lat])?.[0] ?? 0) - side / 2)
@@ -393,7 +461,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     const current = d3.zoomTransform(svg);
     g.attr("transform", current.toString());
     applyZoom(current.k);
-  }, [base, width, height, visibleProjects, payload.sites, payload.county_campuses, payload.county_buildings, projectOfUnit, choose]);
+  }, [base, width, height, visibleProjects, payload.sites, payload.county_campuses, payload.county_buildings, projectOfUnit, choose, stage]);
 
   // Streets arrive once, at street zoom, and fill their layers without a
   // redraw, so a zoom in progress is not interrupted.
@@ -416,6 +484,31 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     labels.selectAll<SVGGElement, unknown>("g.label-bucket").style("display", function () { return k >= Number(this.dataset.k) ? "inline" : "none"; });
   }, [streets, base, width, height, visibleProjects]);
 
+  // District lines and labels, redrawn when a kind is switched or the map is.
+  useEffect(() => {
+    const svg = svgRef.current;
+    const projection = projRef.current;
+    if (!svg || !projection) return;
+    const layer = d3.select(svg).select<SVGGElement>("g.districts");
+    layer.selectAll("*").remove();
+    if (!districts || !shownDistricts.size) return;
+    const path = d3.geoPath(projection);
+    const shown = districts.filter((d) => shownDistricts.has(d.kind));
+    for (const kind of DISTRICT_KINDS) {
+      const st = DISTRICT_STYLE[kind];
+      layer.append("g").selectAll("path").data(shown.filter((d) => d.kind === kind)).join("path")
+        .attr("d", (d) => path(rewindForD3(d.geometry)) ?? "").attr("fill", "none")
+        .attr("stroke", st.stroke).attr("stroke-width", st.width).attr("stroke-dasharray", st.dash)
+        .attr("stroke-opacity", 0.85).attr("vector-effect", "non-scaling-stroke").style("pointer-events", "none");
+    }
+    const k = d3.zoomTransform(svg).k;
+    layer.append("g").attr("class", "district-labels").attr("font-size", 11 / k).attr("stroke-width", 3 / k)
+      .attr("stroke", "#FFFFFF").attr("paint-order", "stroke").attr("text-anchor", "middle").style("pointer-events", "none")
+      .selectAll("text").data(shown).join("text")
+      .attr("x", (d) => projection(d.label_point)?.[0] ?? 0).attr("y", (d) => projection(d.label_point)?.[1] ?? 0)
+      .attr("fill", (d) => DISTRICT_STYLE[d.kind].stroke).attr("font-weight", 600).text((d) => d.label);
+  }, [districts, shownDistricts, base, width, height, visibleProjects]);
+
   // Selection: highlight the project, its outlines, and the site-scale
   // applications that hold any of its sites.
   useEffect(() => {
@@ -426,8 +519,8 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     const project = selected ? projectsByKey.get(selected) : undefined;
     const mine = new Set(project ? memberKeys(project) : []);
     root.selectAll<SVGCircleElement, ReviewProject>("circle.project-marker")
-      .attr("fill", (p) => (p.proposal_key === selected ? SELECTED : markerFill(p)))
-      .attr("fill-opacity", (p) => (p.proposal_key === selected ? 1 : 0.85));
+      .attr("fill", (p) => (p.proposal_key === selected ? SELECTED : markerStyle(p, stage(p)).fill))
+      .attr("fill-opacity", (p) => (p.proposal_key === selected ? 1 : markerStyle(p, stage(p)).fillOpacity));
     root.selectAll<SVGPathElement, ReviewSite>("path.site-shape").attr("stroke", (s) => (mine.has(s.key) ? SELECTED : COUNTY_COLORS[s.county]));
     root.selectAll<SVGPathElement, ReviewCountyCampus>("path.campus-shape").attr("stroke", (c) => (mine.has(c.key) ? SELECTED : COUNTY_COLORS["Prince William"]));
     root.selectAll<SVGRectElement, ReviewCountyBuilding>("rect.county-building").attr("stroke", (b) => (mine.has(b.key) ? SELECTED : COUNTY_COLORS["Prince William"]));
@@ -440,7 +533,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .style("pointer-events", "none");
     // Runs after every redraw (a resize, a filter) as well as on selection,
     // so the highlight is never lost.
-  }, [selected, base, width, height, projectsByKey, applicationsFor, visibleProjects]);
+  }, [selected, base, width, height, projectsByKey, applicationsFor, visibleProjects, stage]);
 
   // Animates to a view. A hidden or throttled page may run no animation
   // frames, so if the transition has not arrived shortly after it should
@@ -558,6 +651,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const panel = project ? (
     <ProjectPanel project={project} applications={applicationsFor(project)} plans={plansFor(project)} pending={pendingFor(project)}
       sitesByKey={sitesByKey} buildingsByKey={buildingsByKey} campusesByKey={campusesByKey} review={review}
+      stage={stageByKey.get(project.proposal_key) ?? { stage: "existing", basis: "" }}
       onZoom={() => showOnMap(project)} closeLabel={phone ? `Back to ${tab}` : "Close"}
       onClose={() => { if (!phone) setSelected(null); else { setSheet(false); if (tab === "list") setSelected(null); } }} />
   ) : null;
@@ -582,6 +676,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
         {plural(statusCounts.open, "open proposed project")} from {plural(payload.sites.length, "atlas site")} and{" "}
         {plural(payload.county_buildings.length, "county-tracked building")}. Select one to see its sites and the county
         records whose outlines hold them. Votes, parties, money and state law join the panel as each layer is verified.
+        Loudoun shows only sites mapped in OpenStreetMap so far; its proposed projects are not loaded yet.
       </p>
 
       <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -595,6 +690,13 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
           <button key={f} type="button" onClick={() => setStatusFilter(f)}
             className={`px-3 py-1.5 text-[11px] rounded-md transition-colors ${statusFilter === f ? "bg-[#0F766E] text-white" : "bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]"}`}>
             {label} ({fmtInt(statusCounts[f])})
+          </button>
+        ))}
+        <span className="w-full sm:w-auto" />
+        {([["all", "All stages"], ...STAGES] as ["all" | Stage, string][]).map(([f, label]) => (
+          <button key={f} type="button" onClick={() => setStageFilter(f)}
+            className={`px-3 py-1.5 text-[11px] rounded-md transition-colors ${stageFilter === f ? "bg-[#334155] text-white" : "bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]"}`}>
+            {label}
           </button>
         ))}
         <button type="button" aria-pressed={sortKey === "flags"} onClick={() => setSortKey(sortKey === "flags" ? "latest" : "flags")}
@@ -623,7 +725,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
               <button type="button" onClick={() => choose(p.proposal_key)} className="w-full text-left px-3 py-2.5">
                 <div className="text-[13px] text-[#10132A]">{projectTitle(p)}</div>
                 <div className="text-[11px] text-[#64748B]">
-                  {p.county} · {STATUS_WORD[p.status]}{p.flags.length ? ` · ${p.flags.map((f) => FLAG_SHORT[f]).join(", ")}` : ""} · {plural(apps, "site-scale approval")}{latest ? `, latest ${fmtDate(latest)}` : ""}
+                  {p.county} · {STAGE_WORD[stage(p)]} · grouping {STATUS_WORD[p.status]}{p.flags.length ? ` · ${p.flags.map((f) => FLAG_SHORT[f]).join(", ")}` : ""} · {plural(apps, "site-scale approval")}{latest ? `, latest ${fmtDate(latest)}` : ""}
                 </div>
               </button>
             </li>
@@ -633,6 +735,21 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
 
       <div className={phone ? (tab === "map" ? "" : "hidden") : "grid grid-cols-1 lg:grid-cols-3 gap-4"}>
         <div className="lg:col-span-2">
+          <div className="flex flex-wrap items-center gap-1.5 mb-2 text-[11px] text-[#64748B]">
+            <span>District lines:</span>
+            {DISTRICT_KINDS.map((kind) => {
+              const on = shownDistricts.has(kind);
+              return (
+                <button key={kind} type="button" aria-pressed={on}
+                  onClick={() => setShownDistricts((prev) => { const next = new Set(prev); if (on) next.delete(kind); else next.add(kind); return next; })}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border ${on ? "bg-white text-[#10132A]" : "bg-[#F1F5F9] border-transparent"}`}
+                  style={on ? { borderColor: DISTRICT_STYLE[kind].stroke } : undefined}>
+                  <svg width="14" height="4" aria-hidden="true"><line x1="0" y1="2" x2="14" y2="2" stroke={DISTRICT_STYLE[kind].stroke} strokeWidth="2" strokeDasharray={DISTRICT_STYLE[kind].dash ?? undefined} /></svg>
+                  {DISTRICT_STYLE[kind].label}
+                </button>
+              );
+            })}
+          </div>
           <div ref={wrapRef} className="relative rounded-lg border border-[#E2E8F0] bg-white overflow-hidden">
             <svg ref={svgRef} width={width || undefined} height={height} className="block w-full touch-none" role="img"
               aria-label="Map of proposed data center projects in Loudoun and Prince William counties" />
@@ -641,10 +758,12 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
               <button type="button" onClick={resetZoom} className="px-2 py-1 text-[10px] rounded bg-white/90 border border-[#E2E8F0] text-[#64748B] hover:text-[#10132A]">Reset view</button>
             </div>
             <div className="absolute bottom-2 left-2 right-2 sm:right-auto flex flex-wrap gap-x-3 gap-y-1 bg-white/90 rounded px-2 py-1 text-[10px] text-[#64748B]">
+              <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#334155]" />Existing</span>
+              <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#334155]/35 border border-[#334155]" />Under construction</span>
+              <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full bg-white border-2 border-[#334155]" />Proposed</span>
               {(Object.keys(COUNTY_COLORS) as County[]).map((c) => (
-                <span key={c} className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: COUNTY_COLORS[c] }} />{c}</span>
+                <span key={c} className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-1 rounded-sm" style={{ background: COUNTY_COLORS[c] }} />{c}</span>
               ))}
-              <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#64748B] ring-2 ring-[#10132A]" />Accepted</span>
               <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-2 border border-dashed border-[#0F766E]" />County campus</span>
               <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-2 border border-dashed border-[#C48A00] bg-[#E5A100]/10" />Application outline</span>
             </div>
@@ -653,6 +772,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
             Scroll or pinch to zoom; streets appear as you zoom in, then street names and site outlines. Atlas sites: ©
             OpenStreetMap contributors; PNNL IM3 Open Source Data Center Atlas; ODbL. County records: Loudoun County and Prince
             William County GIS. {base?.attribution ?? "U.S. Census Bureau TIGER/Line (public domain)"}.
+            {shownDistricts.size > 0 && districtNote ? ` ${districtNote}` : ""}
           </p>
         </div>
 
@@ -689,7 +809,8 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
                   <th scope="col" className="text-left font-normal px-3 py-2 whitespace-nowrap">
                     <button type="button" onClick={() => setSortKey("flags")} className={sortKey === "flags" ? "text-[#10132A] font-medium" : "hover:text-[#10132A]"}>Review flags</button>
                   </th>
-                  <th scope="col" className="text-left font-normal px-3 py-2">Status</th>
+                  <th scope="col" className="text-left font-normal px-3 py-2">Stage</th>
+                  <th scope="col" className="text-left font-normal px-3 py-2">Grouping</th>
                 </tr>
               </thead>
               <tbody>
@@ -703,6 +824,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
                     <td className="px-3 py-1.5 text-[#64748B]">{apps}</td>
                     <td className="px-3 py-1.5 text-[#64748B] whitespace-nowrap">{latest ? fmtDate(latest) : "none"}</td>
                     <td className="px-3 py-1.5 text-[#64748B]">{p.flags.length ? p.flags.map((f) => FLAG_SHORT[f]).join(", ") : ""}</td>
+                    <td className="px-3 py-1.5 text-[#64748B] whitespace-nowrap">{STAGE_WORD[stage(p)]}</td>
                     <td className="px-3 py-1.5 text-[#64748B] whitespace-nowrap">{STATUS_WORD[p.status]}</td>
                   </tr>
                 ))}
@@ -720,20 +842,20 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
 }
 
 const FLAG_SHORT: Record<ReviewProject["flags"][number], string> = {
-  operators_differ: "operator tags differ",
+  operators_differ: "different companies",
   large_group: "large group",
-  no_data_center_application_found: "no application found",
+  no_data_center_application_found: "no data center application",
   no_name: "no name",
 };
 
 const FLAG_TEXT: Record<ReviewProject["flags"][number], string> = {
-  operators_differ: "The OpenStreetMap operator tags on these sites differ. If separate applications name separate applicants, these are separate projects.",
-  large_group: "More than 20 mapped units joined; check each link.",
-  no_data_center_application_found: "No data center application or county case holds these sites. Either the use was by right, or its application is not in the county layer.",
-  no_name: "No record names this site.",
+  operators_differ: "These sites carry different company names in OpenStreetMap (for example Amazon and Equinix). Different companies usually mean different projects. Open the county records below: if they name different applicants, split this group.",
+  large_group: "More than 20 mapped units were joined. Check that each belongs.",
+  no_data_center_application_found: "No county application found here mentions a data center. The building may have gone up by right under older zoning, with no vote needed, or its application is missing from the county's map data.",
+  no_name: "No record names this site. Rename it if the county records give a name.",
 };
 
-function ProjectPanel({ project, applications, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, onZoom, onClose, closeLabel }: {
+function ProjectPanel({ project, applications, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, onZoom, onClose, closeLabel }: {
   project: ReviewProject;
   applications: ReviewApplication[];
   plans: ReviewPlan[];
@@ -742,6 +864,7 @@ function ProjectPanel({ project, applications, plans, pending, sitesByKey, build
   buildingsByKey: Map<string, ReviewCountyBuilding>;
   campusesByKey: Map<string, ReviewCountyCampus>;
   review: React.ReactNode;
+  stage: { stage: Stage; basis: string };
   onZoom: () => void;
   onClose: () => void;
   closeLabel: string;
@@ -779,6 +902,8 @@ function ProjectPanel({ project, applications, plans, pending, sitesByKey, build
 
       <PanelSection title="The project">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px] mb-2">
+          <dt className="text-[#64748B]">Stage</dt>
+          <dd><strong className="font-medium">{STAGES.find(([k]) => k === stage.stage)?.[1]}</strong> ({stage.basis})</dd>
           <dt className="text-[#64748B]">Name from</dt>
           <dd>{project.name_source ?? "no record names it"}</dd>
           <dt className="text-[#64748B]">Grouped by</dt>
@@ -799,8 +924,9 @@ function ProjectPanel({ project, applications, plans, pending, sitesByKey, build
         )}
         {campuses.map((c) => (
           <div key={c.key} className="text-[11px] mb-1.5">
-            <a href={c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.name ?? "County campus"}</a>
+            <a href={c.record_url ?? c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.name ?? "County campus"}</a>
             <span className="text-[#64748B]"> · county campus · {c.case_number ?? "no case"} · {c.status?.toLowerCase() ?? "no status"}</span>
+            <RecordLinks record={c.record_url} recordLabel="case record and documents" gis={c.source_url} />
             {c.planned_gfa ? <div className="text-[#64748B]">Planned GFA {fmtInt(c.planned_gfa)} sq ft (county figure, layer field PlannedGFA)</div> : null}
           </div>
         ))}
@@ -810,8 +936,13 @@ function ProjectPanel({ project, applications, plans, pending, sitesByKey, build
             <ul className="space-y-1 mt-1">
               {buildings.map((b) => (
                 <li key={b.key} className="text-[11px]">
-                  <a href={b.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{b.name ?? b.address ?? "Building"}</a>
+                  <a href={b.record_url ?? b.case_url ?? b.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{b.name ?? b.address ?? "Building"}</a>
                   <span className="text-[#64748B]"> · {b.status?.toLowerCase() ?? "no status"}{b.year_built ? ` · built ${b.year_built}` : ""}{b.planning_case ? ` · ${b.planning_case}` : ""}</span>
+                  <div className="text-[10px] text-[#64748B]">
+                    {b.record_url && <><a href={b.record_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">building permit</a> · </>}
+                    {b.case_url && <><a href={b.case_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">planning case</a> · </>}
+                    <a href={b.source_url} target="_blank" rel="noreferrer" className="hover:underline">GIS data</a>
+                  </div>
                   {b.gfa ? <div className="text-[#64748B]">GFA {fmtInt(b.gfa)} sq ft (county figure; source: {b.gfa_source ?? "not given"})</div> : null}
                 </li>
               ))}
@@ -824,8 +955,8 @@ function ProjectPanel({ project, applications, plans, pending, sitesByKey, build
             <ul className="space-y-1 mt-1">
               {sites.map((s) => (
                 <li key={s.key} className="text-[11px]">
-                  {siteTitle(s)}
-                  <span className="text-[#64748B]"> · {s.layer}{s.operator ? ` · operator tag ${s.operator}` : ""}</span>
+                  <a href={osmUrl(s.lat, s.lon)} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{siteTitle(s)}</a>
+                  <span className="text-[#64748B]"> · {s.layer}{s.operator ? ` · company tag ${s.operator}` : ""} · OpenStreetMap</span>
                   {s.footprint_sqft ? <div className="text-[#64748B]">{fmtInt(s.footprint_sqft)} sq ft from the mapped outline (not a stated size)</div> : null}
                 </li>
               ))}
@@ -858,9 +989,10 @@ function ProjectPanel({ project, applications, plans, pending, sitesByKey, build
             <ul className="space-y-1.5">
               {pending.map((c) => (
                 <li key={c.key} className="text-[11px]">
-                  <a href={c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.number ?? c.key}</a>
+                  <a href={c.record_url ?? c.staff_report_link ?? c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.number ?? c.key}</a>
                   <span className="text-[#64748B]"> · {(c.type && APPLICATION_TYPES[c.type]) ?? c.type ?? "case"} · sent to staff {fmtDate(c.transmittal_date)}</span>
                   {c.name && <div>{c.name}</div>}
+                  <RecordLinks record={c.record_url ?? c.staff_report_link} recordLabel={c.record_url ? "case record and documents" : "staff report (county PDF)"} gis={c.source_url} />
                 </li>
               ))}
             </ul>
@@ -878,7 +1010,7 @@ function ProjectPanel({ project, applications, plans, pending, sitesByKey, build
               <ul className="space-y-1">
                 {plans.slice(0, 12).map((p) => (
                   <li key={p.key} className="text-[11px]">
-                    <a href={p.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{p.number ?? p.key}</a>
+                    <a href={p.record_url ?? p.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{p.number ?? p.key}</a>
                     <span className="text-[#64748B]"> · {p.type ?? "plan"} · {p.status ?? "no status"} · filed {fmtDate(p.application_date)}</span>
                     {p.name && <div className="text-[#64748B] truncate">{p.name}</div>}
                   </li>
@@ -906,9 +1038,11 @@ function ApplicationRow({ a }: { a: ReviewApplication }) {
   return (
     <li className="text-[11px]">
       <div>
-        <a href={a.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{a.number ?? a.key}</a>
+        <a href={a.record_url ?? a.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{a.number ?? a.key}</a>
         <span className="text-[#64748B]"> · {typeLabel(a)} · {dateLine(a)}</span>
       </div>
+      <RecordLinks record={a.record_url} recordLabel="county record and documents" gis={a.source_url}
+        missing={a.county === "Loudoun" ? "not in LandMARC (applications before 2010)" : "no ePortal case id in the county layer"} />
       {a.name && <div className="text-[#10132A]">{a.project_name && a.project_name !== a.name ? `${a.name} (${a.project_name})` : a.name}</div>}
       {a.description && <div className="text-[#64748B] line-clamp-2">{a.description}</div>}
       {a.conditions.length > 0 && (
@@ -917,13 +1051,24 @@ function ApplicationRow({ a }: { a: ReviewApplication }) {
           {a.conditions.map((c, i) => (
             <span key={`${c.type}-${i}`}>
               {i > 0 && ", "}
-              <a href={c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.type ?? "record"}</a>
+              <a href={c.record_url ?? c.source_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{c.type ?? "record"}</a>
               {c.link && <> (<a href={c.link} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">county PDF</a>, not checked)</>}
             </span>
           ))}
         </div>
       )}
     </li>
+  );
+}
+
+// The county's own page for a record (its Attachments tab holds the
+// documents), then the GIS row the map took it from.
+function RecordLinks({ record, recordLabel, gis, missing }: { record: string | null; recordLabel: string; gis: string; missing?: string }) {
+  return (
+    <div className="text-[10px] text-[#64748B]">
+      {record ? <a href={record} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{recordLabel}</a> : <span>{missing ?? "no county record link"}</span>}
+      {" · "}<a href={gis} target="_blank" rel="noreferrer" className="hover:underline">GIS data</a>
+    </div>
   );
 }
 

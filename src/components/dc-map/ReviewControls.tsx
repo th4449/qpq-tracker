@@ -61,6 +61,20 @@ export function ReviewControls({ project, reviewer, onReviewer, busy, error, uni
   return (
     <section className="border-t border-[#EEF1F5] pt-3 mt-3">
       <h3 className="text-[10px] uppercase tracking-[0.08em] text-[#64748B] mb-2">Review</h3>
+      <details className="mb-2 rounded bg-[#F8FAFC] px-2 py-1.5" open={project.status === "pending"}>
+        <summary className="text-[11px] text-[#334155] cursor-pointer">What to check</summary>
+        <div className="text-[11px] text-[#475569] mt-1 space-y-1">
+          <p>The question is only whether these sites are one data center project: one development, under one set of county applications, by one applicant. Votes, owners and money come later.</p>
+          <ol className="list-decimal pl-4 space-y-0.5">
+            <li>Open the county records under Approvals on record. Each one&apos;s Attachments tab holds the documents; the application or staff report names the applicant.</li>
+            <li><strong className="font-medium">Accept</strong> when the sites belong to one development by one applicant.</li>
+            <li><strong className="font-medium">Split</strong> when different applicants or separate applications cover them. Different company names are the usual sign.</li>
+            <li><strong className="font-medium">Merge</strong> when one development shows up as two groups.</li>
+            <li><strong className="font-medium">Reject</strong> when it is not a data center at all.</li>
+            <li><strong className="font-medium">Rename</strong> when the name is missing or misleading.</li>
+          </ol>
+        </div>
+      </details>
       <p className="text-[11px] mb-2">
         {project.status === "pending" && <>To review.{project.extracted_by === "review-controls" ? " Made or renamed by a reviewer." : ""}</>}
         {project.status === "accepted" && <>Grouping accepted by {project.reviewer}, {fmtWhen(project.reviewed_at)}. The facts in it are still unverified.</>}

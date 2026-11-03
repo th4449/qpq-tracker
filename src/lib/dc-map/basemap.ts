@@ -56,3 +56,21 @@ export function decodeRoads(file: { scale: number; roads: EncodedRoad[] }): Road
     geometry: { type: "MultiLineString", coordinates: r.p.map((part) => decodeLine(part, file.scale)) },
   }));
 }
+
+// District lines (public/data/dc-map/districts.json, built by
+// scripts/dc-map/geo/build-districts.js from the two counties' GIS).
+export type DistrictKind = "supervisor" | "va_senate" | "va_house" | "congress";
+export type DistrictsFile = {
+  scale: number;
+  built: string;
+  attribution: string;
+  note: string;
+  districts: { kind: DistrictKind; county: string; label: string; label_point: [number, number]; p: number[][][] }[];
+};
+
+export function decodeDistricts(file: DistrictsFile) {
+  return file.districts.map((d) => ({
+    ...d,
+    geometry: { type: "MultiPolygon", coordinates: d.p.map((rings) => rings.map((r) => decodeLine(r, file.scale))) } as GeoJSON.MultiPolygon,
+  }));
+}
