@@ -261,7 +261,7 @@ report to `logs/audit-officials-<date>.json`.
 | Prince William gift lines | The IBEW PAC's $7,500 to Wheeler on Jun. 5, 2023 (report 330159, section 2 above) was missing from the map's lines; added |
 
 **Migration 316, applied 2026-11-03 on the owner's approval** (ledger
-20261103215630; `scripts/dc-map/migrations/316_va_legislator_vote_identity.sql`),
+20261103215630; `supabase/migrations/316_va_legislator_vote_identity.sql` on main),
 moved the two misplaced vote sets to their own records: 7,274 votes rows and
 4,700 roll-call relationships. The audit rerun afterward: 22,393 of 22,393
 matched votes table rows agree with LIS, none on an out-of-state record; 1,098
@@ -319,7 +319,7 @@ was refreshed.
 **The audit after it failed, as it should:** 636,529 of 964,578 matched, with no
 position differing. It named two gaps, and the owner approved both on 2026-11-03.
 
-- **Migration 317** (ledger 20261103232634) linked H0381, Kannan Srinivasan's House
+- **Migration 317** (ledger 20261103232634; `supabase/migrations/317_srinivasan_house_committee_votes.sql` on main) linked H0381, Kannan Srinivasan's House
   number, and added the three committee votes production lacked.
 - **Block votes and 20262's Senate rolls**, tag `block-votes-2026-11-03`: 326,271
   member votes, 106,801 `voted_on` links, 468 bill records. The dry run gave the
