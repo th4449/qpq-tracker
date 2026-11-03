@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { rollsFrom, decisionsFrom, linesFrom, subjectOf } = require("./state-chains.js");
+const { rollsFrom, decisionsFrom, linesFrom, lisRolls, subjectOf } = require("./state-chains.js");
 
 const rel = (id: string, pos: string, roll: string, question: string, date: string, outcome = "o1") => ({
   source_entity_id: id, target_outcome_id: outcome, date, source_url: "https://lis.virginia.gov/bill-details/20251/HB1601",
@@ -36,6 +36,21 @@ describe("decisionsFrom", () => {
     expect(d).toMatchObject({ bill: "HB1601", title: "HB 1601 (2025): Siting of data centers; site assessment; high energy use facility", status: "Vetoed", date: "2025-05-02" });
     expect(d.actions.find((a: { body: string }) => a.body === "Governor")).toMatchObject({ official_key: "Virginia:governor:youngkin", position: "vetoed" });
     expect(d.actions[0].official_key).toBe("Virginia:m0");
+  });
+});
+
+describe("lisRolls", () => {
+  it("reads a subcommittee roll from the LIS files, with each member's entity where one is known", () => {
+    // HB 2578, Jan 30, 2025, as the 20251 files give it.
+    const lis = {
+      history: [{ Bill_id: "HB2578", History_date: "1/30/2025", History_description: "H Subcommittee recommends laying on the table (4-Y 1-N)", History_refid: "H14004V2512007" }],
+      votes: new Map([["H14004V2512007", ["H0212", "X", "H0217", "Y", "H0249", "Y", "H0269", "N", ""]]]),
+      members: new Map([["H0212", "Jeion A. Ward"], ["H0217", "C. Todd Gilbert"], ["H0249", "Charniele L. Herring"], ["H0269", "Richard C. \"Rip\" Sullivan, Jr."]]),
+      bills: new Map(),
+    };
+    const [r] = lisRolls({ bill: "HB2578", session: "20251", rolls: ["H14004V2512007"] }, lis, "lis:20251:HB2578", new Map([["H0249", { id: "e-herring", name: "Charniele L. Herring" }]]));
+    expect(r).toMatchObject({ date: "2025-01-30", chamber: "House", body: "House subcommittee", question: "Subcommittee recommends laying on the table (4-Y 1-N)" });
+    expect(r.members.map((m: { id: string; position: string }) => [m.id, m.position])).toEqual([["lis:H0212", "not_voting"], ["lis:H0217", "yes"], ["e-herring", "yes"], ["lis:H0269", "no"]]);
   });
 });
 
