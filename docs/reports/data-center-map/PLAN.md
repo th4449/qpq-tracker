@@ -22,16 +22,19 @@ Read on 2026-11-01: `docs/ENGINEERING.md`, `docs/reports/data-center-study/`
 
 **The local layer is not in the database.** The study's Digital Gateway,
 Loudoun by-right and Prince William by-right material lives in the
-Markdown files. `policy_outcomes` has no row for any county land-use
-action. The 14 Virginia study outcomes are 12 bills and two SCC orders.
+Markdown files. `policy_outcomes` has no row for a Loudoun or Prince
+William land-use action (its one local land-use row is a Michigan
+township's rezoning denial). The 14 Virginia study outcomes are 12 bills
+and two SCC orders.
 
-**No row records a county office.** Victor Angry has a VPAP candidate
-key. Margaret A. Franklin has a House of Delegates row (`va_lis:H0404`).
+**No row records a county office held.** Victor Angry has a VPAP
+candidate key; his row names the office sought, Prince William County
+Supervisor. Margaret A. Franklin has a House of Delegates row (`va_lis:H0404`).
 The other rows that carry officials' names are FEC individual-donor rows
 (`fec_pac_inflows`), with city, employer and occupation in `metadata` and
 no key or description. Kristen Umstattd (Leesburg), Juli Briskman
-(Sterling) and Laura TeKrony (Aldie) list Loudoun County as employer and
-supervisor as occupation. Andrea Bailey (Dumfries, not employed) and
+(Sterling) and Laura TeKrony (Aldie) list Loudoun County (Briskman's row:
+"Loudoun") as employer and supervisor as occupation. Andrea Bailey (Dumfries, not employed) and
 George Stewart (Haymarket, Geo Scope Trading) carry one identifier beyond
 the name. Three rows are other people: "Margaret Franklin" is a donor in
 Upland, California; "Mike Turner" a donor in Las Vegas; "Michael Turner"
@@ -57,16 +60,21 @@ Bailey money in the case study is not loaded.
 | `relationships.relationship_type` | 39 values; none for applicant, landowner, tenant or developer roles |
 | `entities.type` | person, organization, pac, government_body, legislative_body, industry, think_tank |
 
-**Environment.** The ledger ends at `310_data_center_study_state_pages`.
-The next free migration number is 311. PostGIS is available but not
-installed. Docker is not installed, so a local Supabase stack cannot run
+**Environment.** On 2026-11-01 the ledger ended at
+`310_data_center_study_state_pages`; 314 and 315 were applied on
+2026-11-02, so the map's migrations are renumbered from 316.
+The next free migration number was 311. PostGIS is available but not
+installed. Docker was not installed (Colima now runs staging; section 12), so a local Supabase stack could not run
 today. The project's only Supabase branch is `main`, status
 `MIGRATIONS_FAILED`; the repo's `NNN_` numbering does not replay through
 the CLI (see `migration-ledger.md`).
 
 **Licensing.** The site declares its dataset CC0 (`src/lib/seo.ts`). The
 PNNL atlas data is ODbL v1 (MSD-LIVE record 65g71-a4731, v1, June 6, 2025),
-derived from OpenStreetMap. ODbL is share-alike. Geometry derived from it
+derived from OpenStreetMap. Rechecked 2026-11-02: MSD-LIVE returned HTTP
+502, but the atlas's OSTI records (DOIs 10.57931/2550666, 3017294 and
+17054299) state the data derive from OpenStreetMap, which is under the
+ODbL. ODbL is share-alike. Geometry derived from it
 cannot be released as CC0. FracTracker's tracker allows "non-commercial use
 with credit"; that cannot be released as CC0 either.
 
@@ -164,9 +172,11 @@ until the minutes appear.
 committee the official controls on the contribution date: the supervisor
 committee, a campaign for another office, and a PAC the filings or VPAP
 tie to the official (YES PAC to Vega). Margaret Franklin's House of
-Delegates committee received $2,500 from the Data Center Coalition's
-Virginia PAC on Dec 24, 2025, while she still held the Woodbridge seat; it
-counts, labeled with the committee.
+Delegates committee received $2,500 from VA Digital Infrastructure PAC
+(PAC-24-00021; its ELECT reports give a contact address at
+datacentercoalition.org, and VPAP lists it as the Data Center Coalition
+PAC) on Dec 24, 2025, while she still held the Woodbridge seat; it counts,
+labeled with the committee.
 
 **Project party.** An entity with a documented role on the project on the
 action date: applicant, landowner, developer, operator, tenant, contractor,
@@ -267,8 +277,8 @@ is used. Status on 2026-11-01:
 | Facility | Loudoun applications: LOLA_DATA GIS layer (20,576 rows, no applicant names); LandMARC (Tyler EnerGov) per-search export; parcels and approved legislative applications on logis.loudoun.gov REST | REST query | GIS disclaimer only | applicants and owners must come from packets; LandMARC is down from Nov 2, 2026; grandfathered site plans listed in the Oct 6, 2026 packet (35 rows) |
 | Action | Prince William signed resolutions and ordinances (the adopted minutes): pwcgov.granicus.com; some copies on pwcva.gov/assets | per-document PDF | **Granicus robots.txt disallows all agents**; pre-2022 records on eservice.pwcgov.org are Cloudflare-blocked | no sweep; per-document retrieval by hand or a records request (section 12) |
 | Facility, party | Prince William parcels: gisweb.pwcva.gov REST, Parcel CAMA Public layer with owner and use code; ePortal (Tyler EnerGov) for cases | REST query, 2,000 rows a request | disclaimer only | the only owner-name parcel source in either county; case PDFs on eservice are blocked |
-| Party | Deeds, Loudoun and Prince William Circuit Court clerks | Loudoun: $262 a year per user, or a free index with $0.50 a page for images | Loudoun's Subscriber Agreement bars automated tools and reposting | manual lookups only, for named project parcels; gap unless you approve the cost |
-| Party | SCC Clerk's Information System, cis.scc.virginia.gov/EntitySearch/Index | per-entity search with filing images; no bulk download found on 2026-11-01 | SCC terms | per-entity lookups for named project parties only |
+| Party | Deeds, Loudoun and Prince William Circuit Court clerks | Loudoun: $262 a year per user, or a free index with single documents bought for a fee (amount not checked) | Loudoun's Subscriber Agreement bars automated tools and reposting | manual lookups only, for named project parcels; gap unless you approve the cost |
+| Party | SCC Clerk's Information System, cis.scc.virginia.gov/EntitySearch/Index | per-entity search with filing images; no bulk download found on 2026-11-01 | SCC terms; **robots.txt disallows all agents** (read 2026-11-02), so lookups are by hand | per-entity lookups for named project parties only |
 | Party | OpenCorporates (integrated, attribution), SEC EDGAR | API | attribution | existing code in `src/lib/ingest/opencorporates.ts` |
 | Money | Virginia Department of Elections CSV, apps.elections.virginia.gov/SBE_CSV/CF/ (linked from elections.virginia.gov/candidatepac-info/reporting/) | bulk CSV by filing month, 1999 to date; local committees included (Va. Code § 24.2-947.5(B)) | no terms found; **robots.txt disallows all agents** on the data hosts | no automated ingest until a route is agreed (section 12) |
 | Money | VPAP | WAF; the existing loader caches and backs off | VPAP terms | cross-check only |
@@ -563,8 +573,14 @@ are left alone.
    errors: 133 tables, 5 views, 103 functions, 120 policies and 63 foreign
    keys, matching production. No production rows are loaded yet.
 2. **The published study.** Section 14 lists four statements the records
-   do not support. Three are about named people. Correcting the live
-   pages and the repo case study is your call; nothing has been changed.
+   do not support. Three are about named people. The recheck of 2026-11-02
+   added two more about named people: the Vega callout's "$15,000 from
+   CloudHQ's growth officer to her PAC" (the filing shows her campaign
+   committee and lists Harney as CFO), and the evidence file's
+   "grandfather-clause repeal (Briskman, TeKrony) on Oct 6 agenda" (no
+   repeal was on that agenda). It also found three more out-of-date lines about the
+   Oct 20, 2026 Loudoun vote. Correcting the live pages and the repo case
+   study is your call; nothing has been changed.
 3. **Private individuals on the map.** Landowners and executives who gave
    to supervisors appear in public filings. Should the map name them only
    when they hold a documented project role, and above a dollar floor?
@@ -574,7 +590,8 @@ are left alone.
    VEDP's MOUs, which are not published. A records request to VEDP would
    go out in your name, so it waits for your go-ahead.
 5. **Records subscriptions.** Loudoun's remote land records cost $262 a
-   year per user, or $0.50 a page through the free index, and the
+   year per user, or single documents bought for a fee through the free
+   index (the amount was not confirmed on 2026-11-02), and the
    agreement bars automated tools. Buy access for manual lookups of
    project parcels, or record ownership chains as gaps.
 6. **Map rendering.** D3 with TIGER boundaries (no new dependency) or
@@ -625,15 +642,15 @@ in `dc_verification_items` until you accept the resolutions.
 
 | Key | Resolution | Where the published text is wrong |
 |---|---|---|
-| `vega-bloc` | Vega voted no on the Digital Gateway CPA and all three rezonings, on Devlin, Hornbaker and Innovation on the Parkway, and seconded the 2026 end of by-right. She moved three in-overlay approvals in her own district and kept the 90-day grace period. | Findings page, PWC Vega row: "Pro-development bloc." Evidence file §5 and chain 9: "pro-data-center bloc." |
-| `pwc-board-money-period` | $199,495 of $297,741 is H2 2025 (PW Times, Feb 15, 2026). H1 2026 data-center money was $95,350 of $316,123, 30.2%. | Virginia case study, Vega callout: "two-thirds of the whole board's money in the first half of 2026." Evidence file: "(~2/3)" on $95,350. |
-| `ibew-in-kind` | One row: IBEW Local 26 to Wheeler, $55,000 in kind, 3/27/2023 (report 321216). Franklin, Bailey and Angry each got $7,600 cash from the national IBEW PAC. | Findings page, row "PWC Chair Ann Wheeler (D) and three supervisors," whose money column reads "IBEW Local 26 $55K in-kind." |
+| `vega-bloc` | Vega voted no on the Digital Gateway CPA and all three rezonings, on Devlin, Hornbaker and Innovation on the Parkway, and seconded Ord. 26-67 of Sept 22, 2026, which ended most by-right data centers (they stay by right inside the reduced overlay). She moved three approvals inside the overlay in her own Coles district, and was one of five votes against cutting the 90-day grace period to zero (Res. 26-559 failed 3-5). | Findings page, PWC Vega row: "Pro-development bloc." Evidence file §5: "Pro-development bloc"; chain 9: "pro-data-center bloc." (An earlier version quoted §5 as "pro-data-center bloc".) |
+| `pwc-board-money-period` | $199,495 of $297,741 is H2 2025 (PW Times, Feb 15, 2026). H1 2026 data-center money was $95,350 of $316,123, 30.2%. | Virginia case study, Vega callout: "two-thirds of the whole board's money in the first half of 2026." Evidence file: "(~2/3)" on $95,350. Found on recheck (2026-11-02): the same callout gives "$15,000 from CloudHQ's growth officer to her PAC"; ELECT shows Keith Harney's $15,000 (9/17/2025) went to her campaign committee, Friends of Yesli Vega (report 480495, line 13066079), and lists him as CFO of Cloud HQ LLC. The callout's Duarte Mulhausen and Kuhn gifts are not in the saved filings and were not checked. |
+| `ibew-in-kind` | One row: IBEW Local 26 to Wheeler, $55,000 in kind, 3/27/2023 (report 321216). Franklin, Bailey and Angry each got $7,600 cash from the national IBEW PAC in 2022 and 2023; Angry got $2,600 more on May 30, 2024. | Findings page, row "PWC Chair Ann Wheeler (D) and three supervisors," whose money column reads "IBEW Local 26 $55K in-kind." |
 | `gateway-dates` | CPA by Res. 22-508, Nov 1, 2022, 5-2. Rezonings by Ord. 23-57/58/59, Dec 13, 2023, each 4-3-1. Only the rezonings were voided. | None found in the repo. |
-| `loudoun-grandfathering-vote` | Turner opposed; Saines voted yes. The Sept 16, 2025 staff report's Attachment 1 is the error. | None. Also out of date: "voting on a 12-month pause (Oct 20, 2026)"; the vote was deferred to Nov 17, 2026. |
+| `loudoun-grandfathering-vote` | Turner opposed; Saines voted yes. The Sept 16, 2025 staff report's Attachment 1 is the error. | None. Also out of date: "voting on a 12-month pause (Oct 20, 2026)" (QPQ-Data-Center-Study.md:471); the item was deferred to Nov 17, 2026. Found on recheck (2026-11-02): QPQ-Data-Center-Study.md:1045 still lists "The Loudoun Oct 20, 2026 pause vote" as pending; evidence-virginia.md:232 says a "grandfather-clause repeal (Briskman, TeKrony)" was on the Oct 6 agenda, but the records show TeKrony's Sept 1, 2026 amending resolution replaced 9-0 by a substitute asking for a County Attorney memo, and Oct 6 Item 10.a was an information item whose only motion (an audit) was tabled 7-2; evidence-virginia.md:260 and :296 still point to an Oct 20 vote. |
 
 No production row needs correcting. The VPAP row "Data Center Coalition
 PAC → Margaret A. Franklin" already records her House committee (VPAP
 committee 609159, "Franklin for Delegate - Margaret", type House) on her
 delegate row, and ELECT agrees: Margaret for Virginia (CC-25-00932),
-report 474905. The official rows in section 1 need a second identifier
+report 474905, amended by 482534. The official rows in section 1 need a second identifier
 before any reuse.
