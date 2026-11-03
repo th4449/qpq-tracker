@@ -12,7 +12,8 @@ each file's download date from its timestamp.
 
 **Browser setting.** Turn on "Ask where to save each file before
 downloading" (Chrome: Settings → Downloads; Safari: Settings → General →
-File download location → Ask for each download).
+File download location → Ask for each download). The ELECT files in
+section 5 have a faster way that leaves it off.
 
 ## 1. Now: the facility layer (1 file)
 
@@ -101,7 +102,7 @@ Save to `courts/`.
 | Court of Appeals, Mar 31, 2026 (rezonings void) | https://www.vacourts.gov/static/opinions/opncavwp/1592254.pdf |
 | Court of Appeals, July 22, 2025 (CPA stands) | https://www.vacourts.gov/static/opinions/opncavwp/1144244.pdf |
 
-## 5. Later: campaign finance from ELECT (phase 5)
+## 5. Now: campaign finance from ELECT (phase 5; decided 2026-11-03)
 
 From each monthly folder, four files: `Report.csv`, `ScheduleA.csv`,
 `ScheduleB.csv`, `ScheduleD.csv`. Save each into the matching folder under
@@ -128,10 +129,35 @@ Two limits:
   of the same folder can differ. The script keeps the latest amendment of
   each report.
 
-472 files by hand is a few hours of clicking. The faster route is to ask
+Two ways to save them:
+
+1. **Into the folders.** With "Ask where to save" on, save each file into
+   its month folder under `elect/`, keeping its name.
+2. **Faster: into Downloads, then sort.** For this job, turn "Ask where to
+   save" off. Open a month's link and click its four files; the browser
+   saves them to Downloads as `Report.csv`, `Report (1).csv` and so on.
+   Repeat for each month. Then run:
+
+   ```bash
+   node scripts/ingest/dc-map/elect-files.js --sort ~/Downloads
+   ```
+
+   It reads each file, works out its month from what it holds, and copies
+   it into `elect/` with its download time. Your Downloads copies stay;
+   delete them when you like (they hold contributors' home addresses).
+   Always take a month's `Report.csv` with its schedules: the schedules
+   carry no filing date, so the script places them by report id.
+
+To see which months are done, at any point:
+
+```bash
+node scripts/ingest/dc-map/elect-files.js
+```
+
+472 files is still an hour or two of clicking. The alternative is to ask
 ELECT's campaign finance staff for permission to script the download, or
-for a bulk copy under the Virginia FOIA. That request goes out in your
-name. None of this is needed before phase 5.
+for a bulk copy under the Virginia FOIA (PLAN.md section 12, item 8, option
+a). That request goes out in your name.
 
 Monthly folders (each link opens the folder listing):
 

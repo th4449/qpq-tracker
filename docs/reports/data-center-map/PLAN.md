@@ -692,7 +692,10 @@ are left alone.
    official pages, and scripts read local files only; (c) VPAP for money,
    which republishes ELECT behind a WAF. Recommended: (b) now and (a) for
    anything recurring. A request to ELECT or a Clerk goes out in your
-   name.
+   name. **Decided 2026-11-03: (b).** You download the ELECT monthly CSVs
+   in a browser (`downloads.md`, section 5); `elect-files.js` files them
+   into their month folders and checks them, and every script reads local
+   files only. (a) stays open for anything recurring.
 9. **Prince William's pre-2022 record.** Six 2021–2022 data center votes
    are known only from press because `eservice.pwcgov.org` blocks
    automated access. A records request to the Clerk to the Board would
