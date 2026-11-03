@@ -27,7 +27,7 @@ import {
   type DataCenterApplication, type SortedRecords,
 } from "@/lib/dc-map/paperwork";
 import {
-  POSITION_LABEL, buildChains, decisionsFrom, groupChains, rollCall, timing, type Chain, type Decision,
+  POSITIONS, POSITION_LABEL, actOf, buildChains, decisionsFrom, groupChains, rollCall, timing, type Chain, type Decision,
 } from "@/lib/dc-map/money-chains";
 import { ReviewControls, type UnitOption } from "./ReviewControls";
 import type {
@@ -298,8 +298,8 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     for (const r of payload.landmarc_records ?? []) m.set(r.application_key, [...(m.get(r.application_key) ?? []), ...applicantsOf(r)]);
     return m;
   }, [payload.disclosures, payload.landmarc_records]);
-  const decisions = useMemo(() => decisionsFrom(payload.copy_testes ?? [], payload.vote_records ?? [], payload.applications, countyByApp),
-    [payload.copy_testes, payload.vote_records, payload.applications, countyByApp]);
+  const decisions = useMemo(() => decisionsFrom(payload.copy_testes ?? [], payload.vote_records ?? [], payload.applications, countyByApp, payload.state_decisions ?? []),
+    [payload.copy_testes, payload.vote_records, payload.applications, countyByApp, payload.state_decisions]);
   const chains = useMemo(() => buildChains(payload.money_lines ?? [], decisions, partiesByApp), [payload.money_lines, decisions, partiesByApp]);
   // The open projects whose sites an application's outline holds.
   const projectsOfApp = useCallback((appKey: string) => {
@@ -316,7 +316,12 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const activePayer = mode === "money" ? payer ?? payerGroups[0] ?? null : null;
   const payerChains = useMemo(() => chains.filter((c) => c.payer_group === activePayer), [chains, activePayer]);
   // In the money view, the projects the chosen payer's chains reach.
-  const highlight = useMemo(() => (mode === "money" ? new Set(payerChains.flatMap((c) => projectsOfDecision(c.decision))) : null), [mode, payerChains, projectsOfDecision]);
+  // A payer whose chains end only at state law reaches every site: no fading.
+  const highlight = useMemo(() => {
+    if (mode !== "money") return null;
+    const local = payerChains.filter((c) => c.decision.scope !== "state");
+    return local.length || !payerChains.length ? new Set(local.flatMap((c) => projectsOfDecision(c.decision))) : null;
+  }, [mode, payerChains, projectsOfDecision]);
   const sortedFor = useCallback((p: ReviewProject) => sortRecords(p, applicationsFor(p), landmarcByApp, identsByApp), [applicationsFor, landmarcByApp, identsByApp]);
   const plansFor = useCallback((p: ReviewProject) => collect(plansByUnit, p.pnnl_keys)
     .sort((a, b) => (b.application_date ?? "").localeCompare(a.application_date ?? "")), [plansByUnit]);
@@ -965,6 +970,7 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
   const dcKeys = new Set(dataCenter.map((d) => d.application.key));
   const myDecisions = decisions.filter((d) => d.application_keys.some((k) => dcKeys.has(k))).sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
   const myChains = chains.filter((c) => myDecisions.includes(c.decision));
+  const stateLaws = decisions.filter((d) => d.scope === "state").sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
   // The plans layer repeats each legislative application as a plan row.
   const appNumbers = new Set([...dataCenter.map((d) => d.application), ...possible.map((d) => d.application), ...rules, ...other].map((a) => a.number).filter(Boolean));
   const dcPlans = dataCenterPlans(plans, [...dataCenter.map((d) => d.application), ...possible.map((d) => d.application), ...rules, ...other]);
@@ -1091,11 +1097,24 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
 
       <PanelSection title="Rules that apply">
         {rules.length > 0 && <ul className="space-y-2 mb-2">{rules.map((a) => <ApplicationRow key={a.key} a={a} />)}</ul>}
-        <p className="text-[11px] text-[#94A3B8]">
+        <p className="text-[11px] text-[#94A3B8] mb-2">
           {project.county === "Loudoun"
-            ? "Loudoun's countywide zoning amendments are not in its map layers. They join with the Virginia measures and their roll calls in phase 3."
-            : rules.length ? "Virginia measures and their roll calls join in phase 3." : "No countywide data center measure loaded so far covers this site. Virginia measures and their roll calls join in phase 3."}
+            ? "Loudoun's countywide zoning amendments are not in its map layers yet."
+            : rules.length ? "" : "No countywide data center measure loaded so far covers this site."}
         </p>
+        {stateLaws.length > 0 && (
+          <details>
+            <summary className="text-[11px] text-[#64748B] cursor-pointer">{plural(stateLaws.length, "Virginia data center bill")} the study tracks (statewide; money chains in the Money view)</summary>
+            <ul className="mt-1 space-y-0.5">
+              {stateLaws.map((d) => (
+                <li key={d.key} className="text-[11px]">
+                  <a href={d.document_url ?? undefined} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{d.title}</a>
+                  <span className="text-[#64748B]"> · {d.status}, {fmtDate(d.date)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </PanelSection>
 
       <PanelSection title="Money to the officials who decided it">
@@ -1412,12 +1431,12 @@ const CLASS_LABEL: Record<ReviewMoneyLine["contributor_class"], string> = {
 };
 
 // One gift: who gave, how much, cash or in kind, when, and how far from the vote.
-function GiftLine({ line, days }: { line: ReviewMoneyLine; days: number }) {
+function GiftLine({ line, days, act = "vote" }: { line: ReviewMoneyLine; days: number; act?: string }) {
   return (
     <li className="text-[11px]">
       <span>{usd(line.amount)} {line.form === "in_kind" ? "in kind" : "cash"}</span>
       <span className="text-[#64748B]"> · {line.payer}, {CLASS_LABEL[line.contributor_class]} · {fmtDate(line.date)} · </span>
-      <span className={days > 0 ? "text-[#64748B]" : "text-[#10132A]"}>{timing(days)}</span>
+      <span className={days > 0 ? "text-[#64748B]" : "text-[#10132A]"}>{timing(days, act)}</span>
       <div className="text-[10px] text-[#94A3B8]">{line.committee ? `${line.committee}, ` : ""}{line.source.split(";")[0]}</div>
     </li>
   );
@@ -1426,19 +1445,58 @@ function GiftLine({ line, days }: { line: ReviewMoneyLine; days: number }) {
 const positionStyle = (p: string) => (p === "yes" ? "bg-[#ECFDF5] text-[#047857]" : p === "no" ? "bg-[#FEF2F2] text-[#B91C1C]" : "bg-[#F1F5F9] text-[#475569]");
 
 // Each official's position on the decision, then the gifts in the window.
-function OfficialGifts({ officials }: { officials: Chain["officials"] }) {
+// On a state bill, the position names its roll ("roll 2", "Governor"), and
+// an official with many gifts shows them summed within one kind and form,
+// never across, with the list a click away. Long lists show the largest
+// recipients first and the rest behind "Show all".
+const SHOWN = 8;
+
+function OfficialRow({ o, rolls }: { o: Chain["officials"][number]; rolls?: Decision["rolls"] }) {
+  const n = rolls && o.roll ? rolls.findIndex((r) => r.roll === o.roll) + 1 : 0;
+  const where = o.body === "Governor" ? `Governor, ${fmtDate(o.date ?? null)}` : o.body ? `${o.body}${n ? `, roll ${n}` : ""}` : null;
+  const groups = d3.rollups(o.lines, (v) => v, (l) => `${l.line.contributor_class}|${l.line.form}`);
   return (
-    <ul className="space-y-1.5">
-      {officials.map((o) => (
-        <li key={o.key}>
-          <div className="flex items-center gap-1.5 text-[11px]">
-            <span className="font-medium text-[#10132A]">{o.name}</span>
-            <span className={`px-1.5 rounded text-[10px] ${positionStyle(o.position)}`}>{POSITION_LABEL[o.position]}</span>
-          </div>
-          <ul className="mt-0.5 space-y-0.5 pl-2 border-l border-[#E2E8F0]">{o.lines.map((l) => <GiftLine key={l.line.record_key} line={l.line} days={l.days} />)}</ul>
-        </li>
-      ))}
-    </ul>
+    <li>
+      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span className="font-medium text-[#10132A]">{o.name}</span>
+        <span className={`px-1.5 rounded text-[10px] ${positionStyle(o.position)}`}>{POSITION_LABEL[o.position]}</span>
+        {where && <span className="text-[10px] text-[#94A3B8]">{where}</span>}
+      </div>
+      {o.lines.length <= 3 ? (
+        <ul className="mt-0.5 space-y-0.5 pl-2 border-l border-[#E2E8F0]">{o.lines.map((l) => <GiftLine key={l.line.record_key} line={l.line} days={l.days} act={actOf(o.position)} />)}</ul>
+      ) : (
+        <details className="mt-0.5 pl-2 border-l border-[#E2E8F0]">
+          <summary className="text-[11px] cursor-pointer list-none">
+            {groups.map(([k, ls]) => {
+              const first = ls[0], last = ls[ls.length - 1];
+              return (
+                <div key={k}>
+                  {plural(ls.length, "gift")}, {usd(ls.reduce((s, l) => s + l.line.amount, 0))} {first.line.form === "in_kind" ? "in kind" : "cash"}
+                  <span className="text-[#64748B]"> · {CLASS_LABEL[first.line.contributor_class]} · {fmtDate(first.line.date)} to {fmtDate(last.line.date)} ({timing(first.days, actOf(o.position))} to {timing(last.days, actOf(o.position))})</span>
+                </div>
+              );
+            })}
+            <span className="text-[10px] text-[#2563EB]">Show each gift</span>
+          </summary>
+          <ul className="mt-0.5 space-y-0.5">{o.lines.map((l) => <GiftLine key={l.line.record_key} line={l.line} days={l.days} act={actOf(o.position)} />)}</ul>
+        </details>
+      )}
+    </li>
+  );
+}
+
+function OfficialGifts({ officials, rolls }: { officials: Chain["officials"]; rolls?: Decision["rolls"] }) {
+  const head = officials.slice(0, SHOWN), rest = officials.slice(SHOWN);
+  return (
+    <>
+      <ul className="space-y-1.5">{head.map((o) => <OfficialRow key={o.key} o={o} rolls={rolls} />)}</ul>
+      {rest.length > 0 && (
+        <details className="mt-1.5">
+          <summary className="text-[11px] text-[#2563EB] cursor-pointer">Show all {officials.length} officials</summary>
+          <ul className="space-y-1.5 mt-1.5">{rest.map((o) => <OfficialRow key={o.key} o={o} rolls={rolls} />)}</ul>
+        </details>
+      )}
+    </>
   );
 }
 
@@ -1476,20 +1534,44 @@ function VoteRecordBlock({ d }: { d: Decision }) {
   );
 }
 
+// How many on each side received the payer's money: a state bill's
+// members split both ways, and the card shows both.
+function Balance({ chain }: { chain: Chain }) {
+  const d = chain.decision;
+  const counts = POSITIONS.map((p) => {
+    const all = [...d.positions.values()].filter((x) => x.position === p).length;
+    const paid = chain.officials.filter((o) => o.position === p).length;
+    return [p, all, paid] as const;
+  }).filter(([, all]) => all > 0);
+  return (
+    <div className="text-[11px] text-[#64748B]">
+      {counts.map(([p, all, paid], i) => (
+        <span key={p}>{i > 0 && " · "}{POSITION_LABEL[p]}: {fmtInt(paid)} of {fmtInt(all)} received {chain.payer_group} money</span>
+      ))}
+    </div>
+  );
+}
+
 // The decisions a payer's chain runs through on one day (usually one): the
-// payer, the officials who voted and took its money, the decisions, and the
-// projects they cover.
+// payer, the officials who acted and took its money, the decisions, and what
+// they reach: named projects, a county area, or data centers statewide.
 function ChainCard({ group, projects, titleOf, onSelect }: { group: Chain[]; projects: string[]; titleOf: (k: string) => string; onSelect: (k: string) => void }) {
   const chain = group[0];
   const d = chain.decision;
-  const court = !d.outcome ? null : /void/i.test(d.outcome.text) ? "Voided in court" : /upheld|stands/i.test(d.outcome.text) ? "Upheld in court" : "Court ruling";
+  const state = d.scope === "state";
+  const court = state || !d.outcome ? null : /void/i.test(d.outcome.text) ? "Voided in court" : /upheld|stands/i.test(d.outcome.text) ? "Upheld in court" : "Court ruling";
   const docs = group.map((c) => c.decision);
   const title = docs.length === 1 ? d.title : `${docs.length} ${d.scope === "site" ? "rezonings" : "decisions"} the same day`;
+  const tier = state ? ["State law", "bg-[#F5F3FF] text-[#6D28D9]"] : d.scope === "site" ? ["Site approval", "bg-[#EEF4FF] text-[#1D4ED8]"] : ["County rule", "bg-amber-50 text-amber-900"];
   return (
     <article className="rounded-lg border border-[#E2E8F0] p-3">
       <div className="flex flex-wrap items-center gap-1.5 mb-2 text-[10px]">
-        <span className={`px-1.5 py-0.5 rounded ${d.scope === "site" ? "bg-[#EEF4FF] text-[#1D4ED8]" : "bg-amber-50 text-amber-900"}`}>{d.scope === "site" ? "Site approval" : "County rule"}</span>
-        <span className="px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#475569]">{chain.party ? "Party to the application" : "Not a party on record"}</span>
+        <span className={`px-1.5 py-0.5 rounded ${tier[1]}`}>{tier[0]}</span>
+        {state ? (
+          <span className={`px-1.5 py-0.5 rounded ${d.status === "Enacted" ? "bg-[#ECFDF5] text-[#047857]" : "bg-[#F1F5F9] text-[#475569]"}`}>{d.status}</span>
+        ) : (
+          <span className="px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#475569]">{chain.party ? "Party to the application" : "Not a party on record"}</span>
+        )}
         {court && <span className={`px-1.5 py-0.5 rounded ${court === "Voided in court" ? "bg-[#FEF2F2] text-[#B91C1C]" : "bg-[#F1F5F9] text-[#475569]"}`}>{court}</span>}
       </div>
       <ol className="flex flex-wrap items-center gap-1 text-[11px] text-[#10132A] mb-2" aria-label="Chain">
@@ -1499,20 +1581,35 @@ function ChainCard({ group, projects, titleOf, onSelect }: { group: Chain[]; pro
         <li aria-hidden="true" className="text-[#94A3B8]">→</li>
         <li className="px-1.5 py-0.5 rounded bg-[#F8FAFC]">{title}</li>
         <li aria-hidden="true" className="text-[#94A3B8]">→</li>
-        <li className="px-1.5 py-0.5 rounded bg-[#F8FAFC]">{plural(projects.length, "data center project")}</li>
+        <li className="px-1.5 py-0.5 rounded bg-[#F8FAFC]">{state ? "Data centers statewide" : plural(projects.length, "data center project")}</li>
       </ol>
       <div className="text-[11px] text-[#64748B] mb-2">
-        <div>{fmtDate(d.date)}{d.county ? ` · ${d.county}` : ""}</div>
-        {docs.map((x) => (
-          <div key={x.key}>
-            {docs.length > 1 && <span className="text-[#10132A]">{x.title}: </span>}
-            {x.document_url ? <a href={x.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{x.document}</a> : x.document}
-          </div>
-        ))}
-        <div>{rollCall(d)}</div>
+        {state ? (
+          <>
+            {d.rolls?.map((r, i) => (
+              <div key={r.roll}>Roll {i + 1}: {r.chamber}, {fmtDate(r.date)}: {r.question}</div>
+            ))}
+            {d.positions.size > 0 && [...d.positions.values()].some((x) => x.body === "Governor") && (
+              <div>Governor: {[...d.positions.values()].filter((x) => x.body === "Governor").map((x) => `${POSITION_LABEL[x.position].toLowerCase()} by ${x.name}, ${fmtDate(x.date ?? null)}`).join("; ")}</div>
+            )}
+            <div>{d.document_url ? <a href={d.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">LIS record for {d.document}</a> : d.document}</div>
+          </>
+        ) : (
+          <>
+            <div>{fmtDate(d.date)}{d.county ? ` · ${d.county}` : ""}</div>
+            {docs.map((x) => (
+              <div key={x.key}>
+                {docs.length > 1 && <span className="text-[#10132A]">{x.title}: </span>}
+                {x.document_url ? <a href={x.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{x.document}</a> : x.document}
+              </div>
+            ))}
+            <div>{rollCall(d)}</div>
+          </>
+        )}
       </div>
-      <OfficialGifts officials={chain.officials} />
-      {projects.length > 0 && (
+      {state && <div className="mb-2"><Balance chain={chain} /></div>}
+      <OfficialGifts officials={chain.officials} rolls={d.rolls} />
+      {!state && projects.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {projects.map((k) => (
             <button key={k} type="button" onClick={() => onSelect(k)} className="px-1.5 py-0.5 rounded border border-[#E2E8F0] text-[11px] text-[#2563EB] hover:border-[#2563EB]">{titleOf(k)}</button>
@@ -1521,7 +1618,7 @@ function ChainCard({ group, projects, titleOf, onSelect }: { group: Chain[]; pro
       )}
       {d.outcome && (
         <div className="mt-2 text-[10px] text-[#64748B]">
-          {d.outcome.url ? <a href={d.outcome.url} target="_blank" rel="noreferrer" className="hover:underline">{d.outcome.text}</a> : d.outcome.text}
+          {state ? d.reach : d.outcome.url ? <a href={d.outcome.url} target="_blank" rel="noreferrer" className="hover:underline">{d.outcome.text}</a> : d.outcome.text}
         </div>
       )}
     </article>
@@ -1545,8 +1642,12 @@ function MoneyPanel({ payer, chains, projectsOf, titleOf, onSelect }: {
       ) : (
         <>
           <p className="text-[11px] text-[#64748B] mb-3">
-            {plural(chains.length, "data center decision")} by officials who received {payer} money from 730 days before the vote to
-            365 days after. Each gift, vote and site is its own record, shown in date order. Leads, unverified.
+            {plural(chains.length, "data center decision")} by officials who received {payer} money from 730 days before their vote
+            or action to 365 days after. Each gift, vote and site is its own record, shown in date order. Leads, unverified.
+            {chains.some((c) => c.decision.scope === "state") && (
+              <> State bills reach data centers across Virginia, so the map is not narrowed for them. Their gifts are VPAP&apos;s rows, as
+              loaded for the study; VPAP republishes the state&apos;s filings.</>
+            )}
           </p>
           <div className="space-y-3">
             {groupChains(chains).map((g) => (

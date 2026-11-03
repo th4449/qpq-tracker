@@ -625,7 +625,32 @@ eleven IBEW gift lines to five supervisors from ELECT reports
 (`scripts/ingest/dc-map/checked-records.js`). Payers the study names
 (Dominion, Amazon, Google, the Data Center Coalition, CloudHQ) show as
 "not loaded" until the hand-downloaded filings arrive. The view's address
-(`?view=money&payer=IBEW`) opens the same chains. A review bar takes the reviewer's name; the panel's review
+(`?view=money&payer=IBEW`) opens the same chains.
+
+**State chains (added 2026-11-03, at your request; review mode).** The
+study's Virginia bills join the money view as "State law" cards
+(`scripts/ingest/dc-map/state-chains.js`, which only reads production and
+writes leads to staging). Each of the 12 bills carries the roll calls the
+study linked to it, each with its question as LIS words it ("Conference
+report agreed to by Senate (21-Y 18-N 0-A)"); each legislator's position
+is on a named roll, so a "yes" on "Senate rejected Governor's
+recommendation" reads as that, not as a vote for the bill. The governor's
+veto (HB 1601, SB 1449, Youngkin, May 2, 2025) or signature (SB 253, HB
+1393, Spanberger, May 14, 2026) is a position too, with days counted to
+the veto or signature. Gifts are the study's VPAP rows from Dominion
+Energy, Amazon, Google, the Data Center Coalition PAC and CloudHQ to those
+legislators and to the governors' committees (Spirit of Virginia;
+Spanberger Inaugural Committee 2026): 1,097 lines. A card shows, for each
+position, how many members received the payer's money ("Yes: 9 of 21; No:
+16 of 18"), so the money's spread on both sides is plain; then the largest
+recipients first, each official's gifts summed within one kind and form
+with the list a click away. State laws reach data centers across Virginia,
+so the map is not narrowed for them, and each site's "Rules that apply"
+lists the 12 bills. Not in it yet: the subcommittee votes that tabled HB
+2578 and HB 155 (not in the database), the House rolls on SB 253 and HB
+1393, the two utility commission orders and the Attorney General's role in
+them (no member votes), and budget amendments. The gift rows are VPAP's;
+they are checked against ELECT as the hand-downloaded files arrive. A review bar takes the reviewer's name; the panel's review
 section posts decisions to `/api/dc-map/review`, which answers only in
 review mode, on a local host name, to a same-origin JSON request, and
 writes only to a database on this machine.
