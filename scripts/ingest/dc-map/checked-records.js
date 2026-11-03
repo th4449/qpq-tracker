@@ -10,7 +10,8 @@
 //   money   IBEW gifts to the Prince William supervisors who voted on them,
 //           as read from ELECT reports (corrections-draft.md, item 1,
 //           "Record"; committee names from the report index read the same
-//           day)
+//           day), and the national PAC's $7,500 to Wheeler that the draft
+//           left out (verification-log.md, section 2, report 330159)
 //
 // Each row cites its document. When the ELECT files and signed resolutions
 // are loaded, those loaders write the same kinds and these rows are checked
@@ -74,6 +75,8 @@ const LINES = [
   ["franklin", "Margaret Franklin", "IBEW PAC (national)", "union_pac", "340732", null, "2023-06-09", 2600, "cash", null, null],
   ["bailey", "Andrea Bailey", "IBEW PAC (national)", "union_pac", "310056", null, "2022-12-31", 5000, "cash", null, null],
   ["bailey", "Andrea Bailey", "IBEW PAC (national)", "union_pac", "340721", null, "2023-06-09", 2600, "cash", null, null],
+  // verification-log.md, section 2: the national PAC's cash to Wheeler too.
+  ["wheeler", "Ann Wheeler", "IBEW PAC (national)", "union_pac", "330159", null, "2023-06-05", 7500, "cash", null, null],
   ["angry", "Victor Angry", "IBEW PAC (national)", "union_pac", "320510", null, "2023-03-31", 5000, "cash", null, null],
   ["angry", "Victor Angry", "IBEW PAC (national)", "union_pac", "339690", null, "2023-06-29", 2600, "cash", null, null],
   ["angry", "Victor Angry", "IBEW PAC (national)", "union_pac", "407358", null, "2024-05-30", 2600, "cash", null, null],
@@ -101,8 +104,8 @@ const LINES = [
   amount,
   form,
   description,
-  source: `ELECT report ${report}${amendedBy ? ` (amended by ${amendedBy})` : ""}, Schedule ${form === "in_kind" ? "B" : "A"}${line ? `, line ${line}` : ""}; corrections-draft.md, item 1`,
-  source_url: "docs/reports/data-center-map/corrections-draft.md",
+  source: `ELECT report ${report}${amendedBy ? ` (amended by ${amendedBy})` : ""}, Schedule ${form === "in_kind" ? "B" : "A"}${line ? `, line ${line}` : ""}; ${report === "330159" ? "verification-log.md, section 2" : "corrections-draft.md, item 1"}`,
+  source_url: report === "330159" ? "docs/reports/data-center-map/verification-log.md" : "docs/reports/data-center-map/corrections-draft.md",
   evidence_label: "lead",
 }));
 
