@@ -2,7 +2,7 @@
 
 A QPQ study of data center political money, the politicians who took it,
 and the policy results. Started 2026-10-14. Status: **published
-2026-10-22.** The guided walk through the data is at
+2026-10-22; corrected 2026-11-03** (section 11). The guided walk through the data is at
 [/data-centers](https://www.purchasingpolicy.org/data-centers), the
 findings at [/data-centers/findings](https://www.purchasingpolicy.org/data-centers/findings),
 this document at [/data-centers/report](https://www.purchasingpolicy.org/data-centers/report)
@@ -445,8 +445,8 @@ VPAP associates them.
 | AG Jason Miyares (R) | $1,445,965 (Dominion's largest ever to one race) | $15,000: Amazon $10K, CloudHQ $5K | His Division of Consumer Counsel was a respondent in both Nov 25, 2025 SCC orders and recommended a 9.25–9.50% return on equity in the rate case; the SCC set 9.8% |
 | Gov. Glenn Youngkin (R) | — | Amazon $50K to Spirit of Virginia, his PAC (two cheques, Jan 2024 and Jan 2025); Amazon $125K to his campaign all-time, outside this period | Vetoed HB 1601 and SB 1449, May 2, 2025 |
 | Gov. Abigail Spanberger (D) | $0 campaign; $100K inaugural (12/10/2025) | $225,000, all to the inaugural, Dec 8, 2025 to Jan 12, 2026: Amazon $100K, CloudHQ $50K, Google $50K, DCC $25K. Clean Virginia gave her campaign $1.2M | April 2026 amendments removed SB 253's explicit cost-shift mechanism; defended the exemption; EO 22 (Sept 18, 2026) leaves it intact |
-| PWC Chair Ann Wheeler (D) and three supervisors | — | IBEW Local 26 $55K in-kind; data-center landowners | Approved the Digital Gateway 4-3 on Dec 13, 2023 as a lame-duck board after Wheeler lost her primary |
-| PWC Supervisor Yesli Vega (R) | — | Cooley $100K, Duarte Mulhausen $100K, Kuhn $50K, CloudHQ's Harney $15K to her PAC | Pro-development bloc; $199K of the board's $298K in H2 2025 came from data-center interests |
+| PWC Chair Ann Wheeler (D) and Supervisors Victor Angry, Andrea Bailey and Margaret Franklin | — | Wheeler: IBEW Local 26 $55K in kind (Mar 2023); data-center landowners. Angry, Bailey, Franklin: $7.6K each in cash from the national IBEW PAC (2022–23); Angry $2.6K more (May 2024) | Approved the three Digital Gateway rezonings 4-3 on Dec 13, 2023 as a lame-duck board after Wheeler lost her primary. Supervisor Kenny Boddye, who took $47.5K from the IBEW and its PAC in 2022–23, abstained |
+| PWC Supervisor Yesli Vega (R) | — | Her YES PAC: Bill Cooley $100K (Jul 2025). Her campaign: Keith Harney of Cloud HQ $15K (Sept 2025) | Voted no on the Digital Gateway plan, its three rezonings, Devlin, Innovation on the Parkway and Hornbaker. Moved and voted for three data center cases in her Coles district and voted for two others. Seconded the Sept 2026 ordinance that kept by-right data centers only on overlay sites with an approval or an application filed within 90 days. Voted against cutting that window to zero. $199K of the board's $298K in H2 2025 came from data-center interests, by the Prince William Times' count |
 
 **The subcommittee that tabled HB 155: Dominion money does not explain
 the vote.** House Labor and Commerce Subcommittee #3 laid HB 155 (an
@@ -468,7 +468,7 @@ followed Dominion cheques. For six of the nine, it did not.
 - 2025: of at least 33 data center bills, the only one with teeth that reached the governor (HB 1601 site assessment) was vetoed. SB 960 (cost allocation) died in conference. HB 2578 was tabled in subcommittee.
 - 2026: HB 153/SB 94 re-passed the site assessment (its sponsor called it "the bare minimum") and HB 507 (Tier 4 generators) was enacted. HB 155/SB 619 (SCC certificate for new >25 MW load) was tabled 9-0. HB 503 (no cost recovery from other ratepayers) was continued to 2027.
 - The SCC, not the legislature, made the two largest decisions, in two separate orders on Nov 25, 2025. In Dominion's biennial review (Case PUR-2025-00058) it approved base-rate increases of $565.7M for 2026 and $209.9M for 2027 against the $822M and $345M requested, set the return on equity at 9.8% (10.4% asked), and created the GS-5 rate class for customers of 25 MW or more, effective Jan 1, 2027, billed at no less than 85% of contracted distribution and transmission demand and 60% of generation demand. That order is under appeal. Amazon Data Services, Google, CloudHQ, the Data Center Coalition, Microsoft, Iron Mountain Data Centers and STACK were respondents. In Case PUR-2025-00037 it certified the 944 MW, $1.47B Chesterfield Energy Reliability Center gas plant under the Clean Economy Act's reliability exception, with cost recovery through Rider CERC. That order was suspended Dec 16, 2025, reinstated Feb 12, 2026, and appealed to the Supreme Court of Virginia on Feb 17, 2026. The Attorney General's Division of Consumer Counsel was a respondent in both. Sources: the SCC's final orders (https://www.scc.virginia.gov/docketsearch/DOCS/89g601!.PDF and https://www.scc.virginia.gov/docketsearch/DOCS/89g501!.PDF) and its docket records.
-- Locally, the Digital Gateway rezoning was voided in court (Aug 2025, affirmed Mar 2026, abandoned Apr 2026); Loudoun ended by-right data centers (Mar 2025) and is voting on a 12-month pause (Oct 20, 2026); Prince William ended by-right countywide (Sept 22, 2026).
+- Locally, the three Digital Gateway rezonings were voided in court (Aug 2025, affirmed Mar 2026). Loudoun ended by-right data centers in Mar 2025. It deferred its 12-month pause resolution on Oct 20, 2026 to Nov 17, 2026. Prince William kept by-right data centers only on overlay sites with an approval or an application filed within 90 days (Sept 22, 2026).
 
 The full treatment, with the scale of the industry, the year-by-year
 money, the correlation between Dominion's recipient ranking and the
@@ -797,6 +797,9 @@ session, and how it was checked.
 | Minnesota committee IDs | CFB recipient names in the downloaded bulk file | all 19 politicians' and 4 caucus committees' registration numbers match their names (the research pass had read them from rendered CFB pages, one through a proxy firecrawl chose itself; the bulk file is the check) |
 | California data center bills | the Legislature's roll-call tables (downloads.leginfo.legislature.ca.gov pubinfo_2025.zip of 2026-10-19; leginfo itself is behind a Cloudflare challenge) | 28 floor roll calls on SB 57, AB 93, AB 222 and the seven 2026 laws; 204 politician-set positions loaded (migration 265). On four Senate votes the research pass had listed one fewer Aye than CalMatters' Digital Democracy; the official file agrees with Digital Democracy (SB 1168 concurrence 39-0, AB 2469 29-9, AB 2619 30-9, SB 887 concurrence 30-8) |
 | California payer rows | each payer's own Form 461 Part 5 / Schedule E contributions against recipients' Schedule A receipts, as totals per recipient committee (recipients split cheques across lines) | Google 99.9%, Meta 99.4%, PG&E 97.2%, Amazon 95.7%, Sempra 93.9%, Oracle 100%; Edison 82.2% (98.6% without one $2,000,000 gift the recipient has not reported) |
+| Prince William gifts (corrected 2026-11-03) | ELECT reports 321216, 310629, 340732, 310056, 340721, 320510, 339690 and 407358 (IBEW); 454167 and 480495 (Vega's PAC and campaign) | Corrects section 6.2. IBEW Local 26's $55,000 in kind went to Wheeler alone. Angry, Bailey and Franklin took $7,600 each in cash from the national IBEW PAC. Harney's $15,000 went to Vega's campaign, not her PAC. The Duarte Mulhausen and Kuhn gifts are out until their filings are read |
+| Vega's data center votes (corrected 2026-11-03) | signed Prince William resolutions and ordinances, 2020 to Sept 2026 | Corrects section 6.2: "Pro-development bloc" is not supported. She voted no on the Digital Gateway plan and rezonings, Devlin, Innovation on the Parkway and Hornbaker. She moved three approvals in her own district and seconded Ord. 26-67 |
+| Local outcomes (corrected 2026-11-03) | Loudoun Action Report, Oct 20, 2026; Prince William Ord. 26-67, Res. 26-559 and Ord. 23-57, 23-58 and 23-59 | Corrects section 6.2. Loudoun deferred its pause resolution to Nov 17, 2026. Prince William kept by-right data centers on overlay sites with an approval or an application filed within 90 days. The Dec 13, 2023 votes approved three rezonings, 4-3 with one abstention. "Abandoned Apr 2026" is out until the court order and the withdrawals are read |
 | California committee ids | Cal-Access export cover pages | all 16 politicians' committees found by name on 2023-2026 Form 460 covers; payer ids are the public XREF filer ids, which differ from FILERNAME_CD's FILER_ID for older committees |
 
 ## 12. Proofing pass (2026-10-15)
@@ -1042,7 +1045,8 @@ Migration 266's name patterns missed it. It is now tagged
 Money links that are reported but not yet pulled from a primary portal:
 
 1. **Virginia.** QTS and Compass executives' giving by employer search.
-   The Loudoun Oct 20, 2026 pause vote. The Supreme Court of Virginia
+   The Loudoun pause resolution, deferred from Oct 20 to Nov 17, 2026.
+   The Supreme Court of Virginia
    appeals of both SCC orders. Answered on 2026-10-15 and removed from
    this list: Google's 2023–2026 total ($610,000, itemized); the
    per-member totals for the HB 155 subcommittee (section 6.2); Meta's
