@@ -29,6 +29,17 @@ automated agent. The first research pass made about 100 targeted requests
 to them on 2026-11-01 before this was weighed. No ingest will run against
 these hosts until a route is agreed (PLAN.md section 12).
 
+## Seats
+
+Who held each local seat when they acted (`src/lib/dc-map/seats.ts`). Read
+by hand on 2026-11-03: one page per member, no automated collection.
+
+| System | URL | robots.txt | Terms | Bulk | Notes |
+|---|---|---|---|---|---|
+| House Clerk, House of Delegates History (DOME) | https://history.house.virginia.gov/members/{id}; rosters at https://history.house.virginia.gov/members?session={271,272,273} (2024, 2025, 2026) | comment line only; no rules | none found; the site asks for corrections at history@house.virginia.gov | no | each member's "service by session" table gives session, localities, district number, party. 17 members read: the 16 who held House 19 to 30 in 2024 to 2026, and Dan Helmer (House 10, "County of Fairfax (part)") |
+| Senate of Virginia, member directory | https://apps.senate.virginia.gov/Senator/index.php | none (HTTP 404) | none found | no | current members with district number. The five local senators (29 to 33) are also in the 2025 and 2026 LIS member files |
+| Prince William Board of County Supervisors agenda, Oct. 20, 2020, item 4-B | https://eservice.pwcgov.org/documents/bocs/agendas/2020/1020/4-B.pdf | none (the host answers a "page cannot be located" page) | none found | no | lists each supervisor of the 2020 to 2023 board with their district: Wheeler, Chair At-Large; Angry, Neabsco; Franklin, Woodbridge; Lawson, Brentsville; Vega, Coles; Candland, Gainesville; Boddye, Occoquan; Bailey, Potomac. Read through Firecrawl's PDF parser, which read the first part of the 241-page file; the board list is on its first page |
+
 ## Loudoun County
 
 | System | URL | robots.txt | Terms | Bulk | Notes |

@@ -37,6 +37,13 @@ describe("decisionsFrom", () => {
     expect(d.actions.find((a: { body: string }) => a.body === "Governor")).toMatchObject({ official_key: "Virginia:governor:youngkin", position: "vetoed" });
     expect(d.actions[0].official_key).toBe("Virginia:m0");
   });
+
+  it("gives each member the LIS number that places them in a seat", () => {
+    const rolls = rollsFrom(Array.from({ length: 20 }, (_, i) => rel(`m${i}`, "yea", "2518207", "H Passage (20-Y 0-N)", "2025-01-23")), new Map());
+    const [d] = decisionsFrom([{ id: "o1", title: "HB1601 (Virginia): Siting.", status: "failed", date: "2025-01-23", official_url: "" }], rolls, new Map([["m0", "H0301"]]));
+    expect(d.actions[0].member).toBe("H0301");
+    expect(d.actions[1].member).toBeNull();
+  });
 });
 
 describe("lisRolls", () => {

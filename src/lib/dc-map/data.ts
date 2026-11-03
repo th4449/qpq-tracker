@@ -296,7 +296,9 @@ export type ReviewStateDecision = {
   date: string;
   url: string;
   rolls: { roll: string; chamber: "House" | "Senate"; date: string; question: string; url: string }[];
-  actions: { official_key: string; name: string; position: StatePosition; date: string; body: "House" | "Senate" | "Governor"; roll: string | null }[];
+  // `member` is the LIS member number, which places a legislator in a
+  // local seat (seats.ts).
+  actions: { official_key: string; name: string; position: StatePosition; date: string; body: "House" | "Senate" | "Governor"; roll: string | null; member?: string | null }[];
   source_note: string;
   status_review: "pending" | "accepted" | "rejected";
   evidence_label: "lead";

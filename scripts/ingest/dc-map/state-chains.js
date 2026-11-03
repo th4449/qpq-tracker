@@ -61,6 +61,21 @@ const GOVERNORS = {
   spanberger: { key: "Virginia:governor:spanberger", name: "Abigail Spanberger" },
 };
 
+// Two legislators whose roll-call rows sit in production on an FEC donor of
+// the same name (Chelmsford, Massachusetts; Atlanta, Georgia), while the
+// gifts to their Virginia committees sit on the candidate entity VPAP's rows
+// made. Production marks each pair as possible twins (migration 258 log);
+// the name and the Virginia office agree ("Srinivasan for Senate - Kannan",
+// "Phillips for Delegate - Eric"; PLAN.md section 7). Here their rolls key
+// to the candidate entity. The production fix waits for approval.
+const VOTE_ENTITY_FIX = {
+  "7ee985ae-3cf7-4264-afc8-89441a0b7b46": "dac3168b-aa79-4760-bece-f34cddc7d42b", // Kannan Srinivasan
+  "c322ec55-0cc6-48ba-b871-14653c0bc2cd": "4ab48ba1-c33b-446a-8483-76dd9a167f63", // Eric Phillips
+};
+const fixed = (id) => VOTE_ENTITY_FIX[id] ?? id;
+// "Kannan Srinivasan (Virginia candidate)" reads as the person's name.
+const personName = (name) => name.replace(/\s+\(Virginia candidate\)$/, "");
+
 // A governor's committees count as the governor's (PLAN.md section 3, "An
 // official's committees").
 const COMMITTEES = {
@@ -172,7 +187,9 @@ function lisRolls(spec, lis, outcomeId, entityByMember) {
   });
 }
 
-function decisionsFrom(outcomes, rolls) {
+// `memberOf` gives each entity its LIS member number, which places the
+// member in a local seat (src/lib/dc-map/seats.ts).
+function decisionsFrom(outcomes, rolls, memberOf = new Map()) {
   return outcomes.map((o) => {
     const bill = billOf(o.title);
     const mine = rolls.filter((r) => r.outcome_id === o.id).sort((a, b) => a.date.localeCompare(b.date));
@@ -180,6 +197,7 @@ function decisionsFrom(outcomes, rolls) {
     // A member on two rolls of one bill keeps the later one.
     for (const r of mine) for (const m of r.members) actions.set(`Virginia:${m.id}`, {
       official_key: `Virginia:${m.id}`, name: m.name, position: m.position, date: r.date, body: r.body ?? r.chamber, roll: r.roll,
+      member: memberOf.get(m.id) ?? (m.id.startsWith("lis:") ? m.id.slice(4) : null),
     });
     const g = GOVERNOR_ACTIONS[bill];
     if (g) actions.set(GOVERNORS[g.governor].key, {
@@ -245,25 +263,31 @@ async function main() {
   const outcomes = (await all(() => supabase.from("policy_outcomes").select("id,title,status,date,official_url,metadata")
     .filter("metadata->>state", "eq", "VA").filter("metadata->>data_center_study", "eq", "true")))
     .filter((o) => /^[HS]B\d+/.test(o.title));
-  const rels = await all(() => supabase.from("relationships").select("source_entity_id,target_outcome_id,date,description,source_url")
-    .in("target_outcome_id", outcomes.map((o) => o.id)).eq("relationship_type", "voted_on"));
+  const rels = (await all(() => supabase.from("relationships").select("source_entity_id,target_outcome_id,date,description,source_url")
+    .in("target_outcome_id", outcomes.map((o) => o.id)).eq("relationship_type", "voted_on")))
+    .map((r) => ({ ...r, source_entity_id: fixed(r.source_entity_id) }));
   const memberIds = [...new Set(rels.map((r) => r.source_entity_id))];
   const names = new Map();
   for (let i = 0; i < memberIds.length; i += 200) {
     const { data, error } = await supabase.from("entities").select("id,name").in("id", memberIds.slice(i, i + 200));
     if (error) throw new Error(error.message);
-    for (const e of data) names.set(e.id, e.name);
+    for (const e of data) names.set(e.id, personName(e.name));
   }
   const rolls = rollsFrom(rels, names);
 
-  // Rolls from the LIS files, with members keyed to database entities.
+  // Rolls from the LIS files, with members keyed to database entities, and
+  // the members who held a local seat.
+  const { SEATS } = await import("../../../src/lib/dc-map/seats.ts");
   const lis = new Map([...new Set(LIS_ROLLS.map((x) => x.session))].map((sn) => [sn, readLis(sn)]));
-  const memberNos = [...new Set(LIS_ROLLS.flatMap((x) => x.rolls.flatMap((id) => (lis.get(x.session).votes.get(id) ?? []).filter((_, i) => i % 2 === 0))))].filter(Boolean);
+  const memberNos = [...new Set([
+    ...LIS_ROLLS.flatMap((x) => x.rolls.flatMap((id) => (lis.get(x.session).votes.get(id) ?? []).filter((_, i) => i % 2 === 0))),
+    ...SEATS.map((s) => s.member),
+  ])].filter(Boolean);
   const entityByMember = new Map();
   for (let i = 0; i < memberNos.length; i += 100) {
     const { data, error } = await supabase.from("entities").select("id,name,external_ids").in("external_ids->>va_lis_member", memberNos.slice(i, i + 100));
     if (error) throw new Error(error.message);
-    for (const e of data) entityByMember.set(e.external_ids.va_lis_member, { id: e.id, name: e.name });
+    for (const e of data) entityByMember.set(e.external_ids.va_lis_member, { id: fixed(e.id), name: personName(e.name) });
   }
   // A delegate who moved to the Senate has a new member number; the
   // database keeps the others as "va_lis:<number>" keys or aliases.
@@ -271,7 +295,7 @@ async function main() {
     const key = `va_lis:${no}`;
     const { data, error } = await supabase.from("entities").select("id,name").or(`external_ids->>internal_key.eq.${key},external_ids->internal_key_aliases.cs.["${key}"]`);
     if (error) throw new Error(error.message);
-    if (data.length === 1) entityByMember.set(no, { id: data[0].id, name: data[0].name });
+    if (data.length === 1) entityByMember.set(no, { id: fixed(data[0].id), name: personName(data[0].name) });
   }
   // Then a roll both sources record: the member whose name and recorded
   // vote on that same roll agree in both is the same person (two
@@ -303,7 +327,10 @@ async function main() {
     rolls.push(...added);
     for (const r of added) for (const m of r.members) if (!names.has(m.id)) names.set(m.id, m.name);
   }
-  const decisions = decisionsFrom(outcomes, rolls);
+  const memberOf = new Map([...entityByMember].map(([no, e]) => [e.id, no]));
+  const decisions = decisionsFrom(outcomes, rolls, memberOf);
+  const seated = SEATS.filter((s) => s.member);
+  const unseated = seated.filter((s) => !entityByMember.has(s.member)).map((s) => `${s.member} ${s.name}`);
 
   const { data: payerRows, error } = await supabase.from("entities").select("id,name").in("name", Object.keys(PAYERS));
   if (error) throw new Error(error.message);
@@ -322,6 +349,8 @@ async function main() {
     rolls: rolls.length,
     rolls_by_bill: decisions.map((d) => `${d.bill}: ${d.rolls.map((r) => `${r.chamber} ${r.date} ${r.question}`).join(" | ")}${d.actions.some((a) => a.body === "Governor") ? " | governor" : ""}`),
     lis_members_unmatched: unmatched,
+    seat_members_unmatched: unseated,
+    seat_members_matched: seated.filter((s) => entityByMember.has(s.member)).map((s) => `${s.district} ${s.name} → ${entityByMember.get(s.member).name} (${entityByMember.get(s.member).id.slice(0, 8)})`),
     money_lines: lines.length,
     by_payer: Object.fromEntries(Object.values(PAYERS).map((p) => [p, lines.filter((l) => l.payer_group === p).length])),
     to_governors: lines.filter((l) => l.official_key.includes("governor")).map((l) => `${l.payer_group} $${l.amount} ${l.date} ${l.committee}`),
