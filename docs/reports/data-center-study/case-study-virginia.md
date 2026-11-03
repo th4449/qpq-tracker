@@ -201,17 +201,21 @@ gavels, and the bills died in their hands.
 > fundraising ($131,908, more than her three opponents combined) was
 > led by the electrical workers' union that builds data centers
 > ($55,000 in kind) and by Digital Gateway landowners and developers.
-> She lost her primary on June 20, 2023 over the Gateway, then
-> scheduled and cast the deciding vote to approve it, 4-3, on December
-> 13, 2023, as a lame duck. The rezoning was voided in court.
+> She lost her primary on June 20, 2023. On December 13, 2023, as a
+> lame duck, she voted with Supervisors Angry, Bailey and Franklin to
+> approve the three Gateway rezonings, 4-3. Supervisor Boddye abstained.
+> A court voided the rezonings in 2025.
 
-> **Yesli Vega (R), Prince William supervisor.** $100,000 from
-> landowner Bill Cooley, $100,000 from Alejandra Duarte Mulhausen,
-> $50,000 from Chuck Kuhn and $15,000 from CloudHQ's growth officer to
-> her PAC; two-thirds of the whole board's money in the first half of
-> 2026 came from data center interests. The board kept a 90-day
-> grace window for by-right projects when it ended by-right
-> development.
+> **Yesli Vega (R), Prince William supervisor.** Her YES PAC took
+> $100,000 from landowner Bill Cooley in July 2025. Her campaign took
+> $15,000 from Keith Harney of Cloud HQ that September. In the second
+> half of 2025, $199,495 of the $297,741 raised by the supervisors and
+> her PAC came from data center interests, by the Prince William Times'
+> count. She voted against the Digital Gateway. She moved three data
+> center approvals in her own district. In September 2026 she seconded
+> the ordinance that kept by-right data centers only on overlay sites
+> with an approval or an application filed within 90 days. She voted
+> against cutting that window to zero.
 
 ## 6. Deciding for other people
 
@@ -256,18 +260,19 @@ local revenue for it and Portsmouth gets the bill.
   the Amazon correspondence the old council had withheld.
 - **January 2024.** King George's new board voted to renegotiate the
   Amazon performance agreement its predecessor had signed.
-- **August 2025, March 2026, April 2026.** The Digital Gateway
-  rezoning was voided for defective public notice, affirmed on appeal,
-  and abandoned by Compass and QTS; the county dropped its defence
-  unanimously.
+- **August 2025 and March 2026.** The three Digital Gateway rezonings
+  were voided for defective public notice. The ruling was affirmed on
+  appeal.
 - **November 4, 2025.** Virginia elected a governor who had taken
   nothing from Dominion and an attorney general who had refused its
   money outright, against a ticket that had taken $260,000 and $1.45
   million.
-- **March 18, 2025 and September 22, 2026.** Loudoun, then Prince
-  William, ended by-right data center development; Loudoun is voting
-  on a twelve-month pause on October 20, 2026, and its board's
-  vice-chair is running for chair on "stopping data centers."
+- **March 18, 2025 and September 22, 2026.** Loudoun ended by-right
+  data center development. Prince William kept it only on overlay
+  sites with an approval or an application filed within 90 days.
+  Loudoun deferred its twelve-month pause resolution to November 17,
+  2026. Supervisor Juli Briskman is running for Loudoun chair on
+  "stopping data centers."
 - **2026 session.** Of 61 data center bills, fifteen reached the
   governor; the ones that passed were the ones the industry could
   live with, and the Data Center Coalition still called the package

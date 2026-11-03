@@ -418,7 +418,8 @@ export default async function DataCentersPage() {
         </PatternCard>
         <PatternCard title="Voters reversed it">
           Georgia&rsquo;s PSC incumbents were removed at the ballot in November 2025. Prince William&rsquo;s board
-          chair was defeated over the Digital Gateway. The rezoning was voided in court. Port Washington held the
+          chair lost her primary seven months after she voted for the Digital Gateway plan. A court voided the three
+          rezonings. Port Washington held the
           first-in-the-nation referendum in April 2026. North Carolina&rsquo;s three override Democrats were defeated
           in primaries in March 2026. Tucson rejected Project Blue 7-0. Where a legislature then acted, voters had
           moved first.
