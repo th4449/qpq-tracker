@@ -151,6 +151,12 @@ function build() {
     select coalesce(json_agg((payload - 'source_url') || jsonb_build_object('status', status) order by payload->>'date', payload->>'record_key'), '[]')
     from dc_review_queue where kind = 'dc_money_line' and status <> 'rejected'`);
 
+  // The study's Virginia bills, with each member's recorded position and
+  // the governor's action (scripts/ingest/dc-map/state-chains.js).
+  const stateDecisions = queryJson(`
+    select coalesce(json_agg((payload - 'source_url') || jsonb_build_object('status_review', status) order by payload->>'date'), '[]')
+    from dc_review_queue where kind = 'dc_state_decision' and status <> 'rejected'`);
+
   const payload = {
     mode: "review",
     generated_at: new Date().toISOString(),
@@ -170,6 +176,7 @@ function build() {
     disclosures,
     vote_records: voteRecords,
     money_lines: moneyLines,
+    state_decisions: stateDecisions,
   };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(payload));
@@ -190,6 +197,7 @@ function build() {
     disclosures: disclosures.length,
     vote_records: voteRecords.length,
     money_lines: moneyLines.length,
+    state_decisions: stateDecisions.length,
   };
 }
 

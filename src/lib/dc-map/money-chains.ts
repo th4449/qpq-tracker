@@ -12,11 +12,15 @@
 // after (PLAN.md section 3, "Windows"). Officials are matched within one
 // county by surname, which is unique on each board in the years read.
 
-import type { ReviewApplication, ReviewCopyTeste, ReviewMoneyLine, ReviewVoteRecord, VoteTally } from "./data";
+import type { ReviewApplication, ReviewCopyTeste, ReviewMoneyLine, ReviewStateDecision, ReviewVoteRecord, VoteTally } from "./data";
 
-export type Position = keyof VoteTally;
-export const POSITIONS: Position[] = ["yes", "no", "abstain", "recused", "absent"];
-export const POSITION_LABEL: Record<Position, string> = { yes: "Yes", no: "No", abstain: "Abstained", recused: "Recused", absent: "Absent" };
+// A board member's vote, a legislator's recorded position on a roll call, or
+// a governor's action on a bill.
+export type Position = keyof VoteTally | "not_voting" | "signed" | "vetoed";
+export const POSITIONS: Position[] = ["signed", "vetoed", "yes", "no", "abstain", "recused", "not_voting", "absent"];
+export const POSITION_LABEL: Record<Position, string> = {
+  signed: "Signed", vetoed: "Vetoed", yes: "Yes", no: "No", abstain: "Abstained", recused: "Recused", not_voting: "Not voting", absent: "Absent",
+};
 export const WINDOW = { before: 730, after: 365 };
 
 export type Decision = {
@@ -24,8 +28,10 @@ export type Decision = {
   county: string;
   title: string;
   date: string | null;
-  scope: "site" | "area";
-  // Applications whose sites the decision covers.
+  // A site approval, a county rule, or a state law that reaches data
+  // centers across Virginia.
+  scope: "site" | "area" | "state";
+  // Applications whose sites the decision covers (none for a state law).
   application_keys: string[];
   document: string;
   document_url: string | null;
@@ -33,10 +39,15 @@ export type Decision = {
   ocr: boolean;
   motion: string | null;
   vote_line: string | null;
-  // By official key.
-  positions: Map<string, { name: string; position: Position }>;
+  // By official key. A state decision gives each position its own date,
+  // body and roll.
+  positions: Map<string, { name: string; position: Position; date?: string; body?: string; roll?: string | null }>;
   outcome: { text: string; url: string | null } | null;
-  source: "copy_teste" | "vote_record";
+  source: "copy_teste" | "vote_record" | "state";
+  // State decisions only.
+  status?: string;
+  reach?: string;
+  rolls?: { roll: string; chamber: string; date: string; question: string; url: string }[];
 };
 
 const TITLES = /^(?:Vice[ -]Chair(?:man|woman)?|Chair(?:man|woman)?|Supervisors?|Mrs?\.|Ms\.)\s+/i;
@@ -65,13 +76,14 @@ export function daysBetween(from: string, to: string): number {
 
 function positionsOf(county: string, tally: VoteTally, names: Record<string, string> = {}) {
   const m = new Map<string, { name: string; position: Position }>();
-  for (const p of POSITIONS) for (const n of tally[p] ?? []) m.set(officialKey(county, n), { name: names[n] ?? n, position: p });
+  for (const p of POSITIONS) for (const n of tally[p as keyof VoteTally] ?? []) m.set(officialKey(county, n), { name: names[n] ?? n, position: p });
   return m;
 }
 
 // One list of decisions from both kinds of vote record. A copy teste whose
 // deciding motion is unread, and a second copy of the same vote, are left out.
-export function decisionsFrom(copyTestes: ReviewCopyTeste[], voteRecords: ReviewVoteRecord[], applications: ReviewApplication[], counties: Map<string, string>): Decision[] {
+export function decisionsFrom(copyTestes: ReviewCopyTeste[], voteRecords: ReviewVoteRecord[], applications: ReviewApplication[], counties: Map<string, string>,
+  stateDecisions: ReviewStateDecision[] = []): Decision[] {
   const out: Decision[] = [];
   const seen = new Set<string>();
   for (const t of copyTestes) {
@@ -98,11 +110,20 @@ export function decisionsFrom(copyTestes: ReviewCopyTeste[], voteRecords: Review
       positions: positionsOf(v.county, v.tally, v.names), outcome: v.outcome, source: "vote_record",
     });
   }
+  for (const s of stateDecisions) {
+    if (s.status_review === "rejected") continue;
+    out.push({
+      key: s.record_key, county: s.county, title: s.title, date: s.date, scope: "state", application_keys: [],
+      document: s.bill, document_url: s.url, page: null, ocr: false, motion: null, vote_line: null,
+      positions: new Map(s.actions.map((a) => [a.official_key, { name: a.name, position: a.position, date: a.date, body: a.body, roll: a.roll }])),
+      outcome: { text: `${s.status}. ${s.reach}`, url: s.url }, source: "state", status: s.status, reach: s.reach, rolls: s.rolls,
+    });
+  }
   return out;
 }
 
 export type ChainLine = { line: ReviewMoneyLine; days: number };
-export type ChainOfficial = { key: string; name: string; position: Position; lines: ChainLine[] };
+export type ChainOfficial = { key: string; name: string; position: Position; body?: string; roll?: string | null; date?: string; lines: ChainLine[] };
 export type Chain = { payer_group: string; decision: Decision; officials: ChainOfficial[]; party: boolean };
 
 const norm = (s: string) => s.toLowerCase().replace(/\b(?:llc|inc|lp|ltd|corp|corporation|company|co|pc|llp|lc|pac)\b\.?/g, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -119,41 +140,53 @@ export function buildChains(lines: ReviewMoneyLine[], decisions: Decision[], par
     for (const g of groups) {
       const officials: ChainOfficial[] = [];
       for (const [key, pos] of d.positions) {
+        // Days run from the official's own action: their roll call, or the
+        // governor's veto or signature.
+        const at = pos.date ?? d.date!;
         const mine = lines
           .filter((l) => l.status !== "rejected" && l.payer_group === g && l.official_key === key && l.county === d.county)
-          .map((line) => ({ line, days: daysBetween(d.date!, line.date) }))
+          .map((line) => ({ line, days: daysBetween(at, line.date) }))
           .filter((x) => x.days >= -WINDOW.before && x.days <= WINDOW.after)
           .sort((a, b) => a.days - b.days);
-        if (mine.length) officials.push({ key, name: mine[0].line.official_name || pos.name, position: pos.position, lines: mine });
+        if (mine.length) officials.push({ key, name: mine[0].line.official_name || pos.name, position: pos.position, body: pos.body, roll: pos.roll, date: pos.date, lines: mine });
       }
       if (!officials.length) continue;
       const names = d.application_keys.flatMap((k) => parties.get(k) ?? []).map(norm).filter((n) => n.length >= 4);
       const payers = lines.filter((l) => l.payer_group === g).flatMap((l) => [l.payer, l.payer_group]).map(norm);
       const party = names.some((n) => payers.some((p) => p.length >= 4 && (n.startsWith(p) || p.startsWith(n))));
-      officials.sort((a, b) => POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position) || surname(a.name).localeCompare(surname(b.name)));
+      // State bills have dozens of members: within each position, the largest
+      // recipients first (a sort key only; no sum is shown across kinds).
+      const total = (o: ChainOfficial) => o.lines.reduce((n, l) => n + l.line.amount, 0);
+      officials.sort((a, b) => POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position)
+        || (d.scope === "state" ? total(b) - total(a) : 0) || surname(a.name).localeCompare(surname(b.name)));
       chains.push({ payer_group: g, decision: d, officials, party });
     }
   }
   return chains.sort((a, b) => (a.decision.date ?? "").localeCompare(b.decision.date ?? "") || a.decision.title.localeCompare(b.decision.title));
 }
 
-// "261 days before the vote", "169 days after".
 // Votes a board took the same day with the same roll call and outcome (the
 // three Digital Gateway rezonings) read as one card.
 export function groupChains(chains: Chain[]): Chain[][] {
   const groups = new Map<string, Chain[]>();
   for (const c of chains) {
-    const k = [c.payer_group, c.decision.county, c.decision.scope, c.decision.date, rollCall(c.decision), c.decision.outcome?.text ?? "", c.party].join("|");
+    // Each state bill keeps its own card.
+    const k = c.decision.scope === "state" ? c.decision.key
+      : [c.payer_group, c.decision.county, c.decision.scope, c.decision.date, rollCall(c.decision), c.decision.outcome?.text ?? "", c.party].join("|");
     groups.set(k, [...(groups.get(k) ?? []), c]);
   }
   return [...groups.values()];
 }
 
-export function timing(days: number): string {
-  if (days === 0) return "the day of the vote";
+// "261 days before the vote", "169 days after"; a governor's row says
+// "before the veto" or "before the signature".
+export function timing(days: number, act = "vote"): string {
+  if (days === 0) return `the day of the ${act}`;
   const n = Math.abs(days);
-  return days < 0 ? `${n} day${n === 1 ? "" : "s"} before the vote` : `${n} day${n === 1 ? "" : "s"} after`;
+  return days < 0 ? `${n} day${n === 1 ? "" : "s"} before the ${act}` : `${n} day${n === 1 ? "" : "s"} after`;
 }
+
+export const actOf = (p: Position) => (p === "vetoed" ? "veto" : p === "signed" ? "signature" : "vote");
 
 // The full roll, by surname as the record gives it: "Yes: Angry, Bailey; No: Lawson".
 export function rollCall(d: Decision): string {

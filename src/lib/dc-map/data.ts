@@ -255,7 +255,8 @@ export type ReviewVoteRecord = {
 // when, how much, cash or in kind. Never summed across kinds or forms.
 export type ReviewMoneyLine = {
   record_key: string;
-  county: "Loudoun" | "Prince William";
+  // "Virginia" for gifts to state officials.
+  county: "Loudoun" | "Prince William" | "Virginia";
   payer: string;
   // Groups a payer's entities ("IBEW Local 26", "IBEW PAC (national)").
   payer_group: string;
@@ -264,6 +265,8 @@ export type ReviewMoneyLine = {
   official_name: string;
   committee: string | null;
   committee_code: string | null;
+  // Why a committee counts as the official's, when it is not their own campaign.
+  committee_basis?: string | null;
   report_id: string;
   amended_by: string | null;
   schedule: "A" | "B";
@@ -274,6 +277,28 @@ export type ReviewMoneyLine = {
   description: string | null;
   source: string;
   status: "pending" | "accepted" | "rejected";
+  evidence_label: "lead";
+};
+
+// A Virginia bill the study tracks (scripts/ingest/dc-map/state-chains.js):
+// the roll calls linked to it, each member's recorded position on them, and
+// the governor's veto or signature where the study records it. `status` is
+// the bill's; `status_review` is the review queue's.
+export type StatePosition = "yes" | "no" | "abstain" | "not_voting" | "signed" | "vetoed";
+
+export type ReviewStateDecision = {
+  record_key: string;
+  county: "Virginia";
+  bill: string;
+  title: string;
+  status: string;
+  reach: string;
+  date: string;
+  url: string;
+  rolls: { roll: string; chamber: "House" | "Senate"; date: string; question: string; url: string }[];
+  actions: { official_key: string; name: string; position: StatePosition; date: string; body: "House" | "Senate" | "Governor"; roll: string | null }[];
+  source_note: string;
+  status_review: "pending" | "accepted" | "rejected";
   evidence_label: "lead";
 };
 
@@ -329,6 +354,7 @@ export type ReviewPayload = {
   disclosures?: ReviewDisclosure[];
   vote_records?: ReviewVoteRecord[];
   money_lines?: ReviewMoneyLine[];
+  state_decisions?: ReviewStateDecision[];
 };
 
 export function reviewModeEnabled(): boolean {

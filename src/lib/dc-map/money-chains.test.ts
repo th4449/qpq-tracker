@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { buildChains, decisionsFrom, groupChains, isoDate, officialKey, rollCall, surname, timing } from "./money-chains";
-import type { ReviewApplication, ReviewCopyTeste, ReviewMoneyLine, ReviewVoteRecord } from "./data";
+import type { ReviewApplication, ReviewCopyTeste, ReviewMoneyLine, ReviewStateDecision, ReviewVoteRecord } from "./data";
 
 const app = (key: string, county: ReviewApplication["county"], number: string): ReviewApplication => ({
   key, county, kind: county === "Loudoun" ? "loudoun_legislative_application" : "pwc_digital_gateway", number, type: null, name: null,
@@ -43,6 +43,7 @@ describe("names and dates", () => {
     expect(isoDate("Mach 13, 2012")).toBeNull();
     expect(timing(-261)).toBe("261 days before the vote");
     expect(timing(169)).toBe("169 days after");
+    expect(timing(-118, "veto")).toBe("118 days before the veto");
   });
 });
 
@@ -95,6 +96,29 @@ describe("buildChains", () => {
     const two = decisionsFrom([], [ord, { ...ord, record_key: "pwc:ord-23-58", title: "South", application_numbers: ["REZ2022-00033"], covers_applications: ["REZ2022-00033"] }], apps, counties);
     const groups = groupChains(buildChains([line("wheeler", "Ann Wheeler", "2023-03-27", 55000)], two, new Map()));
     expect(groups.map((g) => g.length)).toEqual([2]);
+  });
+
+  it("reads a state bill: each member's own roll date, and the governor's action as a position", () => {
+    const veto: ReviewStateDecision = {
+      record_key: "va:HB1601:2025", county: "Virginia", bill: "HB1601", title: "HB 1601 (2025): Siting of data centers", status: "Vetoed",
+      reach: "Would have applied to data centers across Virginia; did not become law.", date: "2025-05-02", url: "https://lis.virginia.gov/bill-details/20251/HB1601",
+      rolls: [{ roll: "2518207", chamber: "House", date: "2025-01-23", question: "Read third time and passed House (57-Y 40-N)", url: "" }],
+      actions: [
+        { official_key: "Virginia:del-a", name: "Del. A", position: "no", date: "2025-01-23", body: "House", roll: "2518207" },
+        { official_key: "Virginia:governor:youngkin", name: "Glenn Youngkin", position: "vetoed", date: "2025-05-02", body: "Governor", roll: null },
+      ],
+      source_note: "", status_review: "pending", evidence_label: "lead",
+    };
+    const ds = decisionsFrom([], [], [], new Map(), [veto]);
+    expect(ds[0]).toMatchObject({ scope: "state", status: "Vetoed", application_keys: [] });
+    const va = (key: string, name: string, date: string, amount: number, payer = "Amazon"): ReviewMoneyLine =>
+      line(key, name, date, amount, { county: "Virginia", official_key: `Virginia:${key}`, payer, payer_group: payer, contributor_class: "organization" });
+    const chains = buildChains([va("governor:youngkin", "Glenn Youngkin", "2025-01-04", 25000), va("del-a", "Del. A", "2025-01-01", 1000)], ds, new Map());
+    expect(chains[0].officials.map((o) => [o.name, o.position, o.body, o.lines[0].days])).toEqual([
+      ["Glenn Youngkin", "vetoed", "Governor", -118],
+      ["Del. A", "no", "House", -22],
+    ]);
+    expect(groupChains([...chains, { ...chains[0], decision: { ...chains[0].decision, key: "va:SB1449:2025" } }])).toHaveLength(2);
   });
 
   it("marks a payer that holds a documented role on the application", () => {
