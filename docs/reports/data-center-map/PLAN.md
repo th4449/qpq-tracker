@@ -581,6 +581,9 @@ are left alone.
    repeal was on that agenda). It also found three more out-of-date lines about the
    Oct 20, 2026 Loudoun vote. Correcting the live pages and the repo case
    study is your call; nothing has been changed.
+   **Decided 2026-11-03: correct them.** The 22 corrections in
+   `corrections-draft.md` were approved and applied, and go to main in
+   th4449/qpq-tracker PR 10 without the map work.
 3. **Private individuals on the map.** Landowners and executives who gave
    to supervisors appear in public filings. Should the map name them only
    when they hold a documented project role, and above a dollar floor?
