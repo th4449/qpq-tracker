@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { parseGpkgGeometry, bbox, centroid, pointInPolygon, roundGeometry } = require("./gpkg.js");
+const { parseGpkgGeometry, bbox, centroid, interiorPoint, pointInPolygon, roundGeometry } = require("./gpkg.js");
 const { countyFor, buildCandidates } = require("./pnnl-atlas.js");
 const { assertLocal, dollarQuote } = require("./staging.js");
 
@@ -94,6 +94,14 @@ describe("planar helpers", () => {
     expect(pointInPolygon([3, 3], g)).toBe(true);
     expect(pointInPolygon([1, 1], g)).toBe(false);
     expect(pointInPolygon([5, 5], g)).toBe(false);
+  });
+
+  it("gives a point inside an L-shaped outline whose centroid falls outside it", () => {
+    // An L of two 4x1 bars: the centroid (1.5, 1.5) is in the notch.
+    const ell = { type: "Polygon", coordinates: [[[0, 0], [4, 0], [4, 1], [1, 1], [1, 4], [0, 4], [0, 0]]] };
+    expect(pointInPolygon(centroid(ell), ell)).toBe(false);
+    expect(pointInPolygon(interiorPoint(ell), ell)).toBe(true);
+    expect(interiorPoint({ type: "Polygon", coordinates: [square] })).toEqual([2, 2]);
   });
 
   it("rounds coordinates to six places", () => {

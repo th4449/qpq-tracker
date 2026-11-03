@@ -139,6 +139,32 @@ function pointInPolygon(point, geometry) {
   return polygons.some((polygon) => inRing(point, polygon[0]) && !polygon.slice(1).some((hole) => inRing(point, hole)));
 }
 
+// A point inside the shape. The centroid when it falls inside; otherwise the
+// middle of the widest span across the shape at the centroid's latitude
+// (an L-shaped campus can have its centroid outside it).
+function interiorPoint(geometry) {
+  const c = centroid(geometry);
+  if (geometry.type === "Point" || pointInPolygon(c, geometry)) return c;
+  const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+  const y = c[1];
+  let best = null;
+  for (const polygon of polygons) {
+    const xs = [];
+    for (const ring of polygon) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i];
+        const [xj, yj] = ring[j];
+        if ((yi > y) !== (yj > y)) xs.push(xi + ((y - yi) * (xj - xi)) / (yj - yi));
+      }
+    }
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      if (!best || xs[k + 1] - xs[k] > best[1] - best[0]) best = [xs[k], xs[k + 1]];
+    }
+  }
+  return best ? [(best[0] + best[1]) / 2, y] : c;
+}
+
 // Rounds every coordinate to `digits` places (6 is about 0.1 m).
 function roundGeometry(geometry, digits = 6) {
   const f = 10 ** digits;
@@ -146,4 +172,4 @@ function roundGeometry(geometry, digits = 6) {
   return { type: geometry.type, coordinates: walk(geometry.coordinates) };
 }
 
-module.exports = { parseGpkgGeometry, readWkb, bbox, centroid, pointInPolygon, roundGeometry };
+module.exports = { parseGpkgGeometry, readWkb, bbox, centroid, interiorPoint, pointInPolygon, roundGeometry };
