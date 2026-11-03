@@ -31,7 +31,7 @@
 
 const {
   supabase, sleep,
-  upsertEntity, upsertOutcome, findOutcomeIdBySlug, upsertSource,
+  upsertEntity, resolveDistinctPerson, upsertOutcome, findOutcomeIdBySlug, upsertSource,
 } = require("./_lib");
 
 const BLOB = "https://lis.blob.core.windows.net/lisfiles";
@@ -90,6 +90,40 @@ function inList(values) {
 // ---------------------------------------------------------------------------
 // Batched entity resolution for VA members (va_lis:<member_no>)
 // ---------------------------------------------------------------------------
+
+// The record for a member number no entity carries yet. A member who changed
+// chambers already has one under the same name, and the new number joins its
+// aliases. Any other person of that name is someone else, usually an FEC
+// contributor, so the member gets a record of their own: upsertEntity alone
+// answers a name collision with the existing row, which put two legislators'
+// votes on out-of-state donors (migration 316).
+async function resolveNewVaMember(key, mbrno, m) {
+  const name = m.name || mbrno;
+  const { data, error } = await supabase.from("entities").select("id, external_ids, metadata")
+    .eq("type", "person").ilike("name", name.replace(/[\\%_]/g, (c) => "\\" + c)).limit(25);
+  if (error) throw error;
+  const legislator = (data || []).find((e) => e.metadata?.legislature === "va_general_assembly" || e.external_ids?.va_lis_member);
+  if (legislator) {
+    const ext = legislator.external_ids || {};
+    const aliases = [...new Set([...(ext.internal_key_aliases || []), key])];
+    const { error: upErr } = await supabase.from("entities").update({ external_ids: { ...ext, internal_key_aliases: aliases } }).eq("id", legislator.id);
+    if (upErr) throw upErr;
+    return legislator.id;
+  }
+  const distinct = await resolveDistinctPerson({ name, internal_key: key,
+    variants: [`${name} (Virginia legislator)`, `${name} (Virginia legislator, ${mbrno})`] });
+  if (distinct.id) return distinct.id;
+  if (distinct.name !== name) console.log(`    ${mbrno}: "${name}" is another person's record; created "${distinct.name}"`);
+  return upsertEntity({
+    name: distinct.name,
+    type: "person",
+    description: `Member of the Virginia General Assembly (${m.chamber === "S" ? "Senate" : "House of Delegates"})`,
+    internal_key: key,
+    external_ids: { va_lis_member: mbrno },
+    metadata: { state: "VA", legislature: "va_general_assembly", chamber: m.chamber === "S" ? "senate" : "house" },
+  });
+}
+
 async function resolveVaMembers(memberNos, memberMap) {
   const keys = memberNos.map((m) => `va_lis:${m}`);
   const keyToId = new Map();
@@ -102,6 +136,13 @@ async function resolveVaMembers(memberNos, memberMap) {
       .filter("external_ids->>internal_key", "in", inList(chunk));
     if (error) throw error;
     for (const row of data || []) keyToId.set(row.external_ids.internal_key, row.id);
+  }
+  // A member's earlier number stays in internal_key_aliases.
+  for (const k of keys.filter((x) => !keyToId.has(x))) {
+    const { data, error } = await supabase.from("entities").select("id")
+      .filter("external_ids->internal_key_aliases", "cs", JSON.stringify([k])).limit(1);
+    if (error) throw error;
+    if (data?.[0]) keyToId.set(k, data[0].id);
   }
 
   const missing = keys.filter((k) => !keyToId.has(k));
@@ -123,16 +164,7 @@ async function resolveVaMembers(memberNos, memberMap) {
       console.log(`    bulk VA member insert fell back (${String(insErr.message).slice(0, 80)})`);
       for (const k of missing) {
         const mbrno = k.slice("va_lis:".length);
-        const m = memberMap.get(mbrno) || {};
-        const id = await upsertEntity({
-          name: m.name || mbrno,
-          type: "person",
-          description: `Member of the Virginia General Assembly (${m.chamber === "S" ? "Senate" : "House of Delegates"})`,
-          internal_key: k,
-          external_ids: { va_lis_member: mbrno },
-          metadata: { state: "VA", legislature: "va_general_assembly", chamber: m.chamber === "S" ? "senate" : "house" },
-        });
-        keyToId.set(k, id);
+        keyToId.set(k, await resolveNewVaMember(k, mbrno, memberMap.get(mbrno) || {}));
       }
     } else {
       for (const row of inserted || []) keyToId.set(row.external_ids.internal_key, row.id);
