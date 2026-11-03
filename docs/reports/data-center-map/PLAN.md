@@ -130,7 +130,12 @@ proposal lists every link and its basis, and is flagged when its OSM
 operator tags differ, when it has more than 20 units, and when neither a
 data center application nor a county case was found (by right, or not yet
 found). Added 2026-11-02, before any result; rule (b) narrowed the same
-day (section 13).
+day (section 13). A reviewer decides each proposal on the review map:
+accept, reject, reopen, rename, split or merge. Each decision is one
+transaction on local staging that records the reviewer, the time and a
+log entry; a split or merge must hold exactly the original units, makes
+new pending rows, and rejects the rows it replaces, which point to them.
+Rerunning the script leaves every unit a reviewer has settled alone.
 
 **Discretionary action.** A vote by an elected or appointed body that had
 legal discretion over the project: comprehensive plan amendment,
@@ -305,7 +310,8 @@ Rules, enforced in `src/lib/dc-map/identity.ts`:
 | `scripts/ingest/dc-map/pnnl-atlas.js` | reads the GeoPackage with the system `sqlite3` and a small WKB parser (no new dependency); keeps Loudoun and Prince William rows; writes candidates to `dc_review_queue` |
 | `scripts/ingest/dc-map/loudoun-applications.js` | application inventory from the county's official system; writes candidates to the queue |
 | `scripts/ingest/dc-map/pwc-applications.js` | same for Prince William, from the county's data center building and campus layers and its zoning, use permit, condition, pending case, Digital Gateway and overlay layers; `va-north.js` converts the server's native Virginia North feet to WGS84 |
-| `scripts/ingest/dc-map/project-proposals.js` | proposes projects from the facility rows under the section 3 grouping rule; writes `project_proposal` rows to the queue, each with every link and its basis |
+| `scripts/ingest/dc-map/project-proposals.js` | proposes projects from the facility rows under the section 3 grouping rule; writes `project_proposal` rows to the queue, each with every link and its basis; leaves units a reviewer has settled alone |
+| `src/lib/dc-map/review-actions.ts`, `review-draft.ts`, `src/app/api/dc-map/review/route.ts`, `src/components/dc-map/ReviewControls.tsx` | review decisions on proposals from the review map, written to local staging only |
 | `scripts/ingest/dc-map/va-elect-local.js` | reads ELECT monthly folders saved locally (no fetching while robots.txt disallows it); Schedules A and B for every committee controlled by a supervisor in the two counties, 2019 to October 2026; keeps the latest amendment of each report and drops Large Contribution Report items that reappear in the regular report; writes `dc_local_contributions`; crosswalks to VPAP rows |
 | `scripts/ingest/dc-map/minutes-votes.js` | reads saved copies of adopted minutes and signed resolutions (no fetching from Granicus, whose robots.txt disallows it); extracts votes to the queue; a reviewer accepts each vote against the page |
 | `scripts/ingest/dc-map/promote-reviewed.js` | moves accepted queue rows into the `dc_` tables with their `dc_evidence` rows |
@@ -469,7 +475,10 @@ per proposed project (section 3), and its panel lists the project's atlas
 sites, Prince William's county buildings and campuses with each GFA
 figure and the source the county names for it (never summed), the
 approvals and pending cases whose outlines hold them, and Loudoun's
-plans.
+plans. A review bar takes the reviewer's name; the panel's review
+section posts decisions to `/api/dc-map/review`, which answers only in
+review mode, on a local host name, to a same-origin JSON request, and
+writes only to a database on this machine.
 `scripts/dc-map/staging/review-payload.js` writes every staging row, with
 its label, to `data/dc-map/review/payload.json` (gitignored). The page
 reads that file only when `DC_MAP_REVIEW=1` and `VERCEL_ENV` is unset, so
@@ -489,7 +498,7 @@ puts it on a Vercel preview.
 |---|---|---|---|
 | 0 | this plan; first pass on the five verification items | repo docs only | your review (now) |
 | 1 | staging database; migrations 311 to 313; identity and money-kind code with tests. Done 2026-11-02 | staging only | |
-| 2 | facility layer: PNNL, county inventories, project list; map interface with locations, local dev only. 2026-11-02: PNNL sites, both county inventories, 205 proposed projects (all leads) and the review-mode map (one marker per proposed project, phone layout, street names) are done. Open: a reviewer's pass over the proposals, and a check that the EnerGov case links open the cited case | staging | |
+| 2 | facility layer: PNNL, county inventories, project list; map interface with locations, local dev only. 2026-11-02: PNNL sites, both county inventories, 205 proposed projects (all leads) and the review-mode map (one marker per proposed project, phone layout, street names) are done. Review controls on the map since 2026-11-02. Open: a reviewer's pass over the proposals, and a check that the EnerGov case links open the cited case | staging | |
 | 3 | action layer: minutes, votes, court rulings; approvals and votes in the panel | staging, review queue | |
 | 4 | party layer: packets, deeds, SCC; parties in the panel, party view | staging, review queue | buying any records subscription |
 | 5 | money layer: ELECT local receipts, crosswalk to VPAP; money in the panel, official view | staging | |

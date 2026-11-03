@@ -97,10 +97,13 @@ function build() {
     ) order by payload->>'name'), '[]')
     from dc_review_queue where kind = 'pwc_dc_campus' and status <> 'rejected'`);
 
+  // Every status, so the map can show what was accepted, rejected or
+  // replaced, and by whom.
   const projects = queryJson(`
-    select coalesce(json_agg((payload - 'rule' - 'source_url') || jsonb_build_object('status', status)
+    select coalesce(json_agg((payload - 'rule' - 'source_url') || jsonb_build_object(
+      'status', status, 'reviewer', reviewer, 'reviewed_at', reviewed_at, 'extracted_by', extracted_by)
       order by payload->>'county', payload->>'name' nulls last), '[]')
-    from dc_review_queue where kind = 'project_proposal' and status <> 'rejected'`);
+    from dc_review_queue where kind = 'project_proposal'`);
 
   const plans = queryJson(`
     select coalesce(json_agg(json_build_object(

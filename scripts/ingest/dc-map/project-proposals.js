@@ -19,6 +19,10 @@
 // Nothing else joins units: an old rezoning of a business park does not
 // make its campuses one project. Every link is kept with its basis.
 //
+// Units a reviewer has settled are left out: those in an accepted proposal,
+// and those in a proposal the reviewer made or renamed on the review map
+// (extracted_by review-controls) unless it was rejected.
+//
 //   node scripts/ingest/dc-map/project-proposals.js [--dry-run]
 
 const { queryJson, queueSql, runSql } = require("./staging");
@@ -42,17 +46,21 @@ function loadRows() {
   for (const [name, kind] of Object.entries(KINDS)) {
     out[name] = queryJson(`select coalesce(json_agg(payload order by payload->>'record_key', payload->>'pnnl_key'), '[]') from public.dc_review_queue where kind = '${kind}' and status <> 'rejected'`);
   }
+  out.claimed = queryJson(`select coalesce(json_agg(payload), '[]') from public.dc_review_queue
+    where kind = 'project_proposal' and status <> 'rejected' and (status = 'accepted' or extracted_by <> 'project-proposals.js')`);
   return out;
 }
 
-function propose({ pnnl, loudounApps = [], pwcBuildings = [], pwcCampuses = [], pwcZoning = [], pwcPermits = [], pwcGateway = [] }) {
+function propose({ pnnl, loudounApps = [], pwcBuildings = [], pwcCampuses = [], pwcZoning = [], pwcPermits = [], pwcGateway = [], claimed = [] }) {
   // Unit ids carry the county: a PNNL row straddling the line appears once
   // per county and never joins across it.
   const units = new Map();
   const uid = (county, key) => `${county}|${key}`;
+  const settled = new Set(claimed.flatMap((p) => [...p.pnnl_keys, ...p.county_building_keys, ...p.county_campus_keys].map((k) => uid(p.county, k))));
   for (const p of pnnl) units.set(uid(p.county, p.pnnl_key), { kind: "pnnl", county: p.county, key: p.pnnl_key, row: p });
   for (const b of pwcBuildings) units.set(uid(b.county, b.record_key), { kind: "county_building", county: b.county, key: b.record_key, row: b });
   for (const c of pwcCampuses) units.set(uid(c.county, c.record_key), { kind: "county_campus", county: c.county, key: c.record_key, row: c });
+  for (const u of settled) units.delete(u);
 
   const parent = new Map([...units.keys()].map((k) => [k, k]));
   const find = (k) => { while (parent.get(k) !== k) { parent.set(k, parent.get(parent.get(k))); k = parent.get(k); } return k; };
@@ -198,8 +206,9 @@ function summarize(proposals) {
 
 function main() {
   const dryRun = process.argv.includes("--dry-run");
-  const proposals = propose(loadRows());
-  console.log(JSON.stringify(summarize(proposals), null, 2));
+  const rows = loadRows();
+  const proposals = propose(rows);
+  console.log(JSON.stringify({ ...summarize(proposals), reviewed_proposals_left_alone: rows.claimed.length }, null, 2));
   if (dryRun) return console.log("dry run: nothing written");
   runSql(queueSql({ kind: "project_proposal", extractedBy: "project-proposals.js", keyField: "proposal_key", source: null, candidates: proposals }));
 }

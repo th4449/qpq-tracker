@@ -70,6 +70,14 @@ describe("propose", () => {
     expect(new Set(out.map((p: { proposal_key: string }) => p.proposal_key)).size).toBe(3);
   });
 
+  it("leaves out units a reviewer has settled", () => {
+    const out = propose({
+      pnnl: [site("campus:1"), site("building:2", { in_campus: ["campus:1"] }), site("building:3")],
+      claimed: [{ county: "Loudoun", pnnl_keys: ["building:2"], county_building_keys: [], county_campus_keys: [] }],
+    });
+    expect(out.flatMap((p: { pnnl_keys: string[] }) => p.pnnl_keys).sort()).toEqual(["building:3", "campus:1"]);
+  });
+
   it("does not take a placeholder as a name", () => {
     const [p] = propose({
       pnnl: [site("building:1"), site("building:2")],

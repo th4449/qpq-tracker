@@ -117,7 +117,9 @@ export type ReviewCountyCampus = {
   evidence_label: "lead";
 };
 
-export type ProposalLink = { a: string; b: string; basis: "inside_pnnl_campus" | "inside_county_campus" | "county_building_in_pnnl_outline" | "same_county_case" | "data_center_application"; via: string | null };
+export type ProposalLink = { a: string; b: string; basis: "inside_pnnl_campus" | "inside_county_campus" | "county_building_in_pnnl_outline" | "same_county_case" | "data_center_application" | "reviewer_merge"; via: string | null };
+
+export type ReviewLogEntry = { action: "accept" | "reject" | "reopen" | "rename" | "split" | "merge"; reviewer: string; at: string; note: string | null };
 
 // A proposed project (PLAN.md section 3, "Proposed groupings").
 export type ReviewProject = {
@@ -136,7 +138,14 @@ export type ReviewProject = {
   operators_osm: string[];
   county_building_status: Record<string, number>;
   flags: ("operators_differ" | "large_group" | "no_data_center_application_found" | "no_name")[];
-  status: "pending" | "accepted";
+  status: "pending" | "accepted" | "rejected";
+  reviewer: string | null;
+  reviewed_at: string | null;
+  // project-proposals.js, or review-controls for a row a reviewer made or renamed.
+  extracted_by: string;
+  review_log?: ReviewLogEntry[];
+  derived_from?: string[];
+  superseded_by?: string[];
   evidence_label: "lead";
 };
 

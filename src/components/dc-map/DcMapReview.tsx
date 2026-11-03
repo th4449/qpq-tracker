@@ -9,13 +9,18 @@
 // money and state law join the panel in phases 3 to 5.
 //
 // Desktop: map left, panel right, table below. Phone: list first, map on a
-// tab, the panel as a full page.
+// tab, the panel as a full page. A reviewer accepts, rejects, renames,
+// splits and merges proposals from the panel (ReviewControls); decisions go
+// to local staging through /api/dc-map/review.
 
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import * as d3 from "d3";
 import { decodeRoads, rewindForD3, type BaseFile, type Road, type StreetsFile } from "@/lib/dc-map/basemap";
+import { draftFor } from "@/lib/dc-map/review-draft";
+import { ReviewControls, type UnitOption } from "./ReviewControls";
 import type {
   ProposalLink, ReviewApplication, ReviewCountyBuilding, ReviewCountyCampus, ReviewPayload, ReviewPendingCase,
   ReviewPlan, ReviewProject, ReviewSite,
@@ -54,7 +59,13 @@ const LINK_BASIS: Record<ProposalLink["basis"], string> = {
   county_building_in_pnnl_outline: "a county building inside an atlas outline",
   same_county_case: "a county building filed under the campus's case",
   data_center_application: "inside one data center application",
+  reviewer_merge: "joined by a reviewer",
 };
+
+type StatusFilter = "open" | ReviewProject["status"];
+const STATUS_FILTERS: [StatusFilter, string][] = [["open", "Open"], ["pending", "To review"], ["accepted", "Accepted"], ["rejected", "Rejected"]];
+const STATUS_WORD: Record<ReviewProject["status"], string> = { pending: "to review", accepted: "accepted", rejected: "rejected" };
+const REVIEWER_KEY = "dc-map-reviewer";
 
 const ROAD_STYLE: Record<Road["kind"], { stroke: string; width: number }> = {
   interstate: { stroke: "#94A3B8", width: 1.8 },
@@ -70,6 +81,7 @@ const fmtDate = (iso: string | null) =>
   iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : "no date";
 const plural = (n: number, one: string, many = `${one}s`) => `${fmtInt(n)} ${n === 1 ? one : many}`;
 const projectTitle = (p: ReviewProject) => p.name || "Unnamed site";
+const markerFill = (p: ReviewProject) => (p.status === "rejected" ? "#94A3B8" : COUNTY_COLORS[p.county]);
 const siteTitle = (s: ReviewSite) => s.name || s.operator || "Unnamed atlas site";
 const unitCount = (p: ReviewProject) => p.pnnl_keys.length + p.county_building_keys.length + p.county_campus_keys.length;
 const memberKeys = (p: ReviewProject) => [...p.pnnl_keys, ...p.county_building_keys, ...p.county_campus_keys];
@@ -154,7 +166,16 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const choose = useCallback((key: string | null) => { setSelected(key); setSheet(key !== null); }, []);
   const [query, setQuery] = useState("");
   const [county, setCounty] = useState<"all" | County>("all");
-  const [sortKey, setSortKey] = useState<"name" | "county" | "units" | "apps" | "latest">("latest");
+  const [sortKey, setSortKey] = useState<"name" | "county" | "units" | "apps" | "latest" | "flags">("latest");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("open");
+  const [reviewer, setReviewer] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  // A part made by a split or merge is selected once the refreshed data
+  // holds it: changing the URL sooner aborts the refresh.
+  const [selectAfterRefresh, setSelectAfterRefresh] = useState<string | null>(null);
+  const router = useRouter();
+  const readUrl = useRef(false);
 
   const height = width < 640 ? 420 : 600;
 
@@ -164,10 +185,19 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const sitesByKey = useMemo(() => new Map(payload.sites.map((s) => [s.key, s])), [payload.sites]);
   const buildingsByKey = useMemo(() => new Map(payload.county_buildings.map((b) => [b.key, b])), [payload.county_buildings]);
   const campusesByKey = useMemo(() => new Map(payload.county_campuses.map((c) => [c.key, c])), [payload.county_campuses]);
+  // A unit can sit in a rejected proposal and in the part that replaced it;
+  // the open one wins.
   const projectOfUnit = useMemo(() => {
     const m = new Map<string, string>();
-    for (const p of payload.projects) for (const k of memberKeys(p)) m.set(k, p.proposal_key);
+    for (const p of payload.projects) if (p.status !== "rejected") for (const k of memberKeys(p)) m.set(k, p.proposal_key);
+    for (const p of payload.projects) if (p.status === "rejected") for (const k of memberKeys(p)) if (!m.has(k)) m.set(k, p.proposal_key);
     return m;
+  }, [payload.projects]);
+  const appsByKey = useMemo(() => new Map(payload.applications.map((a) => [a.key, a])), [payload.applications]);
+  const statusCounts = useMemo(() => {
+    const c: Record<StatusFilter, number> = { open: 0, pending: 0, accepted: 0, rejected: 0 };
+    for (const p of payload.projects) { c[p.status] += 1; if (p.status !== "rejected") c.open += 1; }
+    return c;
   }, [payload.projects]);
 
   const appsByUnit = useMemo(() => byKeys(payload.applications, (a) => a.site_keys), [payload.applications]);
@@ -184,6 +214,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const visibleProjects = useMemo(() => {
     const q = query.trim().toLowerCase();
     return payload.projects.filter((p) => {
+      if (statusFilter === "open" ? p.status === "rejected" : p.status !== statusFilter) return false;
       if (county !== "all" && p.county !== county) return false;
       if (!q) return true;
       const hay = [
@@ -195,7 +226,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       ].join(" ").toLowerCase();
       return hay.includes(q);
     });
-  }, [payload.projects, county, query, sitesByKey, buildingsByKey, applicationsFor, pendingFor]);
+  }, [payload.projects, statusFilter, county, query, sitesByKey, buildingsByKey, applicationsFor, pendingFor]);
 
   const tableRows = useMemo(() => {
     const rows = visibleProjects.map((p) => {
@@ -208,6 +239,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       units: (a, b) => unitCount(b.p) - unitCount(a.p),
       apps: (a, b) => b.apps - a.apps,
       latest: (a, b) => b.latest.localeCompare(a.latest) || projectTitle(a.p).localeCompare(projectTitle(b.p)),
+      flags: (a, b) => b.p.flags.length - a.p.flags.length || unitCount(b.p) - unitCount(a.p) || projectTitle(a.p).localeCompare(projectTitle(b.p)),
     };
     return rows.sort(by[sortKey]);
   }, [visibleProjects, applicationsFor, sortKey]);
@@ -216,6 +248,14 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
 
   useEffect(() => {
     fetch("/data/dc-map/base.json").then((r) => r.json()).then(setBase).catch((e) => console.error("base map", e));
+    try { setReviewer(window.localStorage.getItem(REVIEWER_KEY) ?? ""); } catch { /* no storage: type it each visit */ }
+  }, []);
+
+  // The URL is read once; later payloads (after a review decision) keep the
+  // selection the page already has.
+  useEffect(() => {
+    if (readUrl.current) return;
+    readUrl.current = true;
     const { project, site } = readSelectionFromUrl();
     // A ?site= link from the first review build opens the project holding it.
     choose(project ?? (site ? projectOfUnit.get(site) ?? null : null));
@@ -319,14 +359,14 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .attr("cx", (p) => projection([p.lon, p.lat])?.[0] ?? 0)
       .attr("cy", (p) => projection([p.lon, p.lat])?.[1] ?? 0)
       .attr("r", 4.5)
-      .attr("fill", (p) => COUNTY_COLORS[p.county]).attr("fill-opacity", 0.85)
-      .attr("stroke", "#FFFFFF").attr("stroke-width", 1).attr("vector-effect", "non-scaling-stroke")
+      .attr("fill", (p) => markerFill(p)).attr("fill-opacity", 0.85)
+      .attr("stroke", (p) => (p.status === "accepted" ? "#10132A" : "#FFFFFF")).attr("stroke-width", (p) => (p.status === "accepted" ? 1.6 : 1)).attr("vector-effect", "non-scaling-stroke")
       .style("cursor", "pointer")
       .on("click", (_e, p) => choose(p.proposal_key))
       .on("mouseenter", (e: MouseEvent, p) => {
         const [x, y] = d3.pointer(e, wrapRef.current);
         tip.style("display", "block").style("left", `${x + 12}px`).style("top", `${y - 8}px`)
-          .html(`<div class="text-[11px] font-medium text-[#10132A]">${escapeHtml(projectTitle(p))}</div><div class="text-[10px] text-[#64748B]">${escapeHtml(`${p.county} · ${plural(unitCount(p), "mapped unit")}`)}</div>`);
+          .html(`<div class="text-[11px] font-medium text-[#10132A]">${escapeHtml(projectTitle(p))}</div><div class="text-[10px] text-[#64748B]">${escapeHtml(`${p.county} · ${plural(unitCount(p), "mapped unit")} · ${STATUS_WORD[p.status]}`)}</div>`);
       })
       .on("mouseleave", () => tip.style("display", "none"));
 
@@ -386,7 +426,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     const project = selected ? projectsByKey.get(selected) : undefined;
     const mine = new Set(project ? memberKeys(project) : []);
     root.selectAll<SVGCircleElement, ReviewProject>("circle.project-marker")
-      .attr("fill", (p) => (p.proposal_key === selected ? SELECTED : COUNTY_COLORS[p.county]))
+      .attr("fill", (p) => (p.proposal_key === selected ? SELECTED : markerFill(p)))
       .attr("fill-opacity", (p) => (p.proposal_key === selected ? 1 : 0.85));
     root.selectAll<SVGPathElement, ReviewSite>("path.site-shape").attr("stroke", (s) => (mine.has(s.key) ? SELECTED : COUNTY_COLORS[s.county]));
     root.selectAll<SVGPathElement, ReviewCountyCampus>("path.campus-shape").attr("stroke", (c) => (mine.has(c.key) ? SELECTED : COUNTY_COLORS["Prince William"]));
@@ -450,10 +490,74 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
 
   const resetZoom = () => moveTo(d3.zoomIdentity, 400);
 
+  // Review -------------------------------------------------------------------
+
+  const saveReviewer = (v: string) => {
+    setReviewer(v);
+    try { window.localStorage.setItem(REVIEWER_KEY, v); } catch { /* kept for this visit only */ }
+  };
+
+  // Posts one decision, then reloads the page data the route rewrote.
+  const act = async (body: Record<string, unknown>, select?: (newKeys: string[]) => string | null) => {
+    setBusy(true);
+    setReviewError(null);
+    try {
+      const res = await fetch("/api/dc-map/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reviewer, ...body }) });
+      const out = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+      if (!res.ok) throw new Error(out.error ?? `HTTP ${res.status}`);
+      if (select) setSelectAfterRefresh(select(out.new_keys ?? []));
+      router.refresh();
+    } catch (e) {
+      setReviewError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectAfterRefresh && projectsByKey.has(selectAfterRefresh)) {
+      setSelected(selectAfterRefresh);
+      setSelectAfterRefresh(null);
+    }
+  }, [selectAfterRefresh, projectsByKey]);
+
+  const draftCtx = useMemo(() => ({ sitesByKey, buildingsByKey, campusesByKey, appsByKey }), [sitesByKey, buildingsByKey, campusesByKey, appsByKey]);
+
+  const unitOptions = useCallback((p: ReviewProject): UnitOption[] => [
+    ...p.county_campus_keys.map((k) => ({ key: k, label: `${campusesByKey.get(k)?.name ?? "County campus"} (county campus, ${campusesByKey.get(k)?.case_number ?? "no case"})` })),
+    ...p.county_building_keys.map((k) => { const b = buildingsByKey.get(k); return { key: k, label: `${b?.name ?? b?.address ?? "Building"} (county building${b?.status ? `, ${b.status.toLowerCase()}` : ""})` }; }),
+    ...p.pnnl_keys.map((k) => { const x = sitesByKey.get(k); return { key: k, label: `${x ? siteTitle(x) : k} (atlas ${x?.layer ?? "site"}${x?.operator ? `, ${x.operator}` : ""})` }; }),
+  ], [campusesByKey, buildingsByKey, sitesByKey]);
+
+  const mergeCandidatesFor = useCallback((p: ReviewProject) => payload.projects
+    .filter((o) => o.proposal_key !== p.proposal_key && o.status !== "rejected" && o.county === p.county)
+    .map((o) => ({ project: o, km: d3.geoDistance([p.lon, p.lat], [o.lon, o.lat]) * 6371 }))
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 40), [payload.projects]);
+
+  const titleOf = useCallback((k: string) => { const p = projectsByKey.get(k); return p ? projectTitle(p) : k; }, [projectsByKey]);
+
   const project = selected ? projectsByKey.get(selected) ?? null : null;
+  const review = project ? (
+    <ReviewControls project={project} reviewer={reviewer} onReviewer={saveReviewer} busy={busy} error={reviewError}
+      units={unitOptions(project)} mergeCandidates={mergeCandidatesFor(project)} titleOf={titleOf} onSelect={(k) => setSelected(k)}
+      onDecide={(action, note) => act({ action, key: project.proposal_key, note })}
+      onRename={(name) => act({ action: "rename", key: project.proposal_key, name })}
+      onSplit={(moved, movedName, restName, note) => {
+        const rest = memberKeys(project).filter((k) => !moved.includes(k));
+        act({ action: "split", key: project.proposal_key, note, parts: [draftFor(moved, [project], movedName, draftCtx), draftFor(rest, [project], restName, draftCtx)] }, (keys) => keys[0] ?? null);
+      }}
+      onMerge={(otherKey, name, note) => {
+        const other = projectsByKey.get(otherKey);
+        if (!other) return;
+        const units = [...memberKeys(project), ...memberKeys(other)];
+        const link = { a: memberKeys(project)[0], b: memberKeys(other)[0], basis: "reviewer_merge" as const, via: null };
+        act({ action: "merge", keys: [project.proposal_key, otherKey], note, part: draftFor(units, [project, other], name, draftCtx, [link]) }, (keys) => keys[0] ?? null);
+      }} />
+  ) : null;
   const panel = project ? (
     <ProjectPanel project={project} applications={applicationsFor(project)} plans={plansFor(project)} pending={pendingFor(project)}
-      sitesByKey={sitesByKey} buildingsByKey={buildingsByKey} campusesByKey={campusesByKey}
+      sitesByKey={sitesByKey} buildingsByKey={buildingsByKey} campusesByKey={campusesByKey} review={review}
       onZoom={() => showOnMap(project)} closeLabel={phone ? `Back to ${tab}` : "Close"}
       onClose={() => { if (!phone) setSelected(null); else { setSheet(false); if (tab === "list") setSelected(null); } }} />
   ) : null;
@@ -465,11 +569,17 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
         staging on {new Date(payload.generated_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/New_York" })}. Not for publication. Projects are proposed groupings of atlas
         sites (OpenStreetMap) and Prince William&apos;s own data center layer; approvals, cases and plans come from the two
         counties&apos; GIS.
+        <label className="mt-2 flex flex-wrap items-center gap-2">
+          <span>Reviewer</span>
+          <input value={reviewer} onChange={(e) => saveReviewer(e.target.value)} maxLength={80} placeholder="Your name or initials"
+            className="px-2 py-1 rounded border border-amber-300 bg-white text-[12px] text-[#10132A] w-48" />
+          <span className="text-[11px] text-amber-800">Recorded with each decision on local staging.</span>
+        </label>
       </div>
 
       <h1 className="text-[22px] tracking-[-0.02em] text-[#10132A] mb-1">Data centers in Loudoun and Prince William</h1>
       <p className="text-[13px] text-[#64748B] mb-4 max-w-3xl">
-        {plural(payload.projects.length, "proposed project")} from {plural(payload.sites.length, "atlas site")} and{" "}
+        {plural(statusCounts.open, "open proposed project")} from {plural(payload.sites.length, "atlas site")} and{" "}
         {plural(payload.county_buildings.length, "county-tracked building")}. Select one to see its sites and the county
         records whose outlines hold them. Votes, parties, money and state law join the panel as each layer is verified.
       </p>
@@ -481,6 +591,16 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
             {c === "all" ? "Both counties" : c}
           </button>
         ))}
+        {STATUS_FILTERS.map(([f, label]) => (
+          <button key={f} type="button" onClick={() => setStatusFilter(f)}
+            className={`px-3 py-1.5 text-[11px] rounded-md transition-colors ${statusFilter === f ? "bg-[#0F766E] text-white" : "bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]"}`}>
+            {label} ({fmtInt(statusCounts[f])})
+          </button>
+        ))}
+        <button type="button" aria-pressed={sortKey === "flags"} onClick={() => setSortKey(sortKey === "flags" ? "latest" : "flags")}
+          className={`px-3 py-1.5 text-[11px] rounded-md transition-colors ${sortKey === "flags" ? "bg-amber-600 text-white" : "bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]"}`}>
+          Flagged first
+        </button>
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, operator, case, address"
           aria-label="Search projects" className="ml-auto w-full sm:w-72 px-3 py-1.5 text-[12px] rounded-md border border-[#E2E8F0] bg-white" />
       </div>
@@ -503,7 +623,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
               <button type="button" onClick={() => choose(p.proposal_key)} className="w-full text-left px-3 py-2.5">
                 <div className="text-[13px] text-[#10132A]">{projectTitle(p)}</div>
                 <div className="text-[11px] text-[#64748B]">
-                  {p.county} · {plural(unitCount(p), "mapped unit")} · {plural(apps, "site-scale approval")}{latest ? `, latest ${fmtDate(latest)}` : ""}
+                  {p.county} · {STATUS_WORD[p.status]}{p.flags.length ? ` · ${p.flags.map((f) => FLAG_SHORT[f]).join(", ")}` : ""} · {plural(apps, "site-scale approval")}{latest ? `, latest ${fmtDate(latest)}` : ""}
                 </div>
               </button>
             </li>
@@ -524,6 +644,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
               {(Object.keys(COUNTY_COLORS) as County[]).map((c) => (
                 <span key={c} className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: COUNTY_COLORS[c] }} />{c}</span>
               ))}
+              <span className="inline-flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#64748B] ring-2 ring-[#10132A]" />Accepted</span>
               <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-2 border border-dashed border-[#0F766E]" />County campus</span>
               <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-2 border border-dashed border-[#C48A00] bg-[#E5A100]/10" />Application outline</span>
             </div>
@@ -565,7 +686,10 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
                       <button type="button" onClick={() => setSortKey(k)} className={sortKey === k ? "text-[#10132A] font-medium" : "hover:text-[#10132A]"}>{label}</button>
                     </th>
                   ))}
-                  <th scope="col" className="text-left font-normal px-3 py-2">Review flags</th>
+                  <th scope="col" className="text-left font-normal px-3 py-2 whitespace-nowrap">
+                    <button type="button" onClick={() => setSortKey("flags")} className={sortKey === "flags" ? "text-[#10132A] font-medium" : "hover:text-[#10132A]"}>Review flags</button>
+                  </th>
+                  <th scope="col" className="text-left font-normal px-3 py-2">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -579,6 +703,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
                     <td className="px-3 py-1.5 text-[#64748B]">{apps}</td>
                     <td className="px-3 py-1.5 text-[#64748B] whitespace-nowrap">{latest ? fmtDate(latest) : "none"}</td>
                     <td className="px-3 py-1.5 text-[#64748B]">{p.flags.length ? p.flags.map((f) => FLAG_SHORT[f]).join(", ") : ""}</td>
+                    <td className="px-3 py-1.5 text-[#64748B] whitespace-nowrap">{STATUS_WORD[p.status]}</td>
                   </tr>
                 ))}
               </tbody>
@@ -608,7 +733,7 @@ const FLAG_TEXT: Record<ReviewProject["flags"][number], string> = {
   no_name: "No record names this site.",
 };
 
-function ProjectPanel({ project, applications, plans, pending, sitesByKey, buildingsByKey, campusesByKey, onZoom, onClose, closeLabel }: {
+function ProjectPanel({ project, applications, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, onZoom, onClose, closeLabel }: {
   project: ReviewProject;
   applications: ReviewApplication[];
   plans: ReviewPlan[];
@@ -616,6 +741,7 @@ function ProjectPanel({ project, applications, plans, pending, sitesByKey, build
   sitesByKey: Map<string, ReviewSite>;
   buildingsByKey: Map<string, ReviewCountyBuilding>;
   campusesByKey: Map<string, ReviewCountyCampus>;
+  review: React.ReactNode;
   onZoom: () => void;
   onClose: () => void;
   closeLabel: string;
@@ -643,16 +769,23 @@ function ProjectPanel({ project, applications, plans, pending, sitesByKey, build
         ].filter(Boolean).join(" · ")}
       </p>
       <div className="flex flex-wrap gap-2 mb-4">
-        <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px]">Lead: proposed grouping, unverified</span>
+        <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px]">
+          {project.status === "accepted" ? "Grouping accepted; facts unverified" : project.status === "rejected" ? "Rejected grouping" : "Lead: proposed grouping, unverified"}
+        </span>
         <button type="button" onClick={onZoom} className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0] text-[10px]">Show on map</button>
       </div>
+
+      {review}
 
       <PanelSection title="The project">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px] mb-2">
           <dt className="text-[#64748B]">Name from</dt>
           <dd>{project.name_source ?? "no record names it"}</dd>
           <dt className="text-[#64748B]">Grouped by</dt>
-          <dd>{bases.length ? bases.map(([b, n]) => `${LINK_BASIS[b]} (${n})`).join("; ") : "one mapped unit; nothing joins it to another"}</dd>
+          <dd>{bases.length ? bases.map(([b, n]) => `${LINK_BASIS[b]} (${n})`).join("; ")
+            : unitCount(project) === 1 ? "one mapped unit; nothing joins it to another"
+            : project.derived_from?.length ? "a reviewer's split or merge; no recorded link joins these units"
+            : "no recorded link"}</dd>
           {project.lineage_applications.length > 0 && (<><dt className="text-[#64748B]">Applications</dt><dd>{project.lineage_applications.map((k) => k.replace(/^[a-z_]+:/, "")).join(", ")}</dd></>)}
           {project.county_case_numbers.length > 0 && (<><dt className="text-[#64748B]">County cases</dt><dd>{project.county_case_numbers.join(", ")}</dd></>)}
           {statuses.length > 0 && (<><dt className="text-[#64748B]">County status</dt><dd>{statuses.map(([s, n]) => `${n} ${s.toLowerCase()}`).join(", ")} (county building layer)</dd></>)}
