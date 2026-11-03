@@ -293,3 +293,27 @@ Three study rolls in `relationships` hold one member each (SB 553 roll
 SV283, SB 94 SV361, SB 253 SV472) and HB 153's House roll lacks
 Bennett-Parker; the votes table holds all of them in full, and the money
 view reads the later roll for each member, so the map is unchanged.
+
+### Coverage: what the checks above do not cover (found 2026-11-03)
+
+The checks above compare rolls production holds. They skip rolls it does not
+hold, so "every position matches" does not mean every vote is present. Two
+problems remain, neither yet fixed:
+
+- **2026 House floor votes are missing from production.** `scripts/ingest/va-ga-votes.js`
+  accepts floor roll ids of exactly seven digits. On Feb. 5, 2026 the House's ids
+  rolled from 2619999 to 26110000. The 2026 files hold 1,380 eight-digit rolls on
+  1,177 bills through Apr. 22, 2026, 137,026 member rows, before the loader's own
+  filters. The votes table holds none of them. The study and entity pages read
+  that table.
+- **The money view's rolls are not chosen.** It reads `relationships`, and the
+  loader keeps one `voted_on` row per member per bill, from whichever roll it
+  reached first. An earlier note called these the rolls the study linked; that was
+  wrong. So a member's position on the map can be an early roll, not the last: HB
+  1601 shows first passage, not the conference reports; a Senate "No" on SB 1449 is
+  on rejecting the governor's recommendation. HB 496, HB 507, SB 94 and SB 553 show
+  no House votes, and HB 153 shows only the first House passage. Gift timing runs
+  from the same roll dates.
+
+The earlier statement that a later roll sets each member's position holds only
+within the rolls the links contain.
