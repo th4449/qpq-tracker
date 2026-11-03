@@ -709,17 +709,21 @@ FEC donors of the same name (Chelmsford, Massachusetts; Atlanta, Georgia),
 while the gifts to their Virginia committees ("Srinivasan for Senate -
 Kannan", "Phillips for Delegate - Eric") sit on the candidate entities that
 VPAP's rows made. Production already marks each pair as possible twins
-(migration 258 log). In staging their rolls now key to the candidate
-entity (section 7: the name and the Virginia office agree), which adds 8
-gift lines (1,117 in all). Fixing production needs your approval.
+(migration 258 log). Their rolls first keyed to the candidate entity in
+staging (section 7: the name and the Virginia office agree), which added 8
+gift lines. Migration 316 then fixed production, below.
 
 **Officials audit (2026-11-03, at your request).** Every vote and gift
 the money view uses was checked against the General Assembly's LIS files
 and each gift's committee (verification-log.md, section 7). The only
-misplaced records are the two above; migration 316 moves their 7,274
-votes rows and 4,700 roll-call relationships to their own records and
-gives those records their LIS keys, so the next vote load finds them. It
-waits for approval. Names on the page carry no middle initials, and
+misplaced records are the two above. Migration 316 (applied 2026-11-03 on
+your approval) moved their 7,274 votes rows and 4,700 roll-call
+relationships to their own records and gave those records their LIS keys,
+so the next vote load finds them; the staging crosswalk is gone, and
+rebuilding from production changed no gift line or action. The vote loader,
+whose name collisions caused it, now gives a member a record of their own
+rather than another person's. HB 338's 2024 roll is not yet checked against
+LIS (2024 files not downloaded). Names on the page carry no middle initials, and
 districts read "District 28", not "HD 28" (`src/lib/dc-map/names.ts`).
 Senator Emily Jordan's card reads "formerly Emily Brewer", so the gift to
 "Brewer for Delegate - Emily" reads as hers. Wheeler's $7,500 from the

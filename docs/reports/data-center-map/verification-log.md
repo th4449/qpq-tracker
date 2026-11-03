@@ -260,10 +260,22 @@ report to `logs/audit-officials-<date>.json`.
 | Every gift from the five study payers since 2021, 1,610 rows: 1,090 to members who voted, 7 to the governors' committees, 8 on the two candidate records, 505 to recipients who name no voting member. A gift to a voting member must go to a committee that names that member | All 1,090 do, read with nicknames ("Buddy" Fowler, "Rip" Sullivan, "Will" Morefield, "Chris" Head, "Rob" Bloxom) and one former surname: "Brewer for Delegate - Emily" is Senator Emily M. Jordan's (House Clerk's member 9964, spouse Andrew Jordan; the Senate's member page S116, House 2018 to 2024). The eight on the candidate records name those two legislators and sit apart from their votes |
 | Prince William gift lines | The IBEW PAC's $7,500 to Wheeler on Jun. 5, 2023 (report 330159, section 2 above) was missing from the map's lines; added |
 
-The two misplaced vote sets go to their own records in migration 316
-(`scripts/dc-map/migrations/316_va_legislator_vote_identity.sql`), which
-waits for approval. Until it runs, the money view's reader keys their
-rolls to the candidate records (`VOTE_ENTITY_FIX` in `state-chains.js`).
+**Migration 316, applied 2026-11-03 on the owner's approval** (ledger
+20261103215630; `scripts/dc-map/migrations/316_va_legislator_vote_identity.sql`),
+moved the two misplaced vote sets to their own records: 7,274 votes rows and
+4,700 roll-call relationships. The audit rerun afterward: 22,393 of 22,393
+matched votes table rows agree with LIS, none on an out-of-state record; 1,098
+gifts on members who voted, each committee naming its member; none split from
+its member's votes. The map's reader no longer needs its crosswalk: rebuilt
+from production without it, no gift line or action changed. The table above
+records the state before the migration.
+
+The loader caused it: `scripts/ingest/va-ga-votes.js` answered a name collision
+with whichever row held the name. It now checks aliases, joins a same-name
+record only when that record is a Virginia legislator's, and otherwise creates
+a record of the member's own. Checked by a read-only simulation of its lookups
+against production; the loader has not been rerun.
+
 Three study rolls in `relationships` hold one member each (SB 553 roll
 SV283, SB 94 SV361, SB 253 SV472) and HB 153's House roll lacks
 Bennett-Parker; the votes table holds all of them in full, and the money

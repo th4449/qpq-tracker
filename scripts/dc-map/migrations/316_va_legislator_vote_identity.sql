@@ -1,7 +1,9 @@
 -- 316_va_legislator_vote_identity.sql
 --
--- STATUS: NOT APPLIED. Written and dry-run (read-only counts) 2026-11-03;
--- waits for approval before it runs against production.
+-- STATUS: APPLIED 2026-11-03 21:56 UTC, block by block through execute_sql,
+-- on the owner's approval (ledger version 20261103215630, name
+-- 316_va_legislator_vote_identity). The file moves to supabase/migrations/
+-- on main; a migration file on a pull-request branch breaks Vercel previews.
 --
 -- Senator Kannan Srinivasan's and Delegate Eric J. Phillips's Virginia
 -- roll-call votes sit on federal donor records that share their names:
@@ -46,9 +48,18 @@
 --      internal_key_aliases, where the VPAP loader also looks. The twin
 --      marks come off; each donor record gets a note.
 --   6. refresh the data center study cache, which reads the votes table
---   7. the ledger row, by hand (memory: the connector drops long runs)
+--   7. the ledger row, by hand (the connector drops long runs)
 --
 -- Rollback: the log holds every moved row id with its old entity id.
+--
+-- Checked after applying: 11,974 rows logged, none unmoved. The donor records
+-- hold no votes rows and no relationships; their FEC gifts (3 and 1) stayed.
+-- anon and authenticated have no select on the log; RLS is on.
+-- audit-officials.js rerun: 22,393 of 22,393 matched votes table rows agree
+-- with LIS, none on an out-of-state record; 1,098 gifts on members who voted,
+-- each committee naming its member; no gift split from its member's votes.
+-- The money view rebuilt from production without its staging crosswalk: no
+-- gift line or action changed.
 
 -- Block 1 --------------------------------------------------------------------
 create table if not exists public.qpq_vote_identity_fix_20261103 (
@@ -101,10 +112,10 @@ update public.entities set
     'vote_identity_fix', 'migration 316, 2026-11-03: Virginia roll-call votes moved here from c322ec55-0cc6-48ba-b871-14653c0bc2cd, an FEC contributor in Atlanta, GA, who is a different person')
  where id = '4ab48ba1-c33b-446a-8483-76dd9a167f63' and external_ids->>'internal_key' = 'vpap_candidate:380864';
 update public.entities set metadata = metadata || jsonb_build_object('vote_identity_fix',
-    'migration 316, 2026-11-03: not the Virginia senator; his roll-call votes moved to dac3168b-aa79-4760-bece-f34cddc7d42b')
+    'migration 316, 2026-11-03: not the Virginia senator; the senator''s roll-call votes moved to dac3168b-aa79-4760-bece-f34cddc7d42b')
  where id = '7ee985ae-3cf7-4264-afc8-89441a0b7b46';
 update public.entities set metadata = metadata || jsonb_build_object('vote_identity_fix',
-    'migration 316, 2026-11-03: not the Virginia delegate; his roll-call votes moved to 4ab48ba1-c33b-446a-8483-76dd9a167f63')
+    'migration 316, 2026-11-03: not the Virginia delegate; the delegate''s roll-call votes moved to 4ab48ba1-c33b-446a-8483-76dd9a167f63')
  where id = 'c322ec55-0cc6-48ba-b871-14653c0bc2cd';
 
 -- Block 6 --------------------------------------------------------------------
@@ -115,4 +126,16 @@ select public.refresh_data_center_study_cache();
 --  where l.table_name = 'votes' and l.row_id = v.id;
 -- update public.relationships r set source_entity_id = l.old_entity_id from public.qpq_vote_identity_fix_20261103 l
 --  where l.table_name = 'relationships' and l.row_id = r.id;
--- then restore the four entities' external_ids and metadata as listed above.
+-- update public.entities set
+--   description = 'Virginia candidate for Senate (Democrat); committee: Srinivasan for Senate - Kannan (VPAP).',
+--   external_ids = '{"internal_key":"vpap_candidate:255574","vpap_candidate_id":"255574"}',
+--   metadata = (metadata - 'legislature' - 'chamber' - 'vote_identity_fix') || '{"possible_twin_ids":["7ee985ae-3cf7-4264-afc8-89441a0b7b46"]}'
+--  where id = 'dac3168b-aa79-4760-bece-f34cddc7d42b';
+-- update public.entities set
+--   description = 'Virginia candidate for House (Republican); committee: Phillips for Delegate - Eric (VPAP).',
+--   external_ids = '{"internal_key":"vpap_candidate:380864","vpap_candidate_id":"380864"}',
+--   metadata = (metadata - 'legislature' - 'chamber' - 'vote_identity_fix') || '{"possible_twin_ids":["c322ec55-0cc6-48ba-b871-14653c0bc2cd"]}'
+--  where id = '4ab48ba1-c33b-446a-8483-76dd9a167f63';
+-- update public.entities set metadata = metadata - 'vote_identity_fix'
+--  where id in ('7ee985ae-3cf7-4264-afc8-89441a0b7b46', 'c322ec55-0cc6-48ba-b871-14653c0bc2cd');
+-- select public.refresh_data_center_study_cache();

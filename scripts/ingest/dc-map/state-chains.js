@@ -61,18 +61,6 @@ const GOVERNORS = {
   spanberger: { key: "Virginia:governor:spanberger", name: "Abigail Spanberger" },
 };
 
-// Two legislators whose roll-call rows sit in production on an FEC donor of
-// the same name (Chelmsford, Massachusetts; Atlanta, Georgia), while the
-// gifts to their Virginia committees sit on the candidate entity VPAP's rows
-// made. Production marks each pair as possible twins (migration 258 log);
-// the name and the Virginia office agree ("Srinivasan for Senate - Kannan",
-// "Phillips for Delegate - Eric"; PLAN.md section 7). Here their rolls key
-// to the candidate entity. The production fix waits for approval.
-const VOTE_ENTITY_FIX = {
-  "7ee985ae-3cf7-4264-afc8-89441a0b7b46": "dac3168b-aa79-4760-bece-f34cddc7d42b", // Kannan Srinivasan
-  "c322ec55-0cc6-48ba-b871-14653c0bc2cd": "4ab48ba1-c33b-446a-8483-76dd9a167f63", // Eric Phillips
-};
-const fixed = (id) => VOTE_ENTITY_FIX[id] ?? id;
 // "Kannan Srinivasan (Virginia candidate)" reads as the person's name.
 const personName = (name) => name.replace(/\s+\(Virginia candidate\)$/, "");
 
@@ -263,9 +251,8 @@ async function main() {
   const outcomes = (await all(() => supabase.from("policy_outcomes").select("id,title,status,date,official_url,metadata")
     .filter("metadata->>state", "eq", "VA").filter("metadata->>data_center_study", "eq", "true")))
     .filter((o) => /^[HS]B\d+/.test(o.title));
-  const rels = (await all(() => supabase.from("relationships").select("source_entity_id,target_outcome_id,date,description,source_url")
-    .in("target_outcome_id", outcomes.map((o) => o.id)).eq("relationship_type", "voted_on")))
-    .map((r) => ({ ...r, source_entity_id: fixed(r.source_entity_id) }));
+  const rels = await all(() => supabase.from("relationships").select("source_entity_id,target_outcome_id,date,description,source_url")
+    .in("target_outcome_id", outcomes.map((o) => o.id)).eq("relationship_type", "voted_on"));
   const memberIds = [...new Set(rels.map((r) => r.source_entity_id))];
   const names = new Map();
   for (let i = 0; i < memberIds.length; i += 200) {
@@ -287,7 +274,7 @@ async function main() {
   for (let i = 0; i < memberNos.length; i += 100) {
     const { data, error } = await supabase.from("entities").select("id,name,external_ids").in("external_ids->>va_lis_member", memberNos.slice(i, i + 100));
     if (error) throw new Error(error.message);
-    for (const e of data) entityByMember.set(e.external_ids.va_lis_member, { id: fixed(e.id), name: personName(e.name) });
+    for (const e of data) entityByMember.set(e.external_ids.va_lis_member, { id: e.id, name: personName(e.name) });
   }
   // A delegate who moved to the Senate has a new member number; the
   // database keeps the others as "va_lis:<number>" keys or aliases.
@@ -295,7 +282,7 @@ async function main() {
     const key = `va_lis:${no}`;
     const { data, error } = await supabase.from("entities").select("id,name").or(`external_ids->>internal_key.eq.${key},external_ids->internal_key_aliases.cs.["${key}"]`);
     if (error) throw new Error(error.message);
-    if (data.length === 1) entityByMember.set(no, { id: fixed(data[0].id), name: personName(data[0].name) });
+    if (data.length === 1) entityByMember.set(no, { id: data[0].id, name: personName(data[0].name) });
   }
   // Then a roll both sources record: the member whose name and recorded
   // vote on that same roll agree in both is the same person (two
@@ -362,4 +349,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { rollsFrom, decisionsFrom, linesFrom, lisRolls, readLis, subjectOf, billOf, ROLL, LIS_ROLLS, LIS_POSITION, POSITION, PAYERS, COMMITTEES, VOTE_ENTITY_FIX };
+module.exports = { rollsFrom, decisionsFrom, linesFrom, lisRolls, readLis, subjectOf, billOf, ROLL, LIS_ROLLS, LIS_POSITION, POSITION, PAYERS, COMMITTEES };
