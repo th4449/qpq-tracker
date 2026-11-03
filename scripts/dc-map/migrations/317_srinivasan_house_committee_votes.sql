@@ -1,8 +1,10 @@
 -- 317_srinivasan_house_committee_votes.sql
 --
--- STATUS: NOT APPLIED. Written and dry-run (read-only) 2026-11-03; shown to the
--- owner; waits for the word to run. It must run before any 2024 load: without
--- the alias, that load would make a second record for the member.
+-- STATUS: APPLIED 2026-11-03 through execute_sql, on the owner's approval
+-- (ledger version 20261103232634). It ran before the 2024 load: without the
+-- alias, that load would have made a second record for the member. Checked
+-- after applying: the three rolls hold 22 members each, with yes counts of 12,
+-- 16 and 12, as the House recorded.
 --
 -- Adds three House committee votes that production lacks. Kannan Srinivasan
 -- (LIS member H0381, House District 26) voted yes on all three in Privileges

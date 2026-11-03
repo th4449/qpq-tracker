@@ -45,10 +45,6 @@ const POSITION = { yea: "yes", nay: "no", present: "abstain", not_voting: "not_v
 // Recorded votes that only move a bill along.
 const PROCEDURAL = /reading dispensed|reading waived|passed by for the day|voice vote|insisted on|acceded to request|requested (?:second )?conference/i;
 
-// Until migration 317 gives the record this alias: a member's House number,
-// and the Senate number the record holds.
-const PENDING_ALIASES = { H0381: "S0133" };
-
 // Donor entity name in production → the payer as the map names it.
 const PAYERS = {
   "Dominion Energy": "Dominion Energy",
@@ -166,7 +162,7 @@ function billRolls(spec, lis, entityByMember) {
       const no = v[i]?.trim();
       const position = LIS_POSITION[v[i + 1]?.trim()];
       if (!no || !position) continue;
-      const e = entityByMember.get(no) ?? entityByMember.get(PENDING_ALIASES[no]);
+      const e = entityByMember.get(no);
       members.push({ id: e?.id ?? `lis:${no}`, no, name: e?.name ?? lis.members.get(no) ?? no, position });
     }
     return {

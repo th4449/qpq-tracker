@@ -743,9 +743,10 @@ so the next vote load finds them; the staging crosswalk is gone, and
 rebuilding from production changed no gift line or action. The vote loader,
 whose name collisions caused it, now gives a member a record of their own
 rather than another person's. HB 338's 2024 roll matches LIS, all 100 votes
-(2024 files saved 2026-11-03). `audit-votes.js` now fails on any floor vote
-missing from production; it still fails, and verification-log.md, section 7, says
-on what. Names on the page carry no middle initials, and
+(2024 files saved 2026-11-03). `audit-votes.js` fails on any floor vote missing
+from production. After migration 317 and two approved loads (513,679 member votes,
+218,437 links, 947 bill records, each tagged), it passes: all 964,578 floor votes on
+record in five sessions (verification-log.md, section 7). Names on the page carry no middle initials, and
 districts read "District 28", not "HD 28" (`src/lib/dc-map/names.ts`).
 Senator Emily Jordan's card reads "formerly Emily Brewer", so the gift to
 "Brewer for Delegate - Emily" reads as the senator's. Wheeler's $7,500 from the

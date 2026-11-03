@@ -316,33 +316,46 @@ run gave the same counts. Bennett-Parker's and Michael J. Jones's Senate numbers
 joined their records as aliases. No new person record was made. The study cache
 was refreshed.
 
-**The audit after it: FAILED, as it should.**
+**The audit after it failed, as it should:** 636,529 of 964,578 matched, with no
+position differing. It named two gaps, and the owner approved both on 2026-11-03.
 
-| Session | Roll-and-bill pairs | Member votes on record | Matched in production |
-|---|---|---|---|
-| 20241 | 4,924 | 302,538 | 220,435 |
-| 20242 | 68 | 4,158 | 4,063 |
-| 20251 | 4,676 | 294,956 | 147,399 |
-| 20261 | 5,787 | 360,799 | 263,145 |
-| 20262 | 31 | 2,127 | 1,487 |
-| All | 15,486 | 964,578 | 636,529 |
+- **Migration 317** (ledger 20261103232634) linked H0381, Kannan Srinivasan's House
+  number, and added the three committee votes production lacked.
+- **Block votes and 20262's Senate rolls**, tag `block-votes-2026-11-03`: 326,271
+  member votes, 106,801 `voted_on` links, 468 bill records. The dry run gave the
+  same counts. An earlier estimate of 322,810 left out block-vote copies for the
+  three members whose numbers did not yet resolve.
 
-No position differs anywhere. What remains:
+Together with the House backfill, these loads added 513,679 member votes, 218,437
+links and 947 bill records. No new person record was made. To remove a load, filter
+on `metadata->>'load_tag'`. The `votes` table grew from 170 MB to 336 MB.
 
-- **Block votes on other bills, and 20262's Senate rolls:** the loader's dry run
-  counts 322,810 member votes, 106,283 links and 468 bills with no record. On bills
-  that have a record, 5,495 roll-and-bill pairs are missing, 240,871 member rows:
-  143,391 procedural (mostly "Constitutional reading dispensed") and 97,480
-  substantive (mostly passage votes). Not yet loaded: the backfill approved was
-  the House's long ids. This write waits for approval.
-- **H0381, Kannan Srinivasan's House number:** 1,778 rows read as `no_record` and
-  1,775 as `extra_row`, because no record holds that number. Migration 317 adds the
-  alias and the three rows truly missing. It has been shown to the owner and has
-  not been run.
+**The audit now: PASSED, exit code 0, no problems.**
+
+| Session | Bills | Roll-and-bill pairs | Member votes on record | Matched in production |
+|---|---|---|---|---|
+| 20241 | 1,302 | 4,924 | 302,538 | 302,538 |
+| 20242 | 34 | 68 | 4,158 | 4,158 |
+| 20251 | 1,156 | 4,676 | 294,956 | 294,956 |
+| 20261 | 1,466 | 5,787 | 360,799 | 360,799 |
+| 20262 | 4 | 31 | 2,127 | 2,127 |
+| All | 3,962 | 15,486 | 964,578 | 964,578 |
+
+`audit-officials.js` also passes: no legislator's record shows another person, and
+each of the 1,101 gifts on a legislator goes to a committee naming that member.
+
+The study cache was refreshed; the Virginia page's recorded votes on tracked
+measures went from 4,025 to 4,785. `refresh_homepage_stats_cache()` hit the
+connector's statement timeout and rolled back, so the homepage totals update with
+the nightly `refresh_all_stats_caches()` at 05:00 UTC.
 
 Not checked by the audit, and not failures: 731 floor-format rolls with no history
 line on any bill, which no outcome can hold, and committee rolls, which the votes
 table does not hold by design. The money view reads committee rolls from the files.
+
+Found in passing, not changed: all 570,036 `voted_on` links from the loaders carry
+`evidence_type` "sector_inference", the column's default, though a roll call is a
+"vote_record". The 1,291 other `voted_on` links are labeled "vote_record".
 
 An earlier note called the rolls the money view read "the rolls the study linked".
 That was wrong: the loader keeps one `voted_on` row per member per bill, from
