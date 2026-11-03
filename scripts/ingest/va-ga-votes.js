@@ -13,10 +13,12 @@
 //
 // SHAPE. VOTE.CSV is one row per roll call: vote_id, then repeating
 // (member_no, position) pairs. HISTORY.CSV rows carry History_refid,
-// which for floor votes matches a VOTE.CSV id ("HV0535", "SV0301");
-// committee/subcommittee refids ("H14V0082") are longer and are skipped —
-// floor votes only. Members.csv maps member_no -> name (no party; LIS
-// does not publish it in these files).
+// which for floor votes matches a VOTE.CSV id ("HV0535", "SV0301",
+// "2518207", "26111420"); committee/subcommittee refids ("H14V0082") are
+// longer and are skipped — floor votes only. A block vote is one roll with a
+// history line on every bill it covers, and each bill gets the roll.
+// Members.csv maps member_no -> name (no party; LIS does not publish it in
+// these files).
 //
 // WRITES. Same shapes as congress-votes.js: bill -> policy_outcome
 // (bill_slug va-<bill>-<session>), member -> person entity
@@ -27,7 +29,9 @@
 // Usage:
 //   node scripts/ingest/va-ga-votes.js                       # default sessions
 //   node scripts/ingest/va-ga-votes.js --sessions 20251,20261
-//   node scripts/ingest/va-ga-votes.js --dry-run
+//   node scripts/ingest/va-ga-votes.js --dry-run             # counts what is missing, writes nothing
+//   node scripts/ingest/va-ga-votes.js --tag 2026-11-03      # marks new rows' metadata.load_tag, for removal as a group
+//   node scripts/ingest/va-ga-votes.js --long-ids-only       # only the eight-digit rolls, in case of a partial backfill
 
 const {
   supabase, sleep,
@@ -35,7 +39,11 @@ const {
 } = require("./_lib");
 
 const BLOB = "https://lis.blob.core.windows.net/lisfiles";
-const DEFAULT_SESSIONS = ["20251", "20261"];
+const DEFAULT_SESSIONS = ["20251", "20261", "20262"];
+// Floor roll ids: legacy "[HS]V<digits>", or bare numbers. The numbers ran to
+// seven digits until the House passed 2619999 on Feb. 5, 2026, then eight.
+const FLOOR_ROLL = /^([HS]V\d+|\d{7,8})$/;
+const BILLS_AT_ONCE = 6;
 
 const DRY = process.argv.includes("--dry-run");
 function argVal(flag, dflt) {
@@ -43,6 +51,9 @@ function argVal(flag, dflt) {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : dflt;
 }
 const SESSIONS = argVal("--sessions", DEFAULT_SESSIONS.join(",")).split(",").map((s) => s.trim());
+const LONG_IDS_ONLY = process.argv.includes("--long-ids-only");
+const TAG = argVal("--tag", null);
+const tagged = TAG ? { metadata: { load_tag: TAG } } : {};
 
 // ---------------------------------------------------------------------------
 // CSV fetch + parse (quoted fields, embedded commas and doubled quotes)
@@ -81,6 +92,49 @@ function normPosition(p) {
   if (s === "N") return "nay";
   if (s === "A") return "present"; // abstention
   return "not_voting";             // X and anything else
+}
+
+// "1/30/2025" or "2024-02-13T00:00:00" (the 2024 files) to "2025-01-30".
+function isoDay(s) {
+  const t = String(s || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+  const m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : null;
+}
+
+// History rows to floor rolls: refid -> bill -> { bill, date, description,
+// chamber }. For numeric ids the chamber comes from the line's "H "/"S ".
+function rollsFromHistory(rows) {
+  const rolls = new Map();
+  for (const row of rows) {
+    if (row.length < 4) continue;
+    const refid = (row[3] || "").trim();
+    if (!FLOOR_ROLL.test(refid)) continue;
+    const bill = (row[0] || "").trim();
+    const description = (row[2] || "").trim();
+    const chamber = /^[HS]V/.test(refid) ? (refid[0] === "S" ? "senate" : "house") : (description.startsWith("S ") ? "senate" : "house");
+    if (!rolls.has(refid)) rolls.set(refid, new Map());
+    rolls.get(refid).set(bill, { bill, date: isoDay(row[1]), description, chamber });
+  }
+  return rolls;
+}
+
+// Runs fn over items, a few at a time.
+async function pool(items, size, fn) {
+  let next = 0;
+  await Promise.all(Array.from({ length: size }, async () => {
+    while (next < items.length) await fn(items[next++]);
+  }));
+}
+
+async function allRows(query) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await query().range(from, from + 999);
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < 1000) return out;
+  }
 }
 
 function inList(values) {
@@ -145,7 +199,10 @@ async function resolveVaMembers(memberNos, memberMap) {
     if (data?.[0]) keyToId.set(k, data[0].id);
   }
 
-  const missing = keys.filter((k) => !keyToId.has(k));
+  // A number on a roll that the member file omits gets no new record: with no
+  // name, nothing says who it is. The caller reports it.
+  const missing = keys.filter((k) => !keyToId.has(k) && memberMap.has(k.slice("va_lis:".length)));
+  if (missing.length > 0 && DRY) console.log(`  [DRY RUN] no record yet for: ${missing.map((k) => `${k.slice(7)} ${memberMap.get(k.slice(7)).name}`).join(", ")}`);
   if (missing.length > 0 && !DRY) {
     const rows = missing.map((k) => {
       const mbrno = k.slice("va_lis:".length);
@@ -210,36 +267,14 @@ async function ingestSession(session) {
     });
   }
 
-  // Floor-vote refid -> { bill, date, description }. Committee refids are
-  // longer ("H14V0082"); floor rolls are exactly [HS]V<digits>.
-  // Two refid schemes coexist: legacy floor rolls are "[HS]V<digits>"
-  // (2024-era; their rosters are NOT in this container's VOTE.CSV), and the
-  // new LIS uses bare 7-digit numeric ids for floor votes (2025+, rosters
-  // present). Committee refids ("H14V0082") match neither. For numeric ids
-  // the chamber comes from the history line's "H "/"S " prefix.
-  const rollMeta = new Map();
-  for (const row of parseCsv(historyText).slice(1)) {
-    if (row.length < 4) continue;
-    const refid = (row[3] || "").trim();
-    if (!/^([HS]V\d+|\d{7})$/.test(refid)) continue;
-    const desc = (row[2] || "").trim();
-    const chamber = /^[HS]V/.test(refid)
-      ? (refid[0] === "S" ? "senate" : "house")
-      : (desc.startsWith("S ") ? "senate" : "house");
-    rollMeta.set(refid, {
-      bill: (row[0] || "").trim(),
-      date: (row[1] || "").trim(),
-      description: desc,
-      chamber,
-    });
-  }
+  const rollMeta = rollsFromHistory(parseCsv(historyText).slice(1));
 
   // vote_id -> [{ mbrno, position }]
   const rosters = new Map();
   for (const row of parseCsv(voteText)) {
     if (row.length < 3) continue;
     const voteId = (row[0] || "").trim();
-    if (!/^([HS]V\d+|\d{7})$/.test(voteId)) continue;
+    if (!FLOOR_ROLL.test(voteId)) continue;
     const roster = [];
     for (let i = 1; i + 1 < row.length; i += 2) {
       const mbrno = (row[i] || "").trim();
@@ -249,35 +284,40 @@ async function ingestSession(session) {
     if (roster.length > 0) rosters.set(voteId, roster);
   }
 
-  const floorRolls = [...rosters.keys()].filter((v) => rollMeta.has(v));
-  console.log(`  members ${memberMap.size}, bills ${billMap.size}, floor rolls with bill mapping ${floorRolls.length}`);
-  if (DRY) {
-    const bills = new Set(floorRolls.map((v) => rollMeta.get(v).bill));
-    console.log(`  [DRY RUN] would ingest ${floorRolls.length} rolls across ${bills.size} bills`);
-    return { rolls: 0, votes: 0 };
-  }
-
-  // Resolve every member once per session.
-  const keyToId = await resolveVaMembers([...memberMap.keys()], memberMap);
-
-  // Group rolls by bill so each bill's outcome is ensured once.
+  // Each bill's rolls, oldest first.
   const byBill = new Map();
-  for (const v of floorRolls) {
-    const b = rollMeta.get(v).bill;
-    if (!byBill.has(b)) byBill.set(b, []);
-    byBill.get(b).push(v);
+  for (const [voteId, bills] of rollMeta) {
+    if (!rosters.has(voteId) || (LONG_IDS_ONLY && !/^\d{8}$/.test(voteId))) continue;
+    for (const [bill, meta] of bills) {
+      if (!byBill.has(bill)) byBill.set(bill, []);
+      byBill.get(bill).push({ voteId, meta });
+    }
   }
+  for (const rolls of byBill.values()) rolls.sort((a, b) => (a.meta.date ?? "").localeCompare(b.meta.date ?? ""));
+  const pairs = [...byBill.values()].reduce((n, r) => n + r.length, 0);
+  const expected = [...byBill.values()].flat().reduce((n, r) => n + rosters.get(r.voteId).length, 0);
+  const noBill = [...rosters.keys()].filter((v) => !rollMeta.has(v));
+  console.log(`  members ${memberMap.size}, bills with floor votes ${byBill.size}, rolls ${[...rollMeta.keys()].filter((v) => rosters.has(v)).length}, roll-and-bill pairs ${pairs}, member votes on record ${expected}; rolls with no bill line ${noBill.length}`);
 
-  let totalVotes = 0;
-  let billNum = 0;
-  for (const [billId, rolls] of byBill) {
-    billNum++;
+  // Every member number on a roll, including any the member file omits.
+  const memberNos = [...new Set([...memberMap.keys(), ...[...rosters.values()].flat().map((r) => r.mbrno)])];
+  const keyToId = await resolveVaMembers(memberNos, memberMap);
+  const unresolved = memberNos.filter((m) => !keyToId.has(`va_lis:${m}`));
+  if (unresolved.length) console.log(`  member numbers with no record, their votes not loaded: ${unresolved.join(", ")}`);
+
+  const slugs = new Map((await allRows(() => supabase.from("policy_outcomes").select("id, metadata->>bill_slug").like("metadata->>bill_slug", "va-%")))
+    .map((o) => [o.bill_slug, o.id]));
+
+  let missingVotes = 0, newEdges = 0, newBills = 0, billNum = 0;
+  await pool([...byBill], BILLS_AT_ONCE, async ([billId, rolls]) => {
+    const n = ++billNum;
     const info = billMap.get(billId) || { title: billId };
     const slug = `va-${billId.toLowerCase()}-${session}`;
     const officialUrl = `https://lis.virginia.gov/bill-details/${session}/${billId}`;
 
-    let outcomeId = await findOutcomeIdBySlug(slug);
-    if (!outcomeId) {
+    let outcomeId = slugs.get(slug) ?? null;
+    if (!outcomeId) newBills++;
+    if (!outcomeId && !DRY) {
       const status = info.approved ? "enacted"
         : info.vetoed ? "vetoed"
         : info.passed ? "passed"
@@ -291,102 +331,82 @@ async function ingestSession(session) {
         status,
         official_url: officialUrl,
         bill_slug: slug,
-        metadata: { state: "VA", va_session: session, va_bill_id: billId },
+        metadata: { state: "VA", va_session: session, va_bill_id: billId, ...(TAG ? { load_tag: TAG } : {}) },
       });
     }
 
-    for (const voteId of rolls) {
-      const meta = rollMeta.get(voteId);
-      const roster = rosters.get(voteId);
-      const chamber = meta.chamber;
-      const rollNumber = Number(voteId.replace(/^[HS]V/, ""));
-      const voteDate = meta.date ? new Date(meta.date).toISOString().slice(0, 10) : null;
+    const have = new Set(!outcomeId ? [] : (await allRows(() => supabase.from("votes").select("member_entity_id, roll_number").eq("outcome_id", outcomeId)))
+      .map((v) => `${v.member_entity_id}|${v.roll_number}`));
+    const haveEdge = new Set(!outcomeId ? [] : (await allRows(() => supabase.from("relationships").select("source_entity_id").eq("target_outcome_id", outcomeId).eq("relationship_type", "voted_on")))
+      .map((r) => r.source_entity_id));
 
+    const voteRows = [];
+    const edgeRows = [];
+    for (const { voteId, meta } of rolls) {
+      const rollNumber = Number(voteId.replace(/^[HS]V/, ""));
+      for (const r of rosters.get(voteId)) {
+        const id = keyToId.get(`va_lis:${r.mbrno}`);
+        if (!id) continue;
+        if (!have.has(`${id}|${rollNumber}`)) {
+          have.add(`${id}|${rollNumber}`);
+          voteRows.push({ member_entity_id: id, outcome_id: outcomeId, chamber: meta.chamber, congress: Number(session), session: null,
+            roll_number: rollNumber, vote_position: r.position, vote_date: meta.date, source_url: officialUrl, ...tagged });
+        }
+        // voted_on edges, one per member per outcome
+        if (!haveEdge.has(id)) {
+          haveEdge.add(id);
+          edgeRows.push({ source_entity_id: id, target_outcome_id: outcomeId, relationship_type: "voted_on",
+            description: `Vote ${r.position} on VA GA roll ${voteId} (${meta.description.slice(0, 100)})`, date: meta.date, source_url: officialUrl, ...tagged });
+        }
+      }
+    }
+    missingVotes += voteRows.length;
+    newEdges += edgeRows.length;
+
+    if (!DRY && voteRows.length) {
       await upsertSource({
-        title: `VA GA roll call ${voteId}, ${billId}: ${meta.description.slice(0, 120)}`,
+        title: `VA GA roll calls, ${billId}: ${rolls[rolls.length - 1].meta.description.slice(0, 120)}`,
         url: officialUrl,
         publication: "Virginia LIS",
-        date: voteDate,
+        date: rolls[rolls.length - 1].meta.date,
         type: "government_record",
       });
-
-      const perMember = roster
-        .map((r) => ({ id: keyToId.get(`va_lis:${r.mbrno}`), position: r.position }))
-        .filter((p) => p.id);
-
-      const { data: existing, error: evErr } = await supabase
-        .from("votes")
-        .select("member_entity_id")
-        .eq("outcome_id", outcomeId)
-        .eq("roll_number", rollNumber)
-        .limit(2000);
-      if (evErr) throw evErr;
-      const have = new Set((existing || []).map((v) => v.member_entity_id));
-
-      const voteRows = perMember.filter((p) => !have.has(p.id)).map((p) => ({
-        member_entity_id: p.id,
-        outcome_id: outcomeId,
-        chamber,
-        congress: Number(session),
-        session: null,
-        roll_number: rollNumber,
-        vote_position: p.position,
-        vote_date: voteDate,
-        source_url: officialUrl,
-      }));
       for (let i = 0; i < voteRows.length; i += 500) {
         const { error } = await supabase.from("votes").insert(voteRows.slice(i, i + 500));
         if (error) throw error;
       }
-      totalVotes += voteRows.length;
-
-      // voted_on edges, one per member per outcome
-      const memberIds = perMember.map((p) => p.id);
-      const haveEdge = new Set();
-      for (let i = 0; i < memberIds.length; i += 100) {
-        const chunk = memberIds.slice(i, i + 100);
-        const { data, error } = await supabase
-          .from("relationships")
-          .select("source_entity_id")
-          .eq("target_outcome_id", outcomeId)
-          .eq("relationship_type", "voted_on")
-          .in("source_entity_id", chunk);
-        if (error) throw error;
-        for (const r of data || []) haveEdge.add(r.source_entity_id);
-      }
-      const edgeRows = perMember.filter((p) => !haveEdge.has(p.id)).map((p) => ({
-        source_entity_id: p.id,
-        target_outcome_id: outcomeId,
-        relationship_type: "voted_on",
-        description: `Vote ${p.position} on VA GA roll ${voteId} (${meta.description.slice(0, 100)})`,
-        date: voteDate,
-        source_url: officialUrl,
-      }));
       for (let i = 0; i < edgeRows.length; i += 500) {
         const { error } = await supabase.from("relationships").insert(edgeRows.slice(i, i + 500));
         if (error) throw error;
       }
     }
 
-    if (billNum % 50 === 0) {
-      console.log(`  ${billNum}/${byBill.size} bills, ${totalVotes} votes so far`);
-      await sleep(200);
+    if (n % 200 === 0) {
+      console.log(`  ${n}/${byBill.size} bills, ${missingVotes} ${DRY ? "missing" : "new"} votes so far`);
+      await sleep(100);
     }
-  }
+  });
 
-  console.log(`  session ${session}: ${floorRolls.length} rolls, ${byBill.size} bills, ${totalVotes} new votes`);
-  return { rolls: floorRolls.length, votes: totalVotes };
+  console.log(`  session ${session}: ${DRY ? "[DRY RUN] missing" : "added"} ${missingVotes} of ${expected} member votes, ${newEdges} voted_on links, ${newBills} bills with no outcome yet`);
+  return { rolls: pairs, votes: missingVotes };
 }
 
-(async () => {
+async function main() {
   let votes = 0;
+  let failed = false;
   for (const s of SESSIONS) {
     try {
       const r = await ingestSession(s);
       votes += r.votes;
     } catch (e) {
+      failed = true;
       console.error(`  session ${s} FAILED: ${e.message}`);
     }
   }
-  console.log(`\nVA GA ingest complete. ${votes} new member votes.`);
-})().catch((e) => { console.error("Fatal:", e); process.exit(1); });
+  console.log(`\nVA GA ingest ${failed ? "had failures" : "complete"}. ${votes} ${DRY ? "missing" : "new"} member votes.`);
+  if (failed) process.exitCode = 1;
+}
+
+if (require.main === module) main().catch((e) => { console.error("Fatal:", e); process.exit(1); });
+
+module.exports = { FLOOR_ROLL, rollsFromHistory, isoDay, parseCsv, normPosition };
