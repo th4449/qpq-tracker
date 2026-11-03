@@ -14,8 +14,9 @@
 // history site. Senators: the Senate's member directory; all five sat in
 // the 2025 and 2026 sessions (LIS member files) and were elected in 2023
 // for 2024 to 2027. Legislators key by the member number the 2025 and 2026
-// LIS member files give; Kannan Srinivasan keeps his Senate number for his
-// House seat as well. Prince William's supervisors: the board listed on the
+// LIS member files give. Kannan Srinivasan's House seat keys by the Senate
+// number too, since a chain holds one number per member; the 2024 file gives
+// the House number, H0381. Prince William's supervisors: the board listed on the
 // county's Oct. 20, 2020 agenda, the term elected in 2019. The map draws the
 // county's current supervisor lines; that board was elected on the lines in
 // force in 2019.

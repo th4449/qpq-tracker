@@ -254,8 +254,8 @@ report to `logs/audit-officials-<date>.json`.
 | Check | Result |
 |---|---|
 | Every roll-call row the money view uses (study bills, 2025 and 2026 rolls), each member's position against LIS VOTE.CSV | 841 match. None differs. Ellen H. Campbell's record carries LIS member H0350, whom the 2026 file names Ellen H. McLaughlin; the House Clerk lists her as McLaughlin (member 10012). Same member, same position |
-| The votes table (study and entity pages): every 10th floor roll of 2025 and 2026, 367 rolls, 22,394 rows, 161 legislators | Every position matches LIS. 364 rows sit on two out-of-state donor records (below). One opening-day 2025 row is missing for member H0381, whom the 2025 member file does not name |
-| Rolls not in the saved LIS files | HB 338 (2024), House roll HV0660, 100 rows. Needs the 2024 session files (`lisfiles/20241/`) |
+| The votes table (study and entity pages): every 10th floor roll of 2025 and 2026, 367 rolls, 22,394 rows, 161 legislators | Every position matches LIS. 364 rows sit on two out-of-state donor records (below). One row is missing for member H0381, whom the 2025 member file does not name (identified below) |
+| Rolls not in the saved LIS files | HB 338 (2024), House roll HV0660, 100 rows. Checked once the 2024 files were saved (below) |
 | Records that hold votes | Two belong to other people: "Kannan Srinivasan" (7ee985ae), an FEC contributor in Chelmsford, Massachusetts, holds Senator Srinivasan's votes; "Eric Phillips" (c322ec55), an FEC contributor in Atlanta (Delta Air Lines), holds Delegate Eric J. Phillips's. Their Virginia gifts sit on the candidate records (dac3168b, 4ab48ba1) since migration 258. Thirteen other legislators' records began as FEC contributor rows; each lists a Virginia home town and carries the member's LIS number. Two members hold two LIS numbers because they moved from the House to the Senate (Bennett-Parker, Michael J. Jones) |
 | Every gift from the five study payers since 2021, 1,610 rows: 1,090 to members who voted, 7 to the governors' committees, 8 on the two candidate records, 505 to recipients who name no voting member. A gift to a voting member must go to a committee that names that member | All 1,090 do, read with nicknames ("Buddy" Fowler, "Rip" Sullivan, "Will" Morefield, "Chris" Head, "Rob" Bloxom) and one former surname: "Brewer for Delegate - Emily" is Senator Emily M. Jordan's (House Clerk's member 9964, spouse Andrew Jordan; the Senate's member page S116, House 2018 to 2024). The eight on the candidate records name those two legislators and sit apart from their votes |
 | Prince William gift lines | The IBEW PAC's $7,500 to Wheeler on Jun. 5, 2023 (report 330159, section 2 above) was missing from the map's lines; added |
@@ -275,6 +275,19 @@ with whichever row held the name. It now checks aliases, joins a same-name
 record only when that record is a Virginia legislator's, and otherwise creates
 a record of the member's own. Checked by a read-only simulation of its lookups
 against production; the loader has not been rerun.
+
+**The 2024 session files, saved 2026-11-03 on the owner's approval.**
+`VOTE.CSV` (4,124,101 bytes) and `Members.csv` (6,345 bytes) from
+`https://lis.blob.core.windows.net/lisfiles/20241/`, under
+`data/dc-map/raw/lis/20241/`. The audit rerun with them:
+
+| Check | Result |
+|---|---|
+| HB 338 (2024), House roll HV0660 | All 100 positions match, including Kannan Srinivasan's yes and Eric Phillips's no. Every study roll now has a file: all 942 positions match |
+| The votes table: every 10th roll of 2024, 2025 and 2026, 661 rolls, 44,714 rows, 163 legislators | 44,713 positions match; none differs; none on an out-of-state record. One row is missing (next row) |
+| H0381 | The 2024 member file names H0381 as Kannan Srinivasan, the House number. Three committee votes of Nov. 13, 2024 (HJ 1, HJ 2 and HJ 9, Privileges and Elections) sit in the 2025 session's files, and the 2025 member file omits the number, so the votes table lacks the delegate's three rows. An earlier note called this an opening-day 2025 row; that was wrong. None is a data center vote |
+| Every votes row on the two records migration 316 corrected, 7,274 rows | 7,215 match LIS under each member's own number: Srinivasan 1,760 (2024, H0381), 947 (2025, S0133), 1,476 (2026, S0133); Phillips 1,760, 1,090 and 182 (H0384). None differs. The other 59 are the 2024 special session (20242: 35 and 24), whose files are not saved |
+| The seat table | Every legislator's number is in the member file for each session listed. The one exception is by design: Srinivasan's 2024 House seat keys by the Senate number |
 
 Three study rolls in `relationships` hold one member each (SB 553 roll
 SV283, SB 94 SV361, SB 253 SV472) and HB 153's House roll lacks

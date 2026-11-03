@@ -5,9 +5,10 @@
 // the LIS bulk files under data/dc-map/raw/lis/; writes a report to logs/.
 //
 //   votes      each production roll-call row on the study's bills against
-//              the same roll in the LIS VOTE.CSV: the member with that
-//              surname and first name or initial, and the same position.
-//              Rolls missing from the files are named in the report.
+//              the same roll in the LIS VOTE.CSV (sessions 2024, 2025 and
+//              2026): the member with that surname and first name or
+//              initial, and the same position. Rolls missing from the files
+//              are named in the report.
 //   records    each voting entity: one LIS member only, one entity per
 //              member, and no sign of another person (an FEC donor record
 //              from another state).
@@ -18,8 +19,12 @@
 //              vote, whose name or committee names a member, is a split
 //              left unjoined.
 //   table      the votes table, which the study pages and entity pages
-//              read: every 10th floor roll of the 2025 and 2026 sessions,
+//              read: every 10th roll of the 2024, 2025 and 2026 sessions,
 //              each member's position against LIS.
+//   moved      every votes row on the two records migration 316 corrected,
+//              against LIS under each member's own number. The 2024 special
+//              session (20242) has no saved files, so those rows are counted
+//              apart.
 //
 //   node scripts/ingest/dc-map/audit-officials.js
 
@@ -68,6 +73,15 @@ function sameName(a, b) {
 
 const plain = (s) => (s ?? "").toLowerCase().replace(/[^a-z]/g, "");
 
+// The records migration 316 corrected, with each member's LIS numbers.
+const MOVED = [
+  { entity: "dac3168b-aa79-4760-bece-f34cddc7d42b", name: "Kannan Srinivasan", numbers: { house: "H0381", senate: "S0133" } },
+  { entity: "4ab48ba1-c33b-446a-8483-76dd9a167f63", name: "Eric Phillips", numbers: { house: "H0384" } },
+];
+
+// The roll ids a votes row's chamber and number can have in VOTE.CSV.
+const rollIds = (chamber, n) => (chamber === "senate" ? [`SV${n}`] : [`HV${String(n).padStart(4, "0")}`, String(n)]);
+
 // The first names committees use for members whose records give another,
 // read one by one on 2026-11-03, and one former surname: Emily M. Brewer
 // (House 2018 to 2023) is Senator Emily M. Jordan, married to Andrew
@@ -95,7 +109,7 @@ async function main() {
   const rels = await all(() => supabase.from("relationships").select("id,source_entity_id,target_outcome_id,date,description,source_url")
     .in("target_outcome_id", outcomes.map((o) => o.id)).eq("relationship_type", "voted_on"));
   const entities = new Map((await byIds("entities", "id,name,type,external_ids,metadata", [...new Set(rels.map((r) => r.source_entity_id))])).map((e) => [e.id, e]));
-  const lis = new Map(["20251", "20261"].map((s) => [s, readLis(s)]));
+  const lis = new Map(["20241", "20251", "20261"].map((s) => [s, readLis(s)]));
 
   // Votes ------------------------------------------------------------------
   const rolls = new Map();
@@ -177,11 +191,11 @@ async function main() {
   const tableRows = [];
   const names = new Map([...entities.values()].map((e) => [e.id, e]));
   for (const [session, l] of lis) {
-    const floor = [...l.votes.keys()].filter((id) => /^SV\d+$/.test(id) || /^\d+$/.test(id)).sort();
+    const floor = [...l.votes.keys()].filter((id) => /^[HS]V\d+$/.test(id) || /^\d+$/.test(id)).sort();
     for (const id of floor.filter((_, i) => i % 10 === 0)) {
       const chamber = id.startsWith("SV") ? "senate" : "house";
       const { data, error: e2 } = await supabase.from("votes").select("member_entity_id,vote_position")
-        .eq("congress", Number(session)).eq("chamber", chamber).eq("roll_number", Number(id.replace(/^SV/, ""))).limit(500);
+        .eq("congress", Number(session)).eq("chamber", chamber).eq("roll_number", Number(id.replace(/^[HS]V/, ""))).limit(500);
       if (e2) throw new Error(e2.message);
       if (!data.length) continue;
       const missing = [...new Set(data.map((d) => d.member_entity_id))].filter((x) => !names.has(x));
@@ -206,6 +220,22 @@ async function main() {
     }
   }
 
+  // The moved records, row by row ------------------------------------------
+  const moved = [];
+  for (const m of MOVED) {
+    const rows = await all(() => supabase.from("votes").select("id,congress,chamber,roll_number,vote_position").eq("member_entity_id", m.entity).order("id"));
+    for (const r of rows) {
+      const session = String(r.congress);
+      const l = lis.get(session);
+      const number = m.numbers[r.chamber];
+      const v = l && rollIds(r.chamber, r.roll_number).map((id) => l.votes.get(id)).find(Boolean);
+      const at = v ? v.findIndex((x, i) => i % 2 === 0 && x === number) : -1;
+      const position = POSITION[r.vote_position];
+      moved.push({ name: m.name, session, chamber: r.chamber, roll_number: r.roll_number, position, lis_position: at >= 0 ? LIS_POSITION[v[at + 1]] : null,
+        status: !l ? "session_not_saved" : !v ? "roll_not_in_file" : at < 0 ? "member_not_on_roll" : LIS_POSITION[v[at + 1]] === position ? "ok" : "position_differs" });
+    }
+  }
+
   const count = (rows) => rows.reduce((m, r) => ({ ...m, [r.status]: (m[r.status] ?? 0) + 1 }), {});
   const report = {
     run_at: new Date().toISOString(),
@@ -214,6 +244,8 @@ async function main() {
     gifts: { rows: gifts.length, by_status: count(giftRows), problems: giftRows.filter((r) => r.status === "committee_differs" || r.status === "unjoined_split") },
     table: { rolls: new Set(tableRows.map((r) => `${r.session}|${r.roll}`)).size, rows: tableRows.length, by_status: count(tableRows),
       problems: tableRows.filter((r) => r.status !== "ok"), entities_checked: new Set(tableRows.filter((r) => r.entity).map((r) => r.entity)).size },
+    moved: { rows: moved.length, by_member_session_status: moved.reduce((m, r) => { const k = `${r.name} | ${r.session} | ${r.status}`; m[k] = (m[k] ?? 0) + 1; return m; }, {}),
+      problems: moved.filter((r) => !["ok", "session_not_saved"].includes(r.status)) },
   };
   fs.writeFileSync(OUT, JSON.stringify(report, null, 2));
   console.log(JSON.stringify({
@@ -228,4 +260,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { nameParts, sameName, committeeNames };
+module.exports = { nameParts, sameName, committeeNames, rollIds };

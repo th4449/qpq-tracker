@@ -12,7 +12,7 @@
 //   * Senator Emily M. Jordan was Delegate Emily M. Brewer (House Clerk's
 //     member history 9964: spouse Andrew Jordan; the Senate's member page
 //     S116: born in Wyandot County, Ohio, married to Andrew Jordan, House
-//     2018 to 2024). Gifts to "Brewer for Delegate - Emily" are hers.
+//     2018 to 2024). Gifts to "Brewer for Delegate - Emily" are the senator's.
 //   * Delegate Ellen H. McLaughlin (LIS member H0350; House Clerk's member
 //     history 10012) is "Ellen H. Campbell" in the database and in the 2025
 //     member file.

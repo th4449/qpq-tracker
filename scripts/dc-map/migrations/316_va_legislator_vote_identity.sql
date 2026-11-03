@@ -60,6 +60,10 @@
 -- each committee naming its member; no gift split from its member's votes.
 -- The money view rebuilt from production without its staging crosswalk: no
 -- gift line or action changed.
+-- With the 2024 LIS files saved the same day, all 7,274 moved votes rows were
+-- read against LIS under each member's own number (H0381 and S0133; H0384):
+-- 7,215 match and none differs. The other 59 are the 2024 special session,
+-- whose files are not saved.
 
 -- Block 1 --------------------------------------------------------------------
 create table if not exists public.qpq_vote_identity_fix_20261103 (

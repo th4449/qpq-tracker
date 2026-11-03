@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { rollsFrom, decisionsFrom, linesFrom, lisRolls, subjectOf } = require("./state-chains.js");
+const { rollsFrom, decisionsFrom, linesFrom, lisRolls, parseVotes, subjectOf } = require("./state-chains.js");
 
 const rel = (id: string, pos: string, roll: string, question: string, date: string, outcome = "o1") => ({
   source_entity_id: id, target_outcome_id: outcome, date, source_url: "https://lis.virginia.gov/bill-details/20251/HB1601",
@@ -58,6 +58,14 @@ describe("lisRolls", () => {
     const [r] = lisRolls({ bill: "HB2578", session: "20251", rolls: ["H14004V2512007"] }, lis, "lis:20251:HB2578", new Map([["H0249", { id: "e-herring", name: "Charniele L. Herring" }]]));
     expect(r).toMatchObject({ date: "2025-01-30", chamber: "House", body: "House subcommittee", question: "Subcommittee recommends laying on the table (4-Y 1-N)" });
     expect(r.members.map((m: { id: string; position: string }) => [m.id, m.position])).toEqual([["lis:H0212", "not_voting"], ["lis:H0217", "yes"], ["e-herring", "yes"], ["lis:H0269", "no"]]);
+  });
+});
+
+describe("parseVotes", () => {
+  it("trims the roll ids the 2024 file pads", () => {
+    const votes = parseVotes('"HV0660    ","H0056","N","H0073","A"\n"2518207","H0056","Y"\n');
+    expect(votes.get("HV0660")).toEqual(["H0056", "N", "H0073", "A"]);
+    expect(votes.get("2518207")).toEqual(["H0056", "Y"]);
   });
 });
 

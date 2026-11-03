@@ -722,11 +722,11 @@ relationships to their own records and gave those records their LIS keys,
 so the next vote load finds them; the staging crosswalk is gone, and
 rebuilding from production changed no gift line or action. The vote loader,
 whose name collisions caused it, now gives a member a record of their own
-rather than another person's. HB 338's 2024 roll is not yet checked against
-LIS (2024 files not downloaded). Names on the page carry no middle initials, and
+rather than another person's. HB 338's 2024 roll matches LIS, all 100 votes
+(2024 files saved 2026-11-03, verification-log.md, section 7). Names on the page carry no middle initials, and
 districts read "District 28", not "HD 28" (`src/lib/dc-map/names.ts`).
 Senator Emily Jordan's card reads "formerly Emily Brewer", so the gift to
-"Brewer for Delegate - Emily" reads as hers. Wheeler's $7,500 from the
+"Brewer for Delegate - Emily" reads as the senator's. Wheeler's $7,500 from the
 IBEW PAC (Jun. 5, 2023), missing from the county lines, is added.
 
 A review bar takes the reviewer's name; the panel's review

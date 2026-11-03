@@ -138,12 +138,19 @@ function rollsFrom(rels, names) {
 // "1/30/2025" to "2025-01-30".
 const usDate = (s) => { const [m, d, y] = s.split("/"); return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`; };
 
-// One session's LIS files, parsed.
+// VOTE.CSV rows by roll id. The 2024 file pads its ids with spaces.
+const parseVotes = (text) => new Map(csvParseRows(text).filter((r) => r[0]).map((r) => [r[0].trim(), r.slice(1)]));
+
+// One session's LIS files, parsed. A session saved for the audit alone has
+// only VOTE.CSV and Members.csv.
 function readLis(session) {
-  const read = (f) => fs.readFileSync(path.join(LIS_DIR, session, f), "latin1");
+  const read = (f) => {
+    const file = path.join(LIS_DIR, session, f);
+    return fs.existsSync(file) ? fs.readFileSync(file, "latin1") : "";
+  };
   return {
     history: csvParse(read("HISTORY.CSV")),
-    votes: new Map(csvParseRows(read("VOTE.CSV")).filter((r) => r[0]).map((r) => [r[0], r.slice(1)])),
+    votes: parseVotes(read("VOTE.CSV")),
     members: new Map(csvParse(read("Members.csv")).map((m) => [m.MBR_MBRNO, m.MBR_NAME.trim()])),
     bills: new Map(csvParse(read("BILLS.CSV")).map((b) => [b.Bill_id, b])),
   };
@@ -349,4 +356,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { rollsFrom, decisionsFrom, linesFrom, lisRolls, readLis, subjectOf, billOf, ROLL, LIS_ROLLS, LIS_POSITION, POSITION, PAYERS, COMMITTEES };
+module.exports = { rollsFrom, decisionsFrom, linesFrom, lisRolls, readLis, parseVotes, subjectOf, billOf, ROLL, LIS_ROLLS, LIS_POSITION, POSITION, PAYERS, COMMITTEES };

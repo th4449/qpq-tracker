@@ -40,6 +40,12 @@ by hand on 2026-11-03: one page per member, no automated collection.
 | Senate of Virginia, member directory | https://apps.senate.virginia.gov/Senator/index.php | none (HTTP 404) | none found | no | current members with district number. The five local senators (29 to 33) are also in the 2025 and 2026 LIS member files |
 | Prince William Board of County Supervisors agenda, Oct. 20, 2020, item 4-B | https://eservice.pwcgov.org/documents/bocs/agendas/2020/1020/4-B.pdf | none (the host answers a "page cannot be located" page) | none found | no | lists each supervisor of the 2020 to 2023 board with their district: Wheeler, Chair At-Large; Angry, Neabsco; Franklin, Woodbridge; Lawson, Brentsville; Vega, Coles; Candland, Gainesville; Boddye, Occoquan; Bailey, Potomac. Read through Firecrawl's PDF parser, which read the first part of the 241-page file; the board list is on its first page |
 
+## General Assembly
+
+| System | URL | robots.txt | Terms | Bulk | Notes |
+|---|---|---|---|---|---|
+| LIS data files, sessions 20241, 20251, 20261 | https://lis.blob.core.windows.net/lisfiles/{session}/ | none: the file host answers HTTP 400 for robots.txt (read 2026-11-03) | none found on the file host; the LIS site's terms were not read | yes: `VOTE.CSV`, `Members.csv`; `HISTORY.CSV` and `BILLS.CSV` for 20251 and 20261. Saved 2026-11-03 under `data/dc-map/raw/lis/` on the owner's approval | 20241 sha-256: `VOTE.CSV` 70bb34c5…, `Members.csv` b4b7c44c…. The 2024 file pads roll ids with spaces. The 20242 special session is not saved. The LIS member API needs a key (401); the key embedded in the site is not used |
+
 ## Loudoun County
 
 | System | URL | robots.txt | Terms | Bulk | Notes |
