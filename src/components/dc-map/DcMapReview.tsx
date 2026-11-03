@@ -30,7 +30,8 @@ import {
   POSITIONS, POSITION_LABEL, actOf, buildChains, motionOf, decisionsFrom, groupChains, politiciansFrom, rollCall, surname, timing,
   type Chain, type Decision, type Politician, type PoliticianAct,
 } from "@/lib/dc-map/money-chains";
-import { SEATS, seatLabel, seatOf, type SeatBody } from "@/lib/dc-map/seats";
+import { SEATS, districtWord, seatLabel, seatOf, type SeatBody } from "@/lib/dc-map/seats";
+import { formerName } from "@/lib/dc-map/names";
 import { ReviewControls, type UnitOption } from "./ReviewControls";
 import type {
   CopyTesteTally, ProposalLink, ReviewApplication, ReviewCopyTeste, ReviewCountyBuilding, ReviewCountyCampus, ReviewDisclosure, ReviewIdentification, ReviewLandmarcRecord, ReviewMoneyLine,
@@ -116,6 +117,8 @@ const DISTRICT_STYLE: Record<DistrictKind, { label: string; stroke: string; widt
   congress: { label: "Congress", stroke: "#BE185D", width: 2, dash: "1 4" },
 };
 const DISTRICT_KINDS = Object.keys(DISTRICT_STYLE) as DistrictKind[];
+// "HD 26" reads "House 26", "SD 32" "Senate 32", "CD 7" "Congress 7".
+const overlayLabel = (label: string) => label.replace(/^HD /, "House ").replace(/^SD /, "Senate ").replace(/^CD /, "Congress ");
 
 // The money view's seats, in the district colors above.
 const SEAT_STYLE: Record<SeatBody, { kind: DistrictKind; label: string; fill: string; ink: string }> = {
@@ -615,7 +618,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .attr("stroke", "#FFFFFF").attr("paint-order", "stroke").attr("text-anchor", "middle").style("pointer-events", "none")
       .selectAll("text").data(shown).join("text")
       .attr("x", (d) => projection(d.label_point)?.[0] ?? 0).attr("y", (d) => projection(d.label_point)?.[1] ?? 0)
-      .attr("fill", (d) => DISTRICT_STYLE[d.kind].stroke).attr("font-weight", 600).text((d) => d.label);
+      .attr("fill", (d) => DISTRICT_STYLE[d.kind].stroke).attr("font-weight", 600).text((d) => overlayLabel(d.label));
   }, [districts, shownDistricts, base, width, height, visibleProjects]);
 
   // The money view: the local seats of one kind, outlined, and filled and
@@ -667,7 +670,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
         const ps = filled.get(d.key) ?? [];
         const [x, y] = d3.pointer(e, wrapRef.current);
         tip.style("display", "block").style("left", `${x + 12}px`).style("top", `${y - 8}px`)
-          .html(`<div class="text-[11px] font-medium text-[#10132A]">${escapeHtml(ps.map((p) => p.name).join(", "))}</div><div class="text-[10px] text-[#64748B]">${escapeHtml(d.label)} · ${escapeHtml(plural(ps.length, "official"))} with ${escapeHtml(activePayer ?? "")} money in a vote's window</div>`);
+          .html(`<div class="text-[11px] font-medium text-[#10132A]">${escapeHtml(ps.map((p) => p.name).join(", "))}</div><div class="text-[10px] text-[#64748B]">${escapeHtml(districtWord(d.label))} · ${escapeHtml(plural(ps.length, "official"))} with ${escapeHtml(activePayer ?? "")} money in a vote's window</div>`);
       })
       .on("mouseleave", () => tip.style("display", "none"));
     const k = d3.zoomTransform(svg).k;
@@ -679,7 +682,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       const t = labels.append("text").attr("x", x).attr("y", y);
       const last = (p: Politician) => p.seats.find((x) => seatKey(x.body, x.district, x.county) === d.key)?.last ?? surname(p.name);
       if (ps) t.append("tspan").attr("x", x).attr("fill", st.ink).attr("font-weight", 600).text(ps.map(last).join(" · "));
-      t.append("tspan").attr("x", x).attr("dy", ps ? "1.15em" : 0).attr("fill", ps ? st.ink : "#94A3B8").attr("font-size", "0.8em").text(d.label);
+      t.append("tspan").attr("x", x).attr("dy", ps ? "1.15em" : 0).attr("fill", ps ? st.ink : "#94A3B8").attr("font-size", "0.8em").text(districtWord(d.label));
     }
   }, [mode, districts, activeSeat, filledSeats, focus, focusOn, activePayer, base, width, height, visibleProjects]);
 
@@ -1750,7 +1753,7 @@ function ChainCard({ group, projects, titleOf, onSelect }: { group: Chain[]; pro
             {d.positions.size > 0 && [...d.positions.values()].some((x) => x.body === "Governor") && (
               <div>Governor: {[...d.positions.values()].filter((x) => x.body === "Governor").map((x) => `${POSITION_LABEL[x.position].toLowerCase()} by ${x.name}, ${fmtDate(x.date ?? null)}`).join("; ")}</div>
             )}
-            <div>{d.document_url ? <a href={d.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">LIS record for {d.document}</a> : d.document}</div>
+            <div>{d.document_url ? <a href={d.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">General Assembly record for {d.document}</a> : d.document}</div>
           </>
         ) : (
           <>
@@ -1828,7 +1831,7 @@ function ActRow({ a, showSeat, projectsOf, titleOf, onSelect }: {
         </ul>
         <div className="mt-0.5 pl-2 text-[10px] text-[#64748B]">
           {d.scope === "state" ? d.reach : rollCall(d)}{" "}
-          {d.document_url && <a href={d.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{d.scope === "state" ? `LIS record for ${d.document}` : d.document}</a>}
+          {d.document_url && <a href={d.document_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">{d.scope === "state" ? `General Assembly record for ${d.document}` : d.document}</a>}
         </div>
         {projects.length > 0 && (
           <div className="mt-1 pl-2 flex flex-wrap gap-1">
@@ -1858,6 +1861,7 @@ function PoliticianCard({ p, focused, onFocus, projectsOf, titleOf, onSelect }: 
     <article id={cardId(p.key)} className={`rounded-lg border p-2.5 ${focused ? "border-[#10132A] bg-[#F8FAFC]" : "border-[#E2E8F0]"}`}>
       <button type="button" onClick={() => onFocus(p.key)} aria-pressed={focused} className="text-left w-full">
         <span className="text-[13px] font-medium text-[#10132A]">{p.name}</span>
+        {formerName(p.key) && <span className="text-[10px] text-[#64748B]"> (formerly {formerName(p.key)})</span>}
         <span className="block text-[10px]" style={{ color: p.seats.length ? SEAT_STYLE[p.seats[0].body].ink : "#64748B" }}>
           {p.seats.length ? p.seats.map(seatLabel).join(" · ") : placeOf(p)}
         </span>

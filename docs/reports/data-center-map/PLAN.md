@@ -713,6 +713,18 @@ VPAP's rows made. Production already marks each pair as possible twins
 entity (section 7: the name and the Virginia office agree), which adds 8
 gift lines (1,117 in all). Fixing production needs your approval.
 
+**Officials audit (2026-11-03, at your request).** Every vote and gift
+the money view uses was checked against the General Assembly's LIS files
+and each gift's committee (verification-log.md, section 7). The only
+misplaced records are the two above; migration 316 moves their 7,274
+votes rows and 4,700 roll-call relationships to their own records and
+gives those records their LIS keys, so the next vote load finds them. It
+waits for approval. Names on the page carry no middle initials, and
+districts read "District 28", not "HD 28" (`src/lib/dc-map/names.ts`).
+Senator Emily Jordan's card reads "formerly Emily Brewer", so the gift to
+"Brewer for Delegate - Emily" reads as hers. Wheeler's $7,500 from the
+IBEW PAC (Jun. 5, 2023), missing from the county lines, is added.
+
 A review bar takes the reviewer's name; the panel's review
 section posts decisions to `/api/dc-map/review`, which answers only in
 review mode, on a local host name, to a same-origin JSON request, and

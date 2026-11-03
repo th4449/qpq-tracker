@@ -101,8 +101,11 @@ export function seatOf(official: { key: string; member?: string | null }, date: 
 
 export const SEAT_WORD: Record<SeatBody, string> = { House: "Delegate", Senate: "Senator", Supervisors: "Supervisor" };
 
-// "Delegate, HD 28", "Supervisor, Neabsco District", "Chair at-large, Prince William".
+// "District 28" for "HD 28" or "SD 28"; a supervisor district keeps its name.
+export const districtWord = (district: string) => district.replace(/^[HS]D (\d+)$/, "District $1");
+
+// "Delegate, District 28", "Supervisor, Neabsco District", "Chair at-large, Prince William".
 export function seatLabel(s: Seat): string {
   if (s.body === "Supervisors") return s.district === "At-large" ? `Chair at-large, ${s.county}` : `Supervisor, ${s.district} District`;
-  return `${SEAT_WORD[s.body]}, ${s.district}`;
+  return `${SEAT_WORD[s.body]}, ${districtWord(s.district)}`;
 }

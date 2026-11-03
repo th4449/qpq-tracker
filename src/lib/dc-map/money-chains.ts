@@ -14,6 +14,7 @@
 
 import type { ReviewApplication, ReviewCopyTeste, ReviewMoneyLine, ReviewStateDecision, ReviewVoteRecord, VoteTally } from "./data";
 import type { Seat } from "./seats";
+import { displayName } from "./names";
 
 // A board member's vote, a legislator's recorded position on a roll call, or
 // a governor's action on a bill.
@@ -77,7 +78,7 @@ export function daysBetween(from: string, to: string): number {
 
 function positionsOf(county: string, tally: VoteTally, names: Record<string, string> = {}) {
   const m = new Map<string, { name: string; position: Position }>();
-  for (const p of POSITIONS) for (const n of tally[p as keyof VoteTally] ?? []) m.set(officialKey(county, n), { name: names[n] ?? n, position: p });
+  for (const p of POSITIONS) for (const n of tally[p as keyof VoteTally] ?? []) m.set(officialKey(county, n), { name: displayName(names[n] ?? n), position: p });
   return m;
 }
 
@@ -116,7 +117,7 @@ export function decisionsFrom(copyTestes: ReviewCopyTeste[], voteRecords: Review
     out.push({
       key: s.record_key, county: s.county, title: s.title, date: s.date, scope: "state", application_keys: [],
       document: s.bill, document_url: s.url, page: null, ocr: false, motion: null, vote_line: null,
-      positions: new Map(s.actions.map((a) => [a.official_key, { name: a.name, position: a.position, date: a.date, body: a.body, roll: a.roll, member: a.member ?? null }])),
+      positions: new Map(s.actions.map((a) => [a.official_key, { name: displayName(a.name, a.official_key), position: a.position, date: a.date, body: a.body, roll: a.roll, member: a.member ?? null }])),
       outcome: { text: `${s.status}. ${s.reach}`, url: s.url }, source: "state", status: s.status, reach: s.reach, rolls: s.rolls,
     });
   }
@@ -149,7 +150,7 @@ export function buildChains(lines: ReviewMoneyLine[], decisions: Decision[], par
           .map((line) => ({ line, days: daysBetween(at, line.date) }))
           .filter((x) => x.days >= -WINDOW.before && x.days <= WINDOW.after)
           .sort((a, b) => a.days - b.days);
-        if (mine.length) officials.push({ key, name: mine[0].line.official_name || pos.name, position: pos.position, body: pos.body, roll: pos.roll, date: pos.date, member: pos.member, lines: mine });
+        if (mine.length) officials.push({ key, name: displayName(mine[0].line.official_name || pos.name, key), position: pos.position, body: pos.body, roll: pos.roll, date: pos.date, member: pos.member, lines: mine });
       }
       if (!officials.length) continue;
       const names = d.application_keys.flatMap((k) => parties.get(k) ?? []).map(norm).filter((n) => n.length >= 4);

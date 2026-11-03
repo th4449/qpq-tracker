@@ -17,6 +17,7 @@ describe("seatOf", () => {
     expect(s && seatLabel(s)).toBe("Supervisor, Neabsco District");
     expect(seatOf({ key: "Prince William:angry" }, "2024-05-30")).toBeNull();
     expect(seatLabel(seatOf({ key: "Prince William:wheeler" }, "2022-11-01")!)).toBe("Chair at-large, Prince William");
+    expect(seatLabel(seatOf({ key: "Virginia:x", member: "H0301" }, "2025-01-23")!)).toBe("Delegate, District 28");
   });
 
   it("leaves out a seat that only touches the county line", () => {
