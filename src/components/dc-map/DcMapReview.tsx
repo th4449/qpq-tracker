@@ -28,7 +28,7 @@ import {
 } from "@/lib/dc-map/paperwork";
 import { ReviewControls, type UnitOption } from "./ReviewControls";
 import type {
-  CopyTesteTally, ProposalLink, ReviewApplication, ReviewCopyTeste, ReviewCountyBuilding, ReviewCountyCampus, ReviewIdentification, ReviewLandmarcRecord,
+  CopyTesteTally, ProposalLink, ReviewApplication, ReviewCopyTeste, ReviewCountyBuilding, ReviewCountyCampus, ReviewDisclosure, ReviewIdentification, ReviewLandmarcRecord,
   ReviewPayload, ReviewPendingCase, ReviewPlan, ReviewProject, ReviewSite,
 } from "@/lib/dc-map/data";
 
@@ -278,6 +278,11 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     for (const t of payload.copy_testes ?? []) m.set(t.application_key, [...(m.get(t.application_key) ?? []), t]);
     return m;
   }, [payload.copy_testes]);
+  const disclosuresByApp = useMemo(() => {
+    const m = new Map<string, ReviewDisclosure[]>();
+    for (const d of payload.disclosures ?? []) m.set(d.application_key, [...(m.get(d.application_key) ?? []), d]);
+    return m;
+  }, [payload.disclosures]);
   const sortedFor = useCallback((p: ReviewProject) => sortRecords(p, applicationsFor(p), landmarcByApp, identsByApp), [applicationsFor, landmarcByApp, identsByApp]);
   const plansFor = useCallback((p: ReviewProject) => collect(plansByUnit, p.pnnl_keys)
     .sort((a, b) => (b.application_date ?? "").localeCompare(a.application_date ?? "")), [plansByUnit]);
@@ -652,7 +657,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       }} />
   ) : null;
   const panel = project ? (
-    <ProjectPanel project={project} sorted={sortedFor(project)} testesByApp={testesByApp} plans={plansFor(project)} pending={pendingFor(project)}
+    <ProjectPanel project={project} sorted={sortedFor(project)} testesByApp={testesByApp} disclosuresByApp={disclosuresByApp} plans={plansFor(project)} pending={pendingFor(project)}
       sitesByKey={sitesByKey} buildingsByKey={buildingsByKey} campusesByKey={campusesByKey} review={review}
       stage={stageByKey.get(project.proposal_key) ?? { stage: "existing", basis: "" }}
       onZoom={() => showOnMap(project)} closeLabel={phone ? `Back to ${tab}` : "Close"}
@@ -863,10 +868,11 @@ function shownFlags(p: ReviewProject, dataCenterApplications: number): ReviewPro
   return p.flags.filter((f) => !(f === "no_data_center_application_found" && dataCenterApplications > 0));
 }
 
-function ProjectPanel({ project, sorted, testesByApp, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, onZoom, onClose, closeLabel }: {
+function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, onZoom, onClose, closeLabel }: {
   project: ReviewProject;
   sorted: SortedRecords;
   testesByApp: Map<string, ReviewCopyTeste[]>;
+  disclosuresByApp: Map<string, ReviewDisclosure[]>;
   plans: ReviewPlan[];
   pending: ReviewPendingCase[];
   sitesByKey: Map<string, ReviewSite>;
@@ -992,6 +998,16 @@ function ProjectPanel({ project, sorted, testesByApp, plans, pending, sitesByKey
         )}
       </PanelSection>
 
+      <PanelSection title="Parties and sworn disclosures">
+        {dataCenter.length === 0 ? (
+          <p className="text-[11px] text-[#94A3B8]">Shown once a data center application is identified.</p>
+        ) : (
+          <ul className="space-y-3">
+            {dataCenter.map(({ application: a }) => <DisclosureBlock key={a.key} number={a.number ?? a.key} docs={disclosuresByApp.get(a.key) ?? []} county={a.county} />)}
+          </ul>
+        )}
+      </PanelSection>
+
       <PanelSection title="Rules that apply">
         {rules.length > 0 && <ul className="space-y-2 mb-2">{rules.map((a) => <ApplicationRow key={a.key} a={a} />)}</ul>}
         <p className="text-[11px] text-[#94A3B8]">
@@ -1008,9 +1024,9 @@ function ProjectPanel({ project, sorted, testesByApp, plans, pending, sitesByKey
           </ul>
         )}
         <p className="text-[11px] text-[#94A3B8]">
-          Gifts to the officials who voted, from the applicant, the owners named in each disclosure, the lawyers and the
-          operator. Each dated against the vote and kept by kind. Parties arrive in phase 4. The money waits on plan
-          decision 8: the state&apos;s campaign finance hosts bar automated collection.
+          Gifts to the officials who voted, from the applicant, the companies and people named in each disclosure (listed
+          above, people kept off the panel for now), the lawyers and the operator. Each dated against the vote and kept by
+          kind. The money waits on plan decision 8: the state&apos;s campaign finance hosts bar automated collection.
         </p>
       </PanelSection>
 
@@ -1202,6 +1218,101 @@ function ApplicationRow({ a }: { a: ReviewApplication }) {
           ))}
         </div>
       )}
+    </li>
+  );
+}
+
+const QUESTION_LABEL: Record<NonNullable<ReviewDisclosure["board_answers"]>[number]["question"], string> = {
+  interest_in_land: "Any Board member's interest in the land (item C-4(b))",
+  business_or_gift: "Any Board member's business or financial relationship with the parties in the prior 12 months, including gifts of $100 or more (item C-4(c))",
+  other: "Other sworn answer",
+};
+const isNone = (s: string | null) => Boolean(s && /^none\.?$/i.test(s.trim()));
+
+// The date a disclosure was signed, from its file name ("DISCLOSURE
+// 05-18-11.PDF", "12-29-2021"), else the day it was added to LandMARC:
+// many older files were all added on one day when the county moved systems.
+function disclosureDate(d: ReviewDisclosure): string {
+  const m = d.document.match(/(\d{1,2})[-. ](\d{1,2})[-. ](\d{2}(?:\d{2})?)(?!\d)/);
+  if (m) {
+    const y = m[3].length === 2 ? `20${m[3]}` : m[3];
+    const mo = Number(m[1]), da = Number(m[2]);
+    if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) return `${y}-${String(mo).padStart(2, "0")}-${String(da).padStart(2, "0")}`;
+  }
+  return d.added_on ?? "";
+}
+
+// One application's disclosure documents: the organizations in its latest
+// affidavit, every sworn answer about Board members (anything other than
+// "None" quoted in full), any Board Member Meeting Form, and the
+// reaffirmations. People's names stay off the panel (PLAN.md section 12, item 3).
+function DisclosureBlock({ number, docs, county }: { number: string; docs: ReviewDisclosure[]; county: string }) {
+  const affidavits = docs.filter((d) => d.form === "affidavit").sort((a, b) => disclosureDate(a).localeCompare(disclosureDate(b)));
+  const latest = affidavits[affidavits.length - 1];
+  const meetings = docs.filter((d) => d.form === "board_member_meeting");
+  const reaffirmations = docs.filter((d) => d.form === "reaffirmation");
+  if (!docs.length) {
+    return (
+      <li className="text-[11px]">
+        <strong className="font-medium">{number}</strong>
+        <div className="text-[#94A3B8]">{county === "Loudoun" ? "No disclosure affidavit downloaded for this application." : "Prince William's disclosures are read in phase 4."}</div>
+      </li>
+    );
+  }
+  const named = latest?.organizations?.filter((o) => o.roles.length) ?? [];
+  const chain = latest?.organizations?.filter((o) => !o.roles.length) ?? [];
+  const answers = affidavits.flatMap((d) => (d.board_answers ?? []).map((x) => ({ ...x, d })));
+  const notNone = answers.filter((x) => x.answer && !isNone(x.answer));
+  const unread = answers.filter((x) => !x.answer);
+  const doc = (d: ReviewDisclosure) => (
+    <a href={d.record_url} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline">&ldquo;{d.document}&rdquo;</a>
+  );
+  return (
+    <li className="text-[11px]">
+      <strong className="font-medium">{number}</strong>
+      {latest && (
+        <div className="mt-0.5">
+          <div className="text-[#64748B]">
+            From {doc(latest)}, the latest affidavit
+            {latest.ocr_pages?.length ? ` (${latest.ocr_pages.length === latest.pages ? "a scan, read by OCR" : `${plural(latest.ocr_pages.length, "scanned page")} read by OCR`})` : ""}; unverified:
+          </div>
+          {named.length > 0 && (
+            <ul className="mt-0.5">
+              {named.map((o) => <li key={o.name}>{o.name} <span className="text-[#64748B]">({o.roles.join(", ").toLowerCase()})</span></li>)}
+            </ul>
+          )}
+          {chain.length > 0 && (
+            <details className="mt-0.5">
+              <summary className="text-[#64748B] cursor-pointer">{plural(chain.length, "other company, trust or partnership", "other companies, trusts and partnerships")} in the ownership breakdown or without a role read</summary>
+              <ul className="mt-0.5">{chain.map((o) => <li key={o.name}>{o.name}</li>)}</ul>
+            </details>
+          )}
+        </div>
+      )}
+      {affidavits.length > 0 && (
+        <div className="mt-1">
+          <div className="text-[#64748B]">Sworn answers about Board members, in {plural(affidavits.length, "affidavit")}:</div>
+          {notNone.map((x) => (
+            <blockquote key={`${x.d.record_key}-${x.page}-${x.question}`} className="border-l-2 border-amber-300 pl-2 mt-0.5 text-[#334155]">
+              <div className="text-[#64748B]">{QUESTION_LABEL[x.question]}:</div>
+              <div className="whitespace-pre-line">&ldquo;{x.answer}&rdquo;</div>
+              <span className="text-[#64748B]">({x.d.document}, page {x.page}{x.d.ocr_pages?.includes(x.page) ? ", read by OCR" : ""}; line breaks as filed)</span>
+            </blockquote>
+          ))}
+          {notNone.length === 0 && <div>Every answer read is &ldquo;None&rdquo;.</div>}
+          {unread.length > 0 && <div className="text-amber-900 bg-amber-50 rounded px-1.5 mt-0.5">{plural(unread.length, "answer")} not read from the scan: check {[...new Set(unread.map((x) => x.d.document))].join(", ")}.</div>}
+        </div>
+      )}
+      {meetings.map((m) => (
+        <div key={m.record_key} className="mt-1">
+          <div className="text-[#64748B]">
+            Board Member Meeting Form{m.board_member ? ` filed for ${m.board_member}` : ""}: {doc(m)}
+            {m.ocr ? " (read by OCR; handwriting reads poorly, check the scan)" : ""}
+          </div>
+          <blockquote className="border-l-2 border-[#CBD5E1] pl-2 whitespace-pre-line text-[#334155] max-h-40 overflow-y-auto">{m.verbatim}</blockquote>
+        </div>
+      ))}
+      {reaffirmations.length > 0 && <div className="mt-1 text-[#64748B]">{plural(reaffirmations.length, "reaffirmation")} on record: {reaffirmations.map((r) => r.document).join(", ")}.</div>}
     </li>
   );
 }

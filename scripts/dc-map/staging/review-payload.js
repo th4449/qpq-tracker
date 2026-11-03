@@ -132,6 +132,15 @@ function build() {
     select coalesce(json_agg((payload - 'source_url' - 'sha256' - 'county') || jsonb_build_object('status', status) order by payload->>'application_number'), '[]')
     from dc_review_queue where kind = 'loudoun_copy_teste' and status <> 'rejected'`);
 
+  // Disclosure affidavits: organizations, their roles and the sworn
+  // answers about Board members. Individuals' names (the people listed
+  // under each party, shareholders, the signer) stay in staging until
+  // PLAN.md section 12, item 3 is settled.
+  const disclosures = queryJson(`
+    select coalesce(json_agg((payload - 'source_url' - 'sha256' - 'county' - 'parties' - 'entities' - 'signer') || jsonb_build_object('status', status)
+                             order by payload->>'application_number', payload->>'added_on'), '[]')
+    from dc_review_queue where kind = 'loudoun_disclosure' and status <> 'rejected'`);
+
   const payload = {
     mode: "review",
     generated_at: new Date().toISOString(),
@@ -148,6 +157,7 @@ function build() {
     landmarc_records: landmarcRecords,
     identifications,
     copy_testes: copyTestes,
+    disclosures,
   };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(payload));
@@ -165,6 +175,7 @@ function build() {
     landmarc_records: landmarcRecords.length,
     identifications: identifications.length,
     copy_testes: copyTestes.length,
+    disclosures: disclosures.length,
   };
 }
 

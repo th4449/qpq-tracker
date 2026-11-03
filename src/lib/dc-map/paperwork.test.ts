@@ -131,6 +131,7 @@ describe("applicantsOf", () => {
       { role: "Representative/Authorized Agent", organization: "Stack Infrastructure", person: null },
       { role: "Co-Applicant", organization: null, person: "A Person" },
       { role: "Applicant", organization: "Legacy Conversion Contact", person: null },
+      { role: "Applicant", organization: "Loudoun County Legacy Staff", person: null },
     ] }))).toEqual(["Stack Infrastructure", "A Person"]);
   });
 });

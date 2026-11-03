@@ -130,9 +130,10 @@ export function keyDocuments(record: ReviewLandmarcRecord): { kind: keyof typeof
   ];
 }
 
-// LandMARC puts "Legacy Conversion Contact" on records carried over from
-// the old system: a placeholder, not an applicant.
-const PLACEHOLDER = /^legacy\b/i;
+// LandMARC puts "Legacy Conversion Contact" or "Loudoun County Legacy
+// Staff" on records carried over from the old system: placeholders, not
+// applicants.
+const PLACEHOLDER = /\blegacy\b/i;
 
 export function applicantsOf(record: ReviewLandmarcRecord | null): string[] {
   if (!record) return [];

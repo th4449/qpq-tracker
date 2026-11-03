@@ -577,8 +577,30 @@ the 57 covering applications were searched for "data center"
 (`paperwork-text-matches.js`): 28 mention one. A mention is not a request,
 so these show as *possible* data center applications, with the quote, and
 are not counted. Loudoun now stands at 31 sites with a data center
-application, 45 with only possible ones, and 52 with neither. The 43
-disclosures are saved and read to text; their parties are phase 4. A review bar takes the reviewer's name; the panel's review
+application, 45 with only possible ones, and 52 with neither.
+
+Disclosures, 2026-11-03 (all leads). The 43 disclosure files for 24 of the
+Loudoun data center applications were read (`disclosure-parties.js`): 38
+affidavits, 3 reaffirmations and 2 Board Member Meeting Forms. The panel's
+new "Parties and sworn disclosures" section shows, for each application,
+the companies, trusts and partnerships in its latest affidavit, with their
+relationship where the parties table names it (89 of 260 entries; a row a
+scan leaves ambiguous gets no role), and every sworn answer to items
+C-4(b) and C-4(c): any Board member's interest in the land, and any
+business or financial relationship with the parties in the prior twelve
+months, "including receipt of any gift or donation having a value of $100
+or more". Answers other than "None" are quoted in full. Two name sitting
+supervisors: ZMAP-2008-0017 (May 18, 2011), surveying work for Supervisor
+Sally R. Kurtz ($2,752.00); ZMAP-2019-0003 (Sep 17, 2019), contributions
+over $100 from two Bowman Consulting employees to Supervisors Geary
+Higgins and Ron Meyer. Eleven answers could not be read from the scans and
+are flagged. The two meeting forms record Supervisors Kurtz and McGimsey
+meeting about the Stonewall Secure Business Park in June 2011; they show
+verbatim. Individuals' names (people listed under each party,
+shareholders, partners, trust beneficiaries, signers) stay in staging for
+phase 5 matching and off the panel until item 3 of section 12 is settled.
+The sworn answers and meeting forms are claims about named officials:
+none goes to the public map without your decision. A review bar takes the reviewer's name; the panel's review
 section posts decisions to `/api/dc-map/review`, which answers only in
 review mode, on a local host name, to a same-origin JSON request, and
 writes only to a database on this machine.
@@ -643,6 +665,9 @@ are left alone.
 3. **Private individuals on the map.** Landowners and executives who gave
    to supervisors appear in public filings. Should the map name them only
    when they hold a documented project role, and above a dollar floor?
+   Now concrete: the disclosure affidavits name hundreds of individuals
+   (officers, partners, trust beneficiaries), and two sworn answers name
+   individuals who gave to supervisors (section 10, "Disclosures").
 4. **New state measures.** The sales-and-use tax exemption statute is not a
    `policy_outcomes` row. Adding it, and any other measure the map links
    to, changes site-wide counts. Which projects hold the exemption is in

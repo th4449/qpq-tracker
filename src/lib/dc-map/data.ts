@@ -198,6 +198,29 @@ export type ReviewCopyTeste = {
   evidence_label: "lead";
 };
 
+// A Loudoun disclosure document (scripts/ingest/dc-map/disclosure-parties.js):
+// an affidavit's organizations and its sworn answers about Board members,
+// verbatim; a reaffirmation; or a Board Member Meeting Form, verbatim.
+export type ReviewDisclosure = {
+  record_key: string;
+  application_key: string;
+  application_number: string;
+  document: string;
+  added_on: string | null;
+  record_url: string;
+  ocr: boolean;
+  ocr_pages?: number[];
+  pages?: number;
+  form: "affidavit" | "reaffirmation" | "board_member_meeting";
+  organizations?: { name: string; kind: "corporation" | "partnership"; roles: string[] }[];
+  board_answers?: { question: "interest_in_land" | "business_or_gift" | "other"; answer: string | null; page: number }[];
+  board_member?: string | null;
+  project?: string | null;
+  verbatim?: string;
+  status: "pending" | "accepted" | "rejected";
+  evidence_label: "lead";
+};
+
 export type ProposalLink = { a: string; b: string; basis: "inside_pnnl_campus" | "inside_county_campus" | "county_building_in_pnnl_outline" | "same_county_case" | "data_center_application" | "reviewer_merge"; via: string | null };
 
 export type ReviewLogEntry = { action: "accept" | "reject" | "reopen" | "rename" | "split" | "merge"; reviewer: string; at: string; note: string | null };
@@ -247,6 +270,7 @@ export type ReviewPayload = {
   landmarc_records?: ReviewLandmarcRecord[];
   identifications?: ReviewIdentification[];
   copy_testes?: ReviewCopyTeste[];
+  disclosures?: ReviewDisclosure[];
 };
 
 export function reviewModeEnabled(): boolean {
