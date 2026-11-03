@@ -8,9 +8,11 @@
 //
 // A gift joins a decision when the official it went to cast a recorded
 // position on that decision (yes, no, abstain, absent, recused) and the
-// gift falls in the primary window: 730 days before the vote to 365 days
-// after (PLAN.md section 3, "Windows"). Officials are matched within one
-// county by surname, which is unique on each board in the years read.
+// gift falls in the primary window of one of the official's votes on it: 730
+// days before the vote to 365 days after (PLAN.md section 3, "Windows"). A
+// state bill can hold many votes per member, each with its own question, and
+// none stands for the rest. Officials are matched within one county by
+// surname, which is unique on each board in the years read.
 
 import type { ReviewApplication, ReviewCopyTeste, ReviewMoneyLine, ReviewStateDecision, ReviewVoteRecord, VoteTally } from "./data";
 import type { Seat } from "./seats";
@@ -24,6 +26,10 @@ export const POSITION_LABEL: Record<Position, string> = {
   signed: "Signed", vetoed: "Vetoed", yes: "Yes", no: "No", abstain: "Abstained", recused: "Recused", not_voting: "Not voting", absent: "Absent",
 };
 export const WINDOW = { before: 730, after: 365 };
+
+// One recorded vote by one official. `question` is set for a governor's
+// action; a roll's question is on the decision's `rolls`.
+export type OfficialVote = { position: Position; date: string; body?: string; roll?: string | null; member?: string | null; question?: string | null };
 
 export type Decision = {
   key: string;
@@ -41,9 +47,11 @@ export type Decision = {
   ocr: boolean;
   motion: string | null;
   vote_line: string | null;
-  // By official key. A state decision gives each position its own date,
-  // body, roll and LIS member number.
+  // By official key: the official's last vote on the decision. A state
+  // decision gives it its own date, body, roll and LIS member number.
   positions: Map<string, { name: string; position: Position; date?: string; body?: string; roll?: string | null; member?: string | null }>;
+  // State decisions: every vote by each official, oldest first.
+  votes?: Map<string, OfficialVote[]>;
   outcome: { text: string; url: string | null } | null;
   source: "copy_teste" | "vote_record" | "state";
   // State decisions only.
@@ -114,21 +122,37 @@ export function decisionsFrom(copyTestes: ReviewCopyTeste[], voteRecords: Review
   }
   for (const s of stateDecisions) {
     if (s.status_review === "rejected") continue;
+    const actions = [...s.actions].sort((a, b) => a.date.localeCompare(b.date));
+    const votes = new Map<string, OfficialVote[]>();
+    for (const a of actions) votes.set(a.official_key, [...(votes.get(a.official_key) ?? []), { position: a.position, date: a.date, body: a.body, roll: a.roll, member: a.member ?? null, question: a.question ?? null }]);
     out.push({
       key: s.record_key, county: s.county, title: s.title, date: s.date, scope: "state", application_keys: [],
       document: s.bill, document_url: s.url, page: null, ocr: false, motion: null, vote_line: null,
-      positions: new Map(s.actions.map((a) => [a.official_key, { name: displayName(a.name, a.official_key), position: a.position, date: a.date, body: a.body, roll: a.roll, member: a.member ?? null }])),
+      positions: new Map(actions.map((a) => [a.official_key, { name: displayName(a.name, a.official_key), position: a.position, date: a.date, body: a.body, roll: a.roll, member: a.member ?? null }])),
+      votes,
       outcome: { text: `${s.status}. ${s.reach}`, url: s.url }, source: "state", status: s.status, reach: s.reach, rolls: s.rolls,
     });
   }
   return out;
 }
 
-export type ChainLine = { line: ReviewMoneyLine; days: number };
-export type ChainOfficial = { key: string; name: string; position: Position; body?: string; roll?: string | null; date?: string; member?: string | null; lines: ChainLine[] };
+// `days` runs from `vote`: the official's next vote on the decision after the
+// gift, or the last one when the gift came after them all.
+export type ChainLine = { line: ReviewMoneyLine; days: number; vote: OfficialVote };
+// `position` through `member` describe the official's last vote; `votes` holds
+// them all.
+export type ChainOfficial = { key: string; name: string; position: Position; body?: string; roll?: string | null; date?: string; member?: string | null; votes: OfficialVote[]; lines: ChainLine[] };
 export type Chain = { payer_group: string; decision: Decision; officials: ChainOfficial[]; party: boolean };
 
 const norm = (s: string) => s.toLowerCase().replace(/\b(?:llc|inc|lp|ltd|corp|corporation|company|co|pc|llp|lc|pac)\b\.?/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+// The vote a gift is timed from, or null when it falls in no vote's window.
+export function voteForGift(votes: OfficialVote[], date: string): { vote: OfficialVote; days: number } | null {
+  const inWindow = votes.map((vote) => ({ vote, days: daysBetween(vote.date, date) })).filter((x) => x.days >= -WINDOW.before && x.days <= WINDOW.after);
+  if (!inWindow.length) return null;
+  const ahead = inWindow.filter((x) => x.days <= 0);
+  return ahead.length ? ahead.reduce((a, b) => (b.days > a.days ? b : a)) : inWindow.reduce((a, b) => (b.days < a.days ? b : a));
+}
 
 // Chains, one per payer group and decision, each with the officials who
 // voted on the decision and received money from the payer in the window.
@@ -142,15 +166,17 @@ export function buildChains(lines: ReviewMoneyLine[], decisions: Decision[], par
     for (const g of groups) {
       const officials: ChainOfficial[] = [];
       for (const [key, pos] of d.positions) {
-        // Days run from the official's own action: their roll call, or the
+        // Days run from the official's own action: a roll call, or the
         // governor's veto or signature.
-        const at = pos.date ?? d.date!;
-        const mine = lines
-          .filter((l) => l.status !== "rejected" && l.payer_group === g && l.official_key === key && l.county === d.county)
-          .map((line) => ({ line, days: daysBetween(at, line.date) }))
-          .filter((x) => x.days >= -WINDOW.before && x.days <= WINDOW.after)
-          .sort((a, b) => a.days - b.days);
-        if (mine.length) officials.push({ key, name: displayName(mine[0].line.official_name || pos.name, key), position: pos.position, body: pos.body, roll: pos.roll, date: pos.date, member: pos.member, lines: mine });
+        const votes = d.votes?.get(key) ?? [{ position: pos.position, date: pos.date ?? d.date!, body: pos.body, roll: pos.roll, member: pos.member }];
+        const mine: ChainLine[] = [];
+        for (const line of lines) {
+          if (line.status === "rejected" || line.payer_group !== g || line.official_key !== key || line.county !== d.county) continue;
+          const hit = voteForGift(votes, line.date);
+          if (hit) mine.push({ line, ...hit });
+        }
+        mine.sort((a, b) => a.line.date.localeCompare(b.line.date));
+        if (mine.length) officials.push({ key, name: displayName(mine[0].line.official_name || pos.name, key), position: pos.position, body: pos.body, roll: pos.roll, date: pos.date, member: pos.member, votes, lines: mine });
       }
       if (!officials.length) continue;
       const names = d.application_keys.flatMap((k) => parties.get(k) ?? []).map(norm).filter((n) => n.length >= 4);
@@ -181,22 +207,14 @@ export function groupChains(chains: Chain[]): Chain[][] {
 }
 
 // "261 days before the vote", "169 days after"; a governor's row says
-// "before the veto" or "before the signature".
-export function timing(days: number, act = "vote"): string {
-  if (days === 0) return `the day of the ${act}`;
+// "before the veto" or "before the signature". With `on`, it names the day:
+// "61 days before the vote of Feb. 22, 2025".
+export function timing(days: number, act = "vote", on?: string): string {
+  const of = on ? ` of ${on}` : "";
+  if (days === 0) return `the day of the ${act}${of}`;
   const n = Math.abs(days);
-  return days < 0 ? `${n} day${n === 1 ? "" : "s"} before the ${act}` : `${n} day${n === 1 ? "" : "s"} after`;
-}
-
-// The motion a roll was on, when it was against the bill: "Subcommittee
-// recommends laying on the table" makes the positions "Yes on tabling" and
-// "No on tabling".
-export function motionOf(question: string | undefined): string | null {
-  if (!question) return null;
-  if (/lay(ing)? on the table|laid on the table/i.test(question)) return "tabling";
-  if (/pass(ed)? by indefinitely/i.test(question)) return "passing by indefinitely";
-  if (/continued to/i.test(question)) return "continuing";
-  return null;
+  if (days < 0) return `${n} day${n === 1 ? "" : "s"} before the ${act}${of}`;
+  return `${n} day${n === 1 ? "" : "s"} after${on ? ` the ${act}${of}` : ""}`;
 }
 
 export const actOf = (p: Position) => (p === "vetoed" ? "veto" : p === "signed" ? "signature" : "vote");
@@ -207,11 +225,24 @@ export function rollCall(d: Decision): string {
     .filter(([, names]) => names.length).map(([p, names]) => `${POSITION_LABEL[p]}: ${names.join(", ")}`).join("; ");
 }
 
+// One roll on a state card: how each side split, and who on each side
+// received the payer's money in the window.
+export type RollSide = { position: Position; total: number; paid: ChainOfficial[] };
+export function rollSides(chain: Chain, roll: string): RollSide[] {
+  const all = [...(chain.decision.votes ?? new Map<string, OfficialVote[]>()).values()].flat().filter((v) => v.roll === roll);
+  return POSITIONS.map((position) => ({
+    position,
+    total: all.filter((v) => v.position === position).length,
+    paid: chain.officials.filter((o) => o.votes.some((v) => v.roll === roll && v.position === position)),
+  })).filter((s) => s.total > 0);
+}
+
 // The money view by politician: each official who received the payer's
 // money in the window of a recorded action, the local seat held at each
-// action (null outside the two counties), and each gift once, though it
-// may fall in more than one action's window.
-export type PoliticianAct = { decision: Decision; position: Position; date: string | null; roll?: string | null; body?: string; seat: Seat | null; lines: ChainLine[] };
+// vote (null outside the two counties), and each gift once, though it may
+// fall in more than one decision's window.
+export type PoliticianVote = OfficialVote & { seat: Seat | null };
+export type PoliticianAct = { decision: Decision; votes: PoliticianVote[]; lines: ChainLine[] };
 export type Politician = { key: string; name: string; seats: Seat[]; acts: PoliticianAct[]; lines: ReviewMoneyLine[] };
 
 type SeatOf = (official: { key: string; member?: string | null }, date: string | null | undefined) => Seat | null;
@@ -223,17 +254,17 @@ export function politiciansFrom(chains: Chain[], seatOf: SeatOf): Politician[] {
   const byKey = new Map<string, Politician>();
   for (const c of chains) for (const o of c.officials) {
     const p = byKey.get(o.key) ?? { key: o.key, name: o.name, seats: [], acts: [], lines: [] };
-    const date = o.date ?? c.decision.date;
-    const seat = seatOf(o, date);
-    p.acts.push({ decision: c.decision, position: o.position, date, roll: o.roll, body: o.body, seat, lines: o.lines });
-    if (seat && !p.seats.includes(seat)) p.seats.push(seat);
+    const votes = o.votes.map((v) => ({ ...v, seat: seatOf({ key: o.key, member: v.member }, v.date) }));
+    p.acts.push({ decision: c.decision, votes, lines: o.lines });
+    for (const v of votes) if (v.seat && !p.seats.includes(v.seat)) p.seats.push(v.seat);
     for (const l of o.lines) if (!p.lines.some((x) => x.record_key === l.line.record_key)) p.lines.push(l.line);
     byKey.set(o.key, p);
   }
   const total = (p: Politician) => p.lines.reduce((n, l) => n + l.amount, 0);
   const out = [...byKey.values()];
   for (const p of out) {
-    p.acts.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
+    const last = (a: PoliticianAct) => a.votes[a.votes.length - 1]?.date ?? "";
+    p.acts.sort((a, b) => last(a).localeCompare(last(b)));
     p.lines.sort((a, b) => a.date.localeCompare(b.date));
     p.seats.sort((a, b) => SEAT_ORDER.indexOf(a.body) - SEAT_ORDER.indexOf(b.body) || districtNo(a) - districtNo(b));
   }

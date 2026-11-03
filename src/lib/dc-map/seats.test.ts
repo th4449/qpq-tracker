@@ -8,7 +8,8 @@ import { seatLabel, seatOf } from "./seats";
 
 describe("seatOf", () => {
   it("follows a delegate who moved to the Senate", () => {
-    expect(seatOf({ key: "Virginia:x", member: "S0133" }, "2024-02-13")?.district).toBe("HD 26");
+    expect(seatOf({ key: "Virginia:x", member: "H0381" }, "2024-02-13")?.district).toBe("HD 26");
+    expect(seatOf({ key: "Virginia:x", member: "H0381" }, "2024-11-13")?.district).toBe("HD 26");
     expect(seatOf({ key: "Virginia:x", member: "S0133" }, "2025-02-04")?.district).toBe("SD 32");
   });
 

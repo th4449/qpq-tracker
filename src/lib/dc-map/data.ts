@@ -295,10 +295,13 @@ export type ReviewStateDecision = {
   reach: string;
   date: string;
   url: string;
-  rolls: { roll: string; chamber: "House" | "Senate"; date: string; question: string; url: string }[];
-  // `member` is the LIS member number, which places a legislator in a
-  // local seat (seats.ts).
-  actions: { official_key: string; name: string; position: StatePosition; date: string; body: "House" | "Senate" | "Governor"; roll: string | null; member?: string | null }[];
+  // Every substantive roll on the bill, from the General Assembly's files.
+  // `chamber` names who cast it: "House", "Senate committee".
+  rolls: { roll: string; chamber: string; date: string; question: string; url: string }[];
+  // One row per member per roll, and the governor's veto or signature, whose
+  // `question` is the bill history's line. `member` is the LIS member number,
+  // which places a legislator in a local seat (seats.ts).
+  actions: { official_key: string; name: string; position: StatePosition; date: string; body: string; roll: string | null; member?: string | null; question?: string }[];
   source_note: string;
   status_review: "pending" | "accepted" | "rejected";
   evidence_label: "lead";

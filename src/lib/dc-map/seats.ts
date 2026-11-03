@@ -13,10 +13,9 @@
 // Delegates: each member's "service by session" table on the House Clerk's
 // history site. Senators: the Senate's member directory; all five sat in
 // the 2025 and 2026 sessions (LIS member files) and were elected in 2023
-// for 2024 to 2027. Legislators key by the member number the 2025 and 2026
-// LIS member files give. Kannan Srinivasan's House seat keys by the Senate
-// number too, since a chain holds one number per member; the 2024 file gives
-// the House number, H0381. Prince William's supervisors: the board listed on the
+// for 2024 to 2027. Legislators key by the LIS member number on the roll: a
+// member who changed chambers has one for each seat. Prince William's
+// supervisors: the board listed on the
 // county's Oct. 20, 2020 agenda, the term elected in 2019. The map draws the
 // county's current supervisor lines; that board was elected on the lines in
 // force in 2019.
@@ -69,7 +68,7 @@ export const SEATS: Seat[] = [
   HOUSE("H0404", "Margaret A. Franklin", 23, [2026], 10060),
   HOUSE("H0227", "Luke E. Torian", 24, [2024, 2025, 2026], 8678),
   HOUSE("H0343", "Briana D. Sewell", 25, [2024, 2025, 2026], 10007),
-  HOUSE("S0133", "Kannan Srinivasan", 26, [2024], 10036),
+  HOUSE("H0381", "Kannan Srinivasan", 26, [2024], 10036),
   HOUSE("H0385", "JJ Singh", 26, [2025, 2026], 10050),
   HOUSE("H0380", "Atoosa R. Reaser", 27, [2024, 2025, 2026], 10029),
   HOUSE("H0301", "David A. Reid", 28, [2024, 2025, 2026], 9961),

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { committeeNames, rollIds, sameName } = require("./audit-officials.js");
+const { committeeNames, sameName } = require("./audit-officials.js");
 
 describe("committeeNames", () => {
   it("accepts the member's own committee under the names the record uses", () => {
@@ -33,13 +33,5 @@ describe("sameName", () => {
     expect(sameName("Kannan Srinivasan (Virginia candidate)", "Kannan Srinivasan")).toBe(true);
     expect(sameName("Michael J. Jones", "Mike Jones")).toBe(true);
     expect(sameName("David A. Reid", "John Reid")).toBe(false);
-  });
-});
-
-describe("rollIds", () => {
-  it("gives the ids a chamber and number can have in VOTE.CSV", () => {
-    expect(rollIds("senate", 1527)).toEqual(["SV1527"]);
-    expect(rollIds("house", 660)).toContain("HV0660");
-    expect(rollIds("house", 2619864)).toContain("2619864");
   });
 });

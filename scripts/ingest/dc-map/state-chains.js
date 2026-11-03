@@ -1,32 +1,27 @@
 // scripts/ingest/dc-map/state-chains.js
 //
-// The study's Virginia state chains for the money view (PLAN.md section
-// 10): gifts from the payers the study names, to the legislators and
-// governors who acted on the 12 Virginia data center bills the study
-// tracks, from records already in the production database. It only reads
-// production (select queries) and writes pending leads to local staging.
+// The study's Virginia state chains for the money view (PLAN.md section 10):
+// every substantive recorded vote on the Virginia data center bills the study
+// tracks, each with its question, and the gifts from the payers the study
+// names. It only reads production (select queries) and writes pending leads to
+// local staging.
 //
-//   decisions  each bill, with the roll calls the study linked to it
-//              (relationships "voted_on", whose description gives the roll
-//              id and its question, e.g. "H VOTE: Passage (55-Y 42-N 1-A)"),
-//              each legislator's recorded position on them, and the
-//              governor's veto or signature where the study records it.
-//              Fragments of fewer than 20 members are left out.
+//   decisions  each bill, from the General Assembly's own files (LIS data files
+//              on lis.blob.core.windows.net/lisfiles/<session>/: VOTE.CSV,
+//              HISTORY.CSV, Members.csv, BILLS.CSV, saved under
+//              data/dc-map/raw/lis/<session>/): every committee, subcommittee
+//              and floor roll with a history line on the bill, each member's
+//              position on it, and the governor's veto or signature from the
+//              same history. Rolls that only move a bill along (reading
+//              dispensed, passed by for the day, a chamber insisting or acceding
+//              before a conference) are left out and counted in the log.
+//   members    LIS member numbers to database records, by the va_lis key.
 //   money      the payers' gifts to those legislators, and to the governors'
 //              committees: Spirit of Virginia (Youngkin's PAC) and the
 //              Spanberger Inaugural Committee 2026. The rows are VPAP's, as
 //              loaded for the study; VPAP republishes the ELECT filings.
 //
 // The two utility commission orders carry no member votes and are left out.
-//
-// Roll calls the database lacks come from the General Assembly's own bulk
-// files (LIS data files on lis.blob.core.windows.net/lisfiles/<session>/:
-// VOTE.CSV, HISTORY.CSV, Members.csv, BILLS.CSV), saved by hand under
-// data/dc-map/raw/lis/<session>/ on 2026-11-03: the subcommittee votes that
-// tabled HB 2578 (2025) and HB 155 (2026), and both chambers' votes of Apr
-// 22, 2026 on the governor's amendments to SB 253 and HB 1393, the last
-// legislative votes on them. A member on two rolls of one bill keeps the
-// later one; the card lists only the rolls that hold someone's position.
 //
 //   node scripts/ingest/dc-map/state-chains.js [--dry-run]
 
@@ -35,17 +30,24 @@ const path = require("path");
 const { csvParse, csvParseRows } = require("d3");
 const { supabase } = require("../_lib");
 const { queueSql, runSql } = require("./staging");
+const { FLOOR_ROLL } = require("../va-ga-votes");
 
 const LIS_DIR = path.resolve(__dirname, "..", "..", "..", "data/dc-map/raw/lis");
-// Bills and rolls to add from the LIS files. `bill_outcome: false` marks a
-// bill the study names that has no outcome row in the database.
-const LIS_ROLLS = [
-  { bill: "HB2578", session: "20251", rolls: ["H14004V2512007"], tabled: true },
-  { bill: "HB155", session: "20261", rolls: ["H14003V2612610"], tabled: true },
-  { bill: "SB253", session: "20261", rolls: ["26111420", "SV1527"] },
-  { bill: "HB1393", session: "20261", rolls: ["26111391", "SV1663"] },
+// Bills the study names that have no outcome row in the database. Each was
+// laid on the table in subcommittee.
+const EXTRA_BILLS = [
+  { bill: "HB2578", session: "20251", status: "tabled" },
+  { bill: "HB155", session: "20261", status: "tabled" },
 ];
 const LIS_POSITION = { Y: "yes", N: "no", A: "abstain", X: "not_voting" };
+const POSITION = { yea: "yes", nay: "no", present: "abstain", not_voting: "not_voting" };
+
+// Recorded votes that only move a bill along.
+const PROCEDURAL = /reading dispensed|reading waived|passed by for the day|voice vote|insisted on|acceded to request|requested (?:second )?conference/i;
+
+// Until migration 317 gives the record this alias: a member's House number,
+// and the Senate number the record holds.
+const PENDING_ALIASES = { H0381: "S0133" };
 
 // Donor entity name in production → the payer as the map names it.
 const PAYERS = {
@@ -60,6 +62,8 @@ const GOVERNORS = {
   youngkin: { key: "Virginia:governor:youngkin", name: "Glenn Youngkin" },
   spanberger: { key: "Virginia:governor:spanberger", name: "Abigail Spanberger" },
 };
+// Spanberger took office on Jan. 17, 2026.
+const governorOn = (date) => (date < "2026-01-17" ? GOVERNORS.youngkin : GOVERNORS.spanberger);
 
 // "Kannan Srinivasan (Virginia candidate)" reads as the person's name.
 const personName = (name) => name.replace(/\s+\(Virginia candidate\)$/, "");
@@ -69,15 +73,6 @@ const personName = (name) => name.replace(/\s+\(Virginia candidate\)$/, "");
 const COMMITTEES = {
   "a1a17105-faa7-4f86-9f3b-91fa140125fa": { governor: "youngkin", basis: "Spirit of Virginia, Youngkin's PAC" },
   "ec739b62-b536-4c4c-a79d-ed2f47d4c8e6": { governor: "spanberger", basis: "the committee for Spanberger's inauguration" },
-};
-
-// Governor actions the study records, by bill (evidence-virginia.md,
-// section 7, chains 5 and 9; the outcome rows' status and date).
-const GOVERNOR_ACTIONS = {
-  HB1601: { governor: "youngkin", position: "vetoed", date: "2025-05-02" },
-  SB1449: { governor: "youngkin", position: "vetoed", date: "2025-05-02" },
-  SB253: { governor: "spanberger", position: "signed", date: "2026-05-14" },
-  HB1393: { governor: "spanberger", position: "signed", date: "2026-05-14" },
 };
 
 // What the two cost-allocation bills are: their titles name the pilot
@@ -94,9 +89,6 @@ const STATUS = {
   failed: ["Failed", "Would have applied to data centers across Virginia; did not become law."],
   passed: ["Passed", "Passed the General Assembly; no enactment on record."],
 };
-
-const POSITION = { yea: "yes", nay: "no", present: "abstain", not_voting: "not_voting" };
-const ROLL = /^Vote (yea|nay|present|not_voting) on VA GA roll (\S+) \((.*)\)$/;
 
 async function all(query) {
   const out = [];
@@ -118,105 +110,105 @@ function subjectOf(title) {
   return SUBJECT[bill] ?? (title.split("): ")[1] ?? title).split(/\.\s/)[0].replace(/\.$/, "");
 }
 
-// Rolls from the relationship rows, each with its question and members.
-function rollsFrom(rels, names) {
-  const rolls = new Map();
-  for (const r of rels) {
-    const m = (r.description ?? "").match(ROLL);
-    if (!m) continue;
-    const [, pos, roll, question] = m;
-    const key = `${r.target_outcome_id}|${roll}`;
-    if (!rolls.has(key)) {
-      const q = question.trim();
-      rolls.set(key, { outcome_id: r.target_outcome_id, roll, date: r.date, chamber: q.startsWith("S ") ? "Senate" : "House", question: q.replace(/^[HS]\s+(VOTE:\s*)?/, "").replace(/\s{2,}/g, " "), url: r.source_url, members: [] });
-    }
-    rolls.get(key).members.push({ id: r.source_entity_id, name: names.get(r.source_entity_id) ?? r.source_entity_id, position: POSITION[pos] });
-  }
-  return [...rolls.values()].filter((r) => r.members.length >= 20);
-}
-
-// "1/30/2025" to "2025-01-30".
-const usDate = (s) => { const [m, d, y] = s.split("/"); return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`; };
+// "1/30/2025" or "2024-02-13T00:00:00" (the 2024 files) to "2025-01-30".
+const usDate = (s) => {
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const [m, d, y] = s.split("/");
+  return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+};
 
 // VOTE.CSV rows by roll id. The 2024 file pads its ids with spaces.
 const parseVotes = (text) => new Map(csvParseRows(text).filter((r) => r[0]).map((r) => [r[0].trim(), r.slice(1)]));
 
-// One session's LIS files, parsed. A session saved for the audit alone has
-// only VOTE.CSV and Members.csv.
+// HISTORY.CSV by position: the 2024 file's header has stray spaces, and it
+// pads its refids.
+const parseHistory = (text) => csvParseRows(text).slice(1).filter((r) => r[0])
+  .map((r) => ({ Bill_id: r[0].trim(), History_date: (r[1] ?? "").trim(), History_description: (r[2] ?? "").trim(), History_refid: (r[3] ?? "").trim() }));
+
+// One session's LIS files, parsed.
 function readLis(session) {
   const read = (f) => {
     const file = path.join(LIS_DIR, session, f);
     return fs.existsSync(file) ? fs.readFileSync(file, "latin1") : "";
   };
   return {
-    history: csvParse(read("HISTORY.CSV")),
+    history: parseHistory(read("HISTORY.CSV")),
     votes: parseVotes(read("VOTE.CSV")),
     members: new Map(csvParse(read("Members.csv")).map((m) => [m.MBR_MBRNO, m.MBR_NAME.trim()])),
     bills: new Map(csvParse(read("BILLS.CSV")).map((b) => [b.Bill_id, b])),
   };
 }
 
-// The rolls named in `spec`, from parsed LIS files, in the shape rollsFrom
-// returns. Each member keys to their database entity when one carries
-// their LIS member number. The question is the history line ("H
-// Subcommittee recommends laying on the table (4-Y 1-N)").
-function lisRolls(spec, lis, outcomeId, entityByMember) {
-  return spec.rolls.map((id) => {
-    const h = lis.history.find((r) => r.Bill_id === spec.bill && r.History_refid === id);
-    const v = lis.votes.get(id);
-    if (!h || !v) throw new Error(`${spec.bill} roll ${id} not in the ${spec.session} LIS files`);
-    const q = h.History_description.trim();
-    const house = q.startsWith("H ");
-    const committee = /subcommittee/i.test(q) ? " subcommittee" : /^\S+\s+Reported from/i.test(q) ? " committee" : "";
-    const members = [];
-    for (let i = 0; i + 1 < v.length; i += 2) {
-      if (!v[i] || !LIS_POSITION[v[i + 1]]) continue;
-      const e = entityByMember.get(v[i]);
-      members.push({ id: e?.id ?? `lis:${v[i]}`, name: e?.name ?? lis.members.get(v[i]) ?? v[i], position: LIS_POSITION[v[i + 1]] });
-    }
-    return {
-      outcome_id: outcomeId, roll: id, date: usDate(h.History_date), chamber: house ? "House" : "Senate", body: `${house ? "House" : "Senate"}${committee}`,
-      question: q.replace(/^[HS]\s+/, "").replace(/\s{2,}/g, " "),
-      url: `https://lis.virginia.gov/bill-details/${spec.session}/${spec.bill}`, members,
-    };
-  });
+// Who cast a roll: "House", "Senate", "House committee", "House subcommittee".
+function bodyOf(refid, description) {
+  const chamber = description.startsWith("S ") ? "Senate" : "House";
+  if (/subcommittee/i.test(description)) return `${chamber} subcommittee`;
+  if (!FLOOR_ROLL.test(refid) || /^[HS]\s+(?:Reported from|Continued to|Rereferred)/.test(description)) return `${chamber} committee`;
+  return chamber;
 }
 
-// `memberOf` gives each entity its LIS member number, which places the
-// member in a local seat (src/lib/dc-map/seats.ts).
-function decisionsFrom(outcomes, rolls, memberOf = new Map()) {
-  return outcomes.map((o) => {
-    const bill = billOf(o.title);
-    const mine = rolls.filter((r) => r.outcome_id === o.id).sort((a, b) => a.date.localeCompare(b.date));
-    const actions = new Map();
-    // A member on two rolls of one bill keeps the later one.
-    for (const r of mine) for (const m of r.members) actions.set(`Virginia:${m.id}`, {
-      official_key: `Virginia:${m.id}`, name: m.name, position: m.position, date: r.date, body: r.body ?? r.chamber, roll: r.roll,
-      member: memberOf.get(m.id) ?? (m.id.startsWith("lis:") ? m.id.slice(4) : null),
-    });
-    const g = GOVERNOR_ACTIONS[bill];
-    if (g) actions.set(GOVERNORS[g.governor].key, {
-      official_key: GOVERNORS[g.governor].key, name: GOVERNORS[g.governor].name, position: g.position, date: g.date, body: "Governor", roll: null,
-    });
-    const [status, reach] = STATUS[o.status] ?? [o.status, "Statewide measure on data centers."];
+// "H Read third time and passed House (57-Y 40-N)" to the question as LIS words
+// it, without the chamber letter.
+const questionOf = (description) => description.replace(/^[HS]\s+(?:VOTE:\s*)?/, "").replace(/\s{2,}/g, " ").trim();
+
+// Every roll with a history line on the bill and a roster, oldest first, each
+// member keyed to a database record where one carries the number.
+function billRolls(spec, lis, entityByMember) {
+  const url = `https://lis.virginia.gov/bill-details/${spec.session}/${spec.bill}`;
+  const seen = new Map();
+  for (const h of lis.history) {
+    if (h.Bill_id === spec.bill && h.History_refid && lis.votes.has(h.History_refid)) seen.set(h.History_refid, h);
+  }
+  const rolls = [...seen.values()].map((h) => {
+    const v = lis.votes.get(h.History_refid);
+    const members = [];
+    for (let i = 0; i + 1 < v.length; i += 2) {
+      const no = v[i]?.trim();
+      const position = LIS_POSITION[v[i + 1]?.trim()];
+      if (!no || !position) continue;
+      const e = entityByMember.get(no) ?? entityByMember.get(PENDING_ALIASES[no]);
+      members.push({ id: e?.id ?? `lis:${no}`, no, name: e?.name ?? lis.members.get(no) ?? no, position });
+    }
     return {
-      record_key: `va:${bill}:${o.date.slice(0, 4)}`,
-      county: "Virginia",
-      bill,
-      title: `${bill.replace(/^([HS]B)/, "$1 ")} (${o.date.slice(0, 4)}): ${subjectOf(o.title)}`,
-      status,
-      reach,
-      date: g?.date ?? o.date,
-      url: o.official_url,
-      // Only the rolls that hold someone's position.
-      rolls: mine.filter((r) => [...actions.values()].some((a) => a.roll === r.roll))
-        .map((r) => ({ roll: r.roll, chamber: r.body ?? r.chamber, date: r.date, question: r.question, url: r.url })),
-      actions: [...actions.values()],
-      source_note: "production policy_outcomes and relationships (voted_on), as loaded for the study; LIS roll calls",
-      source_url: o.official_url,
-      evidence_label: "lead",
+      roll: h.History_refid, date: usDate(h.History_date), chamber: bodyOf(h.History_refid, h.History_description),
+      question: questionOf(h.History_description), url, members, procedural: PROCEDURAL.test(h.History_description),
     };
-  }).filter((d) => d.actions.length);
+  });
+  return rolls.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// The governor's veto or signature, from the bill's history.
+function governorAction(spec, lis) {
+  const h = [...lis.history].reverse().find((r) => r.Bill_id === spec.bill && /^(?:Vetoed by Governor|Approved by Governor)/.test(r.History_description));
+  if (!h) return null;
+  const date = usDate(h.History_date);
+  return { ...governorOn(date), position: /^Vetoed/.test(h.History_description) ? "vetoed" : "signed", date, question: h.History_description.replace(/\s{2,}/g, " ").trim() };
+}
+
+function decisionFrom(spec, rolls, governor) {
+  const year = spec.session.slice(0, 4);
+  const substantive = rolls.filter((r) => !r.procedural);
+  const actions = substantive.flatMap((r) => r.members.map((m) => ({
+    official_key: `Virginia:${m.id}`, name: m.name, position: m.position, date: r.date, body: r.chamber, roll: r.roll, member: m.no,
+  })));
+  if (governor) actions.push({ official_key: governor.key, name: governor.name, position: governor.position, date: governor.date, body: "Governor", roll: null, member: null, question: governor.question });
+  const [status, reach] = STATUS[spec.status] ?? [spec.status, "Statewide measure on data centers."];
+  const last = substantive[substantive.length - 1];
+  return {
+    record_key: `va:${spec.bill}:${year}`,
+    county: "Virginia",
+    bill: spec.bill,
+    title: `${spec.bill.replace(/^([HS]B)/, "$1 ")} (${year}): ${subjectOf(spec.title)}`,
+    status,
+    reach,
+    date: governor?.date ?? last?.date ?? null,
+    url: `https://lis.virginia.gov/bill-details/${spec.session}/${spec.bill}`,
+    rolls: substantive.map((r) => ({ roll: r.roll, chamber: r.chamber, date: r.date, question: r.question, url: r.url })),
+    actions,
+    source_note: "General Assembly LIS files: HISTORY.CSV and VOTE.CSV",
+    source_url: `https://lis.virginia.gov/bill-details/${spec.session}/${spec.bill}`,
+    evidence_label: "lead",
+  };
 }
 
 function linesFrom(donations, payerNames, recipients) {
@@ -253,98 +245,65 @@ function linesFrom(donations, payerNames, recipients) {
     .filter((l) => l.payer_group);
 }
 
+// LIS member numbers to the records that hold them.
+async function memberEntities() {
+  const rows = await all(() => supabase.from("entities").select("id,name,external_ids")
+    .or("external_ids->>internal_key.like.va_lis:*,external_ids->>va_lis_member.not.is.null"));
+  const byMember = new Map();
+  for (const e of rows) {
+    const ext = e.external_ids ?? {};
+    const keys = [ext.internal_key, ...(ext.internal_key_aliases ?? [])].filter((k) => /^va_lis:/.test(k ?? "")).map((k) => k.slice(7));
+    if (ext.va_lis_member) keys.push(ext.va_lis_member);
+    for (const no of keys) byMember.set(no, { id: e.id, name: personName(e.name) });
+  }
+  return byMember;
+}
+
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const outcomes = (await all(() => supabase.from("policy_outcomes").select("id,title,status,date,official_url,metadata")
     .filter("metadata->>state", "eq", "VA").filter("metadata->>data_center_study", "eq", "true")))
     .filter((o) => /^[HS]B\d+/.test(o.title));
-  const rels = await all(() => supabase.from("relationships").select("source_entity_id,target_outcome_id,date,description,source_url")
-    .in("target_outcome_id", outcomes.map((o) => o.id)).eq("relationship_type", "voted_on"));
-  const memberIds = [...new Set(rels.map((r) => r.source_entity_id))];
-  const names = new Map();
-  for (let i = 0; i < memberIds.length; i += 200) {
-    const { data, error } = await supabase.from("entities").select("id,name").in("id", memberIds.slice(i, i + 200));
-    if (error) throw new Error(error.message);
-    for (const e of data) names.set(e.id, personName(e.name));
+  const specs = outcomes.map((o) => ({ bill: billOf(o.title), session: o.official_url.match(/\/(\d{5})\//)?.[1], status: o.status, title: o.title }));
+  const lisFiles = new Map();
+  const lisOf = (session) => {
+    if (!lisFiles.has(session)) lisFiles.set(session, readLis(session));
+    return lisFiles.get(session);
+  };
+  for (const x of EXTRA_BILLS) {
+    if (specs.some((s) => s.bill === x.bill && s.session === x.session)) continue;
+    const b = lisOf(x.session).bills.get(x.bill);
+    specs.push({ ...x, title: `${x.bill} (Virginia): ${(b?.Bill_description ?? x.bill).trim()}` });
   }
-  const rolls = rollsFrom(rels, names);
+  const entityByMember = await memberEntities();
 
-  // Rolls from the LIS files, with members keyed to database entities, and
-  // the members who held a local seat.
-  const { SEATS } = await import("../../../src/lib/dc-map/seats.ts");
-  const lis = new Map([...new Set(LIS_ROLLS.map((x) => x.session))].map((sn) => [sn, readLis(sn)]));
-  const memberNos = [...new Set([
-    ...LIS_ROLLS.flatMap((x) => x.rolls.flatMap((id) => (lis.get(x.session).votes.get(id) ?? []).filter((_, i) => i % 2 === 0))),
-    ...SEATS.map((s) => s.member),
-  ])].filter(Boolean);
-  const entityByMember = new Map();
-  for (let i = 0; i < memberNos.length; i += 100) {
-    const { data, error } = await supabase.from("entities").select("id,name,external_ids").in("external_ids->>va_lis_member", memberNos.slice(i, i + 100));
-    if (error) throw new Error(error.message);
-    for (const e of data) entityByMember.set(e.external_ids.va_lis_member, { id: e.id, name: personName(e.name) });
+  const decisions = [];
+  const log = [];
+  const unmatched = new Map();
+  for (const spec of specs.sort((a, b) => `${a.session}${a.bill}`.localeCompare(`${b.session}${b.bill}`))) {
+    const lis = lisOf(spec.session);
+    const rolls = billRolls(spec, lis, entityByMember);
+    for (const r of rolls) for (const m of r.members) if (m.id.startsWith("lis:")) unmatched.set(m.no, m.name);
+    const governor = governorAction(spec, lis);
+    const d = decisionFrom(spec, rolls, governor);
+    decisions.push(d);
+    log.push(`${d.bill}: ${d.rolls.length} substantive, ${rolls.length - d.rolls.length} procedural left out${governor ? `, ${governor.name} ${governor.position} ${governor.date}` : ""}`);
   }
-  // A delegate who moved to the Senate has a new member number; the
-  // database keeps the others as "va_lis:<number>" keys or aliases.
-  for (const no of memberNos.filter((n) => !entityByMember.has(n))) {
-    const key = `va_lis:${no}`;
-    const { data, error } = await supabase.from("entities").select("id,name").or(`external_ids->>internal_key.eq.${key},external_ids->internal_key_aliases.cs.["${key}"]`);
-    if (error) throw new Error(error.message);
-    if (data.length === 1) entityByMember.set(no, { id: data[0].id, name: personName(data[0].name) });
-  }
-  // Then a roll both sources record: the member whose name and recorded
-  // vote on that same roll agree in both is the same person (two
-  // identifiers, PLAN.md section 7). Name alone is not enough.
-  const plain = (n) => n.toLowerCase().replace(/[^a-z]/g, "");
-  for (const r of rolls) {
-    const session = r.url?.match(/bill-details\/(\d{5})\//)?.[1];
-    const v = session && lis.get(session)?.votes.get(r.roll);
-    if (!v) continue;
-    for (let i = 0; i + 1 < v.length; i += 2) {
-      const no = v[i];
-      if (!no || entityByMember.has(no) || !memberNos.includes(no)) continue;
-      const name = lis.get(session).members.get(no) ?? "";
-      const same = r.members.filter((m) => plain(m.name) === plain(name) && m.position === LIS_POSITION[v[i + 1]]);
-      if (same.length === 1) entityByMember.set(no, { id: same[0].id, name: same[0].name });
-    }
-  }
-  const unmatched = memberNos.filter((n) => !entityByMember.has(n));
-  for (const spec of LIS_ROLLS) {
-    let o = outcomes.find((x) => billOf(x.title) === spec.bill && x.official_url?.includes(`/${spec.session}/`));
-    if (!o) {
-      const b = lis.get(spec.session).bills.get(spec.bill);
-      o = { id: `lis:${spec.session}:${spec.bill}`, title: `${spec.bill} (Virginia): ${b?.Bill_description ?? spec.bill}`, status: spec.tabled ? "tabled" : "failed",
-        date: null, official_url: `https://lis.virginia.gov/bill-details/${spec.session}/${spec.bill}` };
-      outcomes.push(o);
-    }
-    const added = lisRolls(spec, lis.get(spec.session), o.id, entityByMember);
-    if (!o.date) o.date = added[added.length - 1].date;
-    rolls.push(...added);
-    for (const r of added) for (const m of r.members) if (!names.has(m.id)) names.set(m.id, m.name);
-  }
-  const memberOf = new Map([...entityByMember].map(([no, e]) => [e.id, no]));
-  const decisions = decisionsFrom(outcomes, rolls, memberOf);
-  const seated = SEATS.filter((s) => s.member);
-  const unseated = seated.filter((s) => !entityByMember.has(s.member)).map((s) => `${s.member} ${s.name}`);
 
   const { data: payerRows, error } = await supabase.from("entities").select("id,name").in("name", Object.keys(PAYERS));
   if (error) throw new Error(error.message);
   const payerNames = new Map(payerRows.map((p) => [p.id, p.name]));
-  const recipientIds = [...new Set([...memberIds, ...[...entityByMember.values()].map((e) => e.id), ...Object.keys(COMMITTEES)])];
-  const donations = [];
-  for (let i = 0; i < recipientIds.length; i += 150) {
-    donations.push(...await all(() => supabase.from("donations").select("id,donor_id,recipient_id,amount,date,type,source_url,metadata")
-      .in("donor_id", [...payerNames.keys()]).in("recipient_id", recipientIds.slice(i, i + 150)).gte("date", "2021-01-01")));
-  }
-  const lines = linesFrom(donations, payerNames, names);
+  const recipients = new Map([...entityByMember.values()].map((e) => [e.id, e.name]));
+  const donations = (await all(() => supabase.from("donations").select("id,donor_id,recipient_id,amount,date,type,source_url,metadata")
+    .in("donor_id", [...payerNames.keys()]).gte("date", "2021-01-01")))
+    .filter((d) => recipients.has(d.recipient_id) || COMMITTEES[d.recipient_id]);
+  const lines = linesFrom(donations, payerNames, recipients);
 
   console.log(JSON.stringify({
-    outcomes: outcomes.length,
-    decisions: decisions.length,
-    rolls: rolls.length,
-    rolls_by_bill: decisions.map((d) => `${d.bill}: ${d.rolls.map((r) => `${r.chamber} ${r.date} ${r.question}`).join(" | ")}${d.actions.some((a) => a.body === "Governor") ? " | governor" : ""}`),
-    lis_members_unmatched: unmatched,
-    seat_members_unmatched: unseated,
-    seat_members_matched: seated.filter((s) => entityByMember.has(s.member)).map((s) => `${s.district} ${s.name} → ${entityByMember.get(s.member).name} (${entityByMember.get(s.member).id.slice(0, 8)})`),
+    bills: decisions.length,
+    votes: decisions.reduce((n, d) => n + d.actions.length, 0),
+    rolls_by_bill: log,
+    members_with_no_record: [...unmatched].map(([no, name]) => `${no} ${name}`),
     money_lines: lines.length,
     by_payer: Object.fromEntries(Object.values(PAYERS).map((p) => [p, lines.filter((l) => l.payer_group === p).length])),
     to_governors: lines.filter((l) => l.official_key.includes("governor")).map((l) => `${l.payer_group} $${l.amount} ${l.date} ${l.committee}`),
@@ -356,4 +315,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { rollsFrom, decisionsFrom, linesFrom, lisRolls, readLis, parseVotes, subjectOf, billOf, ROLL, LIS_ROLLS, LIS_POSITION, POSITION, PAYERS, COMMITTEES };
+module.exports = { billRolls, governorAction, decisionFrom, linesFrom, readLis, parseVotes, parseHistory, usDate, questionOf, bodyOf, subjectOf, billOf, memberEntities, personName, LIS_POSITION, POSITION, PAYERS, COMMITTEES, PROCEDURAL };

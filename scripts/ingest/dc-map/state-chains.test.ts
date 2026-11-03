@@ -1,71 +1,102 @@
 // scripts/ingest/dc-map/state-chains.test.ts
 //
-// The state chain reader: roll calls come from the relationship rows'
-// descriptions, fragments are dropped, governors' committees count as the
+// The state chain reader: every substantive roll comes from the General
+// Assembly's files with its question, procedural rolls stay out, governors'
+// actions come from the bill's history, governors' committees count as the
 // governor's, and a bill's title is read for what it is about.
 
 import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { rollsFrom, decisionsFrom, linesFrom, lisRolls, parseVotes, subjectOf } = require("./state-chains.js");
+const { billRolls, governorAction, decisionFrom, linesFrom, parseHistory, parseVotes, questionOf, bodyOf, subjectOf } = require("./state-chains.js");
 
-const rel = (id: string, pos: string, roll: string, question: string, date: string, outcome = "o1") => ({
-  source_entity_id: id, target_outcome_id: outcome, date, source_url: "https://lis.virginia.gov/bill-details/20251/HB1601",
-  description: `Vote ${pos} on VA GA roll ${roll} (${question})`,
-});
+const lis = {
+  history: [
+    { Bill_id: "HB1", History_date: "2/11/2025", History_description: "S Constitutional reading dispensed (on 2nd reading) (40-Y 0-N)", History_refid: "SV382" },
+    { Bill_id: "HB1", History_date: "1/23/2025", History_description: "H Read third time and passed House (57-Y 40-N)", History_refid: "2518207" },
+    { Bill_id: "HB1", History_date: "1/17/2025", History_description: "H Reported from Counties, Cities and Towns with amendment(s) (13-Y 9-N)", History_refid: "H07V2510260" },
+    { Bill_id: "HB1", History_date: "1/10/2025", History_description: "H Subcommittee recommends laying on the table (4-Y 1-N)", History_refid: "H14004V2512007" },
+    { Bill_id: "HB1", History_date: "2/22/2025", History_description: "H Conference report agreed to by House (55-Y 44-N)", History_refid: "2519170" },
+    { Bill_id: "HB1", History_date: "5/2/2025", History_description: "Vetoed by Governor", History_refid: "" },
+    { Bill_id: "HB2", History_date: "4/13/2026", History_description: "Approved by Governor-Chapter 567 (effective 7/1/2026)", History_refid: "" },
+    { Bill_id: "HB9", History_date: "1/23/2025", History_description: "H Passed House (99-Y 0-N)", History_refid: "2518207" },
+  ],
+  votes: new Map([
+    ["SV382", ["S0001", "Y"]],
+    ["2518207", ["H0212", "Y", "H0217", "N", ""]],
+    ["H07V2510260", ["H0212", "N"]],
+    ["H14004V2512007", ["H0212", "X", "H0249", "Y"]],
+    ["2519170", ["H0212", "A"]],
+  ]),
+  members: new Map([["H0212", "Jeion A. Ward"], ["H0217", "C. Todd Gilbert"], ["H0249", "Charniele L. Herring"]]),
+  bills: new Map(),
+};
+const spec = { bill: "HB1", session: "20251", status: "vetoed", title: "HB1 (Virginia): Siting of data centers; site assessment; high energy use facility." };
+const entities = new Map([["H0249", { id: "e-herring", name: "Charniele L. Herring" }], ["H0212", { id: "e-ward", name: "Jeion A. Ward" }]]);
 
-describe("rollsFrom", () => {
-  it("reads each roll's chamber and question, and drops fragments", () => {
-    const rels = [
-      ...Array.from({ length: 25 }, (_, i) => rel(`m${i}`, i < 15 ? "yea" : "nay", "2518207", "H Read third time and passed House (57-Y 40-N)", "2025-01-23")),
-      rel("x", "yea", "SV472", "S Senator McDougle             Amendment rejected (19-Y 20-N 0-A)", "2026-02-16"),
-    ];
-    const rolls = rollsFrom(rels, new Map([["m0", "Del. Zero"]]));
-    expect(rolls).toHaveLength(1);
-    expect(rolls[0]).toMatchObject({ roll: "2518207", chamber: "House", question: "Read third time and passed House (57-Y 40-N)" });
-    expect(rolls[0].members[0]).toEqual({ id: "m0", name: "Del. Zero", position: "yes" });
-    expect(rolls[0].members[20].position).toBe("no");
+describe("billRolls", () => {
+  it("reads every roll on the bill from the files, oldest first, with who cast it", () => {
+    const rolls = billRolls(spec, lis, entities);
+    expect(rolls.map((r: { roll: string; chamber: string; procedural: boolean }) => [r.roll, r.chamber, r.procedural])).toEqual([
+      ["H14004V2512007", "House subcommittee", false],
+      ["H07V2510260", "House committee", false],
+      ["2518207", "House", false],
+      ["SV382", "Senate", true],
+      ["2519170", "House", false],
+    ]);
+    const third = rolls[2];
+    expect(third.question).toBe("Read third time and passed House (57-Y 40-N)");
+    expect(third.members).toEqual([
+      { id: "e-ward", no: "H0212", name: "Jeion A. Ward", position: "yes" },
+      { id: "lis:H0217", no: "H0217", name: "C. Todd Gilbert", position: "no" },
+    ]);
   });
 });
 
-describe("decisionsFrom", () => {
-  it("adds the governor's veto and keys members by entity", () => {
-    const rolls = rollsFrom(Array.from({ length: 20 }, (_, i) => rel(`m${i}`, "yea", "2518207", "H Passage (20-Y 0-N)", "2025-01-23")), new Map());
-    const [d] = decisionsFrom([{ id: "o1", title: "HB1601 (Virginia): Siting of data centers; site assessment; high energy use facility.", status: "vetoed", date: "2025-05-02", official_url: "https://lis.virginia.gov/bill-details/20251/HB1601" }], rolls);
-    expect(d).toMatchObject({ bill: "HB1601", title: "HB 1601 (2025): Siting of data centers; site assessment; high energy use facility", status: "Vetoed", date: "2025-05-02" });
-    expect(d.actions.find((a: { body: string }) => a.body === "Governor")).toMatchObject({ official_key: "Virginia:governor:youngkin", position: "vetoed" });
-    expect(d.actions[0].official_key).toBe("Virginia:m0");
-  });
-
-  it("gives each member the LIS number that places them in a seat", () => {
-    const rolls = rollsFrom(Array.from({ length: 20 }, (_, i) => rel(`m${i}`, "yea", "2518207", "H Passage (20-Y 0-N)", "2025-01-23")), new Map());
-    const [d] = decisionsFrom([{ id: "o1", title: "HB1601 (Virginia): Siting.", status: "failed", date: "2025-01-23", official_url: "" }], rolls, new Map([["m0", "H0301"]]));
-    expect(d.actions[0].member).toBe("H0301");
-    expect(d.actions[1].member).toBeNull();
+describe("governorAction", () => {
+  it("reads a veto and a signature from the history, and the governor by date", () => {
+    expect(governorAction(spec, lis)).toMatchObject({ key: "Virginia:governor:youngkin", position: "vetoed", date: "2025-05-02" });
+    expect(governorAction({ ...spec, bill: "HB2" }, lis)).toMatchObject({ key: "Virginia:governor:spanberger", position: "signed", date: "2026-04-13", question: "Approved by Governor-Chapter 567 (effective 7/1/2026)" });
+    expect(governorAction({ ...spec, bill: "HB9" }, lis)).toBeNull();
   });
 });
 
-describe("lisRolls", () => {
-  it("reads a subcommittee roll from the LIS files, with each member's entity where one is known", () => {
-    // HB 2578, Jan 30, 2025, as the 20251 files give it.
-    const lis = {
-      history: [{ Bill_id: "HB2578", History_date: "1/30/2025", History_description: "H Subcommittee recommends laying on the table (4-Y 1-N)", History_refid: "H14004V2512007" }],
-      votes: new Map([["H14004V2512007", ["H0212", "X", "H0217", "Y", "H0249", "Y", "H0269", "N", ""]]]),
-      members: new Map([["H0212", "Jeion A. Ward"], ["H0217", "C. Todd Gilbert"], ["H0249", "Charniele L. Herring"], ["H0269", "Richard C. \"Rip\" Sullivan, Jr."]]),
-      bills: new Map(),
-    };
-    const [r] = lisRolls({ bill: "HB2578", session: "20251", rolls: ["H14004V2512007"] }, lis, "lis:20251:HB2578", new Map([["H0249", { id: "e-herring", name: "Charniele L. Herring" }]]));
-    expect(r).toMatchObject({ date: "2025-01-30", chamber: "House", body: "House subcommittee", question: "Subcommittee recommends laying on the table (4-Y 1-N)" });
-    expect(r.members.map((m: { id: string; position: string }) => [m.id, m.position])).toEqual([["lis:H0212", "not_voting"], ["lis:H0217", "yes"], ["e-herring", "yes"], ["lis:H0269", "no"]]);
+describe("decisionFrom", () => {
+  it("lists a member once per substantive roll, leaves procedural rolls out, and adds the governor", () => {
+    const rolls = billRolls(spec, lis, entities);
+    const d = decisionFrom(spec, rolls, governorAction(spec, lis));
+    expect(d).toMatchObject({ bill: "HB1", title: "HB 1 (2025): Siting of data centers; site assessment; high energy use facility", status: "Vetoed", date: "2025-05-02" });
+    expect(d.rolls.map((r: { roll: string }) => r.roll)).toEqual(["H14004V2512007", "H07V2510260", "2518207", "2519170"]);
+    const ward = d.actions.filter((a: { official_key: string }) => a.official_key === "Virginia:e-ward");
+    expect(ward.map((a: { roll: string; position: string; member: string }) => [a.roll, a.position, a.member])).toEqual([
+      ["H14004V2512007", "not_voting", "H0212"], ["H07V2510260", "no", "H0212"], ["2518207", "yes", "H0212"], ["2519170", "abstain", "H0212"],
+    ]);
+    expect(d.actions.find((a: { body: string }) => a.body === "Governor")).toMatchObject({ position: "vetoed", question: "Vetoed by Governor" });
+    expect(d.actions.some((a: { roll: string }) => a.roll === "SV382")).toBe(false);
   });
 });
 
-describe("parseVotes", () => {
+describe("question and body", () => {
+  it("reads LIS's wording", () => {
+    expect(questionOf("H VOTE: Passage (55-Y 42-N 1-A)")).toBe("Passage (55-Y 42-N 1-A)");
+    expect(questionOf("S Senator McDougle             Amendment rejected (19-Y 20-N 0-A)")).toBe("Senator McDougle Amendment rejected (19-Y 20-N 0-A)");
+    expect(bodyOf("S12V0221", "S Continued to 2025 in General Laws and Technology (9-Y 3-N 3-A)")).toBe("Senate committee");
+    expect(bodyOf("2510002", "H Reported from Privileges and Elections (12-Y 9-N)")).toBe("House committee");
+    expect(bodyOf("SV1527", "S Senate concurred in Governor's recommendation (37-Y 2-N)")).toBe("Senate");
+  });
+});
+
+describe("parsers", () => {
   it("trims the roll ids the 2024 file pads", () => {
     const votes = parseVotes('"HV0660    ","H0056","N","H0073","A"\n"2518207","H0056","Y"\n');
     expect(votes.get("HV0660")).toEqual(["H0056", "N", "H0073", "A"]);
     expect(votes.get("2518207")).toEqual(["H0056", "Y"]);
+  });
+
+  it("reads the 2024 history file's stray header spaces and padded refids", () => {
+    const rows = parseHistory('"Bill_id","History_date", "History_description", "History_refid"\n"HB338","2024-02-13T00:00:00","H VOTE: Passage (55-Y 42-N 1-A)","HV0660              "\n');
+    expect(rows).toEqual([{ Bill_id: "HB338", History_date: "2024-02-13T00:00:00", History_description: "H VOTE: Passage (55-Y 42-N 1-A)", History_refid: "HV0660" }]);
   });
 });
 
