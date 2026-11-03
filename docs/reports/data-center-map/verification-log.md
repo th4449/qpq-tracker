@@ -244,3 +244,27 @@ Minutes for these meetings are not yet adopted. Draft minutes of the Sept
 Item 14.l on PDF p. 211, matching the Action Report). The action reports
 and copies teste are the Clerk's record until the minutes are adopted.
 Rechecked against the saved records 2026-11-02.
+
+## 7. Officials on the money view (2026-11-03)
+
+`scripts/ingest/dc-map/audit-officials.js` reads production (select only)
+and the General Assembly's LIS files for 2025 and 2026, and writes its
+report to `logs/audit-officials-<date>.json`.
+
+| Check | Result |
+|---|---|
+| Every roll-call row the money view uses (study bills, 2025 and 2026 rolls), each member's position against LIS VOTE.CSV | 841 match. None differs. Ellen H. Campbell's record carries LIS member H0350, whom the 2026 file names Ellen H. McLaughlin; the House Clerk lists her as McLaughlin (member 10012). Same member, same position |
+| The votes table (study and entity pages): every 10th floor roll of 2025 and 2026, 367 rolls, 22,394 rows, 161 legislators | Every position matches LIS. 364 rows sit on two out-of-state donor records (below). One opening-day 2025 row is missing for member H0381, whom the 2025 member file does not name |
+| Rolls not in the saved LIS files | HB 338 (2024), House roll HV0660, 100 rows. Needs the 2024 session files (`lisfiles/20241/`) |
+| Records that hold votes | Two belong to other people: "Kannan Srinivasan" (7ee985ae), an FEC contributor in Chelmsford, Massachusetts, holds Senator Srinivasan's votes; "Eric Phillips" (c322ec55), an FEC contributor in Atlanta (Delta Air Lines), holds Delegate Eric J. Phillips's. Their Virginia gifts sit on the candidate records (dac3168b, 4ab48ba1) since migration 258. Thirteen other legislators' records began as FEC contributor rows; each lists a Virginia home town and carries the member's LIS number. Two members hold two LIS numbers because they moved from the House to the Senate (Bennett-Parker, Michael J. Jones) |
+| Every gift from the five study payers since 2021, 1,610 rows: 1,090 to members who voted, 7 to the governors' committees, 8 on the two candidate records, 505 to recipients who name no voting member. A gift to a voting member must go to a committee that names that member | All 1,090 do, read with nicknames ("Buddy" Fowler, "Rip" Sullivan, "Will" Morefield, "Chris" Head, "Rob" Bloxom) and one former surname: "Brewer for Delegate - Emily" is Senator Emily M. Jordan's (House Clerk's member 9964, spouse Andrew Jordan; the Senate's member page S116, House 2018 to 2024). The eight on the candidate records name those two legislators and sit apart from their votes |
+| Prince William gift lines | The IBEW PAC's $7,500 to Wheeler on Jun. 5, 2023 (report 330159, section 2 above) was missing from the map's lines; added |
+
+The two misplaced vote sets go to their own records in migration 316
+(`scripts/dc-map/migrations/316_va_legislator_vote_identity.sql`), which
+waits for approval. Until it runs, the money view's reader keys their
+rolls to the candidate records (`VOTE_ENTITY_FIX` in `state-chains.js`).
+Three study rolls in `relationships` hold one member each (SB 553 roll
+SV283, SB 94 SV361, SB 253 SV472) and HB 153's House roll lacks
+Bennett-Parker; the votes table holds all of them in full, and the money
+view reads the later roll for each member, so the map is unchanged.

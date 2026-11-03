@@ -362,4 +362,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { rollsFrom, decisionsFrom, linesFrom, lisRolls, subjectOf, billOf, ROLL, LIS_ROLLS };
+module.exports = { rollsFrom, decisionsFrom, linesFrom, lisRolls, readLis, subjectOf, billOf, ROLL, LIS_ROLLS, LIS_POSITION, POSITION, PAYERS, COMMITTEES, VOTE_ENTITY_FIX };
