@@ -54,6 +54,22 @@ describe("billRolls", () => {
   });
 });
 
+describe("not on the roll", () => {
+  it("drops a committee chair the vote page does not list, and keeps a real non-voter and any vote the chair cast", () => {
+    const file = {
+      ...lis,
+      history: [{ Bill_id: "HB2578", History_date: "1/30/2025", History_description: "H Subcommittee recommends laying on the table (4-Y 1-N)", History_refid: "H14004V2512007" }],
+      votes: new Map([["H14004V2512007", ["H0173", "X", "H0249", "Y", "H0212", "X"]]]),
+    };
+    const [roll] = billRolls({ bill: "HB2578", session: "20251" }, file, new Map());
+    expect(roll.members.map((m: { no: string; position: string }) => [m.no, m.position])).toEqual([["H0249", "yes"], ["H0212", "not_voting"]]);
+
+    const voted = { ...file, votes: new Map([["H14004V2512007", ["H0173", "Y"]]]) };
+    const [same] = billRolls({ bill: "HB2578", session: "20251" }, voted, new Map());
+    expect(same.members.map((m: { no: string; position: string }) => [m.no, m.position])).toEqual([["H0173", "yes"]]);
+  });
+});
+
 describe("governorAction", () => {
   it("reads a veto and a signature from the history, and the governor by date", () => {
     expect(governorAction(spec, lis)).toMatchObject({ key: "Virginia:governor:youngkin", position: "vetoed", date: "2025-05-02" });

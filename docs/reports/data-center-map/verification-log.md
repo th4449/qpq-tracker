@@ -360,3 +360,26 @@ Found in passing, not changed: all 570,036 `voted_on` links from the loaders car
 An earlier note called the rolls the money view read "the rolls the study linked".
 That was wrong: the loader keeps one `voted_on` row per member per bill, from
 whichever roll it reached first. The money view no longer reads them.
+
+### Committee non-voters against the vote pages (2026-11-03)
+
+`VOTE.CSV` marks a full committee's chair X on its House subcommittee rolls. The
+map read that as "did not vote." The General Assembly's vote page for each roll
+lists no such non-voter. All 19 committee rolls with an X on the map's bills were
+checked against their pages (`https://lis.virginia.gov/vote-details/<bill>/<session>/<roll>`).
+
+Six X rows came off the map, on rolls the page shows without them:
+
+| Roll | Bill | Member | Committee |
+|---|---|---|---|
+| H0703V0005 | HB 338 | Candi Mundon King | Counties, Cities and Towns |
+| H07002V2510157 | HB 1601 | Candi Mundon King | Counties, Cities and Towns |
+| H07002V2512297 | SB 1449 | Candi Mundon King | Counties, Cities and Towns |
+| H14003V2512637 | SB 960 | Jeion Ward | Labor and Commerce |
+| H14004V2512007 | HB 2578 | Jeion Ward | Labor and Commerce |
+| H02001V2613222 | HB 1393 | Luke Torian | Appropriations |
+
+The other House X rows match their pages. Senate committee pages print no
+not-voting line, so the file is the only record of those X rows, and they stay.
+Floor rolls were spot-checked and match. The `votes` table holds floor rolls only,
+so production is unaffected.

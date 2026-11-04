@@ -40,6 +40,20 @@ const EXTRA_BILLS = [
   { bill: "HB155", session: "20261", status: "tabled" },
 ];
 const LIS_POSITION = { Y: "yes", N: "no", A: "abstain", X: "not_voting" };
+
+// VOTE.CSV marks a full committee's chair X on its House subcommittee rolls. The
+// General Assembly's vote page for each of these rolls lists no such non-voter,
+// because the chair is not on the subcommittee's roll. Each page was read on
+// 2026-11-03. The other X rows on these bills match their House pages. Senate
+// committee pages print no not-voting line, so the file is the only record there.
+const NOT_ON_ROLL = new Map([
+  ["H0703V0005", "H0330"], // HB 338, Counties, Cities and Towns: Mundon King
+  ["H07002V2510157", "H0330"], // HB 1601
+  ["H07002V2512297", "H0330"], // SB 1449
+  ["H14003V2512637", "H0173"], // SB 960, Labor and Commerce: Ward
+  ["H14004V2512007", "H0173"], // HB 2578
+  ["H02001V2613222", "H0227"], // HB 1393, Appropriations: Torian
+]);
 const POSITION = { yea: "yes", nay: "no", present: "abstain", not_voting: "not_voting" };
 
 // Recorded votes that only move a bill along.
@@ -162,6 +176,7 @@ function billRolls(spec, lis, entityByMember) {
       const no = v[i]?.trim();
       const position = LIS_POSITION[v[i + 1]?.trim()];
       if (!no || !position) continue;
+      if (position === "not_voting" && NOT_ON_ROLL.get(h.History_refid) === no) continue;
       const e = entityByMember.get(no);
       members.push({ id: e?.id ?? `lis:${no}`, no, name: e?.name ?? lis.members.get(no) ?? no, position });
     }
