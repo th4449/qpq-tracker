@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { billRolls, governorAction, decisionFrom, linesFrom, parseHistory, parseVotes, questionOf, bodyOf, subjectOf } = require("./state-chains.js");
+const { billRolls, governorAction, statusFrom, decisionFrom, linesFrom, parseHistory, parseVotes, questionOf, bodyOf, subjectOf } = require("./state-chains.js");
 
 const lis = {
   history: [
@@ -59,6 +59,22 @@ describe("governorAction", () => {
     expect(governorAction(spec, lis)).toMatchObject({ key: "Virginia:governor:youngkin", position: "vetoed", date: "2025-05-02" });
     expect(governorAction({ ...spec, bill: "HB2" }, lis)).toMatchObject({ key: "Virginia:governor:spanberger", position: "signed", date: "2026-04-13", question: "Approved by Governor-Chapter 567 (effective 7/1/2026)" });
     expect(governorAction({ ...spec, bill: "HB9" }, lis)).toBeNull();
+  });
+});
+
+describe("statusFrom", () => {
+  const carried = { history: [
+    { Bill_id: "SB336", History_date: "2/13/2026", History_description: "S Read third time and passed Senate (38-Y 0-N 1-A)", History_refid: "SV1" },
+    { Bill_id: "SB336", History_date: "3/6/2026", History_description: "H Continued to next session in Rules (Voice Vote)", History_refid: "" },
+  ] };
+
+  it("reads a bill the House continued as continued, whatever the database says", () => {
+    const d = decisionFrom({ bill: "SB336", session: "20261", status: statusFrom({ bill: "SB336", status: "passed" }, carried), title: "SB336 (Virginia): Tier 2 emergency generators." }, [], null);
+    expect(d).toMatchObject({ status: "Continued", reach: "Not law. Held in a committee for the next session." });
+  });
+
+  it("keeps the database status otherwise", () => {
+    expect(statusFrom(spec, lis)).toBe("vetoed");
   });
 });
 

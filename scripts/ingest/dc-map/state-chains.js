@@ -83,7 +83,7 @@ const STATUS = {
   enacted: ["Enacted", "Statewide law: applies to data centers across Virginia."],
   vetoed: ["Vetoed", "Would have applied to data centers across Virginia; did not become law."],
   failed: ["Failed", "Would have applied to data centers across Virginia; did not become law."],
-  passed: ["Passed", "Passed the General Assembly; no enactment on record."],
+  continued: ["Continued", "Not law. Held in a committee for the next session."],
 };
 
 async function all(query) {
@@ -179,6 +179,14 @@ function governorAction(spec, lis) {
   if (!h) return null;
   const date = usDate(h.History_date);
   return { ...governorOn(date), position: /^Vetoed/.test(h.History_description) ? "vetoed" : "signed", date, question: h.History_description.replace(/\s{2,}/g, " ").trim() };
+}
+
+// The bill's last history line outranks its database status. SB 336 reads
+// "passed" in policy_outcomes; the Senate passed it and the House continued it
+// in Rules by voice vote on March 6, 2026.
+function statusFrom(spec, lis) {
+  const last = [...lis.history].reverse().find((r) => r.Bill_id === spec.bill);
+  return /Continued to next session/.test(last?.History_description ?? "") ? "continued" : spec.status;
 }
 
 function decisionFrom(spec, rolls, governor) {
@@ -281,7 +289,7 @@ async function main() {
     const rolls = billRolls(spec, lis, entityByMember);
     for (const r of rolls) for (const m of r.members) if (m.id.startsWith("lis:")) unmatched.set(m.no, m.name);
     const governor = governorAction(spec, lis);
-    const d = decisionFrom(spec, rolls, governor);
+    const d = decisionFrom({ ...spec, status: statusFrom(spec, lis) }, rolls, governor);
     decisions.push(d);
     log.push(`${d.bill}: ${d.rolls.length} substantive, ${rolls.length - d.rolls.length} procedural left out${governor ? `, ${governor.name} ${governor.position} ${governor.date}` : ""}`);
   }
@@ -311,4 +319,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { billRolls, governorAction, decisionFrom, linesFrom, readLis, parseVotes, parseHistory, usDate, questionOf, bodyOf, subjectOf, billOf, memberEntities, personName, LIS_POSITION, POSITION, PAYERS, COMMITTEES, PROCEDURAL };
+module.exports = { billRolls, governorAction, statusFrom, decisionFrom, linesFrom, readLis, parseVotes, parseHistory, usDate, questionOf, bodyOf, subjectOf, billOf, memberEntities, personName, LIS_POSITION, POSITION, PAYERS, COMMITTEES, PROCEDURAL };
