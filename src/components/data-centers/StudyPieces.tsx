@@ -12,7 +12,6 @@ import {
   TYPE_LABELS,
   EDGE_LABELS,
   POSITION_LABELS,
-  POSITION_COLORS,
   STATE_NAMES,
   fmtMoneyShort,
   fmtNum,
@@ -22,8 +21,8 @@ import {
   statusLabel,
   type StudyPolitician,
   type StudyOutcome,
-  type StudyVote,
 } from "@/lib/data-centers";
+import { groupVotes } from "@/lib/study-votes";
 
 
 export function Stat({ n, label, footnote }: { n: string; label: string; footnote?: boolean }) {
@@ -62,17 +61,7 @@ export function PatternCard({ title, children }: { title: string; children: Reac
   );
 }
 
-/** Group a politician's votes by measure, keeping each roll call's position in order. */
-export function groupVotes(votes: StudyVote[]): { outcome_id: string; title: string; status: string | null; positions: string[]; last: string | null }[] {
-  const m = new Map<string, { outcome_id: string; title: string; status: string | null; positions: string[]; last: string | null }>();
-  for (const v of [...votes].sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""))) {
-    const g = m.get(v.outcome_id) ?? { outcome_id: v.outcome_id, title: v.title, status: v.status, positions: [], last: null };
-    g.positions.push(v.position);
-    g.last = v.date;
-    m.set(v.outcome_id, g);
-  }
-  return Array.from(m.values()).sort((a, b) => (b.last ?? "").localeCompare(a.last ?? ""));
-}
+const POSITION_INK: Record<string, string> = { yea: "text-[#1E6B3A]", nay: "text-[#8B1E1E]" };
 
 export function shortTitle(t: string): string {
   const cut = t.replace(/\s*\((Virginia|California|Texas|Georgia|Louisiana|Arizona|Ohio|Pennsylvania|Indiana|Wisconsin|North Carolina|Tennessee|Illinois|Michigan|Oregon|Minnesota)[^)]*\)/, "");
@@ -129,16 +118,22 @@ export function PoliticianCard({ p, rank }: { p: StudyPolitician; rank: number }
                 </li>
               ))}
               {grouped.map((g) => (
-                <li key={g.outcome_id} className="flex gap-2">
-                  <span className="shrink-0 flex gap-1">
-                    {g.positions.map((pos, i) => (
-                      <span key={i} className={`text-[10px] px-1.5 py-0.5 rounded ${POSITION_COLORS[pos] ?? "bg-[#F1F5F9] text-[#64748B]"}`}>{POSITION_LABELS[pos] ?? pos}</span>
-                    ))}
-                  </span>
-                  <span className="min-w-0">
+                <li key={g.outcome_id}>
+                  <div>
                     {shortTitle(g.title)}
                     {g.status && <span className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded ${STATUS_COLORS[g.status] ?? "bg-[#F1F5F9] text-[#64748B]"}`}>{STATUS_LABELS[g.status] ?? g.status}</span>}
-                  </span>
+                  </div>
+                  <ol className="mt-1 space-y-1 border-l border-[#E2E8F0] pl-2.5 leading-snug">
+                    {g.rolls.map((r, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span className={`shrink-0 w-[64px] font-medium ${POSITION_INK[r.position] ?? "text-[#64748B]"}`}>{POSITION_LABELS[r.position] ?? r.position}</span>
+                        <span className="min-w-0 text-[#475569]">
+                          {r.question ?? "Roll call"}
+                          {r.date && <span className="text-[#94A3B8]">, {fmtDate(r.date)}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
                 </li>
               ))}
             </ul>
@@ -172,7 +167,7 @@ export function OutcomeRow({ o }: { o: StudyOutcome }) {
         {o.date && <span className="text-[#94A3B8]">{fmtDate(o.date)}</span>}
         {Object.entries(o.tallies ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([ch, t]) => (
           <span key={ch} className="text-[#475569] tabular-nums" title={t.question ?? `Last ${chamberLabel(ch, o.st)} roll call among the members this study has loaded, not the chamber's full tally`}>
-            {chamberLabel(ch, o.st)} {t.question ? "procedural roll" : "last roll"} {t.yea}–{t.nay} among {t.n} loaded members{t.date ? `, ${fmtDate(t.date)}` : ""}
+            {chamberLabel(ch, o.st)} last roll {t.yea}–{t.nay} among {t.n} loaded members{t.date ? `, ${fmtDate(t.date)}` : ""}
             {t.question && <span className="text-[#94A3B8]"> ({t.question})</span>}
           </span>
         ))}

@@ -211,7 +211,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
       {/* ── 2. Who took it ─────────────────────────────────────────── */}
       {study && (
         <>
-          <StepHeader id="who-took-it" n="2" title="Who took it" sub={`The ${name} officeholders and candidates who received the most from the payer set, and what each did on the state's data center measures: the votes they cast, the bills they authored, the orders they signed. A card lists every roll on a measure, so a nay can reject a substitute and leave the bill alive.`}>
+          <StepHeader id="who-took-it" n="2" title="Who took it" sub={`The ${name} officeholders and candidates who received the most from the payer set, and what each did on the state's data center measures: the votes they cast, the bills they authored, the orders they signed. A card shows each vote with its question, so a nay on a substitute does not read as a nay on the bill.`}>
             <span className="text-[12px] text-[#64748B]">
               {summary ? `${fmtNum(summary.politicians)} people in ${name} took payer money.` : ""}{" "}
               {politicians.length > 0
@@ -322,9 +322,8 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
         </p>
         <p className="mb-2">
           <b className="text-[#10132A]">The votes</b> are the legislature&rsquo;s own roll calls, loaded for the members the study follows.
-          A card lists every roll on a measure by date: readings, substitutes, amendments, conference reports and passage.
-          So a nay can reject a substitute or a governor&rsquo;s amendment and leave the bill alive. Each measure&rsquo;s official
-          record gives the question on each roll. <b className="text-[#10132A]">The measures</b> are the bills, commission orders, executive
+          A card lists each substantive roll on a measure by date, with the question as the record words it. Readings and other
+          procedural rolls are left out. A nay can reject a substitute or a governor&rsquo;s amendment and leave the bill alive. <b className="text-[#10132A]">The measures</b> are the bills, commission orders, executive
           actions and elections the study identified; each links to its official record.
         </p>
         <p className="mb-0">
