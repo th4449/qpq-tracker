@@ -47,7 +47,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
     lede: [
       <>Virginia allows unlimited corporate contributions directly to candidates. The dominant payer is the utility that will sell the power. Dominion Energy&rsquo;s net giving to candidates and committees from 2023 to October 2026 is about $33.8M. The data center industry&rsquo;s own Virginia money is an order of magnitude smaller.</>,
       <>The Speaker&rsquo;s campaign and leadership PAC took $2.89M of it. The General Assembly then decided a dozen data center bills in 2024, 2025 and 2026. The sales-tax exemption survived every challenge. Cost allocation went to the State Corporation Commission&rsquo;s dockets, not to statute.</>,
-      <>Virginia is the one state where the Tracker has loaded every member&rsquo;s vote on every tracked bill, so each legislator&rsquo;s card below shows how they voted beside what they were paid. The reversals came from voters and courts: Prince William&rsquo;s board chair lost her primary seven months after she voted for the Digital Gateway plan, and a court voided the three rezonings.</>,
+      <>The Tracker has loaded every member&rsquo;s floor vote on every tracked Virginia bill, so each legislator&rsquo;s card below shows every roll beside what they were paid. The reversals came from voters and courts: Prince William&rsquo;s board chair lost her primary seven months after she voted for the Digital Gateway plan, and a court voided the three rezonings.</>,
     ],
     keywords: ["Dominion Energy", "Virginia General Assembly", "State Corporation Commission", "Digital Gateway"],
   },
