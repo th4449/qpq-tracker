@@ -261,8 +261,8 @@ export function WhoPaidForTheDataCentersBody() {
       </p>
       <p className={P}>
         But voters reversed it, acting around their representatives. Georgia&rsquo;s PSC incumbents were removed at
-        the ballot in November 2025. Prince William&rsquo;s board chair lost a primary over the Digital Gateway. The
-        rezoning was voided in court. Port Washington, Wisconsin, held the country&rsquo;s first referendum on a data
+        the ballot in November 2025. Prince William&rsquo;s board chair lost her primary seven months after she
+        voted for the Digital Gateway plan. A court voided the three rezonings. Port Washington, Wisconsin, held the country&rsquo;s first referendum on a data
         center. It voted about two to one against it on April 7, 2026. The three North Carolina Democrats who supplied
         the override votes on SB 266 lost their primaries in March 2026. Tucson rejected Project Blue 7-0 under public
         pressure. Arizona tightened its rules after Tucson. Pennsylvania&rsquo;s governor did so by executive order in August

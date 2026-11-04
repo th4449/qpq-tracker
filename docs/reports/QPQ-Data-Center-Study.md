@@ -2,7 +2,7 @@
 
 A QPQ study of data center political money, the politicians who took it,
 and the policy results. Started 2026-10-14. Status: **published
-2026-10-22.** The guided walk through the data is at
+2026-10-22; corrected 2026-11-03** (section 11). The guided walk through the data is at
 [/data-centers](https://www.purchasingpolicy.org/data-centers), the
 findings at [/data-centers/findings](https://www.purchasingpolicy.org/data-centers/findings),
 this document at [/data-centers/report](https://www.purchasingpolicy.org/data-centers/report)
@@ -222,25 +222,25 @@ framework; FERC's large-load and co-location orders; EPA's 2025–2026
 permitting changes for on-site generation; any 2026 federal data center
 or ratepayer legislation; the Stargate announcement.
 
-### 4.4 Virginia (the one state with votes ingested)
+### 4.4 Virginia (every floor vote ingested)
 
-`scripts/ingest/va-ga-votes.js` loaded floor roll calls for the 2024
-(regular and special), 2025 and 2026 sessions: 163 General Assembly
-members, 3,015 bills, 6,696 roll-call summaries (2025–2026 alone: 1,713
-bills, 3,715 roll calls). House roll calls for the 2026 session run
-only to Feb 5, 2026. The data center bills and their floor history:
+Floor roll calls for five sessions are loaded from the General Assembly's
+files: the 2024 regular and special sessions, the 2025 regular session and
+the 2026 regular and special sessions. That is 165 members, 3,962 bills,
+8,107 roll calls and 964,578 member votes (`scripts/ingest/va-ga-votes.js`).
+The data center bills and their floor history:
 
 | Bill | What it did | Floor record |
 |---|---|---|
-| HB 1601 (2025, Del. Josh Thomas) | Site assessment before approving a high-energy-use facility | House 57-40 (Jan 23); Senate 26-10 (Feb 12); conference adopted House 55-44 / Senate 22-13 (Feb 21–22); April 2 reconvened: 11-85 and 51-44 |
-| SB 1449 (2025, Sen. Russet Perry) | Senate companion | Senate 33-6 (Jan 30); House 58-39 (Feb 12); conference 26-13 / 57-40 (Feb 21–22); April 2: 16-24 |
-| SB 960 (2025) | Electric utilities; data center cost allocation | Senate 26-13 (Feb 4); House 62-34 and 63-34 (Feb 18); Senate 0-40 (Feb 19, substitute rejected) |
-| HB 338 (2024) | Locality may require site assessment | House 55-42 (Feb 13, 2024); died in Senate (its outcome row still reads `introduced`) |
-| HB 153 / SB 94 (2026) | Site assessment and sound profile | HB 153 House 90-7, Senate 26-14 then 29-10 (Mar 14); SB 94 Senate 21-18, 0-39, 29-10; both enacted |
-| HB 507 (2026) | Permit requirements and emission limits for generator sets | Senate 25-15 (Mar 10); enacted |
-| HB 496 / SB 553 (2026) | Water-use reporting by data centers | HB 496 Senate 25-15 (Mar 4) and 26-13 (Mar 14); SB 553 Senate 25-15 (Feb 9) and 25-14 (Mar 14); enacted |
-| SB 253 / HB 1393 (2026, Sen. Louise Lucas / Del. Destiny LeVere Bolling) | Directs the SCC to keep data center generation and distribution costs off residential customers; $900,000-a-mile undergrounding; SCC discretion over fuel-cost securitization | SB 253 House 66-32 (Mar 3); conference reports SB 253 Senate 21-18 / House 73-23 and HB 1393 House 61-35 / Senate 21-18 (Mar 14); governor's amendments 7, 9, 10 adopted (Apr 22); signed May 14, 2026 |
-| SB 336 (2026) | SCC to evaluate Tier 2 generator limits | Senate 38-0 (Feb 13) |
+| HB 1601 (2025, Del. Josh Thomas) | Site assessment before approving a high-energy-use facility | House 57-40 (Jan 23); Senate 26-10 (Feb 12); House 2-94 (Feb 14, substitute rejected); conference adopted House 55-44 / Senate 22-13 (Feb 21–22); April 2 reconvened: 11-85 and 51-44 |
+| SB 1449 (2025, Sen. Adam Ebbin) | Senate companion | Senate 33-6 (Jan 30); House 58-39 (Feb 12); Senate 4-31 (Feb 14, substitute rejected); conference 26-13 / 57-40 (Feb 21–22); April 2: 16-24 |
+| SB 960 (2025, Sen. Russet Perry) | Electric utilities; data center cost allocation | Senate 26-13 (Feb 4); House 62-34 and 63-34 (Feb 18); Senate 0-40 (Feb 19, substitute rejected) |
+| HB 338 (2024) | Locality may require site assessment | House 55-42 (Feb 13, 2024); Senate General Laws and Technology continued it to 2025, 9-3-3 (Feb 28, 2024), then left it in committee (Nov 19, 2024) |
+| HB 153 / SB 94 (2026) | Site assessment and sound profile | HB 153 House 90-7 (Jan 29), Senate 26-14 (Mar 11), House 0-98 (Mar 12, substitute rejected), conference House 93-2 / Senate 29-10 (Mar 14); SB 94 Senate 21-18 (Feb 12), House 80-14 (Feb 25), Senate 0-39 (Feb 27, substitute rejected), conference House 91-4 / Senate 29-10 (Mar 14); both enacted |
+| HB 507 (2026) | Permit requirements and emission limits for generator sets | House 61-34 (Feb 17); Senate 25-15 (Mar 10); enacted |
+| HB 496 / SB 553 (2026) | Water-use reporting by data centers | HB 496 House 74-23 (Feb 17), Senate 25-15 (Mar 4), House 0-97 (Mar 6, substitute rejected), conference House 78-19 / Senate 26-13 (Mar 14); SB 553 Senate 25-15 (Feb 9), House 81-18 (Mar 2), Senate 0-40 (Mar 4, substitute rejected), conference House 74-22 / Senate 25-14 (Mar 14); enacted |
+| SB 253 / HB 1393 (2026, Sen. Louise Lucas / Del. Destiny LeVere Bolling) | Directs the SCC to keep data center generation and distribution costs off residential customers; $900,000-a-mile undergrounding; SCC discretion over fuel-cost securitization | SB 253 Senate 19-20 (Feb 16, McDougle amendment rejected), 39-0 (Feb 17), House 66-32 (Mar 3), Senate 0-39 (Mar 5, substitute rejected); HB 1393 House 66-31 (Feb 17), Senate 23-17 (Mar 10), House 0-99 (Mar 11, substitute rejected); conference reports SB 253 Senate 21-18 / House 73-23 and HB 1393 House 61-35 / Senate 21-18 (Mar 14); governor's amendments 7, 9, 10 adopted (Apr 22: SB 253 Senate 37-2 / House 73-25; HB 1393 Senate 34-5 / House 70-29); signed May 14, 2026 |
+| SB 336 (2026, Sen. Danica Roem) | SCC to evaluate Tier 2 generator limits | Senate 38-0 (Feb 13); House Rules continued it to the next session by voice vote (Mar 6) |
 
 The April 2, 2025 rolls are the reconvened session acting on Gov.
 Youngkin's recommended amendments, not veto overrides. From the LIS
@@ -265,26 +265,34 @@ and 1123).
 
 Thus the 2025 policy result: both siting-assessment bills passed both
 chambers. The legislature refused the governor's rewrite. The governor
-vetoed them. The cost-allocation bill never reached him. The only real
-floor "flip" is three House Republicans (Higgins, Webert, Ennis). They
-voted for the HB 1601 conference report on Feb 22 and against passing
-it in enrolled form on Apr 2. The 24 Senate Democrats
-who voted "nay" on Apr 2 were rejecting the governor's amendments, not
-the bill.
+vetoed them. The cost-allocation bill never reached him. Three House Republicans
+(Higgins, Webert, Ennis) voted for the HB 1601 conference report on Feb 22
+and against passing it in enrolled form on Apr 2. No other member moved
+from yes to no between those two rolls. Earlier moves came between first
+passage and the conference report, on different text. On HB 1601, five
+delegates (Orrock, Ware, Coyner, Cordoza, Earley) and two senators (Jordan,
+French) went from yes to no. On SB 1449, four delegates (Orrock, Ware,
+Coyner, Earley) and seven senators (Reeves, DeSteph, Jordan, Durant, French,
+Head, Cifers) did. The 24 senators who voted "nay" on Apr 2 (21 Democrats
+and three Republicans: Stuart, Sturtevant, Suetterlein) were rejecting the
+governor's amendments, not the bill.
 
 **Structural gap (closed 2026-10-14).** When this inventory was taken,
 **one** of the 163 Virginia legislators had any contribution in the
 database, because VPAP was not ingested. The 2025 bills still read
-`introduced`. Both are fixed. VPAP is ingested (DC-4; 154 of 163
-legislators carry rows after the identity repair, section 6.2). Every
-enacted or vetoed bill above carries its final status and governor
-action from the LIS history files (DC-5; migrations 206 and 166). HB
-338 (2024) and SB 336 (2026), which died, still read `introduced`.
+`introduced`. Both are fixed. VPAP is ingested (DC-4; 158 of the 165
+members who cast a floor vote carry rows, section 6.2). Every enacted or
+vetoed bill above carries its final status and governor action from the
+LIS history files (DC-5; migrations 206 and 166). HB 338 (2024) reads
+`failed`. SB 336 (2026) reads "Passed one chamber": the Senate passed it
+and the House continued it to the next session.
 
 ### 4.5 Other states
 
-No state-level contributions, votes or PSC orders outside Virginia are
-in the database. The payer entities exist for the federal side only.
+When this inventory was taken, no state-level contributions, votes or PSC
+orders outside Virginia were in the database. They are now (section 6.3).
+Roll calls on study measures are loaded for eight other states: Arizona,
+California, Georgia, Illinois, Indiana, Michigan, Minnesota and Oregon.
 
 ### 4.6 Super PACs and 501(c)(4)s
 
@@ -445,8 +453,8 @@ VPAP associates them.
 | AG Jason Miyares (R) | $1,445,965 (Dominion's largest ever to one race) | $15,000: Amazon $10K, CloudHQ $5K | His Division of Consumer Counsel was a respondent in both Nov 25, 2025 SCC orders and recommended a 9.25–9.50% return on equity in the rate case; the SCC set 9.8% |
 | Gov. Glenn Youngkin (R) | — | Amazon $50K to Spirit of Virginia, his PAC (two cheques, Jan 2024 and Jan 2025); Amazon $125K to his campaign all-time, outside this period | Vetoed HB 1601 and SB 1449, May 2, 2025 |
 | Gov. Abigail Spanberger (D) | $0 campaign; $100K inaugural (12/10/2025) | $225,000, all to the inaugural, Dec 8, 2025 to Jan 12, 2026: Amazon $100K, CloudHQ $50K, Google $50K, DCC $25K. Clean Virginia gave her campaign $1.2M | April 2026 amendments removed SB 253's explicit cost-shift mechanism; defended the exemption; EO 22 (Sept 18, 2026) leaves it intact |
-| PWC Chair Ann Wheeler (D) and three supervisors | — | IBEW Local 26 $55K in-kind; data-center landowners | Approved the Digital Gateway 4-3 on Dec 13, 2023 as a lame-duck board after Wheeler lost her primary |
-| PWC Supervisor Yesli Vega (R) | — | Cooley $100K, Duarte Mulhausen $100K, Kuhn $50K, CloudHQ's Harney $15K to her PAC | Pro-development bloc; $199K of the board's $298K in H2 2025 came from data-center interests |
+| PWC Chair Ann Wheeler (D) and Supervisors Victor Angry, Andrea Bailey and Margaret Franklin | — | Wheeler: IBEW Local 26 $55K in kind (Mar 2023); data-center landowners. Angry, Bailey, Franklin: $7.6K each in cash from the national IBEW PAC (2022–23); Angry $2.6K more (May 2024) | Approved the three Digital Gateway rezonings 4-3 on Dec 13, 2023 as a lame-duck board after Wheeler lost her primary. Supervisor Kenny Boddye, who took $47.5K from the IBEW and its PAC in 2022–23, abstained |
+| PWC Supervisor Yesli Vega (R) | — | Her YES PAC: Bill Cooley $100K (Jul 2025). Her campaign: Keith Harney of Cloud HQ $15K (Sept 2025) | Voted no on the Digital Gateway plan, its three rezonings, Devlin, Innovation on the Parkway and Hornbaker. Moved and voted for three data center cases in her Coles district and voted for two others. Seconded the Sept 2026 ordinance that kept by-right data centers only on overlay sites with an approval or an application filed within 90 days. Voted against cutting that window to zero. $199K of the board's $298K in H2 2025 came from data-center interests, by the Prince William Times' count |
 
 **The subcommittee that tabled HB 155: Dominion money does not explain
 the vote.** House Labor and Commerce Subcommittee #3 laid HB 155 (an
@@ -464,11 +472,11 @@ against the bill. Readers should not conclude that the 9-0 vote
 followed Dominion cheques. For six of the nine, it did not.
 
 **What happened.**
-- The sales-and-use tax exemption (JLARC: $928M forgone in FY23; ~$1.6–1.9B/yr now) survived 2025 and 2026 intact through 2035. The Senate's repeal was traded for a temporary $0.011/kWh consumption tax capped at $600M/yr through June 2028 (budget passed June 22, 2026; Senate 36-4).
-- 2025: of at least 33 data center bills, the only one with teeth that reached the governor (HB 1601 site assessment) was vetoed. SB 960 (cost allocation) died in conference. HB 2578 was tabled in subcommittee.
+- The sales-and-use tax exemption (JLARC: $928M forgone in FY23; ~$1.6–1.9B/yr now) survived 2025 and 2026 intact through 2035. The Senate's repeal was traded for a temporary $0.011/kWh consumption tax capped at $600M/yr through June 2028 (budget conference report adopted June 22, 2026: Senate 23-16, House 71-22; signed June 29, Chapter 1).
+- 2025: of at least 33 data center bills, the only measure with teeth that reached the governor (the HB 1601 / SB 1449 site assessment) was vetoed. SB 960 (cost allocation) died in conference. HB 2578 was tabled in subcommittee.
 - 2026: HB 153/SB 94 re-passed the site assessment (its sponsor called it "the bare minimum") and HB 507 (Tier 4 generators) was enacted. HB 155/SB 619 (SCC certificate for new >25 MW load) was tabled 9-0. HB 503 (no cost recovery from other ratepayers) was continued to 2027.
 - The SCC, not the legislature, made the two largest decisions, in two separate orders on Nov 25, 2025. In Dominion's biennial review (Case PUR-2025-00058) it approved base-rate increases of $565.7M for 2026 and $209.9M for 2027 against the $822M and $345M requested, set the return on equity at 9.8% (10.4% asked), and created the GS-5 rate class for customers of 25 MW or more, effective Jan 1, 2027, billed at no less than 85% of contracted distribution and transmission demand and 60% of generation demand. That order is under appeal. Amazon Data Services, Google, CloudHQ, the Data Center Coalition, Microsoft, Iron Mountain Data Centers and STACK were respondents. In Case PUR-2025-00037 it certified the 944 MW, $1.47B Chesterfield Energy Reliability Center gas plant under the Clean Economy Act's reliability exception, with cost recovery through Rider CERC. That order was suspended Dec 16, 2025, reinstated Feb 12, 2026, and appealed to the Supreme Court of Virginia on Feb 17, 2026. The Attorney General's Division of Consumer Counsel was a respondent in both. Sources: the SCC's final orders (https://www.scc.virginia.gov/docketsearch/DOCS/89g601!.PDF and https://www.scc.virginia.gov/docketsearch/DOCS/89g501!.PDF) and its docket records.
-- Locally, the Digital Gateway rezoning was voided in court (Aug 2025, affirmed Mar 2026, abandoned Apr 2026); Loudoun ended by-right data centers (Mar 2025) and is voting on a 12-month pause (Oct 20, 2026); Prince William ended by-right countywide (Sept 22, 2026).
+- Locally, the three Digital Gateway rezonings were voided in court (Aug 2025, affirmed Mar 2026). Loudoun ended by-right data centers in Mar 2025. It deferred its 12-month pause resolution on Oct 20, 2026 to Nov 17, 2026. Prince William kept by-right data centers only on overlay sites with an approval or an application filed within 90 days (Sept 22, 2026).
 
 The full treatment, with the scale of the industry, the year-by-year
 money, the correlation between Dominion's recipient ranking and the
@@ -480,9 +488,8 @@ the district analysis, is in
 of 2026-10-14 (DC-4, Virginia session, commits 8aeac75 and 9023b74):
 2,553 rows, $90,890,194, 335 distinct recipient entities, every row
 labelled "corporate direct giving (VPAP, reported by recipient)" or
-"committee direct giving (VPAP, reported by recipient)". 154 of the 163
-General Assembly members carry rows (Eric Phillips and Kannan
-Srinivasan hold theirs on separate candidate rows); the other seven
+"committee direct giving (VPAP, reported by recipient)". 158 of the 165
+members who cast a floor vote carry rows; the other seven
 appear in no payer's 2023–2026 listing. Speaker Scott reconciles at $2,885,409
 ($1,720,409 campaign plus $1,165,000 to his Virginia Future Generations
 PAC), 92.8% of VPAP's all-time $3,110,308. The itemization is now
@@ -601,9 +608,9 @@ executed locally. The public record shows it:
 **Voters produced the reversals, acting outside their legislatures.**
 Every reversal in this study came from outside the legislature that
 had the power to act: Georgia's PSC incumbents removed at the ballot
-(Nov 4, 2025); Prince William's board chair defeated in a primary over
-the Digital Gateway (June 2023) and the rezoning voided in court (Aug
-2025, affirmed Mar 2026); Port Washington's first-in-the-nation
+(Nov 4, 2025); Prince William's board chair defeated in her primary
+(June 2023), seven months after she voted for the Digital Gateway plan,
+and the three rezonings voided in court (Aug 2025, affirmed Mar 2026); Port Washington's first-in-the-nation
 referendum (Apr 7, 2026, ~66%); North Carolina's three override
 Democrats defeated in primaries (Mar 3, 2026); Tucson's 7-0 rejection
 under public pressure (Aug 6, 2025); the Loudoun and Prince William
@@ -756,6 +763,8 @@ session, and how it was checked.
 | VPAP ingest totals (DC-4) | SQL, `metadata.source` = 'vpap', re-run after the second load | 2,541 rows, $90,856,554, 334 recipient entities; labels "corporate direct giving (VPAP, reported by recipient)" and "committee direct giving (VPAP, reported by recipient)" only; itemized by donor: Dominion $72,145,558 (52 self-transfer rows = $38,390,000, net $33,755,558), Clean Virginia $15,504,167, Amazon $1,314,079, Google $610,000, CloudHQ $435,500, DCC PAC $405,000, STACK $250,000, Vantage $192,250, each within $4 of its listing total |
 | VPAP name matching | Virginia session's second pass | the dry run's last-name-only rule had matched Rise Hayes to Cliff Hayes, Jay Jones to Michael J. Jones, Glenn Davis to Will Davis, Cindy Green to Chad Green, Andrew Ward to Jeion Ward and Jarris Taylor to Kim Taylor; rule removed (commit 8aeac75), those committees now resolve only from their own VPAP page |
 | SB 253 / HB 1393 governor action | Virginia session, LIS 20261 HISTORY.CSV | signed May 14, 2026, chapters 1124 and 1123, governor's amendments of April 13, 2026 recorded (migration 166, commits 614b04f and bee25e9) |
+| Virginia floor votes, complete (2026-11-03) | Vote audit against the General Assembly's bulk vote and history files, five sessions. It fails on a missing roll | 964,578 of 964,578 member votes on 15,486 roll-and-bill pairs, 3,962 bills. The first load stopped House rolls at Feb 5, 2026, when their ids grew a digit, and skipped block votes. The backfill added 187,408 and 326,271 member votes |
+| Study's Virginia vote claims (2026-11-03) | Every tally, date and named vote in sections 4.4 and 6.2, the Virginia case study and the evidence notes, against the same files. The House Clerk's member history and the Senate directory for service dates and party | Corrected: SB 1449's patron (Ebbin, not Perry). The April 2 Senate nays (21 Democrats and three Republicans, not 24 Democrats). The budget's Senate vote (23-16, not 36-4). The HB 2578 yeas (Gilbert, Herring, Lopez, Runion). The flips on HB 1601 and SB 1449. SB 336 (continued, not dead). Candi Mundon King's record (no votes in subcommittee on SB 960 and SB 1047, not "voted with leadership") |
 | Case-study Dominion figures against ingested rows | SQL, vpap rows, donor Dominion Energy | Herring $971,469, Surovell $940,000, Kilgore $695,000, Torian $651,619, McDougle $645,000 match the case study exactly; Scott campaign $1,720,409 (23 rows) plus VFG PAC $1,165,000; Locke $1,350,000; Lucas $863,727; Ward $391,471 |
 | SCC orders of Nov 25, 2025 (DC-6 Virginia) | SCC news release; docket search API (`docketsearchapi/breeze/casedetails`) for case status, document lists and participants; the two final-order PDFs; SQL after migration 205 | PUR-2025-00058 (matter 146025, DocID 385494): $565.7M / $209.9M vs $822M / $345M asked, ROE 9.8% (9.7% prior, 10.4% asked), residential +$11.24 / +$2.36 a month, GS-5 at 25 MW from 2027-01-01 with 85% / 60% minimum demand billing; status Under Appeal (Retail Energy Advancement League, Dec 22, 2025). PUR-2025-00037 (matter 145916, DocID 385493): ~944 MW nominal, four GE Vernova 7F turbines, $1.47B excluding financing, Rider CERC $35,739,807 for 2026 (+$0.60 a month); suspended Dec 16, 2025, reinstated Feb 12, 2026, appeal noticed Feb 17, 2026. Consumer Counsel a respondent in both (rate-case ROE recommendation 9.25%/9.50%). 2 rows and 13 edges live |
 | Crosswalk against ingested rows (2026-10-15) | SQL, vpap rows grouped by recipient and payer for every gatekeeper and leadership or inaugural committee | Dominion and industry columns re-derived: CloudHQ to Scott $22,500; Vantage to Herring $4,500; Moving Mountains PAC is Kilgore's leadership committee on VPAP (Republican Leadership, candidate Terry Kilgore) and took Dominion $327,500, DCC $25,000, CloudHQ $10,000; the Spanberger inaugural cheques are dated Dec 8, 2025 to Jan 12, 2026; Torian, Surovell, Lucas, Miyares and Kilgore also took CloudHQ and Vantage cheques |
@@ -797,6 +806,9 @@ session, and how it was checked.
 | Minnesota committee IDs | CFB recipient names in the downloaded bulk file | all 19 politicians' and 4 caucus committees' registration numbers match their names (the research pass had read them from rendered CFB pages, one through a proxy firecrawl chose itself; the bulk file is the check) |
 | California data center bills | the Legislature's roll-call tables (downloads.leginfo.legislature.ca.gov pubinfo_2025.zip of 2026-10-19; leginfo itself is behind a Cloudflare challenge) | 28 floor roll calls on SB 57, AB 93, AB 222 and the seven 2026 laws; 204 politician-set positions loaded (migration 265). On four Senate votes the research pass had listed one fewer Aye than CalMatters' Digital Democracy; the official file agrees with Digital Democracy (SB 1168 concurrence 39-0, AB 2469 29-9, AB 2619 30-9, SB 887 concurrence 30-8) |
 | California payer rows | each payer's own Form 461 Part 5 / Schedule E contributions against recipients' Schedule A receipts, as totals per recipient committee (recipients split cheques across lines) | Google 99.9%, Meta 99.4%, PG&E 97.2%, Amazon 95.7%, Sempra 93.9%, Oracle 100%; Edison 82.2% (98.6% without one $2,000,000 gift the recipient has not reported) |
+| Prince William gifts (corrected 2026-11-03) | ELECT reports 321216, 310629, 340732, 310056, 340721, 320510, 339690 and 407358 (IBEW); 454167 and 480495 (Vega's PAC and campaign) | Corrects section 6.2. IBEW Local 26's $55,000 in kind went to Wheeler alone. Angry, Bailey and Franklin took $7,600 each in cash from the national IBEW PAC. Harney's $15,000 went to Vega's campaign, not her PAC. The Duarte Mulhausen and Kuhn gifts are out until their filings are read |
+| Vega's data center votes (corrected 2026-11-03) | signed Prince William resolutions and ordinances, 2020 to Sept 2026 | Corrects section 6.2: "Pro-development bloc" is not supported. She voted no on the Digital Gateway plan and rezonings, Devlin, Innovation on the Parkway and Hornbaker. She moved three approvals in her own district and seconded Ord. 26-67 |
+| Local outcomes (corrected 2026-11-03) | Loudoun Action Report, Oct 20, 2026; Prince William Ord. 26-67, Res. 26-559 and Ord. 23-57, 23-58 and 23-59 | Corrects section 6.2. Loudoun deferred its pause resolution to Nov 17, 2026. Prince William kept by-right data centers on overlay sites with an approval or an application filed within 90 days. The Dec 13, 2023 votes approved three rezonings, 4-3 with one abstention. "Abandoned Apr 2026" is out until the court order and the withdrawals are read. Section 6.4 now gives the chair's primary loss in sequence, seven months after her vote for the Gateway plan, not as a cause |
 | California committee ids | Cal-Access export cover pages | all 16 politicians' committees found by name on 2023-2026 Form 460 covers; payer ids are the public XREF filer ids, which differ from FILERNAME_CD's FILER_ID for older committees |
 
 ## 12. Proofing pass (2026-10-15)
@@ -1042,7 +1054,8 @@ Migration 266's name patterns missed it. It is now tagged
 Money links that are reported but not yet pulled from a primary portal:
 
 1. **Virginia.** QTS and Compass executives' giving by employer search.
-   The Loudoun Oct 20, 2026 pause vote. The Supreme Court of Virginia
+   The Loudoun pause resolution, deferred from Oct 20 to Nov 17, 2026.
+   The Supreme Court of Virginia
    appeals of both SCC orders. Answered on 2026-10-15 and removed from
    this list: Google's 2023–2026 total ($610,000, itemized); the
    per-member totals for the HB 155 subcommittee (section 6.2); Meta's

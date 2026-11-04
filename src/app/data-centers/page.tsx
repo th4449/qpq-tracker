@@ -284,7 +284,7 @@ export default async function DataCentersPage() {
       )}
 
       {/* ── 2. Who took it ─────────────────────────────────────────── */}
-      <StepHeader id="who-took-it" n="2" title="Who took it" sub="The officeholders and candidates who received the most from the payer set, and what each did on the data center measures: the votes they cast, the bills they authored, the orders they signed or commented on. A yea is a vote for the measure as titled. That may be for or against the industry's ask. The measure's status says what happened to it.">
+      <StepHeader id="who-took-it" n="2" title="Who took it" sub="The officeholders and candidates who received the most from the payer set, and what each did on the data center measures: the votes they cast, the bills they authored, the orders they signed or commented on. A card lists every roll on a measure, so a nay can reject a substitute and leave the bill alive. A yea may be for or against the industry's ask. The measure's status says what happened to it.">
         <span className="text-[12px] text-[#64748B]">{fmtNum(totals.politicians)} people took payer money. The {politicians.length} largest recipients are shown.</span>
       </StepHeader>
       <div className="grid gap-3 md:grid-cols-2 mb-4">
@@ -418,7 +418,8 @@ export default async function DataCentersPage() {
         </PatternCard>
         <PatternCard title="Voters reversed it">
           Georgia&rsquo;s PSC incumbents were removed at the ballot in November 2025. Prince William&rsquo;s board
-          chair was defeated over the Digital Gateway. The rezoning was voided in court. Port Washington held the
+          chair lost her primary seven months after she voted for the Digital Gateway plan. A court voided the three
+          rezonings. Port Washington held the
           first-in-the-nation referendum in April 2026. North Carolina&rsquo;s three override Democrats were defeated
           in primaries in March 2026. Tucson rejected Project Blue 7-0. Where a legislature then acted, voters had
           moved first.
@@ -440,9 +441,11 @@ export default async function DataCentersPage() {
         </p>
         <p className="mb-2">
           <b className="text-[#10132A]">The votes</b> are the legislatures&rsquo; own roll calls, loaded for the members
-          the study follows (the whole chamber where the state publishes it). A yea is a vote for the measure as
-          titled. <b className="text-[#10132A]">The measures</b> are the bills, commission orders, executive actions and
-          elections the study identified; each links to its official record.
+          the study follows (the whole chamber where the state publishes it). A card lists every roll on a measure by
+          date: readings, substitutes, amendments, conference reports and passage. So a nay can reject a substitute or
+          a governor&rsquo;s amendment and leave the bill alive. Each measure&rsquo;s official record gives the question
+          on each roll. <b className="text-[#10132A]">The measures</b> are the bills, commission orders, executive
+          actions and elections the study identified; each links to its official record.
         </p>
         <p className="mb-0">
           Every payer total was reconciled against the payer&rsquo;s own reports where the state publishes them.
