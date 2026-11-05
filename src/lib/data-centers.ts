@@ -32,6 +32,9 @@ export type StudyVote = {
   position: string;
   date: string | null;
   chamber: string | null;
+  /** The roll's number, and its question as the record words it (migration 318). Absent on a cache built before it. */
+  roll?: number | null;
+  question?: string | null;
 };
 
 export type StudyEdge = {
@@ -217,13 +220,6 @@ export const EDGE_LABELS: Record<string, string> = {
   voted_on: "voted on",
 };
 
-
-export const POSITION_COLORS: Record<string, string> = {
-  yea: "bg-[#E6F4EA] text-[#1E6B3A]",
-  nay: "bg-[#FDECEC] text-[#8B1E1E]",
-  not_voting: "bg-[#F1F5F9] text-[#64748B]",
-  present: "bg-[#F1F5F9] text-[#64748B]",
-};
 
 // ---------------------------------------------------------------------------
 // Formatting

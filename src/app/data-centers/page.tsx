@@ -284,7 +284,7 @@ export default async function DataCentersPage() {
       )}
 
       {/* ── 2. Who took it ─────────────────────────────────────────── */}
-      <StepHeader id="who-took-it" n="2" title="Who took it" sub="The officeholders and candidates who received the most from the payer set, and what each did on the data center measures: the votes they cast, the bills they authored, the orders they signed or commented on. A yea is a vote for the measure as titled. That may be for or against the industry's ask. The measure's status says what happened to it.">
+      <StepHeader id="who-took-it" n="2" title="Who took it" sub="The officeholders and candidates who received the most from the payer set, and what each did on the data center measures: the votes they cast, the bills they authored, the orders they signed or commented on. A card shows each vote with its question, so a nay on a substitute does not read as a nay on the bill. A yea may be for or against the industry's ask. The measure's status says what happened to it.">
         <span className="text-[12px] text-[#64748B]">{fmtNum(totals.politicians)} people took payer money. The {politicians.length} largest recipients are shown.</span>
       </StepHeader>
       <div className="grid gap-3 md:grid-cols-2 mb-4">
@@ -441,9 +441,10 @@ export default async function DataCentersPage() {
         </p>
         <p className="mb-2">
           <b className="text-[#10132A]">The votes</b> are the legislatures&rsquo; own roll calls, loaded for the members
-          the study follows (the whole chamber where the state publishes it). A yea is a vote for the measure as
-          titled. <b className="text-[#10132A]">The measures</b> are the bills, commission orders, executive actions and
-          elections the study identified; each links to its official record.
+          the study follows (the whole chamber where the state publishes it). A card lists each substantive roll on a measure by
+          date, with the question as the record words it. Readings and other procedural rolls are left out. A nay can
+          reject a substitute or a governor&rsquo;s amendment and leave the bill alive. <b className="text-[#10132A]">The measures</b> are the bills, commission orders, executive
+          actions and elections the study identified; each links to its official record.
         </p>
         <p className="mb-0">
           Every payer total was reconciled against the payer&rsquo;s own reports where the state publishes them.

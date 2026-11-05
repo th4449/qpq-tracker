@@ -1,4 +1,4 @@
-# Data Center Alley: $34 million, 163 legislators, and the bills that never passed
+# Data Center Alley: $34 million, 165 legislators, and the bills that never passed
 
 A QPQ case study of Virginia. Draft of 2026-10-14. Companion to
 [QPQ-Data-Center-Study.md](../QPQ-Data-Center-Study.md) and
@@ -81,7 +81,7 @@ that period, and what they did.
 | Louise Lucas, Finance chair | D, SD-18 Portsmouth | $863,728 | 7 | **Sponsored the repeal of the exemption** and SB 253 (the counter-example) |
 | Terry Kilgore, Minority Leader | R, HD-45 Lee/Scott/Wise | $695,000 | 11 | Amendment to extend the exemption to 2050; conferee when SB 960 died; voted to table HB 155 |
 | Luke Torian, Appropriations chair | D, HD-24 Prince William | $651,619 | 13 | Budget conferee; conferee on SB 253/HB 1393 |
-| Candi King | D, HD-23 Prince William | $460,000 | 19 | Voted with leadership; no reform sponsorship |
+| Candi Mundon King | D, HD-23 Prince William (to Jan 2026) | $460,000 | 19 | Chair of House Counties, Cities and Towns, 2024 and 2025. Voted yes as that committee reported HB 338 (13-8), HB 1601 (13-9) and SB 1449 (14-7). Voted no in subcommittee on reporting SB 960 (6-4) and SB 1047 (5-4), Feb 11, 2025; Herring voted yes on both. Voted yes on both in full committee Feb 13, and for SB 960 on the floor. Chief patron of no data center bill. Chief patron of HB 2413 (utility resource plans), vetoed Mar 2025 |
 | Jeion Ward, Labor & Commerce chair 2024–25 | D, HD-87 Hampton | $391,472 (2023–2026; $138,893 of it in 2024) | — | House conferee when SB 960 died |
 | Winsome Earle-Sears | R, governor nominee | $260,272 | — | "All of the above"; lost |
 | Glenn Youngkin, Governor | R | — (Amazon $125K campaign, $50K PAC) | — | Vetoed HB 1601 and SB 1449, May 2, 2025 |
@@ -117,7 +117,7 @@ gavels, and the bills died in their hands.
 
 | Date | The move | Who made it | Industry money to that person |
 |---|---|---|---|
-| Jan 30, 2025 | HB 2578 (condition the exemption on clean energy and cleaner generators) laid on the table 4-1 in a House subcommittee | Herring, Lopez and three Republicans | Herring $971,469 Dominion; Lopez $0 Dominion in 2023–2026 ($40,000 from Clean Virginia) |
+| Jan 30, 2025 | HB 2578 (condition the exemption on clean energy and cleaner generators) laid on the table 4-1 in a House subcommittee | Yes: Gilbert, Herring, Lopez, Runion. No: Sullivan | Herring $971,469 Dominion; Lopez $0 Dominion in 2023–2026 ($40,000 from Clean Virginia) |
 | Feb 22, 2025 | SB 960 (end the data-center cross-subsidy) "failed to pass from conference" | Conferees Perry, Deeds, Obenshain / Shin, Ward, Kilgore | Kilgore $695,000; Ward $391,472 (2023–2026); Obenshain Amazon $14,000 |
 | Mar 24 – May 2, 2025 | HB 1601 / SB 1449 (site assessment) amended, amendments rejected, then vetoed | Gov. Youngkin | Amazon $125,000 to Youngkin for Governor, $50,000 to Spirit of Virginia |
 | 2025 budget | Amendment to extend the exemption to 2050 unconditionally | Kilgore | $695,000 Dominion |
@@ -139,8 +139,9 @@ gavels, and the bills died in their hands.
 > in the five weeks around the 2025 election; the Data Center
 > Coalition PAC's largest recipient ($65,000); $29,000 from Amazon,
 > $25,000 from Google, $22,500 from CloudHQ, $5,000 from Vantage. His chamber kept the
-> exemption in both budgets, and his subcommittees tabled the
-> certificate and cost-recovery bills. Portsmouth is on the other
+> exemption in both budgets. A House subcommittee tabled the certificate
+> bill 9-0. House Labor and Commerce continued the cost-recovery bill to
+> 2027 by voice vote. Portsmouth is on the other
 > side of the state from Loudoun. On taking Dominion's money while
 > regulating it: "If you
 > can't take their money, eat their food and tell them no, then you
@@ -156,7 +157,7 @@ gavels, and the bills died in their hands.
 
 > **Charniele Herring (D), Majority Leader, HD-4, Alexandria and
 > Fairfax.** $971,469 from Dominion, with $100,000 arriving on January
-> 9, 2026, in session. Her vote tabled the 2025 bill to condition the
+> 9, 2026, in session. Herring voted to table the 2025 bill to condition the
 > exemption; she took $20,000 from the Data Center Coalition PAC,
 > $12,500 from Amazon and $4,500 from Vantage.
 
@@ -234,15 +235,20 @@ them.
 | Sen. McDougle | Hanover (SD-26) | Hanover's planning commission rejected two campuses in 2026 |
 | AG Miyares, Govs. Youngkin and Spanberger | statewide | — |
 | **Affected districts** | | |
-| Del. Torian, Del. King, Del. Thomas, Del. Guzmán | Prince William (HD-24, 23, 21, 22) | the Digital Gateway corridor, Mid-County, Four Seasons |
+| Del. Torian, Del. Mundon King (to Jan 2026), Del. Thomas, Del. Guzmán | Prince William (HD-24, 23, 21, 22) | the Digital Gateway corridor, Mid-County, Four Seasons |
 | Sen. Perry, Sen. Srinivasan, Del. McAuliff | Loudoun, Fauquier (SD-31, SD-32, HD-30) | Data Center Alley |
 | Sen. Roem | Manassas, Prince William (SD-30) | |
 | Sen. Surovell | Fairfax, Prince William (SD-34) | |
 
 Of the four Prince William and three Loudoun legislators in the
-affected group, five sponsored constraining bills and refused Dominion
-money; the two who took it (Torian, King) voted with leadership. Of
-the gatekeepers from Hampton Roads and the Southwest, every one took
+affected group, five were chief patrons of constraining bills and took no
+Dominion money in 2023–2026. The two who took it (Torian, Mundon King) were
+chief patrons of no data center bill. The floor rolls show no split. In the
+House, Torian, Mundon King, Thomas and Guzmán voted as the Speaker did on
+every roll they cast on the study's 12 bills. McAuliff differed once. Mundon
+King's no votes came in subcommittee, on reporting SB 960 and SB 1047. Mundon
+King left the House in January 2026, before the 2026 bills reached the floor.
+Of the gatekeepers from Hampton Roads and the Southwest, every one took
 six or seven figures.
 
 The rate impact does not respect the district line. JLARC's $14 to
@@ -287,8 +293,9 @@ and the gubernatorial election did what the legislature would not.
 
 - The money above is in the QPQ database as of 2026-10-14 (ticket
   DC-4, commits 8aeac75 and 9023b74): 2,541 rows, $90,856,554, 334
-  recipient entities, 156 of the 163 General Assembly members (the
-  other seven appear in no payer's 2023–2026 listing). The Speaker's
+  recipient entities. 158 of the 165 General Assembly members who cast a
+  floor vote carry rows (the other seven appear in no payer's 2023–2026
+  listing). The Speaker's
   reconciliation test passed at 92.8% of VPAP's all-time total, and
   every payer's itemized rows sum to its listing total within VPAP's
   own $1–$4 rounding: Dominion $72.1M gross, of which the 52
