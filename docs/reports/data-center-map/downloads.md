@@ -157,7 +157,8 @@ node scripts/ingest/dc-map/elect-files.js
 472 files is still an hour or two of clicking. The alternative is to ask
 ELECT's campaign finance staff for permission to script the download, or
 for a bulk copy under the Virginia FOIA (PLAN.md section 12, item 8, option
-a). That request goes out in your name.
+a). That request goes out in your name. A draft is in
+`elect-records-request.md`; it has not been sent.
 
 Monthly folders (each link opens the folder listing):
 
