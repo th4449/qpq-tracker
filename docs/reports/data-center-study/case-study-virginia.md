@@ -81,7 +81,7 @@ that period, and what they did.
 | Louise Lucas, Finance chair | D, SD-18 Portsmouth | $863,728 | 7 | **Sponsored the repeal of the exemption** and SB 253 (the counter-example) |
 | Terry Kilgore, Minority Leader | R, HD-45 Lee/Scott/Wise | $695,000 | 11 | Amendment to extend the exemption to 2050; conferee when SB 960 died; voted to table HB 155 |
 | Luke Torian, Appropriations chair | D, HD-24 Prince William | $651,619 | 13 | Budget conferee; conferee on SB 253/HB 1393 |
-| Candi Mundon King | D, HD-23 Prince William (to Jan 2026) | $460,000 | 19 | Voted no in subcommittee on reporting SB 960 (6-4) and SB 1047 (5-4), Feb 11, 2025; Herring voted yes on both. Voted yes on both in full committee Feb 13, and for SB 960 on the floor. Chief patron of no data center bill. Chief patron of HB 2413 (utility resource plans), vetoed Mar 2025 |
+| Candi Mundon King | D, HD-23 Prince William (to Jan 2026) | $460,000 | 19 | Chair of House Counties, Cities and Towns, 2024 and 2025. Voted yes as that committee reported HB 338 (13-8), HB 1601 (13-9) and SB 1449 (14-7). Voted no in subcommittee on reporting SB 960 (6-4) and SB 1047 (5-4), Feb 11, 2025; Herring voted yes on both. Voted yes on both in full committee Feb 13, and for SB 960 on the floor. Chief patron of no data center bill. Chief patron of HB 2413 (utility resource plans), vetoed Mar 2025 |
 | Jeion Ward, Labor & Commerce chair 2024–25 | D, HD-87 Hampton | $391,472 (2023–2026; $138,893 of it in 2024) | — | House conferee when SB 960 died |
 | Winsome Earle-Sears | R, governor nominee | $260,272 | — | "All of the above"; lost |
 | Glenn Youngkin, Governor | R | — (Amazon $125K campaign, $50K PAC) | — | Vetoed HB 1601 and SB 1449, May 2, 2025 |
