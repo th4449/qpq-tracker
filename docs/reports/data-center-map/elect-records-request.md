@@ -1,7 +1,8 @@
 # Records request to ELECT
 
-**Draft. Not sent.** It goes out in your name, only when you send it. Fill in the
-bracketed items first.
+**Draft. Not sent.** It goes out in your name, only when you send it. Add your
+title, legal address and phone in the email itself. Keep your address out of this
+file, which sits in the repository.
 
 **To:** foia@elections.virginia.gov
 **Cc:** cfda@elections.virginia.gov
@@ -36,7 +37,7 @@ for recurring or bulk copies, please tell me what it is.
 
 I work with Anti-Corruption Action, a 501(c)(3) that publishes the Quid Pro Quo
 Tracker at https://www.purchasingpolicy.org. We use these files to check campaign
-finance figures against the filings. [I am a citizen of the Commonwealth.]
+finance figures against the filings. I am a citizen of the Commonwealth.
 
 If a narrower request or a different format would be easier for your staff, please
 call or write. I am glad to work it out.
@@ -55,11 +56,9 @@ kristofer@dekleptocracy.org
 
 **Who can ask.** Virginia FOIA opens records to "citizens of the Commonwealth" and
 to representatives of newspapers, magazines, radio and television that reach
-Virginia (§ 2.2-3704(A)). ELECT's page says "residents of the Commonwealth and
-representatives of the media." If you are not a Virginia citizen, delete the
-bracketed sentence. ELECT can then still answer, but FOIA does not require it. A
-Virginia resident at the organization could send it instead. The monthly-script
-question does not depend on FOIA either way.
+Virginia (§ 2.2-3704(A)). You confirmed on 2026-11-05 that you are a Virginia
+citizen, so FOIA applies and the deadlines below bind ELECT. The monthly-script
+question is a favor, not a FOIA right.
 
 **Timing.** ELECT must respond within five working days, counted from the day after
 it receives the request. It can take seven more if it says in writing why it cannot
