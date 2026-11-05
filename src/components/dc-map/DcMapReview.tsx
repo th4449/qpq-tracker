@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 import * as d3 from "d3";
 import { decodeDistricts, decodeRoads, rewindForD3, type BaseFile, type DistrictKind, type DistrictsFile, type Road, type StreetsFile } from "@/lib/dc-map/basemap";
 import { draftFor } from "@/lib/dc-map/review-draft";
+import { imageryTiles, type ImageryTile } from "@/lib/dc-map/imagery";
 import {
   BASIS_TEXT, DOCUMENT_LABEL, applicantsOf, dataCenterPlans, keyDocuments, sortRecords,
   type DataCenterApplication, type SortedRecords,
@@ -42,6 +43,8 @@ type County = ReviewProject["county"];
 
 const COUNTY_COLORS: Record<County, string> = { Loudoun: "#1A3656", "Prince William": "#0F766E" };
 const SELECTED = "#B4472A";
+// Bright enough to read on an aerial photograph.
+const SELECTED_ON_IMAGERY = "#FF7A45";
 const LINK = "text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]";
 // A control in a run of text: the chosen one is ruled, the rest plain.
 const choice = (on: boolean) => (on ? "font-semibold text-[#1C1B19] border-b-2 border-[#B4472A]" : "text-[#3A3732] border-b-2 border-transparent hover:text-[#8F3A20]");
@@ -179,10 +182,27 @@ function dateLine(a: ReviewApplication): string {
   return a.date_note ?? "no date";
 }
 
-function readSelectionFromUrl(): { project: string | null; site: string | null; view: string | null; payer: string | null } {
-  if (typeof window === "undefined") return { project: null, site: null, view: null, payer: null };
+function readSelectionFromUrl(): { project: string | null; site: string | null; view: string | null; payer: string | null; imagery: string | null } {
+  if (typeof window === "undefined") return { project: null, site: null, view: null, payer: null, imagery: null };
   const p = new URL(window.location.href).searchParams;
-  return { project: p.get("project"), site: p.get("site"), view: p.get("view"), payer: p.get("payer") };
+  return { project: p.get("project"), site: p.get("site"), view: p.get("view"), payer: p.get("payer"), imagery: p.get("imagery") };
+}
+
+// One aerial tile. Past the state line the service has none: the tile is
+// dropped and not asked for again.
+function addTile(
+  layer: d3.Selection<SVGGElement, unknown, null, undefined>,
+  tile: ImageryTile,
+  missing: Set<string>,
+  settled?: () => void,
+) {
+  const image = layer.append("image").attr("data-key", tile.key).attr("href", tile.url)
+    .attr("x", tile.left).attr("y", tile.top)
+    // A hair of overlap, so no seam shows between tiles.
+    .attr("width", tile.size * 1.004).attr("height", tile.size * 1.004)
+    .attr("preserveAspectRatio", "none");
+  image.on("load", () => settled?.())
+    .on("error", () => { missing.add(tile.key); image.remove(); settled?.(); });
 }
 
 // Indexes a list by every key in a field, so a project finds what holds any
@@ -232,8 +252,13 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const tipRef = useRef<HTMLDivElement>(null);
   const zoomRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const projRef = useRef<d3.GeoProjection | null>(null);
+  const imageryOn = useRef(false);
+  const imageryRun = useRef(0);
+  const imageryTimer = useRef<number | undefined>(undefined);
+  const imageryMissing = useRef(new Set<string>());
 
   const [base, setBase] = useState<BaseFile | null>(null);
+  const [imagery, setImagery] = useState(false);
   const [streets, setStreets] = useState<Road[] | null>(null);
   const [wantStreets, setWantStreets] = useState(false);
   const [districts, setDistricts] = useState<ReturnType<typeof decodeDistricts> | null>(null);
@@ -423,8 +448,9 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   useEffect(() => {
     if (readUrl.current) return;
     readUrl.current = true;
-    const { project, site, view, payer: payerParam } = readSelectionFromUrl();
+    const { project, site, view, payer: payerParam, imagery: imageryParam } = readSelectionFromUrl();
     if (view === "money") { setMode("money"); setPayer(payerParam); }
+    if (imageryParam === "1") setImagery(true);
     // A ?site= link from the first review build opens the project holding it.
     choose(project ?? (site ? projectOfUnit.get(site) ?? null : null));
   }, [projectOfUnit, choose]);
@@ -472,10 +498,46 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     else url.searchParams.delete("view");
     if (mode === "money" && payer) url.searchParams.set("payer", payer);
     else url.searchParams.delete("payer");
+    if (imagery) url.searchParams.set("imagery", "1");
+    else url.searchParams.delete("imagery");
     window.history.replaceState(null, "", url);
-  }, [selected, mode, payer]);
+  }, [selected, mode, payer, imagery]);
 
   // Drawing ------------------------------------------------------------------
+
+  // The aerial tiles for the current view. The zoom layer scales the old tiles
+  // until the new ones arrive, over a coarse backdrop of the whole map, so a
+  // zoom never shows an empty map.
+  const drawImagery = useCallback(() => {
+    const svg = svgRef.current;
+    const projection = projRef.current;
+    if (!svg || !projection || !width) return;
+    const run = ++imageryRun.current;
+    const backdrop = d3.select(svg).select<SVGGElement>("g.imagery-backdrop");
+    const detail = d3.select(svg).select<SVGGElement>("g.imagery-detail");
+    if (!imageryOn.current) {
+      backdrop.selectAll("image").remove();
+      detail.selectAll("image").remove();
+      return;
+    }
+    const missing = imageryMissing.current;
+    const view = { scale: projection.scale(), translate: projection.translate() as [number, number], width, height };
+    if (backdrop.selectAll("image").empty()) {
+      for (const tile of imageryTiles({ ...view, k: 1, x: 0, y: 0 })) if (!missing.has(tile.key)) addTile(backdrop, tile, missing);
+    }
+    const t = d3.zoomTransform(svg);
+    const wanted = imageryTiles({ ...view, k: t.k, x: t.x, y: t.y }).filter((tile) => !missing.has(tile.key));
+    const keep = new Set(wanted.map((tile) => tile.key));
+    const clearOld = () => {
+      if (run !== imageryRun.current) return;
+      detail.selectAll<SVGImageElement, unknown>("image").filter(function () { return !keep.has(this.dataset.key ?? ""); }).remove();
+    };
+    const have = new Set(detail.selectAll<SVGImageElement, unknown>("image").nodes().map((n) => n.dataset.key));
+    const fresh = wanted.filter((tile) => !have.has(tile.key));
+    if (!fresh.length) { clearOld(); return; }
+    let pending = fresh.length;
+    for (const tile of fresh) addTile(detail, tile, missing, () => { pending -= 1; if (!pending) clearOld(); });
+  }, [width, height]);
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -491,7 +553,12 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .attr("d", inScope.map((c) => path(rewindForD3(c.geometry)) ?? "").join(" "));
     const g = root.append("g").attr("class", "zoom-layer");
 
+    const imageryLayer = g.append("g").attr("class", "imagery").style("pointer-events", "none");
+    imageryLayer.append("g").attr("class", "imagery-backdrop");
+    imageryLayer.append("g").attr("class", "imagery-detail");
+
     g.append("g").selectAll("path").data(base.counties).join("path")
+      .attr("class", "county")
       .attr("d", (d) => path(rewindForD3(d.geometry)) ?? "")
       .attr("fill", (d) => (d.properties.in_scope ? "#F6F3EC" : "#EAE6DC"))
       .attr("stroke", "#6F6A60").attr("stroke-width", 1).attr("vector-effect", "non-scaling-stroke");
@@ -502,7 +569,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       return path({ type: "MultiLineString", coordinates: coords }) ?? "";
     };
     const streetLayer = g.append("g").attr("class", "streets").style("display", "none");
-    const baseRoads = g.append("g");
+    const baseRoads = g.append("g").attr("class", "base-roads");
     for (const kind of ["ramp", "highway", "interstate"] as const) {
       baseRoads.append("path").attr("d", roadPath(kind, roads)).attr("fill", "none")
         .attr("stroke", ROAD_STYLE[kind].stroke).attr("stroke-width", ROAD_STYLE[kind].width).attr("vector-effect", "non-scaling-stroke");
@@ -571,13 +638,35 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     const zoom = d3.zoom<SVGSVGElement, unknown>()
       .scaleExtent([1, 400])
       .translateExtent([[-width, -height], [2 * width, 2 * height]])
-      .on("zoom", (e) => { g.attr("transform", e.transform.toString()); applyZoom(e.transform.k); });
+      .on("zoom", (e) => {
+        g.attr("transform", e.transform.toString());
+        applyZoom(e.transform.k);
+        // Waits for a pause, so a zoom passing through a level asks for none of its tiles.
+        window.clearTimeout(imageryTimer.current);
+        if (imageryOn.current) imageryTimer.current = window.setTimeout(drawImagery, 120);
+      });
     zoomRef.current = zoom;
     root.call(zoom);
     const current = d3.zoomTransform(svg);
     g.attr("transform", current.toString());
     applyZoom(current.k);
-  }, [base, width, height, visibleProjects, payload.sites, payload.county_buildings, projectOfUnit, choose, stage]);
+  }, [base, width, height, visibleProjects, payload.sites, payload.county_buildings, projectOfUnit, choose, stage, drawImagery]);
+
+  // The aerial view: the photograph under everything, with the map's fills
+  // lifted so a building shows through its outline.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || !projRef.current || !base) return;
+    imageryOn.current = imagery;
+    const root = d3.select(svg);
+    root.selectAll<SVGPathElement, BaseFile["counties"][number]>("path.county")
+      .attr("fill", (d) => (imagery ? "none" : d.properties.in_scope ? "#F6F3EC" : "#EAE6DC"))
+      .attr("stroke", imagery ? "#FFFFFF" : "#6F6A60").attr("stroke-width", imagery ? 1.5 : 1);
+    root.select("g.base-roads").style("opacity", imagery ? 0.45 : 1);
+    root.select("g.streets").style("opacity", imagery ? 0.25 : 1);
+    root.selectAll("path.site-shape").attr("fill-opacity", imagery ? 0.1 : 0.45).attr("stroke-width", imagery ? 1.4 : 0.8);
+    drawImagery();
+  }, [imagery, base, width, height, visibleProjects, drawImagery]);
 
   // Streets arrive once, at street zoom, and fill their layers without a
   // redraw, so a zoom in progress is not interrupted.
@@ -703,11 +792,11 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .attr("fill-opacity", (p) => (p.proposal_key === selected ? 1 : markerStyle(p, stage(p)).fillOpacity))
       // The money view fades the projects the chosen payer's chains do not reach.
       .attr("opacity", (p) => (highlight && !highlight.has(p.proposal_key) && p.proposal_key !== selected ? 0.18 : 1));
-    root.selectAll<SVGPathElement, ReviewSite>("path.site-shape").attr("stroke", (s) => (mine.has(s.key) ? SELECTED : COUNTY_COLORS[s.county]));
+    root.selectAll<SVGPathElement, ReviewSite>("path.site-shape").attr("stroke", (s) => (mine.has(s.key) ? (imagery ? SELECTED_ON_IMAGERY : SELECTED) : imagery ? "#FFFFFF" : COUNTY_COLORS[s.county]));
     root.selectAll<SVGRectElement, ReviewCountyBuilding>("rect.county-building").attr("stroke", (b) => (mine.has(b.key) ? SELECTED : COUNTY_COLORS["Prince William"]));
     // Runs after every redraw (a resize, a filter) as well as on selection,
     // so the highlight is never lost.
-  }, [selected, base, width, height, projectsByKey, visibleProjects, stage, highlight]);
+  }, [selected, base, width, height, projectsByKey, visibleProjects, stage, highlight, imagery]);
 
   // Animates to a view. A hidden or throttled page may run no animation
   // frames, so if the transition has not arrived shortly after it should
@@ -731,8 +820,9 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     const projection = projRef.current;
     if (!projection) return;
     const [x, y] = projection([p.lon, p.lat]) ?? [width / 2, height / 2];
-    moveTo(d3.zoomIdentity.translate(width / 2, height / 2).scale(40).translate(-x, -y), 600);
-  }, [width, height, moveTo]);
+    // Close enough on the aerial view to tell one building from the next.
+    moveTo(d3.zoomIdentity.translate(width / 2, height / 2).scale(imagery ? 120 : 40).translate(-x, -y), 600);
+  }, [width, height, moveTo, imagery]);
 
   // On a phone the map sits on its own tab: switch to it, then zoom once it
   // has been measured and drawn.
@@ -985,7 +1075,11 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
               <svg ref={svgRef} width={width || undefined} height={height} className="block w-full touch-none" role="img"
                 aria-label={mode === "money" ? "Map of the districts of officials who received the chosen donor's money" : "Map of proposed data center projects in Loudoun and Prince William counties"} />
               <div ref={tipRef} className="absolute pointer-events-none bg-[#FBF9F4] border border-[#1C1B19] px-2 py-1.5 z-10" style={{ display: "none" }} />
-              <button type="button" onClick={resetZoom} className={`absolute top-2 right-2 text-[12px] ${LINK}`}>Reset view</button>
+              <div className="absolute top-2 left-2 flex items-baseline gap-3 bg-[#FBF9F4] border border-[#1C1B19]/40 px-2 py-0.5 text-[12px]" role="group" aria-label="Map background">
+                <button type="button" aria-pressed={!imagery} className={choice(!imagery)} onClick={() => setImagery(false)}>Map</button>
+                <button type="button" aria-pressed={imagery} className={choice(imagery)} onClick={() => setImagery(true)}>Aerial</button>
+              </div>
+              <button type="button" onClick={resetZoom} className={`absolute top-2 right-2 bg-[#FBF9F4] px-1.5 py-0.5 text-[12px] ${LINK}`}>Reset view</button>
             </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#57534B]">
               {mode === "money" && activeSeat ? (
@@ -1008,6 +1102,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
             <p className="mt-2 text-[12px] leading-[1.4] text-[#6F6A60]">
               Scroll or pinch to zoom. Streets, then building outlines, appear as you go in. Atlas sites: © OpenStreetMap contributors; PNNL IM3 Open Source Data Center Atlas; ODbL. County records: Loudoun County and Prince William County GIS. {base?.attribution ?? "U.S. Census Bureau TIGER/Line (public domain)"}.
               {shownDistricts.size > 0 && mode !== "money" && districtNote ? ` ${districtNote}` : ""}
+              {imagery && " Aerial photographs: Virginia Base Mapping Program, Virginia Geographic Information Network, the latest flight for each area, spring 2023 to 2026. Recent construction may not show. Depictions of improvements and boundaries are for general information only (Va. Code § 54.1-402)."}
               {mode === "money" && " State district lines are the 2021 plan, in force for the 2024 to 2026 sessions. Supervisor lines are Prince William's current layer; the 2020 to 2023 board was elected on the lines in force in 2019. Seat holders: the House Clerk's member history, the Senate's member directory and Prince William's Oct. 20, 2020 board agenda."}
             </p>
           </figure>

@@ -769,6 +769,15 @@ on: locations first (phase 2), approvals and votes (phase 3), parties and
 the party view (phase 4), money and the official view (phase 5). Phase 7
 puts it on a Vercel preview.
 
+**Aerial view (added 2026-11-05 at your request).** A Map and Aerial switch sits
+on the map, in both the Sites and Money views, and `?imagery=1` opens it. The
+photographs are the state's own Virginia Base Mapping Program imagery, not
+satellite pictures: 1-foot resolution or finer, from spring 2023 to 2026. They
+sit under every layer. County fills lift and building outlines open up, so a
+building shows through its outline. "Show on map" goes in closer on this view.
+Tiles load in the viewer's browser only when the view is on. No new dependency.
+`src/lib/dc-map/imagery.ts` works out the tiles from the map's own projection.
+
 ## 11. Order of work and stop points
 
 | Phase | Work | Writes to | Stop before |
@@ -852,6 +861,13 @@ are left alone.
    are known only from press because `eservice.pwcgov.org` blocks
    automated access. A records request to the Clerk to the Board would
    close the gap; it goes out in your name.
+10. **Aerial imagery and robots.txt.** VGIN invites web GIS applications to use
+    its imagery service, and its robots.txt bars automated agents from
+    `/arcgis/`. The map's tiles come from each viewer's browser, not from a
+    script, so the review build uses the service as VGIN describes. Before public
+    launch, confirm with VGIN (vbmp@vdem.virginia.gov) that a public page may
+    use it this way. That note goes out in your name. The fallback is USGS's
+    public-domain National Map imagery, about 1 meter a pixel and older.
 
 ## 13. Changes after results
 

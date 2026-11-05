@@ -107,6 +107,12 @@ them. Section 12 of PLAN.md sets out the routes for later work.
 | Census TIGER/Line 2025 roads, Loudoun and Prince William | https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_51107_roads.zip (2,647,944 bytes, SHA-256 b2383dd486cf821bee5247df264652cf85e225ceb7955a44d33ab3629f0f4488); https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_51153_roads.zip (2,541,795 bytes, SHA-256 7cd46906e034c6be16d437cbf8962e6ef70db3d5a90fefd31bd8806cdf0b40c1) | public domain | every road segment with name and MTFCC class; NAD83 | **Downloaded 2026-11-02** with your go-ahead; www2.census.gov robots.txt names a few crawlers only and does not cover `/geo`. Base layer for the map |
 | Census cartographic county boundaries 2024 (1:500,000) | https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_county_500k.zip (11,626,066 bytes, SHA-256 da4051717caec55c75e3748c3608c2a3dbde8d1ff401bbaf4f952e3c3fb63ef1) | public domain | county outlines | **Downloaded 2026-11-02**; only Loudoun, Prince William, Manassas and Manassas Park are kept |
 
+## Imagery
+
+| System | URL | robots.txt | Terms | Bulk | Notes |
+|---|---|---|---|---|---|
+| Virginia Base Mapping Program, most recent orthoimagery (VGIN) | https://vginmaps.vdem.virginia.gov/arcgis/rest/services/VBMP_Imagery/MostRecentImagery_WGS/MapServer ; program page https://vgin.vdem.virginia.gov/pages/orthoimagery | **`User-agent: *` / `Disallow: /arcgis/`** | VGIN: all program data "publicly available without charge", and the imagery web service is offered to "desktop and web GIS applications". Service note: depictions of improvements and boundaries are for general information only (Va. Code § 54.1-402) | MrSID downloads through the clearinghouse | Read 2026-11-05. Web Mercator tiles through level 19 (about 0.3 m a pixel). Spring 2023, 2025 or 2026, whichever flight is latest for an area. The map's Aerial view loads tiles in the viewer's browser only when the viewer turns it on. No script of ours reads them. Before robots.txt was read, seven scripted requests went to the service on 2026-11-05: its description and six test tiles. See PLAN.md section 12, item 10 |
+
 ## Power
 
 | System | URL | robots.txt | Terms | Bulk | Notes |
