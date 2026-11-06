@@ -408,3 +408,14 @@ the GitHub integration. It was not changed.
 A stray tracked file sits at
 `supabase/migrations/supabase/migrations/002_api_keys.sql/.vscode/launch.json`. It is
 not a migration and is not the cause. It was left alone.
+
+### Migration 319 (2026-11-06)
+
+Applied on the owner's approval (ledger 20261106020608;
+`supabase/migrations/319_va_member_names_and_vote_labels.sql` on main). Two seated
+members' records read "(Virginia legislator)". Federal donors hold their bare names,
+and the database allows one person per name. All 571,327 `voted_on` links read
+"vote_record". A digest of those links' ids, members, targets and dates matches the one
+taken before. The 62,121 other "sector_inference" links, 867,614 links in all and
+1,053,041 votes are unchanged. `audit-officials.js` passes. Both live entity pages show
+the new names. The other 29 "(Virginia candidate)" records hold no votes and stay.
