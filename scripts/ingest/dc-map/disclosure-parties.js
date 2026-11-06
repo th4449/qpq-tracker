@@ -14,8 +14,10 @@
 //        prior twelve months, "including receipt of any gift or donation
 //        having a value of $100 or more". Each answer is kept verbatim.
 //
-// Reaffirmations are recorded with their signer only: their check boxes do
-// not survive OCR. A "Board Member Meeting Form" filed among the disclosures
+// A bare reaffirmation is recorded with its signer only: its check boxes do
+// not survive OCR. A file that encloses a full affidavit behind the form is read
+// as an affidavit. Answers OCR could not give were read from the page image
+// (disclosure-page-readings.js). A "Board Member Meeting Form" filed among the disclosures
 // (a supervisor's record of a meeting about the application) is kept as its
 // own kind, verbatim. Names of individuals are kept for matching in phase 5.
 // One is shown only if PLAN.md section 12, item 3 allows it (va-elect-local.js).
@@ -27,6 +29,7 @@
 const fs = require("fs");
 const path = require("path");
 const { queueSql } = require("./staging");
+const { READ_ON, READINGS } = require("./disclosure-page-readings");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const OUT = path.join(ROOT, "data/dc-map/raw/landmarc-docs");
@@ -166,7 +169,8 @@ function boardAnswers(pages) {
   pages.forEach((p, i) => {
     for (const m of p.matchAll(/EXCEPT\s+AS\s+FOLLOWS:?\s*(?:\(If none,?\s*so state\)\.?)?/gi)) {
       const before = p.slice(Math.max(0, m.index - 1500), m.index);
-      const question = /business or financial relationship/i.test(before.slice(-900)) ? "business_or_gift" : /financial interest in the subject land/i.test(before.slice(-700)) ? "interest_in_land" : "other";
+      // The form's lines wrap in different places from year to year.
+      const question = /business\s+or\s+financial\s+relationship/i.test(before.slice(-900)) ? "business_or_gift" : /financial\s+interest\s+in\s+the\s+subject\s+land/i.test(before.slice(-700)) ? "interest_in_land" : "other";
       // Line breaks are kept: separate disclosures sit on separate lines.
       const answer = p.slice(m.index + m[0].length).split(/Check if applicable|^\s*\d+\s*$|Revised October|[A-D]\.\s+COMPLETENESS/m)[0]
         .split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
@@ -224,12 +228,36 @@ function organizations(parties, ents) {
 function parseDisclosure(name, pages) {
   const text = pages.join("\n");
   if (/BOARD MEMBER MEETING FORM/i.test(text)) return { form: "board_member_meeting", ...meetingForm(text) };
-  if (/REAFF?I?RMATION/i.test(name) || /REAFF?RMATION OF AFFIDAVIT/i.test(text) && !/REAL PARTIES IN INTEREST\s*\n/i.test(text)) {
+  // File names and OCR spell the word several ways. A file with the sworn answers
+  // in it holds a full affidavit, whatever its cover says.
+  if (!/EXCEPT\s+AS\s+FOLLOWS/i.test(text) && (/REAFF?I?RM/i.test(name) || /REAFF?I?RMATION OF AFFIDAVIT/i.test(text))) {
     return { form: "reaffirmation", signer: signer(text) };
   }
   const parties = realParties(text);
   const ents = entities(text);
   return { form: "affidavit", signer: signer(text), parties, entities: ents, organizations: organizations(parties, ents), board_answers: boardAnswers(pages) };
+}
+
+const QUESTION_ORDER = ["interest_in_land", "business_or_gift", "other"];
+
+// Puts what was read from the page image into a parsed row. It stops rather than
+// overwrite text the first pass found, or apply a reading to another copy of a file.
+function applyReadings(row, readings = READINGS) {
+  const mine = readings.filter((r) => r.record_key === row.record_key);
+  if (!mine.length) return row;
+  const answers = [...(row.board_answers ?? [])];
+  for (const r of mine) {
+    const where = `${row.record_key} p.${r.page} ${r.question}`;
+    if (r.sha256 !== row.sha256) throw new Error(`${where}: this reading is for another copy of the file`);
+    const at = answers.findIndex((a) => a.page === r.page && a.question === r.question);
+    if (at >= 0 && answers[at].answer) throw new Error(`${where}: the first pass found text here, so the reading is out of date`);
+    if (r.reading === "blank" && at < 0) throw new Error(`${where}: no such answer on this form`);
+    const read = r.reading === "blank" ? { blank: true } : { answer: r.answer };
+    if (at >= 0) answers[at] = { ...answers[at], ...read, read_from_page: READ_ON };
+    else answers.push({ question: r.question, answer: null, page: r.page, ...read, read_from_page: READ_ON });
+  }
+  answers.sort((a, b) => a.page - b.page || QUESTION_ORDER.indexOf(a.question) - QUESTION_ORDER.indexOf(b.question));
+  return { ...row, board_answers: answers };
 }
 
 function main() {
@@ -239,7 +267,7 @@ function main() {
   for (const e of Object.values(manifest)) {
     if (e.kind !== "disclosure" || !e.file) continue;
     const t = JSON.parse(fs.readFileSync(path.join(OUT, "text", `${e.attachment_id}.json`), "utf8"));
-    rows.push({
+    rows.push(applyReadings({
       record_key: `disclosure:${e.attachment_id}`,
       county: "Loudoun",
       application_key: e.application_key,
@@ -256,7 +284,7 @@ function main() {
       source_url: e.record_url,
       sha256: e.sha256,
       evidence_label: "lead",
-    });
+    }));
   }
   const aff = rows.filter((r) => r.form === "affidavit");
   console.log(JSON.stringify({
@@ -267,7 +295,10 @@ function main() {
     affidavits_with_parties: aff.filter((r) => r.parties.length).length,
     affidavits_with_both_answers: aff.filter((r) => r.board_answers.some((a) => a.question === "interest_in_land") && r.board_answers.some((a) => a.question === "business_or_gift")).length,
     answers_other_than_none: aff.flatMap((r) => r.board_answers.filter((a) => a.answer && !/^none\b/i.test(a.answer)).map((a) => `${r.application_number} ${r.document} p.${a.page} ${a.question}: ${a.answer.slice(0, 160)}`)),
-    answers_not_read: aff.flatMap((r) => r.board_answers.filter((a) => !a.answer).map((a) => `${r.application_number} ${r.document} p.${a.page} ${a.question}`)),
+    answers_left_blank: aff.flatMap((r) => r.board_answers.filter((a) => a.blank).map((a) => `${r.application_number} ${r.document} p.${a.page} ${a.question}`)),
+    answers_not_read: aff.flatMap((r) => r.board_answers.filter((a) => !a.answer && !a.blank).map((a) => `${r.application_number} ${r.document} p.${a.page} ${a.question}`)),
+    affidavits_missing_an_answer: aff.filter((r) => !["interest_in_land", "business_or_gift"].every((q) => r.board_answers.some((a) => a.question === q))).map((r) => `${r.application_number} ${r.document}`),
+    answers_with_no_question_read: aff.flatMap((r) => r.board_answers.filter((a) => a.question === "other").map((a) => `${r.application_number} ${r.document} p.${a.page}`)),
   }, null, 2));
   if (dryRun) {
     for (const r of aff) console.log(`${r.application_number} | ${r.document} | ${r.organizations.map((o) => `${o.name}${o.roles.length ? ` [${o.roles.join("/")}]` : ""}`).join("; ")}`);
@@ -279,4 +310,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { parseDisclosure, realParties, entities, entityName, organizations, boardAnswers, signer, sameName, looksLikePerson };
+module.exports = { parseDisclosure, applyReadings, realParties, entities, entityName, organizations, boardAnswers, signer, sameName, looksLikePerson };

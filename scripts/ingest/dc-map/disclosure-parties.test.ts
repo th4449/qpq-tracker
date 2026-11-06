@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { realParties, entityName, organizations, boardAnswers, parseDisclosure, looksLikePerson } = require("./disclosure-parties.js");
+const { realParties, entityName, organizations, boardAnswers, parseDisclosure, applyReadings, looksLikePerson } = require("./disclosure-parties.js");
+const { READINGS } = require("./disclosure-page-readings.js");
 
 const HEAD = `1. REAL PARTIES IN INTEREST
 The following constitutes a listing of the names and addresses of all APPLICANTS, TITLE OWNERS.
@@ -167,6 +168,61 @@ Check if applicable:
   });
 });
 
+describe("boardAnswers, line wrapping", () => {
+  // SPEX-2021-0046, 2022: the question's words wrap across lines, and nothing is
+  // written under the heading.
+  it("tells the two questions apart when their words wrap, and keeps a blank as no answer", () => {
+    const page = `b. That no member of the Loudoun County Board of Supervisors, or any member of his or her immediate household owns or has any financial
+interest in the
+subject land either individually.
+EXCEPT AS FOLLOWS: (If none, so state).
+Check if applicable:
+Additional information attached. See Attachment to Paragraph C-4(b).
+c. That within the twelve-month period, has or has had any business or
+financial relationship (other than any ordinary customer or depositor relationship).
+EXCEPT AS FOLLOWS: (If none, so state).
+Check if applicable:`;
+    expect(boardAnswers([page])).toEqual([
+      { question: "interest_in_land", answer: null, page: 1 },
+      { question: "business_or_gift", answer: null, page: 1 },
+    ]);
+  });
+});
+
+describe("applyReadings", () => {
+  const row = (board_answers: unknown[]) => ({ record_key: "disclosure:A", sha256: "abc", board_answers });
+  const blank = { record_key: "disclosure:A", sha256: "abc", page: 2, question: "interest_in_land", reading: "blank" };
+
+  it("marks a blank as blank and never as None", () => {
+    const out = applyReadings(row([{ question: "interest_in_land", answer: null, page: 2 }]), [blank]);
+    expect(out.board_answers).toEqual([{ question: "interest_in_land", answer: null, page: 2, blank: true, read_from_page: "2026-11-06" }]);
+  });
+
+  it("adds an answer OCR lost its heading for, in the form's order", () => {
+    const out = applyReadings(row([{ question: "business_or_gift", answer: "NONE.", page: 2 }]), [{ ...blank, reading: "written", answer: "NONE." }]);
+    expect(out.board_answers.map((a: { question: string }) => a.question)).toEqual(["interest_in_land", "business_or_gift"]);
+    expect(out.board_answers[0]).toMatchObject({ answer: "NONE.", read_from_page: "2026-11-06" });
+  });
+
+  it("stops rather than overwrite text the first pass found", () => {
+    expect(() => applyReadings(row([{ question: "interest_in_land", answer: "Supervisor X", page: 2 }]), [blank])).toThrow(/out of date/);
+  });
+
+  it("stops on another copy of the file", () => {
+    expect(() => applyReadings({ ...row([{ question: "interest_in_land", answer: null, page: 2 }]), sha256: "other" }, [blank])).toThrow(/another copy/);
+  });
+
+  it("leaves other files alone", () => {
+    const other = { record_key: "disclosure:B", sha256: "x", board_answers: [{ question: "interest_in_land", answer: null, page: 2 }] };
+    expect(applyReadings(other, [blank])).toBe(other);
+  });
+
+  it("holds the eleven flagged answers and the three found after them", () => {
+    expect(READINGS.filter((r: { reading: string }) => r.reading === "blank")).toHaveLength(13);
+    expect(READINGS.filter((r: { reading: string }) => r.reading === "written")).toHaveLength(1);
+  });
+});
+
 describe("parseDisclosure", () => {
   it("keeps a Board Member Meeting Form verbatim, as its own kind", () => {
     const r = parseDisclosure("DISCLOSURE MCGIM 06-04-11.docx", [`BOARD MEMBER MEETING FORM
@@ -182,5 +238,20 @@ Stonewall Secure Business Park
   it("records a reaffirmation with its signer only", () => {
     const r = parseDisclosure("BOSPH DISCLOSURE REAFFIRMATION 08-31-2022.pdf", ["REAFFRMATION OF AFFIDAVIT\nI, Molly M. Novotny\n, do hereby state that I am an"]);
     expect(r).toEqual({ form: "reaffirmation", signer: "Molly M. Novotny" });
+  });
+
+  // SPEX-2019-0028: the form's text layer is unreadable, so the file name is all there is.
+  it("knows a bare reaffirmation by a file name that stops at REAFFIRM", () => {
+    expect(parseDisclosure("DISCLOSURE REAFFIRM 08-14-2020.pdf", ["! # #$ $ % $ & '&("]).form).toBe("reaffirmation");
+    expect(parseDisclosure("DisclosureReaffirm 01-13-12.pdf", ["REAFFIRMATION OF AFFIDAVIT\nno answers here"]).form).toBe("reaffirmation");
+  });
+
+  // ZCPA-2020-0014: a reaffirmation form with the full affidavit behind it.
+  it("reads a file with the sworn answers in it as an affidavit, whatever its cover says", () => {
+    const r = parseDisclosure("DISCLOSURES REAFFIRMATION 08-24-2021.pdf", ["REAFFIRMATION OF AFFIDAVIT", `or has any financial interest in the subject land.
+EXCEPT AS FOLLOWS: (If none, so state).
+Check if applicable:`]);
+    expect(r.form).toBe("affidavit");
+    expect(r.board_answers).toEqual([{ question: "interest_in_land", answer: null, page: 2 }]);
   });
 });
