@@ -320,12 +320,13 @@ describe("repeats and duplicates", () => {
   });
 
   it("points a line at the VPAP row for the same gift", () => {
-    const gift = (o: object) => ({ official_key: "Prince William:sample", committee_name: "Friends of Pat Sample", contribution_date: "2023-02-01", amount: 500, ...o });
+    const gift = (o: object) => ({ official_key: "Prince William:sample", committee_name: "Friends of Pat Sample", contributor_name: "CloudHQ LLC", contribution_date: "2023-02-01", amount: 500, ...o });
     const label = "Sample for Prince William County Supervisor - Pat";
     const got = crosswalk(
-      [gift({}), gift({ contribution_date: "2023-02-02" }), gift({ amount: 900 }), gift({ official_key: "Loudoun:other" })],
-      [{ id: "v1", date: "2023-02-08", amount: "500.00", metadata: { vpap_recipient_name: label } }, { id: "v2", date: "2023-02-01", amount: "900.00", metadata: { vpap_recipient_name: "Sample for Delegate - Lee" } }],
+      [gift({ contributor_name: "Lee Stone", contribution_date: "2023-02-06" }), gift({}), gift({ contribution_date: "2023-02-02" }), gift({ amount: 900 }), gift({ official_key: "Loudoun:other" })],
+      [{ id: "v1", date: "2023-02-08", amount: "500.00", metadata: { vpap_recipient_name: label, vpap_donor_name: "Cloud HQ" } }, { id: "v2", date: "2023-02-01", amount: "900.00", metadata: { vpap_recipient_name: "Sample for Delegate - Lee", vpap_donor_name: "Cloud HQ" } }],
     );
-    expect(got.map((c: { vpap_donation_id: string | null }) => c.vpap_donation_id)).toEqual(["v1", null, null, null]);
+    // Another donor's gift of the same size, closer in date, does not take the row.
+    expect(got.map((c: { vpap_donation_id: string | null }) => c.vpap_donation_id)).toEqual([null, "v1", null, null, null]);
   });
 });

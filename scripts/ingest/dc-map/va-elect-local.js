@@ -520,18 +520,31 @@ function checkHandRead(contributions, handRead = HAND_READ) {
   }));
 }
 
+// VPAP spells a donor its own way ("Cloud HQ" for "CloudHQ LLC").
+function sameDonor(vpapName, contributorName) {
+  const [a, b] = [norm(vpapName), norm(contributorName)];
+  if (!a || !b) return false;
+  if (a.startsWith(b) || b.startsWith(a)) return true;
+  const group = payerGroupOf(vpapName);
+  if (group && group === payerGroupOf(contributorName)) return true;
+  const person = personKey(vpapName);
+  return Boolean(person) && person === personKey(contributorName);
+}
+
 // Points a line at the VPAP row for the same gift, so the two are never counted
 // twice (PLAN.md section 3). VPAP labels committees its own way ("Angry for Prince
 // William County Supervisor - Victor", where ELECT has "Friends of Victor Angry") and
-// can date a gift differently, so the match is the official's surname in a
-// supervisor label, the amount, and a date within two weeks. A label for another
-// office, or another person of that surname, does not match.
+// can date a gift differently, so the match is the official's surname in a supervisor
+// label, the donor, the amount, and a date within two weeks. A label for another
+// office, or another person of that surname, does not match, and neither does another
+// donor's gift of the same size.
 const VPAP_DAYS = 14;
 function crosswalk(contributions, vpapRows) {
   const rows = vpapRows.map((r) => ({ ...r, label: norm(r.metadata?.vpap_recipient_name), used: false }));
   return contributions.map((c) => {
     const surname = norm(String(c.official_key ?? "").split(":")[1]);
-    const hit = surname && rows.find((r) => !r.used && r.label.includes("supervisor") && r.label.includes(surname) && Number(r.amount) === Number(c.amount) && daysApart(r.date, c.contribution_date) <= VPAP_DAYS);
+    const hit = surname && rows.find((r) => !r.used && r.label.includes("supervisor") && r.label.includes(surname) && Number(r.amount) === Number(c.amount)
+      && daysApart(r.date, c.contribution_date) <= VPAP_DAYS && sameDonor(r.metadata?.vpap_donor_name, c.contributor_name));
     if (hit) hit.used = true;
     return { ...c, vpap_donation_id: hit ? hit.id : null };
   });
