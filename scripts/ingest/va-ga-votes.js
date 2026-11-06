@@ -119,6 +119,14 @@ function rollsFromHistory(rows) {
   return rolls;
 }
 
+// What a new vote row records about its roll: the question in the General
+// Assembly's words, so a new study bill's cards read as migration 318's do.
+function voteMetadata(meta, bill, session, tag) {
+  const question = meta.description.replace(/^[HS]\s+(?:VOTE:\s*)?/, "").replace(/\s{2,}/g, " ").trim();
+  const day = new Date(`${meta.date}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+  return { ...(tag ? { load_tag: tag } : {}), roll_question: question, roll_question_source: `LIS ${bill} ${session.slice(0, 4)} history, ${day}` };
+}
+
 // Runs fn over items, a few at a time.
 async function pool(items, size, fn) {
   let next = 0;
@@ -350,13 +358,13 @@ async function ingestSession(session) {
         if (!have.has(`${id}|${rollNumber}`)) {
           have.add(`${id}|${rollNumber}`);
           voteRows.push({ member_entity_id: id, outcome_id: outcomeId, chamber: meta.chamber, congress: Number(session), session: null,
-            roll_number: rollNumber, vote_position: r.position, vote_date: meta.date, source_url: officialUrl, ...tagged });
+            roll_number: rollNumber, vote_position: r.position, vote_date: meta.date, source_url: officialUrl, metadata: voteMetadata(meta, billId, session, TAG) });
         }
         // voted_on edges, one per member per outcome
         if (!haveEdge.has(id)) {
           haveEdge.add(id);
           edgeRows.push({ source_entity_id: id, target_outcome_id: outcomeId, relationship_type: "voted_on",
-            description: `Vote ${r.position} on VA GA roll ${voteId} (${meta.description.slice(0, 100)})`, date: meta.date, source_url: officialUrl, ...tagged });
+            description: `Vote ${r.position} on VA GA roll ${voteId} (${meta.description.slice(0, 100)})`, date: meta.date, source_url: officialUrl, evidence_type: "vote_record", ...tagged });
         }
       }
     }
@@ -409,4 +417,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error("Fatal:", e); process.exit(1); });
 
-module.exports = { FLOOR_ROLL, rollsFromHistory, isoDay, parseCsv, normPosition };
+module.exports = { FLOOR_ROLL, rollsFromHistory, isoDay, parseCsv, normPosition, voteMetadata };

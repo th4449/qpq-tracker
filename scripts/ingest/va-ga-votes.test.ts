@@ -7,12 +7,24 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { FLOOR_ROLL, rollsFromHistory, isoDay } = require("./va-ga-votes.js");
+const { FLOOR_ROLL, rollsFromHistory, isoDay, voteMetadata } = require("./va-ga-votes.js");
 
 describe("FLOOR_ROLL", () => {
   it("takes floor ids of seven and eight digits, not committees or print numbers", () => {
     for (const id of ["HV0660", "SV1527", "2619999", "26110000"]) expect(FLOOR_ROLL.test(id)).toBe(true);
     for (const id of ["H14V2511556", "H14004V2512007", "25100023D", "HB338", "VSV1094", ""]) expect(FLOOR_ROLL.test(id)).toBe(false);
+  });
+});
+
+describe("voteMetadata", () => {
+  it("records the question in the General Assembly's words, and where it came from", () => {
+    const meta = { description: "H Senate substitute rejected by House  (0-Y 98-N 0-A)", date: "2026-03-12" };
+    expect(voteMetadata(meta, "HB153", "20261", null)).toEqual({
+      roll_question: "Senate substitute rejected by House (0-Y 98-N 0-A)",
+      roll_question_source: "LIS HB153 2026 history, Mar 12, 2026",
+    });
+    expect(voteMetadata({ description: "H VOTE: Passage (55-Y 42-N 1-A)", date: "2024-02-13" }, "HB338", "20241", "t").load_tag).toBe("t");
+    expect(voteMetadata({ description: "H VOTE: Passage (55-Y 42-N 1-A)", date: "2024-02-13" }, "HB338", "20241", null).roll_question).toBe("Passage (55-Y 42-N 1-A)");
   });
 });
 
