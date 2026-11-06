@@ -154,6 +154,16 @@ To see which months are done, at any point:
 node scripts/ingest/dc-map/elect-files.js
 ```
 
+To test the loader on what has arrived, writing nothing:
+
+```bash
+node scripts/ingest/dc-map/va-elect-local.js --dry-run
+```
+
+It stops and prints a file's header if a column name differs from what it expects.
+It also lists any supervisor whose committee it could not find, and any gift read by
+hand that it could not find in the files.
+
 472 files is still an hour or two of clicking. The alternative is to ask
 ELECT's campaign finance staff for permission to script the download, or
 for a bulk copy under the Virginia FOIA (PLAN.md section 12, item 8, option
