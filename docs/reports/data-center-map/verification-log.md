@@ -550,3 +550,16 @@ remain in months not yet saved.
 this month by what the files hold, not by their names. Those copies hold donors' home addresses
 and should be deleted by hand.
 
+### The ELECT loader on its sixth month (2026-11-05)
+
+The folder is 2023_09, saved by hand. With the other five it gives 23 committees, 156 reports kept
+and 2,697 gift lines. The separate recount matches on 21 of the 23. The other two differ only by the
+same Large Contribution repeats. The new month needed no code change.
+
+**Gifts read by hand: 11 of 11 in these months.** The new one is IBEW's $10,000 to Boddye, Aug. 9,
+2023, report 350759. The filing names the payer as IBEW PAC Voluntary Fund, where the hand reading
+said "IBEW or its PAC". One remains, in a month not yet saved.
+
+**Left off, as the rule requires.** One new donor's filing lists Amazon Web Services and the
+occupation Security Engineer. That is not an executive title, so the line stays in staging.
+
