@@ -584,3 +584,67 @@ gift is counted twice.
 votes on the Dec. 13, 2023 rezonings. Josh Levi to Angry, $250, June 12, 2024; the filing gives his
 occupation as Association Executive. CloudHQ now reaches 26 officials.
 
+## 8. Sworn answers read from the page (2026-11-06)
+
+On 2026-11-03 the panel flagged eleven answers on seven affidavits as "not read from
+the scan". They were read from the page images. OCR was right. **Nothing is written
+under any of the eleven.**
+
+**Method.** Claude read each page rendered at 130 dpi. Then a count of pixels darker
+than 120 of 255 in the answer area at 260 dpi: the lower half of the area, and the part
+right of the heading, where one filer typed an answer in a box. No page holds an
+annotation or a form field. On every page, "Additional information attached" is unchecked
+for the item. The readings are in `scripts/ingest/dc-map/disclosure-page-readings.js`,
+each pinned to its file's hash. They go to the review queue, and they are unverified
+until a person accepts them.
+
+| Application | File | PDF page | Item | Reading | Dark pixels: lower half, right of heading |
+|---|---|---|---|---|---|
+| SPEX-2010-0019 | DISCLOSURE 08-09-10.PDF | 10 | C-4(b) | blank | 0, 0 |
+| SPEX-2010-0019 | DISCLOSURE 08-09-10.PDF | 10 | C-4(c) | blank | 0, 0 |
+| SPEX-2012-0045 | DISCLOSURE 11-12-12.pdf | 6 | C-4(b) | blank | 0, 16 (scanner specks, not writing) |
+| SPEX-2012-0045 | DISCLOSURE 11-12-12.pdf | 6 | C-4(c) | blank | 0, 0 |
+| SPEX-2021-0046 | PCPH DISCLOSURE 05-26-2022 (2).pdf | 16 | C-4(b) | blank | 3, 0 |
+| SPEX-2021-0046 | PCPH DISCLOSURE 05-26-2022 (2).pdf | 16 | C-4(c) | blank | 3, 0 |
+| SPEX-2021-0046 | PCPH DISCLOSURES OF REAL PARTIES IN INTEREST 06-17-2022.pdf | 16 | C-4(b) | blank | 0, 0 |
+| SPEX-2021-0046 | PCPH DISCLOSURES OF REAL PARTIES IN INTEREST 06-17-2022.pdf | 16 | C-4(c) | blank | 0, 0 |
+| SPMI-2020-0014 | DISCLOSURE OF REAL PARTIES IN INTEREST 10-31-2022pdf.pdf | 8 | C-4(b) | blank | 0, 0 |
+| ZCPA-2020-0014 | DISCLOSURES OF REAL PARTIES IN INTEREST 12-09-2020.pdf | 25 | C-4(b) | blank | 0, 0 |
+| ZMAP-2017-0003 | DISCLOSURE 06-21-17.pdf | 13 | C-4(c) | blank | 0, 0 |
+
+**What a blank means here.** The form says "If none, so state." A blank is not a "None",
+and it does not disclose anything. The panel says "left blank" and adds no reason. Items
+C-4(b) and C-4(c) open with a sworn statement that no Board member has the interest or
+relationship, "except as follows". The blank leaves that exception empty.
+
+**One blank sits on a split vote.** ZMAP-2017-0003 (True North Data): C-4(b) reads "None"
+and C-4(c), the gift and business question, is blank. It is the only affidavit downloaded
+for the application. The affidavit is dated June 21, 2017. The board approved the
+application 5-4 on Jan. 18, 2018.
+
+**Found on the way, and fixed.**
+
+- Two more blanks: C-4(b) on ZCPA-2020-0014's affidavits of Aug. 24, 2021 (PDF page 29)
+  and Oct. 27, 2021 (PDF page 26). Dark pixels 0, 0 on both. These affidavits sit behind
+  reaffirmation forms, and the reader kept only the signer. C-4(c) on both reads "NONE".
+  A file with the sworn answers in it is now read as an affidavit.
+- One more answer: on SPEX-2013-0016's "updated PCPH Disclosure.pdf", OCR dropped the
+  heading above C-4(b), so the answer was never counted or flagged. The page says "NONE."
+- Five bare reaffirmation forms were counted as affidavits, because their file names stop
+  at "REAFFIRM". On SPEX-2019-0028 and ZMAP-2017-0003 the panel took one as the latest
+  affidavit and listed no companies. It now uses the real affidavit.
+- Four answers carried no question, because the form's words wrap across lines:
+  SPEX-2021-0046 (two) and ZMAP-2022-0007 (two) were labeled "other". No answer is labeled
+  "other" now.
+
+**Reaffirmations read while checking.**
+
+- SPEX-2021-0046, May 26, 2022: the filer checked "true and complete" and marked no change
+  to C-4(b) or C-4(c).
+- SPEX-2019-0028, Aug. 14, 2020: the filer marked changes to C-1, C-2 and C-3, none to C-4.
+- The form filed under ZMAP-2017-0003, July 11, 2017, names another application:
+  ZRTD-2016-0014, Prospect Industrial Park, and an affidavit dated Dec. 5, 2016. It does
+  not reaffirm the True North affidavit. The panel lists it by file name only.
+
+**Not checked.** Only these pages were read by eye. The other answers come from OCR or the
+text layer and were not compared with their pages.

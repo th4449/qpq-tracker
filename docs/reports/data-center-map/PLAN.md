@@ -581,11 +581,13 @@ are not counted. Loudoun now stands at 31 sites with a data center
 application, 45 with only possible ones, and 52 with neither.
 
 Disclosures, 2026-11-03 (all leads). The 43 disclosure files for 24 of the
-Loudoun data center applications were read (`disclosure-parties.js`): 38
-affidavits, 3 reaffirmations and 2 Board Member Meeting Forms. The panel's
+Loudoun data center applications were read (`disclosure-parties.js`): 35
+affidavits, 6 reaffirmations and 2 Board Member Meeting Forms (corrected
+2026-11-06; five bare reaffirmation forms had been counted as affidavits, and
+two affidavits filed behind reaffirmation forms as reaffirmations). The panel's
 new "Parties and sworn disclosures" section shows, for each application,
 the companies, trusts and partnerships in its latest affidavit, with their
-relationship where the parties table names it (89 of 260 entries; a row a
+relationship where the parties table names it (89 of 272 entries; a row a
 scan leaves ambiguous gets no role), and every sworn answer to items
 C-4(b) and C-4(c): any Board member's interest in the land, and any
 business or financial relationship with the parties in the prior twelve
@@ -594,8 +596,10 @@ or more". Answers other than "None" are quoted in full. Two name sitting
 supervisors: ZMAP-2008-0017 (May 18, 2011), surveying work for Supervisor
 Sally R. Kurtz ($2,752.00); ZMAP-2019-0003 (Sep 17, 2019), contributions
 over $100 from two Bowman Consulting employees to Supervisors Geary
-Higgins and Ron Meyer. Eleven answers could not be read from the scans and
-are flagged. The two meeting forms record Supervisors Kurtz and McGimsey
+Higgins and Ron Meyer. Eleven answers were flagged as unread. Read from the
+page images on 2026-11-06, all eleven are blank, as are two more on later
+affidavits. The panel shows each as left blank, never as "None"
+(verification-log.md, section 8). The two meeting forms record Supervisors Kurtz and McGimsey
 meeting about the Stonewall Secure Business Park in June 2011; they show
 verbatim. Individuals' names (people listed under each party,
 shareholders, partners, trust beneficiaries, signers) stay in staging for
@@ -889,9 +893,10 @@ are left alone.
     January 1, 2017, so the window is whole for a vote in early 2019.
 12. **Sworn answers and meeting forms.** Whether the disclosure affidavits' answers
     about Board members and the Board Member Meeting Forms go on the public map.
-    **Decided 2026-11-05: yes, quoted word for word.** The eleven answers that could
-    not be read from the scans stay out until someone reads them from the page. A
-    quote names only whom the document names. The map adds no reason for anything in
+    **Decided 2026-11-05: yes, quoted word for word.** The eleven answers flagged as
+    unread were read from the page on 2026-11-06. All are blank, so there is nothing
+    to quote. The panel says "left blank". A blank names no one, and it is not a
+    "None". A quote names only whom the document names. The map adds no reason for anything in
     it. All of this goes public only when the map does.
 13. **Companies named on applications.** The naming rule covers people. A company
     that gave to a supervisor reaches the money view only if the study names it as a
