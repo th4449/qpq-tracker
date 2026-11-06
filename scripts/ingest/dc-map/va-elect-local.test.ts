@@ -1,8 +1,8 @@
 // scripts/ingest/dc-map/va-elect-local.test.ts
 //
-// The ELECT loader. Every fixture here is made up, including the names. The
-// column names come from the project's notes on the files (sources.md); a run on
-// a real month stops and prints the header if they differ.
+// The ELECT loader. Every fixture here is made up, including the names. The column
+// names, quoting and encoding match the real files, read from the 2023_12 folder on
+// 2026-11-05; a run on a real month stops and prints the header if a column differs.
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
@@ -13,7 +13,7 @@ import path from "node:path";
 const require = createRequire(import.meta.url);
 const {
   isoDate, latestReports, officialsFrom, committeeFor, surnameOf, payerGroupOf, personKey, stakeholders, nameBasis,
-  readFolders, dropRepeats, shownFrom, dedupeMoneyLines, checkHandRead, crosswalk,
+  readFolders, dropRepeats, shownFrom, dedupeMoneyLines, checkHandRead, crosswalk, decodeText, repairQuotes,
 } = require("./va-elect-local.js");
 
 const officials = new Map([
@@ -36,6 +36,17 @@ describe("latestReports", () => {
   it("keeps the highest amendment of each filing, and separates filing types", () => {
     const kept = latestReports([r("10", "0", "2023-04-15"), r("11", "1", "2023-05-01"), r("12", "0", "2023-02-01", "Large Contribution Report")]);
     expect(kept.map((k: { report_id: string }) => k.report_id).sort()).toEqual(["11", "12"]);
+  });
+
+  it("treats each ReportUID as one filing, so same-day Large Contribution Reports all stay", () => {
+    const large = (report_id: string, report_uid: string, amendment_count: string) => ({ ...r(report_id, amendment_count, "2023-11-29", "Large Contribution Report"), report_uid });
+    const kept = latestReports([large("1", "{A}", "0"), large("2", "{B}", "0"), large("3", "{A}", "1")]);
+    expect(kept.map((k: { report_id: string }) => k.report_id).sort()).toEqual(["2", "3"]);
+  });
+
+  it("keeps same-day Large Contribution Reports apart when a file has no ReportUID", () => {
+    const kept = latestReports([r("1", "0", "2023-11-29", "Large Contribution Report"), r("2", "0", "2023-11-29", "Large Contribution Report")]);
+    expect(kept).toHaveLength(2);
   });
 });
 
@@ -136,6 +147,30 @@ describe("the naming rule", () => {
     expect(JSON.stringify({ moneyLines, namedPeople })).not.toContain("1 Home St");
     expect(moneyLines[0].source).toContain("matched by name, not yet verified");
   });
+
+  it("keeps an executive's own gift out of the employer's payer group", () => {
+    const c = { report_id: "1", schedule: "A", line_id: "1", committee_code: "CC-1", committee_name: "Friends", form: "cash", amount: 100, contribution_date: "2023-01-01", official_name: "Kim Ridge",
+      in_kind_description: null, contributor_class_guess: "individual", ...gift({ contributor_name: "Ida Exec", contributor_employer: "Dominion Energy", contributor_occupation: "Vice President" }) };
+    const { moneyLines } = shownFrom([c], officials, stakes);
+    expect(moneyLines[0]).toMatchObject({ payer: "Ida Exec", payer_group: "Executives", contributor_class: "individual" });
+    expect(moneyLines[0].source).toContain("employer on the filing: Dominion Energy, Vice President");
+  });
+});
+
+describe("the files' encoding and quoting", () => {
+  it("reads Windows-1252 and leaves UTF-8 alone", () => {
+    expect(decodeText(Buffer.from([0x4f, 0x92, 0x4e, 0x65, 0x69, 0x6c]))).toBe("O\u2019Neil");
+    expect(decodeText(Buffer.from("O\u2019Neil", "utf8"))).toBe("O\u2019Neil");
+  });
+
+  it("escapes quotes inside a field, and keeps empty fields and line breaks", () => {
+    const got = repairQuotes('"a","b"\r\n"1","Friends of "Wes" Sample, Jr."\r\n"2",""\r\n"3","two\nlines"\r\n');
+    expect(got).toBe('"a","b"\r\n"1","Friends of ""Wes"" Sample, Jr."\r\n"2",""\r\n"3","two\nlines"\n');
+  });
+
+  it("does not touch a file that is not fully quoted", () => {
+    expect(repairQuotes('a,b\n1,"x, y"\n')).toBe('a,b\n1,"x, y"\n');
+  });
 });
 
 describe("reading the folders", () => {
@@ -165,11 +200,45 @@ describe("reading the folders", () => {
     expect(got.lines[0].source_url).toBe("https://cfreports.elections.virginia.gov/Report/Index/11");
   });
 
+  it("reads a month in the real format: every field quoted, a stray quote, Windows text, ReportUID, ProductOrService", () => {
+    const q = (...v: string[]) => `${v.map((x) => `"${x}"`).join(",")}\r\n`;
+    const real = q("ReportId", "CommitteeCode", "CommitteeName", "CandidateName", "IsLocal", "FilingDate", "StartDate", "EndDate", "FilingType", "AmendmentCount", "OfficeSought", "District", "SubmittedDate", "ReportUID");
+    const rep = (id: string, uid: string, type: string, am: string) => q(id, "CC-1", 'Friends of Pat "PJ" Sample, Jr.', "Pat Sample", "True", "2023-12-02 12:14:00", "2023-12-01 00:00:00", "2023-12-01 00:00:00", type, am, "Member Board Of Supervisors", "Election - Coles District", "2023-12-02 12:14:00", uid);
+    const hdrA = q("ReportId", "FirstName", "MiddleName", "LastOrCompanyName", "NameOfEmployer", "OccupationOrTypeOfBusiness", "IsIndividual", "TransactionDate", "Amount", "ScheduleAId");
+    const hdrB = q("ReportId", "FirstName", "MiddleName", "LastOrCompanyName", "NameOfEmployer", "OccupationOrTypeOfBusiness", "IsIndividual", "TransactionDate", "Amount", "ScheduleBId", "ProductOrService");
+    const lineA = (id: string, last: string, amount: string, lineId: string) => q(id, "", "", last, "", "", "False", "12/01/2023", amount, lineId);
+    put("2023_12", "Report.csv", real + rep("100", "{A}", "Large Contribution Report", "0") + rep("101", "{B}", "Large Contribution Report", "0") + rep("102", "{A}", "Large Contribution Report", "1"));
+    fs.writeFileSync(path.join(dir, "2023_12", "ScheduleA.csv"), Buffer.concat([
+      Buffer.from(hdrA, "latin1"),
+      Buffer.from(lineA("100", "Gone LLC", "900", "1"), "latin1"),
+      Buffer.from(lineA("101", "O\x92Neil LLC", "400", "2"), "latin1"),
+      Buffer.from(lineA("102", 'The "Best" Co, Inc', "500", "3"), "latin1"),
+      Buffer.from('"bad row"\r\n', "latin1"),
+    ]));
+    put("2023_12", "ScheduleB.csv", hdrB + q("101", "", "", "Mailer Co", "", "", "False", "2023-12-01 00:00:00", "75", "4", "Postage"));
+    const got = readFolders(dir, ["2023_12"], officials);
+    expect(got.tied[0].committee_name).toBe('Friends of Pat "PJ" Sample, Jr.');
+    expect(got.lines.map((l: { contributor_name: string; amount: number }) => [l.contributor_name, l.amount])).toEqual([["O\u2019Neil LLC", 400], ['The "Best" Co, Inc', 500], ["Mailer Co", 75]]);
+    expect(got.lines[2]).toMatchObject({ form: "in_kind", in_kind_description: "Postage" });
+    expect(got.lines[0].contribution_date).toBe("2023-12-01");
+    expect(got.unreadable).toEqual(["2023_12/ScheduleA.csv: 1"]);
+    expect([...got.report_ids]).toEqual(["100", "101", "102"]);
+  });
+
+  it("ties the Loudoun chair's committee by its stated basis, though the report names no county", () => {
+    const chair = new Map([["Loudoun:randall", { key: "Loudoun:randall", county: "Loudoun", surname: "Randall", full_name: null }]]);
+    put("2023_04", "Report.csv", `${REPORT}10,CC-14-00415,Friends of Phyllis Randall,Phyllis J Randall,True,Chairman Board Of Supervisors,,Report,0,2023-04-15,2023-01-01,2023-03-31\n11,CC-23-02040,Randall Elsewhere,Pat Randall,True,Member Board Of Supervisors,Election - Pinetop District,Report,0,2023-04-15,2023-01-01,2023-03-31\n`);
+    put("2023_04", "ScheduleA.csv", A);
+    put("2023_04", "ScheduleB.csv", B);
+    const got = readFolders(dir, ["2023_04"], chair);
+    expect(got.tied.map((c: { committee_code: string; kind: string }) => [c.committee_code, c.kind])).toEqual([["CC-14-00415", "supervisor"]]);
+  });
+
   it("leaves out gifts outside the study's period", () => {
-    put("2018_04", "Report.csv", `${REPORT}5,CC-1,Sample for Supervisor,Pat Sample,True,Board of Supervisors,Coles,Report,0,2018-04-15,2018-01-01,2018-03-31\n`);
-    put("2018_04", "ScheduleA.csv", `${A}1,5,Dominion Energy,,False,2018-02-01,500,,,\n`);
+    put("2018_04", "Report.csv", `${REPORT}5,CC-1,Sample for Supervisor,Pat Sample,True,Board of Supervisors,Coles,Report,1,2018-04-15,2016-01-01,2017-03-31\n`);
+    put("2018_04", "ScheduleA.csv", `${A}1,5,Dominion Energy,,False,2016-12-31,500,,,\n2,5,Dominion Energy,,False,2017-01-01,600,,,\n`);
     put("2018_04", "ScheduleB.csv", B);
-    expect(readFolders(dir, ["2018_04"], officials).lines).toEqual([]);
+    expect(readFolders(dir, ["2018_04"], officials).lines.map((l: { amount: number }) => l.amount)).toEqual([600]);
   });
 
   it("stops and prints the header when a column is missing", () => {
@@ -191,6 +260,15 @@ describe("repeats and duplicates", () => {
     expect(dropRepeats([line({ large_contribution: true, report_id: "L" })]).map((l: { report_id: string }) => l.report_id)).toEqual(["L"]);
   });
 
+  it("treats the same surname and amount within a week as a repeat, one regular line for each item", () => {
+    const ids = (ls: object[]) => dropRepeats(ls).map((l: { report_id?: string }) => l.report_id);
+    const person = (o: object) => line({ contributor_last: "Stone", contributor_is_individual: true, ...o });
+    expect(ids([person({ large_contribution: true, report_id: "L", contributor_name: "Pat Stone" }), person({ report_id: "R", contributor_name: "Patricia Stone", contribution_date: "2023-02-02" })])).toEqual(["R"]);
+    expect(ids([person({ large_contribution: true, report_id: "L", contribution_date: "2023-03-15" }), person({ report_id: "R" })])).toEqual(["L", "R"]);
+    expect(ids([person({ large_contribution: true, report_id: "L1", contributor_name: "Pat Stone" }), person({ large_contribution: true, report_id: "L2", contributor_name: "Lee Stone" }), person({ report_id: "R", contributor_name: "Lee Stone" })])).toEqual(["L1", "R"]);
+    expect(ids([person({ large_contribution: true, report_id: "L", amount: 600 }), person({ report_id: "R" })])).toEqual(["L", "R"]);
+  });
+
   it("lets a filed line replace the same gift read by hand", () => {
     const money = (o: object) => ({ official_key: "k", date: "2023-02-01", amount: 500, form: "cash", payer_group: "IBEW", ...o });
     const got = dedupeMoneyLines([money({ extracted_by: "checked-records.js", id: 1 }), money({ extracted_by: "va-elect-local.js", id: 2 }), money({ extracted_by: "checked-records.js", amount: 9, id: 3 })]);
@@ -204,10 +282,12 @@ describe("repeats and duplicates", () => {
   });
 
   it("points a line at the VPAP row for the same gift", () => {
+    const gift = (o: object) => ({ official_key: "Prince William:sample", committee_name: "Friends of Pat Sample", contribution_date: "2023-02-01", amount: 500, ...o });
+    const label = "Sample for Prince William County Supervisor - Pat";
     const got = crosswalk(
-      [{ committee_name: "Friends of Pat", contribution_date: "2023-02-01", amount: 500 }, { committee_name: "Friends of Pat", contribution_date: "2023-02-02", amount: 500 }],
-      [{ id: "v1", date: "2023-02-01", amount: "500.00", metadata: { vpap_recipient_name: "FRIENDS OF PAT" } }],
+      [gift({}), gift({ contribution_date: "2023-02-02" }), gift({ amount: 900 }), gift({ official_key: "Loudoun:other" })],
+      [{ id: "v1", date: "2023-02-08", amount: "500.00", metadata: { vpap_recipient_name: label } }, { id: "v2", date: "2023-02-01", amount: "900.00", metadata: { vpap_recipient_name: "Sample for Delegate - Lee" } }],
     );
-    expect(got.map((c: { vpap_donation_id: string | null }) => c.vpap_donation_id)).toEqual(["v1", null]);
+    expect(got.map((c: { vpap_donation_id: string | null }) => c.vpap_donation_id)).toEqual(["v1", null, null, null]);
   });
 });

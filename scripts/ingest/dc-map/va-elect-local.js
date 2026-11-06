@@ -25,13 +25,14 @@
 
 const fs = require("fs");
 const path = require("path");
-const { csvParse } = require("d3");
+const { csvParseRows } = require("d3");
 const { queueSql, runSql, queryJson } = require("./staging");
 const { LINES: HAND_READ } = require("./checked-records");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const ELECT = path.join(ROOT, "data/dc-map/raw/elect");
-const FROM = "2019-01-01";
+// The study's actions start in 2019, and a gift joins a vote from 730 days before it.
+const FROM = "2017-01-01";
 const THROUGH = "2026-10-31";
 const REPORT_URL = (id) => `https://cfreports.elections.virginia.gov/Report/Index/${id}`;
 
@@ -40,6 +41,7 @@ const REPORT_URL = (id) => `https://cfreports.elections.virginia.gov/Report/Inde
 // file's header, so a difference from these names cannot pass silently.
 const REPORT_COLUMNS = {
   report_id: ["ReportId"],
+  report_uid: ["ReportUID"],
   committee_code: ["CommitteeCode"],
   committee_name: ["CommitteeName"],
   candidate_name: ["CandidateName"],
@@ -73,31 +75,57 @@ const LINE_COLUMNS = {
   amount: ["Amount"],
   employer: ["NameOfEmployer", "Employer"],
   occupation: ["OccupationOrTypeOfBusiness", "Occupation"],
-  item: ["ItemOrService", "Description", "ItemDescription"],
+  item: ["ProductOrService", "ItemOrService", "Description", "ItemDescription"],
 };
 const LINE_REQUIRED = ["report_id", "last", "date", "amount"];
 
 const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-// Reads a CSV into rows under this file's own field names.
+// ELECT's files are Windows-1252, not UTF-8. A file that is valid UTF-8 stays UTF-8.
+function decodeText(bytes) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
+// ELECT quotes every field and does not escape quotes inside one: "Friends of
+// Walter E "Wes" Saxon, Jr." A CSV reader splits that name and moves every later
+// column one or two places. In a fully quoted file the only true boundaries are
+// "," and a quote, line break, quote, so everything else is doubled. A file that
+// is not fully quoted passes through untouched.
+function repairQuotes(text) {
+  if (!/^"[^"\r\n]*","/.test(text)) return text;
+  const pieces = text.replace(/\r?\n$/, "").slice(1, -1).split(/("(?:,|\r?\n)")/);
+  return `"${pieces.map((p, i) => (i % 2 ? p : p.replace(/""/g, '"').replace(/"/g, '""'))).join("")}"\n`;
+}
+
+// Reads a CSV into rows under this file's own field names. A row with the wrong
+// number of fields is left out and counted: reading it would put a value in the
+// wrong column.
 function readTable(file, columns, required) {
-  const text = fs.readFileSync(file, "utf8").replace(/^﻿/, "");
-  const rows = csvParse(text);
-  const byNorm = new Map(rows.columns.map((c) => [norm(c), c]));
+  const text = decodeText(fs.readFileSync(file)).replace(/^\uFEFF/, "");
+  const [header, ...body] = csvParseRows(repairQuotes(text));
+  const byNorm = new Map(header.map((c) => [norm(c), header.indexOf(c)]));
   const map = {};
   for (const [field, names] of Object.entries(columns)) {
     const hit = names.map(norm).find((n) => byNorm.has(n));
     if (hit) map[field] = byNorm.get(hit);
   }
-  const lacking = required.filter((f) => !map[f]);
+  const lacking = required.filter((f) => map[f] === undefined);
   if (lacking.length) {
-    throw new Error(`${file}: no column for ${lacking.join(", ")}. The file has: ${rows.columns.join(", ")}`);
+    throw new Error(`${file}: no column for ${lacking.join(", ")}. The file has: ${header.join(", ")}`);
   }
-  return rows.map((r) => {
+  const rows = [];
+  rows.unreadable = 0;
+  for (const r of body) {
+    if (r.length !== header.length) { rows.unreadable += 1; continue; }
     const out = {};
-    for (const [field, col] of Object.entries(map)) out[field] = (r[col] ?? "").trim();
-    return out;
-  });
+    for (const [field, at] of Object.entries(map)) out[field] = (r[at] ?? "").trim();
+    rows.push(out);
+  }
+  return rows;
 }
 
 // "2023-01-17 16:11:57" or "1/17/2023" to "2023-01-17".
@@ -113,9 +141,12 @@ const isTrue = (s) => /^(true|yes|y|1)$/i.test(String(s ?? "").trim());
 
 // Reports -----------------------------------------------------------------------
 
-// Amendments get new report ids. Of each filing (one committee, one period, one
-// filing type), keep the highest amendment, then the latest filed, then the
-// highest id.
+// Amendments get new report ids and keep their ReportUID, so the UID is the filing.
+// Of each filing keep the highest amendment, then the latest filed, then the highest
+// id. An amendment with no lines stays: the filer took the lines out. A file with no
+// UID falls back to committee, period and filing type, except that a Large
+// Contribution Report stands alone, because a committee can file several in one day
+// for separate gifts.
 function latestReports(reports) {
   const best = new Map();
   const rank = (r) => [Number(r.amendment_count) || 0, isoDate(r.submitted_date) || isoDate(r.filing_date) || "", Number(r.report_id) || 0];
@@ -128,7 +159,7 @@ function latestReports(reports) {
     return false;
   };
   for (const r of reports) {
-    const key = [r.committee_code, isoDate(r.start_date), isoDate(r.end_date), norm(r.filing_type)].join("|");
+    const key = r.report_uid || (isLargeContribution(r) ? r.report_id : [r.committee_code, isoDate(r.start_date), isoDate(r.end_date), norm(r.filing_type)].join("|"));
     if (!best.has(key) || better(r, best.get(key))) best.set(key, r);
   }
   return [...best.values()];
@@ -160,7 +191,7 @@ function officialsFrom(copyTestes, voteRecords) {
   return out;
 }
 
-const COUNTY_WORD = { Loudoun: /\bloudoun\b/i, "Prince William": /\bprince\s+william\b/i };
+const COUNTY_WORD = { Loudoun: /\bloudoun\b/i, "Prince William": /\bprince\s+william\b|\bpwc\b/i };
 const DISTRICT_WORD = {
   Loudoun: /\b(algonkian|ashburn|blue ridge|broad run|catoctin|dulles|leesburg|little river|sterling|mercer)\b/i,
   "Prince William": /\b(brentsville|coles|gainesville|neabsco|occoquan|potomac|woodbridge|dumfries)\b/i,
@@ -197,9 +228,12 @@ function committeeFor(report, officials, handRead) {
   return null;
 }
 
-// A PAC the filings or VPAP tie to an official (PLAN.md section 3).
-const TIED_PACS = {
-  "PAC-24-00062": { official_key: "Prince William:vega", basis: "YES PAC, tied to Yesli Vega by its filings and VPAP" },
+// Committees tied by a stated basis, not by the test above: a PAC the filings or
+// VPAP tie to an official (PLAN.md section 3), and a supervisor's committee whose
+// reports name no county or district.
+const TIED_COMMITTEES = {
+  "PAC-24-00062": { official_key: "Prince William:vega", kind: "pac_tied", basis: "YES PAC, tied to Yesli Vega by its filings and VPAP" },
+  "CC-14-00415": { official_key: "Loudoun:randall", kind: "supervisor", basis: "Candidate Phyllis J Randall, Chairman Board Of Supervisors, committee address in Leesburg, on the committee's ELECT report. The report names no county." },
 };
 
 // Contributors ------------------------------------------------------------------
@@ -293,17 +327,20 @@ function monthsIn(root, only) {
 function readFolders(root, months, officials, handRead = new Map()) {
   const reports = [];
   const missing = [];
+  const unreadable = [];
   for (const m of months) {
     const file = path.join(root, m, "Report.csv");
     if (!fs.existsSync(file)) { missing.push(`${m}/Report.csv`); continue; }
-    for (const r of readTable(file, REPORT_COLUMNS, REPORT_REQUIRED)) reports.push({ ...r, month: m });
+    const rows = readTable(file, REPORT_COLUMNS, REPORT_REQUIRED);
+    if (rows.unreadable) unreadable.push(`${m}/Report.csv: ${rows.unreadable}`);
+    for (const r of rows) reports.push({ ...r, month: m });
   }
   const tied = new Map();
   for (const r of reports) {
     if (tied.has(r.committee_code)) continue;
-    const pac = TIED_PACS[r.committee_code];
-    const hit = pac
-      ? { official: officials.get(pac.official_key) ?? null, kind: "pac_tied", basis: pac.basis }
+    const set = TIED_COMMITTEES[r.committee_code];
+    const hit = set
+      ? { official: officials.get(set.official_key) ?? null, kind: set.kind, basis: set.basis }
       : committeeFor(r, officials, handRead);
     if (hit?.official) tied.set(r.committee_code, { ...hit, committee_code: r.committee_code, committee_name: r.committee_name });
   }
@@ -316,6 +353,7 @@ function readFolders(root, months, officials, handRead = new Map()) {
       const file = path.join(root, m, name);
       if (!fs.existsSync(file)) { missing.push(`${m}/${name}`); continue; }
       const rows = readTable(file, LINE_COLUMNS, LINE_REQUIRED);
+      if (rows.unreadable) unreadable.push(`${m}/${name}: ${rows.unreadable}`);
       rows.forEach((row, i) => {
         const report = byId.get(row.report_id);
         if (!report) return;
@@ -336,6 +374,7 @@ function readFolders(root, months, officials, handRead = new Map()) {
           committee_code: report.committee_code,
           committee_name: report.committee_name,
           contributor_name: contributorName(row),
+          contributor_last: row.last,
           contributor_address: [row.address1, row.address2, row.city, row.state].filter(Boolean).join(", ") || null,
           contributor_zip: row.zip || null,
           contributor_employer: row.employer || null,
@@ -356,16 +395,37 @@ function readFolders(root, months, officials, handRead = new Map()) {
       });
     }
   }
-  return { tied: [...tied.values()], reports: kept, lines: dropRepeats(lines), missing };
+  return { tied: [...tied.values()], reports: kept, lines: dropRepeats(lines), missing, unreadable, report_ids: new Set(reports.map((r) => r.report_id)) };
 }
 
 // A Large Contribution Report item reappears in the regular report that covers its
-// date. Keep the regular report's line. An item with no regular line yet stays.
+// date, sometimes a day off or spelled differently. Same committee, schedule,
+// surname and amount within a week is a repeat, and the regular report's line stays.
+// Each regular line answers for one item. An item with no regular line stays.
 function dropRepeats(lines) {
-  const regular = new Set(lines.filter((l) => !l.large_contribution).map(repeatKey));
-  return lines.filter((l) => !l.large_contribution || !regular.has(repeatKey(l)));
+  const pools = new Map();
+  for (const l of lines) {
+    if (l.large_contribution) continue;
+    const k = repeatKey(l);
+    pools.set(k, [...(pools.get(k) ?? []), l]);
+  }
+  const dropped = new Set();
+  for (const exact of [true, false]) {
+    for (const l of lines) {
+      if (!l.large_contribution || dropped.has(l)) continue;
+      const pool = pools.get(repeatKey(l)) ?? [];
+      const near = pool.filter((r) => daysApart(r.contribution_date, l.contribution_date) <= REPEAT_DAYS);
+      const hit = exact ? near.find((r) => r.contribution_date === l.contribution_date && norm(r.contributor_name) === norm(l.contributor_name)) : near[0];
+      if (!hit) continue;
+      pool.splice(pool.indexOf(hit), 1);
+      dropped.add(l);
+    }
+  }
+  return lines.filter((l) => !dropped.has(l));
 }
-const repeatKey = (l) => [l.committee_code, l.schedule, norm(l.contributor_name), l.contribution_date, l.amount].join("|");
+const REPEAT_DAYS = 7;
+const daysApart = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
+const repeatKey = (l) => [l.committee_code, l.schedule, norm(l.contributor_last ?? l.contributor_name), l.amount].join("|");
 
 function moneyLineFrom(c, payer, group, cls, tie) {
   return {
@@ -407,7 +467,9 @@ function shownFrom(contributions, officials, stakes) {
     const tie = basis.kind === "party"
       ? `named in the affidavit for ${basis.ties[0].application_number}; matched by name, not yet verified`
       : `employer on the filing: ${basis.employer}, ${basis.occupation}; not yet verified`;
-    lines.push(moneyLineFrom(c, c.contributor_name, basis.kind === "employer" ? basis.group : "People named in applications", "individual", tie));
+    // A person's own gift is never the employer's money, so it stays out of the
+    // employer's payer group.
+    lines.push(moneyLineFrom(c, c.contributor_name, basis.kind === "employer" ? "Executives" : "People named in applications", "individual", tie));
     const key = `${c.county}:${personKey(c.contributor_name)}`;
     const p = people.get(key) ?? { record_key: key, name: c.contributor_name, county: c.county, basis, gifts: [], evidence_label: "lead" };
     p.gifts.push({ official_name: c.official_name, official_key: c.official_key, committee: c.committee_name, date: c.contribution_date, amount: c.amount, form: c.form, report_id: c.report_id, line_id: c.line_id });
@@ -433,29 +495,31 @@ function checkHandRead(contributions, handRead = HAND_READ) {
 }
 
 // Points a line at the VPAP row for the same gift, so the two are never counted
-// twice (PLAN.md section 3).
+// twice (PLAN.md section 3). VPAP labels committees its own way ("Angry for Prince
+// William County Supervisor - Victor", where ELECT has "Friends of Victor Angry") and
+// can date a gift differently, so the match is the official's surname in a
+// supervisor label, the amount, and a date within two weeks. A label for another
+// office, or another person of that surname, does not match.
+const VPAP_DAYS = 14;
 function crosswalk(contributions, vpapRows) {
-  const key = (name, date, amount) => [norm(name), date, Number(amount)].join("|");
-  const rows = new Map();
-  for (const r of vpapRows) {
-    const k = key(r.metadata?.vpap_recipient_name, r.date, r.amount);
-    if (!rows.has(k)) rows.set(k, r.id);
-  }
-  return contributions.map((c) => ({ ...c, vpap_donation_id: rows.get(key(c.committee_name, c.contribution_date, c.amount)) ?? null }));
+  const rows = vpapRows.map((r) => ({ ...r, label: norm(r.metadata?.vpap_recipient_name), used: false }));
+  return contributions.map((c) => {
+    const surname = norm(String(c.official_key ?? "").split(":")[1]);
+    const hit = surname && rows.find((r) => !r.used && r.label.includes("supervisor") && r.label.includes(surname) && Number(r.amount) === Number(c.amount) && daysApart(r.date, c.contribution_date) <= VPAP_DAYS);
+    if (hit) hit.used = true;
+    return { ...c, vpap_donation_id: hit ? hit.id : null };
+  });
 }
 
-async function vpapRowsFor(committeeNames) {
+async function vpapSupervisorRows() {
   const { supabase } = require("../_lib");
   const out = [];
-  for (let i = 0; i < committeeNames.length; i += 40) {
-    const names = committeeNames.slice(i, i + 40);
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await supabase.from("donations").select("id,date,amount,metadata")
-        .filter("metadata->>source", "eq", "vpap").in("metadata->>vpap_recipient_name", names).range(from, from + 999);
-      if (error) throw new Error(error.message);
-      out.push(...data);
-      if (data.length < 1000) break;
-    }
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from("donations").select("id,date,amount,metadata")
+      .filter("metadata->>source", "eq", "vpap").ilike("metadata->>vpap_recipient_name", "%supervisor%").order("id").range(from, from + 999);
+    if (error) throw new Error(error.message);
+    out.push(...data);
+    if (data.length < 1000) break;
   }
   return out;
 }
@@ -483,8 +547,8 @@ async function main() {
     queryJson(`select coalesce(json_agg(payload), '[]') from dc_review_queue where kind = 'dc_vote_record' and status <> 'rejected'`),
   );
   const stakes = stakeholders(queryJson(`select coalesce(json_agg(payload), '[]') from dc_review_queue where kind = 'loudoun_disclosure' and status <> 'rejected'`));
-  const { tied, reports, lines, missing } = readFolders(ELECT, months, officials, handReadCommittees());
-  const contributions = args.includes("--crosswalk") ? crosswalk(lines, await vpapRowsFor([...new Set(lines.map((l) => l.committee_name))])) : lines;
+  const { tied, reports, lines, missing, unreadable, report_ids } = readFolders(ELECT, months, officials, handReadCommittees());
+  const contributions = args.includes("--crosswalk") ? crosswalk(lines, await vpapSupervisorRows()) : lines;
   const { moneyLines, namedPeople } = shownFrom(contributions, officials, stakes);
   const check = checkHandRead(contributions);
 
@@ -492,6 +556,7 @@ async function main() {
   console.log(JSON.stringify({
     months: months.length,
     files_missing: missing,
+    rows_unreadable: unreadable,
     officials_with_recorded_votes: officials.size,
     officials_with_no_committee_found: [...officials.values()].filter((o) => !tiedOfficials.has(o.key)).map((o) => o.key),
     committees: tied.length,
@@ -502,6 +567,7 @@ async function main() {
     people_named: namedPeople.length,
     vpap_matches: args.includes("--crosswalk") ? contributions.filter((c) => c.vpap_donation_id).length : "not run",
     hand_read_gifts_found: `${check.filter((c) => c.found).length} of ${check.length}`,
+    hand_read_reports_in_these_months: check.filter((c) => report_ids.has(c.record_key.split(":")[1])).length,
     hand_read_gifts_not_found: check.filter((c) => !c.found),
   }, null, 2));
   if (dryRun) { console.log("dry run: nothing written"); return; }
@@ -520,6 +586,6 @@ async function main() {
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });
 
 module.exports = {
-  isoDate, latestReports, officialsFrom, committeeFor, surnameOf, payerGroupOf, personKey, stakeholders, nameBasis,
+  decodeText, repairQuotes, isoDate, latestReports, officialsFrom, committeeFor, surnameOf, payerGroupOf, personKey, stakeholders, nameBasis,
   readFolders, dropRepeats, shownFrom, dedupeMoneyLines, checkHandRead, crosswalk, contributorName, classOf,
 };
