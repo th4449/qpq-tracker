@@ -170,9 +170,8 @@ for a bulk copy under the Virginia FOIA (PLAN.md section 12, item 8, option
 a). You reported that request sent on 2026-11-05 (`elect-records-request.md`). ELECT's
 answer is due by Nov. 13, so wait for it before clicking through the rest.
 
-The next folders to save by hand are the ones most likely to hold the twelve gifts
-read by hand: 2023_01, 2023_04, 2023_06, 2023_07, 2023_09 and 2024_07. The loader's
-`hand_read_reports_in_these_months` line says whether they do.
+The six folders that hold the twelve gifts read by hand are saved, along with 2023_12:
+2023_01, 2023_04, 2023_06, 2023_07, 2023_09 and 2024_07. The loader found all twelve.
 
 Monthly folders (each link opens the folder listing):
 

@@ -563,3 +563,24 @@ said "IBEW or its PAC". One remains, in a month not yet saved.
 **Left off, as the rule requires.** One new donor's filing lists Amazon Web Services and the
 occupation Security Engineer. That is not an executive title, so the line stays in staging.
 
+### The ELECT loader on its seventh month: the hand-read test passes (2026-11-05)
+
+The folder is 2024_07, saved by hand. With the other six it gives 23 committees, 173 reports kept and
+2,754 gift lines. The separate recount matches on 21 of the 23. The other two differ only by the same
+Large Contribution repeats.
+
+**Gifts read by hand: 12 of 12.** The last one is IBEW PAC's $2,600 to Angry, May 30, 2024. The loader
+found every gift read by hand, from the files alone, and each filed line now replaces its hand-read
+row. Seven of 118 folders are loaded, so nothing yet shows how complete the map is for any official.
+
+**The VPAP match, first real test.** It failed at first. VPAP's row is Cloud HQ's $5,000 to Angry, June
+6, 2024. The match took another donor's $5,000, dated two days earlier, because it did not compare
+donors. It now requires the same donor, and it points at CloudHQ LLC's line in report 407358, the same
+gift on the same date. That is one agreement. VPAP's one other row for a supervisor of these counties,
+dated Oct. 3, 2025, waits on a later folder. No VPAP row with a supervisor label is on the map, so no
+gift is counted twice.
+
+**New on the map, all unverified leads.** CloudHQ LLC to Angry, $5,000, June 6, 2024, 176 days after his
+votes on the Dec. 13, 2023 rezonings. Josh Levi to Angry, $250, June 12, 2024; the filing gives his
+occupation as Association Executive. CloudHQ now reaches 26 officials.
+
