@@ -51,6 +51,14 @@ describe("parseCopyTeste", () => {
   });
 });
 
+describe("names OCR ran together", () => {
+  it("splits Volpe and Williams and raises no check", () => {
+    const t = tally("Supervisors Buona, Clarke, Delgaudio, Higgins, Letourneau, Reid, Volpe Williams and York - Yes; None - No");
+    expect(t.yes).toEqual(["Buona", "Clarke", "Delgaudio", "Higgins", "Letourneau", "Reid", "Volpe", "Williams", "York"]);
+    expect(t.no).toEqual([]);
+  });
+});
+
 describe("older copy testes", () => {
   it("reads \"Mr. Buona moved\" and a member absent for the vote", () => {
     const r = parseCopyTeste(`At a business meeting of the Board of Supervisors of Loudoun County, Virginia, held in the

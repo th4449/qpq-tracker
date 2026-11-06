@@ -37,10 +37,16 @@ function flatten(text) {
 
 const PREFIX = /^(?:Supervisors?|Vice[ -]Chair(?:man|woman)?|Chair(?:man|woman)?|Mrs?\.|Ms\.)\s+/i;
 
+// Two supervisors a scan's OCR ran together, read against the page. The March 13,
+// 2012 copy teste for SPEX-2011-0018 lost the comma between Volpe and Williams: with
+// both, the line names the whole nine-member board.
+const RUN_TOGETHER = { "Volpe Williams": ["Volpe", "Williams"] };
+
 function names(part) {
   const s = part.replace(/^[\s;:,.]*(?:and\s+)?/i, "").replace(PREFIX, "").trim();
   if (/^none$/i.test(s)) return [];
-  return s.split(/\s*[,.]\s*(?:and\s+)?|\s+and\s+/).map((x) => x.replace(PREFIX, "").replace(/[.,;:]+$/, "").trim()).filter(Boolean);
+  return s.split(/\s*[,.]\s*(?:and\s+)?|\s+and\s+/).map((x) => x.replace(PREFIX, "").replace(/[.,;:]+$/, "").trim()).filter(Boolean)
+    .flatMap((x) => RUN_TOGETHER[x] ?? [x]);
 }
 
 function category(word) {
