@@ -256,7 +256,7 @@ const PAYER_GROUPS = [
 ];
 const payerGroupOf = (name) => PAYER_GROUPS.find(([, re]) => re.test(name ?? ""))?.[0] ?? null;
 
-const EXECUTIVE = /\b(ceo|cfo|coo|cto|chief|president|founder|owner|principal|partner|executive|managing|vice president|vp|director)\b/i;
+const EXECUTIVE = /\b(ceo|cfo|coo|cto|chief|president|founder|owner|principal|partner|executive|exec|managing|vice president|vp|svp|evp|director)\b/i;
 
 function classOf(line) {
   if (isTrue(line.is_individual)) return "individual";
@@ -302,12 +302,23 @@ function stakeholders(disclosures) {
   return out;
 }
 
+// A couple's gift names two people and gives one employer: "Pat and Lee Stone". Only
+// the first listed can be shown. The other is not a landowner or executive on the
+// record, so the map never names them.
+function firstListed(name, last) {
+  const [first, ...rest] = String(name ?? "").split(/\s+(?:and|&)\s+/i);
+  if (!rest.length) return { name, joint: false };
+  const words = first.split(/\s+/);
+  const hasSurname = words.length >= 2 && words[words.length - 1].replace(/\./g, "").length > 1;
+  return { name: hasSurname ? first : `${first} ${last ?? ""}`.trim(), joint: true };
+}
+
 // Why a person may be named, or null. They must have given to a supervisor with a
 // recorded data center decision, and be a landowner or executive on the record.
 function nameBasis(contribution, officials, stakes) {
   if (!contribution.contributor_is_individual) return null;
   if (!officials.has(contribution.official_key)) return null;
-  const stake = stakes.get(personKey(contribution.contributor_name));
+  const stake = stakes.get(personKey(firstListed(contribution.contributor_name, contribution.contributor_last).name));
   if (stake && stake.county === contribution.county) return { kind: "party", ties: stake.ties };
   const group = payerGroupOf(contribution.contributor_employer);
   if (group && EXECUTIVE.test(contribution.contributor_occupation ?? "")) {
@@ -456,6 +467,11 @@ function moneyLineFrom(c, payer, group, cls, tie) {
 function shownFrom(contributions, officials, stakes) {
   const lines = [];
   const people = new Map();
+  // People who gave alone under a study payer. A couple's one employer is only taken
+  // as the first listed person's when that person also filed alone under it.
+  const filedAlone = new Set(contributions
+    .filter((c) => c.contributor_is_individual && payerGroupOf(c.contributor_employer) && !firstListed(c.contributor_name, c.contributor_last).joint)
+    .map((c) => personKey(c.contributor_name)));
   for (const c of contributions) {
     if (!c.contributor_is_individual) {
       const group = payerGroupOf(c.contributor_name);
@@ -464,14 +480,17 @@ function shownFrom(contributions, officials, stakes) {
     }
     const basis = nameBasis(c, officials, stakes);
     if (!basis) continue;
+    const { name: shown, joint } = firstListed(c.contributor_name, c.contributor_last);
+    if (joint && basis.kind === "employer" && !filedAlone.has(personKey(shown))) continue;
+    const with2 = joint ? "filed jointly with one other person; " : "";
     const tie = basis.kind === "party"
-      ? `named in the affidavit for ${basis.ties[0].application_number}; matched by name, not yet verified`
-      : `employer on the filing: ${basis.employer}, ${basis.occupation}; not yet verified`;
+      ? `named in the affidavit for ${basis.ties[0].application_number}; ${with2}matched by name, not yet verified`
+      : `employer on the filing: ${basis.employer}, ${basis.occupation}; ${with2}not yet verified`;
     // A person's own gift is never the employer's money, so it stays out of the
     // employer's payer group.
-    lines.push(moneyLineFrom(c, c.contributor_name, basis.kind === "employer" ? "Executives" : "People named in applications", "individual", tie));
-    const key = `${c.county}:${personKey(c.contributor_name)}`;
-    const p = people.get(key) ?? { record_key: key, name: c.contributor_name, county: c.county, basis, gifts: [], evidence_label: "lead" };
+    lines.push(moneyLineFrom(c, shown, basis.kind === "employer" ? "Executives" : "People named in applications", "individual", tie));
+    const key = `${c.county}:${personKey(shown)}`;
+    const p = people.get(key) ?? { record_key: key, name: shown, county: c.county, basis, gifts: [], evidence_label: "lead" };
     p.gifts.push({ official_name: c.official_name, official_key: c.official_key, committee: c.committee_name, date: c.contribution_date, amount: c.amount, form: c.form, report_id: c.report_id, line_id: c.line_id });
     people.set(key, p);
   }
@@ -586,6 +605,6 @@ async function main() {
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });
 
 module.exports = {
-  decodeText, repairQuotes, isoDate, latestReports, officialsFrom, committeeFor, surnameOf, payerGroupOf, personKey, stakeholders, nameBasis,
+  decodeText, repairQuotes, firstListed, isoDate, latestReports, officialsFrom, committeeFor, surnameOf, payerGroupOf, personKey, stakeholders, nameBasis,
   readFolders, dropRepeats, shownFrom, dedupeMoneyLines, checkHandRead, crosswalk, contributorName, classOf,
 };

@@ -13,7 +13,7 @@ import path from "node:path";
 const require = createRequire(import.meta.url);
 const {
   isoDate, latestReports, officialsFrom, committeeFor, surnameOf, payerGroupOf, personKey, stakeholders, nameBasis,
-  readFolders, dropRepeats, shownFrom, dedupeMoneyLines, checkHandRead, crosswalk, decodeText, repairQuotes,
+  readFolders, dropRepeats, shownFrom, dedupeMoneyLines, checkHandRead, crosswalk, decodeText, repairQuotes, firstListed,
 } = require("./va-elect-local.js");
 
 const officials = new Map([
@@ -129,6 +129,13 @@ describe("the naming rule", () => {
     expect(nameBasis({ ...exec, contributor_occupation: "Technician" }, officials, stakes)).toBeNull();
   });
 
+  it("reads a shortened executive title, as filers write them", () => {
+    const short = (title: string) => nameBasis(gift({ contributor_name: "Ida Exec", contributor_employer: "Equinix", contributor_occupation: title }), officials, stakes)?.group;
+    expect(short("Operation Exec.")).toBe("Equinix");
+    expect(short("SVP, Operations")).toBe("Equinix");
+    expect(short("Technician")).toBeUndefined();
+  });
+
   it("never names an ordinary donor", () => {
     expect(nameBasis(gift({ contributor_name: "Ora Dinary", contributor_employer: "A School", contributor_occupation: "Teacher" }), officials, stakes)).toBeNull();
   });
@@ -146,6 +153,24 @@ describe("the naming rule", () => {
     expect(namedPeople.map((p: { name: string }) => p.name)).toEqual(["Terry Land"]);
     expect(JSON.stringify({ moneyLines, namedPeople })).not.toContain("1 Home St");
     expect(moneyLines[0].source).toContain("matched by name, not yet verified");
+  });
+
+  it("reads a couple's gift as the first listed person", () => {
+    expect(firstListed("Pat and Lee Stone", "Stone")).toEqual({ name: "Pat Stone", joint: true });
+    expect(firstListed("Pat J & Lee Stone", "Stone")).toEqual({ name: "Pat J Stone", joint: true });
+    expect(firstListed("Pat Stone and Lee Hill", "Hill")).toEqual({ name: "Pat Stone", joint: true });
+    expect(firstListed("Pat Sandoval", "Sandoval")).toEqual({ name: "Pat Sandoval", joint: false });
+  });
+
+  it("never names the second person on a couple's gift, and needs the first to have filed alone", () => {
+    const c = (o: object) => ({ report_id: "1", schedule: "A", line_id: "1", committee_code: "CC-1", committee_name: "Friends", form: "cash", amount: 100, contribution_date: "2023-01-01", official_name: "Kim Ridge",
+      in_kind_description: null, contributor_class_guess: "individual", contributor_last: "Stone", ...gift({ contributor_name: "Pat and Lee Stone", contributor_employer: "Equinix", contributor_occupation: "Operations Executive" }), ...o });
+    expect(shownFrom([c({})], officials, stakes).moneyLines).toEqual([]);
+    const { moneyLines, namedPeople } = shownFrom([c({}), c({ line_id: "2", contributor_name: "Pat Stone" })], officials, stakes);
+    expect(moneyLines.map((l: { payer: string }) => l.payer)).toEqual(["Pat Stone", "Pat Stone"]);
+    expect(moneyLines[0].source).toContain("filed jointly with one other person");
+    expect(namedPeople.map((p: { name: string }) => p.name)).toEqual(["Pat Stone"]);
+    expect(JSON.stringify({ moneyLines, namedPeople })).not.toContain("Lee");
   });
 
   it("keeps an executive's own gift out of the employer's payer group", () => {
