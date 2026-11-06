@@ -488,3 +488,25 @@ an application's affidavit: Merritt Holdings LLC, two gifts, $1,000, October 202
 and Letourneau, and "Merritt Holdings, LLC" in the affidavit for SPEX-2010-0019. It stays in
 staging until you decide (PLAN.md section 12, item 13).
 
+### The ELECT loader on its third month (2026-11-05)
+
+The folder is 2023_04, saved by hand. With the other two it gives 23 committees, 95 reports
+kept and 1,358 gift lines. The separate recount matches on all 23, apart from the same 5
+repeats.
+
+**Gifts read by hand: 5 of 5 in these months.** The two new ones are IBEW Local 26's $55,000
+in kind to Wheeler, March 27, 2023, and IBEW's $5,000 to Angry, March 31, 2023. Seven remain in
+months not yet saved.
+
+**New on the map, all unverified leads.** IBEW PAC Voluntary Fund to Briskman, $2,000, and to
+Glass, $5,000, both March 31, 2023. Christopher Kimm, whose filings give his employer as Equinix
+and his occupation as Operations Executive: $500 to Wheeler on March 1 and on March 22, 2023,
+and $500 to Randall on March 1, 2023.
+
+**Two naming fixes.** The Randall gift's title reads "Operation Exec.", which the executive test
+missed, so it now reads shortened titles. That filing also names a second person with him. She
+is not a landowner or executive on the record, so the map shows only the first listed person
+and says "filed jointly with one other person". Her name stays in staging. A couple's one
+employer is taken as the first listed person's only when that person also filed alone under it.
+Here, Kimm did.
+

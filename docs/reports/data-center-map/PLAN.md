@@ -838,7 +838,8 @@ are left alone.
    gives an executive occupation at a study payer, and they gave to a supervisor
    with a recorded position on a data center decision. Hired consultants and
    ordinary donors stay in staging. Home addresses never leave staging. A name
-   match is a lead until a reviewer accepts it.
+   match is a lead until a reviewer accepts it. When a filing names a couple, the
+   map shows only the first listed person, as the rule covers only them.
 4. **New state measures.** The sales-and-use tax exemption statute is not a
    `policy_outcomes` row. Adding it, and any other measure the map links
    to, changes site-wide counts. Which projects hold the exemption is in
