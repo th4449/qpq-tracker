@@ -532,3 +532,21 @@ test does not pass. His other filings give an executive title at the same employ
 filing's title now holds for that name at that employer, and the line says "executive title on
 another filing". A person whose filings never give an executive title stays off the map.
 
+### The ELECT loader on its fifth month (2026-11-05)
+
+The folder is 2023_07, saved by hand. With the other four it gives 23 committees, 136 reports
+kept and 2,181 gift lines. The separate recount matches on 21 of the 23. The other two differ only
+by Large Contribution lines the loader removed as repeats: 5 lines, $9,250, at Kershner's committee,
+and 2 lines, $1,000, at Lawson's.
+
+**Gifts read by hand: 10 of 10 in these months.** The three new ones are IBEW PAC's $2,600 each to
+Angry, Bailey and Franklin, June 2023. Boddye's $27,500 in kind now comes from amendment 342629,
+and Glass's $5,000 from amendment 340743, each replacing an earlier version of the same report. Two
+remain in months not yet saved.
+
+**New on the map.** Christopher Kimm to Wheeler, $500, June 15, 2023, an unverified lead.
+
+**The sort script copies.** `elect-files.js --sort` leaves the files in Downloads, and it placed
+this month by what the files hold, not by their names. Those copies hold donors' home addresses
+and should be deleted by hand.
+
