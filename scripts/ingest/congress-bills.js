@@ -156,6 +156,7 @@ async function getBillActions(bill) {
               description: `Vote ${position} on roll call ${rv.rollNumber}`,
               date: rv.date?.slice(0, 10) || null,
               source_url: voteUrl,
+              evidence_type: "vote_record",
             });
             count++;
           }

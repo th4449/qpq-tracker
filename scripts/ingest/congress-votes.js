@@ -285,6 +285,7 @@ async function writeRosterBatched({ outcomeId, congress, session, chamber, rollN
       description: `Vote ${p.position} on roll call ${rollNumber}${question ? ` (${question})` : ""}`,
       date: voteDate,
       source_url: voteUrl,
+      evidence_type: "vote_record",
     }));
   for (let i = 0; i < edgeRows.length; i += 500) {
     const { error } = await supabase.from("relationships").insert(edgeRows.slice(i, i + 500));
