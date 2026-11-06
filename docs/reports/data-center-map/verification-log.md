@@ -510,3 +510,25 @@ and says "filed jointly with one other person". Her name stays in staging. A cou
 employer is taken as the first listed person's only when that person also filed alone under it.
 Here, Kimm did.
 
+### The ELECT loader on its fourth month (2026-11-05)
+
+The folder is 2023_06, saved by hand. With the other three it gives 23 committees, 115 reports
+kept and 1,983 gift lines. The separate recount matches on all 23, apart from the same 5 repeats.
+The recount's plain line split trips on 10 Schedule B rows with a line break inside a field. The
+loader reads them, reports no unreadable rows, and none belongs to these committees.
+
+**Gifts read by hand: 7 of 7 in these months.** The two new ones are IBEW PAC's $7,500 to Wheeler,
+June 5, 2023, and IBEW's $27,500 in kind to Boddye, April 18, 2023. Five remain in months not yet
+saved.
+
+**New on the map, all unverified leads.** IBEW PAC Voluntary Fund to Briskman, $2,600, June 6, 2023.
+Christopher Kimm to Wheeler, $500, April 27, 2023, and to Umstattd, $250, April 16, 2023. Tara Risser
+to Wheeler, $1,000, May 2, 2023; the filing gives her employer as Equinix and her occupation as
+President. She is the third person the naming rule names. The title is the filer's word and has
+not been checked against Equinix's records.
+
+**One naming fix.** Kimm's Umstattd line gives his occupation as "Operations", which the executive
+test does not pass. His other filings give an executive title at the same employer, so one
+filing's title now holds for that name at that employer, and the line says "executive title on
+another filing". A person whose filings never give an executive title stays off the map.
+
