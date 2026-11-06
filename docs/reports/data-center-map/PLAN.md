@@ -598,7 +598,7 @@ are flagged. The two meeting forms record Supervisors Kurtz and McGimsey
 meeting about the Stonewall Secure Business Park in June 2011; they show
 verbatim. Individuals' names (people listed under each party,
 shareholders, partners, trust beneficiaries, signers) stay in staging for
-phase 5 matching and off the panel until item 3 of section 12 is settled.
+phase 5 matching. One reaches the panel only under item 3 of section 12.
 The sworn answers and meeting forms are claims about named officials:
 none goes to the public map without your decision.
 
@@ -829,16 +829,27 @@ are left alone.
    Now concrete: the disclosure affidavits name hundreds of individuals
    (officers, partners, trust beneficiaries), and two sworn answers name
    individuals who gave to supervisors (section 10, "Disclosures").
+   **Decided 2026-11-05: do not name landowners and executives unless they
+   gave to supervisors who made decisions on the data centers.** There is no
+   dollar floor. `va-elect-local.js` applies it: a person is named only if an
+   affidavit lists them under a party that owns, buys or invests, or the filing
+   gives an executive occupation at a study payer, and they gave to a supervisor
+   with a recorded position on a data center decision. Hired consultants and
+   ordinary donors stay in staging. Home addresses never leave staging. A name
+   match is a lead until a reviewer accepts it.
 4. **New state measures.** The sales-and-use tax exemption statute is not a
    `policy_outcomes` row. Adding it, and any other measure the map links
    to, changes site-wide counts. Which projects hold the exemption is in
    VEDP's MOUs, which are not published. A records request to VEDP would
-   go out in your name, so it waits for your go-ahead.
+   go out in your name, so it waits for your go-ahead. **Drafted 2026-11-05, not
+   sent:** `vedp-records-request.md`. The statute bars VEDP from disclosing
+   unaggregated exemption data (§ 58.1-609.3(18)), so it may refuse in part.
 5. **Records subscriptions.** Loudoun's remote land records cost $262 a
    year per user, or single documents bought for a fee through the free
    index (the amount was not confirmed on 2026-11-02), and the
    agreement bars automated tools. Buy access for manual lookups of
-   project parcels, or record ownership chains as gaps.
+   project parcels, or record ownership chains as gaps. **Decided 2026-11-05: do
+   not pay.** Ownership chains that need those records are recorded as gaps.
 6. **Map rendering.** D3 with TIGER boundaries (no new dependency) or
    MapLibre with a self-hosted basemap.
 7. **Licensing.** ODbL geometry and the CC0 dataset declaration: confirm
@@ -860,14 +871,16 @@ are left alone.
 9. **Prince William's pre-2022 record.** Six 2021–2022 data center votes
    are known only from press because `eservice.pwcgov.org` blocks
    automated access. A records request to the Clerk to the Board would
-   close the gap; it goes out in your name.
+   close the gap; it goes out in your name. **Drafted 2026-11-05, not sent:**
+   `pwc-records-request.md`.
 10. **Aerial imagery and robots.txt.** VGIN invites web GIS applications to use
     its imagery service, and its robots.txt bars automated agents from
     `/arcgis/`. The map's tiles come from each viewer's browser, not from a
     script, so the review build uses the service as VGIN describes. Before public
     launch, confirm with VGIN (vbmp@vdem.virginia.gov) that a public page may
-    use it this way. That note goes out in your name. The fallback is USGS's
-    public-domain National Map imagery, about 1 meter a pixel and older.
+    use it this way. That note goes out in your name. **Drafted 2026-11-05, not
+    sent:** `vgin-imagery-note.md`. The fallback is USGS's public-domain National
+    Map imagery, about 1 meter a pixel and older.
 
 ## 13. Changes after results
 

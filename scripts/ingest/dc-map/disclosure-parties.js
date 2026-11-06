@@ -17,8 +17,8 @@
 // Reaffirmations are recorded with their signer only: their check boxes do
 // not survive OCR. A "Board Member Meeting Form" filed among the disclosures
 // (a supervisor's record of a meeting about the application) is kept as its
-// own kind, verbatim. Names of individuals are kept for matching in phase 5
-// and are not shown on the map until PLAN.md section 12, item 3 is settled.
+// own kind, verbatim. Names of individuals are kept for matching in phase 5.
+// One is shown only if PLAN.md section 12, item 3 allows it (va-elect-local.js).
 // Each document is written to dc_review_queue as a pending loudoun_disclosure
 // lead.
 //
@@ -206,7 +206,7 @@ const sameName = (a, b) => { const x = norm(a), y = norm(b); return x.length >= 
 // row names it. A C-1 row that matches none of them is kept in staging but
 // not shown: on scanned forms it is often a stray cell ("Public Relations").
 // "Leroy M. Merritt": a person listed as a partner. People are kept in
-// staging, not shown (PLAN.md section 12, item 3).
+// staging, not shown unless PLAN.md section 12, item 3 allows it.
 const ORG_WORD = /\b(?:LLC|L\.L\.C|Inc|LP|L\.P|LC|L\.C|Ltd|Corp|Corporation|Company|Co|Trust|Partners?|Partnership|Group|Associates|Holdings?|Fund|Church|Properties|Ventures|Interests|Investments?|Capital|Authority|Board|REIT|LLP|P\.C|PC|PA|P\.A|Management|Consultants?|Engineers?|Engineering|Architects|Services|Technologies|Studies|Strategies|Center|Centers|Data)\b/i;
 const looksLikePerson = (s) => !ORG_WORD.test(s) && /^[A-Z][a-z'’-]+(?:\s+[A-Z]\.?)?(?:\s+[A-Z][a-z'’-]+){1,2}(?:,?\s+(?:Jr|Sr|II|III|IV)\.?)?$/.test(s);
 

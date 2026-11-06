@@ -12,6 +12,7 @@
 const fs = require("fs");
 const path = require("path");
 const { queryJson } = require("../../ingest/dc-map/staging");
+const { dedupeMoneyLines } = require("../../ingest/dc-map/va-elect-local");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const OUT = path.join(ROOT, "data/dc-map/review/payload.json");
@@ -134,8 +135,8 @@ function build() {
 
   // Disclosure affidavits: organizations, their roles and the sworn
   // answers about Board members. Individuals' names (the people listed
-  // under each party, shareholders, the signer) stay in staging until
-  // PLAN.md section 12, item 3 is settled.
+  // under each party, shareholders, the signer) stay in staging. A person
+  // reaches the map only through the naming rule below.
   const disclosures = queryJson(`
     select coalesce(json_agg((payload - 'source_url' - 'sha256' - 'county' - 'parties' - 'entities' - 'signer') || jsonb_build_object('status', status)
                              order by payload->>'application_number', payload->>'added_on'), '[]')
@@ -147,9 +148,16 @@ function build() {
   const voteRecords = queryJson(`
     select coalesce(json_agg((payload - 'source_url') || jsonb_build_object('status', status) order by payload->>'date', payload->>'record_key'), '[]')
     from dc_review_queue where kind = 'dc_vote_record' and status <> 'rejected'`);
-  const moneyLines = queryJson(`
-    select coalesce(json_agg((payload - 'source_url') || jsonb_build_object('status', status) order by payload->>'date', payload->>'record_key'), '[]')
-    from dc_review_queue where kind = 'dc_money_line' and status <> 'rejected'`);
+  const moneyLines = dedupeMoneyLines(queryJson(`
+    select coalesce(json_agg((payload - 'source_url') || jsonb_build_object('status', status, 'extracted_by', extracted_by) order by payload->>'date', payload->>'record_key'), '[]')
+    from dc_review_queue where kind = 'dc_money_line' and status <> 'rejected'`))
+    .map(({ extracted_by, ...line }) => line);
+
+  // Landowners and executives who gave to a supervisor with a recorded data
+  // center decision (PLAN.md section 12, item 3). No one else is named.
+  const namedIndividuals = queryJson(`
+    select coalesce(json_agg(payload || jsonb_build_object('status', status) order by payload->>'name'), '[]')
+    from dc_review_queue where kind = 'dc_named_individual' and status <> 'rejected'`);
 
   // The study's Virginia bills, with each member's recorded position and
   // the governor's action (scripts/ingest/dc-map/state-chains.js).
@@ -176,6 +184,7 @@ function build() {
     disclosures,
     vote_records: voteRecords,
     money_lines: moneyLines,
+    named_individuals: namedIndividuals,
     state_decisions: stateDecisions,
   };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
@@ -197,6 +206,7 @@ function build() {
     disclosures: disclosures.length,
     vote_records: voteRecords.length,
     money_lines: moneyLines.length,
+    named_individuals: namedIndividuals.length,
     state_decisions: stateDecisions.length,
   };
 }

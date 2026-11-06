@@ -383,3 +383,28 @@ The other House X rows match their pages. Senate committee pages print no
 not-voting line, so the file is the only record of those X rows, and they stay.
 Floor rolls were spot-checked and match. The `votes` table holds floor rolls only,
 so production is unaffected.
+
+### ELECT loader and the naming rule (2026-11-05)
+
+`scripts/ingest/dc-map/va-elect-local.js` is built and tested on made-up fixtures. It
+has not read a real ELECT file, because none has been saved yet. Its column names come
+from the notes in `sources.md` and from memory of the files, so the first real month
+may need them adjusted. It stops and prints the file's header if a required column is
+missing.
+
+The naming rule (PLAN.md section 12, item 3) was checked on the panel with a made-up
+person added to staging, then removed. The person showed under the affidavit, marked
+as matched by name and unverified. No other individual's name appears.
+
+### The Supabase Preview check (2026-11-05)
+
+It fails on main with "Remote migration versions not found in local migrations
+directory." The cause is the ledger. This repo's files are numbered (`318_...sql`),
+while the ledger's versions are timestamps (`20261104121329`), so the check can never
+match them. It failed the same way before this work (commit adad9ab). It applies
+nothing to production. Turning it off is a setting in the Supabase dashboard, under
+the GitHub integration. It was not changed.
+
+A stray tracked file sits at
+`supabase/migrations/supabase/migrations/002_api_keys.sql/.vscode/launch.json`. It is
+not a migration and is not the cause. It was left alone.

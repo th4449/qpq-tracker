@@ -36,7 +36,7 @@ import { formerName } from "@/lib/dc-map/names";
 import { ReviewControls, type UnitOption } from "./ReviewControls";
 import type {
   CopyTesteTally, ProposalLink, ReviewApplication, ReviewCopyTeste, ReviewCountyBuilding, ReviewCountyCampus, ReviewDisclosure, ReviewIdentification, ReviewLandmarcRecord, ReviewMoneyLine,
-  ReviewPayload, ReviewPendingCase, ReviewPlan, ReviewProject, ReviewSite,
+  ReviewNamedIndividual, ReviewPayload, ReviewPendingCase, ReviewPlan, ReviewProject, ReviewSite,
 } from "@/lib/dc-map/data";
 
 type County = ReviewProject["county"];
@@ -341,6 +341,15 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     for (const d of payload.disclosures ?? []) m.set(d.application_key, [...(m.get(d.application_key) ?? []), d]);
     return m;
   }, [payload.disclosures]);
+  // People the naming rule allows, by the application whose affidavit names them.
+  const namedByApp = useMemo(() => {
+    const m = new Map<string, ReviewNamedIndividual[]>();
+    for (const p of payload.named_individuals ?? []) {
+      if (p.basis.kind !== "party") continue;
+      for (const number of new Set(p.basis.ties.map((t) => t.application_number))) m.set(number, [...(m.get(number) ?? []), p]);
+    }
+    return m;
+  }, [payload.named_individuals]);
   const countyByApp = useMemo(() => new Map(payload.applications.map((a) => [a.key, a.county])), [payload.applications]);
   // Organizations with a documented role on each application: the
   // disclosure affidavits and LandMARC's applicant of record.
@@ -913,7 +922,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       }} />
   ) : null;
   const panel = project ? (
-    <ProjectPanel project={project} sorted={sortedFor(project)} testesByApp={testesByApp} disclosuresByApp={disclosuresByApp} decisions={decisions} chains={chains}
+    <ProjectPanel project={project} sorted={sortedFor(project)} testesByApp={testesByApp} disclosuresByApp={disclosuresByApp} namedByApp={namedByApp} decisions={decisions} chains={chains}
       plans={plansFor(project)} pending={pendingFor(project)}
       sitesByKey={sitesByKey} buildingsByKey={buildingsByKey} campusesByKey={campusesByKey} review={review}
       stage={stageByKey.get(project.proposal_key) ?? { stage: "existing", basis: "" }}
@@ -1193,11 +1202,12 @@ function shownFlags(p: ReviewProject, dataCenterApplications: number): ReviewPro
   return p.flags.filter((f) => !(f === "no_data_center_application_found" && dataCenterApplications > 0));
 }
 
-function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decisions, chains, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, onZoom, onClose, closeLabel }: {
+function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, namedByApp, decisions, chains, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, onZoom, onClose, closeLabel }: {
   project: ReviewProject;
   sorted: SortedRecords;
   testesByApp: Map<string, ReviewCopyTeste[]>;
   disclosuresByApp: Map<string, ReviewDisclosure[]>;
+  namedByApp: Map<string, ReviewNamedIndividual[]>;
   decisions: Decision[];
   chains: Chain[];
   plans: ReviewPlan[];
@@ -1337,7 +1347,7 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, decision
           <p className="text-[13px] text-[#6F6A60]">Shown once a data center application is identified.</p>
         ) : (
           <ul className="space-y-3">
-            {dataCenter.map(({ application: a }) => <DisclosureBlock key={a.key} number={a.number ?? a.key} docs={disclosuresByApp.get(a.key) ?? []} county={a.county} />)}
+            {dataCenter.map(({ application: a }) => <DisclosureBlock key={a.key} number={a.number ?? a.key} docs={disclosuresByApp.get(a.key) ?? []} county={a.county} people={namedByApp.get(a.number ?? "") ?? []} />)}
           </ul>
         )}
       </PanelSection>
@@ -1596,8 +1606,9 @@ function disclosureDate(d: ReviewDisclosure): string {
 // One application's disclosure documents: the organizations in its latest
 // affidavit, every sworn answer about Board members (anything other than
 // "None" quoted in full), any Board Member Meeting Form, and the
-// reaffirmations. People's names stay off the panel (PLAN.md section 12, item 3).
-function DisclosureBlock({ number, docs, county }: { number: string; docs: ReviewDisclosure[]; county: string }) {
+// reaffirmations. A person is named only if they gave to a supervisor with a
+// recorded data center decision (PLAN.md section 12, item 3).
+function DisclosureBlock({ number, docs, county, people }: { number: string; docs: ReviewDisclosure[]; county: string; people: ReviewNamedIndividual[] }) {
   const affidavits = docs.filter((d) => d.form === "affidavit").sort((a, b) => disclosureDate(a).localeCompare(disclosureDate(b)));
   const latest = affidavits[affidavits.length - 1];
   const meetings = docs.filter((d) => d.form === "board_member_meeting");
@@ -1663,6 +1674,18 @@ function DisclosureBlock({ number, docs, county }: { number: string; docs: Revie
           <blockquote className="border-l-2 border-[#BDB6A6] pl-2 whitespace-pre-line text-[#3A3732] max-h-40 overflow-y-auto">{m.verbatim}</blockquote>
         </div>
       ))}
+      {people.length > 0 && (
+        <div className="mt-1">
+          <div className="text-[#57534B]">People named in this affidavit who gave to a supervisor with a recorded data center decision. Matched by name, not yet verified:</div>
+          <ul className="mt-0.5">
+            {people.map((p) => (
+              <li key={p.record_key}>
+                {p.name}: {p.gifts.map((g) => `${usd(g.amount)} ${g.form === "cash" ? "cash" : "in kind"} to ${g.committee}, ${fmtDate(g.date)}`).join("; ")}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {reaffirmations.length > 0 && <div className="mt-1 text-[#57534B]">{plural(reaffirmations.length, "reaffirmation")} on record: {reaffirmations.map((r) => r.document).join(", ")}.</div>}
     </li>
   );

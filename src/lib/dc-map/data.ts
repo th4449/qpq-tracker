@@ -280,6 +280,21 @@ export type ReviewMoneyLine = {
   evidence_label: "lead";
 };
 
+// A landowner or executive who gave to a supervisor with a recorded data center
+// decision (PLAN.md section 12, item 3). No one else is named. Matched by name
+// to an affidavit, or by employer and occupation on the filing, and unverified.
+export type ReviewNamedIndividual = {
+  record_key: string;
+  name: string;
+  county: "Loudoun" | "Prince William";
+  basis:
+    | { kind: "party"; ties: { application_number: string; party: string; roles: string[]; document: string | null }[] }
+    | { kind: "employer"; group: string; employer: string; occupation: string };
+  gifts: { official_name: string; official_key: string; committee: string; date: string; amount: number; form: "cash" | "in_kind"; report_id: string; line_id: string }[];
+  status: "pending" | "accepted" | "rejected";
+  evidence_label: "lead";
+};
+
 // A Virginia bill the study tracks (scripts/ingest/dc-map/state-chains.js):
 // the roll calls linked to it, each member's recorded position on them, and
 // the governor's veto or signature where the study records it. `status` is
@@ -359,6 +374,7 @@ export type ReviewPayload = {
   disclosures?: ReviewDisclosure[];
   vote_records?: ReviewVoteRecord[];
   money_lines?: ReviewMoneyLine[];
+  named_individuals?: ReviewNamedIndividual[];
   state_decisions?: ReviewStateDecision[];
 };
 
