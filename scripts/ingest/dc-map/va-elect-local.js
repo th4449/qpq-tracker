@@ -313,15 +313,19 @@ function firstListed(name, last) {
   return { name: hasSurname ? first : `${first} ${last ?? ""}`.trim(), joint: true };
 }
 
+const executiveKey = (c, group) => `${personKey(firstListed(c.contributor_name, c.contributor_last).name)}|${group}`;
+
 // Why a person may be named, or null. They must have given to a supervisor with a
-// recorded data center decision, and be a landowner or executive on the record.
-function nameBasis(contribution, officials, stakes) {
+// recorded data center decision, and be a landowner or executive on the record. A
+// filer can give a title on one report and only a department on another, so one
+// filing's executive title holds for that name at that employer on all of them.
+function nameBasis(contribution, officials, stakes, executives = new Set()) {
   if (!contribution.contributor_is_individual) return null;
   if (!officials.has(contribution.official_key)) return null;
   const stake = stakes.get(personKey(firstListed(contribution.contributor_name, contribution.contributor_last).name));
   if (stake && stake.county === contribution.county) return { kind: "party", ties: stake.ties };
   const group = payerGroupOf(contribution.contributor_employer);
-  if (group && EXECUTIVE.test(contribution.contributor_occupation ?? "")) {
+  if (group && (EXECUTIVE.test(contribution.contributor_occupation ?? "") || executives.has(executiveKey(contribution, group)))) {
     return { kind: "employer", group, employer: contribution.contributor_employer, occupation: contribution.contributor_occupation };
   }
   return null;
@@ -472,20 +476,23 @@ function shownFrom(contributions, officials, stakes) {
   const filedAlone = new Set(contributions
     .filter((c) => c.contributor_is_individual && payerGroupOf(c.contributor_employer) && !firstListed(c.contributor_name, c.contributor_last).joint)
     .map((c) => personKey(c.contributor_name)));
+  const executives = new Set(contributions
+    .filter((c) => c.contributor_is_individual && payerGroupOf(c.contributor_employer) && EXECUTIVE.test(c.contributor_occupation ?? ""))
+    .map((c) => executiveKey(c, payerGroupOf(c.contributor_employer))));
   for (const c of contributions) {
     if (!c.contributor_is_individual) {
       const group = payerGroupOf(c.contributor_name);
       if (group) lines.push(moneyLineFrom(c, c.contributor_name, group, c.contributor_class_guess));
       continue;
     }
-    const basis = nameBasis(c, officials, stakes);
+    const basis = nameBasis(c, officials, stakes, executives);
     if (!basis) continue;
     const { name: shown, joint } = firstListed(c.contributor_name, c.contributor_last);
     if (joint && basis.kind === "employer" && !filedAlone.has(personKey(shown))) continue;
     const with2 = joint ? "filed jointly with one other person; " : "";
     const tie = basis.kind === "party"
       ? `named in the affidavit for ${basis.ties[0].application_number}; ${with2}matched by name, not yet verified`
-      : `employer on the filing: ${basis.employer}, ${basis.occupation}; ${with2}not yet verified`;
+      : `employer on the filing: ${basis.employer}, ${basis.occupation}; ${EXECUTIVE.test(basis.occupation ?? "") ? "" : "executive title on another filing; "}${with2}not yet verified`;
     // A person's own gift is never the employer's money, so it stays out of the
     // employer's payer group.
     lines.push(moneyLineFrom(c, shown, basis.kind === "employer" ? "Executives" : "People named in applications", "individual", tie));

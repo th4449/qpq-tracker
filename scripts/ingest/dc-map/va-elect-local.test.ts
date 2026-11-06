@@ -155,6 +155,19 @@ describe("the naming rule", () => {
     expect(moneyLines[0].source).toContain("matched by name, not yet verified");
   });
 
+  it("holds an executive title across filings for the same name at the same employer", () => {
+    const c = (o: object) => ({ report_id: "1", schedule: "A", line_id: "1", committee_code: "CC-1", committee_name: "Friends", form: "cash", amount: 100, contribution_date: "2023-01-01", official_name: "Kim Ridge",
+      in_kind_description: null, contributor_class_guess: "individual", contributor_last: "Stone", ...gift({ contributor_name: "Pat Stone", contributor_employer: "Equinix", contributor_occupation: "Operations" }), ...o });
+    expect(shownFrom([c({})], officials, stakes).moneyLines).toEqual([]);
+    const titled = c({ line_id: "2", contributor_occupation: "Operations Executive" });
+    const both = shownFrom([c({}), titled], officials, stakes).moneyLines;
+    expect(both).toHaveLength(2);
+    expect(both[0].source).toContain("Equinix, Operations; executive title on another filing");
+    expect(both[1].source).not.toContain("another filing");
+    const elsewhere = c({ line_id: "3", contributor_employer: "Dominion Energy" });
+    expect(shownFrom([elsewhere, titled], officials, stakes).moneyLines.map((l: { line_id: string }) => l.line_id)).toEqual(["2"]);
+  });
+
   it("reads a couple's gift as the first listed person", () => {
     expect(firstListed("Pat and Lee Stone", "Stone")).toEqual({ name: "Pat Stone", joint: true });
     expect(firstListed("Pat J & Lee Stone", "Stone")).toEqual({ name: "Pat J Stone", joint: true });
