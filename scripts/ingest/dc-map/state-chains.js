@@ -75,8 +75,8 @@ const GOVERNORS = {
 // Spanberger took office on Jan. 17, 2026.
 const governorOn = (date) => (date < "2026-01-17" ? GOVERNORS.youngkin : GOVERNORS.spanberger);
 
-// "Kannan Srinivasan (Virginia candidate)" reads as the person's name.
-const personName = (name) => name.replace(/\s+\(Virginia candidate\)$/, "");
+// "Kannan Srinivasan (Virginia legislator)" reads as the person's name.
+const personName = (name) => name.replace(/\s+\(Virginia (?:candidate|legislator)\)$/, "");
 
 // A governor's committees count as the governor's (PLAN.md section 3, "An
 // official's committees").

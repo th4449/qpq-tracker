@@ -45,7 +45,7 @@ async function byIds(table, cols, ids) {
 
 // "Richard C. \"Rip\" Sullivan, Jr." to { first: "richard", last: "sullivan" }.
 function nameParts(name) {
-  const t = name.replace(/\s+\(Virginia candidate\)$/, "").replace(/"[^"]*"/g, " ").replace(/,?\s+(?:Jr|Sr|II|III|IV)\.?\s*$/i, "")
+  const t = name.replace(/\s+\(Virginia (?:candidate|legislator)\)$/, "").replace(/"[^"]*"/g, " ").replace(/,?\s+(?:Jr|Sr|II|III|IV)\.?\s*$/i, "")
     .toLowerCase().replace(/'/g, "").replace(/[^a-z\s-]/g, " ").split(/\s+/).filter(Boolean);
   const words = t.filter((w) => w.length > 1);
   return { first: words[0] ?? "", initials: t.map((w) => w[0]), last: words[words.length - 1] ?? "", all: words };

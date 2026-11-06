@@ -26,7 +26,7 @@ const FORMER: Record<string, { name: string; formerly: string }> = {
 
 export function displayName(name: string, key?: string): string {
   if (key && FORMER[key]) return FORMER[key].name;
-  const plain = name.replace(/\s+\(Virginia candidate\)$/, "").trim();
+  const plain = name.replace(/\s+\(Virginia (?:candidate|legislator)\)$/, "").trim();
   const nick = plain.match(/"([^"]+)"/)?.[1];
   const tokens = plain.replace(/\s*"[^"]+"\s*/, " ").trim().split(/\s+/);
   // The surname and any suffix stay as written.

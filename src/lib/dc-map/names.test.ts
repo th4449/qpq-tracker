@@ -16,6 +16,7 @@ describe("displayName", () => {
     expect(displayName("A.C. Cordoza")).toBe("A.C. Cordoza");
     expect(displayName("JJ Singh")).toBe("JJ Singh");
     expect(displayName("Kannan Srinivasan (Virginia candidate)")).toBe("Kannan Srinivasan");
+    expect(displayName("Kannan Srinivasan (Virginia legislator)")).toBe("Kannan Srinivasan");
   });
 
   it("uses the current name where the record changed it", () => {

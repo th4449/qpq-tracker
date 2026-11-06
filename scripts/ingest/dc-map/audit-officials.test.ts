@@ -31,6 +31,7 @@ describe("committeeNames", () => {
 describe("sameName", () => {
   it("matches a first name or initial with the surname", () => {
     expect(sameName("Kannan Srinivasan (Virginia candidate)", "Kannan Srinivasan")).toBe(true);
+    expect(sameName("Kannan Srinivasan (Virginia legislator)", "Kannan Srinivasan")).toBe(true);
     expect(sameName("Michael J. Jones", "Mike Jones")).toBe(true);
     expect(sameName("David A. Reid", "John Reid")).toBe(false);
   });
