@@ -213,7 +213,9 @@ export type ReviewDisclosure = {
   pages?: number;
   form: "affidavit" | "reaffirmation" | "board_member_meeting";
   organizations?: { name: string; kind: "corporation" | "partnership"; roles: string[] }[];
-  board_answers?: { question: "interest_in_land" | "business_or_gift" | "other"; answer: string | null; page: number }[];
+  // blank: nothing is written under the question. read_from_page: the date the answer
+  // was read from the page image rather than by OCR or the text layer.
+  board_answers?: { question: "interest_in_land" | "business_or_gift" | "other"; answer: string | null; page: number; blank?: boolean; read_from_page?: string }[];
   board_member?: string | null;
   project?: string | null;
   verbatim?: string;

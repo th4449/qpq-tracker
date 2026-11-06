@@ -1588,6 +1588,11 @@ const QUESTION_LABEL: Record<NonNullable<ReviewDisclosure["board_answers"]>[numb
   business_or_gift: "Any Board member's business or financial relationship with the parties in the prior 12 months, including gifts of $100 or more (item C-4(c))",
   other: "Other sworn answer",
 };
+const QUESTION_SHORT: Record<NonNullable<ReviewDisclosure["board_answers"]>[number]["question"], string> = {
+  interest_in_land: "Item C-4(b), interest in the land",
+  business_or_gift: "Item C-4(c), business or financial relationship, gifts of $100 or more",
+  other: "Other sworn answer",
+};
 const isNone = (s: string | null) => Boolean(s && /^none\.?$/i.test(s.trim()));
 
 // The date a disclosure was signed, from its file name ("DISCLOSURE
@@ -1605,8 +1610,8 @@ function disclosureDate(d: ReviewDisclosure): string {
 
 // One application's disclosure documents: the organizations in its latest
 // affidavit, every sworn answer about Board members (anything other than
-// "None" quoted in full), any Board Member Meeting Form, and the
-// reaffirmations. A person is named only if they gave to a supervisor with a
+// "None" quoted in full, a blank shown as a blank and never as "None"), any
+// Board Member Meeting Form, and the reaffirmations. A person is named only if they gave to a supervisor with a
 // recorded data center decision (PLAN.md section 12, item 3).
 function DisclosureBlock({ number, docs, county, people }: { number: string; docs: ReviewDisclosure[]; county: string; people: ReviewNamedIndividual[] }) {
   const affidavits = docs.filter((d) => d.form === "affidavit").sort((a, b) => disclosureDate(a).localeCompare(disclosureDate(b)));
@@ -1625,7 +1630,9 @@ function DisclosureBlock({ number, docs, county, people }: { number: string; doc
   const chain = latest?.organizations?.filter((o) => !o.roles.length) ?? [];
   const answers = affidavits.flatMap((d) => (d.board_answers ?? []).map((x) => ({ ...x, d })));
   const notNone = answers.filter((x) => x.answer && !isNone(x.answer));
-  const unread = answers.filter((x) => !x.answer);
+  const blanks = answers.filter((x) => x.blank);
+  const unread = answers.filter((x) => !x.answer && !x.blank);
+  const allNone = answers.some((x) => isNone(x.answer)) && notNone.length === 0;
   const doc = (d: ReviewDisclosure) => (
     <a href={d.record_url} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">&ldquo;{d.document}&rdquo;</a>
   );
@@ -1661,7 +1668,16 @@ function DisclosureBlock({ number, docs, county, people }: { number: string; doc
               <span className="text-[#57534B]">({x.d.document}, page {x.page}{x.d.ocr_pages?.includes(x.page) ? ", read by OCR" : ""}; line breaks as filed)</span>
             </blockquote>
           ))}
-          {notNone.length === 0 && <div>Every answer read is &ldquo;None&rdquo;.</div>}
+          {allNone && <div>Every answer written is &ldquo;None&rdquo;.</div>}
+          {blanks.length > 0 && (
+            <div className="text-[#6B4E16] border-l-2 border-[#B08D3C] px-1.5 mt-0.5">
+              <div>{plural(blanks.length, "answer")} left blank. The form says &ldquo;If none, so state.&rdquo; Nothing is written, and no attachment is checked:</div>
+              <ul className="mt-0.5">
+                {blanks.map((x) => <li key={`${x.d.record_key}-${x.page}-${x.question}`}>{QUESTION_SHORT[x.question]}: {doc(x.d)}, page {x.page}</li>)}
+              </ul>
+              <div className="mt-0.5">A blank is not a &ldquo;None&rdquo;. Read from the page image; not yet verified.</div>
+            </div>
+          )}
           {unread.length > 0 && <div className="text-[#6B4E16] border-l-2 border-[#B08D3C] px-1.5 mt-0.5">{plural(unread.length, "answer")} not read from the scan: check {[...new Set(unread.map((x) => x.d.document))].join(", ")}.</div>}
         </div>
       )}
