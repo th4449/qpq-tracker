@@ -204,7 +204,8 @@ project: pre-filing (before the application's acceptance date), pending
 (acceptance to decision), post-decision (decision to 730 days after), or
 outside. Days from contribution to action are stored, signed.
 
-**Windows.** Primary window for tests 2 and 4: 730 days before the action
+**Windows.** Decided 2026-11-05: keep this window (section 12, item 11).
+Primary window for tests 2 and 4: 730 days before the action
 through 365 days after. Sensitivity: the whole 2019 to October 2026
 period. Supervisors serve four-year terms with elections in November 2019
 and November 2023, so control windows for test 3 are matched to the same
@@ -599,8 +600,9 @@ meeting about the Stonewall Secure Business Park in June 2011; they show
 verbatim. Individuals' names (people listed under each party,
 shareholders, partners, trust beneficiaries, signers) stay in staging for
 phase 5 matching. One reaches the panel only under item 3 of section 12.
-The sworn answers and meeting forms are claims about named officials:
-none goes to the public map without your decision.
+The sworn answers and meeting forms are claims about named officials.
+Decided 2026-11-05: they go on the public map, quoted word for word (section
+12, item 12).
 
 **Money view (built 2026-11-03, at your request; review mode).** A
 "Sites | Money" switch at the top of the map. In Money, a row of payers;
@@ -841,8 +843,8 @@ are left alone.
    `policy_outcomes` row. Adding it, and any other measure the map links
    to, changes site-wide counts. Which projects hold the exemption is in
    VEDP's MOUs, which are not published. A records request to VEDP would
-   go out in your name, so it waits for your go-ahead. **Drafted 2026-11-05, not
-   sent:** `vedp-records-request.md`. The statute bars VEDP from disclosing
+   go out in your name, so it waits for your go-ahead. **Reported sent 2026-11-05:**
+   `vedp-records-request.md`. Answer due by Nov. 13, or Nov. 24 with a written extension. The statute bars VEDP from disclosing
    unaggregated exemption data (§ 58.1-609.3(18)), so it may refuse in part.
 5. **Records subscriptions.** Loudoun's remote land records cost $262 a
    year per user, or single documents bought for a fee through the free
@@ -871,16 +873,25 @@ are left alone.
 9. **Prince William's pre-2022 record.** Six 2021–2022 data center votes
    are known only from press because `eservice.pwcgov.org` blocks
    automated access. A records request to the Clerk to the Board would
-   close the gap; it goes out in your name. **Drafted 2026-11-05, not sent:**
-   `pwc-records-request.md`.
+   close the gap; it goes out in your name. **Reported sent 2026-11-05:**
+   `pwc-records-request.md`. Answer due by Nov. 13, or Nov. 24 with a written extension.
 10. **Aerial imagery and robots.txt.** VGIN invites web GIS applications to use
     its imagery service, and its robots.txt bars automated agents from
     `/arcgis/`. The map's tiles come from each viewer's browser, not from a
     script, so the review build uses the service as VGIN describes. Before public
     launch, confirm with VGIN (vbmp@vdem.virginia.gov) that a public page may
-    use it this way. That note goes out in your name. **Drafted 2026-11-05, not
-    sent:** `vgin-imagery-note.md`. The fallback is USGS's public-domain National
+    use it this way. That note goes out in your name. **Reported sent 2026-11-05:**
+    `vgin-imagery-note.md`. Public launch waits on VGIN's answer. The fallback is USGS's public-domain National
     Map imagery, about 1 meter a pixel and older.
+11. **The money window.** Whether a gift joins a vote from 730 days before it to
+    365 days after. **Decided 2026-11-05: yes.** The ELECT loader now reads gifts from
+    January 1, 2017, so the window is whole for a vote in early 2019.
+12. **Sworn answers and meeting forms.** Whether the disclosure affidavits' answers
+    about Board members and the Board Member Meeting Forms go on the public map.
+    **Decided 2026-11-05: yes, quoted word for word.** The eleven answers that could
+    not be read from the scans stay out until someone reads them from the page. A
+    quote names only whom the document names. The map adds no reason for anything in
+    it. All of this goes public only when the map does.
 
 ## 13. Changes after results
 

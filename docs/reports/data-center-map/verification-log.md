@@ -419,3 +419,48 @@ and the database allows one person per name. All 571,327 `voted_on` links read
 taken before. The 62,121 other "sector_inference" links, 867,614 links in all and
 1,053,041 votes are unchanged. `audit-officials.js` passes. Both live entity pages show
 the new names. The other 29 "(Virginia candidate)" records hold no votes and stay.
+
+### The ELECT loader on its first real month (2026-11-05)
+
+The folder is 2023_12, saved by hand. It holds 3,947 reports, 24,022 Schedule A rows and
+2,397 Schedule B rows. Nothing was written to production. VPAP was read, not changed.
+
+**Fixed from the real files.** The Windows text and the unescaped quotes, which had
+moved columns on 95 Report fields and 9 schedule fields. Schedule B's item column. "PWC"
+as a county word, which Wheeler's and Lawson's committee names need. Filings keyed by
+`ReportUID`: the first version kept one of several same-day Large Contribution Reports
+and dropped the others' gifts. Repeats matched on surname and amount within a week: of
+the 79 Large Contribution lines statewide that a regular report covers, 65 match exactly, 3 match on surname
+and amount within a day, 1 shows the same surname with another amount, and 10 have nothing
+like them. Those 11 stay as filed. Gifts now start January 1, 2017, as the money window
+requires; the loader had stopped at 2019. Randall's committee (CC-14-00415) is tied by a
+stated basis, because its reports name no county.
+
+**The VPAP check was wrong.** It matched ELECT's committee names to VPAP's labels, and the
+two never agree, so it could only return zero. It now matches surname in a supervisor
+label, amount, and a date within two weeks. It has found nothing in this month, and only
+Angry's two rows, dated 2024 and 2025, hold a supervisor label for these officials, so it
+is unproven until the 2024_07 folder or a later one is loaded.
+
+**Checks.** 19 committees tied. The 22 candidates elsewhere who share a surname with an
+official and run for a board were all set aside, and the list was read line by line. A recount by a separate script, which reads the files
+without the loader, matches the loader's line counts and sums on all 19 committees, apart
+from 5 Large Contribution lines at one committee, $9,250, that the loader removed as
+repeats. None of the 14 hand-read reports is in this folder, so the "0 of 12" hand-read
+result says nothing yet.
+
+**Found on the map.** Josh Levi gave Kershner $250 on Sept. 7, 2023. The filing gives his
+employer as Data Center Coalition and his occupation as Executive. He is the first person
+the naming rule names, as an unverified lead. His own gift first counted as coalition
+money, which raised that payer's count to 63. It now sits under "Executives" and the
+coalition's count is back to 62. Kershner read "Delegate, district outside the two
+counties": any county official without a seat row got that label. County officials now
+read as supervisors, and the seat table holds Loudoun's 2020 to 2023 board and both
+Gainesville supervisors. Loudoun's 2016 to 2019 board reads "Supervisor, Loudoun" until the
+2017 to 2019 folders give its districts.
+
+**Found in the copy testes.** The March 13, 2012 copy teste for SPEX-2011-0018 reads "Volpe
+Williams" because OCR lost a comma. The map carried it as one official. It now records Volpe
+and Williams, both Yes, which makes the whole nine-member board. The vote line itself stays
+as the OCR read it.
+

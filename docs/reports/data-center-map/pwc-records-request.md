@@ -1,6 +1,8 @@
 # Records request to Prince William County
 
-**Draft. Not sent.** It goes out in your name, only when you send it. Add your title,
+**Sent.** You reported the letters sent on 2026-11-05. If the county received this
+that day, its answer is due by Friday, Nov. 13, or Tuesday, Nov. 24 with a written
+extension. Add your title,
 legal address and phone in the email itself. Keep your address out of this file,
 which sits in the repository.
 

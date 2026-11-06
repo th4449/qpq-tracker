@@ -1,7 +1,8 @@
 # Note to VGIN about the aerial imagery
 
-**Draft. Not sent.** It goes out in your name, only when you send it. This is a
-question, not a FOIA request. Send it before the map goes public.
+**Sent.** You reported the letters sent on 2026-11-05. This is a question, not a FOIA
+request, so no deadline applies. The map stays off VGIN's tiles in public until VGIN
+answers.
 
 **To:** vbmp@vdem.virginia.gov
 **Cc:** gerard.bernhardt@vdem.virginia.gov

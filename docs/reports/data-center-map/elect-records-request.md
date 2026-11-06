@@ -1,8 +1,9 @@
 # Records request to ELECT
 
-**Draft. Not sent.** It goes out in your name, only when you send it. Add your
-title, legal address and phone in the email itself. Keep your address out of this
-file, which sits in the repository.
+**Sent.** You reported the letters sent on 2026-11-05. If ELECT received this that
+day, its answer is due by Friday, Nov. 13: five working days, with Veterans Day out.
+With a written extension, Tuesday, Nov. 24. Keep your address out of this file, which
+sits in the repository.
 
 **To:** foia@elections.virginia.gov
 **Cc:** cfda@elections.virginia.gov

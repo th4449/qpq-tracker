@@ -24,6 +24,17 @@ Local coverage: Va. Code § 24.2-947.5(B) requires local candidates to file
 electronically with the State Board. Both counties' supervisor committees
 and local PACs (YES PAC, PAC-24-00062) are in the CSVs.
 
+**What the real files look like (read 2026-11-05, folder 2023_12, saved by hand).** A
+folder holds the reports submitted that month, amendments included, for periods as
+far back as 2015. Every schedule row's report sits in the same folder. The files are
+Windows-1252. Every field is quoted, and a quote inside a field is not escaped
+(`"Friends of Walter E "Wes" Saxon, Jr."`), which moves later columns in a standard CSV
+reader. `ReportUID` stays the same across a filing's amendments, and each Large
+Contribution Report has its own, so a committee can file several in a day. An
+amendment can carry no lines: the filer took them out. Schedule A dates read
+`08/30/2023`, and Schedule B dates read `2023-10-26 00:00:00`. Schedule B calls its item
+`ProductOrService`. Schedule D has line breaks inside fields; the loader does not read it.
+
 **Robots.txt.** Both ELECT hosts that serve the data disallow every
 automated agent. The first research pass made about 100 targeted requests
 to them on 2026-11-01 before this was weighed. No ingest will run against
