@@ -464,3 +464,27 @@ Williams" because OCR lost a comma. The map carried it as one official. It now r
 and Williams, both Yes, which makes the whole nine-member board. The vote line itself stays
 as the OCR read it.
 
+### The ELECT loader on its second month (2026-11-05)
+
+The folder is 2023_01, saved by hand. With 2023_12 it gives 23 committees, 63 reports kept
+and 648 gift lines. The separate recount matches on all 23, apart from the same 5 repeats.
+
+**First test against gifts read by hand: 3 of 3.** Three of the twelve hand-read gifts sit
+in reports in this folder, and the loader found all three from the files alone: Boddye,
+$10,000, Dec. 7, 2022; Franklin, $5,000, Dec. 16, 2022; Bailey, $5,000, Dec. 31, 2022. It took
+Boddye's from amendment 306580, as the hand reading did. The other nine are in months not
+yet saved, so they are untested.
+
+**A gift the hand reading did not have.** IBEW PAC Voluntary Fund, $1,500 to Mike Turner, Oct.
+17, 2019, report 311810. It is an unverified lead.
+
+**Andrea Bailey's January report** reads only "Supervisor" and "Pot", which names no place, so
+her committee is tied by her December report. A committee is tied if any loaded report passes
+the test. `officials_with_no_committee_found` shows any that none does.
+
+**Companies are not yet tested against the applications.** A company reaches the money view
+only as a study payer. Of 89 organizations giving to these committees, one matches a party in
+an application's affidavit: Merritt Holdings LLC, two gifts, $1,000, October 2023, to Kershner
+and Letourneau, and "Merritt Holdings, LLC" in the affidavit for SPEX-2010-0019. It stays in
+staging until you decide (PLAN.md section 12, item 13).
+

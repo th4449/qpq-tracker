@@ -892,6 +892,12 @@ are left alone.
     not be read from the scans stay out until someone reads them from the page. A
     quote names only whom the document names. The map adds no reason for anything in
     it. All of this goes public only when the map does.
+13. **Companies named on applications.** The naming rule covers people. A company
+    that gave to a supervisor reaches the money view only if the study names it as a
+    payer, so a landowner company on an affidavit does not. Should a company named on
+    a data center application's affidavit show when it gave to a supervisor with a
+    recorded decision? Recommended: yes, under its own payer group, by exact name, as
+    a lead. **Open.**
 
 ## 13. Changes after results
 
