@@ -21,6 +21,14 @@ describe("seatOf", () => {
     expect(seatLabel(seatOf({ key: "Virginia:x", member: "H0301" }, "2025-01-23")!)).toBe("Delegate, District 28");
   });
 
+  it("places Loudoun's 2020 to 2023 board and both Gainesville supervisors", () => {
+    expect(seatLabel(seatOf({ key: "Loudoun:kershner" }, "2022-12-06")!)).toBe("Supervisor, Catoctin District");
+    expect(seatLabel(seatOf({ key: "Loudoun:randall" }, "2023-03-21")!)).toBe("Chair at-large, Loudoun");
+    expect(seatOf({ key: "Loudoun:kershner" }, "2019-06-01")).toBeNull();
+    expect(seatLabel(seatOf({ key: "Prince William:candland" }, "2022-11-01")!)).toBe("Supervisor, Gainesville District");
+    expect(seatLabel(seatOf({ key: "Prince William:weir" }, "2023-12-13")!)).toBe("Supervisor, Gainesville District");
+  });
+
   it("leaves out a seat that only touches the county line", () => {
     expect(seatOf({ key: "Virginia:helmer", member: "H0317" }, "2025-01-23")).toBeNull();
   });

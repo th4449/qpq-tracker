@@ -6,7 +6,7 @@
 // reports 321216 and 407358) and a Loudoun copy teste.
 
 import { describe, expect, it } from "vitest";
-import { buildChains, decisionsFrom, groupChains, isoDate, officialKey, politiciansFrom, rollCall, rollSides, surname, timing, voteForGift } from "./money-chains";
+import { countyOf, buildChains, decisionsFrom, groupChains, isoDate, officialKey, politiciansFrom, rollCall, rollSides, surname, timing, voteForGift } from "./money-chains";
 import { seatOf } from "./seats";
 import type { ReviewApplication, ReviewCopyTeste, ReviewMoneyLine, ReviewStateDecision, ReviewVoteRecord } from "./data";
 
@@ -163,5 +163,13 @@ describe("buildChains", () => {
     const chains = buildChains([line("wheeler", "Ann Wheeler", "2023-03-27", 1000, { payer: "Compass Datacenters LLC", payer_group: "Compass Datacenters" })],
       decisions, new Map([["pwc:rez36", ["Compass Datacenters, LLC"]]]));
     expect(chains[0].party).toBe(true);
+  });
+});
+
+describe("countyOf", () => {
+  it("knows a county supervisor from a legislator, so neither gets the other's label", () => {
+    expect(countyOf("Loudoun:kershner")).toBe("Loudoun");
+    expect(countyOf("Prince William:weir")).toBe("Prince William");
+    expect(countyOf("Virginia:x")).toBeNull();
   });
 });

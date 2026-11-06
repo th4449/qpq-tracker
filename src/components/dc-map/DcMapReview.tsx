@@ -28,7 +28,7 @@ import {
   type DataCenterApplication, type SortedRecords,
 } from "@/lib/dc-map/paperwork";
 import {
-  POSITION_LABEL, actOf, buildChains, decisionsFrom, groupChains, politiciansFrom, rollCall, rollSides, surname, timing,
+  POSITION_LABEL, actOf, buildChains, countyOf, decisionsFrom, groupChains, politiciansFrom, rollCall, rollSides, surname, timing,
   type Chain, type ChainLine, type ChainOfficial, type Decision, type OfficialVote, type Politician, type PoliticianAct,
 } from "@/lib/dc-map/money-chains";
 import { SEATS, districtWord, seatLabel, seatOf, type SeatBody } from "@/lib/dc-map/seats";
@@ -1112,7 +1112,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
               Scroll or pinch to zoom. Streets, then building outlines, appear as you go in. Atlas sites: © OpenStreetMap contributors; PNNL IM3 Open Source Data Center Atlas; ODbL. County records: Loudoun County and Prince William County GIS. {base?.attribution ?? "U.S. Census Bureau TIGER/Line (public domain)"}.
               {shownDistricts.size > 0 && mode !== "money" && districtNote ? ` ${districtNote}` : ""}
               {imagery && " Aerial photographs: Virginia Base Mapping Program, Virginia Geographic Information Network, the latest flight for each area, spring 2023 to 2026. Recent construction may not show. Depictions of improvements and boundaries are for general information only (Va. Code § 54.1-402)."}
-              {mode === "money" && " State district lines are the 2021 plan, in force for the 2024 to 2026 sessions. Supervisor lines are Prince William's current layer; the 2020 to 2023 board was elected on the lines in force in 2019. Seat holders: the House Clerk's member history, the Senate's member directory and Prince William's Oct. 20, 2020 board agenda."}
+              {mode === "money" && " State district lines are the 2021 plan, in force for the 2024 to 2026 sessions. Supervisor lines are each county's current layer; the 2020 to 2023 boards were elected on the lines in force in 2019, and Loudoun's Blue Ridge District has no current shape. Seat holders: the House Clerk's member history, the Senate's member directory, Prince William's Oct. 20, 2020 board agenda, and for Loudoun the board's copy testes and each member's ELECT reports."}
             </p>
           </figure>
 
@@ -1851,6 +1851,8 @@ function ActBlock({ a, showSeat, projectsOf, titleOf, onSelect }: {
 
 // What an official outside the two counties' seats held, from the votes.
 function placeOf(p: Politician): string {
+  const county = countyOf(p.key);
+  if (county) return `Supervisor, ${county}`;
   const bodies = new Set(p.acts.flatMap((a) => a.votes.map((v) => v.body ?? "")));
   if (bodies.has("Governor")) return "Governor";
   return [...bodies].some((b) => b.startsWith("Senate")) ? "Senator, district outside the two counties" : "Delegate, district outside the two counties";
@@ -1967,8 +1969,9 @@ function MoneyPanel({ payer, chains, politicians, focus, onFocus, list, onList, 
   projectsOf: (d: Decision) => string[]; titleOf: (k: string) => string; onSelect: (k: string) => void;
 }) {
   if (!payer) return <p className="text-[#57534B]">No money lines loaded yet.</p>;
-  const local = politicians.filter((p) => p.seats.length);
-  const others = politicians.filter((p) => !p.seats.length);
+  const isLocal = (p: Politician) => p.seats.length > 0 || countyOf(p.key) !== null;
+  const local = politicians.filter(isLocal);
+  const others = politicians.filter((p) => !isLocal(p));
   const toggle = (k: string) => onFocus(k === focus ? null : k);
   const entry = (p: Politician) => <PoliticianEntry key={p.key} p={p} open={p.key === focus} onToggle={toggle} projectsOf={projectsOf} titleOf={titleOf} onSelect={onSelect} />;
   const groups = groupChains(chains);

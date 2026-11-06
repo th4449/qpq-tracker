@@ -250,6 +250,9 @@ type SeatOf = (official: { key: string; member?: string | null }, date: string |
 const SEAT_ORDER = ["Supervisors", "Senate", "House"];
 const districtNo = (s: Seat) => Number(s.district.match(/\d+/)?.[0] ?? 0);
 
+// A county supervisor, whether or not the seat table covers the term of the vote.
+export const countyOf = (key: string) => key.match(/^(Loudoun|Prince William):/)?.[1] ?? null;
+
 export function politiciansFrom(chains: Chain[], seatOf: SeatOf): Politician[] {
   const byKey = new Map<string, Politician>();
   for (const c of chains) for (const o of c.officials) {
@@ -267,6 +270,8 @@ export function politiciansFrom(chains: Chain[], seatOf: SeatOf): Politician[] {
     p.acts.sort((a, b) => last(a).localeCompare(last(b)));
     p.lines.sort((a, b) => a.date.localeCompare(b.date));
     p.seats.sort((a, b) => SEAT_ORDER.indexOf(a.body) - SEAT_ORDER.indexOf(b.body) || districtNo(a) - districtNo(b));
+    // Copy testes give surnames only. The seat table has the whole name.
+    if (!/\s/.test(p.name) && p.seats[0]) p.name = p.seats[0].name;
   }
   // Local seats first, by body and district; then the rest, the largest
   // recipients first (a sort key only; no sum is shown across kinds).
