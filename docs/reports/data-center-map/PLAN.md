@@ -879,7 +879,15 @@ are left alone.
    are known only from press because `eservice.pwcgov.org` blocks
    automated access. A records request to the Clerk to the Board would
    close the gap; it goes out in your name. **Reported sent 2026-11-05:**
-   `pwc-records-request.md`. Answer due by Nov. 13, or Nov. 24 with a written extension.
+   `pwc-records-request.md`. **Answered 2026-11-09** (FOIA2026-0249): the County
+   gave case numbers for all six (DPA2021-00016 for the overlay amendment, which it
+   calls a map amendment; REZ2021-00001 and SUP2021-00002 for Lerner I-66;
+   REZ2022-00022 for Devlin, which is the 2023 rezoning already read, so item 5 is
+   still open), ePortal links, a password-protected share of Board meeting files and
+   ordinances, and sent item 6 to the Clerk. It asks whether you will review the
+   online records before it estimates staff time. The reply, yes, is drafted in
+   `pwc-records-request.md` and goes out in your name. The share is downloaded by
+   hand to `data/dc-map/raw/pwc/foia2026-0249/` (`downloads.md`, section 3).
 10. **Aerial imagery and robots.txt.** VGIN invites web GIS applications to use
     its imagery service, and its robots.txt bars automated agents from
     `/arcgis/`. The map's tiles come from each viewer's browser, not from a

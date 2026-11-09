@@ -185,7 +185,18 @@ Not exhaustive. Briefs and resolutions before mid-2022 sit on
 votes known from press are unverified (Village Place Technology Park,
 Hunter Property, the Oct 2021 overlay ZTA, Lerner I-66, the Devlin CPA
 initiation, the Jan 2022 listening sessions). No BOCS vote was found on
-the Four Seasons proposal.
+the Four Seasons proposal. The County's answer to records request
+FOIA2026-0249 (Nov. 9, 2026; `pwc-records-request.md`) gives case numbers
+for them: DPA2021-00016 for the October 2021 overlay amendment, which the
+County describes as a map amendment, and REZ2021-00001 and SUP2021-00002
+for Lerner I-66. For the Devlin initiation it pointed to REZ2022-00022,
+the 2023 rezoning in the table above, so that item is still open. The
+ePortal records, opened the same day, mark all five cases Approved, with
+completion dates of June 15, 2021 (Village Place), Sept. 7, 2021 (Hunter
+Property), Oct. 19, 2021 (DPA2021-00016) and Dec. 7, 2021 (I-66 & Route
+29 Technology Park, the County's name for the Lerner case). Those are the
+ePortal's dates, not verified vote dates. The six stay unverified until
+the signed records are read.
 
 Two press framings corrected: the July 7, 2026 Dulles South vote denied
 initiation of a CPA, not a rezoning. The Sept 22, 2026 8-0 adoption and

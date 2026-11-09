@@ -40,7 +40,7 @@ Save to `loudoun/`.
 | Action Report, 10/6/2026 | https://lfportal.loudoun.gov/LFPortalInternet/0/edoc/1975929/Action%20Report%2010-06-26%20Business%20Meeting.pdf |
 | Action Report, 10/20/2026 | https://lfportal.loudoun.gov/LFPortalInternet/0/edoc/1976200/Action%20Report%2010-20-26%20Business%20Meeting.pdf |
 
-## 3. Now: Prince William signed resolutions and ordinances (about 30 files)
+## 3. Now: Prince William signed resolutions and ordinances (about 30 files, plus the County's FOIA batch)
 
 Save to `pwc/`. These are the votes already checked in
 `verification-log.md`. The full 2019 to 2026 action list comes out of
@@ -90,8 +90,43 @@ then the agenda item, then the signed document.
 
 Briefs and resolutions from before mid-2022 sit on `eservice.pwcgov.org`,
 behind a Cloudflare check that stops scripts but lets a browser through.
-Six 2021–2022 votes depend on them. Their meeting dates come with the
-phase 2 inventory, and they will be added here.
+Six 2021–2022 votes depend on them. The County's answer to the records
+request (FOIA2026-0249, Nov. 9, 2026; `pwc-records-request.md`) gives
+three routes to them. All three are browser-only.
+
+**From the County's file share.** Save to `pwc/foia2026-0249/`. The
+County's FOIA officer sent a Serv-U share link and a password by email on
+Nov. 9; neither is copied here. Open the link in a browser, enter the
+password, and save every file as named. The County says the batch holds
+the Board meeting files and ordinances it could pull from its portal for
+the six matters. Shares of this kind expire: download it this week.
+pwcfiles.pwcva.gov answers scripts with a Cloudflare block.
+
+**From the ePortal.** Save to `pwc/eportal/<CASE>/`, one folder per case.
+Each record below was opened in a browser on 2026-11-09: all are marked
+Approved, and the completion date is the ePortal's own field, read as the
+Board's decision date only once the signed document says so. Open the
+record, click "Attachments", and save the files named in the last column
+under the names the server gives. The ePortal publishes no robots.txt; its
+pages are a browser application, and nothing was downloaded from it.
+
+| Matter | Case | ePortal record | Completion date | Save these attachments |
+|---|---|---|---|---|
+| Village Place Technology Park, Gainesville district | REZ2020-00024, proffer amendment | https://egcss.pwcgov.org/SelfService#/plan/1ea11347-1c8b-4847-b1a4-76194692023c | 06/15/2021 | `Planning-BOCS Staff Report-Village Place Technology Park REZ-2021_0615.pdf`, `Planning-Approved Ordinance- PRA and Rezone-2021_0615.pdf`, `Planning-Approved Proffers-2021_0615.pdf` |
+| Village Place Technology Park | SUP2020-00037, special use permit | https://egcss.pwcgov.org/SelfService#/plan/7cdfc927-097b-48ef-be81-02f08af7a046 | 06/15/2021 | `Planning-BOCS Staff Report-Village Place Technology Park SUP-2021_0615.pdf`, `Planning-Approved Ordinance-SUP-2021_0615.pdf`, `Planning-Approved Conditions-2021_0615.pdf` |
+| Hunter Property, Brentsville district (A-1 to M-2, about 196 acres) | REZ2020-00022, rezoning | https://egcss.pwcgov.org/SelfService#/plan/5e3ce4e4-642b-43e6-bb7a-479890b881f5 | 09/07/2021 | `Planning-BOCS Staff Report-Hunter Property REZ-2021_0907.pdf`, `Planning-Approved Ordinance REZ-2021_0907.pdf`, `Planning-Approved Ordinance CPA-2021_0907.pdf`, `Planning-Approved Ordinance DPA-2021_0907.pdf`, `Planning-Approved Proffers-2021_0907.pdf` (the record holds three ordinances of the same date: the rezoning, a plan amendment CPA2020-00011 and an overlay amendment) |
+| Data Center Opportunity Zone Overlay District, Innovation Park (the County's case for the October 2021 overlay matter; filed as a zoning text amendment that redraws the overlay map) | DPA2021-00016 | https://egcss.pwcgov.org/SelfService#/plan/0a4fffc6-1ce5-431e-83a8-4d5bc102f0ee | 10/19/2021 | `Planning_BOCSPackage_DCOZOD_IP_2021_1019.pdf`, `Planning_CLOSEOUT_DPA2021-00016_2021_1019.pdf` (the record also holds Res. 20-852, the Dec. 15, 2020 initiation, already saved above) |
+| I-66 & Route 29 Technology Park, Gainesville district (the County's case for "Lerner I-66"; the record itself does not say Lerner) | REZ2021-00001, proffer amendment | https://egcss.pwcgov.org/SelfService#/plan/4f041cf7-c8de-4afd-a4e3-f12ba520a0cd | 12/07/2021 | `Planning-BOCS Staff Report I-66 and Route 29 Technology Park REZ-2021_1207.pdf`, `Planning-Approved Ordinance REZ.pdf`, `Planning-Approved Proffers-2021_1207.pdf` |
+| I-66 & Route 29 Technology Park | SUP2021-00002, special use permit | from the search https://egcss.pwcgov.org/SelfService#/search?m=1&fm=1&ps=10&pn=1&em=true&st=SUP2021-00002 (record not opened) | 12/07/2021 | the Board staff report and approved ordinance for the SUP, if the record holds them |
+| Devlin Technology Park (the 2023 rezoning, already read; the County gave it for item 5) | REZ2022-00022 | https://egcss.pwcgov.org/SelfService#/search?m=1&fm=1&ps=10&pn=1&em=true&st=REZ2022-00022 | — | nothing yet; Ord. 23-52 is in the Granicus table above |
+
+**From the Board archive.** Laserfiche WebLink, "CXO-ArchivedMeetings":
+https://lfportal.pwcgov.org/WebLink/Browse.aspx?startid=1&cr=1 . "Meeting
+files" by meeting date holds the whole agenda with attachments; "Res-Ord"
+by year holds signed resolutions and ordinances; the search box searches
+all of it. Use it for the Res. 23-626 to 23-629 row above, which has no
+Granicus link, and for the October 2021 and January 2022 meetings.
+lfportal.pwcgov.org answers scripts with a Cloudflare block.
 
 ## 4. Now: court opinions (2 files)
 
