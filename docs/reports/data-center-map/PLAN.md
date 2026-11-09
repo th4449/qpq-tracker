@@ -961,8 +961,17 @@ are left alone.
     and occupation; (d) company, owner and executive money to super PACs, a
     different kind, shown beside, not added; (e) inaugural committee gifts, read
     by hand from the FEC filing. (b) to (d) need the FEC's individual-contribution
-    files, indiv24.zip (4.24 GB) and indiv26.zip (2.50 GB). **Open: needs your OK
-    to download them.**
+    files, indiv24.zip (4.24 GB) and indiv26.zip (2.50 GB). **Approved and
+    downloading 2026-11-09.**
+17. **Who can open the review copy** (section 15.4). Deployment protection
+    keeps previews behind a Vercel sign-in. To let invited readers in without
+    one: (a) a protection-bypass link, a secret token in the URL that I can
+    generate and you share only with them; (b) turning protection off for
+    preview deployments in the project's settings, which opens every preview;
+    (c) a custom subdomain pointed at the branch, since custom domains are
+    unprotected, which needs a DNS record at Namecheap. Comments through
+    Vercel's own toolbar need a Vercel account either way, so the banner asks
+    for comments by email. **Open.**
 
 ## 13. Changes after results
 
@@ -1068,3 +1077,22 @@ dated; the page shows the figure with its as-of date. FEC robots.txt, read
 2026-11-09: `/files/bulk-downloads/` is not disallowed (crawl-delay 10);
 the API host disallows `/v1/*` to every agent, so the API is not used for
 this.
+
+**15.4 The review copy online.** You asked on 2026-11-09 for a URL others
+can visit and comment on, outside the site's navigation. The review map
+now deploys on this branch's Vercel preview: `DC_MAP_REVIEW=1` is set on
+Vercel for previews of `feat/dc-money-map` only, the build guard refuses
+the flag only on a production build, and the page passes `readOnly` on
+Vercel, so the deployed copy shows no grouping controls and its banner
+asks for comments by email. The review payload
+(`data/dc-map/review/payload.json`, 4.3 MB) is committed on this branch
+for that purpose; it holds no home addresses (the only address field is
+the county building layer's), disclosure parties and signers are stripped
+before it is written, and the five named individuals are the ones the
+naming rule allows. The URL is the branch alias,
+https://qpq-tracker-git-feat-dc-money-map-kristofer-2389s-projects.vercel.app/data-centers/map,
+and the page carries `noindex`. The project's deployment protection
+("Vercel Authentication, all except custom domains") still requires a
+Vercel sign-in for previews, so until that changes the link opens only
+for the team; the choices are in section 12, item 17. Nothing is linked
+from purchasingpolicy.org.
