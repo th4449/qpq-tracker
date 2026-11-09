@@ -163,11 +163,14 @@ function summarize(tallies, ownerRows) {
   return out;
 }
 
-function streamZip(name, onLine) {
+// Streams one member of a bulk zip line by line. The individual files hold
+// itcont.txt and, beside it, the same rows split by date under by_date/, so
+// the caller names the member it wants or every row would be read twice.
+function streamZip(name, onLine, inner = null) {
   const file = path.join(BULK, name);
   if (!fs.existsSync(file)) throw new Error(`${file} is missing: save it by hand from https://www.fec.gov/data/browse-data/?tab=bulk-data`);
   return new Promise((resolve, reject) => {
-    const child = spawn("unzip", ["-p", file]);
+    const child = spawn("unzip", inner ? ["-p", file, inner] : ["-p", file]);
     const rl = readline.createInterface({ input: child.stdout.setEncoding("latin1"), crlfDelay: Infinity });
     let n = 0;
     rl.on("line", (line) => { n++; onLine(line); });
@@ -207,7 +210,7 @@ async function main() {
       add(t, row, amount);
       t.by_recipient_kind[c.kind] += amount;
       if (c.owner) ownerRows.push({ family: c.family, role: c.owner.role, name: row.NAME, employer: row.EMPLOYER, occupation: row.OCCUPATION, date: isoDate(row.TRANSACTION_DT), amount, recipient: committees.get(row.CMTE_ID)?.CMTE_NM ?? row.CMTE_ID, recipient_id: row.CMTE_ID, recipient_kind: c.kind, vehicle: c.vehicle, cycle: cy });
-    });
+    }, "itcont.txt");
     lines += n;
     console.error(`${name}: ${n} lines read`);
   }
