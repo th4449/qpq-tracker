@@ -145,10 +145,18 @@ scripts with a Cloudflare block (HTTP 403 on robots.txt), so both are browser-on
 egcss.pwcgov.org, the ePortal, publishes no robots.txt (HTTP 404), as before.
 
 **What changes on the map.** Four of the six votes are read from the signed record
-(`verification-log.md`, section 4). The next step is to load them as
-`dc_vote_record` leads in the review queue, with the money windows they open
-(PLAN.md, section 10). Item 5 waits on Res. 22-289. Item 6 waits on the Clerk.
-Nothing reaches the map until the leads are reviewed.
+(`verification-log.md`, section 4) and loaded on Nov. 9 as `dc_vote_record` leads
+in the staging review queue (`scripts/ingest/dc-map/checked-records.js`), one per
+ordinance, with the money windows they open (PLAN.md, section 10). Each site vote
+attaches to its own case; the overlay amendment (Ord. 21-58) attaches to no
+application until the parcels it added are read. Three of the cases
+(SUP2020-00037, REZ2020-00022 and SUP2021-00002) are not called data center
+cases by the county's layers, so the same ordinances also went in as
+identification leads, each quoting the Board's own description of the request
+(`scripts/ingest/dc-map/paperwork-identifications.js`); with them the Hunter
+Property, Village Place and I-66 projects list the votes. Item 5 waits on Res. 22-289.
+Item 6 waits on the Clerk. Nothing reaches the public map until the leads are
+reviewed.
 
 ## The request as sent, Nov. 5, 2026
 

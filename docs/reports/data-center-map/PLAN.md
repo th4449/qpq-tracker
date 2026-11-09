@@ -890,8 +890,14 @@ are left alone.
    the item 5 record, Res. 22-289 of May 24, 2022, initiating CPA2022-00015; the
    signed copy is still to get. Item 6 is with the Clerk. The reply, drafted in
    `pwc-records-request.md`, says yes to reviewing online first and asks only for
-   Res. 22-289 and the Clerk's answer; it goes out in your name. Next: load the
-   four matters' votes as `dc_vote_record` leads.
+   Res. 22-289 and the Clerk's answer; it goes out in your name. **Loaded
+   2026-11-09:** the six ordinances are `dc_vote_record` leads in staging
+   (`scripts/ingest/dc-map/checked-records.js`), pending review; the overlay
+   amendment covers no application yet. The three cases the county's layers do
+   not call data center cases (SUP2020-00037, REZ2020-00022, SUP2021-00002)
+   are identified from the same ordinances
+   (`scripts/ingest/dc-map/paperwork-identifications.js`), so their projects
+   show the votes.
 10. **Aerial imagery and robots.txt.** VGIN invites web GIS applications to use
     its imagery service, and its robots.txt bars automated agents from
     `/arcgis/`. The map's tiles come from each viewer's browser, not from a

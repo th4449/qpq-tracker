@@ -6,7 +6,12 @@
 //
 //   votes   the Digital Gateway plan amendment and its three rezonings, as
 //           read from Res. 22-508 and Ord. 23-57, 23-58 and 23-59
-//           (verification-log.md, section 5, gateway-dates)
+//           (verification-log.md, section 5, gateway-dates); and the four
+//           2021 matters answered by records request FOIA2026-0249, as read
+//           from the Clerk-attested ordinances in the County's batch, Ord.
+//           21-29, 21-30, 21-48, 21-58, 21-65 and 21-66 (verification-log.md,
+//           section 4; the files sit in data/dc-map/raw/pwc/foia2026-0249/,
+//           outside the repository)
 //   money   IBEW gifts to the Prince William supervisors who voted on them,
 //           as read from ELECT reports (corrections-draft.md, item 1,
 //           "Record"; committee names from the report index read the same
@@ -28,6 +33,38 @@ const VOID = {
 };
 const REZ_TALLY = { yes: ["Angry", "Bailey", "Franklin", "Wheeler"], no: ["Lawson", "Vega", "Weir"], abstain: ["Boddye"], absent: [], recused: [] };
 
+// The four 2021 matters, one row per Board meeting; a matter decided by two
+// ordinances the same night (a rezoning and its special use permit) is two
+// records with the same roll call. Each ordinance's vote block is on its page 2.
+const FOIA_2021 = [
+  {
+    date: "2021-06-15", moved_by: "Angry", seconded_by: "Bailey",
+    yes: ["Angry", "Bailey", "Boddye", "Franklin", "Wheeler"], no: ["Candland", "Lawson", "Vega"],
+    ordinances: [
+      ["pwc:ord-21-29", "Ord. 21-29", "REZ2020-00024", "Village Place Technology Park proffer amendment and rezoning"],
+      ["pwc:ord-21-30", "Ord. 21-30", "SUP2020-00037", "Village Place Technology Park special use permit"],
+    ],
+  },
+  {
+    date: "2021-09-07", moved_by: "Lawson", seconded_by: "Angry",
+    yes: ["Angry", "Bailey", "Candland", "Franklin", "Lawson", "Vega", "Wheeler"], no: ["Boddye"],
+    ordinances: [["pwc:ord-21-48", "Ord. 21-48", "REZ2020-00022", "Hunter Property rezoning"]],
+  },
+  {
+    date: "2021-10-19", moved_by: "Lawson", seconded_by: "Bailey",
+    yes: ["Angry", "Bailey", "Boddye", "Candland", "Franklin", "Lawson", "Vega", "Wheeler"], no: [],
+    ordinances: [["pwc:ord-21-58", "Ord. 21-58", "DPA2021-00016", "Data Center Opportunity Zone Overlay District boundary at Innovation Park, zoning text amendment"]],
+  },
+  {
+    date: "2021-12-07", moved_by: "Boddye", seconded_by: "Bailey",
+    yes: ["Angry", "Bailey", "Boddye", "Franklin", "Lawson", "Wheeler"], no: ["Candland", "Vega"],
+    ordinances: [
+      ["pwc:ord-21-65", "Ord. 21-65", "REZ2021-00001", "I-66 and Route 29 Technology Park rezoning and proffer amendment"],
+      ["pwc:ord-21-66", "Ord. 21-66", "SUP2021-00002", "I-66 and Route 29 Technology Park special use permit"],
+    ],
+  },
+];
+
 const VOTES = [
   {
     record_key: "pwc:res-22-508", title: "PW Digital Gateway comprehensive plan amendment", application_numbers: ["CPA2021-00004"],
@@ -40,6 +77,17 @@ const VOTES = [
   { record_key: "pwc:ord-23-57", title: "Compass Datacenters PWC Campus 1 rezoning", application_numbers: ["REZ2022-00036"], document: "Ord. 23-57", document_id: "GDL 2358607" },
   { record_key: "pwc:ord-23-58", title: "PW Digital Gateway South rezoning", application_numbers: ["REZ2022-00033"], document: "Ord. 23-58", document_id: "GDL 2358609" },
   { record_key: "pwc:ord-23-59", title: "PW Digital Gateway North rezoning", application_numbers: ["REZ2022-00032"], document: "Ord. 23-59", document_id: "GDL 2358610" },
+  // FOIA2026-0249 batch. The Board of eight voted every time; no absences.
+  // DPA2021-00016 redrew the overlay boundary at Innovation Park (about 174
+  // acres). It decided no application on the map, so it covers none; review
+  // may attach it to the parcels it added once they are read.
+  ...FOIA_2021.flatMap(({ date, moved_by, seconded_by, yes, no, ordinances }) => ordinances.map(([record_key, document, number, title]) => ({
+    record_key, title, document, document_id: "FOIA2026-0249", application_numbers: [number],
+    covers_applications: number.startsWith("DPA") ? [] : [number], scope: number.startsWith("DPA") ? "area" : "site",
+    date, moved_by, seconded_by, outcome: null,
+    tally: { yes, no, abstain: [], absent: [], recused: [] },
+    source_note: "read from the Clerk-attested ordinance in the County's FOIA2026-0249 batch; verification-log.md, section 4 (vega-bloc)",
+  }))),
 ].map((v) => ({
   county: "Prince William",
   covers_applications: v.application_numbers,
@@ -53,9 +101,10 @@ const VOTES = [
   outcome: VOID,
   date_note: null,
   ...v,
-  // Full names where a filing gives them; others as the record gives them.
-  names: { Angry: "Victor Angry", Bailey: "Andrea Bailey", Boddye: "Kenny Boddye", Franklin: "Margaret Franklin", Wheeler: "Ann Wheeler", Vega: "Yesli Vega" },
-  source_note: "read from the signed document; verification-log.md, section 5 (gateway-dates)",
+  // Full names where a filing or the seat record gives them (src/lib/dc-map/seats.ts);
+  // others as the record gives them.
+  names: { Angry: "Victor Angry", Bailey: "Andrea Bailey", Boddye: "Kenny Boddye", Franklin: "Margaret Franklin", Wheeler: "Ann Wheeler", Vega: "Yesli Vega", Candland: "Peter Candland", Lawson: "Jeanine Lawson" },
+  source_note: v.source_note ?? "read from the signed document; verification-log.md, section 5 (gateway-dates)",
   source_url: v.url ?? "docs/reports/data-center-map/verification-log.md",
   evidence_label: "lead",
 }));
