@@ -13,7 +13,7 @@ Copies of every file read are in the session scratchpad, not the repo.
 | `pwc-board-money-period`: $199K of $298K | PW Times Feb 15, 2026 and July 29, 2026; ELECT H2 2025 reports for every supervisor committee and YES PAC | **H2 2025 is correct.** The findings page is right. The Virginia case study's "two-thirds … in the first half of 2026" is wrong: H1 2026 data-center money was $95,350 of $316,123 (30.2%); two-thirds is real estate and data center money combined. The evidence file's "(~2/3)" label on $95,350 is wrong for the same reason |
 | `ibew-in-kind`: IBEW Local 26 $55,000 | ELECT Schedule A and B, 2022–2023, Wheeler, Franklin, Bailey and Angry committees; statewide IBEW rows Jan 2022 to Dec 2024 | **Wheeler only.** One row: report 321216 (Q1 2023), Schedule B line 240777, IBEW Local 26, Manassas, 3/27/2023, $55,000 in kind, "Market research." The case study is right. The findings page row "Wheeler and three supervisors … IBEW Local 26 $55K in-kind" is not supported for the three supervisors |
 | `loudoun-grandfathering-vote`: Turner or Saines | Adopted minutes of 3/18/2025 (adopted 4/15/2025); Clerk's copy teste of Item 07 | **Turner.** Grandfathering resolution, as amended, passed 5-4 with Briskman, Glass, TeKrony and Turner opposed. Saines voted yes. The Sept 16, 2025 staff report's Attachment 1 is wrong; its own body text says Turner |
-| `vega-bloc` | signed BOCS resolutions and ordinances, 2020 to Sept 2026 (about 30 of some 210 meetings) | **Not supported as a blanket label.** Vega voted no on the Digital Gateway initiation (2021), the CPA (Nov 2022) and all three rezonings (Dec 13, 2023), on Devlin (2023), Hornbaker (2026) and Innovation on the Parkway (2025), and seconded the Sept 22, 2026 end of most by-right data centers. She moved and voted yes on three data center cases in her Coles district (Parsons 2024, Mid-County 2024, MCC-7 2025), voted yes on NVA05A/B and VA 8/9, opposed Weir's 2024 move to delete the overlay, and opposed cutting the 90-day grace period to zero. The findings page's "Pro-development bloc" needs to be qualified or cut. The evidence file's "Pro-development bloc" (§5) and "pro-data-center bloc" (chain 9) have the same problem |
+| `vega-bloc` | signed BOCS resolutions and ordinances, 2020 to Sept 2026 (about 30 of some 210 meetings) | **Not supported as a blanket label.** Vega voted no on the Digital Gateway initiation (2021), Village Place and I-66 and Route 29 Technology Park (both 2021), the CPA (Nov 2022) and all three rezonings (Dec 13, 2023), on Devlin (2023), Hornbaker (2026) and Innovation on the Parkway (2025), and seconded the Sept 22, 2026 end of most by-right data centers. She moved and voted yes on three data center cases in her Coles district (Parsons 2024, Mid-County 2024, MCC-7 2025), voted yes on Hunter Property and the Innovation Park overlay amendment (both 2021), NVA05A/B and VA 8/9, opposed Weir's 2024 move to delete the overlay, and opposed cutting the 90-day grace period to zero. The findings page's "Pro-development bloc" needs to be qualified or cut. The evidence file's "Pro-development bloc" (§5) and "pro-data-center bloc" (chain 9) have the same problem |
 | `gateway-dates` | Res. 22-508; Ord. 23-57, 23-58, 23-59; adopted minutes packets | **Two separate actions, confirmed.** CPA2021-00004 adopted by Res. 22-508 at the Nov 1, 2022 meeting (adjourned 9:47 a.m. Nov 2), 5-2: Angry, Bailey, Boddye, Franklin, Wheeler yes; Lawson, Vega no; Candland absent. Three rezonings adopted as ordinances dated Dec 13, 2023, each 4-3-1: Angry, Bailey, Franklin, Wheeler yes; Lawson, Vega, Weir no; Boddye abstain. The case study and evidence file date and count both correctly |
 | DCC PAC → "Margaret A. Franklin", $2,500, 2025-12-24 (VPAP row in `donations`) | giver's report 479587, Schedule D line 5573160; recipient's report 474905, Schedule A line 12866270, amended by report 482534 (amendment 1, filed 2/12/2026), line 13071060 | **Row is correct.** It records the House committee (VPAP committee 609159, "Franklin for Delegate - Margaret", type House) on her delegate row (`va_lis:H0404`). ELECT agrees: the giver files as VA Digital Infrastructure PAC (PAC-24-00021); the recipient is Margaret for Virginia (CC-25-00932), her HD-23 campaign. She still held the Woodbridge seat on Dec 24, 2025 and resigned it effective Jan 19, 2026 (secondary: Potomac Local, Jan 21, 2026, reports the Board accepted the resignation "effective 6 p.m. Jan. 19, 2026"; the Board's resolution sits on Granicus, which disallows automated access, and was not read; rechecked 2026-11-02), so the map counts the gift under PLAN.md section 3's committee rule, labeled with the committee. Checked against production 2026-11-02 |
 | Loudoun pause and grandfathering, Sept and Oct 2026 | Action Reports and copy testes of 9/15, 10/6 and 10/20/2026 (minutes not yet adopted; draft Sept 15 minutes are in the Nov 5, 2026 packet) | No pause has been adopted. Sept 15: staff directed to draft a pause, 7-1-0-1 (Umstattd no, Kershner abstain). Oct 6: no repeal vote; a TeKrony audit motion was tabled 7-2. Oct 20: the pause resolution was deferred to Nov 17, 2026. The study's "voting on a 12-month pause (Oct 20, 2026)" is now out of date |
@@ -149,7 +149,11 @@ signed document. GDL = `https://pwcgov.granicus.com/services/legistar/download/p
 |---|---|---|---|---|
 | 2020-12-15 | CPA2017-00005 Innovation Park plan; initiate overlay ZTAs | Res. 20-852, https://www.pwcva.gov/assets/2024-02/res20-852.pdf p.2 | second, yes | 8-0 |
 | 2021-05-18 | initiate review of the Data Center Opportunity Zone Overlay | Res. 21-327, https://www.pwcva.gov/assets/2024-12/Resolution%2021-327%20-%20DCOZOD%20Review%20Initiation%20%285-18-21%29.pdf p.3 | no | 5-3 |
+| 2021-06-15 | REZ2020-00024 and SUP2020-00037, Village Place Technology Park (Angry moved, Bailey seconded) | Ord. 21-29 p.2 and Ord. 21-30 p.2, FOIA2026-0249 files | no ×2 | 5-3 |
 | 2021-07-20 | initiate CPA2021-00004, PW Digital Gateway | Res. 21-445, in https://www.pwcva.gov/assets/2022-09/CPA2021-00004%20PW%20Digital%20Gateway.pdf PDF p.33 | no | 5-3 |
+| 2021-09-07 | REZ2020-00022, Hunter Property (Lawson moved, Angry seconded) | Ord. 21-48 p.2, FOIA2026-0249 file | yes | 7-1 |
+| 2021-10-19 | DPA2021-00016, overlay boundary at Innovation Park, a zoning text amendment (Lawson moved, Bailey seconded) | Ord. 21-58 p.2, FOIA2026-0249 file | yes | 8-0 |
+| 2021-12-07 | REZ2021-00001 and SUP2021-00002, I-66 and Route 29 Technology Park, "Lerner I-66" in press (Boddye moved, Bailey seconded) | Ord. 21-65 p.2 and Ord. 21-66 p.2, FOIA2026-0249 files | no ×2 | 6-2 |
 | 2022-11-01 | adopt CPA2021-00004 | Res. 22-508 p.7 | no | 5-2 |
 | 2022-12-13 | CPA2018-00007 Land Use Chapter (includes "Support compatible data center development in select areas") | Res. 22-591, GDL 1736920 p.17 | no | 5-2 |
 | 2023-07-11 | Lawson motion to hold no land use hearings Nov 7 to Dec 31, 2023 | Res. 23-365, GDL 2059962 p.1 | yes | failed 3-5 |
@@ -181,22 +185,43 @@ Ord. 26-67 (June 9, 2026), Vega absent from the vote. Rechecked against
 the saved signed documents 2026-11-02.
 
 Not exhaustive. Briefs and resolutions before mid-2022 sit on
-`eservice.pwcgov.org`, which returned a Cloudflare block; six 2021–2022
-votes known from press are unverified (Village Place Technology Park,
-Hunter Property, the Oct 2021 overlay ZTA, Lerner I-66, the Devlin CPA
-initiation, the Jan 2022 listening sessions). No BOCS vote was found on
-the Four Seasons proposal. The County's answer to records request
-FOIA2026-0249 (Nov. 9, 2026; `pwc-records-request.md`) gives case numbers
-for them: DPA2021-00016 for the October 2021 overlay amendment, which the
-County describes as a map amendment, and REZ2021-00001 and SUP2021-00002
-for Lerner I-66. For the Devlin initiation it pointed to REZ2022-00022,
-the 2023 rezoning in the table above, so that item is still open. The
-ePortal records, opened the same day, mark all five cases Approved, with
-completion dates of June 15, 2021 (Village Place), Sept. 7, 2021 (Hunter
-Property), Oct. 19, 2021 (DPA2021-00016) and Dec. 7, 2021 (I-66 & Route
-29 Technology Park, the County's name for the Lerner case). Those are the
-ePortal's dates, not verified vote dates. The six stay unverified until
-the signed records are read.
+`eservice.pwcgov.org`, which returned a Cloudflare block, so six 2021–2022
+votes known from press were unverified until records request FOIA2026-0249
+(`pwc-records-request.md`). The County answered on Nov. 9, 2026 with case
+numbers and a file share, downloaded by hand the same day to
+`data/dc-map/raw/pwc/foia2026-0249/`. Four of the six are now read from
+the Clerk-attested ordinances in that share and sit in the table above:
+Village Place Technology Park (Ord. 21-29 and 21-30, June 15, 2021),
+Hunter Property (Ord. 21-48, Sept. 7, 2021), the October 2021 overlay
+amendment (Ord. 21-58, DPA2021-00016, adopted as a zoning text amendment
+whose attachment is a map) and the case press called Lerner I-66, which
+the County's record names I-66 and Route 29 Technology Park, applicant
+Southview 66, LLC (Ord. 21-65 and 21-66, Dec. 7, 2021). All eight members
+voted each time. The fifth, the Devlin initiation, is identified but not
+read: the Sept. 13, 2022 Board meeting file (pp. 720, 726 and 778) says
+the Board initiated CPA2022-00015 by Res. 22-289 on May 24, 2022, and the
+signed resolution was not in the share. The same file's Clerk tally sheets
+show both Devlin items deferred on Sept. 13, 2022 with no member's vote
+recorded (pp. 719 and 801). The sixth, the January 2022 listening
+sessions, is with the Clerk to the Board. No BOCS vote was found on the
+Four Seasons proposal.
+
+Files read from the share, 2026-11-09 (SHA-256). The three meeting files
+hold public comment sign-up sheets with residents' home addresses; the
+folder stays out of the repository.
+
+| File | Pages | SHA-256 |
+|---|---|---|
+| `ord21-29 REZ2020-00024 Village Place Tech Park.pdf` | 20 | `00d7b662fe39d6b01b59dc26b22dc34dfc9de068fedb6938d336c632a9a2a618` |
+| `ord21-30 SUP2020-00037 Village Place Tech Park.pdf` | 3 | `026b708e600db53ec39514fcf10bbc40433e70bf82a3fd948a053e3b8ca1596f` |
+| `ord21-48 REZ2020-00022 Hunter Property Rezoning.pdf` | 15 | `1d21e1f4d70a4b45b5d3fadf810374f2b8f56b4a60969d46c1c8c43b7901bb80` |
+| `ord21-58 DPA2021-00016 DCOZOD.pdf` | 3 | `a8d9db17dd9804616510edd99993aec2f3045f975d4668c5b6f51a694063857c` |
+| `ord21-65 REZ2021-00001  I-66 Route 29 Tech Park.pdf` (two spaces, as the County named it) | 16 | `df89d3234268165cf39c76dfc51f62c605263fe5051f335432e4d2ce40f19277` |
+| `ord21-66 SUP2021-00002 I-66 Route 29 Tech Park.pdf` | 7 | `cc458c3a26dab70f3ef6414e3e6235488705da4b1c70ea661ef0eb2b34eadfc0` |
+| `Planning-BOCS Staff Report I-66 and Route 29 Tech Park REZ-2021_1207.pdf` | 106 | `4ba4a2a32489e19e1fdc8421a2dbb38a5e853c6f866dabb0531e47207ea4f880` |
+| `09-13-22 Board Meeting File - Devlin Tech Park.pdf` | 833 | `2c01aa5bce319f950c50a188db1e84c7a5ce618ea23be7894647954401ad62c7` |
+| `02-07-23 Board Meeting File - Devlin Tech Park.pdf` | 590 | `c8c752ecf9ee61a5352503b3406cf6933ee2be355cade5eb67ca8fce9e96da3f` |
+| `11-28-23 Board Meeting File - Devlin Tech Park.pdf` | 1,158 | `975177a498da560d94ab03bd02f5691868e6bca047f1a46e532a734ec905de71` |
 
 Two press framings corrected: the July 7, 2026 Dulles South vote denied
 initiation of a CPA, not a rezoning. The Sept 22, 2026 8-0 adoption and

@@ -1,9 +1,11 @@
 # Records request to Prince William County
 
-**Answered.** Sent Nov. 5, 2026, 9:08 p.m. The County's FOIA officer answered on
-Nov. 9, 2026, 9:20 a.m., under reference FOIA2026-0249, and asked a question that
-needs your reply. The draft is below. Add your title and phone in the email itself.
-Keep your address out of this file, which sits in the repository.
+**Answered, files in hand.** Sent Nov. 5, 2026, 9:08 p.m. The County's FOIA
+officer answered on Nov. 9, 2026, 9:20 a.m., under reference FOIA2026-0249, and
+asked a question that needs your reply. You downloaded the County's file share the
+same day, eleven files. They close items 1 to 4 and name the record for item 5.
+The reply below says so. Add your title and phone in the email itself. Keep your
+address out of this file, which sits in the repository.
 
 ## The County's answer, Nov. 9, 2026
 
@@ -32,29 +34,58 @@ colleagues. The answer:
 
 The FOIA officer is out of the office Nov. 13 and Nov. 23 to 27.
 
-**What the answer leaves open.** Item 5 asked for the Board's initiation of a
-comprehensive plan amendment for the Devlin Road area in 2021 or 2022. The County
-pointed to REZ2022-00022, the rezoning the Board decided on Nov. 29, 2023 (Ord.
-23-52), which is already read (`verification-log.md`, section 4). The reply below
-asks again for the initiation, or for a statement that there was none. Item 3 asked
-for a zoning text amendment; the County's case is a map amendment. The documents
-will show which it was.
+## What the County's files hold (read 2026-11-09)
 
-**Checked on the ePortal, 2026-11-09.** Five of the County's case records were
-opened in a browser (nothing downloaded). All are marked Approved. Village Place
-Technology Park (REZ2020-00024 and SUP2020-00037) shows a completion date of June
-15, 2021; Hunter Property (REZ2020-00022), Sept. 7, 2021, with approved ordinances
-for the rezoning, a companion plan amendment (CPA2020-00011) and an overlay
-amendment of the same date; the overlay case (DPA2021-00016, "Data Center
-Opportunity Zone Overlay District - Innovation Park", typed by the County as a
-zoning text amendment that redraws the overlay map), Oct. 19, 2021; and the case the
-County gives for Lerner I-66 (REZ2021-00001 and SUP2021-00002, "I-66 & Route 29
-Technology Park", about 103 acres at John Marshall Highway and Catharpin Road,
-Gainesville district), Dec. 7, 2021. The record itself does not say Lerner. Each
-record lists the Board staff report and the approved ordinance among its
-attachments, so items 1 to 4 can be closed from the ePortal and the file share
-without staff time. The attachments to save are listed in `downloads.md`, section
-3. A completion date is the ePortal's field, not yet a verified vote date.
+The share held eleven files, 1.3 GB, now unpacked in
+`data/dc-map/raw/pwc/foia2026-0249/` (git ignores the folder). Each file's name
+and SHA-256 is in `verification-log.md`, section 4.
+
+**Six ordinances, each attested by the Clerk to the Board, with the motion, the
+second and every member's vote.** They close items 1 to 4 without staff time, and
+they make the minutes unnecessary: the vote block records each member's position.
+
+| Date | Ordinance | Case | Moved, seconded | Ayes | Nays |
+|---|---|---|---|---|---|
+| June 15, 2021 | Ord. 21-29 | REZ2020-00024, Village Place Technology Park, proffer amendment and rezoning for data centers, ±45.46 acres, Gainesville district | Angry, Bailey | Angry, Bailey, Boddye, Franklin, Wheeler | Candland, Lawson, Vega |
+| June 15, 2021 | Ord. 21-30 | SUP2020-00037, Village Place Technology Park, special use permit for data centers outside the overlay | Angry, Bailey | the same five | the same three |
+| Sept. 7, 2021 | Ord. 21-48 | REZ2020-00022, Hunter Property, A-1 to M-2 for flex industrial and data centers, ±196.28 acres, Brentsville district | Lawson, Angry | Angry, Bailey, Candland, Franklin, Lawson, Vega, Wheeler | Boddye |
+| Oct. 19, 2021 | Ord. 21-58 | DPA2021-00016, zoning text amendment moving the Data Center Opportunity Zone Overlay District boundary at Innovation Park, about 174 acres | Lawson, Bailey | all eight | none |
+| Dec. 7, 2021 | Ord. 21-65 | REZ2021-00001, I-66 and Route 29 Technology Park, rezoning and proffer amendment, ±103.32 acres, Gainesville district | Boddye, Bailey | Angry, Bailey, Boddye, Franklin, Lawson, Wheeler | Candland, Vega |
+| Dec. 7, 2021 | Ord. 21-66 | SUP2021-00002, I-66 and Route 29 Technology Park, special use permit for data centers in B-1 | Boddye, Bailey | the same six | the same two |
+
+No member was absent from any of the six votes. The ePortal's completion dates,
+read on Nov. 9, match these dates. Item 3 is settled: the County adopted
+DPA2021-00016 as a zoning text amendment whose attachment is a map. The I-66
+ordinances name the applicant as Southview 66, LLC and the owners as Southview 66,
+LLC and Gainesville JM, LC. Neither says Lerner, so the map calls the matter by the
+County's name.
+
+**The Board's staff report for the I-66 case** (Dec. 7, 2021, 106 pages). The
+staff reports for the other four cases are on the ePortal (`downloads.md`,
+section 3).
+
+**Three Board meeting files for the Devlin Technology Park case**: Sept. 13, 2022
+(833 pages), Feb. 7, 2023 (590 pages) and Nov. 28, 2023 (1,158 pages). Each is the
+full agenda packet plus the Clerk's working record of the meeting: the vote tally
+sheets, the public comment sign-up sheets and the speaker lists. Two things in
+them matter here.
+
+1. **Item 5 has a record.** The Sept. 13, 2022 packet says the Board initiated
+   consideration of CPA2022-00015, Devlin Technology Park, by Res. No. 22-289 on
+   May 24, 2022, and referred it to the Planning Commission (packet pp. 720 and
+   726; the Planning Commission's Res. 22-077 of July 27, 2022, at p. 778, says
+   the same). The signed Res. 22-289 is not in the batch. It is the one document
+   still to get for item 5.
+2. **Sept. 13, 2022 was a deferral.** The Clerk's tally sheets for items 11-D
+   (the plan amendment) and 11-E (the rezoning) are struck through and marked
+   "Deferred", and the public hearing sign-up sheets are stamped "ITEM DEFERRED"
+   (pp. 717 to 719 and 801). No member's vote is recorded on them. The Feb. 7,
+   2023 file's sheet for its item 12-A has not been located yet among the
+   image-only pages. The Nov. 28, 2023 file ends with the adjournment sheet; the
+   signed outcome of that night, Ord. 23-52, is already read.
+
+The sign-up sheets carry residents' names and home addresses. The files stay in
+staging, as the ELECT files do. Nothing from those sheets is copied anywhere.
 
 ## Your reply (to send)
 
@@ -67,28 +98,27 @@ without staff time. The attachments to save are listed in `downloads.md`, sectio
 Dear Erica,
 
 Thank you for the quick and thorough answer. Yes, that approach is acceptable. I
-will review the ePortal records and the files you sent before the County spends
-staff time, and I will send an amended, narrower request if anything is still
-missing. Please hold the cost estimate until then. I have already opened the
-ePortal records for items 1 to 4, and each lists the Board staff report and the
-approved ordinance, so I expect to close those four from the portal and your files.
+have downloaded the eleven files from the share, and I will review the ePortal
+records before the County spends any staff time. Please hold the cost estimate.
 
-Three notes on the list.
+The files close items 1 to 4. The six ordinances (21-29, 21-30, 21-48, 21-58,
+21-65 and 21-66) record the motion, the second and each member's vote, so I no
+longer need the minutes for those matters, and I will take the staff reports from
+the ePortal. The I-66 and Route 29 Technology Park ordinances are the matter I
+called Lerner I-66.
 
-Item 4. Thank you for the Lerner I-66 case numbers. The ePortal record is titled
-I-66 & Route 29 Technology Park, so I take that to be the same matter.
+Item 5. The September 13, 2022 meeting file identifies the record I asked for:
+Resolution No. 22-289 of May 24, 2022, by which the Board initiated consideration
+of Comprehensive Plan Amendment #CPA2022-00015, Devlin Technology Park, and
+referred it to the Planning Commission. That signed resolution is the one
+document I still need under this request. If it is in the Board archive's Res-Ord
+2022 folder, a pointer to it is enough.
 
-Item 5. REZ2022-00022 is the Devlin Technology Park rezoning the Board decided on
-November 29, 2023, and I have that signed ordinance. What I asked for is the
-Board's earlier action initiating a comprehensive plan amendment for the Devlin
-Road area, in 2021 or 2022. If a resolution initiated it, that is the record I
-need. If the Board took no such vote, please say so. That answers my question.
+Item 6. Thank you for taking the listening sessions to the Clerk. If the Board
+took no recorded action on them in January 2022, a statement to that effect is
+all I need.
 
-Item 6. Thank you for taking the listening sessions to the Clerk. The same holds
-there: if the Board took no recorded action on them in January 2022, a statement
-to that effect is all I need.
-
-I have the file share and will download it this week.
+With that, I expect no further staff time on this request.
 
 Thank you,
 
@@ -100,20 +130,25 @@ Kristofer Harrison
 
 ## Notes for you on the reply (not part of the email)
 
-**Download the share yourself.** It takes a password, and I do not enter passwords.
-Open the link from the email in your browser, enter the password, and save every
-file to `data/dc-map/raw/pwc/foia2026-0249/` (the folder exists and git ignores it).
-Shares of this kind expire: do it this week. `downloads.md`, section 3, lists the
-ePortal cases and the Board archive to go with it.
+**The share is downloaded.** You saved the zip on Nov. 9 and it is unpacked in
+`data/dc-map/raw/pwc/foia2026-0249/` (eleven files; git ignores the folder). The
+zip in your Downloads folder is now a copy and can go:
+
+    rm "/Users/kristoferharrison/Downloads/Board documents - ordinances - meeting files.zip"
+
+`downloads.md`, section 3, lists what is still worth saving from the ePortal (the
+four staff reports) and from the Board archive (Res. 22-289, if the County does
+not send it).
 
 **Hosts checked 2026-11-09.** pwcfiles.pwcva.gov and lfportal.pwcgov.org answer
 scripts with a Cloudflare block (HTTP 403 on robots.txt), so both are browser-only.
 egcss.pwcgov.org, the ePortal, publishes no robots.txt (HTTP 404), as before.
 
-**Nothing on the map changes yet.** The six votes stay unverified until the signed
-records are read (`verification-log.md`, section 4). When the files are saved, the
-next step is to read each signed document and load the votes as `dc_vote_record`
-leads in the review queue.
+**What changes on the map.** Four of the six votes are read from the signed record
+(`verification-log.md`, section 4). The next step is to load them as
+`dc_vote_record` leads in the review queue, with the money windows they open
+(PLAN.md, section 10). Item 5 waits on Res. 22-289. Item 6 waits on the Clerk.
+Nothing reaches the map until the leads are reviewed.
 
 ## The request as sent, Nov. 5, 2026
 
@@ -177,7 +212,8 @@ is a useful answer.
 **A later Devlin case.** REZ2022-00022 (Devlin Technology Park) and REZ2022-00019
 (Hunter Property) are also in the county's layers. They are later cases and not part
 of this request. The County's Nov. 9 answer pointed to REZ2022-00022 for item 5 all
-the same; the reply above asks again for the initiation.
+the same; its Sept. 13, 2022 meeting file then named the initiation, Res. 22-289
+of May 24, 2022, and the reply above asks for that signed resolution.
 
 **Timing and cost.** Five working days to respond, twelve if the county explains in
 writing why it needs more. It may charge actual cost, with a deposit if the estimate

@@ -880,14 +880,18 @@ are left alone.
    automated access. A records request to the Clerk to the Board would
    close the gap; it goes out in your name. **Reported sent 2026-11-05:**
    `pwc-records-request.md`. **Answered 2026-11-09** (FOIA2026-0249): the County
-   gave case numbers for all six (DPA2021-00016 for the overlay amendment, which it
-   calls a map amendment; REZ2021-00001 and SUP2021-00002 for Lerner I-66;
-   REZ2022-00022 for Devlin, which is the 2023 rezoning already read, so item 5 is
-   still open), ePortal links, a password-protected share of Board meeting files and
-   ordinances, and sent item 6 to the Clerk. It asks whether you will review the
-   online records before it estimates staff time. The reply, yes, is drafted in
-   `pwc-records-request.md` and goes out in your name. The share is downloaded by
-   hand to `data/dc-map/raw/pwc/foia2026-0249/` (`downloads.md`, section 3).
+   gave case numbers for all six, ePortal links, a password-protected share, and
+   sent item 6 to the Clerk. **Files in hand the same day** (eleven files,
+   `data/dc-map/raw/pwc/foia2026-0249/`): six Clerk-attested ordinances close
+   items 1 to 4 (Village Place, June 15, 2021, 5-3; Hunter Property, Sept. 7,
+   2021, 7-1; DPA2021-00016, Oct. 19, 2021, 8-0; I-66 and Route 29 Technology
+   Park, the County's name for Lerner I-66, Dec. 7, 2021, 6-2;
+   `verification-log.md`, section 4). The Sept. 13, 2022 Devlin meeting file names
+   the item 5 record, Res. 22-289 of May 24, 2022, initiating CPA2022-00015; the
+   signed copy is still to get. Item 6 is with the Clerk. The reply, drafted in
+   `pwc-records-request.md`, says yes to reviewing online first and asks only for
+   Res. 22-289 and the Clerk's answer; it goes out in your name. Next: load the
+   four matters' votes as `dc_vote_record` leads.
 10. **Aerial imagery and robots.txt.** VGIN invites web GIS applications to use
     its imagery service, and its robots.txt bars automated agents from
     `/arcgis/`. The map's tiles come from each viewer's browser, not from a
@@ -944,7 +948,7 @@ marked resolved in local staging. `gateway-dates` stays open.
 
 | Key | Resolution | Where the published text is wrong |
 |---|---|---|
-| `vega-bloc` | Vega voted no on the Digital Gateway CPA and all three rezonings, on Devlin, Hornbaker and Innovation on the Parkway, and seconded Ord. 26-67 of Sept 22, 2026, which ended most by-right data centers (they stay by right inside the reduced overlay). She moved three approvals inside the overlay in her own Coles district, and was one of five votes against cutting the 90-day grace period to zero (Res. 26-559 failed 3-5). | Findings page, PWC Vega row: "Pro-development bloc." Evidence file §5: "Pro-development bloc"; chain 9: "pro-data-center bloc." (An earlier version quoted §5 as "pro-data-center bloc".) |
+| `vega-bloc` | Vega voted no on Village Place and I-66 and Route 29 Technology Park (2021), the Digital Gateway CPA and all three rezonings, Devlin, Hornbaker and Innovation on the Parkway, voted yes on Hunter Property and the Innovation Park overlay amendment (2021), and seconded Ord. 26-67 of Sept 22, 2026, which ended most by-right data centers (they stay by right inside the reduced overlay). She moved three approvals inside the overlay in her own Coles district, and was one of five votes against cutting the 90-day grace period to zero (Res. 26-559 failed 3-5). | Findings page, PWC Vega row: "Pro-development bloc." Evidence file §5: "Pro-development bloc"; chain 9: "pro-data-center bloc." (An earlier version quoted §5 as "pro-data-center bloc".) |
 | `pwc-board-money-period` | $199,495 of $297,741 is H2 2025 (PW Times, Feb 15, 2026). H1 2026 data-center money was $95,350 of $316,123, 30.2%. | Virginia case study, Vega callout: "two-thirds of the whole board's money in the first half of 2026." Evidence file: "(~2/3)" on $95,350. Found on recheck (2026-11-02): the same callout gives "$15,000 from CloudHQ's growth officer to her PAC"; ELECT shows Keith Harney's $15,000 (9/17/2025) went to her campaign committee, Friends of Yesli Vega (report 480495, line 13066079), and lists him as CFO of Cloud HQ LLC. The callout's Duarte Mulhausen and Kuhn gifts are not in the saved filings and were not checked. |
 | `ibew-in-kind` | One row: IBEW Local 26 to Wheeler, $55,000 in kind, 3/27/2023 (report 321216). Franklin, Bailey and Angry each got $7,600 cash from the national IBEW PAC in 2022 and 2023; Angry got $2,600 more on May 30, 2024. | Findings page, row "PWC Chair Ann Wheeler (D) and three supervisors," whose money column reads "IBEW Local 26 $55K in-kind." |
 | `gateway-dates` | CPA by Res. 22-508, Nov 1, 2022, 5-2. Rezonings by Ord. 23-57/58/59, Dec 13, 2023, each 4-3-1. Only the rezonings were voided. | None found in the repo. |
