@@ -971,7 +971,12 @@ are left alone.
     (c) a custom subdomain pointed at the branch, since custom domains are
     unprotected, which needs a DNS record at Namecheap. Comments through
     Vercel's own toolbar need a Vercel account either way, so the banner asks
-    for comments by email. **Open.**
+    for comments by email. **Resolved 2026-11-09: you chose (a).** A
+    protection-bypass secret was generated on the project with the Vercel CLI
+    and handed to you in the conversation; it is in no file here. The link
+    is the branch alias with `?x-vercel-protection-bypass=<secret>&x-vercel-set-bypass-cookie=true`,
+    which sets a cookie so later pages open without the token. Revoke it in
+    the project's deployment-protection settings when the review ends.
 
 ## 13. Changes after results
 

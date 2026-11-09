@@ -793,3 +793,11 @@ Not for publication" and gives the comments address, the grouping
 controls are absent, and the table lists the 205 open projects. The
 project's deployment protection still asks outsiders for a Vercel
 sign-in; the choice is section 12, item 17.
+
+**The bypass link (2026-11-09).** At your instruction a deployment
+protection bypass secret was generated on the project with the Vercel
+CLI, noted "Data center map review copy, shared with invited readers",
+and given to you in the conversation only. Opened in the app's own
+browser, which holds no Vercel session, the branch alias with the token
+set the bypass cookie, dropped the token from the address and showed the
+review copy's banner. The secret appears in no file in this repository.
