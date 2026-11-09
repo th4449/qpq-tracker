@@ -1,23 +1,42 @@
 // src/components/data-centers/StateFederal.tsx
 //
 // The study's front page is state money. This block sets the same payer
-// families' federal giving beside it, each vehicle on its own line and
-// each kind kept apart (PLAN.md section 15.3). The federal figures are a
-// dated reading of the FEC's bulk files (data/data-centers/
-// federal-pac-giving.json, written by scripts/ingest/fec-data-center-pacs.js);
-// the state split is a dated reading of the study's rows
-// (data/data-centers/state-split.json). The hero's state total is live.
+// families' federal money beside it, every vehicle on its own line and,
+// at your request of 2026-11-09, pulled together into one federal figure
+// with its composition in view (PLAN.md section 15.3, item 16). Super PAC
+// money is shown as its own line inside that figure, never merged into
+// the direct-giving lines. The federal figures are dated readings of the
+// FEC's bulk files (data/data-centers/federal-pac-giving.json and
+// federal-people-giving.json); the state split is a dated reading of the
+// study's rows (state-split.json). The hero's state total is live.
 import Link from "next/link";
 import federal from "../../../data/data-centers/federal-pac-giving.json";
+import people from "../../../data/data-centers/federal-people-giving.json";
 import stateSplit from "../../../data/data-centers/state-split.json";
 import { fmtMoneyShort, fmtNum } from "@/lib/data-centers";
 
 const longDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s'-])\S/g, (c) => c.toUpperCase());
+
+// The owners and chief executives whose cheques were found, by family, as
+// surnames: "Musk (Tesla); Ellison and Catz (Oracle)".
+function ownersNamed(): string {
+  const byFamily = new Map<string, Set<string>>();
+  for (const r of people.owner_rows) {
+    const surname = titleCase(r.name.split(",")[0].trim());
+    byFamily.set(r.family, (byFamily.get(r.family) ?? new Set()).add(surname));
+  }
+  return [...byFamily.entries()].map(([family, names]) => `${[...names].join(" and ")} (${family})`).join("; ");
+}
 
 export function StateFederal({ stateTotal, states }: { stateTotal: number; states: number }) {
   const f = federal.totals;
   const s = stateSplit;
   const latestCoverage = federal.families.flatMap((fam) => fam.committees.map((c) => c.coverage_end["2026"])).filter((d): d is string => Boolean(d)).sort().at(-1) ?? null;
+  const direct = f.contributions_to_committees.all + people.employees.amount + people.owners.amount + people.company_other.amount;
+  const all = direct + people.super_pacs.amount;
+  const topSuper = people.super_pacs.families.slice(0, 3);
+  const employeeKinds = people.employees.by_recipient_kind;
   return (
     <section id="state-federal" aria-labelledby="state-federal-title" className="mb-10 rounded-lg border border-[#D9DEE4] bg-white p-5 sm:p-6 scroll-mt-6">
       <div className="flex items-baseline justify-between gap-4 mb-1">
@@ -26,9 +45,9 @@ export function StateFederal({ stateTotal, states }: { stateTotal: number; state
         </h2>
       </div>
       <p className="text-[13.5px] leading-[1.7] text-[#475569] mb-5 max-w-[820px]">
-        Everything above is money in the states. The same {federal.totals.families_with_a_pac} payer families keep federal PACs, and
-        the FEC&rsquo;s files show what those gave in Washington over the same years. Each line below is one kind of money,
-        and the kinds are not added together.
+        Everything above is money in the states. The FEC&rsquo;s files show what the same payer families, their PACs,
+        their employees and their owners gave in Washington over the same years. Each vehicle is its own line below;
+        the federal figure pulls them together and shows what is in it.
       </p>
       <div className="grid gap-6 md:grid-cols-2">
         <div>
@@ -43,19 +62,23 @@ export function StateFederal({ stateTotal, states }: { stateTotal: number; state
         <div>
           <h3 className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[#64748B] mb-2">In Washington, FEC filings, 2023 to {latestCoverage ? longDate(latestCoverage) : "the latest filing"}</h3>
           <dl className="text-[13.5px] leading-[1.6] text-[#1F2937]">
-            <Row n={fmtMoneyShort(f.contributions_to_committees.all)} label={`from the same companies' ${f.committees} federal PACs to federal candidates and committees, as the PACs report it (FEC Form 3X, line 23)`} />
-            <Row n={fmtMoneyShort(f.to_candidates)} label={`of it itemized to ${fmtNum(f.candidates)} federal candidates: ${fmtMoneyShort(f.by_office.H)} House, ${fmtMoneyShort(f.by_office.S)} Senate`} sub />
-            <Row n="$0" label="from company treasuries: federal law bars a company from giving to a federal candidate or party, so the federal figure is employee-PAC money alone" sub />
+            <Row n={fmtMoneyShort(all)} label="from every vehicle tied to the same companies: their PACs, their employees, their owners and chief executives, their treasuries, and all of these to super PACs" />
+            <Row n={fmtMoneyShort(direct)} label="of it is direct giving to federal candidates, parties and PACs, the federal counterpart of the state figure" sub />
+            <Row n={fmtMoneyShort(f.contributions_to_committees.all)} label={`from the companies' ${f.committees} federal PACs, as the PACs report it (FEC Form 3X, line 23); ${fmtMoneyShort(f.to_candidates)} of it itemized to ${fmtNum(f.candidates)} candidates`} sub />
+            <Row n={fmtMoneyShort(people.employees.amount)} label={`from employees' own cheques, by the employer each donor reported, after leaving out gifts to their own company's PAC: ${fmtMoneyShort(employeeKinds.candidate)} to candidates, ${fmtMoneyShort(employeeKinds.party)} to parties, ${fmtMoneyShort(employeeKinds.pac)} to other PACs and joint fundraising committees`} sub />
+            <Row n={fmtMoneyShort(people.owners.amount)} label={`from owners and chief executives by name, to candidates, parties and leadership PACs: ${ownersNamed()}`} sub />
+            <Row n={fmtMoneyShort(people.company_other.amount)} label="from company treasuries to federal committees other than super PACs; federal law bars a company from giving to a candidate or party's campaign account" sub />
+            <Row n={fmtMoneyShort(people.super_pacs.amount)} label={`to super PACs from the same companies, their owners and their employees, a different kind of money from the lines above: ${topSuper.map((fam) => `${fam.family} ${fmtMoneyShort(fam.amount)}`).join(", ")}`} sub />
           </dl>
         </div>
       </div>
       <p className="mt-5 text-[12.5px] leading-[1.7] text-[#64748B]">
-        Super PAC money, the companies&rsquo; owners&rsquo; and executives&rsquo; own cheques, and lobbying are other kinds and sit in the{" "}
-        <Link href="/data-centers/findings#s-6-1" className="text-[#2563EB] underline">federal findings</Link>. Federal figures are
-        read from the FEC&rsquo;s bulk files of {longDate(federal.source.files["pas226.zip"].saved)} (committee master, PAC summary and
-        itemized committee-to-candidate contributions, 2024 and 2026 cycles; memo lines and independent expenditures left out);
-        the state split from the study&rsquo;s loaded rows on {longDate(s.as_of)}. The largest federal givers among the
-        families: {federal.families.slice(0, 5).map((fam) => `${fam.family} ${fmtMoneyShort(fam.contributions_to_committees)}`).join("; ")}.
+        The federal lines are read from the FEC&rsquo;s bulk files of {longDate(federal.source.files["pas226.zip"].saved)}: the committee master, PAC summary and
+        itemized committee-to-candidate files for the PACs, and the individual-contribution files for everyone else (2024 and 2026 cycles; memo lines,
+        conduit receipts and independent expenditures left out; refunds netted). A person counts as an employee by the employer written on the filing,
+        and as an owner only when the name and the employer or occupation both match. The state split is read from the study&rsquo;s loaded rows on {longDate(s.as_of)}.
+        Lobbying is a further kind and stays in the <Link href="/data-centers/findings#s-6-1" className="text-[#2563EB] underline">federal findings</Link>.
+        The largest PAC givers among the families: {federal.families.slice(0, 5).map((fam) => `${fam.family} ${fmtMoneyShort(fam.contributions_to_committees)}`).join("; ")}.
       </p>
     </section>
   );

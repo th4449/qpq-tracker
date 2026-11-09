@@ -801,3 +801,50 @@ and given to you in the conversation only. Opened in the app's own
 browser, which holds no Vercel session, the branch alias with the token
 set the bypass cookie, dropped the token from the address and showed the
 review copy's banner. The secret appears in no file in this repository.
+
+**The other federal vehicles (2026-11-09).** With your approval the two
+individual-contribution files were downloaded (indiv24.zip 4,244,364,507
+bytes, SHA-256 `f7603beecf5e…`; indiv26.zip 2,498,258,422 bytes,
+`436528f8563d…`), each holding `itcont.txt` and the same rows again split
+by date, so only `itcont.txt` is read: 94,901,331 rows across the 2024
+and 2026 cycles. `fec-data-center-people.js` sorts the payer families'
+money into four vehicles, each its own figure (PLAN.md section 12, item
+16): employees by the employer written on the filing, $53,762,993
+(125,543 rows: $15.4M to candidates, $5.4M to parties, $33.0M to other
+PACs and joint fundraising committees, the Harris Victory Fund $11.6M
+and the Trump 47 Committee $1.6M the largest); owners and chief
+executives by a named list confirmed against employer or occupation,
+$2,352,150 (139 rows: Musk, Catz, Ellison, Gates, Ballmer, Bezos, Jassy;
+Brin, Page, Pichai, Zuckerberg and Nadella gave nothing itemized under
+the rules); super PACs and hybrid PACs from the companies, their owners
+and their employees, $351,507,388 (America PAC $217.8M, CLF $32.0M, MAGA
+Inc. $30.0M, SLF $20.8M; Tesla $293.5M of the total, Energy Transfer
+$42.8M, Google $6.9M); company treasuries to other federal committees,
+$90,337. Left out: memo lines; the conduits ActBlue and WinRed by id;
+gifts to the family's own PAC, counted once when the PAC gives it on.
+Refunds are netted. The committee master gives each recipient's kind.
+
+Four rules changed between the first and the final pass, each from the
+output itself: a self-employed dentist named Lawrence D. Page had
+matched Google's co-founder on $125, so "self-employed" confirms no one
+but Musk; "PECO" alone had matched PECO Foods, and "Constellation"
+alone Constellation Brands, Constellation Bio and the Constellations
+Group, so both need the energy company's words; the Microsoft Alumni
+Foundation is not Microsoft; and Salt River Project's employee PAC,
+which files under the Salt River Valley Water Users' Association, is
+now the family's own PAC (line 23 $387,000 in 2026), so the PAC figure
+rose to $38,702,167 across 50 PACs of 43 families and its employees'
+$693,069 to it left the employees' line. One rule was tried and
+reverted: dropping lines whose memo reads "* Earmarked contribution:
+see below" removed $22M, and a sample of Google employees' gifts to
+Montanans for Tester showed that wording on the receiving committee's
+own lines, without a memo flag; it marks a gift that came through a
+conduit, not the conduit's receipt. Fight for the People PAC, $5.4M of
+such lines, therefore counts as a recipient.
+
+Pulled together as you asked: $94.9M of direct giving to federal
+candidates and committees from every vehicle, beside the state figure
+of $148.4M; super PAC money, $351.5M, is shown as its own line and
+named as a different kind. The front page's Method paragraph records
+this block as its one marked exception to "nothing adds across kinds".
+The inaugural committee's donor report is still to read by hand.

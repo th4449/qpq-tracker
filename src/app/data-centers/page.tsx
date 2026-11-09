@@ -442,8 +442,10 @@ export default async function DataCentersPage() {
           states&rsquo; own filing systems (and VPAP for Virginia), 2023 to the latest filing, with Louisiana&rsquo;s file
           from 2015. Transfers between a politician&rsquo;s own committees, conduit memo lines and gifts from the
           opposing side (Clean Virginia, local opposition committees) are left out. Executives&rsquo; personal cheques,
-          super PAC spending, 527 transfers and lobbying are different kinds of money. The report keeps them apart.
-          Nothing on this page adds across kinds. The federal lobbying figure, {fmtMoneyShort(totals.lda_amount)} of
+          super PAC spending, 527 transfers and lobbying are different kinds of money. The report keeps them apart, and
+          nothing on this page adds across kinds, with one marked exception: the state-and-federal block above pulls
+          the same companies&rsquo; federal vehicles together into one figure and lists what is in it, line by line.
+          The federal lobbying figure, {fmtMoneyShort(totals.lda_amount)} of
           client spend on {totals.lda_filings} filings that mention data centers, is an upper bound: a filing&rsquo;s
           amount covers every issue on it.
         </p>

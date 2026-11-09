@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-09T20:37:46.093Z",
+  "generated_at": "2026-11-09T23:47:47.691Z",
   "since": "2023-01-01",
   "cycles": [
     2024,
@@ -912,6 +912,39 @@
       "to_candidates": 469500
     },
     {
+      "family": "Salt River Project",
+      "committees": [
+        {
+          "id": "C00048579",
+          "name": "SALT RIVER VALLEY WATER USERS' ASSOCIATION POLITICAL INVOLVEMENT COMMITTEE ( SRPPIC)",
+          "connected_org": "SALT RIVER VALLEY WATER USERS' ASSOCIATION POLITICAL INVOLVEMENT COMMITTEE ( SRPPIC)",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 301500,
+            "2026": 387000,
+            "all": 688500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 451500,
+          "candidate_rows": 302,
+          "candidates": 122,
+          "by_office": {
+            "H": 350500,
+            "S": 101000,
+            "P": 0
+          },
+          "first": "2023-01-13",
+          "last": "2026-09-16"
+        }
+      ],
+      "contributions_to_committees": 688500,
+      "to_candidates": 451500
+    },
+    {
       "family": "Meta",
       "committees": [
         {
@@ -1606,18 +1639,18 @@
     }
   ],
   "totals": {
-    "families_with_a_pac": 42,
-    "committees": 49,
+    "families_with_a_pac": 43,
+    "committees": 50,
     "contributions_to_committees": {
-      "2024": 18879208.65,
-      "2026": 19134458.34,
-      "all": 38013666.989999995
+      "2024": 19180708.65,
+      "2026": 19521458.34,
+      "all": 38702166.989999995
     },
-    "to_candidates": 20436491,
-    "candidates": 621,
+    "to_candidates": 20887991,
+    "candidates": 631,
     "by_office": {
-      "H": 16950411,
-      "S": 3404480,
+      "H": 17300911,
+      "S": 3505480,
       "P": 3000
     }
   }

@@ -961,8 +961,16 @@ are left alone.
     and occupation; (d) company, owner and executive money to super PACs, a
     different kind, shown beside, not added; (e) inaugural committee gifts, read
     by hand from the FEC filing. (b) to (d) need the FEC's individual-contribution
-    files, indiv24.zip (4.24 GB) and indiv26.zip (2.50 GB). **Approved and
-    downloading 2026-11-09.**
+    files, indiv24.zip (4.24 GB) and indiv26.zip (2.50 GB). **Done 2026-11-09 for
+    (a) to (d)** (`scripts/ingest/fec-data-center-people.js`;
+    `data/data-centers/federal-people-giving.json`; `verification-log.md`,
+    section 10): PACs $38.7M, employees $53.8M, owners and chief executives
+    $2.4M, company treasuries to other committees $90,337, together $94.9M of
+    direct giving; and $351.5M to super PACs, $293.5M of it one person's, Elon
+    Musk's, counted because Tesla is a payer family. The front-page block shows
+    every line and the pulled-together figure; the Method paragraph names this
+    as the page's one marked exception to "nothing adds across kinds". (e), the
+    inaugural committee's donor report, is still to read by hand.
 17. **Who can open the review copy** (section 15.4). Deployment protection
     keeps previews behind a Vercel sign-in. To let invited readers in without
     one: (a) a protection-bypass link, a secret token in the URL that I can

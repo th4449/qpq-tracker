@@ -48,6 +48,13 @@ describe("fec-data-center-people", () => {
     expect(classify(row({ CMTE_ID: "C00000003" }), committees, familyPacs)).toMatchObject({ vehicle: "super_pacs", who: "employee" });
     expect(classify(row({ CMTE_ID: "C00360354" }), committees, familyPacs)).toBeNull();
     expect(classify(row({ MEMO_CD: "X" }), committees, familyPacs)).toBeNull();
+    // The receiving committee's line for a conduit gift counts; the conduit's own receipt does not.
+    expect(classify(row({ TRANSACTION_TP: "15E", MEMO_TEXT: "* EARMARKED CONTRIBUTION: SEE BELOW" }), committees, familyPacs)).toMatchObject({ vehicle: "employees" });
+    expect(classify(row({ TRANSACTION_TP: "15E", MEMO_TEXT: "EARMARKED FOR KAINE FOR VIRGINIA", CMTE_ID: "C00401224" }), committees, familyPacs)).toBeNull();
+    expect(familyOfEmployer("PECO FOODS")).toBeNull();
+    expect(familyOfEmployer("PECO ENERGY")).toBe("Exelon (ComEd, PECO)");
+    expect(familyOfEmployer("CONSTELLATIONS GROUP LTD")).toBeNull();
+    expect(familyOfEmployer("MICROSOFT ALUMNI FOUNDATION")).toBeNull();
     expect(classify(row({ CMTE_ID: "C00401224" }), committees, familyPacs)).toBeNull();
     expect(classify(row({ TRANSACTION_DT: "11012022" }), committees, familyPacs)).toBeNull();
     expect(classify(row({ EMPLOYER: "RETIRED" }), committees, familyPacs)).toBeNull();

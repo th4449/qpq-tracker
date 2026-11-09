@@ -73,7 +73,9 @@ const FAMILIES = [
   ["PacifiCorp", /pacificorp|pacific power|rocky mountain power/i],
   ["Data Center Coalition", /data center coalition/i],
   ["NiSource / NIPSCO", /nisource|northern indiana public service/i],
-  ["Salt River Project", /salt river project/i],
+  // SRP's employee PAC files under the Salt River Valley Water Users'
+  // Association, the project's agricultural arm.
+  ["Salt River Project", /salt river project|salt river valley water users/i],
   ["El Paso Electric", /el paso electric/i],
   ["WEC Energy Group", /wec energy|wisconsin energy|wisconsin electric/i],
   ["CloudHQ", /cloud ?hq/i],

@@ -59,8 +59,12 @@ const EMPLOYER_OVERRIDES = {
   PPL: /^ppl\b/i,
   "APS / Pinnacle West": /pinnacle west|arizona public service/i,
   "Salt River Project": /salt river project/i,
-  "Exelon (ComEd, PECO)": /exelon|comed|commonwealth edison|\bpeco\b|\bbge\b|baltimore gas|pepco|delmarva|atlantic city electric/i,
-  "Constellation Energy": /^constellation(?!\s*brands)/i,
+  // "PECO" alone pulled in PECO Foods, a poultry company, on the first run;
+  // "Constellation" alone pulled in Constellation Brands, Constellation Bio
+  // and the Constellations Group. Both now need the energy company's words.
+  "Exelon (ComEd, PECO)": /exelon|comed|commonwealth edison|peco energy|peco,? an exelon|\bbge\b|baltimore gas|pepco|delmarva|atlantic city electric/i,
+  "Constellation Energy": /^constellation\s+(energy|nuclear|newenergy)/i,
+  Microsoft: /^microsoft(?!\s*alumni)/i,
   "Southern Company / Georgia Power": /southern company|southern co\b|georgia power|alabama power|mississippi power|southern nuclear|southern power/i,
   Sempra: /sempra|sdg&e|san diego gas|socalgas|southern california gas/i,
   "Edison International": /edison international|southern california edison|\bsce\b/i,
@@ -78,10 +82,13 @@ const employerRules = FAMILIES.map(([family, re]) => [family, EMPLOYER_OVERRIDES
 const OWNERS = [
   { family: "Amazon", role: "founder and executive chair", name: /^BEZOS,\s*JEFF/i, confirm: /amazon|bezos|blue origin/i },
   { family: "Amazon", role: "chief executive", name: /^JASSY,\s*ANDR/i, confirm: /amazon/i },
-  { family: "Google", role: "co-founder", name: /^BRIN,\s*SERGEY/i, confirm: /google|alphabet|bayshore|self/i },
-  { family: "Google", role: "co-founder", name: /^PAGE,\s*(LAWRENCE|LARRY)/i, confirm: /google|alphabet|self/i },
+  // "Self-employed" confirms no one but Musk, who files that way: a
+  // self-employed dentist named Lawrence D. Page matched the Google
+  // co-founder on the first run (2026-11-09).
+  { family: "Google", role: "co-founder", name: /^BRIN,\s*SERGEY/i, confirm: /google|alphabet|bayshore/i },
+  { family: "Google", role: "co-founder", name: /^PAGE,\s*(LAWRENCE|LARRY)/i, confirm: /google|alphabet/i },
   { family: "Google", role: "chief executive", name: /^PICHAI,\s*SUNDAR/i, confirm: /google|alphabet/i },
-  { family: "Meta", role: "founder and chief executive", name: /^ZUCKERBERG,\s*MARK/i, confirm: /meta|facebook|chan zuckerberg|self/i },
+  { family: "Meta", role: "founder and chief executive", name: /^ZUCKERBERG,\s*MARK/i, confirm: /meta|facebook|chan zuckerberg/i },
   { family: "Microsoft", role: "chief executive", name: /^NADELLA,\s*SATYA/i, confirm: /microsoft/i },
   { family: "Microsoft", role: "co-founder", name: /^GATES,\s*(WILLIAM|BILL)/i, confirm: /microsoft|gates|cascade/i },
   { family: "Microsoft", role: "former chief executive and largest individual shareholder", name: /^BALLMER,\s*STEVE/i, confirm: /ballmer|clippers|microsoft/i },
@@ -118,15 +125,28 @@ function recipientKind(cmte) {
   return "pac";
 }
 
-function newTally() { return { amount: 0, rows: 0, recipients: new Set(), donors: new Set(), by_recipient_kind: { candidate: 0, party: 0, pac: 0, super_pac: 0, unknown: 0 } }; }
+function newTally() { return { amount: 0, rows: 0, recipients: new Set(), donors: new Set(), by_recipient_kind: { candidate: 0, party: 0, pac: 0, super_pac: 0, unknown: 0 }, by_recipient: new Map(), by_employer: new Map() }; }
 function add(t, row, amount) {
   t.amount += amount; t.rows += 1; t.recipients.add(row.CMTE_ID); t.donors.add(`${row.NAME}|${row.ZIP_CODE?.slice(0, 5)}`);
+  // For the reviewer's eye: where the money went, and the employer strings
+  // the rules matched, so a mis-sorted recipient or a look-alike employer
+  // shows up in the output.
+  t.by_recipient.set(row.CMTE_ID, (t.by_recipient.get(row.CMTE_ID) ?? 0) + amount);
+  const emp = (row.EMPLOYER ?? "").trim().toUpperCase();
+  if (emp) t.by_employer.set(emp, (t.by_employer.get(emp) ?? 0) + amount);
 }
+const top = (m, n) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => [k, Math.round(v)]);
 
 // One row of the individual file against the rules. Returns null when it
 // is not counted, else {vehicle, family, kind, owner?}.
 function classify(row, committees, familyPacIds, since = SINCE) {
   if (row.MEMO_CD === "X") return null;
+  // "* Earmarked contribution: see below" is the receiving committee's
+  // own line for a gift that came through a conduit; the memo line below
+  // it names the conduit and is left out by MEMO_CD. The conduits' own
+  // receipts (ActBlue, WinRed) are left out by id. A pass over 2026-11-09
+  // that dropped "see below" lines removed $22M of real receipts and was
+  // reverted.
   const date = isoDate(row.TRANSACTION_DT);
   if (!date || date < since) return null;
   if (CONDUITS.has(row.CMTE_ID)) return null;
@@ -147,16 +167,24 @@ function classify(row, committees, familyPacIds, since = SINCE) {
   return { vehicle: owner ? "owners" : "employees", family, kind, who: owner ? "owner" : "employee", owner };
 }
 
-function summarize(tallies, ownerRows) {
+function summarize(tallies, ownerRows, committees = new Map()) {
   const out = {};
+  const nameOf = (id) => { const c = committees.get(id); return c ? `${c.CMTE_NM} [${c.CMTE_TP}/${c.CMTE_DSGN}]` : id; };
   for (const [vehicle, byFamily] of Object.entries(tallies)) {
-    const families = Object.entries(byFamily).map(([family, t]) => ({ family, amount: Math.round(t.amount), rows: t.rows, recipients: t.recipients.size, donors: t.donors.size, by_recipient_kind: Object.fromEntries(Object.entries(t.by_recipient_kind).map(([k, v]) => [k, Math.round(v)])) }))
-      .sort((a, b) => b.amount - a.amount);
+    const families = Object.entries(byFamily).map(([family, t]) => ({
+      family, amount: Math.round(t.amount), rows: t.rows, recipients: t.recipients.size, donors: t.donors.size,
+      by_recipient_kind: Object.fromEntries(Object.entries(t.by_recipient_kind).map(([k, v]) => [k, Math.round(v)])),
+      top_recipients: top(t.by_recipient, 8).map(([id, v]) => [id, nameOf(id), v]),
+      top_employers: top(t.by_employer, 6),
+    })).sort((a, b) => b.amount - a.amount);
+    const allRecipients = new Map();
+    for (const t of Object.values(byFamily)) for (const [id, v] of t.by_recipient) allRecipients.set(id, (allRecipients.get(id) ?? 0) + v);
     out[vehicle] = {
       amount: families.reduce((n, f) => n + f.amount, 0),
       rows: families.reduce((n, f) => n + f.rows, 0),
       families,
       by_recipient_kind: ["candidate", "party", "pac", "super_pac", "unknown"].reduce((o, k) => ({ ...o, [k]: families.reduce((n, f) => n + f.by_recipient_kind[k], 0) }), {}),
+      top_recipients: top(allRecipients, 40).map(([id, v]) => [id, nameOf(id), v]),
     };
   }
   out.owner_rows = ownerRows.sort((a, b) => a.date.localeCompare(b.date));
@@ -214,7 +242,7 @@ async function main() {
     lines += n;
     console.error(`${name}: ${n} lines read`);
   }
-  const summary = summarize(tallies, ownerRows);
+  const summary = summarize(tallies, ownerRows, committees);
   const out = {
     generated_at: new Date().toISOString(), since: SINCE, cycles: CYCLES, lines_read: lines,
     source: { url: "https://www.fec.gov/data/browse-data/?tab=bulk-data", files, method: "itemized individual and organization contributions (indiv files) dated on or after 2023-01-01; memo lines and conduit receipts (ActBlue, WinRed) left out; refunds kept; employees by the employer the donor reported, matched to a payer family; owners by a named list confirmed against employer or occupation; gifts to the family's own PAC left out because the PAC's own giving is counted; recipient kind from the committee master" },

@@ -5,6 +5,7 @@
 // another (PLAN.md section 15.3).
 import { describe, expect, it } from "vitest";
 import federal from "../../data/data-centers/federal-pac-giving.json";
+import people from "../../data/data-centers/federal-people-giving.json";
 import stateSplit from "../../data/data-centers/state-split.json";
 
 describe("federal PAC giving file", () => {
@@ -28,6 +29,41 @@ describe("federal PAC giving file", () => {
     expect(federal.since).toBe("2023-01-01");
     expect(federal.cycles).toEqual([2024, 2026]);
     for (const file of Object.values(federal.source.files)) expect(file.saved).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("federal people giving file", () => {
+  const vehicles = ["employees", "owners", "super_pacs", "company_other"] as const;
+
+  it("each vehicle's total is the sum of its families and of its recipient kinds", () => {
+    for (const v of vehicles) {
+      const t = people[v];
+      expect(t.families.reduce((n, f) => n + f.amount, 0), v).toBe(t.amount);
+      expect(Object.values(t.by_recipient_kind).reduce((n, x) => n + x, 0), v).toBe(t.amount);
+    }
+  });
+
+  it("keeps super PAC money out of the direct-giving vehicles and only super PAC money in its own", () => {
+    expect(people.employees.by_recipient_kind.super_pac).toBe(0);
+    expect(people.owners.by_recipient_kind.super_pac).toBe(0);
+    expect(people.company_other.by_recipient_kind.super_pac).toBe(0);
+    expect(people.super_pacs.by_recipient_kind.super_pac).toBe(people.super_pacs.amount);
+  });
+
+  it("names an owner only with an employer or occupation on the filing, and never the look-alike dentist", () => {
+    for (const r of people.owner_rows) {
+      expect(r.family.length).toBeGreaterThan(0);
+      expect((r.employer ?? "") + (r.occupation ?? "")).not.toBe("");
+      expect(r.occupation ?? "").not.toMatch(/dentist/i);
+    }
+    expect(people.owner_rows.some((r) => /^MUSK, ELON/.test(r.name) && r.family === "Tesla")).toBe(true);
+  });
+
+  it("reads both cycles since 2023 from the main member of each individual file", () => {
+    expect(people.since).toBe("2023-01-01");
+    expect(people.cycles).toEqual([2024, 2026]);
+    expect(people.lines_read).toBeGreaterThan(90_000_000);
+    expect(people.source.method).toMatch(/conduit/);
   });
 });
 
