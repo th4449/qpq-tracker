@@ -380,8 +380,17 @@ export type ReviewPayload = {
   state_decisions?: ReviewStateDecision[];
 };
 
+// Review mode runs on a local machine, or on a Vercel preview deployment
+// of the review branch so invited readers can see the unverified copy and
+// comment (PLAN.md section 15.4). Never in production.
 export function reviewModeEnabled(): boolean {
-  return process.env.DC_MAP_REVIEW === "1" && !process.env.VERCEL_ENV;
+  return process.env.DC_MAP_REVIEW === "1" && process.env.VERCEL_ENV !== "production";
+}
+
+// Review decisions write to the local staging database, so only the local
+// copy takes them; a deployed review copy is read-only.
+export function reviewWritable(): boolean {
+  return reviewModeEnabled() && !process.env.VERCEL_ENV;
 }
 
 export async function getReviewPayload(): Promise<ReviewPayload | null> {

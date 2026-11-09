@@ -79,7 +79,11 @@ data/littlesis/
 # Data center money map: files saved by hand (docs/reports/data-center-map/downloads.md)
 # and the local Supabase staging stack
 data/dc-map/raw/
-data/dc-map/review/
+# The review payload is committed on the review branch so a preview
+# deployment can show it (PLAN.md section 15.4); everything else in the
+# folder stays local.
+data/dc-map/review/*
+!data/dc-map/review/payload.json
 # FEC bulk files saved by hand for the data center study's federal comparison
 # (PLAN.md section 15.3); public domain, but large and rewritten weekly.
 data/fec-bulk/

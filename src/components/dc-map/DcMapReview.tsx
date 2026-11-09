@@ -269,7 +269,10 @@ function drawLabels(layer: d3.Selection<SVGGElement, unknown, null, undefined>, 
   });
 }
 
-export function DcMapReview({ payload }: { payload: ReviewPayload }) {
+// `readOnly`: a deployed review copy for invited readers. Review decisions
+// write to the local staging database, so the controls are left out and
+// the banner asks for comments instead (PLAN.md section 15.4).
+export function DcMapReview({ payload, readOnly = false }: { payload: ReviewPayload; readOnly?: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
@@ -965,7 +968,11 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const titleOf = useCallback((k: string) => { const p = projectsByKey.get(k); return p ? projectTitle(p) : k; }, [projectsByKey]);
 
   const project = selected ? projectsByKey.get(selected) ?? null : null;
-  const review = project ? (
+  const review = project ? readOnly ? (
+    <p className="text-[13px] text-[#57534B] border-l-2 border-[#BDB6A6] pl-2">
+      This is a reading copy. Grouping decisions are taken on the maintainer&rsquo;s machine; send what you see to the address in the banner.
+    </p>
+  ) : (
     <ReviewControls project={project} reviewer={reviewer} onReviewer={saveReviewer} busy={busy} error={reviewError}
       units={unitOptions(project)} mergeCandidates={mergeCandidatesFor(project)} titleOf={titleOf} onSelect={(k) => setSelected(k)}
       onDecide={(action, note) => act({ action, key: project.proposal_key, note })}
@@ -1012,11 +1019,17 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
           <span>
             <strong className="font-semibold text-[#1C1B19]">Review copy.</strong> Unverified leads from local staging, {new Date(payload.generated_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/New_York" })}. Not for publication.
           </span>
-          <label className="sm:ml-auto flex items-center gap-2">
-            Reviewer
-            <input value={reviewer} onChange={(e) => saveReviewer(e.target.value)} maxLength={80} placeholder="Your name"
-              className="px-1 py-0.5 border-b border-[#57534B] bg-transparent text-[#1C1B19] w-40 outline-none focus:border-[#B4472A]" />
-          </label>
+          {readOnly ? (
+            <span className="sm:ml-auto">
+              Comments to <a href="mailto:kristofer@dekleptocracy.org" className={LINK}>kristofer@dekleptocracy.org</a>: name the project or official, and what the record shows instead.
+            </span>
+          ) : (
+            <label className="sm:ml-auto flex items-center gap-2">
+              Reviewer
+              <input value={reviewer} onChange={(e) => saveReviewer(e.target.value)} maxLength={80} placeholder="Your name"
+                className="px-1 py-0.5 border-b border-[#57534B] bg-transparent text-[#1C1B19] w-40 outline-none focus:border-[#B4472A]" />
+            </label>
+          )}
         </div>
       </div>
 

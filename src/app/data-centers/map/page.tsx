@@ -12,7 +12,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DcMapReview } from "@/components/dc-map/DcMapReview";
-import { getPublicPayload, getReviewPayload, reviewModeEnabled } from "@/lib/dc-map/data";
+import { getPublicPayload, getReviewPayload, reviewModeEnabled, reviewWritable } from "@/lib/dc-map/data";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -29,7 +29,7 @@ export default async function DataCenterMapPage() {
   if (reviewModeEnabled()) {
     const review = await getReviewPayload();
     if (!review) notFound();
-    return <DcMapReview payload={review} />;
+    return <DcMapReview payload={review} readOnly={!reviewWritable()} />;
   }
   // The public view renders verified projects from the cache with the same
   // components in phase 7. No cache yet: no page.

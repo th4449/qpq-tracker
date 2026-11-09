@@ -4,8 +4,8 @@ const isDev = process.env.NODE_ENV !== "production";
 
 // The data center map's review mode shows unverified staging rows. It runs
 // only on a local machine (docs/reports/data-center-map/PLAN.md section 10).
-if (process.env.DC_MAP_REVIEW && process.env.VERCEL_ENV) {
-  throw new Error("DC_MAP_REVIEW is set on Vercel. Review mode shows unverified rows and runs only on a local machine.");
+if (process.env.DC_MAP_REVIEW && process.env.VERCEL_ENV === "production") {
+  throw new Error("DC_MAP_REVIEW is set on a production build. Review mode shows unverified rows and runs only on a local machine or a preview deployment.");
 }
 
 // Every origin the browser may load code, frames or data from. Next.js injects
