@@ -20,7 +20,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as d3 from "d3";
-import { decodeDistricts, decodeRoads, rewindForD3, type BaseFile, type DistrictKind, type DistrictsFile, type Road, type StreetsFile } from "@/lib/dc-map/basemap";
+import { decodeDistricts, decodeRoads, decodeUtilities, rewindForD3, utilityAt, type BaseFile, type DistrictKind, type DistrictsFile, type Road, type StreetsFile, type UtilitiesFile, type UtilityArea, type UtilityKind } from "@/lib/dc-map/basemap";
 import { draftFor } from "@/lib/dc-map/review-draft";
 import { imageryTiles, type ImageryTile } from "@/lib/dc-map/imagery";
 import {
@@ -125,6 +125,13 @@ const DISTRICT_STYLE: Record<DistrictKind, { label: string; stroke: string; widt
 const DISTRICT_KINDS = Object.keys(DISTRICT_STYLE) as DistrictKind[];
 // "HD 26" reads "House 26", "SD 32" "Senate 32", "CD 7" "Congress 7".
 const overlayLabel = (label: string) => label.replace(/^HD /, "House ").replace(/^SD /, "Senate ").replace(/^CD /, "Congress ");
+
+// Electric service areas: one muted fill per utility, in file order.
+const UTILITY_FILLS = ["#1D4E89", "#B45309", "#6D28D9", "#1E6B3A", "#BE185D", "#0F766E", "#7C2D12"];
+const utilityFill = (i: number) => UTILITY_FILLS[i % UTILITY_FILLS.length];
+const UTILITY_KIND_LABEL: Record<UtilityKind, string> = {
+  investor_owned: "investor-owned utility", cooperative: "electric cooperative", municipal: "municipal utility", other: "utility",
+};
 
 // The money view's seats, all in one ink.
 const SEAT_INK = { fill: "#B4472A", ink: "#6E2A16" };
@@ -264,6 +271,10 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
   const [districts, setDistricts] = useState<ReturnType<typeof decodeDistricts> | null>(null);
   const [districtNote, setDistrictNote] = useState<string | null>(null);
   const [shownDistricts, setShownDistricts] = useState<Set<DistrictKind>>(new Set());
+  const [utilities, setUtilities] = useState<UtilityArea[] | null>(null);
+  const [utilityNote, setUtilityNote] = useState<string | null>(null);
+  const [showUtilities, setShowUtilities] = useState(false);
+  const utilitiesTried = useRef(false);
   const [width, setWidth] = useState(0);
   const [phone, setPhone] = useState(false);
   const [tab, setTab] = useState<"list" | "map">("list");
@@ -478,6 +489,17 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .catch((e) => console.error("districts", e));
   }, [shownDistricts, districts, mode]);
 
+  // Electric service areas load the first time they are switched on or a
+  // project panel opens (its "Power" line), once. A missing file leaves the
+  // layer off and the line reading "not loaded".
+  useEffect(() => {
+    if ((!showUtilities && !selected) || utilities || utilitiesTried.current) return;
+    utilitiesTried.current = true;
+    fetch("/data/dc-map/utilities.json").then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then((f: UtilitiesFile) => { setUtilities(decodeUtilities(f)); setUtilityNote(`Electric service areas: ${f.attribution}; ${f.license}. ${f.note}`); })
+      .catch((e) => console.error("utilities", e));
+  }, [showUtilities, selected, utilities]);
+
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 639px)");
     const set = () => setPhone(mq.matches);
@@ -571,6 +593,9 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .attr("d", (d) => path(rewindForD3(d.geometry)) ?? "")
       .attr("fill", (d) => (d.properties.in_scope ? "#F6F3EC" : "#EAE6DC"))
       .attr("stroke", "#6F6A60").attr("stroke-width", 1).attr("vector-effect", "non-scaling-stroke");
+
+    // Electric service areas sit under the roads and the district lines.
+    g.append("g").attr("class", "utilities").attr("clip-path", "url(#dc-scope)");
 
     const roads = decodeRoads(base);
     const roadPath = (kind: Road["kind"], list: Road[]) => {
@@ -722,6 +747,22 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       .attr("x", (d) => projection(d.label_point)?.[0] ?? 0).attr("y", (d) => projection(d.label_point)?.[1] ?? 0)
       .attr("fill", (d) => DISTRICT_STYLE[d.kind].stroke).attr("font-weight", 600).text((d) => overlayLabel(d.label));
   }, [districts, shownDistricts, base, width, height, visibleProjects]);
+
+  // Electric service areas, filled by utility and clipped to the counties.
+  useEffect(() => {
+    const svg = svgRef.current;
+    const projection = projRef.current;
+    if (!svg || !projection) return;
+    const layer = d3.select(svg).select<SVGGElement>("g.utilities");
+    layer.selectAll("*").remove();
+    if (!utilities || !showUtilities || mode === "money") return;
+    const path = d3.geoPath(projection);
+    layer.selectAll("path").data(utilities).join("path")
+      .attr("d", (d) => path(rewindForD3(d.geometry)) ?? "")
+      .attr("fill", (_, i) => utilityFill(i)).attr("fill-opacity", 0.14)
+      .attr("stroke", (_, i) => utilityFill(i)).attr("stroke-width", 1.2).attr("stroke-opacity", 0.9)
+      .attr("vector-effect", "non-scaling-stroke").style("pointer-events", "none");
+  }, [utilities, showUtilities, mode, base, width, height, visibleProjects]);
 
   // The money view: the local seats of one kind, outlined, and filled and
   // named where the official in the seat received the chosen payer's money
@@ -926,6 +967,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       plans={plansFor(project)} pending={pendingFor(project)}
       sitesByKey={sitesByKey} buildingsByKey={buildingsByKey} campusesByKey={campusesByKey} review={review}
       stage={stageByKey.get(project.proposal_key) ?? { stage: "existing", basis: "" }}
+      utility={utilities ? utilityAt(utilities, project.lon, project.lat) : undefined}
       onZoom={() => showOnMap(project)} closeLabel={phone ? `Back to ${tab}` : mode === "money" ? "Back to money" : "Close"}
       onClose={() => { if (!phone) setSelected(null); else { setSheet(false); if (tab === "list") setSelected(null); } }} />
   ) : null;
@@ -1078,6 +1120,17 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
                     </button>
                   );
                 })}
+                <span className="ml-3">Power</span>
+                <button type="button" aria-pressed={showUtilities} className={choice(showUtilities)} onClick={() => setShowUtilities((v) => !v)}>
+                  Utility service areas
+                </button>
+                {showUtilities && utilities && utilities.map((u, i) => (
+                  <span key={u.short} className="inline-flex items-center gap-1.5 text-[#3A3732]">
+                    <span className="inline-block w-3 h-3 border" style={{ background: `${utilityFill(i)}24`, borderColor: utilityFill(i) }} />
+                    {u.utility}
+                  </span>
+                ))}
+                {showUtilities && utilities === null && utilitiesTried.current && <span className="text-[#6F6A60]">Service areas are not loaded yet.</span>}
               </div>
             )}
             <div ref={wrapRef} className="relative border-y border-[#1C1B19] overflow-hidden">
@@ -1111,6 +1164,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
             <p className="mt-2 text-[12px] leading-[1.4] text-[#6F6A60]">
               Scroll or pinch to zoom. Streets, then building outlines, appear as you go in. Atlas sites: © OpenStreetMap contributors; PNNL IM3 Open Source Data Center Atlas; ODbL. County records: Loudoun County and Prince William County GIS. {base?.attribution ?? "U.S. Census Bureau TIGER/Line (public domain)"}.
               {shownDistricts.size > 0 && mode !== "money" && districtNote ? ` ${districtNote}` : ""}
+              {showUtilities && mode !== "money" && utilityNote ? ` ${utilityNote}` : ""}
               {imagery && " Aerial photographs: Virginia Base Mapping Program, Virginia Geographic Information Network, the latest flight for each area, spring 2023 to 2026. Recent construction may not show. Depictions of improvements and boundaries are for general information only (Va. Code § 54.1-402)."}
               {mode === "money" && " State district lines are the 2021 plan, in force for the 2024 to 2026 sessions. Supervisor lines are each county's current layer; the 2020 to 2023 boards were elected on the lines in force in 2019, and Loudoun's Blue Ridge District has no current shape. Seat holders: the House Clerk's member history, the Senate's member directory, Prince William's Oct. 20, 2020 board agenda, and for Loudoun the board's copy testes and each member's ELECT reports."}
             </p>
@@ -1202,7 +1256,7 @@ function shownFlags(p: ReviewProject, dataCenterApplications: number): ReviewPro
   return p.flags.filter((f) => !(f === "no_data_center_application_found" && dataCenterApplications > 0));
 }
 
-function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, namedByApp, decisions, chains, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, onZoom, onClose, closeLabel }: {
+function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, namedByApp, decisions, chains, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, utility, onZoom, onClose, closeLabel }: {
   project: ReviewProject;
   sorted: SortedRecords;
   testesByApp: Map<string, ReviewCopyTeste[]>;
@@ -1217,6 +1271,9 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, namedByA
   campusesByKey: Map<string, ReviewCountyCampus>;
   review: React.ReactNode;
   stage: { stage: Stage; basis: string };
+  // The electric service area holding the project's point: undefined while
+  // the layer is not loaded, null when no area in the layer holds it.
+  utility?: UtilityArea | null;
   onZoom: () => void;
   onClose: () => void;
   closeLabel: string;
@@ -1399,6 +1456,10 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, namedByA
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px] mb-2">
           <dt className="text-[#57534B]">Stage</dt>
           <dd><strong className="font-medium">{STAGES.find(([k]) => k === stage.stage)?.[1]}</strong> ({stage.basis})</dd>
+          <dt className="text-[#57534B]">Power</dt>
+          <dd>{utility === undefined ? "service-area layer not loaded"
+            : utility ? <>{utility.utility} retail service area ({UTILITY_KIND_LABEL[utility.kind]}; the service-area layer, not a record of this site&rsquo;s supply contract)</>
+            : "outside every service area in the layer"}</dd>
           <dt className="text-[#57534B]">Name from</dt>
           <dd>{project.name_source ?? "no record names it"}</dd>
           <dt className="text-[#57534B]">Grouped by</dt>

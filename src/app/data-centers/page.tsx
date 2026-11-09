@@ -143,10 +143,10 @@ export default async function DataCentersPage() {
           </p>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 pt-6 border-t border-[#F5EFE6]/10 max-w-[900px]">
-            <Stat n={fmtMoneyShort(totals.amount)} label={`corporate and PAC direct giving in ${totals.states} states' filings, ${fmtNum(totals.rows)} contributions`} footnote />
-            <Stat n={fmtNum(totals.politicians)} label="officeholders and candidates who took it" />
+            <Stat n={fmtMoneyShort(totals.amount)} label={`corporate and PAC direct giving to state candidates and committees, from ${totals.states} states' filings; ${fmtNum(totals.rows)} contributions`} footnote />
+            <Stat n={fmtNum(totals.politicians)} label="state officeholders and candidates who took it" />
             <Stat n={`${totals.outcomes}`} label={`bills, orders and elections tracked, ${totals.outcomes_enacted} of them enacted`} />
-            <Stat n={fmtNum(totals.votes)} label={`recorded votes by ${fmtNum(totals.voters)} legislators on those measures`} />
+            <Stat n={fmtNum(totals.votes)} label={`recorded votes by ${fmtNum(totals.voters)} state legislators on those measures`} />
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3">

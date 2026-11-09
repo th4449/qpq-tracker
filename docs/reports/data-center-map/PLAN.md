@@ -922,6 +922,19 @@ are left alone.
     a data center application's affidavit show when it gave to a supervisor with a
     recorded decision? Recommended: yes, under its own payer group, by exact name, as
     a lead. **Open.**
+14. **The utility layer's source** (section 15.1). An official service-territory
+    dataset: EIA's U.S. Energy Atlas layer, the HIFLD layer it derives from, or the
+    SCC's certificated territories. Recommended: the one with a stated licence and a
+    bulk download, recorded in `sources.md`; its file is saved by hand after you
+    approve the download. **Open.**
+15. **The bills sequence's wording** (section 15.2). Every line is a record's own
+    figure in sequence; the map assigns no cause. You approve the text before it
+    leaves review mode. **Open.**
+16. **The federal comparison's definition** (section 15.3). The payer families'
+    federal PACs' contributions to federal candidates and committees, 2023 to the
+    latest filing, set beside the state figure for candidates and committees, with
+    candidates alone as a second line and the treasury-versus-PAC split stated.
+    Needs four FEC bulk files, about 36 MB, downloaded after you approve. **Open.**
 
 ## 13. Changes after results
 
@@ -966,3 +979,64 @@ committee 609159, "Franklin for Delegate - Margaret", type House) on her
 delegate row, and ELECT agrees: Margaret for Virginia (CC-25-00932),
 report 474905, amended by 482534. The official rows in section 1 need a second identifier
 before any reuse.
+
+## 15. Power, bills and the federal comparison
+
+Three additions you asked for on 2026-11-09, in this order.
+
+**15.1 Which utility serves each area.** A layer, "Utility service areas",
+beside the district lines on the Sites view: every electric retail service
+territory that reaches the two counties, filled in a muted colour and
+clipped to the counties, with a legend naming each utility and its kind
+(investor-owned, cooperative, municipal). The project panel's "The site"
+section gains a "Power" line: the service area holding the project's
+point. The line says what the layer says, the retail service area, and not
+who holds the site's supply contract: a large customer can take service
+under a special contract or at transmission voltage. Source: an official
+service-territory dataset (section 12, item 14), saved by hand under
+`data/dc-map/raw/utilities/` with a `source.json` giving the URL, access
+date, licence and field names; `scripts/dc-map/geo/build-utilities.js`
+writes `public/data/dc-map/utilities.json` in the base map's encoding.
+Code: `src/lib/dc-map/basemap.ts` (`decodeUtilities`, `utilityAt`) and
+`DcMapReview.tsx`. Built and tested against a fixture on 2026-11-09; the
+layer reads "not loaded" until the file exists.
+
+**15.2 What has happened to household bills.** For each utility on the
+layer, a dated sequence from primary records only: the SCC's orders in
+the utility's rate cases and the residential bill impact the order itself
+states; the utility's own tariff and rider changes; JLARC's 2024 report on
+data centers and residential bills; PJM's capacity auction results and
+the Independent Market Monitor's statements on data center load; any
+General Assembly act on large-load cost allocation. Each line carries the
+record's date, figure, URL and access date. The form is the record's own
+words in sequence, never a cause the map assigns: "On [date] the SCC
+approved …; the order put the typical residential bill at …". One
+disclaimer. The sequence lives in a typed file,
+`src/lib/dc-map/power-bills.ts`, with its sources in `sources.md`
+("Power"), and shows under "Power" in the project panel ("Bills in this
+service area") and in a short section under the map, in review mode first
+(section 12, item 15). Sources were gathered on 2026-11-09 and are logged
+in `verification-log.md`.
+
+**15.3 The front page: state money only, and the federal comparison.**
+The hero's figures are state money: the 16 states' filings, to state
+candidates and committees. The labels say so since 2026-11-09. The
+comparison sets beside them the same payer families' federal PACs'
+contributions to federal candidates and committees, 2023 to the latest
+filing, from FEC bulk data: the committee master (`cm`, for each family's
+PAC by connected organisation), the PAC summary (`webk`, line 23,
+contributions to other federal committees) and the itemised
+committee-to-candidate file (`pas2`, for candidate counts and a
+candidates-only line), cycles 2024 and 2026. Two facts travel with the
+figure: federal law bars giving from a company treasury to a candidate,
+so the federal figure is employee-PAC money alone; the state figure is
+mostly treasury money. Read from production on 2026-11-09 with the
+study's own filters: treasury $138.9M and PAC $14.2M of the $148.4M; by
+recipient, $39.4M to candidates and officeholders and $113.7M to party
+and other committees. Super PAC money stays a separate kind (the study's
+section 6.1). `scripts/ingest/fec-data-center-pacs.js` reads files saved
+under `data/fec-bulk/` and writes `data/data-centers/federal-pac-giving.json`,
+dated; the page shows the figure with its as-of date. FEC robots.txt, read
+2026-11-09: `/files/bulk-downloads/` is not disallowed (crawl-delay 10);
+the API host disallows `/v1/*` to every agent, so the API is not used for
+this.

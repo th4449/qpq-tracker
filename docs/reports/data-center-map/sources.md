@@ -12,6 +12,8 @@ source is used again.
 | ELECT campaign finance CSV | https://apps.elections.virginia.gov/SBE_CSV/CF/ | **`User-agent: *` / `Disallow: /`** | none found | yes: yearly folders 1999 to 2011, monthly `YYYY_MM` folders from 2012_03; files rewritten daily | folders are by filing month; amendments get new ReportIds; Large Contribution Report items reappear in the regular report |
 | ELECT report viewer | https://cfreports.elections.virginia.gov/Report/Index/{ReportId} | **`Disallow: /`** | none found | no | per-report pages; used to cite a line |
 | VPAP | https://www.vpap.org | per the existing loader | VPAP terms | no | AWS WAF; returned 403 on 2026-11-01; cross-check only |
+| FEC bulk data | https://www.fec.gov/data/browse-data/?tab=bulk-data ; files at `https://www.fec.gov/files/bulk-downloads/{cycle}/…`, which redirect to an S3 bucket with no robots.txt | `User-agent: *`: crawl-delay 10; disallows the `/data/…/?*` query pages, not `/files/bulk-downloads/` (read 2026-11-09) | federal records in the public domain; 52 U.S.C. § 30111(a)(4) bars using contributor names for solicitation | yes: `cm{yy}.zip` committee master (0.9 MB each), `webk{yy}.zip` PAC summary, `pas2{yy}.zip` committee-to-candidate contributions (9.2 MB for 2026, 24.7 MB for 2024; both dated Nov. 8, 2026) | for the federal comparison (PLAN.md section 15.3); downloaded by hand after approval |
+| FEC API | https://api.open.fec.gov/v1/ | **`User-agent: *` / `Disallow: /v1/*`** (read 2026-11-09) | api.data.gov terms; key required | no | older loaders in this repository used it; not used for new collection since the robots.txt was read |
 
 Layout since 2012: `Report.csv` plus `ScheduleA.csv` (itemized cash) to
 `ScheduleI.csv`. B is in-kind, D expenditures, E loans, G receipt totals,

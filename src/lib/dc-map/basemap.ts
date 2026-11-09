@@ -74,3 +74,47 @@ export function decodeDistricts(file: DistrictsFile) {
     geometry: { type: "MultiPolygon", coordinates: d.p.map((rings) => rings.map((r) => decodeLine(r, file.scale))) } as GeoJSON.MultiPolygon,
   }));
 }
+
+// Electric retail service areas (public/data/dc-map/utilities.json, built
+// by scripts/dc-map/geo/build-utilities.js). One area per utility whose
+// territory reaches the two counties; the page clips them to the counties.
+// The layer says which utility sells power at retail in an area. It does
+// not say who serves a given building: a large customer can take service
+// under a special contract or at transmission voltage.
+export type UtilityKind = "investor_owned" | "cooperative" | "municipal" | "other";
+export type UtilitiesFile = {
+  scale: number;
+  built: string;
+  attribution: string;
+  license: string;
+  note: string;
+  areas: { utility: string; short: string; kind: UtilityKind; source_id: string | null; p: number[][][] }[];
+};
+export type UtilityArea = UtilitiesFile["areas"][number] & { geometry: GeoJSON.MultiPolygon };
+
+export function decodeUtilities(file: UtilitiesFile): UtilityArea[] {
+  return file.areas.map((a) => ({
+    ...a,
+    geometry: { type: "MultiPolygon", coordinates: a.p.map((rings) => rings.map((r) => decodeLine(r, file.scale))) } as GeoJSON.MultiPolygon,
+  }));
+}
+
+// Ray casting on lon/lat rings; a hole cancels the outer ring it sits in.
+function inRing(ring: GeoJSON.Position[], lon: number, lat: number): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+export function inMultiPolygon(geometry: GeoJSON.MultiPolygon, lon: number, lat: number): boolean {
+  return geometry.coordinates.some((rings) => rings.filter((ring) => inRing(ring, lon, lat)).length % 2 === 1);
+}
+
+// The utility whose service area holds the point, or null when none does.
+export function utilityAt(areas: UtilityArea[], lon: number, lat: number): UtilityArea | null {
+  return areas.find((a) => inMultiPolygon(a.geometry, lon, lat)) ?? null;
+}
