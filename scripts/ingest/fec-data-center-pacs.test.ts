@@ -4,6 +4,7 @@ import { CM_HEADER, PAS2_HEADER, WEBK_HEADER, candidateGiving, isoDate, line23, 
 
 const cmLine = (id: string, name: string, type: string, dsgn: string, org: string) =>
   [id, name, "TREASURER", "1 ST", "", "CITY", "VA", "20001", dsgn, type, "", "M", "C", org, ""].join("|");
+type Row = Record<string, string>;
 const cm = parseRows([
   cmLine("C00360354", "AMAZON.COM SERVICES LLC SEPARATE SEGREGATED FUND", "Q", "B", "AMAZON.COM SERVICES LLC"),
   cmLine("C00999001", "AMAZON WORKERS UNITED SUPER PAC", "O", "U", "AMAZON WORKERS UNITED"),
@@ -11,7 +12,7 @@ const cm = parseRows([
   cmLine("C00793711", "CONSTELLATION EMPLOYEE PAC", "Q", "B", "CONSTELLATION ENERGY CORPORATION"),
   cmLine("C00108209", "DOMINION PAC", "Q", "B", "DOMINION ENERGY, INC."),
   cmLine("C00000001", "NO RELATION PAC", "Q", "U", "SOME OTHER COMPANY"),
-].join("\n"), CM_HEADER);
+].join("\n"), CM_HEADER) as Row[];
 
 describe("fec-data-center-pacs", () => {
   it("parses the pipe-delimited files by header and converts FEC dates", () => {

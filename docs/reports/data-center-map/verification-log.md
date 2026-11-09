@@ -684,3 +684,54 @@ application 5-4 on Jan. 18, 2018.
 
 **Not checked.** Only these pages were read by eye. The other answers come from OCR or the
 text layer and were not compared with their pages.
+
+## 9. Household bills and service areas (2026-11-09)
+
+Two research agents gathered sources on 2026-11-09 for PLAN.md section 15.
+Their reports are summarised here; the lines they produced are in
+`src/lib/dc-map/power-bills.ts` and the source rows in `sources.md`
+("Power").
+
+**The bill record.** 27 dated lines: Dominion's typical residential bill
+(1,000 kWh) from the SCC's status reports to the General Assembly,
+$136.93 (July 2022), $125.12 (2023), $133.74 (2024), $149.92 (2025) and
+$159.57 (October 2025); the SCC's Nov. 25, 2025 final order in
+PUR-2025-00058 (+$11.24 a month in 2026, +$2.36 in 2027; the GS-5 class
+from Jan. 1, 2027); SCC staff's Feb. 5, 2026 estimate under SB 253;
+NOVEC's power cost adjustments from a credit of $18.35 a month in 2024 to
+a charge of about $11.62 a month on Nov. 1, 2026, and its statement that
+more than $1.7 billion of data center infrastructure cost is assigned to
+data centers; JLARC's Dec. 9, 2024 findings; PJM's four capacity auctions
+and the Independent Market Monitor's attributions ($9.33 billion, $7.27
+billion, $6.50 billion and $6.27 billion); and the 2025 and 2026 acts.
+Every figure was spot-checked against the agent's saved text of each
+document: 46 probes (the dollar figures, percentages, clearing prices,
+quoted phrases and statutory thresholds), all found in the documents named.
+
+**Where the text was read.** The SCC's site disallows every agent
+(`Disallow: /`), so no SCC page was fetched. The status reports are the
+SCC's own documents on the General Assembly's host. The final order was
+read from a verbatim copy hosted by NPR and the staff letter from a copy
+hosted by Bacon's Rebellion; both lines are marked "copy" and stay off the
+public page until you open the originals in a browser. NOVEC's Jan. 1,
+2026 adjustment rests on a search engine's copy of a page since replaced
+and is marked "unverified". Not located from any primary record: the
+final order in PUR-2025-00059 (2025 fuel factor), the October 2026 fuel
+and securitization orders, and the SCC's July 31, 2026 order in Dominion's
+Rider T1 case; press figures for them are not used.
+
+**Service areas.** The federal "Electric Retail Service Territories" layer
+is no longer on HIFLD Open (retired Aug. 26, 2025) or EIA's Energy Atlas.
+It survives as the HIFLD Next snapshot (Oak Ridge National Laboratory
+data, Feb. 19, 2025; public domain by its federal metadata). Point checks
+on a mirror put Loudoun's towns in Dominion's area, Dale City in NOVEC's,
+and the Aldie area and Manassas Park in both, where the areas overlap.
+The counties' and utilities' own pages name Dominion and NOVEC for both
+counties and the City of Manassas's municipal system inside the city.
+
+**Two gaps to record.** Both agents saved the documents they read to the
+session's temporary scratchpad, which the download rule did not allow;
+nothing was saved in the repository. The service-territory agent also
+read and rendered the SCC's 2020 service map PDF although the SCC's
+robots.txt disallows agents; the map is used for nothing beyond utility
+names that the counties' and utilities' own pages also give.

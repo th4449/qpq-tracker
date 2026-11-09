@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
-import { decodeLine, decodeRoads, decodeUtilities, inMultiPolygon, rewindForD3, utilityAt, type UtilitiesFile } from "./basemap";
+import { decodeLine, decodeRoads, decodeUtilities, inMultiPolygon, rewindForD3, utilitiesAt, utilityAt, type UtilitiesFile } from "./basemap";
 
 const require = createRequire(import.meta.url);
 const { encodeLine, SCALE } = require("../../../scripts/dc-map/geo/build-basemap.js");
@@ -81,5 +81,12 @@ describe("utility service areas", () => {
     expect(utilityAt(areas, -77.55, 38.95)).toBeNull();
     expect(utilityAt(areas, -77.3, 38.95)).toBeNull();
     expect(inMultiPolygon(areas[1].geometry, -77.5, 38.95) || inMultiPolygon(areas[0].geometry, -77.5, 38.95)).toBe(true);
+  });
+
+  it("names every area where two overlap", () => {
+    const overlapping = decodeUtilities({ ...file, areas: [file.areas[0], { ...file.areas[1], p: [[encodeLine(square(-77.59, 38.9, -77.4, 39.0))]] }] });
+    expect(utilitiesAt(overlapping, -77.58, 38.92).map((a) => a.short)).toEqual(["West", "East"]);
+    expect(utilitiesAt(overlapping, -77.45, 38.92).map((a) => a.short)).toEqual(["East"]);
+    expect(utilitiesAt(overlapping, -77.3, 38.92)).toEqual([]);
   });
 });

@@ -118,3 +118,10 @@ export function inMultiPolygon(geometry: GeoJSON.MultiPolygon, lon: number, lat:
 export function utilityAt(areas: UtilityArea[], lon: number, lat: number): UtilityArea | null {
   return areas.find((a) => inMultiPolygon(a.geometry, lon, lat)) ?? null;
 }
+
+// Every area holding the point: the national layer draws some territories
+// from county outlines, so a cooperative's and an investor-owned utility's
+// areas can overlap, and the page then names both.
+export function utilitiesAt(areas: UtilityArea[], lon: number, lat: number): UtilityArea[] {
+  return areas.filter((a) => inMultiPolygon(a.geometry, lon, lat));
+}

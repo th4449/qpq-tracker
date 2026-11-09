@@ -922,14 +922,22 @@ are left alone.
     a data center application's affidavit show when it gave to a supervisor with a
     recorded decision? Recommended: yes, under its own payer group, by exact name, as
     a lead. **Open.**
-14. **The utility layer's source** (section 15.1). An official service-territory
-    dataset: EIA's U.S. Energy Atlas layer, the HIFLD layer it derives from, or the
-    SCC's certificated territories. Recommended: the one with a stated licence and a
-    bulk download, recorded in `sources.md`; its file is saved by hand after you
-    approve the download. **Open.**
-15. **The bills sequence's wording** (section 15.2). Every line is a record's own
-    figure in sequence; the map assigns no cause. You approve the text before it
-    leaves review mode. **Open.**
+14. **The utility layer's source** (section 15.1). Checked 2026-11-09: EIA's
+    Energy Atlas no longer carries the layer, the federal HIFLD Open portal was
+    retired on Aug. 26, 2025, the SCC publishes only a 2020 PDF it calls an
+    approximation, and Virginia Energy's services need a token. The layer survives
+    as the HIFLD Next snapshot of Feb. 19, 2025 (Oak Ridge National Laboratory
+    data, public domain by its federal metadata; the host states no terms).
+    Recommended: its shapefile, 59.4 MB, saved by hand to
+    `data/dc-map/raw/utilities/` with `source.json`. Its areas overlap where a
+    territory is drawn from county outlines; the page names both utilities there.
+    **Open: needs your OK to download.**
+15. **The bills sequence's wording** (section 15.2). Gathered 2026-11-09: 27 lines
+    in `src/lib/dc-map/power-bills.ts`, shown in the project panel in review mode.
+    Two lines are read from copies of SCC documents on other hosts and one from a
+    search engine's copy of a NOVEC page; they are marked and stay off the public
+    page until the originals are opened by hand (`verification-log.md`, section
+    9). You approve the text before it leaves review mode. **Open.**
 16. **The federal comparison's definition** (section 15.3). The payer families'
     federal PACs' contributions to federal candidates and committees, 2023 to the
     latest filing, set beside the state figure for candidates and committees, with

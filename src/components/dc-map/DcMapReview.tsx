@@ -20,7 +20,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as d3 from "d3";
-import { decodeDistricts, decodeRoads, decodeUtilities, rewindForD3, utilityAt, type BaseFile, type DistrictKind, type DistrictsFile, type Road, type StreetsFile, type UtilitiesFile, type UtilityArea, type UtilityKind } from "@/lib/dc-map/basemap";
+import { decodeDistricts, decodeRoads, decodeUtilities, rewindForD3, utilitiesAt, type BaseFile, type DistrictKind, type DistrictsFile, type Road, type StreetsFile, type UtilitiesFile, type UtilityArea, type UtilityKind } from "@/lib/dc-map/basemap";
+import { BILL_UTILITY_BY_SHORT, BILL_UTILITY_LABEL, billRecordsFor, type BillUtility } from "@/lib/dc-map/power-bills";
 import { draftFor } from "@/lib/dc-map/review-draft";
 import { imageryTiles, type ImageryTile } from "@/lib/dc-map/imagery";
 import {
@@ -967,7 +968,7 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
       plans={plansFor(project)} pending={pendingFor(project)}
       sitesByKey={sitesByKey} buildingsByKey={buildingsByKey} campusesByKey={campusesByKey} review={review}
       stage={stageByKey.get(project.proposal_key) ?? { stage: "existing", basis: "" }}
-      utility={utilities ? utilityAt(utilities, project.lon, project.lat) : undefined}
+      utilities={utilities ? utilitiesAt(utilities, project.lon, project.lat) : undefined}
       onZoom={() => showOnMap(project)} closeLabel={phone ? `Back to ${tab}` : mode === "money" ? "Back to money" : "Close"}
       onClose={() => { if (!phone) setSelected(null); else { setSheet(false); if (tab === "list") setSelected(null); } }} />
   ) : null;
@@ -1256,7 +1257,7 @@ function shownFlags(p: ReviewProject, dataCenterApplications: number): ReviewPro
   return p.flags.filter((f) => !(f === "no_data_center_application_found" && dataCenterApplications > 0));
 }
 
-function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, namedByApp, decisions, chains, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, utility, onZoom, onClose, closeLabel }: {
+function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, namedByApp, decisions, chains, plans, pending, sitesByKey, buildingsByKey, campusesByKey, review, stage, utilities, onZoom, onClose, closeLabel }: {
   project: ReviewProject;
   sorted: SortedRecords;
   testesByApp: Map<string, ReviewCopyTeste[]>;
@@ -1271,9 +1272,10 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, namedByA
   campusesByKey: Map<string, ReviewCountyCampus>;
   review: React.ReactNode;
   stage: { stage: Stage; basis: string };
-  // The electric service area holding the project's point: undefined while
-  // the layer is not loaded, null when no area in the layer holds it.
-  utility?: UtilityArea | null;
+  // The electric service areas holding the project's point: undefined while
+  // the layer is not loaded, empty when no area in the layer holds it, two
+  // where the layer's areas overlap.
+  utilities?: UtilityArea[];
   onZoom: () => void;
   onClose: () => void;
   closeLabel: string;
@@ -1452,14 +1454,16 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, namedByA
         <p className="text-[13px] text-[#6F6A60]">State lobbyist registrations for the same parties, and the bills they lobbied on. Not loaded.</p>
       </PanelSection>
 
+      <BillsSection utilities={utilities} />
+
       <PanelSection title="The site">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px] mb-2">
           <dt className="text-[#57534B]">Stage</dt>
           <dd><strong className="font-medium">{STAGES.find(([k]) => k === stage.stage)?.[1]}</strong> ({stage.basis})</dd>
           <dt className="text-[#57534B]">Power</dt>
-          <dd>{utility === undefined ? "service-area layer not loaded"
-            : utility ? <>{utility.utility} retail service area ({UTILITY_KIND_LABEL[utility.kind]}; the service-area layer, not a record of this site&rsquo;s supply contract)</>
-            : "outside every service area in the layer"}</dd>
+          <dd>{utilities === undefined ? "service-area layer not loaded"
+            : utilities.length === 0 ? "outside every service area in the layer"
+            : <>{utilities.map((u) => `${u.utility} (${UTILITY_KIND_LABEL[u.kind]})`).join(" or ")} retail service area{utilities.length > 1 ? "s: the layer's areas overlap here" : ""}; the service-area layer, not a record of this site&rsquo;s supply contract</>}</dd>
           <dt className="text-[#57534B]">Name from</dt>
           <dd>{project.name_source ?? "no record names it"}</dd>
           <dt className="text-[#57534B]">Grouped by</dt>
@@ -2146,6 +2150,39 @@ function RecordLinks({ record, recordLabel, gis, missing }: { record: string | n
       {record ? <a href={record} target="_blank" rel="noreferrer" className="text-[#1D4E89] underline underline-offset-2 decoration-[#1D4E89]/40 hover:decoration-[#1D4E89]">{recordLabel}</a> : <span>{missing ?? "no county record link"}</span>}
       {", "}<a href={gis} target="_blank" rel="noreferrer" className="hover:underline">GIS data</a>
     </div>
+  );
+}
+
+// What the record says has happened to household bills in the service
+// area holding the project (src/lib/dc-map/power-bills.ts): each line a
+// dated record with its own figure and link, oldest first, the region's
+// lines included. Review mode shows every line with where it was read;
+// the public page shows only lines read from the publisher's own copy.
+function BillsSection({ utilities }: { utilities?: UtilityArea[] }) {
+  const groups = [...new Set((utilities ?? []).map((u) => BILL_UTILITY_BY_SHORT[u.short]).filter((g): g is BillUtility => Boolean(g)))];
+  const records = groups.length
+    ? [...new Map(groups.flatMap((g) => billRecordsFor(g)).map((r) => [`${r.date}|${r.utility}|${r.text}`, r])).values()].sort((a, b) => a.date.localeCompare(b.date))
+    : billRecordsFor(null);
+  const lead = utilities === undefined ? "The service-area layer is not loaded, so only the region's record follows."
+    : groups.length === 0 ? "No bill record is kept for this service area yet; the region's record follows."
+    : `${groups.map((g) => BILL_UTILITY_LABEL[g]).join(" and ")}, with the region's record.`;
+  return (
+    <PanelSection title="Household bills in this service area">
+      <p className="text-[13px] text-[#57534B] mb-2">{lead} Typical bill: 1,000 kWh a month.</p>
+      <ol className="space-y-2 text-[13px]">
+        {records.map((r) => (
+          <li key={`${r.date}|${r.utility}|${r.source.url}`} className="border-l-2 border-[#BDB6A6] pl-2">
+            <div className="text-[#57534B]">{fmtDate(r.date)}, {r.body}{r.verified !== "primary" && <span className="ml-1 text-[#8A4B08]">({r.verified === "copy" ? "a copy of the record; the publisher's own copy is still to be opened by hand" : "unverified: a search engine's copy of a page since changed"})</span>}</div>
+            <div className="text-[#3A3732]">{r.text}</div>
+            {r.figure && <div className="text-[#1C1B19] font-medium">{r.figure}</div>}
+            <div className="text-[12px] text-[#6F6A60]">
+              <a href={r.source.url} target="_blank" rel="noreferrer" className={LINK}>{r.source.title}</a>{r.source.locator ? `, ${r.source.locator}` : ""}; read {r.source.accessed}.
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-[12px] text-[#6F6A60]">Each line is the record&rsquo;s own figure and words, in date order. The map assigns no cause.</p>
+    </PanelSection>
   );
 }
 
