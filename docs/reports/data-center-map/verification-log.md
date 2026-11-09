@@ -783,3 +783,13 @@ community listing and NOVEC's service-area page both name Gainesville. The
 panel therefore states the county's two retail utilities from the
 counties' and utilities' own pages first and the layer's outline second,
 and the bill record shows both utilities for every project.
+
+**The review copy online (2026-11-09).** Deployment
+`dpl_8wm6WJMmsyXc4TJ8VZP3EYbBD9k9` of the review branch built with
+`DC_MAP_REVIEW=1` scoped to the branch's previews and serves the read-only
+review map at the branch alias (PLAN.md section 15.4). Opened in a
+signed-in browser the same evening: the banner reads "Review copy …
+Not for publication" and gives the comments address, the grouping
+controls are absent, and the table lists the 205 open projects. The
+project's deployment protection still asks outsiders for a Vercel
+sign-in; the choice is section 12, item 17.
