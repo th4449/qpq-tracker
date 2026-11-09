@@ -133,6 +133,21 @@ const utilityFill = (i: number) => UTILITY_FILLS[i % UTILITY_FILLS.length];
 const UTILITY_KIND_LABEL: Record<UtilityKind, string> = {
   investor_owned: "investor-owned utility", cooperative: "electric cooperative", municipal: "municipal utility", other: "utility",
 };
+// The retail electric utilities of each county, from the counties' and
+// utilities' own pages (sources.md, "Power"; read 2026-11-09). Both serve
+// parts of both counties, so a project's bill record covers both. The
+// City of Manassas runs its own system inside the city, which is out of
+// scope.
+const COUNTY_UTILITIES: Record<County, { utility: string; bills: BillUtility; source: string }[]> = {
+  Loudoun: [
+    { utility: "Dominion Energy Virginia", bills: "dominion", source: "Loudoun County's utilities page and NOVEC's service-area page" },
+    { utility: "NOVEC", bills: "novec", source: "Loudoun County's utilities page and NOVEC's service-area page" },
+  ],
+  "Prince William": [
+    { utility: "NOVEC", bills: "novec", source: "the County's emergency-information page and NOVEC's service-area page" },
+    { utility: "Dominion Energy Virginia", bills: "dominion", source: "the County's emergency-information page and NOVEC's service-area page" },
+  ],
+};
 
 // The money view's seats, all in one ink.
 const SEAT_INK = { fill: "#B4472A", ink: "#6E2A16" };
@@ -758,10 +773,14 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
     layer.selectAll("*").remove();
     if (!utilities || !showUtilities || mode === "money") return;
     const path = d3.geoPath(projection);
-    layer.selectAll("path").data(utilities).join("path")
-      .attr("d", (d) => path(rewindForD3(d.geometry)) ?? "")
-      .attr("fill", (_, i) => utilityFill(i)).attr("fill-opacity", 0.14)
-      .attr("stroke", (_, i) => utilityFill(i)).attr("stroke-width", 1.2).attr("stroke-opacity", 0.9)
+    // An outline drawn from county outlines is faint and dashed; the
+    // utility's own outline is drawn over it.
+    const order = utilities.map((u, i) => ({ u, i })).sort((a, b) => Number(b.u.approximate ?? false) - Number(a.u.approximate ?? false));
+    layer.selectAll("path").data(order).join("path")
+      .attr("d", (d) => path(rewindForD3(d.u.geometry)) ?? "")
+      .attr("fill", (d) => utilityFill(d.i)).attr("fill-opacity", (d) => (d.u.approximate ? 0.06 : 0.16))
+      .attr("stroke", (d) => utilityFill(d.i)).attr("stroke-width", 1.2).attr("stroke-opacity", 0.9)
+      .attr("stroke-dasharray", (d) => (d.u.approximate ? "4 3" : null))
       .attr("vector-effect", "non-scaling-stroke").style("pointer-events", "none");
   }, [utilities, showUtilities, mode, base, width, height, visibleProjects]);
 
@@ -1127,8 +1146,8 @@ export function DcMapReview({ payload }: { payload: ReviewPayload }) {
                 </button>
                 {showUtilities && utilities && utilities.map((u, i) => (
                   <span key={u.short} className="inline-flex items-center gap-1.5 text-[#3A3732]">
-                    <span className="inline-block w-3 h-3 border" style={{ background: `${utilityFill(i)}24`, borderColor: utilityFill(i) }} />
-                    {u.utility}
+                    <span className="inline-block w-3 h-3 border" style={{ background: `${utilityFill(i)}${u.approximate ? "12" : "30"}`, borderColor: utilityFill(i), borderStyle: u.approximate ? "dashed" : "solid" }} />
+                    {u.utility}{u.approximate ? " (drawn from county outlines)" : ""}
                   </span>
                 ))}
                 {showUtilities && utilities === null && utilitiesTried.current && <span className="text-[#6F6A60]">Service areas are not loaded yet.</span>}
@@ -1454,16 +1473,19 @@ function ProjectPanel({ project, sorted, testesByApp, disclosuresByApp, namedByA
         <p className="text-[13px] text-[#6F6A60]">State lobbyist registrations for the same parties, and the bills they lobbied on. Not loaded.</p>
       </PanelSection>
 
-      <BillsSection utilities={utilities} />
+      <BillsSection county={project.county} utilities={utilities} />
 
       <PanelSection title="The site">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px] mb-2">
           <dt className="text-[#57534B]">Stage</dt>
           <dd><strong className="font-medium">{STAGES.find(([k]) => k === stage.stage)?.[1]}</strong> ({stage.basis})</dd>
           <dt className="text-[#57534B]">Power</dt>
-          <dd>{utilities === undefined ? "service-area layer not loaded"
-            : utilities.length === 0 ? "outside every service area in the layer"
-            : <>{utilities.map((u) => `${u.utility} (${UTILITY_KIND_LABEL[u.kind]})`).join(" or ")} retail service area{utilities.length > 1 ? "s: the layer's areas overlap here" : ""}; the service-area layer, not a record of this site&rsquo;s supply contract</>}</dd>
+          <dd>
+            {COUNTY_UTILITIES[project.county].map((u) => u.utility).join(" and ")} sell power at retail in {project.county} County ({COUNTY_UTILITIES[project.county][0].source}).{" "}
+            {utilities === undefined ? "The service-area layer is not loaded."
+              : utilities.length === 0 ? "The national service-area layer puts this site outside every utility's outline."
+              : `The national service-area layer puts this site in the outline of ${utilities.map((u) => `${u.utility} (${UTILITY_KIND_LABEL[u.kind]})`).join(" and of ")}${utilities.length > 1 ? ", which overlap here" : ""}; its outlines are drawn in part from county lines, so that is the area's utility as the layer draws it, not a record of this site's supply.`}
+          </dd>
           <dt className="text-[#57534B]">Name from</dt>
           <dd>{project.name_source ?? "no record names it"}</dd>
           <dt className="text-[#57534B]">Grouped by</dt>
@@ -2153,21 +2175,20 @@ function RecordLinks({ record, recordLabel, gis, missing }: { record: string | n
   );
 }
 
-// What the record says has happened to household bills in the service
-// area holding the project (src/lib/dc-map/power-bills.ts): each line a
-// dated record with its own figure and link, oldest first, the region's
-// lines included. Review mode shows every line with where it was read;
-// the public page shows only lines read from the publisher's own copy.
-function BillsSection({ utilities }: { utilities?: UtilityArea[] }) {
-  const groups = [...new Set((utilities ?? []).map((u) => BILL_UTILITY_BY_SHORT[u.short]).filter((g): g is BillUtility => Boolean(g)))];
-  const records = groups.length
-    ? [...new Map(groups.flatMap((g) => billRecordsFor(g)).map((r) => [`${r.date}|${r.utility}|${r.text}`, r])).values()].sort((a, b) => a.date.localeCompare(b.date))
-    : billRecordsFor(null);
-  const lead = utilities === undefined ? "The service-area layer is not loaded, so only the region's record follows."
-    : groups.length === 0 ? "No bill record is kept for this service area yet; the region's record follows."
-    : `${groups.map((g) => BILL_UTILITY_LABEL[g]).join(" and ")}, with the region's record.`;
+// What the record says has happened to household bills in the county's
+// service areas (src/lib/dc-map/power-bills.ts): each line a dated record
+// with its own figure and link, oldest first, the region's lines included.
+// Both utilities serve parts of both counties, so both records show; the
+// one the national layer draws at the site is named first. Review mode
+// shows every line with where it was read; the public page shows only
+// lines read from the publisher's own copy.
+function BillsSection({ county, utilities }: { county: County; utilities?: UtilityArea[] }) {
+  const atSite = new Set((utilities ?? []).map((u) => BILL_UTILITY_BY_SHORT[u.short]).filter(Boolean));
+  const groups = [...COUNTY_UTILITIES[county]].sort((a, b) => Number(atSite.has(b.bills)) - Number(atSite.has(a.bills))).map((u) => u.bills);
+  const records = [...new Map(groups.flatMap((g) => billRecordsFor(g)).map((r) => [`${r.date}|${r.utility}|${r.text}`, r])).values()].sort((a, b) => a.date.localeCompare(b.date));
+  const lead = `${groups.map((g) => BILL_UTILITY_LABEL[g]).join(" and ")} both sell power at retail in ${county} County${atSite.size ? `; the national layer draws ${groups.filter((g) => atSite.has(g)).map((g) => BILL_UTILITY_LABEL[g]).join(" and ")} at this site` : ""}. Both records follow, with the region's.`;
   return (
-    <PanelSection title="Household bills in this service area">
+    <PanelSection title="Household bills in this county's service areas">
       <p className="text-[13px] text-[#57534B] mb-2">{lead} Typical bill: 1,000 kWh a month.</p>
       <ol className="space-y-2 text-[13px]">
         {records.map((r) => (

@@ -34,10 +34,13 @@ describe("fec-data-center-pacs", () => {
 
   it("reads line 23 per cycle and sums itemized candidate giving since 2023 without memo lines or IEs", () => {
     const committees = matchCommittees(cm);
+    // 27 fields; line 23 is the twenty-third; the coverage date is MM/DD/YYYY.
     const webk = {
-      2024: parseRows([["C00360354", "AMAZON PAC", "Q", "B", "M", ...Array(16).fill("0"), "1500000", "0", "0", "0", "12312024"].join("|")].join("\n"), WEBK_HEADER),
-      2026: parseRows([["C00360354", "AMAZON PAC", "Q", "B", "M", ...Array(16).fill("0"), "800000", "0", "0", "0", "09302026"].join("|")].join("\n"), WEBK_HEADER),
+      2024: parseRows([["C00360354", "AMAZON PAC", "Q", "B", "M", ...Array(17).fill("0"), "1500000", "0", "0", "0", "12/31/2024"].join("|")].join("\n"), WEBK_HEADER),
+      2026: parseRows([["C00360354", "AMAZON PAC", "Q", "B", "M", ...Array(17).fill("0"), "800000", "0", "0", "0", "09/30/2026"].join("|")].join("\n"), WEBK_HEADER),
     };
+    expect(WEBK_HEADER).toHaveLength(27);
+    expect(WEBK_HEADER[22]).toBe("CONTRIB_TO_OTHER_CMTE");
     const l23 = line23(webk, committees);
     expect(l23.get("C00360354")).toEqual({
       2024: { contributions_to_committees: 1500000, coverage_end: "2024-12-31" },

@@ -931,7 +931,13 @@ are left alone.
     Recommended: its shapefile, 59.4 MB, saved by hand to
     `data/dc-map/raw/utilities/` with `source.json`. Its areas overlap where a
     territory is drawn from county outlines; the page names both utilities there.
-    **Open: needs your OK to download.**
+    **Downloaded and built 2026-11-09 with your approval.** Dominion's outline
+    covers 89.8% of the two counties and NOVEC's 48.7%, so the layer cannot say
+    which of the two serves a site in the overlap, and in Gainesville it draws
+    Dominion alone where both utilities list the community. The panel therefore
+    states the county's two retail utilities from the counties' and utilities'
+    own pages first, and the layer's outline second, as the layer's reading.
+    **Resolved, with that limit recorded.**
 15. **The bills sequence's wording** (section 15.2). Gathered 2026-11-09: 27 lines
     in `src/lib/dc-map/power-bills.ts`, shown in the project panel in review mode.
     Two lines are read from copies of SCC documents on other hosts and one from a
@@ -942,7 +948,21 @@ are left alone.
     federal PACs' contributions to federal candidates and committees, 2023 to the
     latest filing, set beside the state figure for candidates and committees, with
     candidates alone as a second line and the treasury-versus-PAC split stated.
-    Needs four FEC bulk files, about 36 MB, downloaded after you approve. **Open.**
+    **Done 2026-11-09 for the PAC vehicle** (six FEC files downloaded with your
+    approval; `data/data-centers/federal-pac-giving.json`; the block is on the
+    front page). **Widened the same day at your request:** the federal figure is
+    to pull together every vehicle tied to the companies, including their owners'
+    and employees' money. Each vehicle is its own line and each kind stays apart,
+    as the study's rule requires: (a) the companies' PACs to federal candidates
+    and committees (done); (b) their employees' own contributions to federal
+    candidates and committees, by the employer the donor reported, less what they
+    gave to the company's own PAC, which (a) already counts; (c) their owners' and
+    executives' own contributions, by a short named list checked against employer
+    and occupation; (d) company, owner and executive money to super PACs, a
+    different kind, shown beside, not added; (e) inaugural committee gifts, read
+    by hand from the FEC filing. (b) to (d) need the FEC's individual-contribution
+    files, indiv24.zip (4.24 GB) and indiv26.zip (2.50 GB). **Open: needs your OK
+    to download them.**
 
 ## 13. Changes after results
 

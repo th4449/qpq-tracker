@@ -735,3 +735,51 @@ nothing was saved in the repository. The service-territory agent also
 read and rendered the SCC's 2020 service map PDF although the SCC's
 robots.txt disallows agents; the map is used for nothing beyond utility
 names that the counties' and utilities' own pages also give.
+
+## 10. The federal comparison and the utility layer (2026-11-09)
+
+**FEC bulk files.** With your approval, six files were downloaded from
+fec.gov's bulk data page ten seconds apart (its robots.txt: crawl-delay
+10; `/files/bulk-downloads/` not disallowed) to `data/fec-bulk/`, which
+git ignores; hashes in `data/fec-bulk/SHA256SUMS` and `sources.md`.
+`scripts/ingest/fec-data-center-pacs.js` matched the study's 61 payer
+families to 49 PACs of 42 families in the committee master by connected
+organization (types Q and N only; three look-alikes excluded by id: Acme
+Brick's fund, Concordia PAC and Concorde Career Colleges' PAC). Nineteen
+families have no federal PAC in either master, among them CloudHQ, Digital
+Realty, QTS, Switch, Vantage, Kiewit and Tesla. The PAC summary file has
+27 fields, one more than its published description (CAND_LOANS), and its
+coverage date is MM/DD/YYYY; both were fixed before the run. Check: the
+Microsoft PAC's 2024 line 23 in the file, $1,665,500, equals the FEC's
+own "contributions to federal candidates and committees" total for that
+committee and cycle read from its API totals endpoint earlier the same
+day. Result: $38.0M on line 23 across the 2024 and 2026 cycles (to Oct.
+14, 2026 for monthly filers), $20.4M of it itemized to 621 federal
+candidates ($17.0M House, $3.4M Senate, $3,000 presidential), from
+24K and 24Z rows dated 2023-01-01 or later with memo lines left out.
+
+**The state split.** The migration file for the cache (276) is not the
+live function: the deployed `get_data_center_study_compute` also joins the
+donor entity, drops person donors and payer-to-payer transfers, and floors
+dates at 2023-01-01. With the migration's filters the rows summed to
+$153.2M; with the live function's, to the cache's $148,392,560.43 exactly:
+company treasuries $135,374,307.09, PACs $13,018,253.34; to persons
+(candidates and officeholders) $38,305,299.79, to committees
+$110,087,260.64. Recorded in `data/data-centers/state-split.json` as a
+reading dated 2026-11-09.
+
+**The utility layer.** With your approval the HIFLD Next shapefile was
+downloaded (SHA-256 `dc9a1c49bb99…`). `build-utilities.js` keeps an
+outline when at least 0.3% of a 160-by-160 grid of points inside the two
+counties falls inside it, so a neighbouring utility that shares the Potomac
+boundary vertex for vertex does not pass: Dominion 89.8%, NOVEC 48.7%;
+Rappahannock Electric Cooperative 0.25% and Potomac Edison 0.02% left out;
+the City of Manassas's outline is in the city, outside the counties'
+polygons. Both kept outlines list EIA forms and Census county lines among
+their sources, so neither is marked more precise, and the two overlap over
+about two fifths of the counties. A check at Village Place Technology Park
+in Gainesville finds only Dominion's outline, although Dominion's own
+community listing and NOVEC's service-area page both name Gainesville. The
+panel therefore states the county's two retail utilities from the
+counties' and utilities' own pages first and the layer's outline second,
+and the bill record shows both utilities for every project.

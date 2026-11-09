@@ -88,7 +88,10 @@ export type UtilitiesFile = {
   attribution: string;
   license: string;
   note: string;
-  areas: { utility: string; short: string; kind: UtilityKind; source_id: string | null; p: number[][][] }[];
+  // `approximate`: the outline was drawn from county outlines, so it covers
+  // whole counties the utility serves any part of; a precise outline from
+  // the utility's own map takes precedence where the two overlap.
+  areas: { utility: string; short: string; kind: UtilityKind; source_id: string | null; approximate?: boolean; share?: number; p: number[][][] }[];
 };
 export type UtilityArea = UtilitiesFile["areas"][number] & { geometry: GeoJSON.MultiPolygon };
 

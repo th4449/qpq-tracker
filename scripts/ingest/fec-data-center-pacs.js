@@ -31,7 +31,9 @@ const CYCLES = [2024, 2026];
 const SINCE = "2023-01-01";
 
 const CM_HEADER = "CMTE_ID,CMTE_NM,TRES_NM,CMTE_ST1,CMTE_ST2,CMTE_CITY,CMTE_ST,CMTE_ZIP,CMTE_DSGN,CMTE_TP,CMTE_PTY_AFFILIATION,CMTE_FILING_FREQ,ORG_TP,CONNECTED_ORG_NM,CAND_ID".split(",");
-const WEBK_HEADER = "CMTE_ID,CMTE_NM,CMTE_TP,CMTE_DSGN,CMTE_FILING_FREQ,TTL_RECEIPTS,TRANS_FROM_AFF,INDV_CONTRIB,OTHER_POL_CMTE_CONTRIB,CAND_CONTRIB,TTL_LOANS_RECEIVED,TTL_DISB,TRANF_TO_AFF,INDV_REFUNDS,OTHER_POL_CMTE_REFUNDS,CAND_LOAN_REPAY,LOAN_REPAY,COH_BOP,COH_COP,DEBTS_OWED_BY,NONFED_TRANS_RECEIVED,CONTRIB_TO_OTHER_CMTE,IND_EXP,PTY_COORD_EXP,NONFED_SHARE_EXP,CVG_END_DT".split(",");
+// 27 fields, as the file is laid out (checked against the Microsoft PAC's
+// 2024 row on 2026-11-09: field 23 is 1,665,500, the FEC's line 23 figure).
+const WEBK_HEADER = "CMTE_ID,CMTE_NM,CMTE_TP,CMTE_DSGN,CMTE_FILING_FREQ,TTL_RECEIPTS,TRANS_FROM_AFF,INDV_CONTRIB,OTHER_POL_CMTE_CONTRIB,CAND_CONTRIB,CAND_LOANS,TTL_LOANS_RECEIVED,TTL_DISB,TRANF_TO_AFF,INDV_REFUNDS,OTHER_POL_CMTE_REFUNDS,CAND_LOAN_REPAY,LOAN_REPAY,COH_BOP,COH_COP,DEBTS_OWED_BY,NONFED_TRANS_RECEIVED,CONTRIB_TO_OTHER_CMTE,IND_EXP,PTY_COORD_EXP,NONFED_SHARE_EXP,CVG_END_DT".split(",");
 const PAS2_HEADER = "CMTE_ID,AMNDT_IND,RPT_TP,TRANSACTION_PGI,IMAGE_NUM,TRANSACTION_TP,ENTITY_TP,NAME,CITY,STATE,ZIP_CODE,EMPLOYER,OCCUPATION,TRANSACTION_DT,TRANSACTION_AMT,OTHER_ID,CAND_ID,TRAN_ID,FILE_NUM,MEMO_CD,MEMO_TEXT,SUB_ID".split(",");
 
 // The study's payer families (data_center_payer_family in the database) and
@@ -52,7 +54,7 @@ const FAMILIES = [
   ["Southern Company / Georgia Power", /southern company|southern co\b|georgia power|alabama power|mississippi power|southern nuclear/i],
   ["Energy Transfer", /energy transfer/i],
   ["CenterPoint Energy", /centerpoint/i],
-  ["Oncor", /oncor/i],
+  ["Oncor", /\boncor\b/i],
   ["Vistra", /vistra/i],
   ["APS / Pinnacle West", /pinnacle west|arizona public service/i],
   ["DTE Energy", /dte energy/i],
@@ -104,9 +106,12 @@ const FAMILIES = [
   ["Walbridge", /walbridge/i],
 ];
 
-// Committees the name rules catch but that are not the family's PAC: added
-// here, by id, as the dry run shows them.
-const EXCLUDE = new Set([]);
+// Committees the name rules catch but that are not the family's PAC, by id,
+// as the dry run of 2026-11-09 showed them: Acme Brick's PAC names
+// Berkshire Hathaway Energy as its connected organization but is a brick
+// company's; Concordia and Concorde Career Colleges matched "Oncor" before
+// the rule took word boundaries.
+const EXCLUDE = new Set(["C00424010", "C00450866", "C00497545"]);
 
 const PAC_TYPES = new Set(["Q", "N"]);
 const CONTRIBUTION_TYPES = new Set(["24K", "24Z"]);
@@ -124,9 +129,10 @@ function parseRows(text, header) {
   return out;
 }
 
-// MMDDYYYY to YYYY-MM-DD; null when blank or malformed.
-function isoDate(mmddyyyy) {
-  const m = /^(\d{2})(\d{2})(\d{4})$/.exec(mmddyyyy ?? "");
+// MMDDYYYY (itemized files) or MM/DD/YYYY (summary files) to YYYY-MM-DD;
+// null when blank or malformed.
+function isoDate(d) {
+  const m = /^(\d{2})\/?(\d{2})\/?(\d{4})$/.exec((d ?? "").trim());
   return m ? `${m[3]}-${m[1]}-${m[2]}` : null;
 }
 
@@ -234,9 +240,10 @@ function main() {
     for (const [kind, name] of [["cm", `cm${yy}.zip`], ["webk", `webk${yy}.zip`], ["pas2", `pas2${yy}.zip`]]) {
       const z = readZip(name);
       files[name] = { bytes: z.size, saved: z.mtime };
-      if (kind === "cm") cm.push(...parseRows(z.text, CM_HEADER));
+      // A loop, not a spread: the itemized file runs to a million rows.
+      if (kind === "cm") for (const r of parseRows(z.text, CM_HEADER)) cm.push(r);
       else if (kind === "webk") webk[cy] = parseRows(z.text, WEBK_HEADER);
-      else pas2.push(...parseRows(z.text, PAS2_HEADER));
+      else for (const r of parseRows(z.text, PAS2_HEADER)) pas2.push(r);
     }
   }
   const committees = matchCommittees(cm);

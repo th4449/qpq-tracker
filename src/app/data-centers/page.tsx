@@ -26,6 +26,7 @@ import {
 } from "@/lib/data-centers";
 import { OutcomeGroup, OutcomeRow, PatternCard, PoliticianCard, Stat, StepHeader } from "@/components/data-centers/StudyPieces";
 import { StateNav } from "@/components/data-centers/StateNav";
+import { StateFederal } from "@/components/data-centers/StateFederal";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -148,6 +149,10 @@ export default async function DataCentersPage() {
             <Stat n={`${totals.outcomes}`} label={`bills, orders and elections tracked, ${totals.outcomes_enacted} of them enacted`} />
             <Stat n={fmtNum(totals.votes)} label={`recorded votes by ${fmtNum(totals.voters)} state legislators on those measures`} />
           </div>
+          <p className="mt-4 text-[12.5px] text-[#F5EFE6]/60 max-w-[760px]">
+            State money only. What the same companies gave in Washington is{" "}
+            <a href="#state-federal" className="text-[#7FB3D5] hover:text-[#F5EFE6] underline underline-offset-2">set beside it below</a>.
+          </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/data-centers/findings" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#E0A458] hover:bg-[#C4873A] text-[#1F1410] text-[14px] font-medium transition-colors">
@@ -165,6 +170,9 @@ export default async function DataCentersPage() {
 
       {/* ── State pages ────────────────────────────────────────────── */}
       <StateNav className="mb-10" />
+
+      {/* ── State and federal ──────────────────────────────────────── */}
+      <StateFederal stateTotal={totals.amount} states={totals.states} />
 
       {/* ── Key findings ───────────────────────────────────────────── */}
       <section aria-labelledby="key-findings" className="mb-10">
