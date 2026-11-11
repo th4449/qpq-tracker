@@ -1,0 +1,500 @@
+0: other|rep:kennelly; other|sen:lieberman
+1: ps|senate:finance; exec|hhs
+2: other|house:budget; other|rep:smith; other|rep:duffy; other|rep:sanford; exec|hud; exec|usagm
+3: la|rep:barr
+4: other|rep:brady; la|rep:brady
+5: la|rep:westmoreland
+6: other|senate:appropriations; ps|senate:appropriations; ps|senate:commerce; la|sen:hollings; other|sen:hollings
+7: cos|rep:young; other|rep:young
+8: cos|rep:bucshon; dcos|rep:hensarling; ld|rep:hensarling; la|rep:hensarling; other|rep:hensarling; other|house:financial_services; cos|rep:canseco; ld|rep:canseco; other|rep:neugebauer
+9: none
+10: none
+11: other|leadership:house:speaker; sd|house:ways_means; other|house:budget; la|rep:ryan; other|rep:ryan
+12: dcos|sen:kyl; other|sen:kyl; counsel|sen:kyl; exec|omb; counsel|party:senate_republican_policy; counsel|rep:frelinghuysen; exec|dot; other|rep:hefley
+13: la|sen:snowe; other|sen:snowe
+14: la|rep:gosar; la|party:house_republican_policy; other|party:house_republican_policy
+15: exec|doj; exec|whitehouse
+16: exec|doe
+17: sd|house:veterans; other|rep:sestak
+18: sd|house:appropriations
+19: ps|sen:breaux
+20: ps|x:rules
+21: exec|commerce; ps|senate:appropriations; la|sen:wicker; other|sen:wicker
+22: cos|sen:carper; ld|sen:carper; other|sen:carper
+23: counsel|senate:commerce; counsel|house:house_administration; ps|senate:appropriations; counsel|senate:agriculture; ld|sen:cochran; counsel|sen:cochran
+24: exec|doj
+25: other|sen:begich; la|sen:begich; la|sen:sinema; counsel|sen:sinema; dcos|sen:sinema
+26: counsel|house:homeland_security; exec|dhs
+27: other|sen:sessions
+28: la|rep:langevin; ld|rep:kagen; ld|rep:matsui
+29: exec|dol
+30: exec|interior
+31: exec|pbgc; exec|fed
+32: la|sen:bennett; cos|house:natural_resources
+33: other|sen:mikulski
+34: cos|sen:cruz; dcos|sen:cruz; ld|sen:cruz; other|party:house_freedom_caucus; other|party:senate_steering; other|sen:toomey
+35: exec|doe; sd|x:?; cos|rep:?
+36: other|sen:reid; la|sen:reid
+37: counsel|senate:agriculture
+38: member|rep:self; other|rep:bradley
+39: la|sen:lautenberg
+40: ld|rep:moran; cos|rep:moran; la|rep:mchale; ld|rep:mchale
+41: ld|rep:rouzer; la|rep:rouzer; other|rep:rouzer
+42: la|rep:young; la|rep:neumann; la|rep:shuster; la|rep:weldon; exec|nasa
+43: ps|house:appropriations; other|house:appropriations; other|rep:bunn
+44: none
+45: exec|interior; cos|senate:appropriations; other|senate:appropriations; ps|senate:appropriations
+46: counsel|senate:energy_natural_resources
+47: exec|epa
+48: other|sen:lincoln
+49: exec|cpsc; exec|fec; counsel|senate:rules
+50: ld|rep:murphy; la|rep:murphy; other|rep:murphy; ps|house:energy_commerce
+51: cos|rep:molinari; ps|house:transportation; la|rep:molinari
+52: member|rep:self
+53: exec|interior
+54: other|sen:portman
+55: other|rep:sarbanes
+56: la|sen:hatch; cos|rep:bilirakis; ld|rep:bilirakis; la|rep:bilirakis
+57: other|sen:rosen
+58: counsel|leadership:house:speaker; dcos|leadership:house:speaker; other|leadership:house:minority_leader; other|leadership:house:majority_leader; other|party:rsc; dcos|rep:mcclintock; la|rep:mcclintock
+59: ps|senate:energy_natural_resources; exec|sba
+60: cos|rep:cramer; ld|rep:brewster
+61: other|rep:clyde; other|rep:dunn; la|rep:dunn
+62: none
+63: la|sen:bayh; la|rep:roemer
+64: exec|state
+65: other|house:house_administration; exec|commerce
+66: exec|hhs; sd|senate:help
+67: other|rep:clark; other|rep:pelosi; cos|rep:mcgovern; cos|house:rules; other|rep:mcgovern; other|house:rules
+68: other|rep:hensarling; other|rep:sessions; ld|rep:collins; ld|house:judiciary; other|house:judiciary
+69: other|sen:lankford
+70: la|sen:baldwin; la|rep:panetta; la|senate:energy_natural_resources
+71: la|rep:krishnamoorthi; la|sen:manchin
+72: exec|usda; ld|sen:johanns; dcos|sen:johanns; la|sen:mcconnell
+73: other|rep:allred
+74: member|?:self
+75: other|rep:cramer; dcos|rep:cramer; dcos|sen:cramer
+76: la|senate:epw; la|sen:jeffords
+77: exec|air_national_guard
+78: la|sen:kerry; counsel|senate:small_business; counsel|house:energy_commerce; dcos|house:energy_commerce
+79: la|rep:thompson
+80: exec|dol
+81: la|sen:cantwell
+82: other|leadership:house:clerk
+83: other|rep:aderholt; other|sen:shelby
+84: dcos|rep:de la cruz; ld|rep:de la cruz; la|rep:de la cruz; la|rep:young; other|rep:young; other|sen:sullivan; other|sen:whitehouse
+85: other|rep:cole
+86: cos|rep:davis; cos|rep:denham; ld|rep:denham; la|rep:miller; other|rep:miller
+87: none
+88: cos|rep:kosmas; ld|rep:lampson; other|rep:pelosi
+89: other|rep:higgins
+90: counsel|senate:aging; ld|rep:chaffetz; cos|rep:chaffetz; counsel|house:oversight
+91: other|sen:collins
+92: exec|army
+93: none
+94: ld|sen:?
+95: sd|house:appropriations
+96: sd|house:transportation; ps|house:transportation
+97: la|sen:young; ps|house:financial_services; other|rep:heller
+98: cos|rep:harris; other|house:appropriations; exec|hhs
+99: none
+100: cos|rep:?; cos|sen:?
+101: other|rep:joyce; la|rep:joyce
+102: la|rep:larson; la|rep:tsongas; la|rep:meehan
+103: exec|dod; la|sen:murray; la|sen:udall; other|senate:armed_services
+104: sd|house:foreign_affairs; other|leadership:house:speaker; other|rep:boehner; other|sen:voinovich
+105: other|rep:jeffries
+106: la|house:transportation; la|house:budget; ld|house:transportation
+107: exec|whitehouse
+108: ld|rep:rutherford
+109: sd|house:veterans; other|rep:sestak
+110: cos|sen:feinstein; cos|rep:harman; la|sen:moynihan
+111: other|rep:levin
+112: la|sen:breaux; other|sen:breaux
+113: exec|fda; ld|sen:cotton; la|sen:cotton; la|rep:cotton
+114: la|sen:landrieu
+115: ld|rep:lawson; la|rep:adams; ld|rep:adams; la|sen:gillibrand; other|senate:finance; other|rep:davis
+116: ld|sen:murkowski
+117: other|sen:durbin; other|sen:obama; other|rep:halvorson; other|rep:murphy; other|rep:quigley; la|rep:shuler; la|rep:schneider; other|rep:delaney; ld|rep:gottheimer
+118: sd|house:transportation
+119: sd|house:agriculture
+120: dcos|rep:katko
+121: ld|sen:harkin; cos|sen:harkin; other|sen:harkin
+122: la|rep:graham; other|sen:graham; dcos|sen:graham
+123: ld|rep:buchanan; ld|rep:fitzpatrick; la|rep:fitzpatrick; other|rep:fallin
+124: other|rep:sanford
+125: ps|senate:veterans; other|sen:tester
+126: counsel|senate:small_business; counsel|senate:epw; counsel|sen:vitter; counsel|rep:bilbray; other|x:natural_resources
+127: la|rep:hamilton; la|sen:robb; exec|ustr; la|rep:jefferson; cos|rep:jefferson
+128: none
+129: other|sen:carper; other|sen:schumer
+130: ld|rep:sullivan
+131: exec|whitehouse; exec|oge
+132: none
+133: other|house:ways_means; other|rep:ryan
+134: other|senate:help
+135: cos|rep:granger; ld|rep:granger; la|sen:craig
+136: member|sen:self
+137: cos|sen:blunt
+138: la|rep:thune; la|senate:finance
+139: ld|rep:?; la|rep:?; other|sen:?
+140: cos|rep:cook
+141: other|house:transportation
+142: la|sen:boxer; la|rep:degette; la|sen:wyden
+143: other|sen:murray; other|sen:daschle; cos|sen:coons
+144: other|sen:specter
+145: la|rep:massie
+146: other|rep:ryan
+147: other|senate:budget; other|sen:schatz
+148: la|sen:nelson; exec|crs
+149: none
+150: other|rep:driehaus; other|rep:minnick
+151: ps|senate:appropriations; la|sen:murkowski; exec|interior; la|rep:zinke; other|rep:mccarthy
+152: cos|sen:cornyn; dcos|sen:cornyn; ps|house:energy_commerce; la|sen:demint
+153: other|rep:cummings; la|rep:mfume
+154: la|sen:wicker
+155: exec|cia; exec|odni; exec|omb; exec|piab
+156: exec|usda; ps|senate:agriculture
+157: other|house:appropriations; other|rep:lobiondo; other|sen:hatfield
+158: cos|rep:nadler; sd|house:judiciary
+159: cos|rep:mccollum; cos|rep:crenshaw
+160: exec|interior
+161: sd|house:veterans
+162: none
+163: ld|rep:jackson lee; counsel|rep:jackson lee; cos|rep:johnson; counsel|rep:johnson
+164: cos|leadership:senate:republican_whip; la|sen:lott; ld|rep:crane; la|rep:crane
+165: member|?:self
+166: la|rep:westerman
+167: ld|rep:mollohan
+168: none
+169: la|sen:hatch; cos|rep:bilirakis; ld|rep:bilirakis; la|rep:bilirakis
+170: other|rep:degette
+171: la|sen:cruz
+172: la|sen:frist; other|rep:fawell
+173: other|rep:murphy
+174: sd|house:intelligence; cos|rep:schiff
+175: member|rep:self
+176: ld|sen:schumer; ld|rep:israel; la|rep:velazquez
+177: la|sen:capito
+178: other|sen:feinstein; other|senate:energy_natural_resources
+179: sd|house:energy_commerce; la|rep:boehner; other|leadership:house:speaker
+180: counsel|senate:finance; other|sen:hatch
+181: other|sen:menendez
+182: none
+183: member|rep:self
+184: counsel|house:judiciary
+185: la|house:oversight; other|house:oversight; other|rep:cummings
+186: la|sen:baldwin; la|rep:panetta; other|senate:energy_natural_resources
+187: none
+188: other|rep:thomas; other|house:oversight; other|house:house_administration; other|house:ways_means
+189: other|sen:reed; la|rep:pallone
+190: la|rep:reyes
+191: none
+192: ld|sen:harkin; sd|senate:help; exec|doj; counsel|sen:moseley braun; la|sen:moseley braun
+193: other|sen:barrasso
+194: other|senate:epw
+195: none
+196: sd|senate:help; la|sen:hutchinson; la|sen:cohen
+197: ps|house:?
+198: counsel|house:financial_services
+199: other|?:?
+200: exec|nsc; exec|commerce; exec|ustr; exec|usda
+201: exec|dhs; ps|house:appropriations
+202: member|rep:self
+203: la|sen:blackburn; other|sen:blackburn
+204: other|sen:menendez; other|rep:murphy; other|rep:holt
+205: none
+206: la|rep:kilpatrick
+207: counsel|house:oversight; counsel|house:science; sd|house:science; exec|epa
+208: member|rep:self
+209: ps|senate:finance
+210: exec|doe
+211: cos|sen:murray; cos|rep:larsen; cos|rep:smith
+212: other|sen:cornyn
+213: ps|senate:agriculture
+214: cos|rep:vela; other|party:house_democratic_caucus; other|party:congressional_hispanic_caucus; la|rep:castro; other|rep:castro
+215: la|rep:rogers; la|rep:shimkus
+216: other|leadership:senate:sergeant_at_arms; exec|capitol_police
+217: other|sen:baldwin; other|sen:manchin; la|rep:lee; la|rep:eshoo
+218: other|rep:schweikert
+219: exec|dhs; cos|rep:delgado; other|party:dccc
+220: other|senate:judiciary; other|rep:moore
+221: none
+222: cos|rep:curbelo
+223: other|senate:agriculture; other|rep:marshall; other|sen:roberts
+224: counsel|senate:judiciary
+225: exec|army_corps
+226: cos|rep:wasserman schultz
+227: exec|whitehouse; exec|omb
+228: la|sen:scott; la|rep:bilirakis
+229: other|house:armed_services; la|rep:?; ld|rep:?; other|sen:?
+230: exec|interior; ps|senate:appropriations
+231: other|rep:boucher; la|rep:boucher; ld|rep:boucher
+232: sd|senate:help; counsel|senate:help
+233: exec|whitehouse
+234: other|rep:langevin; other|sen:reed
+235: ps|senate:appropriations; la|sen:kennedy; la|sen:feinstein; la|rep:brown; other|sen:harkin
+236: none
+237: none
+238: ps|house:natural_resources
+239: exec|whitehouse
+240: other|rep:buerkle; la|rep:buerkle; other|rep:salmon; other|rep:labrador; other|rep:fallon; la|rep:fallon
+241: none
+242: ld|rep:lee; la|rep:carson; la|sen:cantwell; other|sen:cantwell; other|senate:energy_natural_resources
+243: exec|fcsc; other|rep:ros-lehtinen; other|house:foreign_affairs
+244: ps|house:appropriations
+245: la|sen:kennedy; la|sen:kirk; exec|dod
+246: la|rep:holden
+247: exec|doj; counsel|house:judiciary
+248: la|rep:kinzinger; counsel|rep:kinzinger; ld|rep:young; counsel|sen:young
+249: la|rep:aderholt
+250: other|rep:neugebauer; other|house:financial_services; other|rep:garrett
+251: cos|rep:schrader
+252: other|senate:appropriations; ps|senate:appropriations; la|sen:cochran; ps|senate:agriculture; other|senate:agriculture
+253: ps|house:appropriations
+254: cos|sen:blackburn
+255: exec|ssa; ps|house:ways_means
+256: exec|ustr; ps|senate:agriculture; exec|usda
+257: dcos|rep:trone
+258: other|rep:kanjorski; other|sen:casey
+259: counsel|senate:rules; other|x:inaugural; exec|fec; other|senate:help
+260: la|sen:dodd; other|sen:dodd
+261: exec|dhs; exec|nhtsa; exec|faa; other|house:transportation
+262: none
+263: member|sen:self
+264: exec|doj
+265: none
+266: ps|house:science; other|house:science
+267: none
+268: exec|sba; other|senate:small_business
+269: none
+270: other|x:court
+271: ld|rep:shea-porter
+272: exec|interior
+273: counsel|rep:goodlatte; ld|rep:goodlatte; other|rep:bliley; other|house:energy_commerce
+274: ps|senate:agriculture
+275: other|rep:cuellar
+276: cos|rep:culberson; ld|rep:culberson; la|rep:culberson; la|rep:archer; other|rep:hastings; other|rep:bliley
+277: la|sen:baldwin; la|rep:panetta; la|senate:energy_natural_resources
+278: other|house:appropriations
+279: none
+280: counsel|sen:tillis
+281: cos|rep:gutknecht
+282: counsel|house:energy_commerce
+283: dcos|rep:wasserman schultz
+284: counsel|senate:banking
+285: other|senate:appropriations
+286: la|sen:reed
+287: exec|doe; exec|blm
+288: cos|rep:grijalva; exec|sba; exec|dol
+289: exec|cbp
+290: ps|senate:agriculture; la|sen:roberts; counsel|sen:brownback; other|sen:brownback
+291: la|?:?
+292: la|rep:ryan
+293: none
+294: other|senate:epw
+295: other|?:?
+296: exec|doe; exec|whitehouse; other|rep:hastert
+297: la|rep:pitts; ld|rep:pitts
+298: cos|rep:putnam; other|party:house_republican_conference; sd|party:house_republican_policy; ld|rep:diaz-balart; la|rep:grucci
+299: other|rep:meek; la|rep:meek; cos|rep:lawson
+300: la|sen:marshall; other|sen:marshall; other|sen:boozman; la|rep:young; other|rep:young; other|rep:yoder
+301: sd|senate:energy_natural_resources; ld|sen:landrieu; counsel|sen:landrieu
+302: la|rep:solarz; cos|rep:solarz; cos|rep:maloney; cos|rep:capps
+303: other|leadership:house:speaker; other|leadership:house:minority_leader; other|leadership:house:majority_leader
+304: la|sen:stevens; counsel|house:natural_resources; counsel|house:transportation; sd|house:transportation
+305: other|rep:bachus; dcos|rep:bachus; ld|rep:fincher; sd|senate:banking
+306: exec|hhs; sd|senate:help
+307: cos|rep:griffith; la|rep:gohmert; cos|rep:fortenberry
+308: other|rep:?; exec|nsc
+309: counsel|rep:carter
+310: other|sen:coats; exec|eop; exec|va
+311: none
+312: other|house:science; exec|nasa
+313: other|party:house_republican_policy; other|rep:stearns; la|rep:stearns; ld|rep:olson
+314: other|rep:pelosi
+315: la|house:energy_commerce; dcos|rep:kelly; other|rep:kelly; la|rep:knollenberg; other|rep:knollenberg; other|sen:mcconnell
+316: exec|whitehouse; exec|ustr
+317: other|rep:rogers; other|rep:carl; other|rep:moore; other|rep:aderholt
+318: la|rep:thompson; other|rep:thompson
+319: la|rep:mccrery; ps|house:ways_means
+320: la|rep:rogers; la|rep:shimkus
+321: other|rep:lewis; other|leadership:house:republican_leadership
+322: none
+323: ps|senate:energy_natural_resources; ps|senate:small_business; other|sen:cantwell; other|senate:rules
+324: exec|whitehouse; cos|sen:brown; exec|fcc
+325: member|rep:self
+326: other|rep:thomas; other|house:house_administration
+327: other|rep:joyce; la|rep:joyce
+328: la|sen:collins; la|rep:murphy; la|sen:king; counsel|sen:king; ld|sen:king
+329: sd|senate:energy_natural_resources
+330: member|sen:self
+331: none
+332: other|rep:tonko; other|rep:clarke; other|rep:trahan; other|rep:schrier
+333: none
+334: la|rep:ruppersberger; other|rep:ruppersberger
+335: ld|rep:kolbe; cos|rep:hayworth
+336: other|rep:timmons
+337: none
+338: dcos|leadership:house:majority_leader; other|rep:cantor; other|rep:blunt; cos|leadership:senate:republican_whip; la|sen:lott; ld|rep:crane; la|rep:crane
+339: other|sen:manchin; counsel|senate:energy_natural_resources; counsel|sen:manchin; sd|senate:energy_natural_resources; exec|ferc
+340: none
+341: other|sen:voinovich
+342: cos|sen:hatch
+343: la|rep:hoyer; la|rep:thompson; la|rep:matsui; la|sen:graham
+344: cos|rep:mceachin; dcos|rep:wilson
+345: exec|doe; exec|state
+346: exec|stb; counsel|senate:commerce; other|senate:commerce; other|senate:appropriations
+347: other|sen:dodd
+348: cos|rep:spence; ps|house:armed_services
+349: ld|sen:murkowski
+350: la|rep:gonzalez-colon; la|rep:pierluisi; other|rep:pierluisi
+351: exec|hhs
+352: ld|rep:hurd; exec|ntia; exec|eop; sd|house:homeland_security; other|house:appropriations
+353: counsel|senate:rules; other|x:inaugural; exec|fec; other|senate:help
+354: ld|?:?
+355: exec|commerce
+356: exec|state; exec|exim; other|sen:cardin; other|senate:small_business; other|senate:foreign_relations; other|rep:wasserman schultz; other|rep:waters; other|sen:dorgan; other|sen:clinton
+357: none
+358: ld|sen:harkin; cos|sen:harkin; other|sen:harkin
+359: other|sen:whitehouse
+360: other|house:energy_commerce; other|rep:whitfield
+361: dcos|rep:meadows; other|rep:murphy
+362: sd|house:transportation; exec|fema; ld|rep:schwartz; ld|rep:carney; la|rep:defazio
+363: exec|epa; counsel|senate:epw; sd|house:transportation
+364: exec|cbo
+365: la|house:budget; counsel|house:budget; counsel|party:senate_republican_policy; exec|whitehouse; exec|hhs
+366: counsel|house:transportation
+367: other|rep:engel; other|rep:pelosi; other|sen:reid; exec|dot
+368: cos|sen:roberts; counsel|sen:marshall
+369: none
+370: exec|ondcp
+371: other|sen:tuberville
+372: la|rep:womack; other|sen:inhofe
+373: ps|senate:appropriations
+374: counsel|house:financial_services; counsel|senate:banking; exec|sec
+375: cos|sen:bennett
+376: counsel|house:oversight; other|house:oversight; ps|house:oversight; la|rep:issa; other|rep:issa
+377: other|sen:mcconnell
+378: ps|senate:appropriations; exec|gao
+379: other|rep:mccarthy; exec|sba; la|rep:hobson; other|rep:hobson
+380: exec|army
+381: exec|state
+382: cos|sen:kennedy; sd|senate:help
+383: cos|rep:lipinski; ld|rep:acevedo-vila; ld|rep:mckinney; ld|rep:lipinski
+384: la|sen:brown
+385: la|rep:holden
+386: ld|rep:mcmorris rodgers
+387: none
+388: other|rep:fudge
+389: ld|sen:enzi; la|sen:enzi; other|sen:enzi; ld|rep:burgess
+390: other|rep:pierluisi; la|sen:rockefeller
+391: member|?:self
+392: cos|rep:traficant
+393: none
+394: none
+395: other|leadership:senate:secretary; exec|whitehouse
+396: cos|rep:aderholt; cos|rep:dunn; ld|rep:wagner; ld|rep:cantor; other|rep:aderholt
+397: exec|dot
+398: other|leadership:senate:secretary
+399: none
+400: none
+401: la|sen:stevens; counsel|house:natural_resources; sd|house:transportation
+402: la|rep:perlmutter
+403: cos|rep:?
+404: counsel|house:oversight; counsel|house:science; sd|house:science; exec|epa
+405: exec|ostp
+406: ps|house:homeland_security; la|rep:torres; other|rep:vargas; la|rep:vargas; other|sen:franken
+407: counsel|rep:schakowsky; la|rep:demings; other|sen:duckworth
+408: ld|rep:turner
+409: other|senate:appropriations; ps|senate:appropriations; ps|senate:commerce; la|sen:hollings; other|sen:hollings
+410: other|rep:boehner
+411: other|rep:meeks
+412: exec|nsf; exec|usda; exec|ostp
+413: cos|sen:lott; la|rep:combest; la|rep:espy
+414: exec|treasury; la|rep:pelosi; counsel|rep:becerra
+415: exec|faa; other|rep:ortiz; la|rep:ortiz; ld|rep:ortiz
+416: none
+417: none
+418: exec|usda; counsel|senate:agriculture; exec|exim; counsel|house:energy_commerce
+419: exec|epa
+420: dcos|rep:porter; other|rep:porter; cos|rep:porter
+421: cos|rep:dent
+422: cos|rep:maloney; dcos|rep:hinchey; ld|rep:hinchey; la|rep:hinchey; other|rep:hinchey
+423: cos|rep:wilson; cos|rep:tate
+424: member|sen:self
+425: la|rep:webster; other|rep:blackburn
+426: exec|marines
+427: la|sen:landrieu
+428: other|rep:herger; other|sen:santorum; other|rep:baker
+429: counsel|senate:banking
+430: exec|commerce
+431: counsel|senate:judiciary; counsel|sen:whitehouse; ps|senate:help; counsel|sen:kennedy; other|senate:help
+432: none
+433: none
+434: other|senate:help; other|senate:appropriations
+435: counsel|sen:scott; sd|senate:banking; counsel|house:financial_services; counsel|house:judiciary
+436: exec|dod; la|rep:turner; other|rep:foxx
+437: other|senate:hsgac; other|sen:paul
+438: other|house:appropriations; other|rep:sanchez
+439: la|rep:rogers; cos|rep:rogers
+440: counsel|senate:epw; ps|senate:epw
+441: member|rep:self
+442: la|?:?
+443: dcos|rep:?
+444: other|house:education_workforce; other|rep:kline; other|sen:boozman; la|sen:boozman
+445: ld|sen:breaux; counsel|sen:breaux
+446: other|senate:epw; ps|senate:epw
+447: other|rep:menendez
+448: exec|dot; exec|faa; other|senate:commerce; other|senate:appropriations
+449: other|sen:johnson; other|rep:meadows; other|party:rsc
+450: ps|house:?
+451: other|house:oversight; other|rep:stokes; other|rep:clay
+452: la|sen:stabenow
+453: none
+454: none
+455: dcos|rep:mccarthy; other|rep:mccarthy; other|party:rsc; la|rep:mcclintock; other|rep:mcclintock
+456: cos|rep:spanberger; ld|sen:feinstein; counsel|sen:booker; counsel|sen:leahy; counsel|senate:judiciary; exec|doj
+457: other|sen:merkley; other|sen:wyden
+458: exec|whitehouse
+459: other|senate:help
+460: member|sen:self
+461: la|sen:stevens; counsel|house:natural_resources; counsel|house:transportation; sd|house:transportation
+462: ps|house:armed_services; la|sen:schumer; exec|dod; la|rep:boccieri; la|rep:griffith; la|rep:scott; other|rep:scott
+463: ld|rep:delbene
+464: la|rep:levin; la|house:ways_means
+465: ld|sen:collins; la|sen:smith; ld|sen:smith; exec|omb; ps|senate:finance; la|sen:packwood
+466: exec|doe
+467: ld|rep:rehberg; la|sen:snowe; other|sen:burns
+468: dcos|rep:kilpatrick; ld|rep:wilson
+469: other|rep:comer; other|sen:cruz
+470: other|sen:sanders
+471: ld|rep:goss; la|rep:goss; other|rep:goss; ps|senate:foreign_relations; ps|sen:helms; exec|nsc; exec|state; exec|uscg; exec|dhs; sd|senate:foreign_relations; other|sen:corker; other|sen:portman; other|senate:hsgac
+472: la|rep:ruppersberger
+473: la|house:natural_resources; other|rep:cantor; other|house:energy_commerce
+474: other|rep:ros-lehtinen; exec|dhs
+475: member|rep:self
+476: none
+477: la|sen:stevens; counsel|house:natural_resources; counsel|house:transportation; sd|house:transportation
+478: cos|sen:kennedy; sd|senate:help
+479: other|sen:nelson; la|sen:nelson
+480: other|sen:portman
+481: dcos|rep:wicker; cos|rep:wicker; other|house:appropriations; cos|sen:wicker
+482: exec|interior
+483: la|rep:burgess; other|rep:burgess
+484: la|rep:waters; other|rep:pierluisi
+485: other|senate:finance; exec|nsc; exec|cbp; exec|exim
+486: la|sen:roberts
+487: cos|rep:?; ld|rep:?
+488: other|house:foreign_affairs
+489: cos|rep:fong; cos|rep:?; cos|rep:mccarthy; dcos|rep:mccarthy; counsel|rep:mccarthy; cos|rep:thomas
+490: sd|senate:banking; la|senate:banking; ld|rep:maloney; ld|rep:orton; la|rep:berry; la|rep:bacchus
+491: none
+492: other|sen:moran
+493: cos|rep:sanchez
+494: cos|rep:harman; ld|sen:feinstein; cos|sen:feinstein
+495: other|rep:ros-lehtinen; other|house:foreign_affairs; exec|fcsc
+496: counsel|senate:energy_natural_resources
+497: other|sen:klobuchar; other|party:senate_democratic_steering
+498: counsel|senate:judiciary; counsel|sen:hirono; other|sen:hirono
+499: other|sen:fischer; dcos|sen:fischer; cos|sen:fischer; other|sen:kyl; other|rep:forbes; la|rep:forbes; other|sen:voinovich; other|sen:frist
