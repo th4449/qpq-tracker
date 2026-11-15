@@ -90,6 +90,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        {/* OpenAI Pixel — one setup script per page, kept near the top of head */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f)}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"HiCuBDpyhUnRZrmH9k3zdA",debug:true});`,
+          }}
+        />
         {/* Google tag (gtag.js) */}
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-BSF89WF48X"></script>
         <script
