@@ -1,0 +1,10 @@
+{
+  "as_of": "2026-11-09",
+  "source": "production donations with the live study cache function's own filters (get_data_center_study_compute as deployed: the 16 state sources; self-transfers, conduit memo lines and counterweight rows left out; payer rows or payer entities; no person donors; no payer-to-payer transfers; dated 2023-01-01 or later), summed by the donor's and the recipient's entity type; the total equals the cache's to the cent. Query recorded in docs/reports/data-center-map/verification-log.md, section 10",
+  "period": "2023-01-01 to the latest filing loaded (Oct. 20, 2026 at the reading)",
+  "total": 148392560.43,
+  "rows": 16389,
+  "by_donor_type": { "corporate_treasury": 135374307.09, "pac": 13018253.34 },
+  "by_recipient_type": { "candidates_and_officeholders": 38305299.79, "committees": 110087260.64 },
+  "note": "Figures are as read on the date above; the hero's total is the nightly cache."
+}

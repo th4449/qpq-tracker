@@ -26,6 +26,7 @@ import {
 } from "@/lib/data-centers";
 import { OutcomeGroup, OutcomeRow, PatternCard, PoliticianCard, Stat, StepHeader } from "@/components/data-centers/StudyPieces";
 import { StateNav } from "@/components/data-centers/StateNav";
+import { StateFederal } from "@/components/data-centers/StateFederal";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -143,11 +144,15 @@ export default async function DataCentersPage() {
           </p>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 pt-6 border-t border-[#F5EFE6]/10 max-w-[900px]">
-            <Stat n={fmtMoneyShort(totals.amount)} label={`corporate and PAC direct giving in ${totals.states} states' filings, ${fmtNum(totals.rows)} contributions`} footnote />
-            <Stat n={fmtNum(totals.politicians)} label="officeholders and candidates who took it" />
+            <Stat n={fmtMoneyShort(totals.amount)} label={`corporate and PAC direct giving to state candidates and committees, from ${totals.states} states' filings; ${fmtNum(totals.rows)} contributions`} footnote />
+            <Stat n={fmtNum(totals.politicians)} label="state officeholders and candidates who took it" />
             <Stat n={`${totals.outcomes}`} label={`bills, orders and elections tracked, ${totals.outcomes_enacted} of them enacted`} />
-            <Stat n={fmtNum(totals.votes)} label={`recorded votes by ${fmtNum(totals.voters)} legislators on those measures`} />
+            <Stat n={fmtNum(totals.votes)} label={`recorded votes by ${fmtNum(totals.voters)} state legislators on those measures`} />
           </div>
+          <p className="mt-4 text-[12.5px] text-[#F5EFE6]/60 max-w-[760px]">
+            State money only. What the same companies gave in Washington is{" "}
+            <a href="#state-federal" className="text-[#7FB3D5] hover:text-[#F5EFE6] underline underline-offset-2">set beside it below</a>.
+          </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/data-centers/findings" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#E0A458] hover:bg-[#C4873A] text-[#1F1410] text-[14px] font-medium transition-colors">
@@ -165,6 +170,9 @@ export default async function DataCentersPage() {
 
       {/* ── State pages ────────────────────────────────────────────── */}
       <StateNav className="mb-10" />
+
+      {/* ── State and federal ──────────────────────────────────────── */}
+      <StateFederal stateTotal={totals.amount} states={totals.states} />
 
       {/* ── Key findings ───────────────────────────────────────────── */}
       <section aria-labelledby="key-findings" className="mb-10">
@@ -434,8 +442,10 @@ export default async function DataCentersPage() {
           states&rsquo; own filing systems (and VPAP for Virginia), 2023 to the latest filing, with Louisiana&rsquo;s file
           from 2015. Transfers between a politician&rsquo;s own committees, conduit memo lines and gifts from the
           opposing side (Clean Virginia, local opposition committees) are left out. Executives&rsquo; personal cheques,
-          super PAC spending, 527 transfers and lobbying are different kinds of money. The report keeps them apart.
-          Nothing on this page adds across kinds. The federal lobbying figure, {fmtMoneyShort(totals.lda_amount)} of
+          super PAC spending, 527 transfers and lobbying are different kinds of money. The report keeps them apart, and
+          nothing on this page adds across kinds, with one marked exception: the state-and-federal block above pulls
+          the same companies&rsquo; federal vehicles together into one figure and lists what is in it, line by line.
+          The federal lobbying figure, {fmtMoneyShort(totals.lda_amount)} of
           client spend on {totals.lda_filings} filings that mention data centers, is an upper bound: a filing&rsquo;s
           amount covers every issue on it.
         </p>
