@@ -7,19 +7,23 @@ const isDev = process.env.NODE_ENV !== "production";
 // else is pinned to this site, Supabase, the jsDelivr map atlases the D3 maps
 // download, the Donorbox widget on /donate, and the Google tag (G-BSF89WF48X,
 // G-1L0Z5T7JJ1 and AW-16833513442), which loads from googletagmanager.com and
-// reports to Google Analytics and the linked Google Ads account. Vercel
-// Analytics is served from this origin, so it needs no entry.
+// reports to Google Analytics and the linked Google Ads account, and the
+// OpenAI pixel (HiCuBDpyhUnRZrmH9k3zdA), whose SDK loads from
+// bzrcdn.openai.com and reports to bzr.openai.com. Vercel Analytics is served
+// from this origin, so it needs no entry.
+const openAiPixelScripts = "https://bzrcdn.openai.com";
+const openAiPixelConnect = "https://bzr.openai.com https://bzrcdn.openai.com";
 const googleTagScripts =
   "https://*.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://www.google.com";
 const googleTagConnect =
   "https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://ad.doubleclick.net https://www.google.com https://www.googleadservices.com";
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""} https://donorbox.org ${googleTagScripts}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""} https://donorbox.org ${googleTagScripts} ${openAiPixelScripts}`,
   "style-src 'self' 'unsafe-inline' https://donorbox.org",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://donorbox.org ${googleTagConnect}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://donorbox.org ${googleTagConnect} ${openAiPixelConnect}`,
   "frame-src https://donorbox.org https://td.doubleclick.net https://www.googletagmanager.com",
   "form-action 'self'",
   "base-uri 'self'",
