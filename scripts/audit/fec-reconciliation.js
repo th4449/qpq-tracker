@@ -186,6 +186,8 @@ function compare(tracked, fecRow) {
 }
 
 const within = (a, b) => b > 0 && Math.abs(a - b) / b * 100 < THRESHOLD_PCT;
+// The dated sum explains a gap only when it differs from the cycle-tag sum.
+const dateShift = (tagged, byDate, fec) => Math.abs(byDate - tagged) > 0.01 * fec;
 
 // A one-line cause for a side that fails, from the side figures the tracked
 // totals function returns. Null when the side passes or is not compared.
@@ -198,14 +200,14 @@ function inflowCause(t, f, pct) {
     return "receipts not loaded";
   }
   if (t.receipts < f.itemizable) {
-    if (within(t.receipts_by_date, f.itemizable)) return "cycle mismatch: rows dated in the cycle carry another cycle tag";
+    if (dateShift(t.receipts, t.receipts_by_date, f.itemizable) && within(t.receipts_by_date, f.itemizable)) return "cycle mismatch: rows dated in the cycle carry another cycle tag";
     if (t.receipts_memo > 0 && within(t.receipts + t.receipts_memo, f.itemizable)) return "conduit memo lines set aside stand in for donors not loaded";
     return `itemized donors partly loaded (${Math.round(t.receipts / f.itemizable * 100)}% of the FEC figure)`;
   }
   if (t.receipts_conduit > 0 && Math.abs(t.receipts - t.receipts_conduit - f.itemizable) < Math.abs(t.receipts - f.itemizable)) {
     return `conduit lines (${money(t.receipts_conduit)}) counted beside the itemized donors`;
   }
-  if (within(t.receipts_by_date, f.itemizable)) return "cycle mismatch: rows from another period carry this cycle tag";
+  if (dateShift(t.receipts, t.receipts_by_date, f.itemizable) && within(t.receipts_by_date, f.itemizable)) return "cycle mismatch: rows from another period carry this cycle tag";
   return "tracked exceeds the FEC figure: repeated rows or rows from another cycle";
 }
 
@@ -217,11 +219,11 @@ function outflowCause(t, f, pct) {
     return "contributions and transfers not loaded";
   }
   if (t.giving < f.giving) {
-    if (within(t.giving_by_date, f.giving)) return "cycle mismatch: rows dated in the cycle carry another cycle tag";
+    if (dateShift(t.giving, t.giving_by_date, f.giving) && within(t.giving_by_date, f.giving)) return "cycle mismatch: rows dated in the cycle carry another cycle tag";
     if (t.giving_not_countable > 0 && within(t.giving + t.giving_not_countable, f.giving)) return "rows set aside as not countable make up the gap";
     return `contributions and transfers partly loaded (${Math.round(t.giving / f.giving * 100)}% of the FEC figure)`;
   }
-  if (within(t.giving_by_date, f.giving)) return "cycle mismatch: rows from another period carry this cycle tag";
+  if (dateShift(t.giving, t.giving_by_date, f.giving) && within(t.giving_by_date, f.giving)) return "cycle mismatch: rows from another period carry this cycle tag";
   return "tracked exceeds the FEC figure: repeated rows, rows from another cycle or giving the FEC files on another line";
 }
 
