@@ -82,6 +82,7 @@ type Props = {
   people: TrumpPerson[];
   totalDonated: number;
   outsideDonorCount?: number;
+  viaConduitTotal?: number;
   committeeTransfers?: TrumpCommitteeTransfer[];
   committeeTransfersTotal?: number;
   outcomesTaggedTotal?: number;
@@ -96,6 +97,7 @@ export function TrumpIncClient({
   people,
   totalDonated,
   outsideDonorCount,
+  viaConduitTotal = 0,
   committeeTransfers = [],
   committeeTransfersTotal = 0,
   outcomesTaggedTotal = 0,
@@ -145,6 +147,9 @@ export function TrumpIncClient({
           </div>
           <div className="text-[10px] text-[#94A3B8] mt-1">
             excludes Trump&apos;s own committees and payment processors
+            {viaConduitTotal > 0
+              ? `. Another ${formatCurrency(viaConduitTotal)} came through WinRed from donors not itemized here`
+              : ""}
           </div>
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
@@ -206,8 +211,14 @@ export function TrumpIncClient({
                 <span className="font-semibold text-green-700">
                   {formatCurrency(pac.totalReceived)}
                 </span>
-                <span className="text-[#64748B]">tracked receipts · {pac.donorCount} donors</span>
+                <span className="text-[#64748B]">tracked receipts · {pac.donorCount.toLocaleString("en-US")} donors</span>
               </div>
+              {(pac.viaConduit ?? 0) > 0 && (
+                <div className="mt-1.5 text-[11px] leading-[1.45] text-[#64748B]">
+                  {formatCurrency(pac.viaConduit ?? 0)} of this arrived as WinRed lines. The donors behind them are not
+                  itemized here, so the donor count leaves them out.
+                </div>
+              )}
             </Link>
           ))}
         </div>
@@ -252,7 +263,8 @@ export function TrumpIncClient({
             the 2025 inaugural committee included. Trump&apos;s joint fundraising committees, the campaign and
             America First Action are not donors. Their outflows are listed under Committee Transfers. WinRed is a
             payment processor and is not a donor: the people who gave through it are listed under their own names
-            where the committee itemized them.
+            where their gifts are loaded. Where they are not, the money shows on the committee&apos;s card and stays
+            out of this list.
             {donorCount > donors.length
               ? ` The table lists the ${donors.length.toLocaleString("en-US")} largest of ${donorCount.toLocaleString("en-US")} donors. The total above covers all of them.`
               : ""}
