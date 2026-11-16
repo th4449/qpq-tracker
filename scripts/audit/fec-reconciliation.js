@@ -2,34 +2,91 @@
 
 // scripts/audit/fec-reconciliation.js
 //
-// P7-T1. For every PAC with a FEC committee ID, fetch the FEC cycle
-// totals via the FEC API and compare against the QPQ-tracked inflows
-// and outflows in our database. Flag any PAC whose divergence exceeds
-// 10 percent on either side. Emit a CSV and a markdown summary.
+// Compares what the tracker holds for a committee with what the committee
+// reported to the FEC for one cycle, like for like, and stores the reading on
+// the entity. The entity page turns the reading into its FEC badge (fecBadge
+// in src/lib/entity-display.ts).
 //
-// Also updates each PAC's metadata.fec_verified flag (true when
-// inflow and outflow divergence both under 10 percent), and stamps
-// metadata.fec_divergence_pct and metadata.fec_cycle_totals so the
-// entity profile can render the verification badge and methodology
-// disclosure.
+// DEFINITIONS
+//
+// The tracker loads itemized lines: Schedule A receipts and the Schedule B
+// lines that carry money to another committee. It does not load unitemized
+// gifts (under $200, never itemized by the FEC) or operating costs. Each side
+// is compared with the FEC lines that cover the same money.
+//
+//   Receipts side ("inflow")
+//     Tracked: rows the committee received (recipient_id) with cycle = the
+//       audited cycle that pass qpq_donation_countable. Conduit memo lines,
+//       self-transfers, unverified name matches, quarantined rows and
+//       superseded filings are out. Independent expenditures and
+//       electioneering communications are not receipts and are out.
+//     FEC: receipts less individual_unitemized_contributions.
+//
+//   Giving side ("outflow")
+//     Tracked: rows the committee gave (donor_id) with cycle = the audited
+//       cycle that pass qpq_donation_countable, independent expenditures and
+//       electioneering communications left out.
+//     FEC: fed_candidate_committee_contributions (Form 3X line 23,
+//       contributions to committees) plus transfers_to_affiliated_committee
+//       (line 22). Operating costs, refunds and independent expenditures are
+//       not in this figure. A candidate committee's totals carry no
+//       contributions line, so its giving side is not compared.
+//
+//   Divergence: abs(tracked - FEC) / FEC * 100, one decimal. A side with
+//     nothing tracked and nothing at the FEC is not compared (null). A side
+//     with tracked money and an FEC figure of zero reads 100.
+//
+//   Verified: every compared side is under 10%. With no side to compare the
+//     committee gets no reading (fec_verified null) and the page shows no
+//     badge.
+//
+// The tracked sums come from fec_reconciliation_tracked_totals (migration
+// 325). The FEC figures come from /v1/committee/<id>/totals/?cycle=<cycle>.
+//
+// STORED ON THE ENTITY (metadata, merged, other keys untouched)
+//
+//   fec_verified         true, false or null
+//   fec_divergence_pct   { cycle, inflow, outflow, audited_at, basis }
+//                        basis is one sentence with the four dollar figures.
+//   fec_cycle_totals     { cycle, receipts, unitemized_individual_contributions,
+//                          disbursements, contributions_to_committees,
+//                          transfers_to_affiliates, independent_expenditures,
+//                          coverage_end_date, source_url, fetched_at }
+//                        merged into the stored object, so keys written by
+//                        other scripts stay.
+//
+// A committee whose stored reading is for another cycle is skipped unless
+// --force is given. Those readings come from the cycle-specific audits
+// (fec-ai-superpacs.js, dc-payer-pacs-cycle.js).
 //
 // Usage:
-//   node scripts/audit/fec-reconciliation.js                      # all PACs, cycle 2024
+//   node scripts/audit/fec-reconciliation.js                    # every committee with an FEC id, cycle 2024
+//   node scripts/audit/fec-reconciliation.js --audited          # only committees that carry a stored reading
 //   node scripts/audit/fec-reconciliation.js --cycle 2024
-//   node scripts/audit/fec-reconciliation.js --top 25             # top 25 by outflow only
-//   node scripts/audit/fec-reconciliation.js --dry-run            # don't write DB
+//   node scripts/audit/fec-reconciliation.js --committee C00867937
+//   node scripts/audit/fec-reconciliation.js --top 25           # top 25 by tracked giving
+//   node scripts/audit/fec-reconciliation.js --dry-run          # no database writes
+//   node scripts/audit/fec-reconciliation.js --resume           # skip committees already in today's result log
+//   node scripts/audit/fec-reconciliation.js --report-only      # rebuild the report from the result log
+//   node scripts/audit/fec-reconciliation.js --log <file>       # result log to write or read
 //
-// Requires FEC_API_KEY in .env.local. Rate-limited at 800 calls per
-// hour with API key, so we sleep 5 seconds between calls to stay
-// under the cap. 698 PACs takes ~60 minutes.
+// Output:
+//   logs/fec-reconciliation-<cycle>-<date>.jsonl   one line per committee
+//   docs/reports/QPQ-FEC-Reconciliation.csv        every committee
+//   docs/reports/QPQ-FEC-Reconciliation.md         counts and the 20 largest gaps
+//
+// Requires FEC_API_KEY in .env.local. One call per committee. The key's limit
+// is in the x-ratelimit-limit header (60 a minute on 2026-11-16; the standard
+// key is about 1,000 an hour). Calls are spaced 1.5 seconds apart. A 429
+// waits and retries. 3,250 committees take about 90 minutes.
 
 const fs = require("fs");
 const path = require("path");
 const { supabase, sleep, requireEnv } = require("../ingest/_lib");
 
-const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
-const SLEEP_MS = 5000;
+const THRESHOLD_PCT = 10;
+const RPC_BATCH = 50;
 
 const args = process.argv.slice(2);
 const argVal = (flag) => {
@@ -38,297 +95,471 @@ const argVal = (flag) => {
 };
 const cycle = parseInt(argVal("--cycle") || "2024", 10);
 const top = argVal("--top") ? parseInt(argVal("--top"), 10) : null;
+const onlyCommittee = argVal("--committee");
+const sleepMs = parseInt(argVal("--sleep") || "1500", 10);
 const dryRun = args.includes("--dry-run");
+const auditedOnly = args.includes("--audited");
+const force = args.includes("--force");
+const resume = args.includes("--resume");
+const reportOnly = args.includes("--report-only");
 
-const fmt = (n) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+const ROOT = path.resolve(__dirname, "..", "..");
+const TODAY = new Date().toISOString().slice(0, 10);
+const logPath = argVal("--log")
+  ? path.resolve(argVal("--log"))
+  : path.join(ROOT, "logs", `fec-reconciliation-${cycle}-${TODAY}.jsonl`);
 
+// $348.8M, $1.9M, $45K, $800.
+function money(n) {
+  const v = Number(n) || 0;
+  const a = Math.abs(v);
+  const sign = v < 0 ? "-" : "";
+  if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(2)}B`;
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)}M`;
+  if (a >= 1e3) return `${sign}$${Math.round(a / 1e3)}K`;
+  return `${sign}$${Math.round(a)}`;
+}
+
+const round1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
 
 // ---------------------------------------------------------------------------
-// Fetch FEC cycle totals for a committee. Returns { receipts, disbursements }
-// or null on failure.
+// Pure comparison. Exported for tests.
 // ---------------------------------------------------------------------------
-async function fetchFecTotals(committeeId, cycle) {
+
+// One side of the comparison. Null when there is nothing on either side.
+function sidePct(tracked, fec) {
+  if (!(fec > 0) && !(tracked > 0)) return null;
+  if (!(fec > 0)) return 100;
+  return round1((Math.abs(tracked - fec) / fec) * 100);
+}
+
+// fecRow is the first result of /committee/<id>/totals/, or null when the FEC
+// has no totals for the cycle. tracked is a row of
+// fec_reconciliation_tracked_totals.
+function compare(tracked, fecRow) {
+  const row = fecRow || {};
+  const receipts = Number(row.receipts || 0);
+  const unitemized = Number(row.individual_unitemized_contributions || 0);
+  const fecItemizable = Math.max(0, receipts - unitemized);
+  // Form 3X totals carry the contributions line. Candidate committee totals
+  // (Forms 3 and 3P) do not.
+  const hasGivingLine = !fecRow || "fed_candidate_committee_contributions" in row;
+  const contributions = Number(row.fed_candidate_committee_contributions || 0);
+  const transfers = Number(row.transfers_to_affiliated_committee || 0);
+  const fecGiving = hasGivingLine ? contributions + transfers : null;
+
+  const inflow = sidePct(tracked.receipts, fecItemizable);
+  const outflow = hasGivingLine ? sidePct(tracked.giving, fecGiving) : null;
+  const compared = [inflow, outflow].filter((p) => p !== null);
+  const verified = compared.length === 0 ? null : compared.every((p) => p < THRESHOLD_PCT);
+
+  const inText = inflow === null
+    ? "No itemized receipts on either side"
+    : `Tracked itemized receipts ${money(tracked.receipts)} against FEC receipts less unitemized gifts ${money(fecItemizable)}`;
+  const outText = !hasGivingLine
+    ? "giving not compared, a candidate committee's FEC totals carry no contributions line"
+    : outflow === null
+      ? "no contributions or transfers on either side"
+      : `tracked contributions and transfers ${money(tracked.giving)} against FEC contributions to committees plus transfers to affiliates ${money(fecGiving)}`;
+
+  return {
+    inflow,
+    outflow,
+    verified,
+    status: verified === null ? "nothing_to_compare" : verified ? "verified" : "divergent",
+    basis: `${inText}; ${outText}`,
+    fec: {
+      has_row: Boolean(fecRow),
+      receipts,
+      unitemized,
+      itemizable: fecItemizable,
+      disbursements: Number(row.disbursements || 0),
+      contributions: hasGivingLine ? contributions : null,
+      transfers: hasGivingLine ? transfers : null,
+      giving: fecGiving,
+      independent_expenditures: Number(row.independent_expenditures || 0),
+      committee_type: row.committee_type || null,
+      designation: row.committee_designation || null,
+      coverage_end_date: row.coverage_end_date ? String(row.coverage_end_date).slice(0, 10) : null,
+    },
+  };
+}
+
+const within = (a, b) => b > 0 && Math.abs(a - b) / b * 100 < THRESHOLD_PCT;
+
+// A one-line cause for a side that fails, from the side figures the tracked
+// totals function returns. Null when the side passes or is not compared.
+function inflowCause(t, f, pct) {
+  if (pct === null || pct < THRESHOLD_PCT) return null;
+  if (!(f.itemizable > 0)) return "tracked receipts in a cycle where the FEC reports none";
+  if (!(t.receipts > 0)) {
+    if (t.receipts_by_date > 0) return "cycle mismatch: receipts dated in the cycle carry another cycle tag";
+    if (t.receipts_memo > 0) return "only conduit memo lines are loaded";
+    return "receipts not loaded";
+  }
+  if (t.receipts < f.itemizable) {
+    if (within(t.receipts_by_date, f.itemizable)) return "cycle mismatch: rows dated in the cycle carry another cycle tag";
+    if (t.receipts_memo > 0 && within(t.receipts + t.receipts_memo, f.itemizable)) return "conduit memo lines set aside stand in for donors not loaded";
+    return `itemized donors partly loaded (${Math.round(t.receipts / f.itemizable * 100)}% of the FEC figure)`;
+  }
+  if (t.receipts_conduit > 0 && Math.abs(t.receipts - t.receipts_conduit - f.itemizable) < Math.abs(t.receipts - f.itemizable)) {
+    return `conduit lines (${money(t.receipts_conduit)}) counted beside the itemized donors`;
+  }
+  if (within(t.receipts_by_date, f.itemizable)) return "cycle mismatch: rows from another period carry this cycle tag";
+  return "tracked exceeds the FEC figure: repeated rows or rows from another cycle";
+}
+
+function outflowCause(t, f, pct) {
+  if (pct === null || pct < THRESHOLD_PCT) return null;
+  if (!(f.giving > 0)) return "tracked giving where the FEC reports no contributions or transfers";
+  if (!(t.giving > 0)) {
+    if (t.giving_by_date > 0) return "cycle mismatch: giving dated in the cycle carries another cycle tag";
+    return "contributions and transfers not loaded";
+  }
+  if (t.giving < f.giving) {
+    if (within(t.giving_by_date, f.giving)) return "cycle mismatch: rows dated in the cycle carry another cycle tag";
+    if (t.giving_not_countable > 0 && within(t.giving + t.giving_not_countable, f.giving)) return "rows set aside as not countable make up the gap";
+    return `contributions and transfers partly loaded (${Math.round(t.giving / f.giving * 100)}% of the FEC figure)`;
+  }
+  if (within(t.giving_by_date, f.giving)) return "cycle mismatch: rows from another period carry this cycle tag";
+  return "tracked exceeds the FEC figure: repeated rows, rows from another cycle or giving the FEC files on another line";
+}
+
+// ---------------------------------------------------------------------------
+// FEC API
+// ---------------------------------------------------------------------------
+async function fetchFecTotals(apiKey, committeeId) {
   const url = new URL(`${FEC_BASE}/committee/${committeeId}/totals/`);
-  url.searchParams.set("api_key", FEC_API_KEY);
+  url.searchParams.set("api_key", apiKey);
   url.searchParams.set("cycle", String(cycle));
   url.searchParams.set("per_page", "1");
-  try {
-    const r = await fetch(url, {
-      headers: { Accept: "application/json", "User-Agent": "qpq-tracker/1.0" },
-      signal: AbortSignal.timeout(45000),
-    });
-    if (!r.ok) return null;
-    const payload = await r.json();
-    const row = (payload.results || [])[0];
-    if (!row) return null;
-    return {
-      receipts: Number(row.receipts || 0),
-      disbursements: Number(row.disbursements || 0),
-      contributions: Number(row.individual_contributions || 0),
-      transfers_from_affiliated: Number(row.transfers_from_affiliated_party || 0),
-      independent_expenditures: Number(row.independent_expenditures || 0),
-    };
-  } catch (e) {
-    console.warn(`  fetch error for ${committeeId}: ${e.message?.slice(0, 100)}`);
-    return null;
-  } finally {
-    await sleep(SLEEP_MS);
+  let waits = 0;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const r = await fetch(url, {
+        headers: { Accept: "application/json", "User-Agent": "fec-reconciliation/2.0" },
+        signal: AbortSignal.timeout(45000),
+      });
+      if (r.status === 429) {
+        // Rate limited. Wait out the window. This does not use up an attempt.
+        waits += 1;
+        if (waits > 70) return { ok: false, error: "rate limited for over an hour" };
+        const wait = Math.min(Number(r.headers.get("retry-after")) || 60, 600);
+        console.warn(`  429 for ${committeeId}, waiting ${wait}s`);
+        await sleep(wait * 1000);
+        attempt -= 1;
+        continue;
+      }
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const payload = await r.json();
+      return { ok: true, row: (payload.results || [])[0] || null };
+    } catch (e) {
+      console.warn(`  fetch error for ${committeeId} (attempt ${attempt}): ${String(e.message).slice(0, 100)}`);
+      await sleep(5000 * attempt);
+    } finally {
+      await sleep(sleepMs);
+    }
   }
+  return { ok: false, error: "fetch failed" };
 }
 
-
 // ---------------------------------------------------------------------------
-// Compute divergence percent. Returns a positive number even if QPQ
-// is over FEC (which can happen due to multi-cycle ingest accidentally
-// counting prior-cycle donations).
+// Database
 // ---------------------------------------------------------------------------
-function divergencePct(qpq, fec) {
-  if (!fec) return null;
-  return Math.abs(qpq - fec) / fec * 100;
+async function loadCommittees() {
+  const out = [];
+  const PAGE = 500;
+  for (let from = 0; ; from += PAGE) {
+    let q = supabase
+      .from("entities")
+      .select("id, name, external_ids, prev_verified:metadata->fec_verified, prev:metadata->fec_divergence_pct")
+      .not("external_ids->>fec_committee_id", "is", null)
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (auditedOnly) q = q.not("metadata->fec_divergence_pct", "is", null);
+    else q = q.eq("type", "pac");
+    if (onlyCommittee) q = q.eq("external_ids->>fec_committee_id", onlyCommittee);
+    const { data, error } = await q;
+    if (error) throw new Error(`loading committees: ${error.message}`);
+    out.push(...(data || []));
+    if (!data || data.length < PAGE) break;
+  }
+  return out;
 }
 
+async function trackedTotals(ids) {
+  const map = new Map();
+  async function run(batch) {
+    const { data, error } = await supabase.rpc("fec_reconciliation_tracked_totals", { pac_ids: batch, p_cycle: cycle });
+    if (error) {
+      if (batch.length === 1) throw new Error(`tracked totals for ${batch[0]}: ${error.message}`);
+      // A batch with a very large committee can pass the statement timeout.
+      const mid = Math.ceil(batch.length / 2);
+      await run(batch.slice(0, mid));
+      await run(batch.slice(mid));
+      return;
+    }
+    for (const row of data || []) {
+      const t = {};
+      for (const [k, v] of Object.entries(row)) t[k] = k === "entity_id" ? v : Number(v || 0);
+      map.set(row.entity_id, t);
+    }
+  }
+  for (let i = 0; i < ids.length; i += RPC_BATCH) {
+    await run(ids.slice(i, i + RPC_BATCH));
+    const n = Math.min(i + RPC_BATCH, ids.length);
+    if (n % 500 === 0 || n === ids.length) console.log(`    tracked totals ${n}/${ids.length}`);
+  }
+  return map;
+}
+
+// Reads the entity's metadata again and merges, so a change another session
+// made during a long run is kept.
+async function stamp(entityId, fecId, result, auditedAt) {
+  const { data, error } = await supabase.from("entities").select("metadata").eq("id", entityId).single();
+  if (error) throw new Error(`reading ${entityId}: ${error.message}`);
+  const meta = data.metadata || {};
+  const next = {
+    ...meta,
+    fec_verified: result.verified,
+    fec_divergence_pct: {
+      cycle,
+      inflow: result.inflow,
+      outflow: result.outflow,
+      audited_at: auditedAt,
+      basis: result.basis,
+    },
+  };
+  if (result.fec.has_row) {
+    next.fec_cycle_totals = {
+      ...(meta.fec_cycle_totals && Number(meta.fec_cycle_totals.cycle) === cycle ? meta.fec_cycle_totals : {}),
+      cycle,
+      receipts: result.fec.receipts,
+      unitemized_individual_contributions: result.fec.unitemized,
+      disbursements: result.fec.disbursements,
+      contributions_to_committees: result.fec.contributions,
+      transfers_to_affiliates: result.fec.transfers,
+      independent_expenditures: result.fec.independent_expenditures,
+      coverage_end_date: result.fec.coverage_end_date,
+      source_url: `https://www.fec.gov/data/committee/${fecId}/?cycle=${cycle}`,
+      fetched_at: auditedAt,
+    };
+  }
+  const { error: upErr } = await supabase.from("entities").update({ metadata: next }).eq("id", entityId);
+  if (upErr) throw new Error(`writing ${entityId}: ${upErr.message}`);
+}
+
+// ---------------------------------------------------------------------------
+// Report
+// ---------------------------------------------------------------------------
+function readLog() {
+  if (!fs.existsSync(logPath)) return [];
+  const byEntity = new Map();
+  for (const line of fs.readFileSync(logPath, "utf-8").split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      const r = JSON.parse(line);
+      byEntity.set(r.id, r); // a later line for the same entity replaces the earlier one
+    } catch { /* a line cut short by a stopped run */ }
+  }
+  return [...byEntity.values()];
+}
+
+// The dollar gap on the worse failing side.
+function dollarGap(r) {
+  let gap = 0;
+  if (r.inflow !== null && r.inflow >= THRESHOLD_PCT) gap = Math.max(gap, Math.abs(r.tracked.receipts - r.fec.itemizable));
+  if (r.outflow !== null && r.outflow >= THRESHOLD_PCT) gap = Math.max(gap, Math.abs(r.tracked.giving - (r.fec.giving || 0)));
+  return gap;
+}
+
+function causeOf(r) {
+  return [
+    inflowCause(r.tracked, r.fec, r.inflow) && `Receipts: ${inflowCause(r.tracked, r.fec, r.inflow)}`,
+    outflowCause(r.tracked, r.fec, r.outflow) && `Giving: ${outflowCause(r.tracked, r.fec, r.outflow)}`,
+  ].filter(Boolean).join(". ");
+}
+
+function writeReport(rows) {
+  const outDir = path.join(ROOT, "docs", "reports");
+  fs.mkdirSync(outDir, { recursive: true });
+  const done = rows.filter((r) => r.status !== "fetch_failed");
+  const verified = done.filter((r) => r.status === "verified");
+  const divergent = done.filter((r) => r.status === "divergent");
+  const nothing = done.filter((r) => r.status === "nothing_to_compare");
+  const failed = rows.filter((r) => r.status === "fetch_failed");
+  const moved = verified.filter((r) => r.prev_verified !== true);
+  const lost = done.filter((r) => r.prev_verified === true && r.status !== "verified");
+
+  const inOnly = divergent.filter((r) => r.inflow >= THRESHOLD_PCT && !(r.outflow >= THRESHOLD_PCT));
+  const outOnly = divergent.filter((r) => r.outflow >= THRESHOLD_PCT && !(r.inflow >= THRESHOLD_PCT));
+  const both = divergent.filter((r) => r.inflow >= THRESHOLD_PCT && r.outflow >= THRESHOLD_PCT);
+  const receiptsNotLoaded = inOnly.filter((r) => !(r.tracked.receipts > 0) && r.outflow !== null);
+
+  const causeCounts = new Map();
+  for (const r of divergent) {
+    for (const c of [inflowCause(r.tracked, r.fec, r.inflow) && "Receipts: " + inflowCause(r.tracked, r.fec, r.inflow), outflowCause(r.tracked, r.fec, r.outflow) && "Giving: " + outflowCause(r.tracked, r.fec, r.outflow)]) {
+      if (!c) continue;
+      const key = c.replace(/\(\d+% of the FEC figure\)/, "").replace(/\(\$[^)]*\) /, "").trim();
+      causeCounts.set(key, (causeCounts.get(key) || 0) + 1);
+    }
+  }
+
+  const csvCell = (v) => (v === null || v === undefined ? "" : typeof v === "string" ? JSON.stringify(v) : String(v));
+  const csv = [
+    "name,fec_id,committee_type,status,prev_verified,tracked_receipts,fec_receipts,fec_unitemized,fec_itemizable_receipts,inflow_div_pct,tracked_giving,fec_contributions_to_committees,fec_transfers_to_affiliates,outflow_div_pct,dollar_gap,tracked_receipts_by_date,tracked_receipts_conduit,tracked_receipts_memo_set_aside,tracked_giving_by_date,tracked_independent_expenditures,fec_independent_expenditures,cause",
+    ...rows.map((r) => (r.status === "fetch_failed"
+      ? [csvCell(r.name), r.fec_id, "", r.status].join(",")
+      : [
+        csvCell(r.name), r.fec_id, csvCell(r.fec.committee_type), r.status, csvCell(r.prev_verified),
+        r.tracked.receipts.toFixed(0), r.fec.receipts.toFixed(0), r.fec.unitemized.toFixed(0), r.fec.itemizable.toFixed(0), csvCell(r.inflow),
+        r.tracked.giving.toFixed(0), csvCell(r.fec.contributions), csvCell(r.fec.transfers), csvCell(r.outflow),
+        dollarGap(r).toFixed(0), r.tracked.receipts_by_date.toFixed(0), r.tracked.receipts_conduit.toFixed(0), r.tracked.receipts_memo.toFixed(0),
+        r.tracked.giving_by_date.toFixed(0), r.tracked.independent_expenditures.toFixed(0), r.fec.independent_expenditures.toFixed(0), csvCell(causeOf(r)),
+      ].join(","))),
+  ].join("\n");
+  fs.writeFileSync(path.join(outDir, "QPQ-FEC-Reconciliation.csv"), csv);
+
+  const top20 = [...divergent].sort((a, b) => dollarGap(b) - dollarGap(a)).slice(0, 20);
+  const pct = (p) => (p === null ? "n/a" : `${Math.round(p)}%`);
+  const md = [
+    "# QPQ-FEC reconciliation",
+    "",
+    `Run ${TODAY}, cycle ${cycle}. Written by \`scripts/audit/fec-reconciliation.js\`. Every committee is in \`QPQ-FEC-Reconciliation.csv\`.`,
+    "",
+    "## Counts",
+    "",
+    `- Committees checked: ${done.length}`,
+    `- Verified, every compared side under ${THRESHOLD_PCT}%: ${verified.length}`,
+    `- Moved to verified in this run: ${moved.length}`,
+    `- Differ by ${THRESHOLD_PCT}% or more on a side: ${divergent.length}`,
+    `  - receipts side only: ${inOnly.length} (${receiptsNotLoaded.length} of them have no receipts loaded and a giving side that passes)`,
+    `  - giving side only: ${outOnly.length}`,
+    `  - both sides: ${both.length}`,
+    `- Nothing to compare, no badge: ${nothing.length}`,
+    `- Verified before, not verified now: ${lost.length}`,
+    `- FEC fetch failed, stored reading left as it was: ${failed.length}`,
+    "",
+    "## Causes among the committees that differ",
+    "",
+    "| Cause | Committees |",
+    "|---|---:|",
+    ...[...causeCounts.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => `| ${c} | ${n} |`),
+    "",
+    "## The 20 largest gaps",
+    "",
+    "Ranked by the dollar gap on the worse failing side. The cause is read from the row counts, not checked by hand.",
+    "",
+    "| Committee | FEC id | Tracked receipts | FEC itemizable receipts | Gap | Tracked giving | FEC contributions and transfers | Gap | Cause |",
+    "|---|---|---:|---:|---:|---:|---:|---:|---|",
+    ...top20.map((r) =>
+      `| ${r.name} | ${r.fec_id} | ${money(r.tracked.receipts)} | ${money(r.fec.itemizable)} | ${pct(r.inflow)} | ${money(r.tracked.giving)} | ${r.fec.giving === null ? "n/a" : money(r.fec.giving)} | ${pct(r.outflow)} | ${causeOf(r)} |`),
+    "",
+    "## Definitions",
+    "",
+    `- Tracked receipts: rows the committee received with cycle ${cycle} that pass \`qpq_donation_countable\`. Independent expenditures are not receipts.`,
+    "- FEC itemizable receipts: receipts less unitemized individual contributions. The FEC does not itemize gifts under $200 and the tracker cannot hold them.",
+    `- Tracked giving: rows the committee gave with cycle ${cycle} that pass \`qpq_donation_countable\`, independent expenditures left out.`,
+    "- FEC giving: contributions to committees (Form 3X line 23) plus transfers to affiliated committees (line 22). Operating costs are not in it. Candidate committees have no such line and their giving side is not compared.",
+    `- Gap: abs(tracked - FEC) / FEC. A committee is verified when every compared side is under ${THRESHOLD_PCT}%.`,
+    "- Tracked figures are sums of loaded rows. A gap is a statement about what is loaded. It is not a statement about the committee.",
+    "",
+  ].join("\n");
+  fs.writeFileSync(path.join(outDir, "QPQ-FEC-Reconciliation.md"), md);
+
+  console.log("\n=== SUMMARY ===");
+  console.log(`  Checked: ${done.length}`);
+  console.log(`  Verified: ${verified.length} (${moved.length} moved to verified)`);
+  console.log(`  Differ: ${divergent.length} (receipts only ${inOnly.length}, giving only ${outOnly.length}, both ${both.length})`);
+  console.log(`  Nothing to compare: ${nothing.length}`);
+  console.log(`  Fetch failed: ${failed.length}`);
+  console.log("  CSV: docs/reports/QPQ-FEC-Reconciliation.csv");
+  console.log("  MD:  docs/reports/QPQ-FEC-Reconciliation.md");
+}
 
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 async function main() {
-  console.log("=== FEC reconciliation audit ===");
-  console.log(`  Cycle: ${cycle}`);
-  console.log(`  Dry run: ${dryRun}`);
-  console.log(`  Sleep between calls: ${SLEEP_MS}ms\n`);
-
-  // Pull all PACs with FEC committee IDs (include metadata for merge)
-  console.log("  Loading PACs from database...");
-  const { data: pacs } = await supabase
-    .from("entities")
-    .select("id, name, external_ids, metadata")
-    .eq("type", "pac")
-    .filter("external_ids->>fec_committee_id", "neq", "")
-    .limit(2000);
-  if (!pacs) {
-    console.error("Failed to load PACs");
+  if (reportOnly) {
+    writeReport(readLog());
     return;
   }
+  const apiKey = requireEnv("FEC_API_KEY");
+  console.log("=== FEC reconciliation ===");
+  console.log(`  Cycle: ${cycle}   Dry run: ${dryRun}   Audited only: ${auditedOnly}   Spacing: ${sleepMs}ms`);
+  console.log(`  Result log: ${path.relative(ROOT, logPath)}\n`);
 
-  // Filter to valid FEC committee IDs
-  const validPacs = pacs.filter((p) => {
-    const cid = p.external_ids?.fec_committee_id;
-    return cid && /^C\d{8}$/.test(cid);
-  });
-  console.log(`  Found ${pacs.length} PACs, ${validPacs.length} with valid FEC IDs`);
+  const loaded = await loadCommittees();
+  const valid = loaded.filter((p) => /^C\d{8}$/.test(p.external_ids?.fec_committee_id || ""));
+  const otherCycle = valid.filter((p) => !force && p.prev && p.prev.cycle != null && Number(p.prev.cycle) !== cycle);
+  let queue = valid.filter((p) => !otherCycle.includes(p));
+  console.log(`  ${loaded.length} committees loaded, ${valid.length} with a valid FEC id, ${otherCycle.length} skipped (stored reading is for another cycle)`);
 
-  // Aggregate QPQ donation totals via RPC in batches of 100 to avoid
-  // Supabase statement timeout. Uses aggregate_pac_donation_totals
-  // (migration 095) which does two indexed scans of the donations
-  // table with GROUP BY per batch.
-  const pacIds = validPacs.map((p) => p.id);
-  const BATCH_SIZE = 100;
-  const aggMap = new Map();
-  const totalBatches = Math.ceil(pacIds.length / BATCH_SIZE);
-  console.log(`  Aggregating QPQ donation totals for cycle ${cycle} (${totalBatches} batches of ${BATCH_SIZE})...`);
-  for (let b = 0; b < totalBatches; b++) {
-    const batch = pacIds.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
-    process.stdout.write(`    Batch ${b + 1}/${totalBatches} (${batch.length} PACs)...`);
-    const { data: aggData, error: aggError } = await supabase.rpc(
-      "aggregate_pac_donation_totals",
-      { pac_ids: batch, p_cycle: cycle },
-    );
-    if (aggError) {
-      console.error(` FAILED: ${aggError.message}`);
-      continue;
-    }
-    for (const row of aggData || []) {
-      aggMap.set(row.entity_id, {
-        inflows: Number(row.total_inflows || 0),
-        outflows: Number(row.total_outflows || 0),
-      });
-    }
-    process.stdout.write(` done (${aggData?.length || 0} results)\n`);
-  }
-  console.log(`  Aggregated totals for ${aggMap.size} PACs`);
-
-  // Build targets array
-  const targets = validPacs.map((pac) => {
-    const totals = aggMap.get(pac.id) || { inflows: 0, outflows: 0 };
-    return {
-      id: pac.id,
-      name: pac.name,
-      fec_id: pac.external_ids.fec_committee_id,
-      qpq_inflows: totals.inflows,
-      qpq_outflows: totals.outflows,
-    };
-  });
-
-  // Optional --top filter by tracked outflow
-  let queue = targets.sort((a, b) => b.qpq_outflows - a.qpq_outflows);
+  const tracked = await trackedTotals(queue.map((p) => p.id));
+  queue.sort((a, b) => (tracked.get(b.id)?.giving || 0) - (tracked.get(a.id)?.giving || 0));
   if (top) queue = queue.slice(0, top);
-  console.log(`  ${queue.length} PACs to reconcile\n`);
 
-  // Build a lookup for original PAC metadata (for merge during update)
-  const pacMetaMap = new Map();
-  for (const p of pacs) {
-    pacMetaMap.set(p.id, p.metadata || {});
-  }
+  const already = new Set(resume ? readLog().filter((r) => r.status !== "fetch_failed").map((r) => r.id) : []);
+  if (resume) console.log(`  Resuming: ${already.size} committees already in the result log`);
+  fs.mkdirSync(path.dirname(logPath), { recursive: true });
+  if (!resume && !dryRun && fs.existsSync(logPath)) fs.renameSync(logPath, `${logPath}.${Date.now()}.bak`);
+  const out = dryRun ? null : fs.createWriteStream(logPath, { flags: "a" });
 
-  // Fetch FEC totals and compare
-  const rows = [];
+  const fecCache = new Map();
   for (let i = 0; i < queue.length; i++) {
     const pac = queue[i];
-    process.stdout.write(`[${i + 1}/${queue.length}] ${pac.name} (${pac.fec_id}) `);
-    const totals = await fetchFecTotals(pac.fec_id, cycle);
-    if (!totals) {
-      process.stdout.write("(no FEC data)\n");
-      rows.push({
-        ...pac,
-        fec_receipts: null,
-        fec_disbursements: null,
-        inflow_divergence_pct: null,
-        outflow_divergence_pct: null,
-        fec_verified: false,
-        status: "no_fec_data",
-      });
+    if (already.has(pac.id)) continue;
+    const fecId = pac.external_ids.fec_committee_id;
+    const t = tracked.get(pac.id);
+    const head = `[${i + 1}/${queue.length}] ${pac.name} (${fecId})`;
+    if (!fecCache.has(fecId)) fecCache.set(fecId, await fetchFecTotals(apiKey, fecId));
+    const fec = fecCache.get(fecId);
+    const base = {
+      id: pac.id,
+      name: pac.name,
+      fec_id: fecId,
+      prev_verified: pac.prev_verified ?? null,
+      prev_inflow: pac.prev?.inflow ?? null,
+      prev_outflow: pac.prev?.outflow ?? null,
+      prev_audited_at: pac.prev?.audited_at ?? null,
+    };
+    if (!fec.ok || !t) {
+      console.log(`${head} FAILED (${fec.ok ? "no tracked totals" : fec.error}), stored reading left as it was`);
+      if (out) out.write(JSON.stringify({ ...base, status: "fetch_failed" }) + "\n");
       continue;
     }
-    const inflowDiv = divergencePct(pac.qpq_inflows, totals.receipts);
-    const outflowDiv = divergencePct(pac.qpq_outflows, totals.disbursements);
-    const verified =
-      inflowDiv !== null && outflowDiv !== null &&
-      inflowDiv < 10 && outflowDiv < 10;
-    process.stdout.write(
-      `qpq ${fmt(pac.qpq_inflows)}/${fmt(pac.qpq_outflows)} ` +
-      `vs fec ${fmt(totals.receipts)}/${fmt(totals.disbursements)} ` +
-      `div ${inflowDiv?.toFixed(0)}%/${outflowDiv?.toFixed(0)}% ` +
-      `${verified ? "verified" : "FLAG"}\n`,
+    const result = compare(t, fec.row);
+    const auditedAt = new Date().toISOString();
+    console.log(
+      `${head} receipts ${money(t.receipts)} vs ${money(result.fec.itemizable)} (${result.inflow ?? "n/a"}%), ` +
+      `giving ${money(t.giving)} vs ${result.fec.giving === null ? "n/a" : money(result.fec.giving)} (${result.outflow ?? "n/a"}%) ${result.status}`,
     );
-    rows.push({
-      ...pac,
-      fec_receipts: totals.receipts,
-      fec_disbursements: totals.disbursements,
-      inflow_divergence_pct: inflowDiv,
-      outflow_divergence_pct: outflowDiv,
-      fec_verified: verified,
-      status: verified ? "verified" : "divergent",
-    });
-
-    // Stamp DB — merge with existing metadata instead of replacing
     if (!dryRun) {
-      const existingMeta = pacMetaMap.get(pac.id) || {};
-      await supabase.from("entities")
-        .update({
-          metadata: {
-            ...existingMeta,
-            fec_verified: verified,
-            fec_divergence_pct: {
-              inflow: inflowDiv,
-              outflow: outflowDiv,
-              cycle: cycle,
-              audited_at: new Date().toISOString(),
-            },
-            fec_cycle_totals: {
-              cycle: cycle,
-              receipts: totals.receipts,
-              disbursements: totals.disbursements,
-              source_url: `https://www.fec.gov/data/committee/${pac.fec_id}/`,
-            },
-          },
-        })
-        .eq("id", pac.id);
+      try {
+        await stamp(pac.id, fecId, result, auditedAt);
+      } catch (e) {
+        console.log(`  WRITE FAILED: ${e.message}`);
+        out.write(JSON.stringify({ ...base, status: "fetch_failed" }) + "\n");
+        continue;
+      }
+      out.write(JSON.stringify({
+        ...base, status: result.status, verified: result.verified, inflow: result.inflow, outflow: result.outflow,
+        basis: result.basis, audited_at: auditedAt, tracked: t, fec: result.fec,
+      }) + "\n");
     }
   }
-
-  // Write CSV + markdown
-  const outDir = path.resolve(__dirname, "..", "..", "docs", "reports");
-  fs.mkdirSync(outDir, { recursive: true });
-
-  const csv = [
-    "name,fec_id,qpq_inflows,fec_receipts,inflow_div_pct,qpq_outflows,fec_disbursements,outflow_div_pct,verified,status",
-    ...rows.map((r) =>
-      [
-        JSON.stringify(r.name),
-        r.fec_id,
-        r.qpq_inflows.toFixed(0),
-        r.fec_receipts?.toFixed(0) ?? "",
-        r.inflow_divergence_pct?.toFixed(1) ?? "",
-        r.qpq_outflows.toFixed(0),
-        r.fec_disbursements?.toFixed(0) ?? "",
-        r.outflow_divergence_pct?.toFixed(1) ?? "",
-        r.fec_verified ? "true" : "false",
-        r.status,
-      ].join(","),
-    ),
-  ].join("\n");
-  fs.writeFileSync(path.join(outDir, "QPQ-FEC-Reconciliation.csv"), csv);
-
-  // Build markdown summary
-  const verified = rows.filter((r) => r.fec_verified);
-  const divergent = rows.filter((r) => r.status === "divergent");
-  const missing = rows.filter((r) => r.status === "no_fec_data");
-  const worstInflow = [...divergent]
-    .filter((r) => r.inflow_divergence_pct !== null)
-    .sort((a, b) => (b.inflow_divergence_pct || 0) - (a.inflow_divergence_pct || 0))
-    .slice(0, 15);
-  const worstOutflow = [...divergent]
-    .filter((r) => r.outflow_divergence_pct !== null)
-    .sort((a, b) => (b.outflow_divergence_pct || 0) - (a.outflow_divergence_pct || 0))
-    .slice(0, 15);
-
-  const md = [
-    "# QPQ-FEC reconciliation report",
-    "",
-    `Generated ${new Date().toISOString().slice(0, 10)} for cycle ${cycle}.`,
-    "",
-    "## Summary",
-    "",
-    `- PACs audited: ${rows.length}`,
-    `- Verified (under 10% divergence on both sides): ${verified.length}`,
-    `- Divergent (over 10% on either side): ${divergent.length}`,
-    `- No FEC data available: ${missing.length}`,
-    "",
-    "## Top 15 inflow divergences",
-    "",
-    "| PAC | QPQ tracked | FEC cycle receipts | Divergence |",
-    "|---|---:|---:|---:|",
-    ...worstInflow.map((r) =>
-      `| ${r.name} | ${fmt(r.qpq_inflows)} | ${fmt(r.fec_receipts)} | ${r.inflow_divergence_pct.toFixed(0)}% |`,
-    ),
-    "",
-    "## Top 15 outflow divergences",
-    "",
-    "| PAC | QPQ tracked | FEC cycle disbursements | Divergence |",
-    "|---|---:|---:|---:|",
-    ...worstOutflow.map((r) =>
-      `| ${r.name} | ${fmt(r.qpq_outflows)} | ${fmt(r.fec_disbursements)} | ${r.outflow_divergence_pct.toFixed(0)}% |`,
-    ),
-    "",
-    "## Verified PACs",
-    "",
-    `${verified.length} PACs reconcile within 10% on both inflows and disbursements against their FEC cycle totals. These rows have metadata.fec_verified = true and render the verified badge on their entity profile.`,
-    "",
-    "## Methodology",
-    "",
-    "For each PAC with a FEC committee ID set on the entity row, the script:",
-    "",
-    `1. Sums QPQ-tracked inflow donations (recipient_id = PAC) for cycle ${cycle}.`,
-    `2. Sums QPQ-tracked outflow donations (donor_id = PAC) for cycle ${cycle}.`,
-    "3. Fetches FEC cycle totals via /v1/committee/<id>/totals/?cycle=<cycle>.",
-    "4. Computes divergence as `abs(qpq - fec) / fec * 100`.",
-    "5. Flags as verified when both inflow and outflow divergence < 10%.",
-    "",
-    "Where divergence exceeds 10%, the entity profile shows a methodology callout: \"QPQ tracked $X · FEC cycle total $Y · divergence Z%\" linking to the FEC committee page.",
-  ].join("\n");
-  fs.writeFileSync(path.join(outDir, "QPQ-FEC-Reconciliation.md"), md);
-
-  console.log("\n=== SUMMARY ===");
-  console.log(`  PACs audited: ${rows.length}`);
-  console.log(`  Verified: ${verified.length}`);
-  console.log(`  Divergent: ${divergent.length}`);
-  console.log(`  No FEC data: ${missing.length}`);
-  console.log(`  CSV: docs/reports/QPQ-FEC-Reconciliation.csv`);
-  console.log(`  MD:  docs/reports/QPQ-FEC-Reconciliation.md`);
+  if (out) {
+    await new Promise((resolve) => out.end(resolve));
+    writeReport(readLog());
+  }
 }
 
-main().catch((err) => {
-  console.error("Fatal:", err);
-  process.exit(1);
-});
+module.exports = { sidePct, compare, inflowCause, outflowCause, money };
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error("Fatal:", err);
+    process.exit(1);
+  });
+}
