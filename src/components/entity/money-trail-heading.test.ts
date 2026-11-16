@@ -7,7 +7,7 @@
 // policy outcomes and therefore outscored the giving rows.
 
 import { describe, expect, it } from "vitest";
-import { remainderPhrase, trailHeading, trailScope, trailSliceLabel, trailSubtitle } from "./money-trail-heading";
+import { remainderPhrase, trailHeading, trailScope, trailSliceLabel, trailSubtitle, trailTotals } from "./money-trail-heading";
 
 describe("trailScope", () => {
   it("is 'given' only when every trail shows the entity giving", () => {
@@ -70,5 +70,30 @@ describe("trailSliceLabel", () => {
   it("does not call a complete read a slice", () => {
     expect(trailSliceLabel(4, 4, 150)).toBe("sum of 4 tracked donations shown");
     expect(trailSliceLabel(1, 1, 150)).toBe("sum of 1 tracked donation shown");
+  });
+});
+
+// Leading the Future's page printed "$107.1M": $75.1M received from its
+// donors plus the $32M it then sent to its own two arms. Money in and money
+// out are the same dollars at two points and are reported apart.
+describe("trailTotals", () => {
+  it("keeps money in and money out apart", () => {
+    const t = trailTotals([
+      { direction: "received", totalAmount: 25_000_000 },
+      { direction: "received", totalAmount: 50_100_000 },
+      { direction: "given", totalAmount: 17_500_000 },
+      { direction: "given", totalAmount: 14_500_000 },
+    ]);
+    expect(t.received).toBe(75_100_000);
+    expect(t.given).toBe(32_000_000);
+    expect(t.other).toBe(0);
+  });
+
+  it("does not fold indirect trails into either side", () => {
+    const t = trailTotals([
+      { direction: "via_relation", totalAmount: 10 },
+      { direction: "given", totalAmount: 5 },
+    ]);
+    expect(t).toEqual({ received: 0, given: 5, other: 10 });
   });
 });

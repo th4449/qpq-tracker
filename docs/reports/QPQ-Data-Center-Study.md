@@ -336,16 +336,32 @@ routed through affiliates.
 
 | Vehicle (FEC id) | Money type | Amount | Source of funds |
 |---|---|---|---|
-| Leading the Future (C00916114) ✓ | Super PAC receipts, Aug 2025–Jun 30, 2026 | $75,788,224 receipts; $44.8M disbursed; **$0 direct IE**; $40M+ transferred to affiliates | Marc Andreessen $25M, Ben Horowitz $25M (a16z); Greg and Anna Brockman $25M (OpenAI); group claims $125–140M raised |
-| → American Mission (C00916692) ✓ | Super PAC IE, GOP arm | $10.85M IE, all supporting: Kingston GA-01 $960K, McKinney WA-04 $779K, Chris Gober TX-10 $748K, Darline Graham SC-Sen $691K, Andy Barr KY-Sen $676K, Julia Letlow LA-Sen $667K, **Jay Obernolte CA-23 $260K** | Leading the Future transfers ($22.5M) |
-| → Think Big (C00923417) ✓ | Super PAC IE, Democratic arm | $17.2M IE: **$8,155,898 opposing Alex Bores (NY-12)**, the author of New York's RAISE Act, who lost his June 23, 2026 primary; supporting Jesse Jackson Jr., Melissa Bean, Ben McAdams, Ritchie Torres ($1.1–1.4M each) | Leading the Future transfers ($22.5M) |
+| Leading the Future (C00916114) ✓ | Super PAC receipts, Aug 2025–Jun 30, 2026. Money in | $75,788,224 receipts; $44.8M disbursed; **$0 direct IE**; $40M of it passed to the two arms below by June 30 | Marc Andreessen $25M, Ben Horowitz $25M (a16z); Greg and Anna Brockman $25M (OpenAI); group claims $125–140M raised |
+| → American Mission (C00916692) ✓ | Super PAC IE, GOP arm. The same money, spent | $10.85M IE through Aug 31, 2026, all supporting: Kingston GA-01 $960K, McKinney WA-04 $779K, Chris Gober TX-10 $748K, Darline Graham SC-Sen $691K, Andy Barr KY-Sen $676K, Julia Letlow LA-Sen $667K, **Jay Obernolte CA-23 $260K** | Leading the Future transfers: $22.5M in five payments, Dec 2025–Aug 2026. Part of the $75.8M above, not added to it |
+| → Think Big (C00923417) ✓ | Super PAC IE, Democratic arm. The same money, spent | $17.2M IE through Aug 31, 2026: **$8,155,898 opposing Alex Bores (NY-12)**, the author of New York's RAISE Act, who lost his June 23, 2026 primary; supporting Jesse Jackson Jr., Melissa Bean, Ben McAdams, Ritchie Torres ($1.1–1.4M each) | Leading the Future transfers: $22.5M in five payments through Aug 2026, and $2M more on Sept 14. Part of the $75.8M above, not added to it |
 | Build American AI (501(c)(4)) and Building the Future (C00960328, registered Aug 30, 2026) ✓ | Undisclosed-donor spending; new super PAC, no report yet | ~$50M cash claimed; Kansas/Ohio/Wisconsin pro-data-center ad campaign | Undisclosed |
 | Public First Action (501(c)(4)) and Public First (C00930503) | Undisclosed-donor; super PAC receipts $4.9M | Anthropic $40M disclosed (Feb and Jul 2026); Dario Amodei $1M to the PAC; $2M routed through Latino Victory Fund for Manny Rutinel (CO-08) without pre-primary disclosure | Anthropic and employees |
-| → Jobs and Democracy PAC (C00928374) | Super PAC IE, Democratic arm | $17.9M IE: $15.0M supporting Bores, $1.6M supporting Rep. Valerie Foushee | Public First network |
-| → Defending Our Values PAC (C00928390) | Super PAC IE, GOP arm | $7.1M IE (De La Cruz TX-35, Maloy UT-03, Marques AL-02, Hern OK-Sen) | Public First network |
+| → Jobs and Democracy PAC (C00928374) | Super PAC IE, Democratic arm. The same money, spent | $17.9M IE: $15.0M supporting Bores, $1.6M supporting Rep. Valerie Foushee | Public First Action $15.4M and Public First $4.0M. Network money, not added to it |
+| → Defending Our Values PAC (C00928390) | Super PAC IE, GOP arm. The same money, spent | $7.1M IE (De La Cruz TX-35, Maloy UT-03, Marques AL-02, Hern OK-Sen) | Public First Action $7.9M and Public First $300K. Network money, not added to it |
 | Meta: American Technology Excellence Project; Forge the Future (Texas); Making Our Tomorrow (Illinois) | 527 nonfederal, IRS Form 8872; ISBE | Meta $45M (Sept 2025) plus a $20M California committee; $65M total; Texas Q1 2026 $2.75M in, $1.36M out; Illinois $750,000 on Feb 12, 2026 (ISBE 41081; one of its four primary candidates won, 6.3) | Meta corporate treasury |
 | Corporate PACs, Jan 2025–Aug 2026 | Corporate PAC to candidates | Google NetPAC $1.51M; Microsoft $1.36M; Amazon $1.35M; Meta $434K; Oracle $310K; Anthropic PBC PAC (registered Apr 2026) $370K; Nvidia PAC registered Aug 27, 2026 with no report yet | Employee-funded |
 | Lobbying (LDA), 2025 | Lobbying client spend, all issues | Meta $26.3M (OpenSecrets; lda.gov substring $29.8M), Amazon $18.9M, Google $18.1M, Oracle $14.3M, Microsoft $12.6M, Nvidia $5.0M, Blackstone $4.35M, Anthropic $3.8M, OpenAI $3.6M, Equinix $2.46M (13 of 15 filings cite data centers), Data Center Coalition $1.45M (registered Jan 2025), CoreWeave $810K (every filing cites data centers) | — |
+
+Read each arrow as the same money one step later. Do not add the rows.
+Leading the Future's $75.8M is the money coming in. The $22.5M it sent
+to each arm is that money moving on. The arms' $10.85M and $17.2M of
+independent expenditures are that money being spent. Adding a transfer
+to the spending it paid for counts the same dollars twice. Adding the
+parent's receipts as well counts them three times.
+
+Counted once, the Leading the Future network took in about $76.5M. That
+is the parent's $75.8M of receipts plus $750,000 given straight to the
+arms (Lonsdale Enterprises $250,000 to American Mission; Ronald Conway
+$500,000 to Think Big). By August 31, 2026 the two arms had spent $28.1M
+of it on independent expenditures. The rest sat in the three committees'
+accounts or went to overhead and two smaller transfers. The Public
+First rows read the same way. Anthropic's $40M is the money in. The two
+arms' $17.9M and $7.1M are that network's money spent.
 
 Two trackers put total AI-focused super PAC independent expenditure in
 the 2026 cycle at about $62M. Roughly $27M is on the "pro-innovation"
@@ -719,6 +735,7 @@ session, and how it was checked.
 | EO 14318 | Federal Register row already present | 90 FR 35385, doc 2025-14212 |
 | EPA NSPS turbine final rule | Federal Register API | doc 2026-00677, 91 FR 1910, 2026-01-15; correction 2026-14371 |
 | Leading the Future | FEC API committee totals | receipts $75,788,224.10, IE $0, coverage to 2026-06-30 |
+| Leading the Future transfers to its arms | FEC API, the parent's Schedule B and each arm's Schedule A, re-read 2026-11-16 | American Mission: five payments, $22,500,000 (Dec 15, 2025; Feb 24, May 19, June 8 and Aug 3, 2026). Think Big: the same five, $22,500,000, plus $2,000,000 on Sept 14, 2026. Both sides of each payment agree. These are one stage of the flow: the arms' independent expenditures are paid from them and are never added to them. The database had dropped the two June 8 payments as copies of the May 19 ones; they are restored |
 | Think Big v. Bores | FEC API schedule_e by candidate | $8,155,897.68 opposing (evidence file said $8,166,098; API figure used) |
 | American Mission v. Obernolte | FEC API | $259,682 supporting |
 | Dominion → Don Scott | VPAP candidate/donor page (all years), then the ingested rows | $3,110,308 all-time across his campaign and Virginia Future Generations PAC (the page lists 20 cheques per page); the 2023–2026 slice is $2,885,409 in 35 cheques (campaign 23, PAC 12). |

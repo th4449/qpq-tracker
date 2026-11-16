@@ -81,6 +81,7 @@ type Props = {
   outcomes: TrumpOutcome[];
   people: TrumpPerson[];
   totalDonated: number;
+  outsideDonorCount?: number;
   committeeTransfers?: TrumpCommitteeTransfer[];
   committeeTransfersTotal?: number;
   outcomesTaggedTotal?: number;
@@ -94,6 +95,7 @@ export function TrumpIncClient({
   outcomes,
   people,
   totalDonated,
+  outsideDonorCount,
   committeeTransfers = [],
   committeeTransfersTotal = 0,
   outcomesTaggedTotal = 0,
@@ -113,6 +115,7 @@ export function TrumpIncClient({
   });
 
   const inferredBenefits = benefits.filter((b) => b.editorialInference).length;
+  const donorCount = outsideDonorCount ?? donors.length;
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -141,16 +144,16 @@ export function TrumpIncClient({
             {formatCurrency(totalDonated)}
           </div>
           <div className="text-[10px] text-[#94A3B8] mt-1">
-            excludes Trump&apos;s own committees
+            excludes Trump&apos;s own committees and payment processors
           </div>
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">
             Outside donors tracked
           </div>
-          <div className="text-xl font-semibold text-[#10132A]">{donors.length}</div>
+          <div className="text-xl font-semibold text-[#10132A]">{donorCount.toLocaleString("en-US")}</div>
           <div className="text-[10px] text-[#94A3B8] mt-1">
-            donors with a Trump-linked recipient on file
+            donors with a gift to one of Trump&apos;s committees on file
           </div>
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
@@ -161,7 +164,7 @@ export function TrumpIncClient({
             {formatCurrency(committeeTransfersTotal)}
           </div>
           <div className="text-[10px] text-[#94A3B8] mt-1">
-            out of Trump&apos;s own committees, not donations
+            out of Trump&apos;s own committees. The same money, moved on; not added to the giving
           </div>
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
@@ -245,9 +248,14 @@ export function TrumpIncClient({
       {activeTab === "donors" && (
         <div>
           <p className="text-[13px] text-[#64748B] mb-4">
-            Entities outside Trump&apos;s own committees whose tracked giving went to a Trump-linked recipient.
-            Trump&apos;s joint fundraising committees, the campaign and America First Action are not donors. Their
-            outflows are listed under Committee Transfers.
+            Every donor outside Trump&apos;s own committees whose tracked giving went to one of those committees,
+            the 2025 inaugural committee included. Trump&apos;s joint fundraising committees, the campaign and
+            America First Action are not donors. Their outflows are listed under Committee Transfers. WinRed is a
+            payment processor and is not a donor: the people who gave through it are listed under their own names
+            where the committee itemized them.
+            {donorCount > donors.length
+              ? ` The table lists the ${donors.length.toLocaleString("en-US")} largest of ${donorCount.toLocaleString("en-US")} donors. The total above covers all of them.`
+              : ""}
           </p>
           <div className="flex items-center gap-3 mb-4">
             <input
@@ -258,7 +266,7 @@ export function TrumpIncClient({
               className="text-[13px] border border-[#D9DEE4] rounded-md px-3 py-1.5 w-64"
             />
             <span className="text-[12px] text-[#64748B]">
-              {filteredDonors.length} donors
+              {filteredDonors.length.toLocaleString("en-US")} {search ? "match" : "listed"}
             </span>
           </div>
 
@@ -341,6 +349,8 @@ export function TrumpIncClient({
             Money moving out of Trump&apos;s own committees: joint fundraising committees passing receipts to the
             campaign and the RNC, the campaign paying state parties, and America First Action funding MAGA Inc. These are
             FEC committee-to-committee transfers, not donations by outside donors, and are kept out of the donor totals.
+            A transfer moves money a committee already took in. A dollar that passes through two committees appears in
+            two rows here, so the transfer total is a count of movements, not of new money.
           </p>
           <div className="bg-white border border-[#D9DEE4] rounded-lg overflow-hidden">
             <table className="w-full text-[13px]">

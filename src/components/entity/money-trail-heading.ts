@@ -79,3 +79,25 @@ export function trailSliceLabel(
   }
   return `sum of ${n} tracked donation${plural} shown`;
 }
+
+/**
+ * Money in and money out, kept apart. The header used to print one figure:
+ * the sum of every trail whichever way it ran. For a committee that passes
+ * money on, that adds a dollar when it arrives and again when it leaves.
+ * Leading the Future's page read "$107.1M" for $75.1M received and $32M sent
+ * to its own two arms. A mixed set of trails therefore reports two figures
+ * and never their sum.
+ */
+export function trailTotals(
+  groups: readonly { direction: Direction; totalAmount: number }[],
+): { received: number; given: number; other: number } {
+  let received = 0;
+  let given = 0;
+  let other = 0;
+  for (const g of groups) {
+    if (g.direction === "received") received += g.totalAmount;
+    else if (g.direction === "given") given += g.totalAmount;
+    else other += g.totalAmount;
+  }
+  return { received, given, other };
+}

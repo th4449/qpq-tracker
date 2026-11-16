@@ -142,6 +142,7 @@ async function getTrumpIncData() {
         people: [] as TrumpPerson[],
         relationships: [] as TrumpRelationship[],
         totalDonated: 0,
+        outsideDonorCount: 0,
         committeeTransfers: [] as TrumpCommitteeTransfer[],
         committeeTransfersTotal: 0,
         outcomesTaggedTotal: 0,
@@ -159,6 +160,7 @@ async function getTrumpIncData() {
     people: TrumpPerson[];
     relationships: TrumpRelationship[];
     totalDonated: number;
+    outsideDonorCount?: number;
     committeeTransfers?: TrumpCommitteeTransfer[];
     committeeTransfersTotal?: number;
     outcomesTaggedTotal?: number;
@@ -173,6 +175,9 @@ async function getTrumpIncData() {
     people: rpc.people ?? [],
     relationships: rpc.relationships ?? [],
     totalDonated: Number(rpc.totalDonated ?? 0),
+    // The payload lists the 300 largest outside donors; the count and the
+    // total cover all of them (migration 321).
+    outsideDonorCount: Number(rpc.outsideDonorCount ?? (rpc.donors ?? []).length),
     committeeTransfers: (rpc.committeeTransfers ?? []).map((t) => ({ ...t, amount: Number(t.amount ?? 0), count: Number(t.count ?? 0) })),
     committeeTransfersTotal: Number(rpc.committeeTransfersTotal ?? 0),
     outcomesTaggedTotal: Number(rpc.outcomesTaggedTotal ?? 0),
