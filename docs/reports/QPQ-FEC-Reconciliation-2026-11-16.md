@@ -126,8 +126,86 @@ None of the 20 is a cycle mismatch.
 4. **Conduits.** WinRed carries a "differs by 92%" reading. The comparison does not describe a conduit.
 5. **Non-donor receipts.** Loans, refunds and offsets sit in the FEC receipts figure. Save America, David Trone and the DSCC fail in part on them.
 6. **Line 29 gifts.** Super PAC gifts to other committees filed as other disbursements have no counterpart in the two giving lines.
-7. **Readings over 100%.** 63 committees read over 100% and 14 over 1,000%. The page prints the number as stored: Movement Voter PAC would read "Differed from FEC by 161802%". The label in `fecBadge` needs a cap. Several of the 14 point to a wrong committee id on the entity: Colin Allred Victory Fund (C00684902) holds $8.5M of tracked receipts against $3K at the FEC, and Trump Victory Fund (C00855114) holds $5.1M against $106K.
-8. **Badge title.** The "differs" badge does not show the stored `basis`. The verified badge does.
+7. **Readings over 100%.** 63 committees read over 100% and 14 over 1,000%. The page label now stops at "more than 100%". Causes are in the section below.
+8. **Badge title.** Both badges now show the stored `basis`.
 9. **Migration file.** `supabase/migrations/325_fec_reconciliation_tracked_totals.sql` is applied and not committed.
+
+## Readings over 100%
+
+63 committees read over 100% on a side: the tracked rows are more than double the FEC figure. 29 are over on receipts and 35 on giving. One is over on both. Each group below names what was checked against the FEC's own line items and what was not.
+
+### Receipts (29)
+
+| Cause | Committees | Checked |
+|---|---|---|
+| Rows from another committee of the same name | Colin Allred Victory Fund (C00684902), Elect Democratic Women 2024 (C00886010) | Yes |
+| Entity carries another committee's id | Trump Victory Fund (C00855114) | Yes |
+| Joint fundraising attribution lines counted as receipts | El Sueno Americano, Paul Junge for Congress-GTM NF MI08, Libertarian Party of Nebraska | Yes |
+| Same pattern | CO-08 Republican Nominee Fund 2024, America's Bold Era PAC, Barrett for MI-07 | No |
+| A candidate loan re-designation line counted as a receipt | Montana Held | Yes |
+| WinRed or ActBlue conduit lines counted, flagged as conduit | Team Scalise, Team Elise, House Conservative Victory Fund, Tom Royals for Congress, Sara Jacobs House Victory Fund, Casey Slotkin Victory Fund, Freedom Fall Blue Wave Fund, Courage to Change, Hellfighters PAC | Row sources |
+| ActBlue lump lines counted, not flagged as conduit | DSI, Defeat the Extreme Fund, Upset the Setup, Congress Majority PAC, David Roth for Idaho, Committee to Elect Ann Marie Danimus, DAGA PAC, Maryam for Congress, Areyto PAC | Row sources |
+| Small gifts loaded under organization names | California Association of Marriage & Family Therapists PAC | No |
+
+- **Same-named committees.** The FEC has two committees named Colin Allred Victory Fund. C00684902 dates from 2018 and took in $3K in the 2024 cycle. C00862995 was formed in December 2023 and took in $9.7M. The tracker has an entity for each. 2,635 rows ($8.45M) from C00862995's filing sit on the C00684902 entity. The same test over all 3,253 committees finds four cases:
+
+  | Entity holding the rows | Rows were filed under | Rows | Amount |
+  |---|---|---:|---:|
+  | Elect Democratic Women 2024 (C00886010) | Elect Democratic Women (C00685297) | 1,874 | $12.47M |
+  | Colin Allred Victory Fund (C00684902) | Colin Allred Victory Fund (C00862995) | 2,635 | $8.45M |
+  | Mike Rogers Victory Committee (C00851170) | Mike Rogers Victory (C00610055) | 85 | $767K |
+  | U.S. Bancorp Federal PAC (C00488882) | U.S. Bancorp Political Participation Program (C00018036) | 246 | $98K |
+
+  The Mike Rogers pair are different people. C00851170 is the joint fundraising committee of the 2024 Michigan Senate candidate. C00610055 belongs to the Alabama congressman.
+- **Trump Victory Fund.** The entity carries C00855114. The FEC's name for that id is Trump Bilirakis Victory Fund, which took in $106K. The entity's description says it raised over $1B. It also holds a $5,000,000 row from David Sacks dated 2024-06-15 with no source URL and no FEC record.
+- **Attribution lines.** A committee that receives a transfer from a joint fundraising committee itemizes the transfer and lists each donor's share as a memo entry (memo code X). The FEC does not add memo entries to the total. The `fec_pac_inflows` loader did not keep the memo code, so both are counted. El Sueno Americano holds $178K of such lines against $23K of FEC receipts. This is not limited to the 63: 153 committees have tracked receipts above the FEC figure.
+- **ActBlue.** The entity ACTBLUE (C00401224) has no `is_conduit` flag. The organization row merged into it by migration 282 carried the flag and the surviving row did not take it. Its lump lines are counted as receipts on the nine committees above. Migration 322's rule for repeated conduit lines was applied to WinRed only.
+
+### Giving (35)
+
+| Cause | Committees | Checked |
+|---|---|---|
+| Rows of another committee of the same name | Colin Allred Victory Fund | Yes |
+| Gift or payment filed outside lines 22 and 23 | Movement Voter PAC, American Values 2024 (FEC name: MAHA PAC), United Democracy Project, Human Rights Campaign Equality Votes | Yes |
+| Same committee types, same pattern | Stand Up PAC, Fight Like a Flynn, BAC Political Education Fund, The 1776 Project PAC, Our Voice Our Vote Arizona PAC, Paid Leave PAC, NRDC Action Votes, Open Democracy PAC, Mission Democracy PAC, Energized for Change Federal PAC, Ron DeSantis for President, Duty First PAC, Loyal Americans Raising Standards of Excellence | No |
+| The recipient reports a transfer that the giver's totals do not carry | Kansas Republican Party, Mason Tenders District Council PAC, IUOE Local 542, PA United FedPAC | Yes |
+| Same pattern | Bakery & Confectionery Workers Local 19 PAC, Office and Professional Employees International Union, Alexandria Democratic Committee, Colorado Turnout Project, Take Back the House Texas 2022, Seaboard Corporation PAC | No |
+| Wrong donor on the row | Smart Solutions PAC | Yes |
+| Recipient-side rows on top of the giver's own lines | American Car Rental Association PAC, NRDC Action Fund PAC, Renewable Fuels Association PAC, Jackson Lewis LLP PAC, Build Our Movement PAC, Mike Gallagher for Wisconsin | No |
+
+- **Other lines.** United Democracy Project's $5.0M to Standing Strong PAC is in its other disbursements (line 29). Movement Voter PAC has $51.4M there and MAHA PAC $32.6M. Human Rights Campaign Equality Votes' $1.05M to Priorities USA Action is a payment for an ad buy, which Priorities USA recorded on line 15.
+- **Transfers the giver does not carry.** The RNC reports $1.09M in transfers from the Kansas Republican Party on line 12. The Kansas party's totals show $5K on the giving lines. LIUNA PAC reports $150K from Mason Tenders as a transfer. Union locals forward payroll deductions as collecting agents and state parties pass joint fundraising proceeds on. The recipient itemizes these and the giver's two lines do not.
+- **Smart Solutions PAC.** The $226,625 row to the Nevada State Democratic Party is, on the party's filing, a transfer from Jacky Rosen Victory Fund (C00624338).
+
+### What would fix the data
+
+No donation row was changed in this pass.
+
+1. Move the rows in the four same-named cases to the entity whose filing they came from.
+2. Trump Victory Fund: correct the committee id or the name and description, and set the unsourced $5M row aside.
+3. Restore `is_conduit` on ACTBLUE (C00401224).
+4. Read the memo code for every `fec_pac_inflows` row from the FEC bulk file (`data/fec-bulk/indiv24.zip` carries `MEMO_CD` and `SUB_ID`) and set memo lines aside.
+5. Apply migration 322's rule to ActBlue lines.
+6. Smart Solutions PAC: move the $226,625 row to Jacky Rosen Victory Fund.
+
+## Committees that pass on giving and fail on receipts
+
+407 committees. 128 are lobbyist-registered corporate PACs, 96 are joint fundraising committees and 78 are other qualified PACs. Their tracked giving is $1.51B against $1.52B at the FEC. Their tracked receipts are $942M against $1.77B.
+
+| Receipts loaded | Committees |
+|---|---:|
+| None | 56 |
+| Under 25% of the FEC figure | 154 |
+| 25 to 50% | 42 |
+| 50 to 90% | 105 |
+| Above the FEC figure | 49 |
+| Within 10% before rounding | 1 |
+
+The badge takes the worse side, so a committee whose every gift is in the tracker reads "Differed from FEC by 92%". The stored reading already holds both sides. Two ways to use it:
+
+- **Say each side.** "Giving matches FEC. Receipts 8% loaded." No re-run is needed. This is the accurate reading for all 407.
+- **Do not compare a side with no rows loaded.** That moves 131 committees to verified (687 in all), leaves 2,406 differing and 160 with no reading. It does nothing for the 351 whose receipts are partly loaded.
+
+The 357 that are short on receipts close only when the donors below the loader's floor are loaded. The 49 that are over close with the memo-line and conduit fixes above.
 
 A gap here describes what is loaded in the tracker. It says nothing about the committee's conduct.

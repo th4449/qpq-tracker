@@ -77,12 +77,22 @@ export function fecBadge(meta: Record<string, unknown>): FecBadge | null {
     };
   }
   if (meta.fec_verified === false && raw != null) {
+    // A reading over 100% means the tracked rows are more than double the FEC
+    // figure on one side. Movement Voter PAC read 161,802% in November 2026:
+    // $8.1M of gifts the committee files as other disbursements against $5K
+    // on the two lines compared. The number says nothing past "more than
+    // double", so the badge stops at 100.
+    const over = pct > 100;
+    const shown = over ? "more than 100%" : `${pct}%`;
     return {
       kind: "differs",
-      label: checked ? `Differed from FEC by ${pct}% (${checked} check)` : `Differed from FEC by ${pct}% when last checked`,
+      label: checked ? `Differed from FEC by ${shown} (${checked} check)` : `Differed from FEC by ${shown} when last checked`,
       title:
-        `When last compared${checked ? ` (${checked})` : ""}, the rows loaded here differed from the committee's FEC cycle totals by ${pct}%. ` +
-        "Rows loaded since then are not in that reading. Tracked figures are floors, not the committee's full FEC totals.",
+        `When last compared${checked ? ` (${checked})` : ""}, the rows loaded here differed from the committee's FEC cycle totals by ${shown}. ` +
+        (over
+          ? "The rows loaded here exceed the FEC figure on one side."
+          : "Rows loaded since then are not in that reading. Tracked figures are floors, not the committee's full FEC totals.") +
+        (basis ? ` ${basis}.` : ""),
     };
   }
   return null;

@@ -22,6 +22,32 @@ describe("fecBadge", () => {
     expect(b?.title).toContain("Nov 2026");
   });
 
+  it("stops at 100% and says the tracked rows exceed the FEC figure", () => {
+    const b = fecBadge({
+      fec_verified: false,
+      fec_divergence_pct: {
+        cycle: 2024, inflow: 97.6, outflow: 161802, audited_at: "2026-11-16T19:00:00Z",
+        basis: "Tracked itemized receipts $1.3M against FEC receipts less unitemized gifts $52.9M",
+      },
+    });
+    expect(b?.label).toBe("Differed from FEC by more than 100% (Nov 2026 check)");
+    expect(b?.title).not.toContain("161802");
+    expect(b?.title).toContain("exceed the FEC figure");
+    expect(b?.title).toContain("$52.9M");
+  });
+
+  it("prints 100% as it is", () => {
+    const b = fecBadge({
+      fec_verified: false,
+      fec_divergence_pct: { cycle: 2024, inflow: 100, outflow: null, audited_at: "2026-11-16T19:00:00Z" },
+    });
+    expect(b?.label).toBe("Differed from FEC by 100% (Nov 2026 check)");
+  });
+
+  it("gives no badge when there was nothing to compare", () => {
+    expect(fecBadge({ fec_verified: null, fec_divergence_pct: { cycle: 2024, inflow: null, outflow: null } })).toBeNull();
+  });
+
   it("returns nothing when no comparison is stored", () => {
     expect(fecBadge({})).toBeNull();
   });
