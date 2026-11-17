@@ -4,7 +4,7 @@ The stored FEC readings on committee pages dated from May to July 2026. They wer
 
 Script: `scripts/audit/fec-reconciliation.js`. Tracked sums: `fec_reconciliation_tracked_totals` (migration 325). Every committee: `QPQ-FEC-Reconciliation.csv`. Run log: `logs/fec-reconciliation-2026-11-16.log`. One line per committee: `logs/fec-reconciliation-2024-2026-11-16.jsonl`.
 
-No donation row was changed.
+The re-run changed no donation row. On 2026-11-17 migration 327 moved 5,381 rows that sat on the wrong committee; see "Applied 2026-11-17" below. The tables above that section show the state before the move.
 
 ## What is compared
 
@@ -177,16 +177,47 @@ None of the 20 is a cycle mismatch.
 - **Transfers the giver does not carry.** The RNC reports $1.09M in transfers from the Kansas Republican Party on line 12. The Kansas party's totals show $5K on the giving lines. LIUNA PAC reports $150K from Mason Tenders as a transfer. Union locals forward payroll deductions as collecting agents and state parties pass joint fundraising proceeds on. The recipient itemizes these and the giver's two lines do not.
 - **Smart Solutions PAC.** The $226,625 row to the Nevada State Democratic Party is, on the party's filing, a transfer from Jacky Rosen Victory Fund (C00624338).
 
-### What would fix the data
+### Applied 2026-11-17 (migration 327)
 
-No donation row was changed in this pass.
+The same-named cases and the ActBlue flag are fixed. Every moved row carries `reattached_from` and the basis. No row was deleted.
 
-1. Move the rows in the four same-named cases to the entity whose filing they came from.
-2. Trump Victory Fund: correct the committee id or the name and description, and set the unsourced $5M row aside.
-3. Restore `is_conduit` on ACTBLUE (C00401224).
-4. Read the memo code for every `fec_pac_inflows` row from the FEC bulk file (`data/fec-bulk/indiv24.zip` carries `MEMO_CD` and `SUB_ID`) and set memo lines aside.
-5. Apply migration 322's rule to ActBlue lines.
-6. Smart Solutions PAC: move the $226,625 row to Jacky Rosen Victory Fund.
+| Entity that held the rows | Moved to | Receipt rows | Amount | Giving rows | Amount |
+|---|---|---:|---:|---:|---:|
+| Colin Allred Victory Fund (C00684902) | Allred Victory Fund (C00862995) | 3,116 | $10.69M | 51 | $3.72M |
+| Elect Democratic Women 2024 (C00886010) | Elect Democratic Women (C00685297) | 1,871 | $12.47M | 5 | $357K |
+| Mike Rogers Victory Committee (C00851170) | Mike Rogers Victory (C00610055) | 85 | $767K | 7 | $465K |
+| U.S. Bancorp Federal PAC (C00488882) | U.S. Bancorp Political Participation Program (C00018036) | 246 | $98K | 0 | $0 |
+
+- 5,381 rows moved: 5,318 receipts and 63 giving. 26 donor links followed them.
+- Giving rows moved only where a filing settles the giver. C00862995's own Schedule B shows $3.972M to the Texas Democratic Party in 55 lines; 51 were on the wrong entity and 4 on the right one. The party's filing names the 2018 committee's id on those lines, which is how they went astray. The NRCC's filing names C00610055 on all of its Mike Rogers lines.
+- 41 rows were left where they were because moving them would count money twice. 31 are legacy rows ($3.89M) from the Allred committee to the candidate; 28 match, on day and amount, transfers to his campaign committee that the right entity already holds. 10 are gifts already present on the right entity. They are listed in `qpq_fix_327_left_in_place`.
+- U.S. Bancorp's giving rows were not sorted between its two PACs. Nothing in the rows says which PAC gave.
+- ACTBLUE (C00401224) carries `is_conduit` again and has left the PAC spenders panel.
+
+Readings after the move:
+
+| Committee | Receipts, tracked against FEC | Gap | Giving, tracked against FEC | Gap |
+|---|---|---:|---|---:|
+| Allred Victory Fund (C00862995) | $8.5M / $9.5M | 10.7% | $8.5M / $9.1M | 7% |
+| Colin Allred Victory Fund (C00684902) | $67K / $3K | over 100% | $3.9M / $10K | over 100% |
+| Elect Democratic Women (C00685297) | $13.0M / $4.9M | over 100% | $1.9M / $4.3M | 55.8% |
+| Elect Democratic Women 2024 (C00886010) | $1.6M / $424K | over 100% | $1.4M / $1.2M | 21.5% |
+| Mike Rogers Victory (C00610055) | $768K / $785K | 2.2% | $465K / $742K | 37.4% |
+| Mike Rogers Victory Committee (C00851170) | $148K / $2.0M | 92.8% | $1.8M / $1.8M | 0% |
+| U.S. Bancorp Political Participation Program (C00018036) | $98K / $373K | 73.6% | $296K / $291K | 1.9% |
+| U.S. Bancorp Federal PAC (C00488882) | $251K / $513K | 51% | $261K / $603K | 56.8% |
+
+Each committee's rows now come from its own filing. None verifies yet. The 2018 Allred committee still holds the 31 legacy rows and $67K of gifts attached by name. Both Elect Democratic Women committees read over 100% on receipts because ActBlue lump lines are counted and carry gifts the FEC reports as unitemized.
+
+### Still open
+
+1. Trump Victory Fund: correct the committee id or the name and description, and set the unsourced $5M row aside.
+2. Read the memo code for every `fec_pac_inflows` row from the FEC bulk file (`data/fec-bulk/indiv24.zip` carries `MEMO_CD` and `SUB_ID`) and set memo lines aside.
+3. Apply migration 322's rule to ActBlue lines.
+4. Smart Solutions PAC: move the $226,625 row to Jacky Rosen Victory Fund.
+5. The 31 legacy Allred rows: set aside as repeats, or leave.
+6. The recipients leaderboard still lists WinRed (rank 15) and ActBlue (rank 44). `refresh_leaderboard_cache` filters conduits out of the donor categories only.
+7. `pac_attribution` was not rebuilt after the move.
 
 ## Committees that pass on giving and fail on receipts
 

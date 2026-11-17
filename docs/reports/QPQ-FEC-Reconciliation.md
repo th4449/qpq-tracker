@@ -1,15 +1,15 @@
 # QPQ-FEC reconciliation
 
-Run 2026-11-16, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Every committee is in `QPQ-FEC-Reconciliation.csv`.
+Run 2026-11-17, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Every committee is in `QPQ-FEC-Reconciliation.csv`.
 
 ## Counts
 
-- Committees checked: 3253
+- Committees checked: 3256
 - Verified, every compared side under 10%: 556
 - Moved to verified in this run: 549
-- Differ by 10% or more on a side: 2681
-  - receipts side only: 1111 (56 of them have no receipts loaded and a giving side that passes)
-  - giving side only: 507
+- Differ by 10% or more on a side: 2684
+  - receipts side only: 1113 (55 of them have no receipts loaded and a giving side that passes)
+  - giving side only: 508
   - both sides: 1063
 - Nothing to compare, no badge: 16
 - Verified before, not verified now: 4
@@ -19,12 +19,12 @@ Run 2026-11-16, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Ev
 
 | Cause | Committees |
 |---|---:|
-| Receipts: itemized donors partly loaded | 1446 |
-| Giving: contributions and transfers partly loaded | 1092 |
-| Receipts: receipts not loaded | 456 |
+| Receipts: itemized donors partly loaded | 1448 |
+| Giving: contributions and transfers partly loaded | 1094 |
+| Receipts: receipts not loaded | 455 |
 | Giving: contributions and transfers not loaded | 225 |
-| Giving: tracked exceeds the FEC figure: repeated rows, rows from another cycle or giving the FEC files on another line | 204 |
-| Receipts: tracked exceeds the FEC figure: repeated rows or rows from another cycle | 153 |
+| Giving: tracked exceeds the FEC figure: repeated rows, rows from another cycle or giving the FEC files on another line | 203 |
+| Receipts: tracked exceeds the FEC figure: repeated rows or rows from another cycle | 154 |
 | Receipts: conduit lines counted beside the itemized donors | 104 |
 | Giving: tracked giving where the FEC reports no contributions or transfers | 45 |
 | Receipts: conduit memo lines set aside stand in for donors not loaded | 12 |
