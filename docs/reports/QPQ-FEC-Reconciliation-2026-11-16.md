@@ -216,17 +216,30 @@ Each committee's rows now come from its own filing. None verifies yet. The 2018 
 |---|---|
 | Trump Victory Fund | The entity carried C00855114, which the FEC names Trump Bilirakis Victory Fund. It is renamed and described from the FEC record. Its unsourced $5M row from David Sacks is quarantined: the FEC has no receipt from him of $4M or more in the cycle. His $250K and $150K to Trump 47 Committee are loaded. |
 | Smart Solutions PAC | 18 transfers to the Nevada State Democratic Party, $1,300,225, moved to Jacky Rosen Victory Fund (C00772517), which reports exactly those 18 lines on its own Schedule B. The party's filing names the older Rosen Victory Fund's id on them. |
-| Memo entries | 14,031 loaded rows now carry the FEC memo code. 8,765 of them, $73.64M at 410 committees, are set aside as repeats. |
+| Memo entries | 21,186 loaded rows now carry the FEC memo code: 14,031 from the bulk file, 7,155 from the FEC API. 13,555 of them, $85.95M at 448 committees, are set aside as repeats. |
 | ActBlue lines | Migration 322's WinRed rule applied to ActBlue: 3,628 lines, $20.69M, at 97 committees are set aside. |
 | Recipients leaderboard | `refresh_leaderboard_cache` now filters conduits out of recipients as it does out of donors. WinRed and ActBlue are off the list. |
 
 **Memo entries.** `scripts/cleanup/backfill-fec-memo-codes.js` read the memo code from the FEC bulk file of individual contributions by SUB_ID. Of 1,210,714 loaded 2024-cycle rows without a code, 896,521 are in that file and 14,031 are memo entries. The FEC does not add a memo entry to a committee's total. Whether the tracker should count one depends on whether the line it describes is loaded, so the rule is the one migration 322 used:
 
-- Set aside where the committee's other counted receipts already reach 90% of the receipts the FEC itemizes. There the memo line repeats money counted on another line: a partner's share of a partnership gift, a reattributed contribution, a donor's share of a transfer. 8,727 rows, $72.95M.
+- Set aside where the committee's other counted receipts already reach 90% of the receipts the FEC itemizes. There the memo line repeats money counted on another line: a partner's share of a partnership gift, a reattributed contribution, a donor's share of a transfer. 8,727 rows, $72.95M, on the first pass.
 - Set aside always: candidate loan re-designation lines (2 rows, $443K) and notes naming a conduit (36 rows, $247K).
-- Kept where the committee's other receipts are under 90% of the FEC figure. The memo line may be the only record of the money. 4,558 rows, $89.9M, at 355 committees. Fairshake is $69.4M of it.
+- Kept where the committee's other receipts are under 90% of the FEC figure. The memo line may be the only record of the money. 4,558 rows, $89.9M, at 355 committees on the first pass.
 
-The bulk file does not hold joint fundraising attribution lines (receipt type 15J) or lines from other committees. 314,193 loaded rows are outside it. The attribution lines are being read from the FEC API for the 409 committees where they could be repeats.
+The first pass set aside 8,765 bulk-file rows, $73.64M. 246 of them, $6.67M, were restored later the same day (below). 8,519 rows, $66.97M, at 404 committees remain set aside.
+
+The bulk file does not hold joint fundraising attribution lines (receipt type 15J) or lines from other committees. 314,193 loaded rows are outside it.
+
+**Attribution lines.** A joint fundraising committee's transfer arrives on one line. The recipient then lists each donor's share as a memo entry. The script read those entries from the FEC API for the 409 committees holding loaded rows the bulk file lacks.
+
+- 145,225 memo entries read. 6,510 of them are loaded rows, $24.56M, at 107 committees.
+- The read stops at 8,000 lines per line number. Nine committees pass that stop: El Sueno Americano, the RNC, the NRCC, Scalise for Congress, Mayra Flores for Congress, Bernie Moreno for Senate, Banks for Senate, Marco Rubio for Senate and Elect Democratic Women. Their 717 loaded individual rows were looked up one by one, by amount and day. All 717 are at the FEC. 645 are memo entries.
+- Same rule, measured on the rows still counted. Set aside: 5,036 rows, $18.98M, at 91 committees. 4,766 of them are 15J lines.
+- Kept: 1,767 rows, $8.93M, at 14 committees whose other receipts fall short of 90%. The largest are the RNC ($3.05M), Alabama Republican Party ($1.86M), Republican Party of Arkansas ($1.70M), Zinke for Congress ($758K) and All In PAC ($674K).
+
+**Six committees changed sides.** With the attribution lines known, six committees that passed the 90% test on bulk-file rows alone no longer pass it. Their 252 earlier set-asides, $6.84M, are restored. Five are small: Alabama Republican Party, Zinke for Congress, Joe Morelle for Congress, LaLota for Congress and Titus for Congress, $265K together. The sixth is the RNC, $6.58M. The RNC's other receipts come to 89.9% of the FEC figure. A direct check supports keeping its rows: its memo rows name 27 partnerships, and for 23 of them the partnership's own line is not loaded. The partner's row is the only record of that money.
+
+**Memo totals after both passes.** Set aside: 13,555 rows, $85.95M, at 448 committees. Counted: 6,577 rows, $105.7M, at 368 committees. Fairshake is $69.4M of the counted rows.
 
 **ActBlue lines.** 127 committees below the 90% line keep their ActBlue lines, $159.8M. The DCCC is $89.8M of that. 66 recipients have no FEC total to test against, $8.7M, most of them candidates loaded as people.
 
@@ -253,15 +266,44 @@ The bulk file does not hold joint fundraising attribution lines (receipt type 15
 | Smart Solutions PAC | 2% | 2% | over 100% | 18.7% |
 | Jacky Rosen Victory Fund | 0.8% | 0.9% | 25.9% | 0.7% |
 
-Across all 3,256 committees with a 2024 reading: 623 verified, 2,617 differ, 16 with nothing to compare.
+After that pass: 623 verified, 2,617 differ, 16 with nothing to compare.
+
+**Readings after the attribution lines.** The 86 committees with a 2024 reading that the attribution pass touched were re-run. The RNC, Scalise for Congress and Banks for Senate hold 2026-cycle readings and were not.
+
+| | Before | After |
+|---|---:|---:|
+| Verified | 30 | 48 |
+| Read over 100% | 7 | 2 |
+| Tracked receipts above the FEC figure by 10% or more | 38 | 9 |
+
+18 moved to verified. None lost it.
+
+| Committee | Receipts gap before | After | Status |
+|---|---:|---:|---|
+| El Sueno Americano | over 100% | 43.6% | differs |
+| Paul Junge for Congress-GTM NF MI08 | over 100% | 0% | verified |
+| Libertarian Party of Nebraska | over 100% | 0% | differs on giving |
+| CO-08 Republican Nominee Fund 2024 | over 100% | 0% | verified |
+| America's Bold Era PAC | over 100% | 0% | verified |
+| Oklahoma Leadership Council | 95.1% | 3.3% | verified |
+| Florida Freedom Fund PAC | 90.2% | 0.7% | verified |
+| Wyoming Republican Party | 71.6% | 9.6% | verified |
+| DC Republican Party Federal Account | 66.5% | 0.7% | differs on giving |
+| Colorado Republican Committee | 58.9% | 7.9% | verified |
+| Maine Republican Party | 58.2% | 1.8% | differs on giving |
+
+Across all 3,256 committees with a 2024 reading: 641 verified, 2,599 differ, 16 with nothing to compare.
 
 ### Still open
 
-1. Joint fundraising attribution lines: the API read is running. El Sueno Americano, Paul Junge for Congress-GTM NF MI08 and Libertarian Party of Nebraska are in that group and are not yet fixed.
+1. Attribution lines that name an organization, not a person, were not read. The API read asked for individuals only. El Sueno Americano holds 4 such rows, $10,200, and still reads 43.6% over on receipts.
 2. Lines from other committees are in neither the individual-contributions file nor the attribution read. Their memo status is unknown.
-3. Two more rows from David Sacks have no source: $2,000,000 to MAGA Inc (2024-07-10) and $1,000,000 to the Trump Inaugural Committee (2024-12-20). The FEC has no Sacks receipt at MAGA Inc (C00825851) in 2023-2026. Inaugural gifts are not on Schedule A and were not checked.
-4. U.S. Bancorp's giving rows are not sorted between its two PACs.
-5. `pac_attribution` was not rebuilt after the moves.
+3. The 90% test is a stand-in. The direct test for an attribution line is whether the transfer it itemizes is loaded. The 14 committees that keep their attribution lines include several that read over the FEC figure: Alabama Republican Party at 130% of itemized receipts, Republican Party of Arkansas at 129%, REDDY for KS-03 Republican Nominee Fund at 149%. Their lines partly repeat loaded transfers and the test cannot say which.
+4. The RNC is the close call: 89.9% against a 90% line, $9.6M of memo rows counted. 52 of those rows, about $500K, are joint fundraising attribution lines, most naming the Trump 47 Committee.
+5. 191 loaded rows that the FEC files in the 2024 period are tagged to the 2020, 2022 or 2026 cycle. They carry the memo code and were otherwise left alone.
+6. Two more rows from David Sacks have no source: $2,000,000 to MAGA Inc (2024-07-10) and $1,000,000 to the Trump Inaugural Committee (2024-12-20). The FEC has no Sacks receipt at MAGA Inc (C00825851) in 2023-2026. Inaugural gifts are not on Schedule A and were not checked.
+7. U.S. Bancorp's giving rows are not sorted between its two PACs.
+8. `pac_attribution` was not rebuilt after the moves.
 
 ## Committees that pass on giving and fail on receipts
 

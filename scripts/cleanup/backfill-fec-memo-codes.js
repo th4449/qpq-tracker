@@ -21,7 +21,10 @@
 //   --stage    upload the matches with MEMO_CD = X to qpq_fix_328_memo_lines
 //   --api-attributions   read joint fundraising attribution lines from the FEC
 //              API for the committees in qpq_fix_328_api_recips (the bulk
-//              file does not hold them) and stage them the same way
+//              file does not hold them) and stage them the same way. Stops at
+//              8,000 lines per line number.
+//   --api-capped   for the committees past that stop, look up the loaded rows
+//              in qpq_fix_328_capped_rows by amount and day
 //
 // Usage:
 //   node scripts/cleanup/backfill-fec-memo-codes.js --cycle 2024 --export --scan --stage
@@ -227,12 +230,59 @@ async function apiAttributions() {
   console.log(`Read ${done} committees. ${staged} memo entries staged.`);
 }
 
+// The line read above stops at 8,000 lines per line number. A committee past
+// that (El Sueno Americano, the RNC, the NRCC) is not read to the end. For
+// those, qpq_fix_328_capped_rows lists the loaded rows the bulk file lacks,
+// and this step asks the API for the committee's lines of the same amount on
+// the same day. Memo entries among them are staged like the others.
+async function apiCapped() {
+  const { requireEnv } = require("../ingest/_lib");
+  const key = requireEnv("FEC_API_KEY");
+  const todo = await withRetry(() => supabase.from("qpq_fix_328_capped_rows").select("id, cid, amount, date, sub_id").is("looked_up_at", null).limit(5000), "list rows");
+  const keys = new Map();
+  for (const r of todo) {
+    const k = `${r.cid}|${r.amount}|${r.date}`;
+    if (!keys.has(k)) keys.set(k, { cid: r.cid, amount: r.amount, date: r.date, ids: [], subs: new Set() });
+    keys.get(k).ids.push(r.id);
+    keys.get(k).subs.add(String(r.sub_id));
+  }
+  console.log(`${todo.length} loaded rows, ${keys.size} amount-and-day lookups`);
+  let done = 0, staged = 0, found = 0;
+  const queue = [...keys.values()];
+  await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) {
+    const k = queue.shift();
+    const rows = new Map();
+    let last = "";
+    for (let page = 0; page < 20; page++) {
+      const j = await fecGet(`https://api.open.fec.gov/v1/schedules/schedule_a/?api_key=${key}&committee_id=${k.cid}&two_year_transaction_period=${cycle}&min_amount=${k.amount}&max_amount=${k.amount}&min_date=${k.date}&max_date=${k.date}&per_page=100${last}`);
+      const res = (j && j.results) || [];
+      for (const x of res) {
+        if (k.subs.has(String(x.sub_id))) found += 1;
+        if (x.memo_code === "X" && x.sub_id && k.subs.has(String(x.sub_id))) {
+          rows.set(String(x.sub_id), { sub_id: String(x.sub_id), transaction_tp: x.receipt_type || null, entity_tp: x.entity_type || null, cmte_id: k.cid, other_id: x.contributor_id || null, amndt_ind: x.amendment_indicator || null, memo_text: (x.memo_text || `line ${x.line_number}`).slice(0, 200) });
+        }
+      }
+      const li = j && j.pagination && j.pagination.last_indexes;
+      if (res.length < 100 || !li) break;
+      last = `&last_index=${li.last_index}&last_contribution_receipt_date=${li.last_contribution_receipt_date}`;
+    }
+    const batch = [...rows.values()];
+    if (batch.length) await withRetry(() => supabase.from(STAGE_TABLE).upsert(batch, { onConflict: "sub_id" }), "stage");
+    await withRetry(() => supabase.from("qpq_fix_328_capped_rows").update({ looked_up_at: new Date().toISOString() }).in("id", k.ids), "mark");
+    staged += batch.length;
+    done += 1;
+    if (done % 50 === 0) console.log(`  ${done}/${keys.size} lookups, ${found} loaded rows found, ${staged} memo entries staged`);
+  } }));
+  console.log(`Ran ${done} lookups. ${found} loaded rows found at the FEC. ${staged} memo entries staged.`);
+}
+
 async function main() {
   fs.mkdirSync(path.join(ROOT, "logs"), { recursive: true });
   if (args.includes("--export")) await exportSubIds();
   if (args.includes("--scan")) await scan();
   if (args.includes("--stage")) await stage();
   if (args.includes("--api-attributions")) await apiAttributions();
+  if (args.includes("--api-capped")) await apiCapped();
 }
 
 main().catch((err) => {

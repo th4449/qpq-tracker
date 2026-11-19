@@ -5,14 +5,14 @@ Run 2026-11-19, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Ev
 ## Counts
 
 - Committees checked: 3256
-- Verified, every compared side under 10%: 623
-- Moved to verified in this run: 432
-- Differ by 10% or more on a side: 2617
-  - receipts side only: 1048 (55 of them have no receipts loaded and a giving side that passes)
-  - giving side only: 539
-  - both sides: 1030
+- Verified, every compared side under 10%: 641
+- Moved to verified in this run: 442
+- Differ by 10% or more on a side: 2599
+  - receipts side only: 1030 (55 of them have no receipts loaded and a giving side that passes)
+  - giving side only: 550
+  - both sides: 1019
 - Nothing to compare, no badge: 16
-- Verified before, not verified now: 5
+- Verified before, not verified now: 4
 - FEC fetch failed, stored reading left as it was: 0
 
 ## Causes among the committees that differ
@@ -24,8 +24,8 @@ Run 2026-11-19, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Ev
 | Receipts: receipts not loaded | 455 |
 | Giving: contributions and transfers not loaded | 225 |
 | Giving: tracked exceeds the FEC figure: repeated rows, rows from another cycle or giving the FEC files on another line | 201 |
-| Receipts: tracked exceeds the FEC figure: repeated rows or rows from another cycle | 95 |
-| Receipts: conduit lines counted beside the itemized donors | 64 |
+| Receipts: tracked exceeds the FEC figure: repeated rows or rows from another cycle | 67 |
+| Receipts: conduit lines counted beside the itemized donors | 63 |
 | Giving: tracked giving where the FEC reports no contributions or transfers | 45 |
 | Receipts: conduit memo lines set aside stand in for donors not loaded | 13 |
 | Giving: rows set aside as not countable make up the gap | 3 |
