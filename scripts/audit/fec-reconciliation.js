@@ -64,6 +64,7 @@
 //   node scripts/audit/fec-reconciliation.js --audited          # only committees that carry a stored reading
 //   node scripts/audit/fec-reconciliation.js --cycle 2024
 //   node scripts/audit/fec-reconciliation.js --committee C00867937
+//   node scripts/audit/fec-reconciliation.js --committees ids.txt  # a file of committee ids, one per line
 //   node scripts/audit/fec-reconciliation.js --top 25           # top 25 by tracked giving
 //   node scripts/audit/fec-reconciliation.js --dry-run          # no database writes
 //   node scripts/audit/fec-reconciliation.js --resume           # skip committees already in today's result log
@@ -96,6 +97,11 @@ const argVal = (flag) => {
 const cycle = parseInt(argVal("--cycle") || "2024", 10);
 const top = argVal("--top") ? parseInt(argVal("--top"), 10) : null;
 const onlyCommittee = argVal("--committee");
+// A file of committee ids, one per line: re-run just those.
+const committeesFile = argVal("--committees");
+const onlyCommittees = committeesFile
+  ? new Set(fs.readFileSync(committeesFile, "utf-8").split(/\s+/).filter((c) => /^C\d{8}$/.test(c)))
+  : null;
 const sleepMs = parseInt(argVal("--sleep") || "1500", 10);
 const dryRun = args.includes("--dry-run");
 const auditedOnly = args.includes("--audited");
@@ -493,7 +499,8 @@ async function main() {
   console.log(`  Result log: ${path.relative(ROOT, logPath)}\n`);
 
   const loaded = await loadCommittees();
-  const valid = loaded.filter((p) => /^C\d{8}$/.test(p.external_ids?.fec_committee_id || ""));
+  const valid = loaded.filter((p) => /^C\d{8}$/.test(p.external_ids?.fec_committee_id || ""))
+    .filter((p) => !onlyCommittees || onlyCommittees.has(p.external_ids.fec_committee_id));
   const otherCycle = valid.filter((p) => !force && p.prev && p.prev.cycle != null && Number(p.prev.cycle) !== cycle);
   let queue = valid.filter((p) => !otherCycle.includes(p));
   console.log(`  ${loaded.length} committees loaded, ${valid.length} with a valid FEC id, ${otherCycle.length} skipped (stored reading is for another cycle)`);

@@ -210,14 +210,58 @@ Readings after the move:
 
 Each committee's rows now come from its own filing. None verifies yet. The 2018 Allred committee's giving is the $9,728 it reported. It still holds $67K of gifts attached by name. Both Elect Democratic Women committees read over 100% on receipts because ActBlue lump lines are counted and carry gifts the FEC reports as unitemized.
 
+### Applied 2026-11-19 (migrations 328 and 329)
+
+| Fix | What changed |
+|---|---|
+| Trump Victory Fund | The entity carried C00855114, which the FEC names Trump Bilirakis Victory Fund. It is renamed and described from the FEC record. Its unsourced $5M row from David Sacks is quarantined: the FEC has no receipt from him of $4M or more in the cycle. His $250K and $150K to Trump 47 Committee are loaded. |
+| Smart Solutions PAC | 18 transfers to the Nevada State Democratic Party, $1,300,225, moved to Jacky Rosen Victory Fund (C00772517), which reports exactly those 18 lines on its own Schedule B. The party's filing names the older Rosen Victory Fund's id on them. |
+| Memo entries | 14,031 loaded rows now carry the FEC memo code. 8,765 of them, $73.64M at 410 committees, are set aside as repeats. |
+| ActBlue lines | Migration 322's WinRed rule applied to ActBlue: 3,628 lines, $20.69M, at 97 committees are set aside. |
+| Recipients leaderboard | `refresh_leaderboard_cache` now filters conduits out of recipients as it does out of donors. WinRed and ActBlue are off the list. |
+
+**Memo entries.** `scripts/cleanup/backfill-fec-memo-codes.js` read the memo code from the FEC bulk file of individual contributions by SUB_ID. Of 1,210,714 loaded 2024-cycle rows without a code, 896,521 are in that file and 14,031 are memo entries. The FEC does not add a memo entry to a committee's total. Whether the tracker should count one depends on whether the line it describes is loaded, so the rule is the one migration 322 used:
+
+- Set aside where the committee's other counted receipts already reach 90% of the receipts the FEC itemizes. There the memo line repeats money counted on another line: a partner's share of a partnership gift, a reattributed contribution, a donor's share of a transfer. 8,727 rows, $72.95M.
+- Set aside always: candidate loan re-designation lines (2 rows, $443K) and notes naming a conduit (36 rows, $247K).
+- Kept where the committee's other receipts are under 90% of the FEC figure. The memo line may be the only record of the money. 4,558 rows, $89.9M, at 355 committees. Fairshake is $69.4M of it.
+
+The bulk file does not hold joint fundraising attribution lines (receipt type 15J) or lines from other committees. 314,193 loaded rows are outside it. The attribution lines are being read from the FEC API for the 409 committees where they could be repeats.
+
+**ActBlue lines.** 127 committees below the 90% line keep their ActBlue lines, $159.8M. The DCCC is $89.8M of that. 66 recipients have no FEC total to test against, $8.7M, most of them candidates loaded as people.
+
+**Readings.** The 442 committees these changes touched were re-run.
+
+| | Before | After |
+|---|---:|---:|
+| Verified | 187 | 254 |
+| Read over 100% | 15 | 7 |
+| Tracked receipts above the FEC figure by 10% or more | 155 | 56 |
+
+68 moved to verified. One lost it: First Commonwealth Financial Corporation PAC went from 5.5% to 10.0% on receipts. Its memo rows had been filling a gap in its itemized lines.
+
+| Committee | Receipts gap before | After | Giving gap before | After |
+|---|---:|---:|---:|---:|
+| Montana Held | over 100% | 0.3% | n/a | n/a |
+| Trump Bilirakis Victory Fund | over 100% | 0% | 86.6% | 86.6% |
+| Sara Jacobs House Victory Fund | over 100% | 0% | 12.3% | 12.3% |
+| Casey Slotkin Victory Fund | over 100% | 2.9% | 36.4% | 36.4% |
+| Justin Amash for Senate | 54.8% | 1.2% | n/a | n/a |
+| Lexi Reese for Senate | 38.4% | 1.1% | 78.6% | 78.6% |
+| MAHA Alliance | 38.4% | 0% | 99.2% | 99.2% |
+| Jeffries Victory Fund | 27.2% | 2.7% | 0.7% | 0.7% |
+| Smart Solutions PAC | 2% | 2% | over 100% | 18.7% |
+| Jacky Rosen Victory Fund | 0.8% | 0.9% | 25.9% | 0.7% |
+
+Across all 3,256 committees with a 2024 reading: 623 verified, 2,617 differ, 16 with nothing to compare.
+
 ### Still open
 
-1. Trump Victory Fund: correct the committee id or the name and description, and set the unsourced $5M row aside.
-2. Read the memo code for every `fec_pac_inflows` row from the FEC bulk file (`data/fec-bulk/indiv24.zip` carries `MEMO_CD` and `SUB_ID`) and set memo lines aside.
-3. Apply migration 322's rule to ActBlue lines.
-4. Smart Solutions PAC: move the $226,625 row to Jacky Rosen Victory Fund.
-5. The recipients leaderboard still lists WinRed (rank 15) and ActBlue (rank 44). `refresh_leaderboard_cache` filters conduits out of the donor categories only.
-6. `pac_attribution` was not rebuilt after the move.
+1. Joint fundraising attribution lines: the API read is running. El Sueno Americano, Paul Junge for Congress-GTM NF MI08 and Libertarian Party of Nebraska are in that group and are not yet fixed.
+2. Lines from other committees are in neither the individual-contributions file nor the attribution read. Their memo status is unknown.
+3. Two more rows from David Sacks have no source: $2,000,000 to MAGA Inc (2024-07-10) and $1,000,000 to the Trump Inaugural Committee (2024-12-20). The FEC has no Sacks receipt at MAGA Inc (C00825851) in 2023-2026. Inaugural gifts are not on Schedule A and were not checked.
+4. U.S. Bancorp's giving rows are not sorted between its two PACs.
+5. `pac_attribution` was not rebuilt after the moves.
 
 ## Committees that pass on giving and fail on receipts
 
