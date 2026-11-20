@@ -34,11 +34,12 @@ const ENDPOINTS: Endpoint[] = [
   },
   {
     path: "/api/v1/graph",
-    summary: "The aggregated donor, PAC, and recipient flow graph used by the money-flow diagram.",
+    summary: "One sector's tracked money by stage, as used by the money-flow diagram: donors, sector PACs, recipients and votes. Smaller names in each column are folded into counted remainder nodes, so the amounts sum to the totals object.",
     params: [
-      { name: "sector", note: "sector tag, for example crypto" },
-      { name: "party", note: "D or R, filters person entities" },
-      { name: "limit", note: "max donation flows, default 200" },
+      { name: "sector", note: "sector tag, for example crypto. Without it, the 200 largest donor-recipient pairs across all data" },
+      { name: "cycle", note: "election cycle, for example 2024. Default is every cycle" },
+      { name: "party", note: "D or R, recipients of one party where party is known" },
+      { name: "limit", note: "without a sector only: max pairs, default 200, max 500" },
     ],
   },
   {
