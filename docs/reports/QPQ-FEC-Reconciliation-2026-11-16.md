@@ -295,6 +295,30 @@ After that pass: 623 verified, 2,617 differ, 16 with nothing to compare.
 
 Across all 3,256 committees with a 2024 reading: 641 verified, 2,599 differ, 16 with nothing to compare.
 
+### Applied 2026-11-20 (migration 331)
+
+The entity "Trump Inaugural Committee (2025)" held 13 rows, each $1,000,000, dated one day apart from 2024-12-08 to 2024-12-20. Twelve had no source. They were checked against the committee's donor report. Trump Vance Inaugural Committee, Inc. (C00894162) filed FEC Form 13, last amended 2025-08-07 (file 1910509, with a supplement, file 1910510). It itemizes 946 gifts, $247.7M.
+
+| Loaded row ($1,000,000 each) | Form 13 | Change |
+|---|---|---|
+| David Sacks | No gift from anyone named Sacks, none from Craft Ventures | Quarantined |
+| Bank of America | $500,000.01, 2025-01-16 | Amount, date and source corrected |
+| Chevron | $2,000,000 from Chevron Products Company, 2024-12-13 | Amount and source corrected |
+| Ford Motor | $199,000, 2025-01-10, in-kind transportation | Amount, date and source corrected |
+| Microsoft | $500,000 on 2025-01-13 and $250,000 on 2025-01-28 | One row of $750,000 dated 2025-01-13; the OpenSecrets link replaced by the filing |
+| OpenAI | No gift from OpenAI. $1,000,000 from Samuel Harris Altman, 2024-12-13 | Row moved to the entity Sam Altman; date and source corrected |
+| Boeing | $1,000,000, 2025-02-25 | None |
+| Goldman Sachs | $500,000 on 2024-12-18 and $500,000 on 2024-12-19 | None |
+| Google | $1,000,000, 2025-01-06 | None |
+| Meta Platforms | $1,000,000, 2024-12-30 | None |
+| Pfizer | $1,000,000, 2024-12-24 | None |
+| Toyota Motor North America | $1,000,000, 2024-12-23 | None |
+| Uber | $1,000,000, 2024-11-19 | None |
+
+Counted money at the entity went from $13,000,000 to $11,449,000.01. Each corrected row keeps its earlier amount, date, donor and source in `metadata.corrected_from`. No row is deleted. The cycle column stays 2024 on all 13.
+
+All three unsourced David Sacks rows are now set aside ($5M, $2M, $1M). His counted giving is $531,730 on 14 rows.
+
 ### Still open
 
 1. Attribution lines that name an organization, not a person, were not read. The API read asked for individuals only. El Sueno Americano holds 4 such rows, $10,200, and still reads 43.6% over on receipts.
@@ -302,29 +326,7 @@ Across all 3,256 committees with a 2024 reading: 641 verified, 2,599 differ, 16 
 3. The 90% test is a stand-in. The direct test for an attribution line is whether the transfer it itemizes is loaded. The 14 committees that keep their attribution lines include several that read over the FEC figure: Alabama Republican Party at 130% of itemized receipts, Republican Party of Arkansas at 129%, REDDY for KS-03 Republican Nominee Fund at 149%. Their lines partly repeat loaded transfers and the test cannot say which.
 4. The RNC is the close call: 89.9% against a 90% line, $9.6M of memo rows counted. 52 of those rows, about $500K, are joint fundraising attribution lines, most naming the Trump 47 Committee.
 5. 191 loaded rows that the FEC files in the 2024 period are tagged to the 2020, 2022 or 2026 cycle. They carry the memo code and were otherwise left alone.
-6. One more row from David Sacks has no source: $1,000,000 to the Trump Inaugural Committee (2024-12-20). His $2,000,000 row to MAGA Inc is quarantined (see the table above). His counted giving is now $1,531,730 on 15 rows, this row included.
-
-   Checked 2026-11-20 against the committee's donor report. Trump Vance Inaugural Committee, Inc. (C00894162) filed FEC Form 13, last amended 2025-08-07 (file 1910509, with a supplement, file 1910510). It itemizes 946 gifts, $247.7M. No gift is from anyone named Sacks, and none from Craft Ventures. The row is still counted. Setting it aside waits on a decision.
-
-   The entity holds 13 rows, each $1,000,000, dated one day apart from 2024-12-08 to 2024-12-20. Twelve have no source. Against Form 13:
-
-   | Loaded row ($1,000,000 each) | Form 13 |
-   |---|---|
-   | Boeing | $1,000,000, 2025-02-25 |
-   | Goldman Sachs | $500,000 on 2024-12-18 and $500,000 on 2024-12-19 |
-   | Google | $1,000,000, 2025-01-06 |
-   | Meta Platforms | $1,000,000, 2024-12-30 |
-   | Pfizer | $1,000,000, 2024-12-24 |
-   | Toyota Motor North America | $1,000,000, 2024-12-23 |
-   | Uber | $1,000,000, 2024-11-19 |
-   | Bank of America | $500,000.01, 2025-01-16 |
-   | Chevron | $2,000,000 from Chevron Products Company, 2024-12-13 |
-   | Ford Motor | $199,000, 2025-01-10 |
-   | Microsoft | $500,000 on 2025-01-13 and $250,000 on 2025-01-28 |
-   | OpenAI | No gift from OpenAI. $1,000,000 from Samuel Altman, 2024-12-13 |
-   | David Sacks | No gift |
-
-   Seven rows match on donor and amount. Five differ on amount or donor. One has no record. No loaded date matches, except Chevron's. The other 933 itemized gifts are not loaded.
+6. Seven inaugural rows match Form 13 on donor and amount but keep placeholder dates and have no source (Boeing, Goldman Sachs, Google, Meta Platforms, Pfizer, Toyota Motor North America, Uber). The filing's other 933 itemized gifts are not loaded. Sam Altman has two entities, "Sam Altman" and "Samuel Altman"; they are not merged.
 7. U.S. Bancorp's giving rows are not sorted between its two PACs.
 8. `pac_attribution` was not rebuilt after the moves.
 
