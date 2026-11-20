@@ -1,0 +1,23 @@
+-- 329_recipients_leaderboard_excludes_conduits.sql
+--
+-- The recipients leaderboard listed WinRed (rank 15, $212.9M) and ActBlue
+-- (rank 44, $44.1M). Both are payment processors: the money on their lines is
+-- routed through them to other committees. refresh_leaderboard_cache filtered
+-- conduits (entities.metadata.is_conduit) out of the donor categories and not
+-- out of recipients. The same filter now applies to both.
+--
+-- The recipients query reads the top 80 by amount so that 50 are left after
+-- the filter, then trims to 50. Nothing else in the function changes.
+--
+-- Applied 2026-11-19 with apply_migration, then:
+--   select refresh_leaderboard_cache();
+-- Result: 50 recipients, no conduit among them.
+
+-- The full function text is in the live database (pg_get_functiondef). The
+-- two changes against the previous definition:
+--
+--   1. in the recipients insert, the inner query's "limit 50" is "limit 80",
+--      and the outer query adds
+--        and coalesce(e.metadata->>'is_conduit', '') <> 'true'
+--   2. after it:
+--        delete from leaderboard_cache where category = 'recipients' and "rank" > 50;
