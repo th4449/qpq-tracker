@@ -1,6 +1,6 @@
 # QPQ-FEC reconciliation
 
-Run 2026-11-19, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Every committee is in `QPQ-FEC-Reconciliation.csv`.
+Run 2026-11-20, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Every committee is in `QPQ-FEC-Reconciliation.csv`.
 
 ## Counts
 

@@ -215,6 +215,7 @@ Each committee's rows now come from its own filing. None verifies yet. The 2018 
 | Fix | What changed |
 |---|---|
 | Trump Victory Fund | The entity carried C00855114, which the FEC names Trump Bilirakis Victory Fund. It is renamed and described from the FEC record. Its unsourced $5M row from David Sacks is quarantined: the FEC has no receipt from him of $4M or more in the cycle. His $250K and $150K to Trump 47 Committee are loaded. |
+| David Sacks to MAGA Inc | An unsourced $2,000,000 row dated 2024-07-10 is quarantined. The FEC has no receipt from anyone named Sacks at MAGA Inc (C00825851) in the 2022, 2024 or 2026 periods, no Sacks receipt of $1M or more at any committee in the 2024 cycle, and no $2,000,000 receipt at MAGA Inc between 2024-06-25 and 2024-07-25. MAGA Inc stays verified: tracked receipts $399.7M against $410.5M, a 2.6% gap (2.1% before). |
 | Smart Solutions PAC | 18 transfers to the Nevada State Democratic Party, $1,300,225, moved to Jacky Rosen Victory Fund (C00772517), which reports exactly those 18 lines on its own Schedule B. The party's filing names the older Rosen Victory Fund's id on them. |
 | Memo entries | 21,186 loaded rows now carry the FEC memo code: 14,031 from the bulk file, 7,155 from the FEC API. 13,555 of them, $85.95M at 448 committees, are set aside as repeats. |
 | ActBlue lines | Migration 322's WinRed rule applied to ActBlue: 3,628 lines, $20.69M, at 97 committees are set aside. |
@@ -301,7 +302,7 @@ Across all 3,256 committees with a 2024 reading: 641 verified, 2,599 differ, 16 
 3. The 90% test is a stand-in. The direct test for an attribution line is whether the transfer it itemizes is loaded. The 14 committees that keep their attribution lines include several that read over the FEC figure: Alabama Republican Party at 130% of itemized receipts, Republican Party of Arkansas at 129%, REDDY for KS-03 Republican Nominee Fund at 149%. Their lines partly repeat loaded transfers and the test cannot say which.
 4. The RNC is the close call: 89.9% against a 90% line, $9.6M of memo rows counted. 52 of those rows, about $500K, are joint fundraising attribution lines, most naming the Trump 47 Committee.
 5. 191 loaded rows that the FEC files in the 2024 period are tagged to the 2020, 2022 or 2026 cycle. They carry the memo code and were otherwise left alone.
-6. Two more rows from David Sacks have no source: $2,000,000 to MAGA Inc (2024-07-10) and $1,000,000 to the Trump Inaugural Committee (2024-12-20). The FEC has no Sacks receipt at MAGA Inc (C00825851) in 2023-2026. Inaugural gifts are not on Schedule A and were not checked.
+6. One more row from David Sacks has no source: $1,000,000 to the Trump Inaugural Committee (2024-12-20). Inaugural gifts are not on Schedule A. The committee's donor report (FEC Form 13) was not checked. The row is counted. His $2,000,000 row to MAGA Inc is quarantined (see the table above). His counted giving is now $1,531,730 on 15 rows.
 7. U.S. Bancorp's giving rows are not sorted between its two PACs.
 8. `pac_attribution` was not rebuilt after the moves.
 
