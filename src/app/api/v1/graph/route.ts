@@ -1,23 +1,31 @@
 // src/app/api/v1/graph/route.ts
-// The money-flow graph as a compact JSON payload.
+// The money graph as a compact JSON payload, in two shapes.
 //
 // All aggregation runs in the database.
 //
-//   ?sector=defense          one sector's money by stage, through
+// Pairs (the default, and what the network graph reads):
+//   no parameters            the 200 largest donor-recipient pairs in the
+//                            whole table, through get_sankey_graph()
+//   ?sector=defense          the same, for one sector tag
+//   ?party=D                 person entities of one party
+//   ?limit=200               max pairs, default 200, max 500
+//   Node ids are entity and outcome UUIDs.
+//
+// Stages (what the /money-flow chart reads):
+//   ?view=stages&sector=defense   one sector's money by stage, through
 //                            get_sector_money_flow() (migration 330): every
 //                            countable dollar, with the smaller names in each
 //                            column folded into counted remainder nodes
-//   ?sector=defense&cycle=2024   the same, one election cycle
-//   ?sector=defense&party=R      recipients of one party. Party is known for
-//                            a candidate the FEC linkage reaches and not for
-//                            a committee matched by name, so this view leaves
+//   &cycle=2024              one election cycle
+//   &party=R                 recipients of one party. Party is known for a
+//                            candidate the FEC linkage reaches and not for a
+//                            committee matched by name, so this view leaves
 //                            some money out
-//   no sector, or sector=all the 200 largest donor-recipient pairs in the
-//                            whole table, through the older get_sankey_graph()
-//                            (?limit= applies here only, max 500)
+//   Node ids carry a role prefix ("s:", "m:", "r:", "o:"); entity_id holds
+//   the entity or outcome UUID, and is null on a remainder node, as is label.
 //
-// Node ids in the sector payload carry a role prefix ("s:", "m:", "r:",
-// "o:"); entity_id holds the entity or outcome UUID, null on a remainder.
+// The two shapes are kept apart because their node ids differ. A caller that
+// matches nodes to entity UUIDs needs pairs.
 
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -27,6 +35,18 @@ import { createServiceClient } from "@/lib/supabase/server";
 // daily, so the CDN keeps serving the last answer while it fetches a new one.
 const CACHE = { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=86400" };
 
+type Graph = { nodes?: unknown[]; edges?: unknown[] };
+
+function respond(graph: Graph) {
+  return NextResponse.json(
+    {
+      ...graph,
+      meta: { nodeCount: graph.nodes?.length ?? 0, edgeCount: graph.edges?.length ?? 0 },
+    },
+    { headers: CACHE },
+  );
+}
+
 export async function GET(request: NextRequest) {
   const supabase = createServiceClient();
   const q = request.nextUrl.searchParams;
@@ -34,7 +54,7 @@ export async function GET(request: NextRequest) {
   const partyRaw = (q.get("party") || "").toUpperCase();
   const party = partyRaw === "D" || partyRaw === "R" ? partyRaw : null;
 
-  if (sector !== "all") {
+  if (q.get("view") === "stages") {
     const cycleRaw = q.get("cycle");
     const cycleNum = cycleRaw ? parseInt(cycleRaw, 10) : NaN;
     const cycle = Number.isInteger(cycleNum) && cycleNum >= 2000 && cycleNum <= 2100 ? cycleNum : null;
@@ -47,32 +67,18 @@ export async function GET(request: NextRequest) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
-    const graph = data as { nodes?: unknown[]; edges?: unknown[] };
-    return NextResponse.json(
-      {
-        ...graph,
-        meta: { nodeCount: graph.nodes?.length ?? 0, edgeCount: graph.edges?.length ?? 0 },
-      },
-      { headers: CACHE },
-    );
+    return respond(data as Graph);
   }
 
   const limitRaw = parseInt(q.get("limit") || "200", 10);
   const limit = Math.min(Number.isInteger(limitRaw) && limitRaw > 0 ? limitRaw : 200, 500);
   const { data, error } = await supabase.rpc("get_sankey_graph", {
-    p_sector: "all",
+    p_sector: sector,
     p_party: party,
     p_limit: limit,
   });
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  const graph = data as { nodes?: unknown[]; edges?: unknown[] };
-  return NextResponse.json(
-    {
-      ...graph,
-      meta: { nodeCount: graph.nodes?.length ?? 0, edgeCount: graph.edges?.length ?? 0 },
-    },
-    { headers: CACHE },
-  );
+  return respond(data as Graph);
 }

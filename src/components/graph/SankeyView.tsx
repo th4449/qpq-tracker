@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { NetworkGraphModal } from "./NetworkGraphModal";
-import { SankeyFilterPanel, sectorLabel, cycleLabel } from "./SankeyFilterPanel";
+import { SankeyFilterPanel, SECTOR_LABELS, sectorLabel, cycleLabel } from "./SankeyFilterPanel";
 import {
   buildFlowLayout,
   compactMoney,
@@ -265,10 +265,13 @@ export function SankeyView({
   const [selected, setSelected] = useState<{ id: string; label: string } | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
 
+  // The latest payload names the sectors. Before any payload has arrived
+  // (the server fetch failed), the known list stands in, so the reader can
+  // still choose another sector.
   const sectors = useMemo(() => {
-    const list = (initialData?.sectors ?? []).filter((s) => s !== "all");
-    return list.length > 0 ? list : [initialSector];
-  }, [initialData, initialSector]);
+    const list = (data?.sectors ?? []).filter((s) => s !== "all");
+    return list.length > 0 ? list : Object.keys(SECTOR_LABELS);
+  }, [data]);
 
   // The server already rendered the initial sector, every cycle.
   const skipFirstFetch = useRef(initialData !== null || initialError !== null);
@@ -283,7 +286,7 @@ export function SankeyView({
     setError(null);
     setHover(null);
     setTip(null);
-    const params = new URLSearchParams({ sector });
+    const params = new URLSearchParams({ view: "stages", sector });
     if (cycle !== null) params.set("cycle", String(cycle));
     // Abort after 40s so a hung connection shows an error, not a spinner.
     const controller = new AbortController();
