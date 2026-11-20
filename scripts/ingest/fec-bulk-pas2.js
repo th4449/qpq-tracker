@@ -38,6 +38,18 @@
 // $5,000 gifts against one stored copy load one new row. Nothing already
 // stored is changed or moved.
 //
+// A fourth case, found in review on 2026-11-20. The API loader keeps memo
+// lines. When a PAC redesignates a gift it files the gift again as a memo
+// line in a later report, with a new sub id and transaction id, and the API
+// loader's void rule can then drop the original line and keep the memo copy
+// (General Dynamics to Blake Moore, 2023-06-06: the July line was dropped and
+// the October memo line stored). The original line in this file then looked
+// new and was loaded beside its memo copy: 12 lines, $18,000. So a line is
+// also taken as already tracked when a counted payer-side row has the same
+// recipient, amount and day and is not itself one of this file's counted
+// lines, which means it is a memo line or comes from a superseded filing.
+// Stored rows that are memo lines in this file are reported, not changed.
+//
 // Rows are written as source fec_pac_outflows (loader fec_bulk_pas2) so the
 // cross-filer rule in _lib.js insertDonationDeduped treats them as the
 // payer's side when a recipient's Schedule A is loaded later.
@@ -123,6 +135,8 @@ const COL = { cmte: 0, amndt: 1, rpt: 2, pgi: 3, image: 4, tp: 5, entity: 6, nam
 async function readLines(file, wanted) {
   const byPac = new Map();
   const skipped = { otherType: new Map(), memo: 0, memoAmt: 0, noDate: 0 };
+  const memoSubs = new Set();    // memo lines: the FEC's totals leave these out
+  const countedSubs = new Set(); // every line the FEC counts
   const rl = readline.createInterface({ input: fs.createReadStream(file, { encoding: "latin1" }), crlfDelay: Infinity });
   for await (const line of rl) {
     const f = line.split("|");
@@ -131,7 +145,12 @@ async function readLines(file, wanted) {
     if (!TYPES.has(tp)) { skipped.otherType.set(tp, (skipped.otherType.get(tp) || 0) + 1); continue; }
     const amount = Number(f[COL.amt]);
     if (!Number.isFinite(amount) || amount === 0) continue;
-    if ((f[COL.memo] || "").toUpperCase() === "X") { skipped.memo++; skipped.memoAmt += amount; continue; }
+    if ((f[COL.memo] || "").toUpperCase() === "X") {
+      skipped.memo++; skipped.memoAmt += amount;
+      if (f[COL.sub]) memoSubs.add(f[COL.sub]);
+      continue;
+    }
+    if (f[COL.sub]) countedSubs.add(f[COL.sub]);
     const date = isoDate(f[COL.date]);
     if (!date) { skipped.noDate++; continue; }
     const row = {
@@ -143,7 +162,7 @@ async function readLines(file, wanted) {
     if (!byPac.has(row.cmte)) byPac.set(row.cmte, []);
     byPac.get(row.cmte).push(row);
   }
-  return { byPac, skipped };
+  return { byPac, skipped, memoSubs, countedSubs };
 }
 
 // A negative line cancels the latest matching positive line on or before it.
@@ -204,7 +223,7 @@ async function main() {
   const missingPayers = ids.filter((id) => !payers.has(id));
   if (missingPayers.length) console.log(`  No PAC entity for ${missingPayers.length} ids: ${missingPayers.slice(0, 10).join(", ")}`);
 
-  const { byPac, skipped } = await readLines(FILE, new Set(payers.keys()));
+  const { byPac, skipped, memoSubs, countedSubs } = await readLines(FILE, new Set(payers.keys()));
   console.log(`  PACs with lines in the file: ${byPac.size}`);
   console.log(`  Left out: ${skipped.memo} memo lines (${fmt(skipped.memoAmt)}), ${skipped.noDate} undated, other types ${JSON.stringify(Object.fromEntries(skipped.otherType))}`);
 
@@ -317,7 +336,8 @@ async function main() {
 
   // Decide each line.
   const toInsert = [];
-  const sum = { dupN: 0, dupAmt: 0, trackedN: 0, trackedAmt: 0, newN: 0, newAmt: 0 };
+  const sum = { dupN: 0, dupAmt: 0, trackedN: 0, trackedAmt: 0, newN: 0, newAmt: 0, refiledN: 0, refiledAmt: 0 };
+  const storedMemo = { n: 0, amt: 0 };
   const gaps = { "before": 0, "0-14": 0, "15-30": 0, "31-60": 0, "61-90": 0, "91+": 0 };
   const surplus = { n: 0, amt: 0 };
   const perPac = [];
@@ -330,6 +350,12 @@ async function main() {
     const copies = have.filter((r) => countable(r) && r.date
       && !["independent_expenditure", "electioneering_communication"].includes(r.type || "")
       && !(PAYER_SOURCES.has(r.src) && r.sub));
+    // Payer-side rows this file does not count: memo lines and lines from a
+    // filing since superseded. One of these can be standing in for a line.
+    const uncounted = have.filter((r) => countable(r) && r.date && PAYER_SOURCES.has(r.src) && r.sub
+      && !countedSubs.has(r.sub)
+      && !["independent_expenditure", "electioneering_communication"].includes(r.type || ""));
+    for (const r of uncounted) if (memoSubs.has(r.sub)) { storedMemo.n++; storedMemo.amt += Number(r.amount); }
     const consumed = new Set();
     const p = { cmte, name: payer.name, lines: mine.length, fileAmt: 0, dup: 0, tracked: 0, trackedAmt: 0, added: 0, addedAmt: 0 };
     mine.sort((a, b) => a.date.localeCompare(b.date));
@@ -339,6 +365,13 @@ async function main() {
       if (!r.recipientId && !DRY_RUN) continue;
       const day = dayNumber(r.date);
       const c = cents(r.amount);
+      const standIn = uncounted.find((e) => !consumed.has(e.id) && cents(e.amount) === c && e.date === r.date
+        && (e.recipient_id === r.committeeId || e.recipient_id === r.personId));
+      if (standIn) {
+        consumed.add(standIn.id);
+        sum.refiledN++; sum.refiledAmt += r.amount; p.tracked++; p.trackedAmt += r.amount;
+        continue;
+      }
       const match = copies
         .filter((e) => {
           if (consumed.has(e.id) || cents(e.amount) !== c) return false;
@@ -426,7 +459,9 @@ async function main() {
   console.log(`  Already loaded (same fec_sub_id): ${sum.dupN} lines, ${fmt(sum.dupAmt)}`);
   console.log(`  Already tracked from the recipient's side or a legacy row: ${sum.trackedN} lines, ${fmt(sum.trackedAmt)}`);
   console.log(`    days from the PAC's date to the stored row's: ${JSON.stringify(gaps)}`);
+  console.log(`  Already tracked as a memo line or a line from a superseded filing: ${sum.refiledN} lines, ${fmt(sum.refiledAmt)}`);
   console.log(`  New: ${sum.newN} lines, ${fmt(sum.newAmt)}`);
+  console.log(`  Stored and counted rows that are memo lines in this file: ${storedMemo.n}, ${fmt(storedMemo.amt)}`);
   console.log(`  Stored rows to the same candidates that no line answers for: ${surplus.n}, ${fmt(surplus.amt)}`);
   const byCycle = {};
   for (const r of toInsert) byCycle[r.cycle] = (byCycle[r.cycle] || 0) + r.amount;
