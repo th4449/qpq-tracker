@@ -41,7 +41,7 @@ import { getPacAttributionSummary, getPacAttributionPaths } from "@/lib/queries/
 import { MoneyTrailChain } from "@/components/entity/MoneyTrailChain";
 import { getEventsForEntity } from "@/lib/queries/policy-events";
 import { EntityPolicyPositions } from "@/components/entity/EntityPolicyPositions";
-import { TYPE_COLORS, TYPE_LABELS } from "@/lib/entity-display";
+import { TYPE_COLORS, TYPE_LABELS, fecBadge, relationshipDetail } from "@/lib/entity-display";
 
 // Human-readable labels for relationship types when the viewed entity
 // is the SOURCE of the relationship. Reads like "Bernie Moreno
@@ -732,6 +732,8 @@ export async function EntityProfile({
     ? "Tracked direct receipts exceed tracked direct giving by"
     : "Tracked direct giving and receipts net to";
 
+  const fecBadgeInfo = fecBadge(meta);
+
   const fecCommitteeId: string | null =
     ((entity.external_ids as Record<string, string> | null) ?? {}).fec_committee_id || null;
 
@@ -756,45 +758,15 @@ export async function EntityProfile({
                 <span className={`text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium ${TYPE_COLORS[entity.type] || "bg-[#F5F7FA] text-[#10132A]"}`}>
                   {TYPE_LABELS[entity.type] || entity.type}
                 </span>
-                {/* FEC reconciliation badge — shows when our SUM(donations) compared
-                    to ReadTheDonation's FEC total has been computed (Phase 0 P0-T4).
-                    Verified within 5%: green check.
-                    Divergent more than 5%: yellow warning with the percentage. */}
-                {meta.fec_verified === true && (
+                {/* FEC comparison badge: a dated reading, worded as one (fecBadge). */}
+                {fecBadgeInfo ? (
                   <span
-                    className="text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-green-500/15 text-green-200"
-                    title={`Reconciled to FEC within ${
-                      typeof meta.fec_divergence_pct === "object" && meta.fec_divergence_pct !== null
-                        ? Math.round(Math.min(
-                            (meta.fec_divergence_pct as Record<string, number>).inflow ?? 100,
-                            (meta.fec_divergence_pct as Record<string, number>).outflow ?? 100
-                          ))
-                        : meta.fec_divergence_pct ?? 5
-                    }% via ReadTheDonation.com`}
+                    className={`text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium ${
+                      fecBadgeInfo.kind === "verified" ? "bg-green-500/15 text-green-200" : "bg-yellow-500/15 text-yellow-200"
+                    }`}
+                    title={fecBadgeInfo.title}
                   >
-                    FEC verified
-                  </span>
-                )}
-                {meta.fec_verified === false && meta.fec_divergence_pct != null ? (
-                  <span
-                    className="text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium bg-yellow-500/15 text-yellow-200"
-                    title={`Our database total differs from FEC by ${
-                      typeof meta.fec_divergence_pct === "object" && meta.fec_divergence_pct !== null
-                        ? Math.round(Math.max(
-                            (meta.fec_divergence_pct as Record<string, number>).inflow ?? 0,
-                            (meta.fec_divergence_pct as Record<string, number>).outflow ?? 0
-                          ))
-                        : Number(meta.fec_divergence_pct) || 0
-                    }% (via ReadTheDonation.com)`}
-                  >
-                    {`Differs from FEC by ${
-                      typeof meta.fec_divergence_pct === "object" && meta.fec_divergence_pct !== null
-                        ? Math.round(Math.max(
-                            (meta.fec_divergence_pct as Record<string, number>).inflow ?? 0,
-                            (meta.fec_divergence_pct as Record<string, number>).outflow ?? 0
-                          ))
-                        : Number(meta.fec_divergence_pct) || 0
-                    }%`}
+                    {fecBadgeInfo.label}
                   </span>
                 ) : null}
                 {(entity.external_ids as Record<string, unknown> | null)?.littlesis_id ? (
@@ -2170,7 +2142,7 @@ export async function EntityProfile({
                         ) : null}
                       </td>
                       <td className="px-4 py-2.5 text-[#64748B] text-xs max-w-[200px] truncate">
-                        {r.description || ""}
+                        {relationshipDetail(r.relationship_type, r.description)}
                       </td>
                       <td className="px-4 py-2.5">
                         {r.source_url ? (
@@ -2199,7 +2171,7 @@ export async function EntityProfile({
                         </Link>
                       </td>
                       <td className="px-4 py-2.5 text-[#64748B] text-xs max-w-[200px] truncate">
-                        {r.description || ""}
+                        {relationshipDetail(r.relationship_type, r.description)}
                       </td>
                       <td className="px-4 py-2.5">
                         {r.source_url ? (

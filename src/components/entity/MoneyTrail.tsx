@@ -31,6 +31,7 @@ import {
   trailScope,
   trailSliceLabel,
   trailSubtitle,
+  trailTotals,
 } from "./money-trail-heading";
 
 type Props = {
@@ -95,12 +96,18 @@ export function MoneyTrail({ entityName, rows }: Props) {
   const featured = groups.slice(0, 5);
   const remainder = groups.slice(5);
   const remainderTotal = remainder.reduce((s, g) => s + g.totalAmount, 0);
+  const remainderSplit = trailTotals(remainder);
 
   // The heading describes every trail under it. Deriving it from the
   // strongest row alone put "How money flowed to Marc Andreessen" above a
   // page of his own giving (see money-trail-heading.ts).
   const scope = trailScope(groups.map((g) => g.direction));
   const subtitle = trailSubtitle(scope, entityName);
+  // Money in and money out are never added (see trailTotals). A one-way set
+  // of trails keeps its single figure.
+  const split = trailTotals(groups);
+  const showSplit = scope === "mixed" && split.received > 0 && split.given > 0;
+  const splitSliceLabel = sliceLabel.replace(/^sum of /, "from ");
 
   return (
     <section
@@ -129,18 +136,39 @@ export function MoneyTrail({ entityName, rows }: Props) {
           </div>
           {totalDollars > 0 && (
             <div className="text-right">
-              <div
-                className="text-[28px] sm:text-[34px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display"
-              >
-                {fmtDollar(totalDollars)}
-              </div>
+              {showSplit ? (
+                <div className="flex items-end justify-end gap-5">
+                  <div>
+                    <div className="text-[24px] sm:text-[28px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display">
+                      {fmtDollar(split.received)}
+                    </div>
+                    <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">received</div>
+                  </div>
+                  <div>
+                    <div className="text-[24px] sm:text-[28px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display">
+                      {fmtDollar(split.given)}
+                    </div>
+                    <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">given or spent</div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="text-[28px] sm:text-[34px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display"
+                >
+                  {fmtDollar(totalDollars)}
+                </div>
+              )}
               <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">
                 {totalTransactions} transaction
                 {totalTransactions === 1 ? "" : "s"} across{" "}
                 {groups.length} counterpart
                 {groups.length === 1 ? "y" : "ies"}
               </div>
-              <div className="mt-0.5 text-[10px] text-[#3A3530]/60">{sliceLabel}</div>
+              <div className="mt-0.5 text-[10px] text-[#3A3530]/60">
+                {showSplit
+                  ? `${splitSliceLabel}. Money in and money out are not added: what is passed on is money that came in.`
+                  : sliceLabel}
+              </div>
             </div>
           )}
         </div>
@@ -155,10 +183,23 @@ export function MoneyTrail({ entityName, rows }: Props) {
             <p className="text-[14px] leading-[1.55] text-[#3A3530]/80 pl-4 border-l-2 border-[#8B2D1B]/15">
               {entityName} also {remainderPhrase(scope)}{" "}
               {remainder.length} other{" "}
-              {remainder.length === 1 ? "entity" : "entities"} totaling{" "}
-              <span className="tabular-nums text-[#6B1A1A]">
-                {fmtDollar(remainderTotal)}
-              </span>
+              {remainder.length === 1 ? "entity" : "entities"}
+              {scope === "mixed" && remainderSplit.received > 0 && remainderSplit.given > 0 ? (
+                <>
+                  :{" "}
+                  <span className="tabular-nums text-[#6B1A1A]">{fmtDollar(remainderSplit.received)}</span>{" "}
+                  received and{" "}
+                  <span className="tabular-nums text-[#6B1A1A]">{fmtDollar(remainderSplit.given)}</span>{" "}
+                  given or spent
+                </>
+              ) : (
+                <>
+                  {" "}totaling{" "}
+                  <span className="tabular-nums text-[#6B1A1A]">
+                    {fmtDollar(remainderTotal)}
+                  </span>
+                </>
+              )}
               .
             </p>
           )}
@@ -167,9 +208,11 @@ export function MoneyTrail({ entityName, rows }: Props) {
         {/* Summary footer */}
         <div className="mt-7 pt-5 border-t border-[#8B2D1B]/15 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[12px] text-[#3A3530]">
           <span>
-            {fmtDollar(totalDollars)} tracked across{" "}
+            {showSplit
+              ? `${fmtDollar(split.received)} received and ${fmtDollar(split.given)} given or spent, tracked across `
+              : `${fmtDollar(totalDollars)} tracked across `}
             {groups.length} counterpart{groups.length === 1 ? "y" : "ies"}
-            {" "}({sliceLabel})
+            {" "}({showSplit ? splitSliceLabel : sliceLabel})
           </span>
           {distinctOutcomes.size > 0 && (
             <>

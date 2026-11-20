@@ -125,7 +125,7 @@ export const DATA_CENTER_STUDY = {
   /** Published, per the report's status line. */
   published: "2026-10-22",
   /** Last change to the report text (docs/reports/QPQ-Data-Center-Study.md). */
-  modified: "2026-11-03",
+  modified: "2026-11-16",
   /** Filing window the study reads. */
   temporalCoverage: "2023-01-01/2026-10-20",
   name: "Who Paid for the Data Centers: political money, the politicians who took it, and the policy results in 16 states and Washington, 2023 to 2026",

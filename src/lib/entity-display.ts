@@ -36,3 +36,85 @@ export function entityTypeBadge(type: string): string {
 export function entityTypeLabel(type: string): string {
   return TYPE_LABELS[type] ?? type;
 }
+
+
+// ── FEC comparison badge ────────────────────────────────────────────────
+// metadata.fec_divergence_pct is a reading taken on a date (audited_at) by
+// scripts/audit/fec-reconciliation.js. The header used to print it in the
+// present tense: Trump 47 Committee read "Differs from FEC by 98%" in
+// November 2026 on a May 31 reading taken before its receipts were loaded.
+// The badge now says when the reading was taken.
+
+export type FecBadge = { kind: "verified" | "differs"; label: string; title: string };
+
+function monthYear(iso: unknown): string | null {
+  if (typeof iso !== "string" || !iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+export function fecBadge(meta: Record<string, unknown>): FecBadge | null {
+  const raw = meta.fec_divergence_pct;
+  const obj = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : null;
+  const checked = monthYear(obj?.audited_at);
+  const basis = typeof obj?.basis === "string" ? obj.basis : null;
+  // The worse of the two sides: a committee matches the FEC only as well as
+  // its weaker side does.
+  const worst = obj
+    ? Math.max(Number(obj.inflow ?? 0) || 0, Number(obj.outflow ?? 0) || 0)
+    : Number(raw) || 0;
+  const pct = Math.round(worst);
+
+  if (meta.fec_verified === true) {
+    return {
+      kind: "verified",
+      label: "FEC verified",
+      title:
+        `Tracked rows within ${raw == null ? 10 : pct}% of the committee's FEC totals` +
+        (checked ? `, checked ${checked}` : "") +
+        (basis ? `. ${basis}.` : "."),
+    };
+  }
+  if (meta.fec_verified === false && raw != null) {
+    // A reading over 100% means the tracked rows are more than double the FEC
+    // figure on one side. Movement Voter PAC read 161,802% in November 2026:
+    // $8.1M of gifts the committee files as other disbursements against $5K
+    // on the two lines compared. The number says nothing past "more than
+    // double", so the badge stops at 100.
+    const over = pct > 100;
+    const shown = over ? "more than 100%" : `${pct}%`;
+    return {
+      kind: "differs",
+      label: checked ? `Differed from FEC by ${shown} (${checked} check)` : `Differed from FEC by ${shown} when last checked`,
+      title:
+        `When last compared${checked ? ` (${checked})` : ""}, the rows loaded here differed from the committee's FEC cycle totals by ${shown}. ` +
+        (over
+          ? "The rows loaded here exceed the FEC figure on one side."
+          : "Rows loaded since then are not in that reading. Tracked figures are floors, not the committee's full FEC totals.") +
+        (basis ? ` ${basis}.` : ""),
+    };
+  }
+  return null;
+}
+
+// ── Relationship details ────────────────────────────────────────────────
+// A donated_to relationship written by the early loaders carries a dollar
+// figure frozen in its description ("Donated $77,748 to ..."). The donation
+// rows have since been corrected, merged or flagged, and the frozen figure
+// no longer matches them. The live amounts are in the donation tables on the
+// same page, so the frozen sentence is not repeated.
+const FROZEN_GIFT_TEXT = [
+  /^donated \$[\d,.]+ to /i,
+  /donated \$[\d,.]+ to .*\(QPQ tracked total\)/i,
+  /^\$[\d,.]+ across \d+ contributions?$/i,
+];
+
+export function relationshipDetail(type: string, description: string | null | undefined): string {
+  const text = (description ?? "").trim();
+  if (!text) return "";
+  if ((type === "donated_to" || type === "funded_by") && FROZEN_GIFT_TEXT.some((re) => re.test(text))) {
+    return "Amounts are in the donation tables on this page";
+  }
+  return text;
+}

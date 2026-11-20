@@ -28,4 +28,11 @@ Headline findings: in the states the payer of record is the utility (Dominion ga
 
 Cite as: Anti-Corruption Action, Quid Pro Quo (QPQ) Tracker, purchasingpolicy.org, with the page URL and the date read. Dollar figures are reported by money type (corporate treasury, PAC, executive) and should not be summed across types.
 
+## Reading the figures
+
+- A committee's receipts, its transfers to other committees and those committees' spending are stages of one flow of money. Do not add them. Example: Leading the Future took in $75.8M, passed $22.5M to each of its two arms (American Mission and Think Big) by August 31, 2026, and the arms spent $10.85M and $17.2M on independent expenditures. That is one sum of about $76M counted at three points, not $150M.
+- On an entity page, "tracked receipts" is money in and "tracked direct giving" is money out. For a committee that passes money on, the two overlap.
+- Joint fundraising committees and payment processors (WinRed, ActBlue) pass donors' money through. Their outflows are transfers, not gifts of their own.
+- Tracked totals are sums of the itemized rows loaded so far. They are floors, not a committee's full FEC totals.
+
 The data center study dataset is released under CC0 1.0 (public domain dedication). Reuse it without restriction. Attribution is appreciated but not required.
