@@ -20,9 +20,13 @@
 // lines (MEMO_CD X) are left out, as in the FEC's own totals. A negative line
 // cancels the matching earlier positive line, as in fec-pac-outflows.js.
 //
-// The file does not hold gifts to party committees, leadership PACs or other
-// PACs. Those are in the "any transaction from one committee to another" file
-// (othNN.zip).
+// The pas2 file does not hold gifts to party committees, leadership PACs or
+// other PACs. Those are in the "any transaction from one committee to
+// another" file (othNN.zip, itoth.txt), which this script reads with
+// --format oth (chosen by itself when the file is named itoth). That file
+// repeats the pas2 lines under the same sub ids, so loading both is safe in
+// either order. It is 2 to 4 GB unpacked: filter it to the PACs first, e.g.
+//   unzip -p oth24.zip | LC_ALL=C grep -F -f ids.txt > itoth-sector.txt
 //
 // One gift, counted once. Three kinds of row may already hold a line:
 //   1. the same Schedule B line read from the API: same fec_sub_id. Skipped.
@@ -129,8 +133,15 @@ function countable(r) {
 }
 
 // itpas2.txt columns
-const COL = { cmte: 0, amndt: 1, rpt: 2, pgi: 3, image: 4, tp: 5, entity: 6, name: 7, state: 9,
-  date: 13, amt: 14, other: 15, cand: 16, tran: 17, memo: 19, sub: 21 };
+// "oth" is the committee-to-committee file (itoth.txt): the same layout
+// without the candidate id, so the last five columns sit one place left.
+const FORMAT = (argVal("--format") || (/itoth/i.test(FILE || "") ? "oth" : "pas2")).toLowerCase();
+const COL = FORMAT === "oth"
+  ? { cmte: 0, amndt: 1, rpt: 2, pgi: 3, image: 4, tp: 5, entity: 6, name: 7, state: 9,
+    date: 13, amt: 14, other: 15, cand: -1, tran: 16, memo: 18, sub: 20 }
+  : { cmte: 0, amndt: 1, rpt: 2, pgi: 3, image: 4, tp: 5, entity: 6, name: 7, state: 9,
+    date: 13, amt: 14, other: 15, cand: 16, tran: 17, memo: 19, sub: 21 };
+const LOADER = FORMAT === "oth" ? "fec_bulk_oth" : "fec_bulk_pas2";
 
 async function readLines(file, wanted) {
   const byPac = new Map();
@@ -155,7 +166,7 @@ async function readLines(file, wanted) {
     if (!date) { skipped.noDate++; continue; }
     const row = {
       cmte: f[COL.cmte], amount, date, name: f[COL.name], state: f[COL.state] || null,
-      other: f[COL.other] || null, cand: f[COL.cand] || null, tran: f[COL.tran] || null,
+      other: f[COL.other] || null, cand: (COL.cand >= 0 && f[COL.cand]) || null, entity: f[COL.entity] || null, tran: f[COL.tran] || null,
       sub: f[COL.sub] || null, image: f[COL.image] || null, tp, pgi: f[COL.pgi] || null,
       rpt: f[COL.rpt] || null, amndt: f[COL.amndt] || null,
     };
@@ -207,7 +218,7 @@ async function main() {
   if (ids.length === 0) { console.error("ERROR, --committees or --committees-file is required"); process.exit(1); }
 
   console.log("FEC bulk committee-to-candidate load");
-  console.log(`  File: ${FILE}`);
+  console.log(`  File: ${FILE} (format ${FORMAT})`);
   console.log(`  Committees: ${ids.length}   Minimum amount: ${fmt(MIN_AMOUNT)}   Dry run: ${DRY_RUN}`);
 
   // Payer entities. Where two entities carry one committee id, the one with
@@ -304,7 +315,7 @@ async function main() {
         type: "pac",
         description: null,
         external_ids: { fec_committee_id: committee },
-        metadata: { source: "fec_pac_outflows", created_via: "bulk_pas2_recipient_stub", ...(info.cand ? { fec_candidate_id: info.cand } : {}) },
+        metadata: { source: "fec_pac_outflows", created_via: `${LOADER.replace("fec_", "")}_recipient_stub`, ...(info.cand ? { fec_candidate_id: info.cand } : {}) },
       }).select("id").maybeSingle();
       let { data, error } = await stub(info.name || `FEC committee ${committee}`);
       // A candidate's new committee often takes the name of an old one
@@ -395,11 +406,11 @@ async function main() {
         amount: r.amount,
         date: r.date,
         cycle: cycleOf(r.date),
-        type: "pac",
+        type: r.entity === "PTY" ? "party" : "pac",
         source_url: `https://www.fec.gov/data/disbursements/?committee_id=${r.cmte}&recipient_name=${encodeURIComponent(r.name || "")}`,
         metadata: {
           source: "fec_pac_outflows",
-          loader: "fec_bulk_pas2",
+          loader: LOADER,
           schedule: "B",
           fec_sub_id: r.sub,
           fec_image_number: r.image,

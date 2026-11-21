@@ -53,11 +53,37 @@ export type FlowTotals = {
   gifts: number;
 };
 
+// Gifts from people who report a listed sector company as their employer
+// (get_sector_employee_giving, migration 332). Their own money, shown apart
+// from the chart and never added to it.
+export type EmployeeGiving = {
+  totals: {
+    candidates: number;
+    party: number;
+    joint_fundraising: number;
+    super_pacs: number;
+    gifts: number;
+    employers: number;
+  } | null;
+  employers: {
+    employer: string;
+    total: number;
+    candidates: number;
+    party: number;
+    joint_fundraising: number;
+    super_pacs: number;
+    gifts: number;
+  }[];
+  recipients: { committee_id: string; name: string | null; kind: string; party: string | null; amount: number }[];
+  cycles: number[];
+};
+
 export type GraphPayload = {
   nodes: GraphNode[];
   edges: GraphEdge[];
   sectors?: string[];
   totals?: FlowTotals | null;
+  employees?: EmployeeGiving | null;
   activeSector?: string;
   cycle?: number | null;
   definition?: string;

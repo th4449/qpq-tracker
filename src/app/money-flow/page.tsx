@@ -35,16 +35,19 @@ export default async function MoneyFlowPage() {
 
   try {
     const supabase = createServiceClient();
-    const { data, error } = await supabase.rpc("get_sector_money_flow", {
-      p_sector: INITIAL_SECTOR,
-      p_cycle: null,
-      p_party: null,
-    });
+    const [{ data, error }, employees] = await Promise.all([
+      supabase.rpc("get_sector_money_flow", {
+        p_sector: INITIAL_SECTOR,
+        p_cycle: null,
+        p_party: null,
+      }),
+      supabase.rpc("get_sector_employee_giving", { p_sector: INITIAL_SECTOR, p_cycle: null }),
+    ]);
     if (error) {
       console.error("get_sector_money_flow RPC error:", error);
       initialError = error.message;
     } else {
-      initialData = data as GraphPayload;
+      initialData = { ...(data as GraphPayload), employees: employees.error ? null : employees.data };
     }
   } catch (err) {
     console.error("money-flow server fetch failed:", err);

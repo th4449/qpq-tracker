@@ -23,6 +23,10 @@
 //                            some money out
 //   Node ids carry a role prefix ("s:", "m:", "r:", "o:"); entity_id holds
 //   the entity or outcome UUID, and is null on a remainder node, as is label.
+//   employees: gifts from people who report a listed sector company as their
+//   employer, by company and by kind of recipient, through
+//   get_sector_employee_giving() (migration 332). Their own money, apart from
+//   the nodes and edges.
 //
 // The two shapes are kept apart because their node ids differ. A caller that
 // matches nodes to entity UUIDs needs pairs.
@@ -59,15 +63,19 @@ export async function GET(request: NextRequest) {
     const cycleNum = cycleRaw ? parseInt(cycleRaw, 10) : NaN;
     const cycle = Number.isInteger(cycleNum) && cycleNum >= 2000 && cycleNum <= 2100 ? cycleNum : null;
 
-    const { data, error } = await supabase.rpc("get_sector_money_flow", {
-      p_sector: sector,
-      p_cycle: cycle,
-      p_party: party,
-    });
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    // Employee giving rides along as its own object. It is people's own
+    // money, so it is never folded into the nodes and edges, and a failure
+    // there does not take the chart down. It has no party view.
+    const [flow, employees] = await Promise.all([
+      supabase.rpc("get_sector_money_flow", { p_sector: sector, p_cycle: cycle, p_party: party }),
+      party
+        ? Promise.resolve({ data: null, error: null })
+        : supabase.rpc("get_sector_employee_giving", { p_sector: sector, p_cycle: cycle }),
+    ]);
+    if (flow.error) {
+      return NextResponse.json({ error: flow.error.message }, { status: 500 });
     }
-    return respond(data as Graph);
+    return respond({ ...(flow.data as Graph), employees: employees.error ? null : employees.data } as Graph);
   }
 
   const limitRaw = parseInt(q.get("limit") || "200", 10);

@@ -20,8 +20,10 @@ import { SankeyFilterPanel, SECTOR_LABELS, sectorLabel, cycleLabel } from "./San
 import {
   buildFlowLayout,
   compactMoney,
+  displayName,
   shortName,
   BAR_W,
+  type EmployeeGiving,
   type FlowLayout,
   type FlowTotals,
   type GraphPayload,
@@ -130,6 +132,109 @@ function StageFigures({ totals }: { totals: FlowTotals }) {
         Do not add the figures together.
       </p>
     </div>
+  );
+}
+
+// People who report a listed sector company as their employer. Their own
+// money, so it sits under the chart with its own figures and is never drawn
+// as a band or added to the PAC money.
+function EmployeeGivingSection({ data, sector }: { data: EmployeeGiving | null | undefined; sector: string }) {
+  if (!data || !data.totals || data.cycles.length === 0) return null;
+  const t = data.totals;
+  const all = t.candidates + t.party + t.joint_fundraising + t.super_pacs;
+  const loaded = data.cycles.slice().sort((a, b) => a - b).join(" and ");
+  if (all <= 0) {
+    return (
+      <section className="mt-10 border-t border-[#10132A] pt-4 max-w-3xl">
+        <h2 className="font-display text-[22px] text-[#10132A] mb-2">What employees gave</h2>
+        <p className="text-[14px] text-[#374151] leading-relaxed">
+          Employee giving is loaded for the {loaded} cycles. Choose one of those to see it.
+        </p>
+      </section>
+    );
+  }
+  const figures = [
+    { amount: t.candidates, label: "to candidates" },
+    { amount: t.party, label: "to party committees" },
+    { amount: t.joint_fundraising, label: "to joint fundraising committees" },
+    { amount: t.super_pacs, label: "to super PACs" },
+  ].filter((f) => f.amount > 0);
+  const shown = data.employers.slice(0, 12);
+  const rest = data.employers.slice(12);
+  const restTotal = rest.reduce((a, e) => a + e.total, 0);
+  const th = "text-left font-normal text-[12px] text-[#5B6472] pb-1.5";
+  const thNum = "text-right font-normal text-[12px] text-[#5B6472] pb-1.5 pl-3";
+  const tdNum = "py-1 pl-3 text-right align-top tabular-nums whitespace-nowrap";
+  const cell = (v: number) => (v > 0 ? compactMoney(v) : "");
+  return (
+    <section className="mt-10 border-t border-[#10132A] pt-4">
+      <h2 className="font-display text-[22px] text-[#10132A] mb-2">What employees gave</h2>
+      <p className="text-[14px] text-[#374151] leading-relaxed max-w-3xl mb-5">
+        People who gave one of {t.employers} {sectorLabel(sector).toLowerCase()} companies as their
+        employer made {Number(t.gifts).toLocaleString("en-US")} itemized gifts. This is their own
+        money. It is not company money, and it is not in the chart above. Do not add it to the
+        figures above.
+      </p>
+      <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-8">
+        {figures.map((f) => (
+          <div key={f.label} className="border-t border-[#10132A] pt-2 pb-5">
+            <dd className="font-display text-[30px] leading-none text-[#10132A]">{compactMoney(f.amount)}</dd>
+            <dt className="text-[13px] text-[#4B5563] mt-1.5 leading-snug">{f.label}</dt>
+          </div>
+        ))}
+      </dl>
+      <div className="overflow-x-auto">
+        <table className="text-[13px] text-[#10132A] w-full max-w-3xl">
+          <thead>
+            <tr className="border-b border-[#C9CED6]">
+              <th className={th}>Employer as reported to the FEC</th>
+              <th className={thNum}>Candidates</th>
+              <th className={thNum}>Parties</th>
+              <th className={thNum}>Joint fundraising</th>
+              <th className={thNum}>Super PACs</th>
+              <th className={thNum}>All</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((e) => (
+              <tr key={e.employer} className="border-b border-[#E6E9EE]">
+                <td className="py-1 pr-2 align-top">{e.employer}</td>
+                <td className={tdNum}>{cell(e.candidates)}</td>
+                <td className={tdNum}>{cell(e.party)}</td>
+                <td className={tdNum}>{cell(e.joint_fundraising)}</td>
+                <td className={tdNum}>{cell(e.super_pacs)}</td>
+                <td className={tdNum}>{compactMoney(e.total)}</td>
+              </tr>
+            ))}
+            {rest.length > 0 && (
+              <tr>
+                <td className="py-1 pr-2 align-top text-[#4B5563]">{rest.length} other companies</td>
+                <td className={tdNum} colSpan={4} />
+                <td className={tdNum}>{compactMoney(restTotal)}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {data.recipients.length > 0 && (
+        <p className="text-[13px] text-[#4B5563] mt-4 max-w-3xl">
+          Largest recipients:{" "}
+          {data.recipients.slice(0, 5).map((r, i) => (
+            <span key={r.committee_id}>
+              {i > 0 && ", "}
+              {displayName(r.name ?? r.committee_id, "pac")} {compactMoney(r.amount)}
+            </span>
+          ))}
+          .
+        </p>
+      )}
+      <p className="text-[13px] text-[#4B5563] mt-2 max-w-3xl">
+        The FEC records an employer as the donor wrote it and does not say who is an executive.
+        One large donor can make up most of a company&apos;s line. Gifts to the sector&apos;s own PACs
+        are left out here, because the chart counts them as money into sector PACs. Gifts to
+        other ordinary PACs are left out too. Loaded for the {loaded} cycles.
+      </p>
+    </section>
   );
 }
 
@@ -744,6 +849,8 @@ export function SankeyView({
         </summary>
         <FigureTables layout={layout} money={money} hasIe={hasIe} />
       </details>
+
+      <EmployeeGivingSection data={data.employees} sector={sector} />
 
       <section className="mt-10 border-t border-[#10132A] pt-4 max-w-3xl">
         <h2 className="font-display text-[22px] text-[#10132A] mb-2">How to read this chart</h2>

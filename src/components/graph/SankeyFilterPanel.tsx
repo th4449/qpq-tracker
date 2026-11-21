@@ -30,7 +30,8 @@ export function sectorLabel(s: string): string {
 }
 
 // Election cycles the donations table carries in volume. null is every cycle.
-export const CYCLES: (number | null)[] = [null, 2026, 2024, 2022];
+// Sector PAC giving is loaded from the FEC bulk files for 2020 through 2026.
+export const CYCLES: (number | null)[] = [null, 2026, 2024, 2022, 2020];
 
 export function cycleLabel(c: number | null): string {
   return c === null ? "All cycles" : `${c - 1}–${String(c).slice(2)} cycle`;
