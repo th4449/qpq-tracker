@@ -44,7 +44,7 @@ function fmtDollar(n: number): string {
 function ModeledEstimateTag({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`text-[10px] uppercase tracking-[0.1em] text-[#3A3530]/55 font-medium ${className}`}
+      className={`text-[10px] uppercase tracking-widest text-[#3A3530]/55 font-medium ${className}`}
     >
       modeled estimate
     </span>
@@ -274,13 +274,13 @@ function ChainCard({
 
       {/* Metadata chips */}
       <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
-        <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B] tabular-nums">
+        <span className="px-2 py-0.5 rounded text-[#8B2D1B] tabular-nums">
           {row.cycle} cycle
         </span>
-        <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B]">
+        <span className="px-2 py-0.5 rounded text-[#8B2D1B]">
           {row.pathCount} path{row.pathCount === 1 ? "" : "s"}
         </span>
-        <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B]">
+        <span className="px-2 py-0.5 rounded text-[#8B2D1B]">
           {row.minHops === row.maxHops
             ? `${row.minHops} hop${row.minHops === 1 ? "" : "s"}`
             : `${row.minHops}–${row.maxHops} hops`}
@@ -349,7 +349,7 @@ function PathRow({ path }: { path: PacAttributionPath }) {
           </span>
         )}
         {path.terminalTransactionType && (
-          <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#8B2D1B]/8 text-[#8B2D1B] uppercase tracking-[0.06em]">
+          <span className="px-1.5 py-0.5 rounded text-[10px] text-[#8B2D1B] uppercase tracking-[0.06em]">
             {path.terminalTransactionType}
           </span>
         )}

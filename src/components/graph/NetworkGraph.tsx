@@ -1160,7 +1160,7 @@ export function NetworkGraph({
                 className="w-full text-left px-3 py-2 text-sm hover:bg-[#F5F7FA] flex items-center gap-2"
               >
                 <span
-                  className="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0"
+                  className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: COLOR_BY_KIND[n.kind] }}
                 />
                 <span className="text-[#10132A]">{n.label}</span>
@@ -1222,7 +1222,7 @@ export function NetworkGraph({
 
       {/* Donation amount filter */}
       <div className="flex items-center gap-3 text-xs text-[#64748B] mb-2">
-        <label htmlFor="min-amount" className="flex-shrink-0">
+        <label htmlFor="min-amount" className="shrink-0">
           Min donation
         </label>
         <input

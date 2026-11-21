@@ -854,13 +854,13 @@ export function EntityGraph({
       {/* Header bar */}
       <div className="px-4 py-2.5 border-b border-[#D9DEE4] bg-[#F8F9FA] flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="text-[11px] text-[#64748B] uppercase tracking-wide flex-shrink-0">
+          <span className="text-[11px] text-[#64748B] uppercase tracking-wide shrink-0">
             Connection Graph
           </span>
           {trail.length > 1 && (
             <div className="flex items-center gap-1 text-[11px] text-[#94A3B8] min-w-0 overflow-hidden">
               {trail.map((t, i) => (
-                <span key={t.id} className="flex items-center gap-1 flex-shrink-0">
+                <span key={t.id} className="flex items-center gap-1 shrink-0">
                   {i > 0 && <span className="text-[#D9DEE4]">&rarr;</span>}
                   <button
                     onClick={() => {
@@ -876,7 +876,7 @@ export function EntityGraph({
             </div>
           )}
         </div>
-        <div className="flex items-center gap-3 flex-shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
           <span className="text-[10px] text-[#94A3B8]">
             {nodes.length} nodes &middot; {links.length}{truncationInfo ? ` of ${truncationInfo.total}` : ""} edges
           </span>
@@ -978,7 +978,7 @@ export function EntityGraph({
               <div className="px-4 py-3 border-b border-[#D9DEE4] bg-[#F8F9FA]">
                 <div className="flex items-center gap-2 mb-1">
                   <span
-                    className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: NODE_COLORS[selectedNode.kind] || "#6B7280" }}
                   />
                   <Link
@@ -1014,7 +1014,7 @@ export function EntityGraph({
                     <div key={i} className="px-4 py-2.5 hover:bg-[#F8F9FA] transition-colors">
                       <div className="flex items-center gap-2">
                         <span
-                          className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
                           style={{ backgroundColor: NODE_COLORS[other.kind] || "#6B7280" }}
                         />
                         <button
@@ -1026,7 +1026,7 @@ export function EntityGraph({
                           {other.label}
                         </button>
                         {edge.amount ? (
-                          <span className="text-[10px] text-[#64748B] ml-auto font-mono flex-shrink-0">
+                          <span className="text-[10px] text-[#64748B] ml-auto font-mono shrink-0">
                             {formatCurrency(edge.amount)}
                           </span>
                         ) : null}

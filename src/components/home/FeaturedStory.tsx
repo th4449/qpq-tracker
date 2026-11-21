@@ -136,7 +136,7 @@ function Act({ number, headline, body, bigNumber, bigNumberLabel, bullets }: Act
         <ul className="mt-7 space-y-3 max-w-[640px]">
           {bullets.map((b, i) => (
             <li key={i} className="flex items-baseline gap-3 text-[15px] sm:text-[16px] text-[#1F1A17]">
-              <span className="text-[#8B2D1B] mt-1 flex-shrink-0" aria-hidden="true">
+              <span className="text-[#8B2D1B] mt-1 shrink-0" aria-hidden="true">
                 ✓
               </span>
               <span>{b}</span>

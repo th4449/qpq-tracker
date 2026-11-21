@@ -50,7 +50,7 @@ export function Sidebar() {
       {/* Logo / Brand */}
       <div className="px-4 py-4 border-b border-[#1A3656]/40">
         <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
-          <Image src="/qpq_mark.svg" alt="" width={32} height={32} className="flex-shrink-0" />
+          <Image src="/qpq_mark.svg" alt="" width={32} height={32} className="shrink-0" />
           <span className="text-[13px] font-semibold leading-tight text-white">
             Quid Pro Quo (QPQ) Tracker
           </span>
@@ -82,7 +82,7 @@ export function Sidebar() {
       </nav>
 
       {/* Donate CTA */}
-      <div className="px-3 pt-2 pb-2 flex-shrink-0 border-t border-[#1A3656]/40">
+      <div className="px-3 pt-2 pb-2 shrink-0 border-t border-[#1A3656]/40">
         <Link
           href="/donate"
           className="flex items-center justify-center gap-2 w-full px-3 py-2.5 text-[12px] font-medium rounded-md bg-[#D93025]/90 text-white hover:bg-[#D93025] transition-colors"
@@ -93,7 +93,7 @@ export function Sidebar() {
       </div>
 
       {/* Footer in sidebar */}
-      <div className="px-5 py-3 flex-shrink-0">
+      <div className="px-5 py-3 shrink-0">
         <a
           href="https://anticorruptionaction.org"
           target="_blank"

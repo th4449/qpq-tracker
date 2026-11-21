@@ -489,7 +489,7 @@ function Stat({ n, label }: { n: string; label: string }) {
   return (
     <div>
       <div
-        className="text-[26px] sm:text-[34px] leading-[1.0] tracking-[-0.01em] text-[#F5EFE6] tabular-nums font-display"
+        className="text-[26px] sm:text-[34px] leading-none tracking-[-0.01em] text-[#F5EFE6] tabular-nums font-display"
       >
         {n}
       </div>
@@ -506,7 +506,7 @@ function Stat({ n, label }: { n: string; label: string }) {
 function DonorCard({ donor }: { donor: DonorCardData }) {
   return (
     <Link href={`/entity/${donor.id}`} className="group block h-full">
-      <div className="h-full bg-white rounded-md border border-[#8B2D1B]/12 px-5 py-4 transition-colors hover:border-[#8B2D1B]/30">
+      <div className="h-full bg-white rounded-md border px-5 py-4 transition-colors hover:border-[#8B2D1B]/30">
         <div
           className="text-[19px] leading-[1.15] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors font-display"
         >
@@ -619,7 +619,7 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
   return (
     <Link href={card.href} className="block group">
       <div
-        className="relative h-full bg-[#FBF7EF] rounded-md border border-[#8B2D1B]/12 overflow-hidden transition-colors hover:border-[#8B2D1B]/30"
+        className="relative h-full bg-[#FBF7EF] rounded-md border overflow-hidden transition-colors hover:border-[#8B2D1B]/30"
         style={{ borderLeft: `3px solid ${card.accentColor}` }}
       >
         <div className="px-5 py-4 sm:px-6 sm:py-5">
@@ -650,7 +650,7 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
 
           {/* Labelled figures — never summed */}
           {figures.length > 0 ? (
-            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-3 pt-3 border-t border-[#8B2D1B]/12">
+            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-3 pt-3 border-t">
               {figures.map((f) => (
                 <div key={f.label}>
                   <div className="text-[18px] tabular-nums text-[#6B1A1A] leading-none font-display">
@@ -663,7 +663,7 @@ function InvestigationCard({ card }: { card: SectorCardData }) {
               ))}
             </div>
           ) : (
-            <div className="pt-3 border-t border-[#8B2D1B]/12 text-[11px] leading-snug text-[#64748B]">
+            <div className="pt-3 border-t text-[11px] leading-snug text-[#64748B]">
               Under $100K of tracked giving, too little to headline. Disclosed
               funding is listed on the sector page.
             </div>
@@ -754,12 +754,12 @@ export default async function HomePage() {
 
           {/* Lead — the concentration story */}
           <h1
-            className="text-[38px] sm:text-[54px] md:text-[66px] leading-[1.02] tracking-[-0.025em] text-[#F5EFE6] mb-6 max-w-[900px] font-display"
+            className="text-[38px] sm:text-[54px] md:text-[66px] leading-[1.02] tracking-tight text-[#F5EFE6] mb-6 max-w-[900px] font-display"
           >
             A fraction of one percent of Americans pays for our politics.
           </h1>
 
-          <p className="text-[18px] sm:text-[20px] leading-[1.5] text-[#F5EFE6] max-w-[760px] mb-6">
+          <p className="text-[18px] sm:text-[20px] leading-normal text-[#F5EFE6] max-w-[760px] mb-6">
             The Quid Pro Quo (QPQ) Tracker is a free, nonpartisan public
             database from Anti-Corruption Action, a 501(c)(3), that shows where
             political money comes from and which votes, rules and contracts
@@ -822,7 +822,7 @@ export default async function HomePage() {
             </div>
           </div>
           {/* Why this exists — the transparency problem, and ACA attribution */}
-          <section className="mb-12 rounded-lg border border-[#E0A458]/35 bg-[#E0A458]/[0.06]">
+          <section className="mb-12 rounded-lg border border-[#E0A458]/35 bg-[#E0A458]/6">
             <div className="border-l-2 border-[#E0A458] rounded-l-[3px] p-6 sm:p-8">
               <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#E0A458] mb-4">
                 Why this exists
@@ -876,7 +876,7 @@ export default async function HomePage() {
           {/* state filing system or federal record it came from. */}
           <Link
             href="/data-centers"
-            className="group block mb-12 rounded-lg border border-[#7FB3D5]/40 bg-[#7FB3D5]/[0.07] hover:bg-[#7FB3D5]/[0.12] hover:border-[#7FB3D5]/60 transition-colors"
+            className="group block mb-12 rounded-lg border border-[#7FB3D5]/40 bg-[#7FB3D5]/[0.07] hover:bg-[#7FB3D5]/12 hover:border-[#7FB3D5]/60 transition-colors"
           >
             <div className="border-l-2 border-[#7FB3D5] rounded-l-[3px] p-6 sm:p-7">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
@@ -950,7 +950,7 @@ export default async function HomePage() {
           {/* the study, where each is verified against FEC/LDA filings. */}
           <Link
             href="/newsroom/the-rules-came-first"
-            className="group block mb-12 rounded-lg border border-[#C4552D]/40 bg-[#C4552D]/[0.06] hover:bg-[#C4552D]/[0.10] hover:border-[#C4552D]/60 transition-colors"
+            className="group block mb-12 rounded-lg border border-[#C4552D]/40 bg-[#C4552D]/6 hover:bg-[#C4552D]/10 hover:border-[#C4552D]/60 transition-colors"
           >
             <div className="border-l-2 border-[#C4552D] rounded-l-[3px] p-6 sm:p-7">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
@@ -1023,7 +1023,7 @@ export default async function HomePage() {
           {/* asserts nothing the article does not already evidence. */}
           <Link
             href="/newsroom/michigan-super-pac-primary-2026"
-            className="group block mb-12 rounded-lg border border-[#E0A458]/30 bg-[#F5EFE6]/[0.04] hover:bg-[#F5EFE6]/[0.07] hover:border-[#E0A458]/50 transition-colors"
+            className="group block mb-12 rounded-lg border border-[#E0A458]/30 bg-[#F5EFE6]/4 hover:bg-[#F5EFE6]/[0.07] hover:border-[#E0A458]/50 transition-colors"
           >
             <div className="border-l-2 border-[#E0A458] rounded-l-[3px] p-6 sm:p-7">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
@@ -1115,7 +1115,7 @@ export default async function HomePage() {
         </div>
       </div>
       {/* The few — named donors with tracked totals */}
-      <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18" style={{ background: "#FBF7EF" }}>
+      <div className="px-4 sm:px-6 lg:px-8 py-14" style={{ background: "#FBF7EF" }}>
         <div className="max-w-[1100px] mx-auto">
           <div className="mb-8 max-w-[760px]">
             <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-3">
@@ -1303,7 +1303,7 @@ export default async function HomePage() {
         </div>
       </div>
       {/* Elections reshaped — who concentrated money removed */}
-      <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18 bg-white">
+      <div className="px-4 sm:px-6 lg:px-8 py-14 bg-white">
         <div className="max-w-[1100px] mx-auto">
           <div className="mb-8 max-w-[760px]">
             <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-3">
@@ -1439,7 +1439,7 @@ export default async function HomePage() {
         </div>
       </div>
       {/* The gap — what Americans say vs. what the record shows */}
-      <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18" style={{ background: "#FBF7EF" }}>
+      <div className="px-4 sm:px-6 lg:px-8 py-14" style={{ background: "#FBF7EF" }}>
         <div className="max-w-[1100px] mx-auto">
           <div className="mb-10 max-w-[760px]">
             <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-3">
@@ -1541,7 +1541,7 @@ export default async function HomePage() {
         </div>
       </div>
       {/* Investigation paths — show the graph in action */}
-      <div className="px-4 sm:px-6 lg:px-8 py-14 sm:py-18 bg-white">
+      <div className="px-4 sm:px-6 lg:px-8 py-14 bg-white">
         <div className="max-w-[1100px] mx-auto">
           <div className="mb-10 max-w-[720px]">
             <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8B2D1B] mb-3">
@@ -1594,7 +1594,7 @@ export default async function HomePage() {
                     {path.title}
                   </h3>
                 </div>
-                <p className="text-[13px] leading-[1.5] text-[#64748B] mb-4">
+                <p className="text-[13px] leading-normal text-[#64748B] mb-4">
                   {path.subtitle}
                 </p>
                 {/* Visual path trail */}

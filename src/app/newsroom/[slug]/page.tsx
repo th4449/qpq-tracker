@@ -125,7 +125,7 @@ export default async function NewsroomArticlePage(
           )}
         </div>
 
-        <h1 className="text-[24px] leading-[1.25] font-semibold tracking-[-0.02em] text-[#10132A] mb-3">
+        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.02em] text-[#10132A] mb-3">
           {meta.title}
         </h1>
         <p className="text-[12px] text-[#64748B] mb-6 pb-6 border-b border-[#E2E8F0]">

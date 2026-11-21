@@ -72,7 +72,7 @@ export default function DataCenterReportPage() {
 
       <div className="lg:grid lg:grid-cols-[220px_1fr] lg:gap-10">
         <aside className="hidden lg:block">
-          <nav className="sticky top-6 text-[12.5px] leading-[1.5]">
+          <nav className="sticky top-6 text-[12.5px] leading-normal">
             <div className="text-[10px] uppercase tracking-[0.15em] text-[#94A3B8] font-medium mb-2">In this report</div>
             <ul className="space-y-1.5 border-l border-[#E2E8F0]">
               {SECTIONS.map((s) => (

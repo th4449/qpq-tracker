@@ -55,7 +55,7 @@ export function RevolvingDoorClient({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by name, position, firm, or client..."
-          className="flex-1 text-[13px] px-3 py-2 rounded-md border border-[#D9DEE4] bg-white text-[#10132A] placeholder-[#94A3B8] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+          className="flex-1 text-[13px] px-3 py-2 rounded-md border border-[#D9DEE4] bg-white text-[#10132A] placeholder-[#94A3B8] focus:outline-hidden focus:ring-1 focus:ring-[#3B82F6]"
         />
         <select
           value={filterGovt}
@@ -141,7 +141,7 @@ export function RevolvingDoorClient({
                   )}
                 </div>
 
-                <div className="text-right flex-shrink-0">
+                <div className="text-right shrink-0">
                   <p className="text-[14px] text-[#10132A]">{person.report_count}</p>
                   <p className="text-[10px] text-[#94A3B8]">filings</p>
                   {person.latest_filing_url && (

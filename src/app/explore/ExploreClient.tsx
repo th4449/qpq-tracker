@@ -474,7 +474,7 @@ export function ExploreClient() {
               <svg viewBox="0 0 24 24" fill="none" stroke="#6B1A1A" strokeWidth="1.5" className="w-4 h-4">
                 <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
               </svg>
-              <span className="text-[12px] font-semibold text-[#6B1A1A] uppercase tracking-[0.1em]">
+              <span className="text-[12px] font-semibold text-[#6B1A1A] uppercase tracking-widest">
                 How to investigate
               </span>
             </div>
@@ -500,7 +500,7 @@ export function ExploreClient() {
                     {step.title}
                   </span>
                 </div>
-                <p className="text-[12px] leading-[1.5] text-[#64748B] mb-2">
+                <p className="text-[12px] leading-normal text-[#64748B] mb-2">
                   {step.body}
                 </p>
                 <p className="text-[11px] text-[#8B2D1B]/60 italic">
@@ -519,7 +519,7 @@ export function ExploreClient() {
           value={searchQuery}
           onChange={(e) => handleSearch(e.target.value)}
           placeholder="Search for a person, company, PAC, or policy..."
-          className="w-full text-[14px] border border-[#D9DEE4] rounded-lg px-4 py-3 bg-white shadow-sm focus:ring-2 focus:ring-blue-400/30 focus:border-blue-400 outline-none"
+          className="w-full text-[14px] border border-[#D9DEE4] rounded-lg px-4 py-3 bg-white shadow-xs focus:ring-2 focus:ring-blue-400/30 focus:border-blue-400 outline-hidden"
         />
         {searching && (
           <div className="absolute right-4 top-3.5">
@@ -537,11 +537,11 @@ export function ExploreClient() {
                 onClick={() => selectEntity(r)}
               >
                 <span
-                  className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: NODE_COLORS[r.type] || "#6B7280" }}
                 />
                 <span className="text-[#10132A] font-medium truncate">{r.name}</span>
-                <span className="text-[11px] text-[#94A3B8] ml-auto flex-shrink-0">
+                <span className="text-[11px] text-[#94A3B8] ml-auto shrink-0">
                   {TYPE_LABELS[r.type] || r.type}
                 </span>
               </button>
@@ -621,7 +621,7 @@ export function ExploreClient() {
                   <div key={i} className="px-4 py-3 hover:bg-[#F8F9FA] transition-colors">
                     <div className="flex items-center gap-2 mb-0.5">
                       <span
-                        className="w-2 h-2 rounded-full flex-shrink-0"
+                        className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: NODE_COLORS[connected.kind] || "#6B7280" }}
                       />
                       <button
@@ -630,7 +630,7 @@ export function ExploreClient() {
                       >
                         {connected.label}
                       </button>
-                      <span className="text-[10px] text-[#94A3B8] ml-auto flex-shrink-0">
+                      <span className="text-[10px] text-[#94A3B8] ml-auto shrink-0">
                         {TYPE_LABELS[connected.kind] || connected.kind}
                       </span>
                     </div>
@@ -690,7 +690,7 @@ export function ExploreClient() {
               >
                 <div className="flex items-center gap-2 mb-1">
                   <span
-                    className="w-2 h-2 rounded-full flex-shrink-0"
+                    className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: NODE_COLORS[starter.type] || "#6B7280" }}
                   />
                   <span className="text-[13px] font-medium text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors">

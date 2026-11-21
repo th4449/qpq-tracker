@@ -126,7 +126,7 @@ export default async function DataCentersPage() {
       />
       {/* ── Hero ───────────────────────────────────────────────────── */}
       <section className="rounded-xl bg-[#0F1923] text-[#F5EFE6] px-6 py-10 sm:px-10 sm:py-14 mb-10 overflow-hidden relative">
-        <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#1A3656]/60 to-transparent pointer-events-none" />
+        <div className="absolute inset-y-0 right-0 w-1/2 bg-linear-to-l from-[#1A3656]/60 to-transparent pointer-events-none" />
         <div className="relative">
           <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#7FB3D5] mb-3">
             A QPQ Tracker study &middot; 16 states and Washington, 2023&ndash;2026

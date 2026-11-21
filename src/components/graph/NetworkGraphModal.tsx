@@ -44,7 +44,7 @@ export function NetworkGraphModal({ entityId, entityName, onClose }: Props) {
     <div
       ref={backdropRef}
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-[9999] flex items-center justify-center"
+      className="fixed inset-0 z-9999 flex items-center justify-center"
       style={{ backgroundColor: "rgba(15, 25, 35, 0.85)" }}
     >
       {/* Modal container */}

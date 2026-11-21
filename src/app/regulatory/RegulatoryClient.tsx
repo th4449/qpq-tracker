@@ -252,7 +252,7 @@ export function RegulatoryClient({
               onChange={(e) => setTableFilter(e.target.value)}
               placeholder="Filter by agency or sector..."
               aria-label="Filter agencies"
-              className="flex-1 text-[13px] px-3 py-2 rounded-md border border-[#D9DEE4] bg-white text-[#10132A] placeholder-[#94A3B8] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+              className="flex-1 text-[13px] px-3 py-2 rounded-md border border-[#D9DEE4] bg-white text-[#10132A] placeholder-[#94A3B8] focus:outline-hidden focus:ring-1 focus:ring-[#2563EB]"
             />
             <label className="flex items-center gap-2 text-[12px] text-[#64748B]">
               <input
@@ -356,7 +356,7 @@ export function RegulatoryClient({
               id="agency-select"
               value={selectedId}
               onChange={(e) => setSelectedId(e.target.value)}
-              className="w-full sm:w-auto text-[15px] border border-[#D9DEE4] rounded-lg px-4 py-2.5 bg-white text-[#10132A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+              className="w-full sm:w-auto text-[15px] border border-[#D9DEE4] rounded-lg px-4 py-2.5 bg-white text-[#10132A] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
             >
               {agencies.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -474,7 +474,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
               ))}
             </div>
           </div>
-          <div className="flex gap-2 flex-shrink-0 flex-wrap justify-end">
+          <div className="flex gap-2 shrink-0 flex-wrap justify-end">
             {agency.leaders.length > 0 && (
               <span className="text-[10px] font-medium text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                 {agency.leaders.length} {agency.leaders.length === 1 ? "official" : "officials"}
@@ -527,7 +527,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
                       )}
                     </div>
                     {leader.ties.length > 0 && (
-                      <span className="text-[10px] font-medium text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-200 flex-shrink-0">
+                      <span className="text-[10px] font-medium text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-200 shrink-0">
                         {leader.ties.length} industry {leader.ties.length === 1 ? "tie" : "ties"}
                       </span>
                     )}
@@ -537,7 +537,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
                     <div className="mt-3 space-y-3">
                       {leader.ties.map((tie, i) => (
                         <div key={i} className="flex items-start gap-2">
-                          <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded border flex-shrink-0 mt-0.5 ${tieTagColor(tie.type)}`}>
+                          <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5 ${tieTagColor(tie.type)}`}>
                             {relLabel(tie.type)}
                           </span>
                           <div className="text-[13px] min-w-0">
@@ -583,7 +583,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
             <div className="space-y-2">
               {agency.dismissed.map((action) => (
                 <div key={action.id} className="flex items-start gap-2 text-[13px]">
-                  <span className="text-amber-600 mt-0.5 flex-shrink-0">&#x2715;</span>
+                  <span className="text-amber-600 mt-0.5 shrink-0">&#x2715;</span>
                   <div>
                     <Link href={`/bill/${action.id}`} className="text-[#10132A] hover:text-[#2563EB]">
                       {action.name}
@@ -613,7 +613,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
             <div className="space-y-1.5">
               {agency.influence.map((l, i) => (
                 <div key={`${l.id}-${i}`} className="flex items-center gap-2 text-[13px]">
-                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border text-[#64748B] bg-[#F5F7FA] border-[#D9DEE4] flex-shrink-0">
+                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border text-[#64748B] bg-[#F5F7FA] border-[#D9DEE4] shrink-0">
                     {relLabel(l.rel_type)}
                   </span>
                   <Link href={`/entity/${l.id}`} className="text-[#2563EB] hover:underline">
@@ -643,7 +643,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
             <div className="space-y-1.5">
               {agency.commenters.map((c) => (
                 <div key={c.id} className="flex items-start gap-2 text-[13px]">
-                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border text-green-700 bg-green-50 border-green-200 flex-shrink-0 mt-0.5">
+                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border text-green-700 bg-green-50 border-green-200 shrink-0 mt-0.5">
                     commented
                   </span>
                   <div className="min-w-0">

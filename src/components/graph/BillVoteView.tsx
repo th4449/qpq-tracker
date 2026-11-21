@@ -348,7 +348,7 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
           {/* Canvas vote grid */}
           <div
             ref={containerRef}
-            className="relative border border-[#D9DEE4] rounded-md bg-white overflow-hidden shadow-sm"
+            className="relative border border-[#D9DEE4] rounded-md bg-white overflow-hidden shadow-xs"
           >
             <canvas ref={canvasRef} />
             <div

@@ -270,14 +270,14 @@ function NarrativeParagraph({
       {/* Inline alignment + outcome chips */}
       <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
         {group.earliestDate && (
-          <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B] tracking-wide">
+          <span className="px-2 py-0.5 rounded text-[#8B2D1B] tracking-wide">
             {group.earliestDate === group.latestDate
               ? fmtDate(group.earliestDate)
               : `${fmtDate(group.earliestDate)} – ${fmtDate(group.latestDate!)}`}
           </span>
         )}
         {group.donationTypes.size > 0 && (
-          <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B] uppercase tracking-[0.08em]">
+          <span className="px-2 py-0.5 rounded text-[#8B2D1B] uppercase tracking-[0.08em]">
             {Array.from(group.donationTypes)
               .map((t) => t.replace(/_/g, " "))
               .join(", ")}
@@ -415,33 +415,33 @@ function AlignmentChip({ alignment, timing }: { alignment: Alignment; timing: Gi
     case "aligned":
       if (timing === "gift-after-vote") {
         return (
-          <span className="px-2 py-0.5 rounded bg-stone-700/8 text-stone-700 inline-flex items-center gap-1">
+          <span className="px-2 py-0.5 rounded text-stone-700 inline-flex items-center gap-1">
             <span aria-hidden>&#8599;</span> same direction as donor position; gift came after the vote
           </span>
         );
       }
       if (timing === "unknown") {
         return (
-          <span className="px-2 py-0.5 rounded bg-stone-700/8 text-stone-700 inline-flex items-center gap-1">
+          <span className="px-2 py-0.5 rounded text-stone-700 inline-flex items-center gap-1">
             <span aria-hidden>&#8599;</span> same direction as donor position; order of gift and vote unknown
           </span>
         );
       }
       return (
-        <span className="px-2 py-0.5 rounded bg-emerald-700/12 text-emerald-800 inline-flex items-center gap-1">
+        <span className="px-2 py-0.5 rounded text-emerald-800 inline-flex items-center gap-1">
           <span aria-hidden>&#10003;</span> consistent with donor position; gift preceded the vote
         </span>
       );
     case "contradiction":
       return (
-        <span className="px-2 py-0.5 rounded bg-amber-700/12 text-amber-800 inline-flex items-center gap-1">
+        <span className="px-2 py-0.5 rounded text-amber-800 inline-flex items-center gap-1">
           <span aria-hidden>&#9888;</span> against donor&apos;s position
           {timing === "gift-after-vote" ? "; gift came after the vote" : ""}
         </span>
       );
     case "no-vote":
       return (
-        <span className="px-2 py-0.5 rounded bg-stone-700/8 text-stone-700 inline-flex items-center gap-1">
+        <span className="px-2 py-0.5 rounded text-stone-700 inline-flex items-center gap-1">
           <span aria-hidden>&mdash;</span> no recorded vote
         </span>
       );

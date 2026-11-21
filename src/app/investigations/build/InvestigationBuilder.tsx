@@ -183,7 +183,7 @@ export function InvestigationBuilder() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search for a politician, PAC, company, or lobbyist..."
-          className="w-full px-4 py-3 text-[14px] border border-[#D9DEE4] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/30 focus:border-[#3B82F6] bg-white text-[#10132A] placeholder-[#94A3B8]"
+          className="w-full px-4 py-3 text-[14px] border border-[#D9DEE4] rounded-lg focus:outline-hidden focus:ring-2 focus:ring-[#3B82F6]/30 focus:border-[#3B82F6] bg-white text-[#10132A] placeholder-[#94A3B8]"
         />
         {searchLoading && (
           <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -211,7 +211,7 @@ export function InvestigationBuilder() {
                 >
                   <div className="flex items-center gap-2">
                     <div
-                      className="w-2 h-2 rounded-full flex-shrink-0"
+                      className="w-2 h-2 rounded-full shrink-0"
                       style={{
                         backgroundColor:
                           DOT_COLORS[result.type] || "#64748B",
@@ -262,7 +262,7 @@ export function InvestigationBuilder() {
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[#E2E8F0] bg-white text-[12px]"
               >
                 <div
-                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  className="w-2 h-2 rounded-full shrink-0"
                   style={{
                     backgroundColor: DOT_COLORS[entity.type] || "#64748B",
                   }}
@@ -437,7 +437,7 @@ export function InvestigationBuilder() {
                             )}
                           </div>
                           {rel.date && (
-                            <span className="text-[10px] text-[#CBD5E1] flex-shrink-0">
+                            <span className="text-[10px] text-[#CBD5E1] shrink-0">
                               {new Date(rel.date).toLocaleDateString(
                                 "en-US",
                                 { month: "short", year: "numeric" }
@@ -461,7 +461,7 @@ export function InvestigationBuilder() {
                       <Link
                         key={o.id}
                         href={`/bill/${o.id}`}
-                        className="block p-3 rounded border border-[#F1F5F9] bg-white hover:shadow-sm transition-shadow"
+                        className="block p-3 rounded border border-[#F1F5F9] bg-white hover:shadow-xs transition-shadow"
                       >
                         <span className="text-[12px] text-[#10132A]">
                           {o.title}
@@ -514,7 +514,7 @@ export function InvestigationBuilder() {
                         >
                           {recip?.name || "Unknown"}
                         </Link>
-                        <span className="text-[12px] font-mono text-[#10132A] ml-auto flex-shrink-0">
+                        <span className="text-[12px] font-mono text-[#10132A] ml-auto shrink-0">
                           {formatCurrency(flow.total)}
                         </span>
                       </div>
@@ -525,7 +525,7 @@ export function InvestigationBuilder() {
                             style={{ width: `${barWidth}%` }}
                           />
                         </div>
-                        <span className="text-[9px] text-[#CBD5E1] flex-shrink-0">
+                        <span className="text-[9px] text-[#CBD5E1] shrink-0">
                           {flow.count} donation
                           {flow.count !== 1 ? "s" : ""}
                         </span>
@@ -609,7 +609,7 @@ export function InvestigationBuilder() {
                         return (
                           <div key={i} className="relative pl-4">
                             <div
-                              className="absolute -left-[17px] top-1.5 w-3 h-3 rounded-full border-2 border-white"
+                              className="absolute left-[-17px] top-1.5 w-3 h-3 rounded-full border-2 border-white"
                               style={{ backgroundColor: dotColor }}
                             />
                             <div className="p-3 rounded border border-[#F1F5F9] bg-white">

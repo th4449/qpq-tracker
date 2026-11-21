@@ -792,7 +792,7 @@ export async function EntityProfile({
             </div>
             {/* Net flow indicator */}
             {showNetFlow && (
-              <div className="text-right flex-shrink-0 max-w-[260px]">
+              <div className="text-right shrink-0 max-w-[260px]">
                 <p className="text-[10px] text-white/40 uppercase tracking-wide mb-0.5 leading-tight">
                   {flowLabel}
                 </p>
@@ -1511,7 +1511,7 @@ export async function EntityProfile({
                   href={article.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block rounded-lg border border-[#E2E8F0] bg-white p-4 hover:border-[#2563EB] hover:shadow-sm transition-all"
+                  className="block rounded-lg border border-[#E2E8F0] bg-white p-4 hover:border-[#2563EB] hover:shadow-xs transition-all"
                 >
                   <p className="text-[13px] text-[#1A3656] leading-snug mb-1">
                     {article.title}
@@ -1727,7 +1727,7 @@ export async function EntityProfile({
               direction&rdquo; means the vote went the same way as that position. It
               records agreement, not a reason for the vote.
             </p>
-            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
               <table className="w-full text-sm">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -1783,7 +1783,7 @@ export async function EntityProfile({
         {(electionResults?.length ?? 0) > 0 && (
           <section>
             <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">Election Results</h2>
-            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
               <table className="w-full text-sm">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -1949,7 +1949,7 @@ export async function EntityProfile({
               oppose&rdquo; are independent expenditures this entity paid to vendors
               for or against the named candidate. That money was not given to them.
             </p>
-            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
               <table className="w-full text-sm">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -2016,7 +2016,7 @@ export async function EntityProfile({
               groups paid to vendors for or against this entity. That money did not
               reach its committee.
             </p>
-            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
               <table className="w-full text-sm">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -2071,7 +2071,7 @@ export async function EntityProfile({
         {(votes?.length ?? 0) > 0 && (
           <section>
             <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">Voting Record</h2>
-            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
               <table className="w-full text-sm">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -2114,7 +2114,7 @@ export async function EntityProfile({
         {((relsAsSource?.length ?? 0) + (relsAsTarget?.length ?? 0)) > 0 && (
           <section>
             <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">Relationships</h2>
-            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
               <table className="w-full text-sm">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>

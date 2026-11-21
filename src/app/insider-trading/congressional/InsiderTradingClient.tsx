@@ -262,7 +262,7 @@ export function InsiderTradingClient({
 // Table view — detailed rows
 function TradeTable({ trades, tradesWithDisclosure }: { trades: Trade[]; tradesWithDisclosure: number }) {
   return (
-    <div className="bg-white border border-[#D9DEE4] rounded-xl overflow-hidden shadow-sm">
+    <div className="bg-white border border-[#D9DEE4] rounded-xl overflow-hidden shadow-xs">
       <div className="px-4 py-2.5 border-b border-[#EEF1F4] text-[11px] text-[#64748B] leading-relaxed">
         Delay is days from the transaction to the disclosure filing (the STOCK Act allows 45). Disclosure dates
         exist only for the {tradesWithDisclosure.toLocaleString()} Capitol Trades rows (2023–2026). The Senate Stock
@@ -291,7 +291,7 @@ function TradeTable({ trades, tradesWithDisclosure }: { trades: Trade[]; tradesW
                     <Link href={`/entity/${t.memberId}`} className="hover:text-[#2563EB] transition-colors">
                       <span className="flex items-center gap-2">
                         <span
-                          className="w-2 h-2 rounded-full flex-shrink-0"
+                          className="w-2 h-2 rounded-full shrink-0"
                           style={{ backgroundColor: PARTY_COLOR[t.party || ""] || "#94A3B8" }}
                         />
                         <span className="font-medium text-[#10132A]">{t.memberName}</span>
@@ -356,7 +356,7 @@ function TradeTimeline({ trades }: { trades: Trade[] }) {
   return (
     <div className="space-y-6">
       {grouped.map(([month, monthTrades]) => (
-        <div key={month} className="bg-white border border-[#D9DEE4] rounded-xl p-5 shadow-sm">
+        <div key={month} className="bg-white border border-[#D9DEE4] rounded-xl p-5 shadow-xs">
           <h3 className="text-[14px] font-semibold text-[#10132A] mb-3">
             {new Date(month + "-01").toLocaleDateString("en-US", { month: "long", year: "numeric" })}
           </h3>
@@ -364,18 +364,18 @@ function TradeTimeline({ trades }: { trades: Trade[] }) {
             {monthTrades.map((t) => (
               <div key={t.id} className="flex items-center gap-3 text-[13px] py-1.5 border-b border-[#F5F7FA] last:border-0">
                 <span
-                  className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: PARTY_COLOR[t.party || ""] || "#94A3B8" }}
                 />
-                <Link href={`/entity/${t.memberId}`} className="font-medium text-[#10132A] hover:text-[#2563EB] w-32 truncate flex-shrink-0">
+                <Link href={`/entity/${t.memberId}`} className="font-medium text-[#10132A] hover:text-[#2563EB] w-32 truncate shrink-0">
                   {t.memberName}
                 </Link>
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold flex-shrink-0 ${typeClass(t.transactionType)}`}>
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${typeClass(t.transactionType)}`}>
                   {typeLabel(t.transactionType, true)}
                 </span>
-                <span className="font-mono font-semibold text-[#10132A] flex-shrink-0">{t.ticker}</span>
+                <span className="font-mono font-semibold text-[#10132A] shrink-0">{t.ticker}</span>
                 <span className="text-[#64748B] truncate flex-1">{t.assetName}</span>
-                <span className="text-[12px] text-[#64748B] flex-shrink-0" title="Disclosed range">
+                <span className="text-[12px] text-[#64748B] shrink-0" title="Disclosed range">
                   {fmtDollar(t.amountLow)}–{fmtDollar(t.amountHigh)}
                 </span>
               </div>

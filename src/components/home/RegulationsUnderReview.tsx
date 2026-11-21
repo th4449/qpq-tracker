@@ -88,7 +88,7 @@ function RegItem({ reg, variant }: { reg: RegulationCard; variant: "proposed" | 
     <li>
       <Link
         href={`/bill/${reg.id}`}
-        className="block group rounded-lg border border-[#8B2D1B]/12 bg-white px-4 py-3 hover:border-[#8B2D1B]/35 hover:shadow-sm transition-all"
+        className="block group rounded-lg border bg-white px-4 py-3 hover:border-[#8B2D1B]/35 hover:shadow-xs transition-all"
       >
         <div className="flex items-baseline justify-between gap-3 mb-1.5">
           <h3 className="text-[14px] sm:text-[15px] leading-[1.3] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors flex-1">
@@ -97,7 +97,7 @@ function RegItem({ reg, variant }: { reg: RegulationCard; variant: "proposed" | 
           <ActionChip ruleAction={reg.ruleAction} variant={variant} />
         </div>
         {(reg.agency || reg.commenterCount > 0) && (
-          <div className="text-[10px] uppercase tracking-[0.1em] text-[#8B2D1B]/60 font-medium mb-2">
+          <div className="text-[10px] uppercase tracking-widest text-[#8B2D1B]/60 font-medium mb-2">
             {reg.agency && <span>{reg.agency}</span>}
             {reg.agency && reg.commenterCount > 0 && <span className="mx-1.5">·</span>}
             {reg.commenterCount > 0 && (

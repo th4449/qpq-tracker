@@ -168,7 +168,7 @@ export function ContractHoverCard({ bundle }: { bundle: ContractBundle }) {
                           <span className="text-[#64748B] truncate mr-2 max-w-[240px]">
                             {a.name}
                           </span>
-                          <span className="font-mono text-[#10132A] flex-shrink-0">
+                          <span className="font-mono text-[#10132A] shrink-0">
                             {formatCurrency(a.total)}
                           </span>
                         </div>
@@ -334,7 +334,7 @@ export function GovernmentContractsSection({
             These are base awards with the total obligated over the life of each award, not
             spending in any one year. Per-year figures for this company have not been ingested yet.
           </p>
-          <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+          <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
             <table className="w-full text-sm">
               <thead className="bg-[#1A3656] text-left text-white/80">
                 <tr>
@@ -411,7 +411,7 @@ export function GovernmentContractsSection({
                       </p>
                     )}
                   </div>
-                  <div className="text-right flex-shrink-0">
+                  <div className="text-right shrink-0">
                     <p className="text-[16px] font-mono text-amber-700">
                       {formatCurrency(b.total_contract_value)}
                     </p>

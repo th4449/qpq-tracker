@@ -620,19 +620,19 @@ export default async function BillProfilePage({
           </p>
         )}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <div className="bg-white border border-[#D9DEE4] rounded shadow-xs p-4">
             <p className="text-xs text-[#64748B] mb-1">Total votes</p>
             <p className="text-lg font-semibold text-[#10132A]">{votes?.length ?? 0}</p>
           </div>
-          <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <div className="bg-white border border-[#D9DEE4] rounded shadow-xs p-4">
             <p className="text-xs text-[#64748B] mb-1">Yea</p>
             <p className="text-lg font-semibold text-green-700">{yeaVotes.length}</p>
           </div>
-          <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <div className="bg-white border border-[#D9DEE4] rounded shadow-xs p-4">
             <p className="text-xs text-[#64748B] mb-1">Nay</p>
             <p className="text-lg font-semibold text-red-700">{nayVotes.length}</p>
           </div>
-          <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+          <div className="bg-white border border-[#D9DEE4] rounded shadow-xs p-4">
             <p className="text-xs text-[#64748B] mb-1">Tracked direct giving to these voters</p>
             {voterMoney ? (
               <>
@@ -653,17 +653,17 @@ export default async function BillProfilePage({
         </div>
         {voterMoney && (voterMoney.ieSupportTotal > 0 || voterMoney.ieOpposeTotal > 0 || voterMoney.ieUndirectedTotal > 0) && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-            <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+            <div className="bg-white border border-[#D9DEE4] rounded shadow-xs p-4">
               <p className="text-xs text-[#64748B] mb-1">Independent expenditures supporting these voters</p>
               <p className="text-lg font-semibold text-emerald-700">{formatCurrency(voterMoney.ieSupportTotal)}</p>
               <p className="text-[10px] text-[#64748B] mt-0.5">spent for, not given to; not included above</p>
             </div>
-            <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+            <div className="bg-white border border-[#D9DEE4] rounded shadow-xs p-4">
               <p className="text-xs text-[#64748B] mb-1">Independent expenditures opposing these voters</p>
               <p className="text-lg font-semibold text-amber-800">{formatCurrency(voterMoney.ieOpposeTotal)}</p>
               <p className="text-[10px] text-[#64748B] mt-0.5">spent against; never counted as giving</p>
             </div>
-            <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+            <div className="bg-white border border-[#D9DEE4] rounded shadow-xs p-4">
               <p className="text-xs text-[#64748B] mb-1">Independent expenditures, direction not filed</p>
               <p className="text-lg font-semibold text-[#64748B]">{formatCurrency(voterMoney.ieUndirectedTotal)}</p>
               <p className="text-[10px] text-[#64748B] mt-0.5">FEC rows without a support/oppose indicator</p>
@@ -689,7 +689,7 @@ export default async function BillProfilePage({
                 ? ` Showing the top ${topDonors.length} of ${voterMoney.directDonorCount.toLocaleString()} donors.`
                 : ""}
             </p>
-            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
               <table className="w-full text-sm">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -735,7 +735,7 @@ export default async function BillProfilePage({
             <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
               Voted Yea <span className="text-sm font-normal text-[#64748B]">({yeaVotes.length})</span>
             </h2>
-            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
               <table className="w-full text-sm">
                 <thead className="bg-green-50 text-left text-green-800">
                   <tr>
@@ -775,7 +775,7 @@ export default async function BillProfilePage({
             <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
               Voted Nay <span className="text-sm font-normal text-[#64748B]">({nayVotes.length})</span>
             </h2>
-            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
               <table className="w-full text-sm">
                 <thead className="bg-red-50 text-left text-red-800">
                   <tr>
@@ -815,7 +815,7 @@ export default async function BillProfilePage({
             <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
               Other <span className="text-sm font-normal text-[#64748B]">({otherVotes.length})</span>
             </h2>
-            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
               <table className="w-full text-sm">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>

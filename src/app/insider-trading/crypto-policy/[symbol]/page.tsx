@@ -116,7 +116,7 @@ export default async function TokenDetailPage(props: { params: Promise<{ symbol:
                 <tbody>
                   {scores.map((s, i) => (
                     <tr key={i} className="border-b border-[#F1F4F7] hover:bg-[#FAFBFC] align-top">
-                      <td className="px-4 py-3"><span className="inline-block min-w-[2.5rem] text-center px-2 py-1 rounded font-bold text-white text-[12px]" style={{ background: scoreColor(s.score) }}>{Math.round(s.score)}</span></td>
+                      <td className="px-4 py-3"><span className="inline-block min-w-10 text-center px-2 py-1 rounded font-bold text-white text-[12px]" style={{ background: scoreColor(s.score) }}>{Math.round(s.score)}</span></td>
                       <td className="px-4 py-3 max-w-[420px]">
                         <div className="text-[#10132A] leading-snug">{String(s.evidence?.event_title ?? "—")}</div>
                         <div className="text-[11px] text-[#94A3B8] mt-0.5">{fmtDate(s.event_date)}</div>

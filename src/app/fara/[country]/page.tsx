@@ -116,7 +116,7 @@ export default async function FaraCountryPage({
                   >
                     {agent.name}
                   </Link>
-                  <span className="text-[10px] font-medium text-[#64748B] bg-[#F5F7FA] px-2 py-0.5 rounded border border-[#D9DEE4] flex-shrink-0">
+                  <span className="text-[10px] font-medium text-[#64748B] bg-[#F5F7FA] px-2 py-0.5 rounded border border-[#D9DEE4] shrink-0">
                     {plural(agent.principalIds.length, "principal", "principals")}
                   </span>
                 </div>

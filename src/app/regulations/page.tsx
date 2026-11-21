@@ -100,7 +100,7 @@ const POSITION_MARK: Record<PositionType, string> = {
 };
 
 const POSITION_CLASS: Record<PositionType, string> = {
-  lobbied_for: "bg-[#8B2D1B]/8 text-[#8B2D1B]",
+  lobbied_for: "text-[#8B2D1B]",
   advocated_for: "bg-green-50 text-green-800",
   opposed: "bg-amber-50 text-amber-800",
   commented_on: "bg-[#F5F7FA] text-[#1A3656]",
@@ -223,14 +223,14 @@ export default async function RegulationLobbyingPage() {
               <SectorCard
                 key={s.sector}
                 href={sectorHref(s.sector)}
-                className="block rounded-lg border border-[#8B2D1B]/12 bg-[#FBF7EF] px-5 py-4 hover:border-[#8B2D1B]/30 transition-colors"
+                className="block rounded-lg border bg-[#FBF7EF] px-5 py-4 hover:border-[#8B2D1B]/30 transition-colors"
               >
                 <div className="text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B] font-semibold mb-1">
                   {SECTOR_LABELS[s.sector] ?? s.sector}
                 </div>
                 <div
                   className="text-[22px] tabular-nums text-[#6B1A1A] leading-none mb-1"
-                  style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                  style={{ fontFamily: "var(--font-instrument-serif), Georgia, serif" }}
                 >
                   {s.clientsWithFilings > 0 ? fmtDollar(s.clientsLdaSpendAllIssues) : "—"}
                 </div>
@@ -285,7 +285,7 @@ export default async function RegulationLobbyingPage() {
             <Link
               key={reg.familyKey}
               href={`/bill/${reg.id}`}
-              className="block rounded-lg border border-[#D9DEE4] bg-white px-5 py-4 hover:border-[#8B2D1B]/30 hover:shadow-sm transition-all"
+              className="block rounded-lg border border-[#D9DEE4] bg-white px-5 py-4 hover:border-[#8B2D1B]/30 hover:shadow-xs transition-all"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
@@ -348,7 +348,7 @@ export default async function RegulationLobbyingPage() {
                 </div>
 
                 {/* Right side stats */}
-                <div className="text-right flex-shrink-0 max-w-[180px]">
+                <div className="text-right shrink-0 max-w-[180px]">
                   <div className="text-[18px] tabular-nums text-[#1F1A17] leading-none font-display">
                     {reg.namedCount}
                   </div>
