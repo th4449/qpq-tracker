@@ -63,7 +63,9 @@
 // copies first: memo lines (a card-paid gift is itemized on one), transfers
 // to affiliates (24G) and lines under the minimum. Only FEC-sourced rows to
 // a recipient the PAC's filing names, dated inside the file's span, are
-// touched. Run it on the oth file, which holds every line. A PAC whose lines
+// touched, and only after the new lines are written: a PAC with a line that
+// failed to write keeps its copies. Run it on the oth file, which holds
+// every line. A PAC whose lines
 // come to under 90% of the FEC's "contributions to committees" figure
 // (--fec-totals webkNN.txt) is skipped: it gives in a way these lines do not
 // show. AIPAC's PAC passes on earmarked gifts, $53.7M in 2024 against $3.3M
@@ -381,6 +383,7 @@ async function main() {
   const gaps = { "before": 0, "0-14": 0, "15-30": 0, "31-60": 0, "61-90": 0, "91+": 0 };
   const surplus = { n: 0, amt: 0 };
   const surplusRows = [];
+  const unwritten = new Set(); // committees with a line whose recipient could not be resolved
   const fecContrib = new Map();
   if (FEC_TOTALS) {
     for (const line of fs.readFileSync(FEC_TOTALS, "latin1").split("\n")) {
@@ -414,7 +417,7 @@ async function main() {
     for (const r of mine) {
       p.fileAmt += r.amount;
       if (r.sub && subIds.has(r.sub)) { sum.dupN++; sum.dupAmt += r.amount; p.dup++; continue; }
-      if (!r.recipientId && !DRY_RUN) continue;
+      if (!r.recipientId && !DRY_RUN) { unwritten.add(cmte); continue; }
       const day = dayNumber(r.date);
       const c = cents(r.amount);
       const standIn = uncounted.find((e) => !consumed.has(e.id) && cents(e.amount) === c && e.date === r.date
@@ -551,11 +554,44 @@ async function main() {
   if (DRY_RUN) { console.log("\nDry run: nothing written."); return; }
 
   if (SET_ASIDE && !FEC_TOTALS) { console.error("ERROR, --set-aside-surplus needs --fec-totals"); process.exit(1); }
+  let inserted = 0;
+  let failed = 0;
+  let refused = 0; // same PAC, recipient, amount, day and transaction id as a stored line (donations_txn_id_uniq)
+  const cmteOfPayer = new Map([...payers].map(([cmte, e]) => [e.id, cmte]));
+  const failedPayers = new Set(); // committees with a line that failed to write
+  const batches = chunks(toInsert, BATCH);
+  for (let i = 0; i < batches.length; i++) {
+    let done = false;
+    for (let attempt = 0; attempt < 3 && !done; attempt++) {
+      const { error } = await supabase.from("donations").insert(batches[i]);
+      if (!error) { done = true; inserted += batches[i].length; break; }
+      if (/duplicate|unique/i.test(error.message)) break;
+      console.warn(`  batch ${i + 1} error: ${error.message.slice(0, 160)}`);
+      await sleep(3000 * (attempt + 1));
+    }
+    if (!done) {
+      // Row by row, so one refused row does not hold back the other 499.
+      for (const row of batches[i]) {
+        const { error } = await supabase.from("donations").insert(row);
+        if (!error) inserted++;
+        else if (/duplicate|unique/i.test(error.message)) refused++;
+        else { failed++; failedPayers.add(cmteOfPayer.get(row.donor_id)); console.warn(`  row ${row.metadata.fec_sub_id}: ${error.message.slice(0, 120)}`); }
+      }
+    }
+    if ((i + 1) % 20 === 0 || i === batches.length - 1) console.log(`  batch ${i + 1}/${batches.length}: ${inserted} inserted`);
+  }
+  console.log(`\nInserted ${inserted} rows. ${failed} failed. ${refused} refused as repeats of a stored line (same transaction id).`);
+
+  // Copies are set aside only after the lines that replace them are stored.
+  // A PAC with a line that failed to write, or a line whose recipient could
+  // not be resolved, keeps its copies: one of them may be the only record.
   if (SET_ASIDE) {
     let done = 0;
     let failedAside = 0;
     const today = new Date().toISOString().slice(0, 10);
-    const work = surplusRows.slice();
+    const blocked = new Set([...failedPayers, ...unwritten]);
+    const work = surplusRows.filter((r) => !blocked.has(r.cmte));
+    if (blocked.size) console.log(`\nSurplus rows kept for ${blocked.size} PACs with a line that was not written: ${[...blocked].slice(0, 12).join(", ")} (${surplusRows.length - work.length} rows)`);
     const worker = async () => {
       for (;;) {
         const r = work.pop();
@@ -579,31 +615,6 @@ async function main() {
     console.log(`\nSet aside ${done} surplus rows. ${failedAside} failed.`);
   }
 
-  let inserted = 0;
-  let failed = 0;
-  let refused = 0; // same PAC, recipient, amount, day and transaction id as a stored line (donations_txn_id_uniq)
-  const batches = chunks(toInsert, BATCH);
-  for (let i = 0; i < batches.length; i++) {
-    let done = false;
-    for (let attempt = 0; attempt < 3 && !done; attempt++) {
-      const { error } = await supabase.from("donations").insert(batches[i]);
-      if (!error) { done = true; inserted += batches[i].length; break; }
-      if (/duplicate|unique/i.test(error.message)) break;
-      console.warn(`  batch ${i + 1} error: ${error.message.slice(0, 160)}`);
-      await sleep(3000 * (attempt + 1));
-    }
-    if (!done) {
-      // Row by row, so one refused row does not hold back the other 499.
-      for (const row of batches[i]) {
-        const { error } = await supabase.from("donations").insert(row);
-        if (!error) inserted++;
-        else if (/duplicate|unique/i.test(error.message)) refused++;
-        else { failed++; console.warn(`  row ${row.metadata.fec_sub_id}: ${error.message.slice(0, 120)}`); }
-      }
-    }
-    if ((i + 1) % 20 === 0 || i === batches.length - 1) console.log(`  batch ${i + 1}/${batches.length}: ${inserted} inserted`);
-  }
-  console.log(`\nInserted ${inserted} rows. ${failed} failed. ${refused} refused as repeats of a stored line (same transaction id).`);
   if (failed === 0) await refreshHomepageStatsCache();
 }
 
