@@ -51,12 +51,17 @@ const securityHeaders = [
 const nextConfig = {
   // Do not advertise the framework in every response.
   poweredByHeader: false,
-  webpack: (config) => {
-    // Markdown documents (the data center study in docs/reports) are
-    // imported as source text and rendered with react-markdown.
-    config.module.rules.push({ test: /\.md$/, type: "asset/source" });
-    return config;
+  turbopack: {
+    // The app is the whole project. Without this, a stray lockfile in a
+    // parent folder makes Next.js treat that folder as the root.
+    root: import.meta.dirname,
+    rules: {
+      // Markdown documents (the data center study in docs/reports) are
+      // imported as source text and rendered with react-markdown.
+      "*.md": { type: "text" },
+    },
   },
+  outputFileTracingRoot: import.meta.dirname,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
