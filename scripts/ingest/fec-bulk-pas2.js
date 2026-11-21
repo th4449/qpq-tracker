@@ -54,6 +54,21 @@
 // lines, which means it is a memo line or comes from a superseded filing.
 // Stored rows that are memo lines in this file are reported, not changed.
 //
+// Surplus rows (--set-aside-surplus). Once a PAC's own lines are all stored,
+// a recipient-side or legacy row to the same recipient that no line answers
+// for counts money twice: a copy dated outside the 90-day window, or one
+// gift the two filers split differently ($5,000 against $2,500 twice). They
+// ran 5 to 8% above the FEC's 2024 totals on 2026-11-21. The flag marks them
+// quarantined (reversible). Lines that are not loaded still answer for their
+// copies first: memo lines (a card-paid gift is itemized on one), transfers
+// to affiliates (24G) and lines under the minimum. Only FEC-sourced rows to
+// a recipient the PAC's filing names, dated inside the file's span, are
+// touched. Run it on the oth file, which holds every line. A PAC whose lines
+// come to under 90% of the FEC's "contributions to committees" figure
+// (--fec-totals webkNN.txt) is skipped: it gives in a way these lines do not
+// show. AIPAC's PAC passes on earmarked gifts, $53.7M in 2024 against $3.3M
+// of its own lines, and the recipients' rows for those are not copies.
+//
 // Rows are written as source fec_pac_outflows (loader fec_bulk_pas2) so the
 // cross-filer rule in _lib.js insertDonationDeduped treats them as the
 // payer's side when a recipient's Schedule A is loaded later.
@@ -101,6 +116,9 @@ const WINDOW_BEFORE = parseInt(argVal("--window-before") || "10", 10);
 const WINDOW_AFTER = parseInt(argVal("--window-after") || "90", 10);
 const BATCH = 500;
 const TYPES = new Set(["24K", "24Z"]);
+const MATCH_ONLY_TYPES = new Set(["24G", "24I", "24T"]); // transfers to affiliates and earmarks passed on: answer for a stored copy, never loaded
+const SET_ASIDE = args.includes("--set-aside-surplus");
+const FEC_TOTALS = argVal("--fec-totals"); // webkNN.txt: field 23 is contributions to other committees
 const PAYER_SOURCES = new Set(["fec_pac_outflows", "fec_pac_disbursements"]);
 
 const fmt = (n) =>
@@ -148,17 +166,27 @@ async function readLines(file, wanted) {
   const skipped = { otherType: new Map(), memo: 0, memoAmt: 0, noDate: 0 };
   const memoSubs = new Set();    // memo lines: the FEC's totals leave these out
   const countedSubs = new Set(); // every line the FEC counts
+  const matchOnly = [];          // memo lines and transfers to affiliates
   const rl = readline.createInterface({ input: fs.createReadStream(file, { encoding: "latin1" }), crlfDelay: Infinity });
   for await (const line of rl) {
     const f = line.split("|");
     if (!wanted.has(f[COL.cmte])) continue;
     const tp = f[COL.tp];
-    if (!TYPES.has(tp)) { skipped.otherType.set(tp, (skipped.otherType.get(tp) || 0) + 1); continue; }
+    const matchOnlyType = MATCH_ONLY_TYPES.has(tp);
+    if (!TYPES.has(tp) && !matchOnlyType) { skipped.otherType.set(tp, (skipped.otherType.get(tp) || 0) + 1); continue; }
     const amount = Number(f[COL.amt]);
     if (!Number.isFinite(amount) || amount === 0) continue;
-    if ((f[COL.memo] || "").toUpperCase() === "X") {
-      skipped.memo++; skipped.memoAmt += amount;
-      if (f[COL.sub]) memoSubs.add(f[COL.sub]);
+    const isMemo = (f[COL.memo] || "").toUpperCase() === "X";
+    if (isMemo || matchOnlyType) {
+      if (isMemo && !matchOnlyType) {
+        skipped.memo++; skipped.memoAmt += amount;
+        if (f[COL.sub]) memoSubs.add(f[COL.sub]);
+      } else if (!isMemo) skipped.otherType.set(tp, (skipped.otherType.get(tp) || 0) + 1);
+      const d = isoDate(f[COL.date]);
+      if (amount > 0 && d) {
+        matchOnly.push({ cmte: f[COL.cmte], amount, date: d, name: f[COL.name], other: f[COL.other] || null,
+          cand: (COL.cand >= 0 && f[COL.cand]) || null, tran: f[COL.tran] || null, sub: f[COL.sub] || null, matchOnly: true });
+      }
       continue;
     }
     if (f[COL.sub]) countedSubs.add(f[COL.sub]);
@@ -173,7 +201,7 @@ async function readLines(file, wanted) {
     if (!byPac.has(row.cmte)) byPac.set(row.cmte, []);
     byPac.get(row.cmte).push(row);
   }
-  return { byPac, skipped, memoSubs, countedSubs };
+  return { byPac, skipped, memoSubs, countedSubs, matchOnly };
 }
 
 // A negative line cancels the latest matching positive line on or before it.
@@ -234,7 +262,7 @@ async function main() {
   const missingPayers = ids.filter((id) => !payers.has(id));
   if (missingPayers.length) console.log(`  No PAC entity for ${missingPayers.length} ids: ${missingPayers.slice(0, 10).join(", ")}`);
 
-  const { byPac, skipped, memoSubs, countedSubs } = await readLines(FILE, new Set(payers.keys()));
+  const { byPac, skipped, memoSubs, countedSubs, matchOnly } = await readLines(FILE, new Set(payers.keys()));
   console.log(`  PACs with lines in the file: ${byPac.size}`);
   console.log(`  Left out: ${skipped.memo} memo lines (${fmt(skipped.memoAmt)}), ${skipped.noDate} undated, other types ${JSON.stringify(Object.fromEntries(skipped.otherType))}`);
 
@@ -245,15 +273,16 @@ async function main() {
     const { kept, cancelled, unmatched } = cancelVoids(rows);
     tally.cancelled += cancelled; tally.unmatchedNeg += unmatched;
     for (const r of kept) {
-      if (r.amount < MIN_AMOUNT) { tally.underMin++; tally.underMinAmt += r.amount; continue; }
+      if (r.amount < MIN_AMOUNT) { tally.underMin++; tally.underMinAmt += r.amount; matchOnly.push({ ...r, matchOnly: true }); continue; }
       lines.push(r);
     }
   }
   console.log(`  Lines kept: ${lines.length} (${fmt(lines.reduce((a, r) => a + r.amount, 0))}); ${tally.cancelled} voided lines cancelled, ${tally.unmatchedNeg} unmatched negatives skipped, ${tally.underMin} under the minimum (${fmt(tally.underMinAmt)})`);
 
   // Recipients: the committee first, then the candidate.
-  const committeeIds = [...new Set(lines.map((r) => r.other).filter(Boolean))];
-  const candidateIds = [...new Set(lines.map((r) => r.cand).filter(Boolean))];
+  const everyLine = lines.concat(matchOnly);
+  const committeeIds = [...new Set(everyLine.map((r) => r.other).filter(Boolean))];
+  const candidateIds = [...new Set(everyLine.map((r) => r.cand).filter(Boolean))];
   const committeeEntity = new Map();
   for (const e of await fetchIn("entities", "id, type, sectors, external_ids", "external_ids->>fec_committee_id", committeeIds)) {
     const id = e.external_ids.fec_committee_id;
@@ -284,13 +313,13 @@ async function main() {
 
   const stubs = new Map(); // committee id -> { name, cand }
   let noRecipient = 0;
-  for (const r of lines) {
+  for (const r of everyLine) {
     const viaCommittee = r.other && committeeEntity.get(r.other);
     const viaCandidate = r.cand && candidateEntity.get(r.cand);
     r.committeeId = viaCommittee ? viaCommittee.id : null;
     r.personId = viaCandidate ? viaCandidate.id : null;
     r.recipientId = r.committeeId || r.personId;
-    if (!r.recipientId) {
+    if (!r.recipientId && !r.matchOnly) {
       if (r.other) stubs.set(r.other, { name: r.name, cand: r.cand });
       else noRecipient++;
     }
@@ -351,6 +380,15 @@ async function main() {
   const storedMemo = { n: 0, amt: 0 };
   const gaps = { "before": 0, "0-14": 0, "15-30": 0, "31-60": 0, "61-90": 0, "91+": 0 };
   const surplus = { n: 0, amt: 0 };
+  const surplusRows = [];
+  const fecContrib = new Map();
+  if (FEC_TOTALS) {
+    for (const line of fs.readFileSync(FEC_TOTALS, "latin1").split("\n")) {
+      const f = line.split("|");
+      if (f[0]) fecContrib.set(f[0], Number(f[22] || 0));
+    }
+  }
+  const notWhole = [];
   const perPac = [];
   for (const cmte of byPac.keys()) {
     const payer = payers.get(cmte);
@@ -358,9 +396,12 @@ async function main() {
     if (mine.length === 0) continue;
     const have = stored.get(payer.id) || [];
     const subIds = new Set(have.map((r) => r.sub).filter(Boolean));
+    // Only FEC-sourced rows can be another filer's copy of a line. A state
+    // filing's row to the same person is a different gift.
     const copies = have.filter((r) => countable(r) && r.date
       && !["independent_expenditure", "electioneering_communication"].includes(r.type || "")
-      && !(PAYER_SOURCES.has(r.src) && r.sub));
+      && !(PAYER_SOURCES.has(r.src) && r.sub)
+      && ((r.src || "").startsWith("fec_") || (!r.src && r.tran)));
     // Payer-side rows this file does not count: memo lines and lines from a
     // filing since superseded. One of these can be standing in for a line.
     const uncounted = have.filter((r) => countable(r) && r.date && PAYER_SOURCES.has(r.src) && r.sub
@@ -432,9 +473,28 @@ async function main() {
     const first = mine[0].date;
     const last = mine[mine.length - 1].date;
     p.surplus = 0; p.surplusAmt = 0;
+    // Lines that are not loaded answer for their copies before anything is
+    // called surplus.
+    for (const r of matchOnly) {
+      if (r.cmte !== cmte || (r.sub && subIds.has(r.sub))) continue;
+      const day = dayNumber(r.date);
+      const c = cents(r.amount);
+      const match = copies
+        .filter((e) => {
+          if (consumed.has(e.id) || cents(e.amount) !== c) return false;
+          const gap = dayNumber(e.date) - day;
+          return gap >= -WINDOW_BEFORE && gap <= WINDOW_AFTER && (e.recipient_id === r.committeeId || e.recipient_id === r.personId);
+        })
+        .sort((a, b) => Math.abs(dayNumber(a.date) - day) - Math.abs(dayNumber(b.date) - day))[0];
+      if (match) consumed.add(match.id);
+    }
+    const wholeRecord = !FEC_TOTALS || p.fileAmt >= 0.9 * (fecContrib.get(cmte) || 0);
+    if (!wholeRecord) notWhole.push(`${cmte} ${payer.name.slice(0, 40)} (lines ${fmt(p.fileAmt)}, FEC ${fmt(fecContrib.get(cmte) || 0)})`);
     for (const e of copies) {
+      if (!wholeRecord) break;
       if (consumed.has(e.id) || !recipients.has(e.recipient_id) || e.date < first || e.date > last) continue;
       p.surplus++; p.surplusAmt += Number(e.amount);
+      surplusRows.push({ id: e.id, amount: Number(e.amount), cmte, src: e.src || "(none)" });
     }
     surplus.n += p.surplus; surplus.amt += p.surplusAmt;
     perPac.push(p);
@@ -483,7 +543,41 @@ async function main() {
   }
   if (LOG_FILE) fs.writeFileSync(LOG_FILE, perPac.map((p) => JSON.stringify(p)).join("\n") + "\n");
 
+  if (notWhole.length) console.log(`  Skipped for surplus, lines are not the whole record: ${notWhole.join(" ; ")}`);
+  const bySrc = {};
+  for (const r of surplusRows) { bySrc[r.src] = bySrc[r.src] || { n: 0, amt: 0 }; bySrc[r.src].n++; bySrc[r.src].amt += r.amount; }
+  console.log(`  Surplus rows by source: ${Object.entries(bySrc).map(([k, v]) => `${k} ${v.n} ${fmt(v.amt)}`).join(" ; ") || "none"}`);
+
   if (DRY_RUN) { console.log("\nDry run: nothing written."); return; }
+
+  if (SET_ASIDE && !FEC_TOTALS) { console.error("ERROR, --set-aside-surplus needs --fec-totals"); process.exit(1); }
+  if (SET_ASIDE) {
+    let done = 0;
+    let failedAside = 0;
+    const today = new Date().toISOString().slice(0, 10);
+    const work = surplusRows.slice();
+    const worker = async () => {
+      for (;;) {
+        const r = work.pop();
+        if (!r) return;
+        const { data, error } = await supabase.from("donations").select("metadata").eq("id", r.id).maybeSingle();
+        if (error || !data) { failedAside++; continue; }
+        if (data.metadata.quarantined === "true") continue;
+        const { error: updErr } = await supabase.from("donations").update({
+          metadata: {
+            ...data.metadata,
+            quarantined: "true",
+            quarantined_reason: `No line of the payer's own FEC filing answers for this row; the PAC's itemized lines to this recipient are all stored (${LOADER}, committee ${r.cmte})`,
+            quarantined_in: "scripts/ingest/fec-bulk-pas2.js --set-aside-surplus",
+            quarantined_on: today,
+          },
+        }).eq("id", r.id);
+        if (updErr) failedAside++; else done++;
+      }
+    };
+    await Promise.all(Array.from({ length: 8 }, worker));
+    console.log(`\nSet aside ${done} surplus rows. ${failedAside} failed.`);
+  }
 
   let inserted = 0;
   let failed = 0;

@@ -20,7 +20,16 @@
 //   No entity: one is created as a PAC with the registered name. If the name
 //   is held by a PAC row with no committee id (an older hand-made stub), that
 //   row takes the id instead.
-// Sector tags are never removed.
+// Additions never remove a tag.
+//
+// Corrections (--corrections file). A second reviewed file, tab separated:
+// fec_committee_id, remove, add, reason, registered_name. On 2026-11-21 a
+// read of all 522 older sector PACs found 104 on the wrong list: leadership
+// PACs and joint fundraising committees that had picked up a tag, unions,
+// issue groups (Human Rights Campaign under insurance, 1199 SEIU under
+// finance), and companies in another business (a steel maker under fossil
+// fuels, music companies under tech). The removed tag is kept on the row in
+// metadata.sectors_removed with the reason, as migration 252 did.
 //
 // After it runs, load the new PACs' giving with fec-bulk-pas2.js.
 //
@@ -61,7 +70,46 @@ function withSectors(entity, sectors) {
   };
 }
 
+async function correct(file) {
+  const rows = fs.readFileSync(file, "utf-8").split("\n").slice(1).filter(Boolean).map((l) => {
+    const [id, remove, add, reason] = l.split("\t");
+    const list = (x) => (x || "").split(",").map((v) => v.trim()).filter(Boolean);
+    return { id, remove: list(remove), add: list(add), reason };
+  });
+  console.log(`Sector corrections: ${rows.length} committees. Dry run: ${DRY_RUN}`);
+  let changed = 0; let already = 0; let missing = 0; let failed = 0;
+  for (const row of rows) {
+    const found = await findEntities(row.id);
+    const entity = found.find((e) => e.type === "pac" && e.external_ids && e.external_ids.fec_committee_id === row.id) || found[0];
+    if (!entity) { missing++; console.log(`  no entity for ${row.id}`); continue; }
+    const have = entity.sectors || [];
+    const sectors = Array.from(new Set(have.filter((s) => !row.remove.includes(s)).concat(row.add)));
+    if (sectors.length === have.length && sectors.every((s) => have.includes(s))) { already++; continue; }
+    changed++;
+    console.log(`  ${row.id} ${entity.name.slice(0, 50)}: ${have.join(",")} -> ${sectors.join(",") || "(none)"}`);
+    if (DRY_RUN) continue;
+    const meta = entity.metadata || {};
+    const src = { ...(meta.sector_source || {}) };
+    for (const k of Object.keys(src)) if (Array.isArray(src[k])) src[k] = src[k].filter((s) => !row.remove.includes(s));
+    if (row.add.length) src.curated = Array.from(new Set([...(src.curated || []), ...row.add]));
+    const { error } = await supabase.from("entities").update({
+      sectors,
+      metadata: {
+        ...meta,
+        sector_source: src,
+        sectors_removed: Array.from(new Set([...(meta.sectors_removed || []), ...row.remove.filter((s) => have.includes(s))])),
+        sectors_removed_on: TODAY,
+        sectors_removed_reason: row.reason,
+        sector_list_reviewed_on: TODAY,
+      },
+    }).eq("id", entity.id);
+    if (error) { failed++; console.warn(`    update failed: ${error.message.slice(0, 140)}`); }
+  }
+  console.log(`\nChanged ${changed}, already as stated ${already}, no entity ${missing}, failed ${failed}.`);
+}
+
 async function main() {
+  if (argVal("--corrections")) return correct(argVal("--corrections"));
   if (!FILE || !fs.existsSync(FILE)) { console.error("ERROR, --file is required"); process.exit(1); }
   const rows = fs.readFileSync(FILE, "utf-8").split("\n").slice(1).filter(Boolean).map((l) => {
     const [id, sectors, name, connected] = l.split("\t");
