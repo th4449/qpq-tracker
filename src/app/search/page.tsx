@@ -154,7 +154,7 @@ export default async function SearchPage({
                   <Link
                     key={e.id}
                     href={`/entity/${e.id}`}
-                    className="block bg-white border border-[#D9DEE4] rounded px-4 py-3 hover:border-[#1A3656]/40 transition-colors shadow-sm"
+                    className="block bg-white border border-[#D9DEE4] rounded px-4 py-3 hover:border-[#1A3656]/40 transition-colors shadow-xs"
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-medium text-[#10132A]">{e.name}</span>
@@ -186,7 +186,7 @@ export default async function SearchPage({
                   <Link
                     key={o.id}
                     href={`/bill/${o.id}`}
-                    className="block bg-white border border-[#D9DEE4] rounded px-4 py-3 shadow-sm hover:border-[#1A3656]/40 transition-colors"
+                    className="block bg-white border border-[#D9DEE4] rounded px-4 py-3 shadow-xs hover:border-[#1A3656]/40 transition-colors"
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-medium text-[#10132A]">{o.title}</span>

@@ -48,7 +48,7 @@ export default async function AdminLoginPage(
             required
             autoFocus
             autoComplete="current-password"
-            className="w-full rounded-md border border-[#D9DEE4] px-3 py-2 text-[13px] text-[#1A3656] focus:outline-none focus:ring-2 focus:ring-[#1A3656]/30"
+            className="w-full rounded-md border border-[#D9DEE4] px-3 py-2 text-[13px] text-[#1A3656] focus:outline-hidden focus:ring-2 focus:ring-[#1A3656]/30"
           />
         </label>
         <button

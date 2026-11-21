@@ -221,7 +221,7 @@ export function TradingTimeline({
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="text-[12px] border border-[#D9DEE4] rounded px-2 py-1 bg-white text-[#10132A] focus:outline-none focus:ring-1 focus:ring-[#2563EB]/30"
+              className="text-[12px] border border-[#D9DEE4] rounded px-2 py-1 bg-white text-[#10132A] focus:outline-hidden focus:ring-1 focus:ring-[#2563EB]/30"
             >
               <option value="all">All event types</option>
               {categories.map((cat) => (
@@ -299,7 +299,7 @@ export function TradingTimeline({
                 style={{ left: `${pct}%` }}
               >
                 <div className="border-l border-[#E8ECF0] h-full" />
-                <div className="absolute -bottom-0 bg-[#F5F7FA] border-t border-[#E8ECF0] px-2 py-1">
+                <div className="absolute bottom-0 bg-[#F5F7FA] border-t border-[#E8ECF0] px-2 py-1">
                   <span className="text-[9px] text-[#94A3B8] font-medium uppercase">
                     {month.toLocaleDateString("en-US", {
                       month: "short",

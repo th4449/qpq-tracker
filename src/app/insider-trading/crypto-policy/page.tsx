@@ -85,7 +85,7 @@ export default async function CryptoPolicyPage() {
             {stats.map((x) => (
               <div key={x.label} className="py-4 px-3 text-center" style={{ background: "rgba(255,255,255,0.03)" }}>
                 <div className="text-[20px] font-bold tracking-tight text-white leading-none">{x.n}</div>
-                <div className="text-[9px] text-white/40 mt-1.5 uppercase tracking-[0.1em] font-medium">{x.label}</div>
+                <div className="text-[9px] text-white/40 mt-1.5 uppercase tracking-widest font-medium">{x.label}</div>
               </div>
             ))}
           </div>
@@ -152,7 +152,7 @@ export default async function CryptoPolicyPage() {
                     {chains.map((c) => (
                       <tr key={`${c.asset_symbol}-${c.event_id}`} className="border-b border-[#F1F4F7] hover:bg-[#FAFBFC] align-top">
                         <td className="px-4 py-3">
-                          <span className="inline-block min-w-[2.5rem] text-center px-2 py-1 rounded font-bold text-white text-[12px]" style={{ background: c.score >= 70 ? "#8B1A1A" : c.score >= 45 ? "#B45309" : "#64748B" }}>{Math.round(c.score)}</span>
+                          <span className="inline-block min-w-10 text-center px-2 py-1 rounded font-bold text-white text-[12px]" style={{ background: c.score >= 70 ? "#8B1A1A" : c.score >= 45 ? "#B45309" : "#64748B" }}>{Math.round(c.score)}</span>
                         </td>
                         <td className="px-4 py-3 font-semibold whitespace-nowrap"><Link href={`/insider-trading/crypto-policy/${c.asset_symbol}`} className="text-[#2563EB] hover:text-[#1A3656]">{c.asset_symbol.replace(/USD$/, "")}</Link></td>
                         <td className="px-4 py-3 max-w-[320px]">

@@ -103,7 +103,7 @@ function SpendersTab({ data }: { data: LobbyingSpender[] }) {
                   #{i + 1}
                 </span>
                 <span
-                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  className="w-2 h-2 rounded-full shrink-0"
                   style={{
                     backgroundColor:
                       ENTITY_COLORS[spender.entity_type] || "#94A3B8",
@@ -135,7 +135,7 @@ function SpendersTab({ data }: { data: LobbyingSpender[] }) {
               )}
             </div>
 
-            <div className="text-right flex-shrink-0">
+            <div className="text-right shrink-0">
               <p className="text-[14px] text-[#10132A]">
                 {formatDollars(spender.total_spent)}
               </p>
@@ -204,7 +204,7 @@ function FirmsTab({ data }: { data: LobbyingFirm[] }) {
                 {firm.client_count} clients
               </p>
             </div>
-            <div className="text-right flex-shrink-0">
+            <div className="text-right shrink-0">
               <p className="text-[14px] text-[#10132A]">
                 {formatDollars(firm.total_income)}
               </p>
@@ -268,7 +268,7 @@ function IssuesTab({ data }: { data: LobbyingIssueBreakdown[] }) {
                 </p>
               )}
             </div>
-            <div className="text-right flex-shrink-0">
+            <div className="text-right shrink-0">
               <p className="text-[14px] text-[#10132A]">
                 {formatDollars(issue.total_spent)}
               </p>
@@ -326,7 +326,7 @@ function BillsTab({ data }: { data: BillLobbyingActivity[] }) {
                 </p>
               )}
             </div>
-            <div className="text-right flex-shrink-0">
+            <div className="text-right shrink-0">
               <p className="text-[14px] text-[#10132A]">
                 {bill.client_count} clients
               </p>
@@ -389,7 +389,7 @@ function TrendsTab({
                 style={{ height: `${heightPct}%` }}
               />
 
-              <p className="text-[9px] text-[#94A3B8] mt-1.5 rotate-[-45deg] origin-top-left whitespace-nowrap">
+              <p className="text-[9px] text-[#94A3B8] mt-1.5 -rotate-45 origin-top-left whitespace-nowrap">
                 {d.year}
               </p>
             </div>

@@ -135,7 +135,7 @@ export default async function LeaderboardPage() {
             Top Donors
           </h2>
           {(topDonors ?? []).length > 0 ? (
-            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-xs">
               <table className="w-full text-[13px]">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -187,7 +187,7 @@ export default async function LeaderboardPage() {
                 Listed separately. A joint-fundraising committee&apos;s outflows are transfers of
                 its donors&apos; money to the participant committees, not giving of its own.
               </p>
-              <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+              <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-xs">
                 <table className="w-full text-[13px]">
                   <thead className="bg-[#F5F7FA] text-left text-[#475569]">
                     <tr>
@@ -222,7 +222,7 @@ export default async function LeaderboardPage() {
             Top Recipients
           </h2>
           {(topRecipients ?? []).length > 0 ? (
-            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-xs">
               <table className="w-full text-[13px]">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -262,7 +262,7 @@ export default async function LeaderboardPage() {
             Top PAC Spenders
           </h2>
           {(topPacSpenders ?? []).length > 0 ? (
-            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-xs">
               <table className="w-full text-[13px]">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -318,7 +318,7 @@ export default async function LeaderboardPage() {
             Most Connected
           </h2>
           {(topConnected ?? []).length > 0 ? (
-            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-xs">
               <table className="w-full text-[13px]">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -364,7 +364,7 @@ export default async function LeaderboardPage() {
             Bills with Most Connections
           </h2>
           {(topConnectedBills ?? []).length > 0 ? (
-            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-xs">
               <table className="w-full text-[13px]">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -404,7 +404,7 @@ export default async function LeaderboardPage() {
             Most Voted-On Bills
           </h2>
           {(topVotedBills ?? []).length > 0 ? (
-            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-xs">
               <table className="w-full text-[13px]">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
@@ -444,7 +444,7 @@ export default async function LeaderboardPage() {
             FARA Registrants by Country
           </h2>
           {(faraByCountry ?? []).length > 0 ? (
-            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
+            <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-xs">
               <table className="w-full text-[13px]">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>

@@ -11,7 +11,7 @@ export const metadata = {
     "Two kinds of insider trading, corporate Form 4 trades and Congressional stock trades, explained and tracked side by side.",
 };
 
-const serif = { fontFamily: "var(--font-serif), Georgia, serif" } as const;
+const serif = { fontFamily: "var(--font-instrument-serif), Georgia, serif" } as const;
 
 const HERO_INTRO =
   "This section covers two kinds of insider: corporate insiders trading their own company's stock, and members of Congress trading stocks while they hold office. Both must disclose their trades. The disclosures show when each trade was made.";
@@ -147,7 +147,7 @@ export default async function InsiderTradingLanding() {
           <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#E0A458] mb-3">
             Conflict of interest
           </div>
-          <h1 className="text-[40px] sm:text-[56px] leading-[1.0] tracking-[-0.025em] text-[#F5EFE6] mb-5" style={serif}>
+          <h1 className="text-[40px] sm:text-[56px] leading-none tracking-tight text-[#F5EFE6] mb-5" style={serif}>
             Insider trading
           </h1>
           <p className="text-[16px] sm:text-[18px] leading-[1.55] text-[#F5EFE6]/65 max-w-[640px]">
@@ -161,7 +161,7 @@ export default async function InsiderTradingLanding() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {cards.map((card) => (
               <Link key={card.href} href={card.href} className="group block">
-                <div className="h-full rounded-xl border border-[#8B2D1B]/12 bg-[#FBF7EF] overflow-hidden" style={{ borderLeft: `3px solid ${card.accent}` }}>
+                <div className="h-full rounded-xl border bg-[#FBF7EF] overflow-hidden" style={{ borderLeft: `3px solid ${card.accent}` }}>
                   <div className="p-6 sm:p-7">
                     <div className="flex items-center gap-3 mb-3">
                       <div className="w-10 h-10 rounded-lg bg-[#1F1410] flex items-center justify-center text-[#E0A458]">
@@ -173,7 +173,7 @@ export default async function InsiderTradingLanding() {
                       </div>
                     </div>
                     <p className="text-[14px] leading-[1.55] text-[#64748B] mb-5">{card.blurb}</p>
-                    <div className="flex items-baseline gap-6 pt-4 border-t border-[#8B2D1B]/12">
+                    <div className="flex items-baseline gap-6 pt-4 border-t">
                       {card.stats.map((s) => (
                         <div key={s.label}>
                           <div className="text-[20px] tabular-nums text-[#6B1A1A] leading-none" style={serif}>{s.n}</div>

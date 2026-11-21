@@ -251,7 +251,7 @@ export function ThinkTanksClient({
           placeholder="Search think tanks, funders, or policies..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full max-w-md px-3 py-2 text-[13px] border border-gray-200 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#C62828]/20 focus:border-[#C62828]"
+          className="w-full max-w-md px-3 py-2 text-[13px] border border-gray-200 rounded-md bg-white focus:outline-hidden focus:ring-2 focus:ring-[#C62828]/20 focus:border-[#C62828]"
         />
       </div>
 
@@ -356,7 +356,7 @@ function PipelineTab({
         <select
           value={selectedTank}
           onChange={(e) => onSelectTank(e.target.value)}
-          className="px-3 py-2 text-[13px] border border-gray-200 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#C62828]/20"
+          className="px-3 py-2 text-[13px] border border-gray-200 rounded-md bg-white focus:outline-hidden focus:ring-2 focus:ring-[#C62828]/20"
         >
           <option value="all">All Think Tanks</option>
           {thinkTanks.map((tt) => (

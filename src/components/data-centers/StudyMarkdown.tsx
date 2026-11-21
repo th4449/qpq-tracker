@@ -51,7 +51,7 @@ export function StudyMarkdown({ source }: { source: string }) {
           h1: ({ children }) => <h1 className={`${H} text-[26px] leading-[1.2] mt-2 mb-5`}>{children}</h1>,
           h2: ({ children }) => {
             const t = textOf(children);
-            return <h2 id={headingId(t)} className={`${H} text-[21px] leading-[1.25] mt-12 mb-4 pt-6 border-t border-[#E2E8F0]`}>{children}</h2>;
+            return <h2 id={headingId(t)} className={`${H} text-[21px] leading-tight mt-12 mb-4 pt-6 border-t border-[#E2E8F0]`}>{children}</h2>;
           },
           h3: ({ children }) => {
             const t = textOf(children);
@@ -68,7 +68,7 @@ export function StudyMarkdown({ source }: { source: string }) {
                 href={h}
                 target={external ? "_blank" : undefined}
                 rel={external ? "noopener noreferrer" : undefined}
-                className="text-[#2563EB] underline decoration-[#BFDBFE] underline-offset-2 hover:decoration-[#2563EB] break-words"
+                className="text-[#2563EB] underline decoration-[#BFDBFE] underline-offset-2 hover:decoration-[#2563EB] wrap-break-word"
               >
                 {children}
               </a>

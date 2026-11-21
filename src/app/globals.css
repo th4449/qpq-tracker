@@ -1,7 +1,3 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 /*
  * Global styles for the Quid Pro Quo (QPQ) Tracker.
  *
@@ -13,6 +9,154 @@
  * CSS variables follow the shadcn/ui convention so any shadcn component
  * added later inherits the palette automatically.
  */
+
+/*
+ * Tailwind reads class names from src/app and src/components only, the
+ * folders the Tailwind 3 config listed. Left to detect files by itself it
+ * also reads src/lib, and classes written there that never rendered would
+ * start to.
+ */
+@import "tailwindcss" source(none);
+@import "./tailwind-v3-palette.css";
+@source "../app";
+@source "../components";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * hover: styles apply on touch screens too, as they did under Tailwind 3.
+ * Tailwind 4 limits them to devices that can hover.
+ */
+@custom-variant hover (&:hover);
+
+@utility container {
+  margin-inline: auto;
+  padding-inline: 2rem;
+  @media (width >= --theme(--breakpoint-sm)) {
+    max-width: none;
+  }
+  @media (width >= 1400px) {
+    max-width: 1400px;
+  }
+}
+
+@theme {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-entity-person: #3b82f6;
+  --color-entity-organization: #22c55e;
+  --color-entity-pac: #f97316;
+  --color-entity-government: #ef4444;
+  --color-entity-legislative: #a855f7;
+
+  /*
+    Tailwind 3 line heights for the text sizes, as fixed lengths. Tailwind 4
+    ships them as ratios, which a child with its own font size inherits and
+    recomputes: an 11px label inside text-sm went from 20px to 15.7px.
+  */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+  /*
+    More v3 defaults kept: buttons show the pointer cursor, form fields
+    keep the browser's own background (v4 makes them transparent), and
+    dropdown options and table cells keep the browser's padding (v4 zeroes
+    the padding of every element).
+  */
+  option {
+    padding: 0 2px 1px;
+  }
+  td,
+  th {
+    padding: 1px;
+  }
+  /* v3's placeholder color. v4 uses the field's text color at half strength. */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  input:where(:not([type="button"], [type="submit"], [type="reset"])),
+  select,
+  textarea {
+    background-color: Field;
+  }
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+@utility font-display {
+  /* Serif display face used for editorial headings and large figures */
+  font-family: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
+}
+
+@utility rule-top {
+  /* Institutional thin rule dividers */
+  @apply border-t;
+  border-color: hsl(var(--aca-rule));
+}
+
+@utility rule-bottom {
+  @apply border-b;
+  border-color: hsl(var(--aca-rule));
+}
 
 @layer base {
   :root {
@@ -68,26 +212,7 @@
   }
   /* Bloomberg-style monospace numbers in data contexts */
   .font-data {
-    font-family: var(--font-mono), var(--font-geist-mono), "Menlo", monospace;
+    font-family: var(--font-jetbrains-mono), var(--font-geist-mono), "Menlo", monospace;
     font-variant-numeric: tabular-nums;
-  }
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-  /* Serif display face used for editorial headings and large figures */
-  .font-display {
-    font-family: var(--font-serif), Georgia, "Times New Roman", serif;
-  }
-  /* Institutional thin rule dividers */
-  .rule-top {
-    @apply border-t;
-    border-color: hsl(var(--aca-rule));
-  }
-  .rule-bottom {
-    @apply border-b;
-    border-color: hsl(var(--aca-rule));
   }
 }

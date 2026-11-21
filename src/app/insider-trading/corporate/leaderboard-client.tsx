@@ -246,7 +246,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <div className="text-[11px] uppercase tracking-wider text-neutral-500">{label}</div>
-      <div className="mt-0.5 break-words text-neutral-200">{value}</div>
+      <div className="mt-0.5 wrap-break-word text-neutral-200">{value}</div>
     </div>
   );
 }

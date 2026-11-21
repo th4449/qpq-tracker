@@ -51,7 +51,7 @@ export function SearchInput({ initialQuery = "" }: { initialQuery?: string }) {
         value={value}
         onChange={handleChange}
         placeholder="Search entities, bills, or policy outcomes ..."
-        className="w-full h-11 pl-10 pr-4 bg-white border border-[#D9DEE4] rounded-lg text-sm text-[#10132A] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB]"
+        className="w-full h-11 pl-10 pr-4 bg-white border border-[#D9DEE4] rounded-lg text-sm text-[#10132A] placeholder:text-[#64748B] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB] focus:border-[#2563EB]"
         autoFocus
       />
     </div>

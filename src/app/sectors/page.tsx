@@ -432,7 +432,7 @@ export default async function SectorsPage() {
                     )}
                     {sector.topEntities.map((entity) => (
                       <div key={entity.entity_id} className="flex items-center gap-2">
-                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium flex-shrink-0 ${typeBadgeClass(entity.entity_type)}`}>
+                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium shrink-0 ${typeBadgeClass(entity.entity_type)}`}>
                           {typeLabel(entity.entity_type).replace(/s$/, "")}
                         </span>
                         <Link

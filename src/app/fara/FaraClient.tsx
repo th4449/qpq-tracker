@@ -130,7 +130,7 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
           id="country-select"
           defaultValue=""
           onChange={(e) => e.target.value && router.push(faraCountryHref(e.target.value))}
-          className="w-full sm:w-auto text-[15px] border border-[#D9DEE4] rounded-lg px-4 py-2.5 bg-white text-[#10132A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+          className="w-full sm:w-auto text-[15px] border border-[#D9DEE4] rounded-lg px-4 py-2.5 bg-white text-[#10132A] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
         >
           <option value="" disabled>
             Choose a country

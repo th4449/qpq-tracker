@@ -132,7 +132,7 @@ export function ElectionsClient({
   }, [races, filterYear, filterState, filterParty, filterMoney, filterOutcome, sortBy]);
 
   const selectClass =
-    "text-[12px] border border-[#D9DEE4]/80 rounded-lg px-3 py-2 bg-white/70 shadow-sm hover:shadow transition-shadow focus:ring-2 focus:ring-blue-400/30 focus:border-blue-400 outline-none appearance-none cursor-pointer";
+    "text-[12px] border border-[#D9DEE4]/80 rounded-lg px-3 py-2 bg-white/70 shadow-xs hover:shadow-sm transition-shadow focus:ring-2 focus:ring-blue-400/30 focus:border-blue-400 outline-hidden appearance-none cursor-pointer";
   const selectStyle = {
     backgroundImage:
       "url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2364748B' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e\")",
@@ -145,7 +145,7 @@ export function ElectionsClient({
   const renderDonorRow = (d: DonorSummary, tone: "support" | "oppose") => (
     <div key={`${d.entityId}-${d.kind}`} className="flex items-center gap-2 text-[12px]">
       <span
-        className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${tone === "oppose" ? "bg-[#DC2626]" : d.kind === "direct" ? "bg-[#C2A861]" : "bg-[#F59E0B]"}`}
+        className={`w-1.5 h-1.5 rounded-full shrink-0 ${tone === "oppose" ? "bg-[#DC2626]" : d.kind === "direct" ? "bg-[#C2A861]" : "bg-[#F59E0B]"}`}
       />
       <Link
         href={`/entity/${d.entityId}`}
@@ -153,11 +153,11 @@ export function ElectionsClient({
       >
         {d.name}
       </Link>
-      <span className="text-[9px] text-[#94A3B8] uppercase tracking-wide flex-shrink-0">
+      <span className="text-[9px] text-[#94A3B8] uppercase tracking-wide shrink-0">
         {KIND_LABEL[d.kind]}
       </span>
       <span
-        className={`text-[11px] ml-auto flex-shrink-0 font-mono ${tone === "oppose" ? "text-[#DC2626]" : "text-[#16A34A]"}`}
+        className={`text-[11px] ml-auto shrink-0 font-mono ${tone === "oppose" ? "text-[#DC2626]" : "text-[#16A34A]"}`}
       >
         {fmtCompact(d.totalGiven)}
       </span>
@@ -246,7 +246,7 @@ export function ElectionsClient({
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className="w-3 h-3 rounded-full flex-shrink-0"
+                        className="w-3 h-3 rounded-full shrink-0"
                         style={{ backgroundColor: partyColor(race.party) }}
                         title={partyLabel(race.party)}
                       />
@@ -257,7 +257,7 @@ export function ElectionsClient({
                         {race.candidateName}
                       </Link>
                     </div>
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       {hasMoneyAndVotes && (
                         <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#DCFCE7] text-[#166534] font-medium uppercase tracking-wide">
                           Money and post-election votes
@@ -383,7 +383,7 @@ export function ElectionsClient({
                         {race.keyVotes.slice(0, isExpanded ? 10 : 3).map((v) => (
                           <div key={v.outcomeId} className="flex items-start gap-2 text-[12px]">
                             <span
-                              className={`flex-shrink-0 text-[9px] px-1.5 py-0.5 rounded font-medium mt-0.5 ${
+                              className={`shrink-0 text-[9px] px-1.5 py-0.5 rounded font-medium mt-0.5 ${
                                 /^(yea|yes|aye)$/i.test(v.votePosition)
                                   ? "bg-[#DCFCE7] text-[#166534]"
                                   : /^(nay|no)$/i.test(v.votePosition)
@@ -397,7 +397,7 @@ export function ElectionsClient({
                               {v.title.length > 80 ? v.title.slice(0, 78) + "..." : v.title}
                             </Link>
                             {v.voteDate && (
-                              <span className="text-[10px] text-[#94A3B8] ml-auto flex-shrink-0 font-mono">
+                              <span className="text-[10px] text-[#94A3B8] ml-auto shrink-0 font-mono">
                                 {fmtDate(v.voteDate)}
                               </span>
                             )}

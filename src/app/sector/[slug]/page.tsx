@@ -386,10 +386,10 @@ export default async function SectorDashboardPage({
             <Link
               key={e.id}
               href={`/entity/${e.id}`}
-              className="flex items-center gap-2 rounded-md border border-[#E2E8F0] bg-white p-3 hover:border-[#2563EB] hover:shadow-sm transition-all"
+              className="flex items-center gap-2 rounded-md border border-[#E2E8F0] bg-white p-3 hover:border-[#2563EB] hover:shadow-xs transition-all"
             >
               <span
-                className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                className={`w-2 h-2 rounded-full shrink-0 ${
                   TYPE_COLORS[e.type]?.split(" ")[0] || "bg-gray-300"
                 }`}
               />

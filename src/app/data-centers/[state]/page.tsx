@@ -118,7 +118,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
 
       {/* ── Hero ───────────────────────────────────────────────────── */}
       <section className="rounded-xl bg-[#0F1923] text-[#F5EFE6] px-6 py-10 sm:px-10 sm:py-12 mb-10 overflow-hidden relative">
-        <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#1A3656]/60 to-transparent pointer-events-none" />
+        <div className="absolute inset-y-0 right-0 w-1/2 bg-linear-to-l from-[#1A3656]/60 to-transparent pointer-events-none" />
         <div className="relative">
           <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#7FB3D5] mb-3">
             A QPQ Tracker study &middot; {name} &middot; 2023&ndash;2026
@@ -290,7 +290,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
             <h2 className="text-[22px] leading-tight tracking-[-0.02em] text-[#10132A] font-display">{s.title}</h2>
           </div>
           {s.sub && <p className="text-[13.5px] leading-[1.65] text-[#475569] max-w-3xl mb-4">{s.sub}</p>}
-          <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 sm:p-6 text-[14.5px] leading-[1.75] text-[#1F2937] space-y-4 [&_p]:m-0 max-w-4xl">
+          <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 sm:p-6 text-[14.5px] leading-[1.75] text-[#1F2937] [&_p]:m-0 [&>*+*]:mt-4! [&>*+*]:mb-0! max-w-4xl">
             {s.body}
           </div>
           {s.sources && s.sources.length > 0 && (

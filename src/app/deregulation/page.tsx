@@ -230,7 +230,7 @@ function RuleCard({ rule }: { rule: RolledBackRule }) {
   const effective = fmtDate(rule.effectiveOn);
 
   return (
-    <div className="border border-[#D9DEE4] rounded-lg px-4 py-3 bg-white hover:shadow-sm transition-shadow">
+    <div className="border border-[#D9DEE4] rounded-lg px-4 py-3 bg-white hover:shadow-xs transition-shadow">
       <div className="flex items-start gap-2 mb-1">
         <Link
           href={`/bill/${rule.id}`}
@@ -241,7 +241,7 @@ function RuleCard({ rule }: { rule: RolledBackRule }) {
             : rule.title}
         </Link>
         <span
-          className={`text-[10px] px-2 py-0.5 rounded-full font-medium flex-shrink-0 ${actionColor}`}
+          className={`text-[10px] px-2 py-0.5 rounded-full font-medium shrink-0 ${actionColor}`}
         >
           {rule.ruleAction}
         </span>

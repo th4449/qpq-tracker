@@ -199,7 +199,7 @@ export function TrumpIncClient({
             <Link
               key={pac.id}
               href={`/entity/${pac.id}`}
-              className="bg-white border border-[#D9DEE4] rounded-lg p-4 hover:border-red-400 hover:shadow-sm transition-all"
+              className="bg-white border border-[#D9DEE4] rounded-lg p-4 hover:border-red-400 hover:shadow-xs transition-all"
             >
               <div className="font-medium text-[14px] text-[#10132A] mb-1">
                 {pac.name}

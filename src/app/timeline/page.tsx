@@ -245,7 +245,7 @@ export default async function TimelinePage({
                 {/* Dot */}
                 <div className={`absolute left-2.5 top-2 w-3 h-3 rounded-full ${EVENT_COLORS[evt.type]} ring-2 ring-white`} />
 
-                <div className="bg-white border border-[#D9DEE4] rounded-lg px-4 py-3 shadow-sm">
+                <div className="bg-white border border-[#D9DEE4] rounded-lg px-4 py-3 shadow-xs">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs text-[#64748B] font-mono">
                       {formatDate(evt.date)}
