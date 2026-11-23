@@ -8,10 +8,15 @@
 // "How money flowed to Marc Andreessen" above paragraphs that all read
 // "Marc Andreessen directed ... to ...". A heading must describe every
 // trail under it, so it is derived from the whole set of directions.
+//
+// Outside spending (independent expenditures, electioneering ads) that
+// names the entity as the candidate has the direction "named". It is not
+// money the entity received, so it takes no part in the given/received
+// reading and is totalled apart (see trailTotals).
 
 import type { Direction } from "@/lib/queries/money-trail";
 
-export type TrailScope = "given" | "received" | "mixed" | "via_relation";
+export type TrailScope = "given" | "received" | "mixed" | "named" | "via_relation";
 
 /** What the set of trails says about the entity's role. */
 export function trailScope(directions: readonly Direction[]): TrailScope {
@@ -20,7 +25,12 @@ export function trailScope(directions: readonly Direction[]): TrailScope {
   // Indirect trails are reached through a relationship hop and say nothing
   // about the entity's own giving or receiving.
   if (set.has("via_relation")) return "via_relation";
-  if (set.size === 1) return directions[0] === "given" ? "given" : "received";
+  // Outside spending that names the entity is neither its giving nor its
+  // receiving. The reading comes from the money trails alone.
+  const money = directions.filter((d) => d !== "named");
+  if (money.length === 0) return "named";
+  const moneySet = new Set(money);
+  if (moneySet.size === 1) return money[0] === "given" ? "given" : "received";
   return "mixed";
 }
 
@@ -32,20 +42,25 @@ export function trailHeading(scope: TrailScope, name: string): string {
       return `How money flowed to ${name}`;
     case "mixed":
       return `How money associated with ${name} flowed`;
+    case "named":
+      return `Outside spending that names ${name}`;
     case "via_relation":
       return `Money connected to ${name}`;
   }
 }
 
 /** One line under the heading when the heading alone could mislead. */
-export function trailSubtitle(scope: TrailScope, name: string): string | null {
+export function trailSubtitle(scope: TrailScope, name: string, hasOutsideSpending = false): string | null {
+  const outside = `Independent expenditures and electioneering ads are paid by outside groups to vendors. None of that money reached ${name}, and none of it is counted as received.`;
   switch (scope) {
     case "mixed":
-      return `${name} is the giver in some of these trails and the recipient in others. Each sentence names who gave and who received.`;
+      return `${name} is the giver in some of these trails and the recipient in others. Each sentence names who gave and who received.${hasOutsideSpending ? " " + outside : ""}`;
+    case "named":
+      return outside;
     case "via_relation":
       return `These trails are from entities directly connected to ${name} through ownership, employment, or organizational ties.`;
     default:
-      return null;
+      return hasOutsideSpending ? outside : null;
   }
 }
 
@@ -56,6 +71,8 @@ export function remainderPhrase(scope: TrailScope): string {
       return "gave to";
     case "received":
       return "received from";
+    case "named":
+      return "is named in outside spending by";
     default:
       return "is connected by money to";
   }
@@ -80,24 +97,37 @@ export function trailSliceLabel(
   return `sum of ${n} tracked donation${plural} shown`;
 }
 
+export type TrailTotals = {
+  received: number;
+  given: number;
+  // Outside spending that names the entity, by direction of the spending.
+  outsideSupport: number;
+  outsideOppose: number;
+  outsideOther: number;
+  other: number;
+};
+
 /**
  * Money in and money out, kept apart. The header used to print one figure:
  * the sum of every trail whichever way it ran. For a committee that passes
  * money on, that adds a dollar when it arrives and again when it leaves.
  * Leading the Future's page read "$107.1M" for $75.1M received and $32M sent
  * to its own two arms. A mixed set of trails therefore reports two figures
- * and never their sum.
+ * and never their sum. Outside spending that names the entity is a third
+ * thing again: it is reported for and against, and never as received.
  */
 export function trailTotals(
-  groups: readonly { direction: Direction; totalAmount: number }[],
-): { received: number; given: number; other: number } {
-  let received = 0;
-  let given = 0;
-  let other = 0;
+  groups: readonly { direction: Direction; totalAmount: number; supportOppose?: "S" | "O" | null }[],
+): TrailTotals {
+  const t: TrailTotals = { received: 0, given: 0, outsideSupport: 0, outsideOppose: 0, outsideOther: 0, other: 0 };
   for (const g of groups) {
-    if (g.direction === "received") received += g.totalAmount;
-    else if (g.direction === "given") given += g.totalAmount;
-    else other += g.totalAmount;
+    if (g.direction === "received") t.received += g.totalAmount;
+    else if (g.direction === "given") t.given += g.totalAmount;
+    else if (g.direction === "named") {
+      if (g.supportOppose === "S") t.outsideSupport += g.totalAmount;
+      else if (g.supportOppose === "O") t.outsideOppose += g.totalAmount;
+      else t.outsideOther += g.totalAmount;
+    } else t.other += g.totalAmount;
   }
-  return { received, given, other };
+  return t;
 }

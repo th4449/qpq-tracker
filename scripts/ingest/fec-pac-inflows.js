@@ -47,7 +47,7 @@ const fmt = (n) =>
 //
 // 90-second timeout with one 120-second retry on transient failures.
 // ---------------------------------------------------------------------------
-async function fetchScheduleAPage(committeeId, cycle, lastIndex, lastAmount) {
+async function fetchScheduleAPage(committeeId, cycle, lastIndex, lastAmount, minAmount = 0) {
   const url = new URL(`${FEC_BASE}/schedules/schedule_a/`);
   url.searchParams.set("api_key", FEC_API_KEY);
   url.searchParams.set("committee_id", committeeId);
@@ -55,6 +55,10 @@ async function fetchScheduleAPage(committeeId, cycle, lastIndex, lastAmount) {
   url.searchParams.set("per_page", String(PER_PAGE));
   url.searchParams.set("sort", "-contribution_receipt_amount");
   url.searchParams.set("sort_hide_null", "false");
+  // The floor goes to the API too. Pages are read largest-first, so without
+  // it the loop kept fetching pages of sub-floor receipts only to skip every
+  // row, and a page cap was spent on them (2026-11-23).
+  if (minAmount > 0) url.searchParams.set("min_amount", String(minAmount));
   if (lastIndex) {
     url.searchParams.set("last_index", lastIndex);
   }
@@ -400,7 +404,7 @@ async function processPac(pac, opts) {
     pageNum++;
     let payload;
     try {
-      payload = await fetchScheduleAPage(pac.fec_id, cycle, lastIndex, lastAmount);
+      payload = await fetchScheduleAPage(pac.fec_id, cycle, lastIndex, lastAmount, minAmount);
     } catch (e) {
       console.error(`  page ${pageNum} fetch error: ${e.message}`);
       break;

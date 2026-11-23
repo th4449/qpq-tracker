@@ -25,7 +25,17 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { isInferredStanceEdge } from "@/lib/queries/policy-events";
 
-export type Direction = "given" | "received" | "via_relation";
+// "named": an independent expenditure or electioneering ad that names the
+// entity as the candidate. Outside groups pay that money to vendors; none of
+// it reaches the candidate, so it is never "received". Until 2026-11-23 every
+// row where the entity was the recipient counted as "received", and Kamala
+// Harris's page read "How money flowed to Kamala Harris $203.7M" over fifteen
+// MAGA Inc expenditures opposing her.
+export type Direction = "given" | "received" | "named" | "via_relation";
+
+// The entity page asks for this many trail rows. The header compares the rows
+// it got with this number to know whether its figure is a slice.
+export const MONEY_TRAIL_ROW_LIMIT = 15;
 
 export type Alignment =
   | "aligned"          // recipient vote matched donor's advocacy position
@@ -273,8 +283,10 @@ export async function getMoneyTrail(
     const recipient = entityMap.get(d.recipient_id);
     if (!donor || !recipient) continue;
 
+    const isOutsideSpending =
+      d.type === "independent_expenditure" || d.type === "electioneering_communication";
     const direction: Direction =
-      d.donor_id === entityId ? "given" : "received";
+      d.donor_id === entityId ? "given" : isOutsideSpending ? "named" : "received";
 
     const advocacyList = advocacyMap.get(d.donor_id) ?? [];
 

@@ -94,6 +94,41 @@ describe("trailTotals", () => {
       { direction: "via_relation", totalAmount: 10 },
       { direction: "given", totalAmount: 5 },
     ]);
-    expect(t).toEqual({ received: 0, given: 5, other: 10 });
+    expect(t).toEqual({ received: 0, given: 5, other: 10, outsideSupport: 0, outsideOppose: 0, outsideOther: 0 });
+  });
+
+  // Kamala Harris's page read "How money flowed to Kamala Harris $203.7M"
+  // over fifteen MAGA Inc independent expenditures opposing her. Outside
+  // spending that names the entity is reported for and against, and never
+  // as money received.
+  it("never counts outside spending that names the entity as received", () => {
+    const t = trailTotals([
+      { direction: "named", totalAmount: 203_700_000, supportOppose: "O" },
+      { direction: "named", totalAmount: 1_291_930, supportOppose: null },
+      { direction: "named", totalAmount: 500, supportOppose: "S" },
+    ]);
+    expect(t.received).toBe(0);
+    expect(t.outsideOppose).toBe(203_700_000);
+    expect(t.outsideOther).toBe(1_291_930);
+    expect(t.outsideSupport).toBe(500);
+  });
+});
+
+describe("outside spending that names the entity", () => {
+  it("gets its own scope, heading and subtitle when it is all there is", () => {
+    const scope = trailScope(["named", "named"]);
+    expect(scope).toBe("named");
+    expect(trailHeading(scope, "Kamala Harris")).toBe("Outside spending that names Kamala Harris");
+    expect(trailHeading(scope, "Kamala Harris")).not.toContain("flowed to");
+    expect(trailSubtitle(scope, "Kamala Harris")).toContain("None of that money reached Kamala Harris");
+    expect(remainderPhrase(scope)).toBe("is named in outside spending by");
+  });
+
+  it("does not change the reading of the money trails beside it", () => {
+    expect(trailScope(["named", "given", "given"])).toBe("given");
+    expect(trailScope(["named", "received"])).toBe("received");
+    expect(trailScope(["named", "received", "given"])).toBe("mixed");
+    expect(trailSubtitle("received", "Sherrod Brown", true)).toContain("none of it is counted as received");
+    expect(trailSubtitle("received", "Sherrod Brown", false)).toBeNull();
   });
 });

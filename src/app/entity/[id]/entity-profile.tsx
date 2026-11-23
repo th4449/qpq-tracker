@@ -19,7 +19,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { EntityGraph } from "@/components/graph/EntityGraph";
 import { computeQPQScore, DONOR_ALIGNMENT_LABEL, DONOR_ALIGNMENT_CAVEAT } from "@/lib/qpq-score";
-import { getMoneyTrail } from "@/lib/queries/money-trail";
+import { getMoneyTrail, MONEY_TRAIL_ROW_LIMIT } from "@/lib/queries/money-trail";
 import { MoneyTrail } from "@/components/entity/MoneyTrail";
 import { MoneyTile, MoneyNoticeTile } from "@/components/entity/MoneyTile";
 import {
@@ -468,7 +468,7 @@ export async function EntityProfile({
     (async (): Promise<Awaited<ReturnType<typeof getMoneyTrail>>> => {
       try {
         return await Promise.race([
-          getMoneyTrail(id, 15),
+          getMoneyTrail(id, MONEY_TRAIL_ROW_LIMIT),
           new Promise<never>((_, reject) =>
             setTimeout(() => reject(new Error("money-trail-timeout")), 4000),
           ),

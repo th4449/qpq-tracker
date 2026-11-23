@@ -775,12 +775,28 @@ async function insertDonationDeduped(row) {
       .pop();
     if (filingDateOf(newest.metadata) > incomingFiling) return "superseded";
 
+    // The incoming filing is the newer report of this contribution, so the
+    // existing row is updated in place and STAYS COUNTABLE. The filing it
+    // replaced is kept under amended_from_filing.
+    //
+    // Until 2026-11-23 this wrote superseded_filing on the surviving row.
+    // Every site total reads that key as "an amendment replaced this row",
+    // so the one remaining copy of the contribution was dropped: 43 rows,
+    // $39.77M, among them $27.1M of Protect Progress independent
+    // expenditures. When the replaced filing had no image number the value
+    // was '' and the SQL test `superseded_filing is null` still dropped the
+    // row. Migration 336 renamed the key on the affected rows.
+    const mergedMetadata = { ...(newest.metadata || {}), ...row.metadata };
+    delete mergedMetadata.superseded_filing;
+    const replacedFiling = filingDateOf(newest.metadata);
+    if (replacedFiling) mergedMetadata.amended_from_filing = replacedFiling;
+
     const { error: updErr } = await supabase
       .from("donations")
       .update({
         source_url: row.source_url,
         cycle: row.cycle !== undefined ? row.cycle : newest.cycle,
-        metadata: { ...(newest.metadata || {}), ...row.metadata, superseded_filing: filingDateOf(newest.metadata) },
+        metadata: mergedMetadata,
       })
       .eq("id", newest.id);
     if (updErr) {
