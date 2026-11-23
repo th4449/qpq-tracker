@@ -47,7 +47,15 @@
 //     Review of 2026-11-23, L12 and L13.
 //
 // The tracked sums come from fec_reconciliation_tracked_totals (migration
-// 325). The FEC figures come from /v1/committee/<id>/totals/?cycle=<cycle>.
+// 325). The FEC figures are the committee's totals row for the cycle. They are
+// asked for 100 committees at a time from /v1/totals/pac-party/,
+// /v1/totals/house-senate/ and /v1/totals/presidential/, each of which takes
+// a repeated committee_id. A committee none of the three returns (a Form 5
+// filer with a C9 id, or a committee with no activity in the cycle) is asked
+// for singly at /v1/committee/<id>/totals/?cycle=<cycle>, which was the only
+// route before 2026-11-23. On that date the two routes gave the same figures
+// for all 2,071 committees checked both ways, and no committee came back from
+// more than one of the three.
 //
 // STORED ON THE ENTITY (metadata, merged, other keys untouched)
 //
@@ -84,10 +92,12 @@
 //   docs/reports/QPQ-FEC-Reconciliation.csv        every committee
 //   docs/reports/QPQ-FEC-Reconciliation.md         counts and the 20 largest gaps
 //
-// Requires FEC_API_KEY in .env.local. One call per committee. The key's limit
-// is in the x-ratelimit-limit header (60 a minute on 2026-11-16; the standard
-// key is about 1,000 an hour). Calls are spaced 1.5 seconds apart. A 429
-// waits and retries. 3,250 committees take about 90 minutes.
+// Requires FEC_API_KEY in .env.local. Three calls per 100 committees, plus
+// one for each committee the three did not return. The key's limit is in the
+// x-ratelimit-limit header (60 a minute on 2026-11-16; the standard key is
+// about 1,000 an hour). Calls are spaced 1.5 seconds apart. A 429 waits and
+// retries. Asked for one committee at a time, 9,300 committees took about
+// nine hours; the database writes are now the slower half of a run.
 
 const fs = require("fs");
 const path = require("path");
@@ -96,6 +106,12 @@ const { supabase, sleep, requireEnv } = require("../ingest/_lib");
 const FEC_BASE = "https://api.open.fec.gov/v1";
 const THRESHOLD_PCT = 10;
 const RPC_BATCH = 50;
+// The three totals listings that take a repeated committee_id, and how many
+// committees go in one call (per_page tops out at 100).
+const FEC_BATCH_ENDPOINTS = ["pac-party", "house-senate", "presidential"];
+const FEC_BATCH = 100;
+// Entities stamped at once. Each stamp reads and writes one entity.
+const WRITE_POOL = 6;
 
 const args = process.argv.slice(2);
 const argVal = (flag) => {
@@ -273,11 +289,9 @@ function outflowCause(t, f, pct) {
 // ---------------------------------------------------------------------------
 // FEC API
 // ---------------------------------------------------------------------------
-async function fetchFecTotals(apiKey, committeeId) {
-  const url = new URL(`${FEC_BASE}/committee/${committeeId}/totals/`);
-  url.searchParams.set("api_key", apiKey);
-  url.searchParams.set("cycle", String(cycle));
-  url.searchParams.set("per_page", "1");
+// One GET with the rate-limit wait and retries. Returns { ok, status, payload }.
+// A 404 is returned, not retried: the caller decides what it means.
+async function fecGet(url, label) {
   let waits = 0;
   for (let attempt = 1; attempt <= 4; attempt++) {
     try {
@@ -290,22 +304,71 @@ async function fetchFecTotals(apiKey, committeeId) {
         waits += 1;
         if (waits > 70) return { ok: false, error: "rate limited for over an hour" };
         const wait = Math.min(Number(r.headers.get("retry-after")) || 60, 600);
-        console.warn(`  429 for ${committeeId}, waiting ${wait}s`);
+        console.warn(`  429 for ${label}, waiting ${wait}s`);
         await sleep(wait * 1000);
         attempt -= 1;
         continue;
       }
+      if (r.status === 404) return { ok: false, status: 404, error: "HTTP 404" };
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const payload = await r.json();
-      return { ok: true, row: (payload.results || [])[0] || null };
+      return { ok: true, status: r.status, payload: await r.json() };
     } catch (e) {
-      console.warn(`  fetch error for ${committeeId} (attempt ${attempt}): ${String(e.message).slice(0, 100)}`);
+      console.warn(`  fetch error for ${label} (attempt ${attempt}): ${String(e.message).slice(0, 100)}`);
       await sleep(5000 * attempt);
     } finally {
       await sleep(sleepMs);
     }
   }
   return { ok: false, error: "fetch failed" };
+}
+
+// One committee's totals row for the cycle. The FEC answers 404 when the
+// committee has no record in the cycle (New Republican Majority Fund,
+// C00300483, last filed in 2008); that is "no totals for the cycle", the same
+// as an empty result, and not a failed fetch.
+async function fetchFecTotals(apiKey, committeeId) {
+  const url = new URL(`${FEC_BASE}/committee/${committeeId}/totals/`);
+  url.searchParams.set("api_key", apiKey);
+  url.searchParams.set("cycle", String(cycle));
+  url.searchParams.set("per_page", "1");
+  const res = await fecGet(url, committeeId);
+  if (res.status === 404) return { ok: true, row: null };
+  if (!res.ok) return { ok: false, error: res.error };
+  return { ok: true, row: (res.payload.results || [])[0] || null };
+}
+
+// The totals rows of up to FEC_BATCH committees, keyed by committee id. A
+// committee missing from the map was returned by none of the three listings;
+// the caller asks for it singly. Null when a call failed, so the caller falls
+// back to single calls for the whole batch.
+async function fetchFecTotalsBatch(apiKey, committeeIds) {
+  const rows = new Map();
+  for (const endpoint of FEC_BATCH_ENDPOINTS) {
+    for (let page = 1; ; page++) {
+      const url = new URL(`${FEC_BASE}/totals/${endpoint}/`);
+      url.searchParams.set("api_key", apiKey);
+      url.searchParams.set("cycle", String(cycle));
+      url.searchParams.set("per_page", String(FEC_BATCH));
+      url.searchParams.set("page", String(page));
+      for (const id of committeeIds) url.searchParams.append("committee_id", id);
+      const res = await fecGet(url, `${endpoint} totals, ${committeeIds.length} committees`);
+      if (!res.ok) return null;
+      for (const row of res.payload.results || []) {
+        if (row.committee_id && Number(row.cycle) === cycle && !rows.has(row.committee_id)) rows.set(row.committee_id, row);
+      }
+      if (page >= (res.payload.pagination?.pages || 1)) break;
+    }
+  }
+  return rows;
+}
+
+// Runs fn over items, at most size at a time.
+async function inPool(items, size, fn) {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) await fn(items[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
 }
 
 // ---------------------------------------------------------------------------
@@ -572,13 +635,13 @@ async function main() {
   const out = dryRun ? null : fs.createWriteStream(logPath, { flags: "a" });
 
   const fecCache = new Map();
-  for (let i = 0; i < queue.length; i++) {
-    const pac = queue[i];
-    if (already.has(pac.id)) continue;
+  const position = new Map(queue.map((p, i) => [p.id, i + 1]));
+  const pending = queue.filter((p) => !already.has(p.id));
+
+  async function handle(pac) {
     const fecId = pac.external_ids.fec_committee_id;
     const t = tracked.get(pac.id);
-    const head = `[${i + 1}/${queue.length}] ${pac.name} (${fecId})`;
-    if (!fecCache.has(fecId)) fecCache.set(fecId, await fetchFecTotals(apiKey, fecId));
+    const head = `[${position.get(pac.id)}/${queue.length}] ${pac.name} (${fecId})`;
     const fec = fecCache.get(fecId);
     const base = {
       id: pac.id,
@@ -592,27 +655,45 @@ async function main() {
     if (!fec.ok || !t) {
       console.log(`${head} FAILED (${fec.ok ? "no tracked totals" : fec.error}), stored reading left as it was`);
       if (out) out.write(JSON.stringify({ ...base, status: "fetch_failed" }) + "\n");
-      continue;
+      return;
     }
     const result = compare(t, fec.row);
     const auditedAt = new Date().toISOString();
-    console.log(
+    const line =
       `${head} receipts ${money(t.receipts)} vs ${money(result.fec.itemizable)} (${result.inflow ?? "n/a"}%), ` +
-      `giving ${money(t.giving)} vs ${result.fec.giving === null ? "n/a" : money(result.fec.giving)} (${result.outflow ?? "n/a"}%) ${result.status}`,
-    );
-    if (!dryRun) {
-      try {
-        await stamp(pac.id, fecId, result, auditedAt);
-      } catch (e) {
-        console.log(`  WRITE FAILED: ${e.message}`);
-        out.write(JSON.stringify({ ...base, status: "fetch_failed" }) + "\n");
-        continue;
-      }
-      out.write(JSON.stringify({
-        ...base, status: result.status, verified: result.verified, inflow: result.inflow, outflow: result.outflow,
-        basis: result.basis, audited_at: auditedAt, tracked: t, fec: result.fec,
-      }) + "\n");
+      `giving ${money(t.giving)} vs ${result.fec.giving === null ? "n/a" : money(result.fec.giving)} (${result.outflow ?? "n/a"}%) ${result.status}`;
+    if (dryRun) {
+      console.log(line);
+      return;
     }
+    try {
+      await stamp(pac.id, fecId, result, auditedAt);
+    } catch (e) {
+      console.log(`${line}\n  WRITE FAILED: ${e.message}`);
+      out.write(JSON.stringify({ ...base, status: "fetch_failed" }) + "\n");
+      return;
+    }
+    console.log(line);
+    out.write(JSON.stringify({
+      ...base, status: result.status, verified: result.verified, inflow: result.inflow, outflow: result.outflow,
+      basis: result.basis, audited_at: auditedAt, tracked: t, fec: result.fec,
+    }) + "\n");
+  }
+
+  for (let b = 0; b < pending.length; b += FEC_BATCH) {
+    const chunk = pending.slice(b, b + FEC_BATCH);
+    const ids = [...new Set(chunk.map((p) => p.external_ids.fec_committee_id))].filter((id) => !fecCache.has(id));
+    // The three listings cost three calls, so one or two committees are
+    // cheaper asked for singly.
+    if (ids.length > 2) {
+      const rows = await fetchFecTotalsBatch(apiKey, ids);
+      if (rows) for (const [id, row] of rows) fecCache.set(id, { ok: true, row });
+      else console.warn("  batch totals failed, asking for each committee singly");
+    }
+    for (const id of ids) {
+      if (!fecCache.has(id)) fecCache.set(id, await fetchFecTotals(apiKey, id));
+    }
+    await inPool(chunk, WRITE_POOL, handle);
   }
   if (out) {
     await new Promise((resolve) => out.end(resolve));
