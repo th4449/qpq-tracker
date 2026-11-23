@@ -83,6 +83,12 @@ type DonorCardData = {
   // state where a donor's tracked money sits in time instead of asserting it.
   topCycle: number | null;
   topCycleAmount: number;
+  // The 2024 cycle alone, from get_hero_donor_cycle_cards(), so the
+  // OpenSecrets 2024 figure is set beside a figure for the same period
+  // (review 2026-11-23, L11). null when that read failed.
+  tracked2024: number | null;
+  topRecipient2024Name: string | null;
+  topRecipient2024Amount: number;
   // OpenSecrets full-2024-cycle total, where the donor appears on the
   // OpenSecrets "Biggest Donors" top-25 for 2024. Cross-reference per
   // credibility invariant 2 (reconcile against primary sources, disclose
@@ -319,12 +325,21 @@ async function getEntryPoints() {
 
 // Data fetching — hero donor cards + case-study rule count
 
-async function getHeroDonorCards(): Promise<DonorCardData[]> {
+// Returns null when the read fails or returns nothing, so the page prints a
+// dash rather than "Ten donors account for $0" (review 2026-11-23, L14).
+async function getHeroDonorCards(): Promise<DonorCardData[] | null> {
   const supabase = createServiceClient();
+  const donorIds = HERO_DONORS.map((d) => d.id);
 
-  const { data } = await supabase.rpc("get_hero_donor_cards", {
-    donor_ids: HERO_DONORS.map((d) => d.id),
-  });
+  const [all, cycle] = await Promise.all([
+    supabase.rpc("get_hero_donor_cards", { donor_ids: donorIds }),
+    supabase.rpc("get_hero_donor_cycle_cards", { donor_ids: donorIds, p_cycle: 2024 }),
+  ]);
+  if (all.error || !all.data || all.data.length === 0) {
+    console.error("get_hero_donor_cards failed:", all.error?.message ?? "no rows");
+    return null;
+  }
+  if (cycle.error) console.error("get_hero_donor_cycle_cards failed:", cycle.error.message);
 
   const byId = new Map<
     string,
@@ -337,7 +352,7 @@ async function getHeroDonorCards(): Promise<DonorCardData[]> {
       top_cycle_amount: number;
     }
   >();
-  for (const row of data ?? []) {
+  for (const row of all.data) {
     byId.set(row.donor_id, {
       tracked_total: Number(row.tracked_total ?? 0),
       top_recipient_id: row.top_recipient_id ?? null,
@@ -347,9 +362,21 @@ async function getHeroDonorCards(): Promise<DonorCardData[]> {
       top_cycle_amount: Number(row.top_cycle_amount ?? 0),
     });
   }
+  const cycleById = new Map<
+    string,
+    { tracked_cycle: number; top_recipient_name: string | null; top_recipient_amount: number }
+  >();
+  for (const row of cycle.data ?? []) {
+    cycleById.set(row.donor_id, {
+      tracked_cycle: Number(row.tracked_cycle ?? 0),
+      top_recipient_name: row.top_recipient_name ?? null,
+      top_recipient_amount: Number(row.top_recipient_amount ?? 0),
+    });
+  }
 
   return HERO_DONORS.map((cfg) => {
     const live = byId.get(cfg.id);
+    const c = cycleById.get(cfg.id);
     return {
       id: cfg.id,
       displayName: cfg.displayName,
@@ -360,6 +387,10 @@ async function getHeroDonorCards(): Promise<DonorCardData[]> {
       topRecipientAmount: live?.top_recipient_amount ?? 0,
       topCycle: live?.top_cycle ?? null,
       topCycleAmount: live?.top_cycle_amount ?? 0,
+      // null when the cycle read failed; 0 when it ran and found no 2024 rows.
+      tracked2024: cycle.error ? null : (c?.tracked_cycle ?? 0),
+      topRecipient2024Name: c?.top_recipient_name ?? null,
+      topRecipient2024Amount: c?.top_recipient_amount ?? 0,
       openSecrets2024: cfg.openSecrets2024,
     };
   })
@@ -469,14 +500,16 @@ async function getSectorInvestigationData(): Promise<SectorCardData[]> {
 
 // Helper — format dollar amounts
 
+// The unit is chosen after rounding, so $999,950,000 prints as $1.0B and
+// $999,500 as $1.0M, not "$1000.0M" and "$1000K".
 function fmtDollar(n: number): string {
-  if (n >= 1_000_000_000) {
+  if (Math.round(n / 100_000_000) >= 10) {
     return `$${(n / 1_000_000_000).toFixed(1)}B`;
   }
-  if (n >= 1_000_000) {
+  if (Math.round(n / 100_000) >= 10) {
     return `$${(n / 1_000_000).toFixed(1)}M`;
   }
-  if (n >= 1_000) {
+  if (Math.round(n / 1_000) >= 1) {
     return `$${(n / 1_000).toFixed(0)}K`;
   }
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -524,12 +557,12 @@ function DonorCard({ donor }: { donor: DonorCardData }) {
           </span>
         </div>
         <div className="mt-1 text-[9px] uppercase tracking-[0.12em] text-[#8B2D1B]/55">
-          Tracked federal giving in this graph
+          Tracked federal giving in this graph, all cycles through 2024
         </div>
 
         {donor.topRecipientName && (
           <div className="mt-3 pt-3 border-t border-[#8B2D1B]/10 text-[11px] leading-snug text-[#3A3530]">
-            <span className="text-[#8B2D1B]/60">Largest tracked recipient:</span>{" "}
+            <span className="text-[#8B2D1B]/60">Largest tracked recipient, all cycles:</span>{" "}
             {donor.topRecipientName}{" "}
             <span className="tabular-nums text-[#6B1A1A]">
               ({fmtDollar(donor.topRecipientAmount)})
@@ -537,13 +570,29 @@ function DonorCard({ donor }: { donor: DonorCardData }) {
           </div>
         )}
 
-        <div className="mt-2 text-[10px] text-[#64748B]">
-          {donor.openSecrets2024 !== null
-            ? `OpenSecrets, 2024 cycle (incl. family): ${fmtDollar(donor.openSecrets2024)}`
-            : donor.topCycle !== null
-              ? `Largest tracked cycle: ${donor.topCycle} (${fmtDollar(donor.topCycleAmount)})`
-              : null}
-        </div>
+        {/* The 2024 cycle on its own, so the OpenSecrets 2024 figure sits
+            beside a figure for the same period (review 2026-11-23, L11). */}
+        {donor.openSecrets2024 !== null ? (
+          <div className="mt-2 text-[10px] leading-snug text-[#64748B]">
+            <div>
+              Tracked 2024 cycle:{" "}
+              <span className="tabular-nums">
+                {donor.tracked2024 === null ? "\u2014" : fmtDollar(donor.tracked2024)}
+              </span>
+              {donor.topRecipient2024Name && donor.tracked2024 !== null && (
+                <>
+                  , largest recipient {donor.topRecipient2024Name}{" "}
+                  <span className="tabular-nums">({fmtDollar(donor.topRecipient2024Amount)})</span>
+                </>
+              )}
+            </div>
+            <div>OpenSecrets, 2024 cycle (incl. family): {fmtDollar(donor.openSecrets2024)}</div>
+          </div>
+        ) : donor.topCycle !== null ? (
+          <div className="mt-2 text-[10px] text-[#64748B]">
+            Largest tracked cycle: {donor.topCycle} ({fmtDollar(donor.topCycleAmount)})
+          </div>
+        ) : null}
       </div>
     </Link>
   );
@@ -723,7 +772,10 @@ export default async function HomePage() {
       ? Math.round((entryPoints.top25PersonTotal / entryPoints.personDonorTotal) * 100)
       : 0;
 
-  const donorCardsTotal = donorCards.reduce((sum, d) => sum + d.trackedTotal, 0);
+  // A failed or empty hero read is unavailable, not $0 (review 2026-11-23, L14).
+  const donorCardsOk = donorCards !== null && donorCards.length > 0;
+  const cards = donorCards ?? [];
+  const donorCardsTotal = cards.reduce((sum, d) => sum + d.trackedTotal, 0);
 
   // Render helpers for figures that come out of the database. When the read
   // failed, show an em-dash rather than a zero: "0 entities" or "$0 in
@@ -768,10 +820,11 @@ export default async function HomePage() {
 
           <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#F5EFE6]/65 max-w-[700px] mb-4">
             In the 2024 federal elections, donors who gave $3,300 or more
-            supplied $8.1 billion. That is more than three-quarters of all
-            itemized individual giving. Those donors are roughly 0.14% of
-            U.S. adults, by our arithmetic from OpenSecrets&rsquo; donor
-            counts.{" "}
+            supplied $8.2 billion. That is more than three-quarters of all
+            itemized individual giving. Those donors are roughly 0.16% of
+            U.S. adults: 430,347 such donors in OpenSecrets&rsquo; count,
+            against the Census Bureau&rsquo;s estimate of nearly 267 million
+            adults in 2024.{" "}
             <a
               href={SOURCES.osDonorDemographics}
               target="_blank"
@@ -779,6 +832,14 @@ export default async function HomePage() {
               className="text-[#E0A458]/90 underline decoration-[#E0A458]/30 underline-offset-2 hover:decoration-[#E0A458]"
             >
               (OpenSecrets)
+            </a>{" "}
+            <a
+              href="https://www.census.gov/newsroom/press-releases/2024/population-estimates-international-migration.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#E0A458]/90 underline decoration-[#E0A458]/30 underline-offset-2 hover:decoration-[#E0A458]"
+            >
+              (Census Bureau)
             </a>{" "}
             Eight in ten Americans, across both parties, say those donors have
             too much influence in Washington.{" "}
@@ -898,7 +959,8 @@ export default async function HomePage() {
                 Dominion gave {fmtMillion(dcDominion)} in Virginia. PG&amp;E
                 gave {fmtMillion(dcPge)} in California. Both are corporate and
                 PAC direct giving in the state filing systems. Georgia
-                Power&rsquo;s treasury gave Gov. Brian Kemp $1.125 million in
+                Power&rsquo;s treasury gave Gov. Brian Kemp&rsquo;s leadership
+                committee, Georgians First, $1.125 million in
                 six contributions from November 2023 to June 2026. Of that,
                 $50,000 came before his May 7, 2024 veto of the bill that would
                 have paused the sales-tax exemption. Two $500,000 cheques, $1.0
@@ -1049,9 +1111,9 @@ export default async function HomePage() {
                 supplied <strong className="text-[#F5EFE6] font-semibold">$30 million</strong>{" "}
                 of it this cycle, including $25 million on a single day in
                 September 2025. Across the 2022&ndash;2026 cycles, it supplied
-                $51.6 million in direct transfers. That 501(c)(4) is a
-                nonprofit and does not disclose its own donors. Thus more than
-                a third of the money behind the spending cannot be traced
+                $51.5 million in direct transfers. That 501(c)(4) is a
+                nonprofit and does not disclose its own donors. Thus about a
+                quarter of what UDP raised this cycle cannot be traced
                 further through public disclosures.
               </p>
 
@@ -1096,8 +1158,8 @@ export default async function HomePage() {
           {/* Four stats — concentration outside and inside the database */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10 pt-10 border-t border-[#F5EFE6]/15">
             <Stat
-              n="0.14%"
-              label="of U.S. adults supplied $8.1B of 2024 itemized giving (our arithmetic from OpenSecrets' donor counts)"
+              n="0.16%"
+              label="of U.S. adults supplied $8.2B of 2024 itemized giving (430,347 donors of $3,300 or more in OpenSecrets' count, against the Census Bureau's 267 million adults)"
             />
             <Stat
               n="80%"
@@ -1124,7 +1186,7 @@ export default async function HomePage() {
             <h2
               className="text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.015em] text-[#1F1A17] mb-3 font-display"
             >
-              Ten donors account for {money(donorCardsTotal)} in tracked giving.
+              Ten donors account for {donorCardsOk ? money(donorCardsTotal) : "\u2014"} in tracked giving.
             </h2>
             <p className="text-[15px] leading-[1.6] text-[#3A3530]">
               These ten are among the largest individual donors tracked in this
@@ -1138,9 +1200,9 @@ export default async function HomePage() {
             </p>
           </div>
 
-          {donorCards.length > 0 ? (
+          {donorCardsOk ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              {donorCards.map((donor) => (
+              {cards.map((donor) => (
                 <DonorCard key={donor.id} donor={donor} />
               ))}
             </div>
@@ -1256,7 +1318,7 @@ export default async function HomePage() {
               <CaseLink href={`/entity/${IDS.moreno}`}>Bernie Moreno</CaseLink> against
               Senator <CaseLink href={`/entity/${IDS.brown}`}>Sherrod Brown</CaseLink>.
               Brown chaired the Senate Banking Committee and was among the
-              industry&apos;s most prominent skeptics. Fairshake spent $10.1M
+              industry&apos;s most prominent skeptics. Fairshake spent $10.0M
               in tracked independent expenditures opposing{" "}
               <CaseLink href={`/entity/${IDS.porter}`}>Katie Porter</CaseLink> in
               California&apos;s open Senate primary.
@@ -1372,7 +1434,7 @@ export default async function HomePage() {
                 body: (
                   <>
                     <Link href={`/entity/${IDS.fairshake}`} className="underline underline-offset-2 hover:text-[#6B1A1A]">Fairshake</Link>{" "}
-                    spent $10.1M in tracked independent expenditures opposing
+                    spent $10.0M in tracked independent expenditures opposing
                     her. She finished third in California&apos;s open primary.{" "}
                     <a
                       href={SOURCES.nprCaSenate}
@@ -1647,7 +1709,9 @@ export default async function HomePage() {
           </div>
           <p className="mt-4 text-[11px] leading-[1.6] text-[#64748B] max-w-[860px]">
             Figures are tracked FEC and state filings ingested into this
-            database, one hop from the sector&apos;s own firms and PACs. Direct
+            database, one hop from the sector&apos;s own firms and PACs, summed
+            across every cycle the tracker holds (2016 to 2026). The candidate
+            count beside them is for 2024 alone. Direct
             giving to candidates, independent expenditures for, independent
             expenditures against, and independent expenditures whose filing
             does not record a direction are reported separately and never summed.

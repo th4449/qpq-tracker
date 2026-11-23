@@ -81,13 +81,50 @@ describe("compare", () => {
   it("gives no reading when there is nothing on either side", () => {
     const r = compare(tracked(), null);
     expect(r.verified).toBeNull();
-    expect(r.status).toBe("nothing_to_compare");
+    expect(r.status).toBe("no_fec_totals");
+    const r2 = compare(tracked(), { receipts: 0, individual_unitemized_contributions: 0, fed_candidate_committee_contributions: 0, transfers_to_affiliated_committee: 0 });
+    expect(r2.verified).toBeNull();
+    expect(r2.status).toBe("nothing_to_compare");
   });
 
-  it("flags tracked rows in a cycle where the FEC reports nothing", () => {
+  it("stores no reading when the FEC has no totals for the cycle, even with tracked rows", () => {
+    // Until 2026-11-23 both sides were compared with $0 and the committee was
+    // stored as "differed by 100%" (review L13).
     const r = compare(tracked({ giving: 25000 }), null);
-    expect(r.outflow).toBe(100);
-    expect(r.verified).toBe(false);
+    expect(r.outflow).toBeNull();
+    expect(r.inflow).toBeNull();
+    expect(r.verified).toBeNull();
+    expect(r.status).toBe("no_fec_totals");
+    expect(r.basis).toContain("no totals");
+  });
+
+  it("holds the verified badge while conduit lump lines are counted as receipts", () => {
+    // DCCC, cycle 2024: within 10% only because $89.8M of ActBlue lump lines
+    // that carry unitemized gifts were counted (review L13).
+    const t = tracked({ receipts: 288200000, receipts_conduit: 89800000, giving: 1000000 });
+    const r = compare(t, {
+      receipts: 290000000,
+      individual_unitemized_contributions: 19100000,
+      fed_candidate_committee_contributions: 1000000,
+      transfers_to_affiliated_committee: 0,
+    });
+    expect(r.inflow).toBeLessThan(10);
+    expect(r.verified).toBeNull();
+    expect(r.status).toBe("conduit_lines_counted");
+    expect(r.basis).toContain("$89.8M");
+  });
+
+  it("floors a negative unitemized figure at zero", () => {
+    // Greater Than, cycle 2024: receipts $162,581 and unitemized -$1,967 were
+    // compared with $164,548 (review L13).
+    const r = compare(tracked({ receipts: 162581 }), {
+      receipts: 162581,
+      individual_unitemized_contributions: -1967,
+      fed_candidate_committee_contributions: 0,
+      transfers_to_affiliated_committee: 0,
+    });
+    expect(r.fec.itemizable).toBe(162581);
+    expect(r.inflow).toBe(0);
   });
 });
 

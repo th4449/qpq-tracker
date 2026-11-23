@@ -38,7 +38,13 @@
 //
 //   Verified: every compared side is under 10%. With no side to compare the
 //     committee gets no reading (fec_verified null) and the page shows no
-//     badge.
+//     badge. The same when the FEC has no totals for the cycle: both sides
+//     used to be compared with $0 and stored as "differed by 100%". And a
+//     committee whose tracked receipts include lump lines from a conduit
+//     (ActBlue, WinRed) is not marked verified however close the sum is: the
+//     lump carries other donors' gifts, some of them unitemized, so a match
+//     can be two errors cancelling (DCCC, 106% on $89.8M of ActBlue lines).
+//     Review of 2026-11-23, L12 and L13.
 //
 // The tracked sums come from fec_reconciliation_tracked_totals (migration
 // 325). The FEC figures come from /v1/committee/<id>/totals/?cycle=<cycle>.
@@ -60,7 +66,7 @@
 // (fec-ai-superpacs.js, dc-payer-pacs-cycle.js).
 //
 // Usage:
-//   node scripts/audit/fec-reconciliation.js                    # every committee with an FEC id, cycle 2024
+//   node scripts/audit/fec-reconciliation.js                    # every pac or organization entity with an FEC id, cycle 2024
 //   node scripts/audit/fec-reconciliation.js --audited          # only committees that carry a stored reading
 //   node scripts/audit/fec-reconciliation.js --cycle 2024
 //   node scripts/audit/fec-reconciliation.js --committee C00867937
@@ -143,9 +149,25 @@ function sidePct(tracked, fec) {
 // has no totals for the cycle. tracked is a row of
 // fec_reconciliation_tracked_totals.
 function compare(tracked, fecRow) {
-  const row = fecRow || {};
+  if (!fecRow) {
+    return {
+      inflow: null,
+      outflow: null,
+      verified: null,
+      status: "no_fec_totals",
+      basis: `The FEC reports no totals for this committee in the ${cycle} cycle, so nothing was compared`,
+      fec: {
+        has_row: false, receipts: 0, unitemized: 0, itemizable: 0, disbursements: 0,
+        contributions: null, transfers: null, giving: null, independent_expenditures: 0,
+        committee_type: null, designation: null, coverage_end_date: null,
+      },
+    };
+  }
+  const row = fecRow;
   const receipts = Number(row.receipts || 0);
-  const unitemized = Number(row.individual_unitemized_contributions || 0);
+  // A negative unitemized line (refunds outweighing gifts in the period) would
+  // otherwise raise the comparison figure above total receipts.
+  const unitemized = Math.max(0, Number(row.individual_unitemized_contributions || 0));
   const fecItemizable = Math.max(0, receipts - unitemized);
   // Form 3X totals carry the contributions line. Candidate committee totals
   // (Forms 3 and 3P) do not.
@@ -157,7 +179,11 @@ function compare(tracked, fecRow) {
   const inflow = sidePct(tracked.receipts, fecItemizable);
   const outflow = hasGivingLine ? sidePct(tracked.giving, fecGiving) : null;
   const compared = [inflow, outflow].filter((p) => p !== null);
-  const verified = compared.length === 0 ? null : compared.every((p) => p < THRESHOLD_PCT);
+  const passes = compared.length === 0 ? null : compared.every((p) => p < THRESHOLD_PCT);
+  // Conduit lump lines counted as receipts block the verified badge.
+  const conduit = Number(tracked.receipts_conduit || 0);
+  const conduitBlocks = passes === true && conduit > 0;
+  const verified = conduitBlocks ? null : passes;
 
   const inText = inflow === null
     ? "No itemized receipts on either side"
@@ -168,12 +194,16 @@ function compare(tracked, fecRow) {
       ? "no contributions or transfers on either side"
       : `tracked contributions and transfers ${money(tracked.giving)} against FEC contributions to committees plus transfers to affiliates ${money(fecGiving)}`;
 
+  const conduitText = conduitBlocks
+    ? `; ${money(conduit)} of the tracked receipts are lump lines from a conduit that carry other donors' gifts, so the committee is not marked verified until they are set aside`
+    : "";
+
   return {
     inflow,
     outflow,
     verified,
-    status: verified === null ? "nothing_to_compare" : verified ? "verified" : "divergent",
-    basis: `${inText}; ${outText}`,
+    status: conduitBlocks ? "conduit_lines_counted" : verified === null ? "nothing_to_compare" : verified ? "verified" : "divergent",
+    basis: `${inText}; ${outText}${conduitText}`,
     fec: {
       has_row: Boolean(fecRow),
       receipts,
@@ -285,7 +315,9 @@ async function loadCommittees() {
       .order("id")
       .range(from, from + PAGE - 1);
     if (auditedOnly) q = q.not("metadata->fec_divergence_pct", "is", null);
-    else q = q.eq("type", "pac");
+    // Committees stored as organizations (101 of them on 2026-11-23, Bob Casey
+    // for Senate among them) carry FEC ids too.
+    else q = q.in("type", ["pac", "organization"]);
     if (onlyCommittee) q = q.eq("external_ids->>fec_committee_id", onlyCommittee);
     const { data, error } = await q;
     if (error) throw new Error(`loading committees: ${error.message}`);
@@ -395,6 +427,8 @@ function writeReport(rows) {
   const verified = done.filter((r) => r.status === "verified");
   const divergent = done.filter((r) => r.status === "divergent");
   const nothing = done.filter((r) => r.status === "nothing_to_compare");
+  const noTotals = done.filter((r) => r.status === "no_fec_totals");
+  const conduitHeld = done.filter((r) => r.status === "conduit_lines_counted");
   const failed = rows.filter((r) => r.status === "fetch_failed");
   const moved = verified.filter((r) => r.prev_verified !== true);
   const lost = done.filter((r) => r.prev_verified === true && r.status !== "verified");
@@ -445,6 +479,8 @@ function writeReport(rows) {
     `  - giving side only: ${outOnly.length}`,
     `  - both sides: ${both.length}`,
     `- Nothing to compare, no badge: ${nothing.length}`,
+    `- No FEC totals for the cycle, no badge: ${noTotals.length}`,
+    `- Within ${THRESHOLD_PCT}% but conduit lump lines counted as receipts, no badge until they are set aside: ${conduitHeld.length}`,
     `- Verified before, not verified now: ${lost.length}`,
     `- FEC fetch failed, stored reading left as it was: ${failed.length}`,
     "",
@@ -480,6 +516,8 @@ function writeReport(rows) {
   console.log(`  Verified: ${verified.length} (${moved.length} moved to verified)`);
   console.log(`  Differ: ${divergent.length} (receipts only ${inOnly.length}, giving only ${outOnly.length}, both ${both.length})`);
   console.log(`  Nothing to compare: ${nothing.length}`);
+  console.log(`  No FEC totals: ${noTotals.length}`);
+  console.log(`  Held for conduit lump lines: ${conduitHeld.length}`);
   console.log(`  Fetch failed: ${failed.length}`);
   console.log("  CSV: docs/reports/QPQ-FEC-Reconciliation.csv");
   console.log("  MD:  docs/reports/QPQ-FEC-Reconciliation.md");

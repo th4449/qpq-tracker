@@ -36,6 +36,9 @@ const TYPE_LABELS: Record<string, string> = {
   person: "Person",
   organization: "Org",
   pac: "PAC",
+  // A candidate's campaign committee is typed pac in the database. The
+  // cache labels it (migration 338) so Harris for President is not a "PAC".
+  candidate_committee: "Campaign",
   government_body: "Agency",
   legislative_body: "Legislature",
   think_tank: "Think Tank",
@@ -118,8 +121,13 @@ export default async function LeaderboardPage() {
           The dollar figures below are <span className="font-medium">tracked totals</span>:
           sums of the itemized rows this database has ingested from FEC filings and from the
           state campaign-finance systems it covers (Texas, California, Illinois, Virginia,
-          Georgia and others). They are not a committee&apos;s full FEC cycle receipts or
-          disbursements. Coverage varies by entity and cycle, so each is a floor.
+          Georgia and others), summed across every cycle the tracker holds, 2016 to 2026.
+          They are not a committee&apos;s full FEC cycle receipts or disbursements, and they
+          are not one cycle&apos;s figures: a committee active in five cycles is ranked beside
+          one active in a single cycle. Coverage varies by entity and cycle, so each is a floor.
+          Top Donors is ranked by contributions and transfers alone; a candidate&apos;s own money
+          to their own campaign is left out, and the outside-spending columns are shown beside the
+          ranking without setting its order.
           Contributions and transfers are shown separately from independent expenditures.
           Independent expenditures for a candidate are shown separately from those against.
           The columns are never added together. Joint-fundraising committees, whose outflows are transfers to

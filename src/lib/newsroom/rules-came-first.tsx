@@ -467,8 +467,8 @@ export function RulesCameFirstBody() {
         (C00825851), whose profile had roughly $377 million in itemized
         independent expenditures for and against candidates. Click through
         to <T href={ENTITY.heartland}>Heartland Resurgence</T>, and the
-        tracker shows two itemized receipts totalling $240,000, this check
-        among them. The Nebraska Examiner{" "}
+        tracker shows its itemized receipts, this check among them. The
+        Nebraska Examiner{" "}
         <A href="https://nebraskaexaminer.com/2024/09/27/sleepy-no-more-fischer-osborn-u-s-senate-race-in-nebraska-wakes-up/">
           reported September 27, 2024
         </A>{" "}
@@ -485,8 +485,8 @@ export function RulesCameFirstBody() {
         Resurgence entry on October 8, 2024, is one. The other is the
         $100,000 to the Senate Leadership Fund dated November 12, 2025, the
         same day the President signed Public Law 119-37. Section 780 of that
-        law barred the FDA from spending any funds to enforce the
-        food-traceability rule before July 20, 2028.
+        law barred funds appropriated by that Act from being used to enforce
+        the food-traceability rule before July 20, 2028.
       </p>
 
       <p className={P}>

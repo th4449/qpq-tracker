@@ -335,7 +335,55 @@ All three unsourced David Sacks rows are now set aside ($5M, $2M, $1M). His coun
 
 `fec-all-candidates.js` now defaults to 30 pages and takes `--max-pages`; `fec-pac-inflows.js` passes `--min-amount` to the API so it stops paging at the floor instead of fetching and skipping sub-floor pages.
 
-**Candidate committee receipts loaded 2026-11-23.** `fec-pac-inflows.js --committee <id> --cycle 2024 --min-amount 2000 --max-pages 150` was run over the 19 candidate committees with the largest gaps, largest gifts first (Harris for President, Trone, Tester, Allred, Cruz, Brown, Haley, Casey, Slotkin, Baldwin, Perry Johnson, Hovde, Gallego, McCormick, Schiff, Mucarsel-Powell, Kennedy, Rosen, Rick Scott). The per-committee results are appended below once the run completes and the FEC check is re-run for them.
+**Candidate committee receipts loaded 2026-11-23.** `fec-pac-inflows.js --committee <id> --cycle 2024 --min-amount 2000 --max-pages 150` was run over the 19 candidate committees with the largest gaps, largest gifts first (Harris for President, Trone, Tester, Allred, Cruz, Brown, Haley, Casey, Slotkin, Baldwin, Perry Johnson, Hovde, Gallego, McCormick, Schiff, Mucarsel-Powell, Kennedy, Rosen, Rick Scott). The per-committee results are in the next section.
+
+### Applied 2026-11-23, later the same day (migrations 338 to 340, loads and the FEC check)
+
+**Candidate committee receipts loaded.** The 19 committees named above were run with `--min-amount 2000 --max-pages 150`. 57,231 receipts were added. Their tracked 2024 receipts went from $703.2M to $1,250.9M against $1,699.0M of FEC receipts less unitemized gifts (41% to 74%). "Complete to $2,000" means every 2024 gift of $2,000 or more is loaded; Harris for President hit the 15,000-receipt cap at $3,300 and holds its 15,000 largest lines. The "before" column is the reading taken before the run under the two-sided counting rule; the "after" column is today's reading under migration 338's side-aware rule, which is why David Trone for Maryland moves without a load (his $62.9M of loans carry an unverified giver match, which no longer removes them from the receipt side). The FEC check was re-run for all 19 after the loads.
+
+| Committee | FEC id | Tracked 2024 receipts before | After | FEC itemizable | Loaded | Receipts added | Load status | FEC check |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| Harris For President | C00703975 | $534.3M | $805.4M | $963.4M | 84% | 4,039 | Capped at 15,000 receipts | divergent (16%) |
+| Friends Of Sherrod Brown | C00264697 | $25.8M | $33.7M | $67.4M | 50% | 5,343 | Complete to $2,000 | divergent (50%) |
+| David Trone For Maryland | C00653196 | $0.0M | $63.4M | $63.7M | 100% | 136 | Complete to $2,000; the rise is migration 338 counting his loans on the receipt side | verified (0%) |
+| Montanans For Tester | C00412304 | $7.9M | $24.2M | $60.6M | 40% | 5,730 | Complete to $2,000 | divergent (60%) |
+| Colin Allred For Senate | C00839597 | $6.3M | $19.4M | $53.4M | 36% | 3,720 | Complete to $2,000 | divergent (64%) |
+| Team Kennedy | C00836916 | $30.4M | $30.7M | $48.4M | 63% | 3,340 | Complete to $2,000 | divergent (37%) |
+| Nikki Haley For President Inc. | C00833392 | $11.6M | $53.3M | $45.6M | 117% | 4,025 | Complete to $2,000 | divergent (17%) |
+| Ted Cruz For Senate | C00492785 | $1.6M | $59.1M | $44.3M | 133% | 2,821 | Complete to $2,000 | divergent (33%) |
+| Bob Casey For Senate Inc | C00431056 | $9.9M | $21.4M | $41.7M | 51% | 3,889 | Complete to $2,000 | divergent (49%) |
+| Gallego For Arizona | C00558627 | $14.1M | $15.5M | $37.7M | 41% | 3,499 | Complete to $2,000 | divergent (59%) |
+| Tammy Baldwin For Senate | C00326801 | $6.0M | $16.4M | $36.0M | 46% | 3,520 | Complete to $2,000 | divergent (54%) |
+| Elissa Slotkin For Michigan | C00834218 | $4.4M | $15.8M | $35.1M | 45% | 3,609 | Complete to $2,000 | divergent (55%) |
+| Rick Scott For Florida | C00676965 | $17.5M | $17.7M | $34.5M | 51% | 1,001 | Complete to $2,000 | divergent (48%) |
+| Rosen For Nevada | C00606939 | $14.3M | $17.2M | $31.4M | 55% | 3,352 | Complete to $2,000 | divergent (45%) |
+| Perry Johnson For President Inc. | C00833160 | $0.0M | $1.9M | $29.5M | 7% | 17 | Complete to $2,000 | divergent (93%) |
+| Schiff For Senate | C00343871 | $10.9M | $13.1M | $29.3M | 45% | 3,706 | Complete to $2,000 | divergent (55%) |
+| Hovde For Wisconsin | C00870139 | $1.6M | $11.8M | $28.9M | 41% | 1,105 | Complete to $2,000 | divergent (59%) |
+| Friends Of Dave McCormick | C00851980 | $5.0M | $23.4M | $28.1M | 83% | 2,483 | Complete to $2,000 | divergent (17%) |
+| Debbie For Florida | C00848648 | $1.7M | $7.4M | $20.0M | 37% | 1,896 | Complete to $2,000 | divergent (63%) |
+
+Nikki Haley for President and Ted Cruz for Senate now read above the FEC figure. Both hold WinRed lump lines as receipts (Haley $28.5M, Cruz $42.5M) beside the itemized donors who gave through WinRed, so the same money is counted twice. Setting conduit lump lines aside where the earmarked donors are loaded is the open item from the first half of this report; the check now refuses to mark such a committee verified (below).
+
+**Six committees the review found missing, and America PAC.** Three entities were created (Preserve America PAC, Duty to America PAC, RBG PAC) and three existing entities that carried only an EIN or a state contributor key took their FEC ids (Citizens for Free Enterprise, 170 Freedom Milwaukee 2024 Host Committee, Unite Here PAC), in migration 340. Their 2024 receipts of $2,000 and more were then loaded:
+
+| Committee | FEC id | Receipts added | Loaded (Schedule A lines of $2,000+) | FEC itemizable receipts |
+|---|---|---:|---:|---:|
+| PRESERVE AMERICA PAC | C00878801 | 41 | $115.0M | $114.8M |
+| DUTY TO AMERICA PAC | C00881987 | 7 | $23.6M | $23.6M |
+| RBG PAC | C00891291 | 1 | $20.5M | $20.5M |
+| CITIZENS FOR FREE ENTERPRISE | C00749671 | 26 | $14.9M | $15.1M |
+| UNITE HERE PAC | C00627372 | 12 | $14.6M | $15.4M |
+| 170 FREEDOM MILWAUKEE 2024 HOST COMMITTEE INC | C00834978 | 352 | $94.3M | $94.0M |
+| AMERICA PAC | C00879510 | 54 | $261.5M | $263.5M |
+
+America PAC's 17 skipped lines are 14 partnership parent lines (the attribution memo lines are loaded instead) and 3 lines already present. Citizens for Free Enterprise's 15 skipped lines were already loaded under another key.
+
+**One counting rule (migration 338).** `qpq_donation_countable(metadata, side)` takes `'given'` or `'received'` and applies each unverified-match flag to its own side. Every total-producing function now uses it: the entity profile stats and their cache, the sector cards, the two leaderboards, the PAC spenders panel, the hero cards, the FEC check's tracked totals, the compare page, the committee influence page, the industry network and the new coalition function. The other changes that ride on it: electioneering ads are no longer counted as donations received (Kamala Harris read "Tracked donations to candidate $2,087,491" for two ads naming her); sector cards drop party, leadership and candidate committees as sector donors; Top Donors is ranked by contributions alone, leaves out a candidate's own money to their own campaign, and labels campaign committees as such; the donor leaderboard's opposition column counts only spending coded O (migration 340); the homepage hero cards get a 2024-only figure beside the OpenSecrets 2024 figure; and the coalition panel is computed in SQL with transfers between members counted once.
+
+**FEC check changes (L12, L13).** `fec-reconciliation.js` now takes organization entities with FEC ids as well as PACs, floors a negative unitemized figure at zero, stores no reading when the FEC has no totals for the cycle (instead of "differed by 100%"), and holds the verified badge when conduit lump lines are counted as receipts (status `conduit_lines_counted`, no badge, the dollar figure in the basis). The badge names the cycle. A run over every pac and organization entity with an FEC id (9,303 committees) was started on 2026-11-23; its CSV and summary replace the top of this report when it completes.
+
+**Data corrections (migration 339).** UDP's description ($37.9M of 2024 independent expenditures, not "over $100M"); Bowman, Bush, Porter and Brown marked former members and Moreno a senator; Coinbase's six fec_seed rows retyped corporate and its $24,999,995 row cited to the June 2024 report; NEA's 28 rows retyped from individual; C00000935 renamed DCCC and its contributor-keyed twin merged into it (one duplicate row quarantined); the Trump 2024 committee's description notes its FEC renaming to Never Surrender, Inc.; the three featured_stories rows corrected (Moreno spending coded as support, the methane fee repeal under Public Law 119-2, Adelson's $143.9M of 2024 gifts and H.R. 6090 passing the House only). Fairshake's $10,102,784.22 aggregate against Katie Porter is quarantined and replaced by the eight Form 3X lines ($10,041,118.54) in migration 340.
 
 ### Still open
 

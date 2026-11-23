@@ -148,6 +148,8 @@ export type EntityDonationSplit = {
   received_ie_support: number;
   received_ie_oppose: number;
   received_ie_unknown: number;
+  // Electioneering ads naming this entity. Never money received.
+  received_ec: number;
   // Any non-IE inflow row exists for the entity in ANY cycle. False means the
   // committee's Schedule A receipts were never ingested (5,076 of 8,556 PACs
   // with tracked giving on 2026-10-23), so "$0 received" is not a finding.
@@ -213,6 +215,7 @@ export function splitFromStats(stats: Record<string, unknown>): EntityDonationSp
     received_ie_support: n("received_ie_support"),
     received_ie_oppose: n("received_ie_oppose"),
     received_ie_unknown: n("received_ie_unknown"),
+    received_ec: n("received_ec"),
     inflows_ingested: stats.inflows_ingested === true,
     source: "cache",
   };
@@ -229,7 +232,7 @@ export function splitFromRows(
 ): EntityDonationSplit {
   const s: EntityDonationSplit = {
     given_direct: 0, given_direct_count: 0, given_ie_support: 0, given_ie_oppose: 0, given_ie_unknown: 0, given_ec: 0,
-    received_direct: 0, received_direct_count: 0, received_ie_support: 0, received_ie_oppose: 0, received_ie_unknown: 0,
+    received_direct: 0, received_direct_count: 0, received_ie_support: 0, received_ie_oppose: 0, received_ie_unknown: 0, received_ec: 0,
     inflows_ingested: false,
     source: "live",
   };
@@ -251,6 +254,11 @@ export function splitFromRows(
       case "ie_support": s.received_ie_support += amt; break;
       case "ie_oppose": s.received_ie_oppose += amt; break;
       case "ie_unknown": s.received_ie_unknown += amt; break;
+      // An electioneering ad names the candidate; it is not money received.
+      // Until migration 338 it fell through to received_direct, and Kamala
+      // Harris's tile read "Tracked donations to candidate $2,087,491" for
+      // two ads.
+      case "ec": s.received_ec += amt; break;
       default: s.received_direct += amt; s.received_direct_count += 1; break;
     }
   }

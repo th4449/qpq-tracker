@@ -43,7 +43,10 @@ export function entityTypeLabel(type: string): string {
 // scripts/audit/fec-reconciliation.js. The header used to print it in the
 // present tense: Trump 47 Committee read "Differs from FEC by 98%" in
 // November 2026 on a May 31 reading taken before its receipts were loaded.
-// The badge now says when the reading was taken.
+// The badge now says when the reading was taken, and for which cycle: the
+// reading is one cycle's, while the tiles beside it may sum every cycle
+// (Senate Leadership Fund carried "FEC verified" for $294.3M of 2024 receipts
+// next to a $1.18B all-cycles tile). Review of 2026-11-23, L9.
 
 export type FecBadge = { kind: "verified" | "differs"; label: string; title: string };
 
@@ -59,6 +62,10 @@ export function fecBadge(meta: Record<string, unknown>): FecBadge | null {
   const obj = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : null;
   const checked = monthYear(obj?.audited_at);
   const basis = typeof obj?.basis === "string" ? obj.basis : null;
+  const cycle = obj && obj.cycle != null && Number.isFinite(Number(obj.cycle)) ? Number(obj.cycle) : null;
+  const cycleNote = cycle
+    ? ` The badge speaks for the ${cycle} cycle alone; the figures beside it may sum every tracked cycle.`
+    : "";
   // The worse of the two sides: a committee matches the FEC only as well as
   // its weaker side does.
   const worst = obj
@@ -69,11 +76,12 @@ export function fecBadge(meta: Record<string, unknown>): FecBadge | null {
   if (meta.fec_verified === true) {
     return {
       kind: "verified",
-      label: "FEC verified",
+      label: cycle ? `FEC verified, ${cycle} cycle` : "FEC verified",
       title:
-        `Tracked rows within ${raw == null ? 10 : pct}% of the committee's FEC totals` +
+        `Tracked ${cycle ? `${cycle} cycle ` : ""}rows within ${raw == null ? 10 : pct}% of the committee's ${cycle ? `${cycle} ` : ""}FEC totals` +
         (checked ? `, checked ${checked}` : "") +
-        (basis ? `. ${basis}.` : "."),
+        (basis ? `. ${basis}.` : ".") +
+        cycleNote,
     };
   }
   if (meta.fec_verified === false && raw != null) {
@@ -84,15 +92,17 @@ export function fecBadge(meta: Record<string, unknown>): FecBadge | null {
     // double", so the badge stops at 100.
     const over = pct > 100;
     const shown = over ? "more than 100%" : `${pct}%`;
+    const when = [cycle ? `${cycle} cycle` : null, checked ? `${checked} check` : null].filter(Boolean).join(", ");
     return {
       kind: "differs",
-      label: checked ? `Differed from FEC by ${shown} (${checked} check)` : `Differed from FEC by ${shown} when last checked`,
+      label: when ? `Differed from FEC by ${shown} (${when})` : `Differed from FEC by ${shown} when last checked`,
       title:
-        `When last compared${checked ? ` (${checked})` : ""}, the rows loaded here differed from the committee's FEC cycle totals by ${shown}. ` +
+        `When last compared${checked ? ` (${checked})` : ""}, the ${cycle ? `${cycle} cycle ` : ""}rows loaded here differed from the committee's ${cycle ? `${cycle} ` : ""}FEC totals by ${shown}. ` +
         (over
           ? "The rows loaded here exceed the FEC figure on one side."
           : "Rows loaded since then are not in that reading. Tracked figures are floors, not the committee's full FEC totals.") +
-        (basis ? ` ${basis}.` : ""),
+        (basis ? ` ${basis}.` : "") +
+        cycleNote,
     };
   }
   return null;
