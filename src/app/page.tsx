@@ -1109,7 +1109,7 @@ export default async function HomePage() {
                 usually described as pro-Israel donor money. The itemized
                 receipts are more specific. AIPAC&rsquo;s own 501(c)(4) treasury
                 supplied <strong className="text-[#F5EFE6] font-semibold">$30 million</strong>{" "}
-                of it this cycle, including $25 million on a single day in
+                this cycle, including $25 million on a single day in
                 September 2025. Across the 2022&ndash;2026 cycles, it supplied
                 $51.5 million in direct transfers. That 501(c)(4) is a
                 nonprofit and does not disclose its own donors. Thus about a
@@ -1124,7 +1124,7 @@ export default async function HomePage() {
                   </div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
                     from AIPAC&rsquo;s own c4 to UDP, 2022&ndash;2026 cycles
-                    ($30M of it this cycle)
+                    ($30M this cycle)
                   </div>
                 </div>
                 <div>

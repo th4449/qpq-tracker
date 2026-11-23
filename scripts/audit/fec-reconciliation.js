@@ -370,6 +370,13 @@ async function stamp(entityId, fecId, result, auditedAt) {
       basis: result.basis,
     },
   };
+  // The totals row carries the committee type (H, S and P are candidate
+  // committees; X, Y and Z are party committees). The leaderboard labels and
+  // the sector cards read it, so it is filled in where the entity has none.
+  // The designation (P principal, A authorized, D leadership, J joint
+  // fundraising) is what keeps a leadership PAC out of an industry's totals.
+  if (result.fec.committee_type && !meta.fec_committee_type) next.fec_committee_type = result.fec.committee_type;
+  if (result.fec.designation && !meta.fec_committee_designation) next.fec_committee_designation = result.fec.designation;
   if (result.fec.has_row) {
     next.fec_cycle_totals = {
       ...(meta.fec_cycle_totals && Number(meta.fec_cycle_totals.cycle) === cycle ? meta.fec_cycle_totals : {}),

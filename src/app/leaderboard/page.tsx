@@ -36,9 +36,6 @@ const TYPE_LABELS: Record<string, string> = {
   person: "Person",
   organization: "Org",
   pac: "PAC",
-  // A candidate's campaign committee is typed pac in the database. The
-  // cache labels it (migration 338) so Harris for President is not a "PAC".
-  candidate_committee: "Campaign",
   government_body: "Agency",
   legislative_body: "Legislature",
   think_tank: "Think Tank",
@@ -90,6 +87,32 @@ export default async function LeaderboardPage() {
   const topDonors = donorsRes.data;
   const topRecipients = recipientsRes.data;
   const topJfcs = jfcRes.data ?? [];
+
+  // A candidate's campaign committee and a party committee are typed pac in
+  // the database. The FEC committee type on the entity says which they are,
+  // so Harris for President is not labelled a PAC (review 2026-11-23, F16).
+  const pacIds = Array.from(new Set(
+    [...(topDonors ?? []), ...(topRecipients ?? []), ...topJfcs]
+      .filter((r: { entity_type: string }) => r.entity_type === "pac")
+      .map((r: { entity_id: string }) => r.entity_id),
+  ));
+  const fecTypeById = new Map<string, string>();
+  if (pacIds.length > 0) {
+    const { data: fecTypes, error: fecTypesErr } = await supabase
+      .from("entities")
+      .select("id, fec_type:metadata->>fec_committee_type")
+      .in("id", pacIds);
+    if (fecTypesErr) console.error("leaderboard committee types error:", fecTypesErr);
+    for (const e of fecTypes ?? []) {
+      if (e.fec_type) fecTypeById.set(e.id as string, e.fec_type as string);
+    }
+  }
+  const typeLabel = (row: { entity_id: string; entity_type: string }) => {
+    const fecType = row.entity_type === "pac" ? fecTypeById.get(row.entity_id) : undefined;
+    if (fecType && ["H", "S", "P"].includes(fecType)) return "Campaign";
+    if (fecType && ["X", "Y", "Z"].includes(fecType)) return "Party";
+    return TYPE_LABELS[row.entity_type] || row.entity_type;
+  };
   const topPacSpenders = panel("pac_spenders", 10);
   const topConnected = panel("connected", 15);
   const topVotedBills = panel("voted_bills", 10);
@@ -162,7 +185,7 @@ export default async function LeaderboardPage() {
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
-                          {TYPE_LABELS[row.entity_type] || row.entity_type}
+                          {typeLabel(row)}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(Number(row.total_amount ?? 0))}</td>
@@ -248,7 +271,7 @@ export default async function LeaderboardPage() {
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
-                          {TYPE_LABELS[row.entity_type] || row.entity_type}
+                          {typeLabel(row)}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(row.total_amount)}</td>
@@ -344,7 +367,7 @@ export default async function LeaderboardPage() {
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
-                          {TYPE_LABELS[row.entity_type] || row.entity_type}
+                          {typeLabel(row)}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{row.degree}</td>

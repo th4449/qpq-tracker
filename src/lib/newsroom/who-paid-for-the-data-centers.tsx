@@ -206,7 +206,8 @@ export function WhoPaidForTheDataCentersBody() {
         teeth that reached the governor, HB 1601 on site assessments, was vetoed. SB 960 on cost allocation died in
         conference. In 2026, SB 253 and HB 1393 were signed on May 14. The governor&rsquo;s amendments had removed their
         explicit cost-shift mechanism. The sales-tax exemption stands through 2035. But Lucas is the counter-example.
-        The top recipient in the Senate sponsored the bill to end the exemption.
+        Dominion&rsquo;s third-largest Senate recipient, after Sen. Mamie Locke ($1,350,000) and Surovell, chairs the
+        Finance committee, whose 2026 budget proposed ending the exemption. The budget that passed kept it.
       </p>
       <p className={P}>
         <b>California.</b> SB 57 (2025) passed only after Assembly Appropriations removed its data center tariff.

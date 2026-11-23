@@ -802,6 +802,16 @@ export async function EntityProfile({
                 >
                   {formatCurrency(Math.abs(netFlow))}
                 </p>
+                {/* A super PAC spends most of its money on independent
+                    expenditures, which this figure leaves out. Fairshake read
+                    "receipts exceed giving by $88.6M" beside $40.7M of them
+                    (review 2026-11-23, L15). */}
+                {split && split.given_ie_support + split.given_ie_oppose + split.given_ie_unknown > 0 && (
+                  <p className="text-[10px] text-white/50 leading-tight mt-1">
+                    Not counting {formatCurrency(split.given_ie_support + split.given_ie_oppose + split.given_ie_unknown)} of
+                    independent expenditures it reported
+                  </p>
+                )}
               </div>
             )}
           </div>
