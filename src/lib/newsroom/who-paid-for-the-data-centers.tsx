@@ -207,7 +207,7 @@ export function WhoPaidForTheDataCentersBody() {
         conference. In 2026, SB 253 and HB 1393 were signed on May 14. The governor&rsquo;s amendments had removed their
         explicit cost-shift mechanism. The sales-tax exemption stands through 2035. But Lucas is the counter-example.
         Dominion&rsquo;s third-largest Senate recipient, after Sen. Mamie Locke ($1,350,000) and Surovell, chairs the
-        Finance committee, whose 2026 budget proposed ending the exemption. The budget that passed kept it.
+        Finance committee, whose 2026 budget proposed ending the exemption.
       </p>
       <p className={P}>
         <b>California.</b> SB 57 (2025) passed only after Assembly Appropriations removed its data center tariff.
