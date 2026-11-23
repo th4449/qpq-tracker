@@ -76,6 +76,8 @@
 //   node scripts/audit/fec-reconciliation.js --resume           # skip committees already in today's result log
 //   node scripts/audit/fec-reconciliation.js --report-only      # rebuild the report from the result log
 //   node scripts/audit/fec-reconciliation.js --log <file>       # result log to write or read
+//   node scripts/audit/fec-reconciliation.js --shard 0/3 --log a.jsonl   # one third of the queue; run 1/3 and 2/3
+//                                                                 # beside it, concatenate the logs, then --report-only
 //
 // Output:
 //   logs/fec-reconciliation-<cycle>-<date>.jsonl   one line per committee
@@ -114,6 +116,11 @@ const auditedOnly = args.includes("--audited");
 const force = args.includes("--force");
 const resume = args.includes("--resume");
 const reportOnly = args.includes("--report-only");
+// --shard k/n keeps every n-th committee of the sorted queue, starting at k,
+// so n copies can share the FEC key's 60 calls a minute. Each copy takes its
+// own --log; a shard writes no report.
+const shardArg = (argVal("--shard") || "").match(/^(\d+)\/(\d+)$/);
+const shard = shardArg ? { k: Number(shardArg[1]), n: Number(shardArg[2]) } : null;
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -553,6 +560,10 @@ async function main() {
   const tracked = await trackedTotals(queue.map((p) => p.id));
   queue.sort((a, b) => (tracked.get(b.id)?.giving || 0) - (tracked.get(a.id)?.giving || 0));
   if (top) queue = queue.slice(0, top);
+  if (shard) {
+    queue = queue.filter((_, i) => i % shard.n === shard.k);
+    console.log(`  Shard ${shard.k} of ${shard.n}: ${queue.length} committees`);
+  }
 
   const already = new Set(resume ? readLog().filter((r) => r.status !== "fetch_failed").map((r) => r.id) : []);
   if (resume) console.log(`  Resuming: ${already.size} committees already in the result log`);
@@ -605,7 +616,8 @@ async function main() {
   }
   if (out) {
     await new Promise((resolve) => out.end(resolve));
-    writeReport(readLog());
+    if (shard) console.log("  Shard done. Concatenate the shard logs and run --report-only for the report.");
+    else writeReport(readLog());
   }
 }
 
