@@ -4,15 +4,15 @@ Run 2026-11-24, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Ev
 
 ## Counts
 
-- Committees checked: 9303
+- Committees checked: 9298
 - Verified, every compared side under 10%: 717
 - Moved to verified in this run: 146
 - Differ by 10% or more on a side: 6581
-  - receipts side only: 2920 (307 of them have no receipts loaded and a giving side that passes)
+  - receipts side only: 2921 (307 of them have no receipts loaded and a giving side that passes)
   - giving side only: 765
-  - both sides: 2896
+  - both sides: 2895
 - Nothing to compare, no badge: 261
-- No FEC totals for the cycle, no badge: 1687
+- No FEC totals for the cycle, no badge: 1682
 - Within 10% but conduit lump lines counted as receipts, no badge until they are set aside: 57
 - Verified before, not verified now: 74
 - FEC fetch failed, stored reading left as it was: 0
@@ -21,9 +21,9 @@ Run 2026-11-24, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Ev
 
 | Cause | Committees |
 |---|---:|
-| Receipts: itemized donors partly loaded | 3823 |
-| Giving: contributions and transfers partly loaded | 2588 |
-| Receipts: receipts not loaded | 1747 |
+| Receipts: itemized donors partly loaded | 3825 |
+| Giving: contributions and transfers partly loaded | 2587 |
+| Receipts: receipts not loaded | 1745 |
 | Giving: contributions and transfers not loaded | 510 |
 | Giving: tracked exceeds the FEC figure: repeated rows, rows from another cycle or giving the FEC files on another line | 418 |
 | Giving: tracked giving where the FEC reports no contributions or transfers | 135 |
