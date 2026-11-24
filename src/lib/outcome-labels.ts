@@ -71,3 +71,24 @@ export function partyLabel(party: string | null | undefined): string {
   if (!party) return "";
   return PARTY_LABELS[party.toUpperCase()] ?? party;
 }
+
+
+export const INITIAL_DEVICE_CLASSIFICATION = "initial_de_novo_device_classification";
+
+export function ruleActionLabel(metadata: Record<string, unknown>, title?: string): string {
+  if (metadata.rule_subtype === INITIAL_DEVICE_CLASSIFICATION) return "Initial device classification";
+  const action = metadata.rule_action;
+  if (action === "amended") {
+    const raw = typeof metadata.fr_action_raw === "string" ? metadata.fr_action_raw : "";
+    if (/(?:^|[\s;,:(])(?:technical amendments?|technical corrections?|corrections?)(?:[\s;,.:)]|$)/i.test(raw)
+      || /;\s*(?:technical amendments?|technical corrections?|corrections?)[\s.]*$/i.test(title ?? "")) {
+      return "Technical amendment";
+    }
+    if (metadata.rule_effect === "rollback"
+      && !/^\s*(?:proposed|notice of proposed|supplemental notice of proposed|advance notice of proposed)(?:[\s.;,]|$)/i.test(raw)) {
+      return "Amendment reducing an existing rule";
+    }
+    return "Amendment (effect not assessed)";
+  }
+  return typeof action === "string" ? action.replace(/_/g, " ") : "";
+}

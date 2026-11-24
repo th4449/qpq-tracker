@@ -4,7 +4,7 @@
 // "follow the money" view: for a given bill, who voted, and who
 // paid the people who voted.
 
-import { statusLabel, positionLabel } from "@/lib/outcome-labels";
+import { INITIAL_DEVICE_CLASSIFICATION, ruleActionLabel, statusLabel, positionLabel } from "@/lib/outcome-labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -408,9 +408,11 @@ export default async function BillProfilePage({
 
   const meta = bill.metadata as Record<string, unknown> ?? {};
 
-  // The rule action chip (proposed | finalized | withdrawn | repealed | amended)
-  // surfaces the deregulation pattern at a glance.
-  const ruleAction = (meta.rule_action as string | null) ?? null;
+  const ruleAction = meta.rule_action;
+  const actionLabel = ruleActionLabel(meta, bill.title);
+  const displayStatus = meta.rule_subtype === INITIAL_DEVICE_CLASSIFICATION && bill.status === "enacted"
+    ? "finalized"
+    : bill.status;
 
   // Determine whether this outcome is a piece of legislation (has
   // congressional votes) vs a regulation, enforcement action, executive
@@ -434,10 +436,10 @@ export default async function BillProfilePage({
           <h1 className="text-[22px] font-semibold text-[#10132A]">{bill.title}</h1>
           {bill.status && (
             <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${statusClass}`}>
-              {statusLabel(bill.status, bill.type)}
+              {statusLabel(displayStatus, bill.type)}
             </span>
           )}
-          {ruleAction && (
+          {actionLabel && (
             <span className={`text-[10px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded ${
               ruleAction === "withdrawn" || ruleAction === "repealed"
                 ? "bg-amber-100 text-amber-900"
@@ -445,7 +447,7 @@ export default async function BillProfilePage({
                 ? "bg-stone-100 text-stone-800"
                 : "bg-blue-100 text-blue-900"
             }`}>
-              {ruleAction.replace("_", " ")}
+              {actionLabel}
             </span>
           )}
         </div>
