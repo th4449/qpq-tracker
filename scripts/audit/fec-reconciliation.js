@@ -48,14 +48,18 @@
 //
 // The tracked sums come from fec_reconciliation_tracked_totals (migration
 // 325). The FEC figures are the committee's totals row for the cycle. They are
-// asked for 100 committees at a time from /v1/totals/pac-party/,
-// /v1/totals/house-senate/ and /v1/totals/presidential/, each of which takes
-// a repeated committee_id. A committee none of the three returns (a Form 5
-// filer with a C9 id, or a committee with no activity in the cycle) is asked
-// for singly at /v1/committee/<id>/totals/?cycle=<cycle>, which was the only
-// route before 2026-11-23. On that date the two routes gave the same figures
-// for all 2,071 committees checked both ways, and no committee came back from
-// more than one of the three.
+// asked for 100 committees at a time from the four totals listings,
+// /v1/totals/pac-party/, /v1/totals/house-senate/, /v1/totals/presidential/
+// and /v1/totals/ie-only/ (Form 5 filers, C9 ids), each of which takes a
+// repeated committee_id. These are the four tables the single-committee route
+// /v1/committee/<id>/totals/?cycle=<cycle> reads from, so a committee none of
+// them returns has no totals for the cycle. The single route was the only one
+// before 2026-11-23 and is still used for a handful of committees and when a
+// listing call fails. It manages about 1,000 committees an hour; asking it
+// about every committee the listings leave out (over a thousand with no 2024
+// totals) stalled the first full run. The two routes were compared on
+// 2026-11-23 and 2026-11-24 on every committee the single route had answered
+// for; the counts are in docs/reports/QPQ-FEC-Reconciliation-2026-11-16.md.
 //
 // STORED ON THE ENTITY (metadata, merged, other keys untouched)
 //
@@ -106,9 +110,9 @@ const { supabase, sleep, requireEnv } = require("../ingest/_lib");
 const FEC_BASE = "https://api.open.fec.gov/v1";
 const THRESHOLD_PCT = 10;
 const RPC_BATCH = 50;
-// The three totals listings that take a repeated committee_id, and how many
+// The four totals listings that take a repeated committee_id, and how many
 // committees go in one call (per_page tops out at 100).
-const FEC_BATCH_ENDPOINTS = ["pac-party", "house-senate", "presidential"];
+const FEC_BATCH_ENDPOINTS = ["pac-party", "house-senate", "presidential", "ie-only"];
 const FEC_BATCH = 100;
 // Entities stamped at once. Each stamp reads and writes one entity.
 const WRITE_POOL = 6;
@@ -338,9 +342,9 @@ async function fetchFecTotals(apiKey, committeeId) {
 }
 
 // The totals rows of up to FEC_BATCH committees, keyed by committee id. A
-// committee missing from the map was returned by none of the three listings;
-// the caller asks for it singly. Null when a call failed, so the caller falls
-// back to single calls for the whole batch.
+// committee missing from the map was returned by none of the four listings
+// and has no totals for the cycle. Null when a call failed, so the caller
+// falls back to single calls for the whole batch.
 async function fetchFecTotalsBatch(apiKey, committeeIds) {
   const rows = new Map();
   for (const endpoint of FEC_BATCH_ENDPOINTS) {
@@ -683,11 +687,11 @@ async function main() {
   for (let b = 0; b < pending.length; b += FEC_BATCH) {
     const chunk = pending.slice(b, b + FEC_BATCH);
     const ids = [...new Set(chunk.map((p) => p.external_ids.fec_committee_id))].filter((id) => !fecCache.has(id));
-    // The three listings cost three calls, so one or two committees are
-    // cheaper asked for singly.
-    if (ids.length > 2) {
+    // The listings cost one call each, so a few committees are cheaper asked
+    // for singly.
+    if (ids.length > FEC_BATCH_ENDPOINTS.length) {
       const rows = await fetchFecTotalsBatch(apiKey, ids);
-      if (rows) for (const [id, row] of rows) fecCache.set(id, { ok: true, row });
+      if (rows) for (const id of ids) fecCache.set(id, { ok: true, row: rows.get(id) || null });
       else console.warn("  batch totals failed, asking for each committee singly");
     }
     for (const id of ids) {
