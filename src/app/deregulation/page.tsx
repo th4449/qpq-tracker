@@ -4,7 +4,7 @@
 // loader classified as withdrawn or repealed, plus reviewed rollback amendments, and
 // the lobbying clients and other entities whose records touch it. Every
 // count and total is computed in SQL over all tracked actions
-// (migration 291, scoped by migration 338).
+// (migration 291, scoped by migration 345).
 //
 // This page makes no claim about sequence or cause: an LDA filing says a
 // client lobbied on an issue, not which way, and none of the lobbying

@@ -1,5 +1,5 @@
--- Smoke test against a local or staging database with migration 338 applied:
---   psql -v ON_ERROR_STOP=1 -f supabase/tests/338_scope_deregulation_amendments.sql
+-- Smoke test against a local or staging database with migration 345 applied:
+--   psql -v ON_ERROR_STOP=1 -f supabase/tests/345_scope_deregulation_amendments.sql
 -- Uses temporary transaction state and reads existing records; no data edits.
 begin;
 set local role service_role;

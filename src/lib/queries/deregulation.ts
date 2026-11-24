@@ -4,7 +4,7 @@
 // the loader classified as withdrawn or repealed, or reviewed rollback amendments, with the
 // lobbying clients and other entities whose records touch each one.
 //
-// Everything is aggregated in SQL (migration 291, scoped by migration 338) over every rolled-back
+// Everything is aggregated in SQL (migration 291, scoped by migration 345) over every rolled-back
 // rule. The earlier version stopped at .limit(500) of 2,308 rules, summed
 // lobbying from PostgREST pages capped at 1,000 rows, counted the issuing
 // agency's shaped_policy edge as an "advocate", read a metadata.sector key

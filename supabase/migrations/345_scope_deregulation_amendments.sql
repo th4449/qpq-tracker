@@ -1,4 +1,4 @@
--- 338_scope_deregulation_amendments.sql
+-- 345_scope_deregulation_amendments.sql
 -- Retain Federal Register action labels as source data, but do not infer
 -- the effect of an amendment from the word "amendment". Apply one cohort
 -- definition to all four /deregulation RPCs. No policy records are changed.
