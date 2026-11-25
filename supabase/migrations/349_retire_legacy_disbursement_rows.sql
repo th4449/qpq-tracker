@@ -5,7 +5,7 @@
 -- Migrations 203 and 254 archived the legacy loader's rows wherever the
 -- payer's own Schedule B for the cycle was stored. 3,218 rows stayed, on 154
 -- payers with no stored Schedule B for 2024. On 2026-11-24 fec-pac-outflows.js
--- loaded the Schedule B contribution lines of those payers (11,376 lines with
+-- loaded the Schedule B contribution lines of those payers (11,732 lines with
 -- FEC line ids; seven campaign committees were retyped and a second NRSC
 -- record merged first, migration 347) and Schedule E for the two payers that
 -- lacked it. Where a legacy row matched a filed line on donor, recipient,
