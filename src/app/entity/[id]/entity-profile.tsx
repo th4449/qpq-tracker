@@ -23,6 +23,7 @@ import { getMoneyTrail, MONEY_TRAIL_ROW_LIMIT } from "@/lib/queries/money-trail"
 import { MoneyTrail } from "@/components/entity/MoneyTrail";
 import { MoneyTile, MoneyNoticeTile } from "@/components/entity/MoneyTile";
 import {
+  applyDonationEligibility,
   classifyDonation,
   getEntityDonationSplitLive,
   isExcludedDonationRow,
@@ -303,41 +304,18 @@ export async function EntityProfile({
   const safeCall = <T,>(fn: () => Promise<T>, fallback: T, ms = 5000): Promise<T> =>
     Promise.race([fn(), new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 
-  // Flag guards on the visible lists, matching migration 145's aggregate
-  // guards. PostgREST `neq` on an absent jsonb key evaluates NULL and would
-  // drop every unflagged row, so each guard is an explicit is-null-or-neq.
-  // metadata is selected so the table can badge independent expenditures
-  // (support / oppose) and drop the few superseded_filing rows in JS — that
-  // key is '' on 40 live rows, which a PostgREST is-null test cannot tell
-  // from a real supersession (see isSupersededFiling).
-  let givenQuery = supabase
-    .from("donations")
-    .select("id, amount, date, cycle, type, recipient_id, metadata")
-    .eq("donor_id", id)
-    .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
-    .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
-    .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
-    .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
-    .order("amount", { ascending: false })
-    .limit(50)
-    .abortSignal(deadline());
+  // Apply the same side-specific eligibility as the totals before capping
+  // the lists. An unmatched giver can still appear in the recipient's list.
+  let givenQuery = applyDonationEligibility(
+    supabase.from("donations").select("id, amount, date, cycle, type, recipient_id, metadata").eq("donor_id", id),
+    "given",
+  ).order("amount", { ascending: false }).order("id").limit(50).abortSignal(deadline());
   if (validCycle) givenQuery = givenQuery.eq("cycle", validCycle);
 
-  // A donor-side name-match flag (144) leaves the row here: the money really
-  // reached this recipient, only the giver is unverified. A recipient-side
-  // name-match flag (150) removes it: the money never reached this entity,
-  // its name merely matched the FEC candidate or payee.
-  let receivedQuery = supabase
-    .from("donations")
-    .select("id, amount, date, cycle, type, donor_id, metadata")
-    .eq("recipient_id", id)
-    .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
-    .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
-    .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
-    .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
-    .order("amount", { ascending: false })
-    .limit(50)
-    .abortSignal(deadline());
+  let receivedQuery = applyDonationEligibility(
+    supabase.from("donations").select("id, amount, date, cycle, type, donor_id, metadata").eq("recipient_id", id),
+    "received",
+  ).order("amount", { ascending: false }).order("id").limit(50).abortSignal(deadline());
   if (validCycle) receivedQuery = receivedQuery.eq("cycle", validCycle);
 
   // ── Phase 2: every query that needs only the entity, in ONE parallel
@@ -420,24 +398,28 @@ export async function EntityProfile({
         .abortSignal(deadline()),
     ]),
     Promise.all([
-      supabase.from("donations")
-        .select("id, amount, date, recipient_id, metadata, type")
-        .eq("donor_id", id).eq("type", "independent_expenditure")
+      applyDonationEligibility(
+        supabase.from("donations").select("id, amount, date, recipient_id, metadata, type")
+          .eq("donor_id", id).eq("type", "independent_expenditure"), "given",
+      )
         .order("amount", { ascending: false }).limit(50)
         .abortSignal(deadline()),
-      supabase.from("donations")
-        .select("id, amount, date, recipient_id, metadata, type")
-        .eq("donor_id", id).eq("type", "electioneering_communication")
+      applyDonationEligibility(
+        supabase.from("donations").select("id, amount, date, recipient_id, metadata, type")
+          .eq("donor_id", id).eq("type", "electioneering_communication"), "given",
+      )
         .order("amount", { ascending: false }).limit(50)
         .abortSignal(deadline()),
-      supabase.from("donations")
-        .select("id, amount, date, donor_id, metadata, type")
-        .eq("recipient_id", id).eq("type", "independent_expenditure")
+      applyDonationEligibility(
+        supabase.from("donations").select("id, amount, date, donor_id, metadata, type")
+          .eq("recipient_id", id).eq("type", "independent_expenditure"), "received",
+      )
         .order("amount", { ascending: false }).limit(50)
         .abortSignal(deadline()),
-      supabase.from("donations")
-        .select("id, amount, date, donor_id, metadata, type")
-        .eq("recipient_id", id).eq("type", "electioneering_communication")
+      applyDonationEligibility(
+        supabase.from("donations").select("id, amount, date, donor_id, metadata, type")
+          .eq("recipient_id", id).eq("type", "electioneering_communication"), "received",
+      )
         .order("amount", { ascending: false }).limit(50)
         .abortSignal(deadline()),
       supabase.from("relationships")
@@ -614,8 +596,6 @@ export async function EntityProfile({
   // donation counterparts, relationship counterparts, dark money
   // counterparts, and Schedule I grant chain members. One unified map
   // replaces the three sequential chunk loops that ran before.
-  // superseded_filing is '' on 40 rows that are NOT superseded, so the
-  // PostgREST read cannot test it; the 9 real supersessions leave here.
   const givenList = (donationsGiven ?? []).filter(
     (d) => !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "given"));
   const receivedList = (donationsReceived ?? []).filter(
@@ -1161,7 +1141,7 @@ export async function EntityProfile({
                       return (
                         <tr key={d.id} className="hover:bg-[#F5F7FA]">
                           <td className="px-4 py-2">
-                            {d.recipient_id ? (
+                            {isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "both") ? "Candidate match unverified" : d.recipient_id ? (
                               <Link href={`/entity/${d.recipient_id}`} className="text-[#2563EB] hover:underline">
                                 {entityNameMap.get(d.recipient_id) || d.recipient_id}
                               </Link>
@@ -1210,7 +1190,7 @@ export async function EntityProfile({
                     {(darkMoneySpentEC ?? []).slice(0, 20).map((d) => (
                       <tr key={d.id} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2">
-                          {d.recipient_id ? (
+                          {isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "both") ? "Candidate match unverified" : d.recipient_id ? (
                             <Link href={`/entity/${d.recipient_id}`} className="text-[#2563EB] hover:underline">
                               {entityNameMap.get(d.recipient_id) || d.recipient_id}
                             </Link>
@@ -1263,7 +1243,7 @@ export async function EntityProfile({
                         return (
                           <tr key={d.id} className="hover:bg-[#F5F7FA]">
                             <td className="px-4 py-2">
-                              {d.donor_id ? (
+                              {isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "both") ? "Spender match unverified" : d.donor_id ? (
                                 <Link href={`/entity/${d.donor_id}`} className="text-[#2563EB] hover:underline">
                                   {entityNameMap.get(d.donor_id) || d.donor_id}
                                 </Link>
@@ -1979,9 +1959,13 @@ export async function EntityProfile({
                     return (
                     <tr key={d.id} className={`hover:bg-[#F5F7FA] ${isOppose ? "bg-red-50/40" : ""}`}>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${d.recipient_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
-                          {entityNameMap.get(d.recipient_id) || d.recipient_id}
-                        </Link>
+                        {isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "both") ? (
+                          <span className="text-[#64748B]">Recipient match unverified</span>
+                        ) : (
+                          <Link href={`/entity/${d.recipient_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                            {entityNameMap.get(d.recipient_id) || d.recipient_id}
+                          </Link>
+                        )}
                         {isOppose && (
                           <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-medium uppercase tracking-wide">
                             Spent to oppose
@@ -2044,9 +2028,13 @@ export async function EntityProfile({
                     return (
                     <tr key={d.id} className={`hover:bg-[#F5F7FA] ${isOppose ? "bg-red-50/40" : ""}`}>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${d.donor_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
-                          {entityNameMap.get(d.donor_id) || d.donor_id}
-                        </Link>
+                        {isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "both") ? (
+                          <span className="text-[#64748B]">Contributor match unverified</span>
+                        ) : (
+                          <Link href={`/entity/${d.donor_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                            {entityNameMap.get(d.donor_id) || d.donor_id}
+                          </Link>
+                        )}
                         {isOppose && (
                           <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-medium uppercase tracking-wide">
                             Spent to oppose

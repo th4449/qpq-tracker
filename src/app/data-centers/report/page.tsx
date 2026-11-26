@@ -12,9 +12,9 @@ import { publicReport } from "@/lib/study-public-copy";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { DATA_CENTER_STUDY, breadcrumbs, dataCenterReportNode, graph, openGraphArticle } from "@/lib/seo";
 
-const TITLE = "Who Paid for the Data Centers: the full report";
+const TITLE = "Political contributions and data center policy: the full report";
 const DESCRIPTION =
-  "The full QPQ Tracker study of data center political money: who paid, which politicians took it, and the bills, orders and votes that followed in 16 states and Washington, 2023 to 2026. With universe definitions, methods and a verification log. Published October 22, 2026.";
+  "Selected all-issue contribution records and documented data center decisions in 16 states and Washington, with dated corrections, methods and a verification log.";
 
 // The card image is defined one segment up (data-centers/opengraph-image.tsx)
 // and would be lost by this page's own openGraph, so it is read from the
@@ -66,6 +66,7 @@ export default function DataCenterReportPage() {
         <Link href="/data-centers" className="hover:text-[#2563EB]">&larr; Data centers: follow the money</Link>
         <Link href="/data-centers/findings" className="hover:text-[#2563EB]">Findings</Link>
         <Link href="/newsroom/who-paid-for-the-data-centers" className="hover:text-[#2563EB]">Case study</Link>
+        <Link href="/data-centers/releases" className="hover:text-[#2563EB]">Data releases</Link>
       </div>
 
       <StateNav className="mb-8" title="Read a state's page" sub="The report's figures for each state, with its recipients and measures, on the state's own page." />
@@ -92,7 +93,7 @@ export default function DataCenterReportPage() {
               QPQ Tracker study
             </span>
             <span className="text-[11px] text-[#94A3B8]">
-              Every figure is checked against the database and its primary record. Section 11 holds the verification log. The working notes behind the checks stay with the document of record and are not shown here.
+              The November 26 corrections and reconciliation table document the current review. Section 11 preserves earlier verification snapshots.
             </span>
           </div>
           <StudyMarkdown source={publicReport(study)} />

@@ -951,26 +951,13 @@ export default async function HomePage() {
               </div>
 
               <h2 className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[780px] font-display">
-                Who paid for the data centers and what they received
+                Tracked political contributions and data center policy
               </h2>
 
               <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[780px] mb-5">
-                The payer of record is usually the utility, not the hyperscaler.
-                Dominion gave {fmtMillion(dcDominion)} in Virginia. PG&amp;E
-                gave {fmtMillion(dcPge)} in California. Both are corporate and
-                PAC direct giving in the state filing systems. Georgia
-                Power&rsquo;s treasury gave Gov. Brian Kemp&rsquo;s leadership
-                committee, Georgians First, $1.125 million in
-                six contributions from November 2023 to June 2026. Of that,
-                $50,000 came before his May 7, 2024 veto of the bill that would
-                have paused the sales-tax exemption. Two $500,000 cheques, $1.0
-                million in all, came on October 10, 2025 and January 19, 2026,
-                17 and 20 months after the veto. Its employee PAC gave him
-                another $25,000 in October 2023. We read the filings beside the
-                votes, the vetoes and the commission orders in{" "}
-                {dcStates ?? "the"} states, and beside the two floor votes in
-                Congress. We verified every figure against the record it came
-                from.
+                The study tracks all-issue contributions by selected companies and PACs.
+                Dominion gave {fmtMillion(dcDominion)} in the Virginia sample. PG&amp;E gave {fmtMillion(dcPge)}
+                in the California sample. Utility orders, votes and tax decisions have their own evidence and coverage.
               </p>
 
               <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">

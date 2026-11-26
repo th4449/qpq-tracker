@@ -5,6 +5,7 @@
 // news article that connects them, then assembles a structured payload
 // for the investigation viewer (Sankey, timeline, relationship explorer).
 
+import { applyDirectContributionFilter, applyDonationEligibility } from "@/lib/queries/donations";
 import { createServiceClient } from "@/lib/supabase/server";
 
 // ---------------------------------------------------------------------------
@@ -130,16 +131,19 @@ export async function getInvestigationData(
     if (data) entities.push(...(data as InvestigationEntity[]));
   }
 
+  const directRows = () => applyDirectContributionFilter(applyDonationEligibility(
+    supabase.from("donations").select(
+      "id, donor_id, recipient_id, amount, date, cycle, type, fec_transaction_id:metadata->>fec_transaction_id, methodology_label:metadata->>methodology_label",
+    ),
+    "both",
+  ));
+
   // 2. Fetch donations where BOTH donor and recipient are in the entity set
   // This shows money flowing between investigated entities
   const donations: InvestigationDonation[] = [];
   for (let i = 0; i < entityIds.length; i += BATCH) {
     const donorBatch = entityIds.slice(i, i + BATCH);
-    const { data } = await supabase
-      .from("donations")
-      .select(
-        "id, donor_id, recipient_id, amount, date, cycle, type, fec_transaction_id, methodology_label"
-      )
+    const { data } = await directRows()
       .in("donor_id", donorBatch)
       .in("recipient_id", entityIds)
       .order("date", { ascending: false })
@@ -152,11 +156,7 @@ export async function getInvestigationData(
   const outgoingDonations: InvestigationDonation[] = [];
   for (let i = 0; i < entityIds.length; i += BATCH) {
     const batch = entityIds.slice(i, i + BATCH);
-    const { data } = await supabase
-      .from("donations")
-      .select(
-        "id, donor_id, recipient_id, amount, date, cycle, type, fec_transaction_id, methodology_label"
-      )
+    const { data } = await directRows()
       .in("donor_id", batch)
       .order("amount", { ascending: false })
       .limit(200);
@@ -167,11 +167,7 @@ export async function getInvestigationData(
   const incomingDonations: InvestigationDonation[] = [];
   for (let i = 0; i < entityIds.length; i += BATCH) {
     const batch = entityIds.slice(i, i + BATCH);
-    const { data } = await supabase
-      .from("donations")
-      .select(
-        "id, donor_id, recipient_id, amount, date, cycle, type, fec_transaction_id, methodology_label"
-      )
+    const { data } = await directRows()
       .in("recipient_id", batch)
       .order("amount", { ascending: false })
       .limit(200);
@@ -257,16 +253,9 @@ export async function getInvestigationData(
       new Date(b.published_at).getTime() - new Date(a.published_at).getTime()
   );
 
-  // 6. Compute aggregated stats. Direct contributions only: an independent
-  // expenditure is spent for or against a candidate, not given, and an
-  // oppose IE summed into "tracked donations" would read as a gift. The
-  // reads above are capped slices (500 / 200 rows per batch), so the page
-  // labels this as the sum of the rows loaded, not a total.
-  let totalDonationAmount = 0;
-  for (const d of allDonations) {
-    if (d.type === "independent_expenditure") continue;
-    totalDonationAmount += d.amount || 0;
-  }
+  // The reads above are capped slices, so the page labels this as the sum
+  // of the direct contribution rows loaded.
+  const totalDonationAmount = allDonations.reduce((total, row) => total + Number(row.amount || 0), 0);
 
   return {
     entities,

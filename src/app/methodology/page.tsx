@@ -35,17 +35,24 @@ export default function MethodologyIndexPage() {
       <SectionHeading>What a tracked figure is</SectionHeading>
       <Para>
         Every dollar amount on this site is labeled by what it measures. A
-        figure marked <em>tracked</em> is the sum of the itemized filings that
-        have been ingested into this database for that entity, deduplicated
-        for amended filings. Coverage varies by entity and by cycle, so a
-        tracked total is a floor, not a full-cycle figure. It will differ from
+        figure marked <em>tracked</em> sums eligible records stored for that
+        entity. Coverage varies by source, entity and cycle. A tracked figure
+        can differ from
         totals published by the FEC or OpenSecrets. Where an official total
         is available, it appears alongside the tracked figure as a
         cross-reference.
       </Para>
       <Para>
-        Direct contributions, independent expenditures, and lobbying client
-        spend are counted separately and are never added together into a
+        Giver and recipient totals apply the same rules for memo lines,
+        internal transfers, quarantined records, and superseded filings.
+        Name-only matches are excluded on the side with uncertain identity.
+        A verified recipient can still receive credit for a receipt whose
+        contributor match is uncertain. A link that names both parties
+        requires both matches. Archived records remain available for audit.
+      </Para>
+      <Para>
+        Direct contributions, independent expenditures, electioneering
+        communications, and lobbying client spend are counted separately and are never added together into a
         single unlabeled number. Independent expenditures spent <em>for</em> a
         candidate and those spent <em>against</em> one are likewise separate
         figures. Money spent against a candidate is never counted as giving to

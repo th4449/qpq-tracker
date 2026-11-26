@@ -124,17 +124,18 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
             A QPQ Tracker study &middot; {name} &middot; 2023&ndash;2026
           </p>
           <h1 className="text-[28px] sm:text-[38px] leading-[1.1] tracking-[-0.02em] font-display mb-5 max-w-[820px]">
-            {name}: who paid for the data centers <span className="italic text-[#7FB3D5]">and what the state decided</span>
+            {name}: tracked political contributions and data center policy
           </h1>
           <div className="text-[15px] sm:text-[16px] leading-[1.65] text-[#F5EFE6]/75 max-w-[760px] space-y-3 mb-8">
             {page.lede.map((p, i) => <p key={i}>{p}</p>)}
           </div>
 
+          <p className="mb-4 text-sm text-[#F5EFE6]/70">Policy corrections reviewed November 26, 2026. Reported gifts cover all issues.</p>
           {summary && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 pt-6 border-t border-[#F5EFE6]/10 max-w-[900px]">
-              <HeroStat n={fmtMoneyShort(summary.amount)} label={`corporate and PAC direct giving in ${name}'s filings, ${fmtNum(summary.rows)} contributions, ${fmtMonthYear(summary.first_date)} to ${fmtMonthYear(summary.last_date)}`} />
-              <HeroStat n={fmtNum(summary.politicians)} label="officeholders and candidates who took it" />
-              <HeroStat n={`${summary.outcomes}`} label={`${summary.outcomes === 1 ? "measure" : "measures"} tracked, ${summary.outcomes_enacted} enacted${summary.outcomes_blocked > 0 ? `, ${summary.outcomes_blocked} vetoed or failed` : ""}`} />
+              <HeroStat n={fmtMoneyShort(summary.amount)} label={`tracked all-issue political contributions in ${name}'s filings, ${fmtNum(summary.rows)} contributions, ${fmtMonthYear(summary.first_date)} to ${fmtMonthYear(summary.last_date)}`} />
+              <HeroStat n={fmtNum(summary.politicians)} label="people recorded as recipients" />
+              <HeroStat n={`${summary.outcomes}`} label={`${summary.outcomes === 1 ? "measure" : "measures"} tracked`} />
               <HeroStat n={summary.votes > 0 ? fmtNum(summary.votes) : "0"} label={summary.votes > 0 ? "recorded votes loaded on those measures" : "recorded votes loaded; the roll calls are not yet in the Tracker"} />
             </div>
           )}
@@ -327,8 +328,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
           actions and elections the study identified; each links to its official record.
         </p>
         <p className="mb-0">
-          Every payer total was reconciled against the payer&rsquo;s own reports where the state publishes them. The checks are in the
-          report&rsquo;s <Link href="/data-centers/report#s-11" className="text-[#2563EB] underline">verification log</Link>.
+          See the report&rsquo;s <Link href="/data-centers/report" className="text-[#2563EB] underline">verification log and open reconciliations</Link>.
           {refreshed ? ` Figures on this page were last recomputed on ${refreshed}.` : ""} Correlation is not proof of causation; the record
           shows what was paid and what was decided.
         </p>

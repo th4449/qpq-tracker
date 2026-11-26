@@ -16,6 +16,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { applyDonationEligibility, classifyDonation, type DonationBucket } from "@/lib/queries/donations";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -38,11 +39,19 @@ function sourcedResult(e: { won: boolean | null; metadata: unknown }): boolean |
   return e.won;
 }
 
+const MONEY_SCOPE = {
+  contributions: "Tracked direct contributions with both parties matched",
+  spending: "Independent expenditures and electioneering communications are listed separately",
+  cycle: "A year filter uses the recorded donation cycle",
+  campaignTotals: "Without a sector filter, totalRaised and totalPacMoney come from loaded election-result summaries",
+};
+
 type SankeyLink = {
   source: string;
   target: string;
   value: number;
   type: string;
+  moneyType?: DonationBucket;
 };
 
 export async function GET(req: NextRequest) {
@@ -70,13 +79,17 @@ export async function GET(req: NextRequest) {
     query = query.eq("office", officeStr);
   }
 
-  const { data: elections } = await query.order("election_year", { ascending: false });
+  const { data: elections, error: electionError } = await query.order("election_year", { ascending: false });
+  if (electionError) {
+    return NextResponse.json({ error: "Election results could not be loaded." }, { status: 500 });
+  }
 
   if (!elections || elections.length === 0) {
     // Return structure for Sankey with no data (will show empty state)
     return NextResponse.json({
       nodes: [],
       links: [],
+      moneyScope: MONEY_SCOPE,
       stats: {
         totalCandidates: 0,
         totalWon: 0,
@@ -84,6 +97,9 @@ export async function GET(req: NextRequest) {
         totalUnsourced: 0,
         totalRaised: 0,
         totalPacMoney: 0,
+        totalOpposed: sector && sector !== "all" ? 0 : null,
+        independentExpenditures: { support: 0, oppose: 0, unknown: 0 },
+        electioneeringCommunications: 0,
         years: [],
         states: [],
       },
@@ -93,31 +109,31 @@ export async function GET(req: NextRequest) {
   // Get unique candidate entity IDs
   const candidateIds = Array.from(new Set(elections.map((e) => e.candidate_entity_id)));
 
-  // 2. Fetch donations TO these candidates (include metadata for support/oppose).
-  // Excluded types (enforcement_fine etc) filtered in JS — PostgREST .or()
-  // with JSON paths is fragile, .not() drops null rows.
-  const EXCLUDED_TYPES = new Set([
-    "enforcement_fine",
-    "federal_subsidy",
-    "post_office_investment",
-  ]);
-  // This read used to discard fetchAll's error, so a timeout part-way through
-  // pagination served understated totals with a 200. fetchAll now throws; a
-  // 500 is the honest answer when the underlying read did not complete.
-  // Candidate ids are read in batches: one .in() over every 2024 candidate
-  // (about 700 ids) overflows the request URL and PostgREST answers 400.
+  // A named donor-to-candidate edge requires both identities. Use the
+  // recorded cycle when a year is selected, including for spending.
   const ID_BATCH = 40;
-  const donationsAll: { id: string; donor_id: string; recipient_id: string; amount: number; metadata: unknown }[] = [];
+  type DonationRow = {
+    id: string;
+    donor_id: string;
+    recipient_id: string;
+    amount: number;
+    cycle: string | number | null;
+    type: string | null;
+    metadata: Record<string, unknown> | null;
+  };
+  const donations: DonationRow[] = [];
   try {
     for (let i = 0; i < candidateIds.length; i += ID_BATCH) {
-      const { data } = await fetchAll(
+      let donationQuery = applyDonationEligibility(
         supabase
           .from("donations")
-          .select("id, donor_id, recipient_id, amount, metadata")
+          .select("id, donor_id, recipient_id, amount, cycle, type, metadata")
           .in("recipient_id", candidateIds.slice(i, i + ID_BATCH)),
-        { idColumn: "id" },
+        "both",
       );
-      donationsAll.push(...data);
+      if (year) donationQuery = donationQuery.eq("cycle", String(year));
+      const { data } = await fetchAll<DonationRow>(donationQuery, { idColumn: "id" });
+      donations.push(...data);
     }
   } catch (e) {
     return NextResponse.json(
@@ -125,9 +141,6 @@ export async function GET(req: NextRequest) {
       { status: 500 },
     );
   }
-  const donations = (donationsAll ?? []).filter(
-    (d) => !EXCLUDED_TYPES.has(((d as { metadata?: { type?: string } | null })?.metadata?.type) ?? ""),
-  );
 
   // 3. Fetch donor entities
   const donorIds = Array.from(new Set((donations || []).map((d) => d.donor_id)));
@@ -149,21 +162,13 @@ export async function GET(req: NextRequest) {
 
   const entityMap = new Map((entities || []).map((e) => [e.id, e]));
 
-  // If sector filter, only include candidates whose donors are in that sector
-  let filteredCandidateIds = candidateIds;
-  if (sector && sector !== "all") {
-    const sectorDonorIds = new Set(
-      (entities || [])
-        .filter((e) => e.sectors?.includes(sector))
-        .map((e) => e.id)
-    );
-    const candidatesWithSectorDonors = new Set(
-      (donations || [])
-        .filter((d) => sectorDonorIds.has(d.donor_id))
-        .map((d) => d.recipient_id)
-    );
-    filteredCandidateIds = candidateIds.filter((id) => candidatesWithSectorDonors.has(id));
-  }
+  const sectorFiltered = Boolean(sector && sector !== "all");
+  const scopedDonations = sectorFiltered
+    ? donations.filter((d) => entityMap.get(d.donor_id)?.sectors?.includes(sector ?? ""))
+    : donations;
+  const candidatesWithRows = new Set(scopedDonations.map((d) => d.recipient_id));
+  const filteredCandidateIds = sectorFiltered ? candidateIds.filter((id) => candidatesWithRows.has(id)) : candidateIds;
+  const filteredSet = new Set(filteredCandidateIds);
 
   // 4. Build Sankey nodes and links
   const nodes: SankeyNode[] = [];
@@ -181,77 +186,43 @@ export async function GET(req: NextRequest) {
   nodeSet.add(lostNodeId);
   nodeSet.add(unsourcedNodeId);
 
-  // Aggregate donations by donor → candidate, tracking support vs oppose
-  // FEC independent expenditures have metadata.support_oppose: "S" (support) or "O" (oppose)
-  const donorToCandidateAmounts = new Map<string, Map<string, { support: number; oppose: number }>>();
-  for (const d of donations || []) {
-    if (!filteredCandidateIds.includes(d.recipient_id)) continue;
-    const key = d.donor_id;
-    if (!donorToCandidateAmounts.has(key)) {
-      donorToCandidateAmounts.set(key, new Map());
-    }
-    const inner = donorToCandidateAmounts.get(key)!;
-    const existing = inner.get(d.recipient_id) || { support: 0, oppose: 0 };
-    const amount = Number(d.amount || 0);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const stance = (d as any).metadata?.support_oppose;
-    if (stance === "O") {
-      existing.oppose += amount;
-    } else {
-      existing.support += amount;
-    }
-    inner.set(d.recipient_id, existing);
-  }
-
-  // Add donor nodes and donor→candidate links
-  for (const [donorId, candidateAmounts] of Array.from(donorToCandidateAmounts.entries())) {
-    const donorEntity = entityMap.get(donorId);
-    if (!donorEntity) continue;
-
-    const isPac = donorEntity.type === "pac";
-    const column = isPac ? 1 : 0;
-
-    if (!nodeSet.has(donorId)) {
-      nodes.push({
-        id: donorId,
-        label: donorEntity.name,
-        kind: donorEntity.type,
-        column,
-      });
-      nodeSet.add(donorId);
-    }
-
-    for (const [candId, amounts] of Array.from(candidateAmounts.entries())) {
-      if (amounts.support > 0) {
-        links.push({
-          source: donorId,
-          target: candId,
-          value: amounts.support,
-          type: "supported",
-        });
-      }
-      if (amounts.oppose > 0) {
-        links.push({
-          source: donorId,
-          target: candId,
-          value: amounts.oppose,
-          type: "opposed",
-        });
-      }
-    }
-  }
-
-  // Sum incoming donations per candidate so we can use that as link
-  // value when total_raised is null (common for winning candidates).
   const incomingDonationSum = new Map<string, number>();
-  for (const link of links) {
-    const prev = incomingDonationSum.get(link.target) || 0;
-    incomingDonationSum.set(link.target, prev + link.value);
+  const incomingByCycle = new Map<string, number>();
+  const amounts = new Map<string, SankeyLink>();
+  const spending = { ie_support: 0, ie_oppose: 0, ie_unknown: 0, ec: 0 };
+  let trackedDirect = 0;
+  let trackedPacDirect = 0;
+  for (const d of scopedDonations) {
+    const donor = entityMap.get(d.donor_id);
+    if (!donor || !filteredSet.has(d.recipient_id)) continue;
+
+    if (!nodeSet.has(donor.id)) {
+      nodes.push({ id: donor.id, label: donor.name, kind: donor.type, column: donor.type === "pac" ? 1 : 0 });
+      nodeSet.add(donor.id);
+    }
+
+    const bucket = classifyDonation(d.type, d.metadata);
+    const amount = Number(d.amount) || 0;
+    const key = `${d.donor_id}:${d.recipient_id}:${bucket}`;
+    const type = bucket === "direct" ? "supported" : bucket === "ie_oppose" ? "opposed" : bucket;
+    const edge = amounts.get(key) ?? { source: d.donor_id, target: d.recipient_id, value: 0, type, moneyType: bucket };
+    edge.value += amount;
+    amounts.set(key, edge);
+    if (bucket === "direct") {
+      incomingDonationSum.set(d.recipient_id, (incomingDonationSum.get(d.recipient_id) ?? 0) + amount);
+      const cycleKey = `${d.recipient_id}:${d.cycle}`;
+      incomingByCycle.set(cycleKey, (incomingByCycle.get(cycleKey) ?? 0) + amount);
+      trackedDirect += amount;
+      if (donor.type === "pac") trackedPacDirect += amount;
+    } else {
+      spending[bucket] += amount;
+    }
   }
+  links.push(...Array.from(amounts.values()).filter((edge) => edge.value > 0));
 
   // Add candidate nodes and candidate→outcome links
   const filteredElections = elections.filter((e) =>
-    filteredCandidateIds.includes(e.candidate_entity_id)
+    filteredSet.has(e.candidate_entity_id)
   );
 
   for (const election of filteredElections) {
@@ -266,7 +237,7 @@ export async function GET(req: NextRequest) {
         column: 2,
         party: election.party,
         won: sourcedResult(election),
-        amount: Number(election.total_raised || 0),
+        amount: sectorFiltered ? incomingDonationSum.get(candId) ?? 0 : Number(election.total_raised || 0),
       });
       nodeSet.add(candId);
     }
@@ -278,15 +249,14 @@ export async function GET(req: NextRequest) {
     // Without a sector filter, use total_raised for an accurate picture.
     const result = sourcedResult(election);
     const outcomeId = result === null ? unsourcedNodeId : result ? wonNodeId : lostNodeId;
-    const donationTotal = incomingDonationSum.get(candId) || 0;
-    const hasSectorFilter = sector && sector !== "all";
-    const linkValue = hasSectorFilter
-      ? (donationTotal || 50000)
-      : (Number(election.total_raised || election.total_pac_money || 0) || donationTotal || 100000);
+    const donationTotal = incomingByCycle.get(`${candId}:${election.election_year}`) ?? 0;
+    const linkValue = sectorFiltered
+      ? donationTotal
+      : Number(election.total_raised ?? election.total_pac_money ?? donationTotal);
     links.push({
       source: candId,
       target: outcomeId,
-      value: Math.max(linkValue, 50000), // Minimum visible width
+      value: linkValue,
       type: result === null ? "unsourced" : result ? "elected" : "defeated",
     });
   }
@@ -299,7 +269,6 @@ export async function GET(req: NextRequest) {
   // When a sector filter is active, show only the sector-specific
   // donation totals — not total_raised / total_pac_money which reflect
   // the candidate's entire campaign across ALL sectors.
-  const sectorFiltered = sector && sector !== "all";
   // One value per candidate, year and office: election_results carries
   // duplicate rows for some candidate-cycles that share the same figures,
   // and summing every row double counted them ($13.5M vs $11.0M for 2024).
@@ -314,20 +283,16 @@ export async function GET(req: NextRequest) {
   }
   const sumOf = (k: "raised" | "pac") =>
     Array.from(perCandidate.values()).reduce((s, v) => s + v[k], 0);
-  // With a sector filter the figures are the sector's tracked money to these
-  // candidates: support and oppose are reported separately and never summed
-  // (money spent against a candidate is not money they raised).
-  const sectorSupported = links.filter((l) => l.type === "supported").reduce((s, l) => s + l.value, 0);
-  const sectorOpposed = links.filter((l) => l.type === "opposed").reduce((s, l) => s + l.value, 0);
-  const totalRaised = sectorFiltered ? sectorSupported : sumOf("raised");
-  const totalPacMoney = sectorFiltered ? sectorSupported : sumOf("pac");
-  const totalOpposed = sectorFiltered ? sectorOpposed : null;
+  const totalRaised = sectorFiltered ? trackedDirect : sumOf("raised");
+  const totalPacMoney = sectorFiltered ? trackedPacDirect : sumOf("pac");
+  const totalOpposed = sectorFiltered ? spending.ie_oppose : null;
   const years = Array.from(new Set(elections.map((e) => e.election_year))).sort((a, b) => b - a);
   const states = Array.from(new Set(elections.map((e) => e.state))).sort();
 
   return NextResponse.json({
     nodes,
     links,
+    moneyScope: MONEY_SCOPE,
     stats: {
       totalCandidates: filteredCandidateIds.length,
       totalWon,
@@ -336,6 +301,8 @@ export async function GET(req: NextRequest) {
       totalRaised,
       totalPacMoney,
       totalOpposed,
+      independentExpenditures: { support: spending.ie_support, oppose: spending.ie_oppose, unknown: spending.ie_unknown },
+      electioneeringCommunications: spending.ec,
       years,
       states,
     },

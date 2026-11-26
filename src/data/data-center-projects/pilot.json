@@ -1,0 +1,134 @@
+{
+  "version": "pilot-2026-11-26",
+  "verifiedOn": "2026-11-26",
+  "projects": [
+    {
+      "id": "va-prince-william-digital-gateway",
+      "jurisdiction": "VA",
+      "name": "Prince William Digital Gateway",
+      "locality": "Prince William County",
+      "phases": [
+        {"id":"va-pwdg-compass","name":"Compass, REZ2022-00036","lifecycle":"voided","observedOn":"2026-03-31","evidenceId":"va-court"},
+        {"id":"va-pwdg-north","name":"Digital Gateway North, REZ2022-00032","lifecycle":"voided","observedOn":"2026-03-31","evidenceId":"va-court"},
+        {"id":"va-pwdg-south","name":"Digital Gateway South, REZ2022-00033","lifecycle":"voided","observedOn":"2026-03-31","evidenceId":"va-court"}
+      ],
+      "roles": [
+        {"entity":"H&H Capital Acquisitions, LLC","role":"applicant","phaseId":"va-pwdg-compass","effectiveFrom":null,"effectiveTo":null,"observedOn":"2026-03-31","evidenceId":"va-court"},
+        {"entity":"GW Acquisition Co. I, LLC","role":"applicant","phaseId":"va-pwdg-north","effectiveFrom":null,"effectiveTo":null,"observedOn":"2026-03-31","evidenceId":"va-court"},
+        {"entity":"GW Acquisition Co., LLC","role":"applicant","phaseId":"va-pwdg-south","effectiveFrom":null,"effectiveTo":null,"observedOn":"2026-03-31","evidenceId":"va-court"}
+      ],
+      "capacityMw": [],
+      "amountsUsd": [],
+      "decisions":[
+        {"kind":"siting","scope":"project","date":"2023-12-13","label":"Board approved ordinances 23-57, 23-58 and 23-59","evidenceId":"va-court"},
+        {"kind":"decision","scope":"project","date":"2026-03-31","label":"Court of Appeals affirmed judgments voiding the three rezonings","evidenceId":"va-court"}
+      ],
+      "evidence":[{"id":"va-court","title":"Virginia Court of Appeals, Nos. 1584-25-4, 1590-25-4 and 1592-25-4","url":"https://www.vacourts.gov/opinions/opncavwp/1584254.pdf","locator":"Introduction, Background A and disposition","verifiedOn":"2026-11-26"}],
+      "gaps":["Current docket and withdrawal records, ownership crosswalk, campus load and any utility agreement."]
+    },
+    {
+      "id":"ga-aws-butts-county",
+      "jurisdiction":"GA",
+      "name":"AWS Butts County development",
+      "locality":"Butts County",
+      "phases":[{"id":"ga-aws-butts-announced","name":"Announced development","lifecycle":"proposed","observedOn":"2025-01-07","evidenceId":"ga-announcement"}],
+      "roles":[{"entity":"Amazon Web Services","role":"developer","effectiveFrom":null,"effectiveTo":null,"observedOn":"2025-01-07","evidenceId":"ga-announcement"}],
+      "capacityMw":[],
+      "amountsUsd":[],
+      "decisions":[{"kind":"decision","scope":"jurisdiction","date":"2025-12-19","label":"Georgia PSC supply portfolio certification in 56298 and 56310","evidenceId":"ga-order"}],
+      "evidence":[
+        {"id":"ga-announcement","title":"AWS Georgia infrastructure announcement","url":"https://www.aboutamazon.com/news/aws/aws-investment-georgia-ai-cloud-infrastructure","locator":"January 7, 2025 announcement, Butts and Douglas Counties","verifiedOn":"2026-11-26"},
+        {"id":"ga-order","title":"Georgia PSC certification order","url":"https://services.psc.ga.gov/api/v1/External/Public/Get/Document/DownloadFile/224953/106427","locator":"Dockets 56298 and 56310, December 19 vote and December 30 filing","verifiedOn":"2026-11-26"}
+      ],
+      "gaps":["Parcel and building IDs, permits, serving utility agreement and incentives specific to Butts County. The announcement combines two counties and the certification covers the utility portfolio."]
+    },
+    {
+      "id":"la-meta-hyperion",
+      "jurisdiction":"LA",
+      "name":"Meta Hyperion",
+      "locality":"Richland Parish",
+      "phases":[{"id":"la-hyperion-initial-service","name":"Initial utility service, U-37425","lifecycle":"approved","observedOn":"2025-08-20","evidenceId":"la-order"}],
+      "roles":[
+        {"entity":"Meta Platforms, Inc.","role":"developer","effectiveFrom":null,"effectiveTo":null,"observedOn":"2024-12-04","evidenceId":"la-led"},
+        {"entity":"Entergy Louisiana, LLC","role":"serving_utility","phaseId":"la-hyperion-initial-service","effectiveFrom":null,"effectiveTo":null,"observedOn":"2025-08-20","evidenceId":"la-order"}
+      ],
+      "capacityMw":[
+        {"measurement":{"disclosure":"public","value":2200,"evidenceId":"la-order"},"basis":"generation_supply","lifecycle":"approved","observedOn":"2025-08-20","phaseId":"la-hyperion-initial-service","note":"Approximate approved gas generation for service to the campus."},
+        {"measurement":{"disclosure":"confidential","value":null,"evidenceId":"la-order"},"basis":"contract_demand","lifecycle":"contracted","observedOn":"2025-08-20","note":"Attachment B to the order was filed under seal."}
+      ],
+      "amountsUsd":[
+        {"measurement":{"disclosure":"public","value":3300000000,"evidenceId":"la-model"},"basis":"modeled_rebate","period":null,"payer":null,"beneficiary":"Meta (modeled)","note":"Sherwood News model reported by Fortune: roughly $35 billion in GPU purchases at a 9.56% combined tax rate."},
+        {"measurement":{"disclosure":"unknown","value":null,"evidenceId":"la-act"},"basis":"realized_rebate","period":null,"payer":null,"beneficiary":null,"note":"Project-level disbursement records remain to be obtained."}
+      ],
+      "decisions":[
+        {"kind":"subsidy","scope":"jurisdiction","date":"2024-07-01","label":"Act 730 rebate program took effect","evidenceId":"la-act"},
+        {"kind":"decision","scope":"project","date":"2025-08-20","label":"LPSC accepted U-37425 settlement 4–1","evidenceId":"la-order"},
+        {"kind":"advocacy","scope":"project","date":"2025-08-20","label":"Entergy sought certification of resources for its customer","evidenceId":"la-order"}
+      ],
+      "evidence":[
+        {"id":"la-order","title":"LPSC Order U-37425","url":"https://lpscpubvalence.lpsc.louisiana.gov/portal/PSC/DocumentDetails?documentId=176967","locator":"Order findings and Attachment A. Attachment B under seal.","verifiedOn":"2026-11-26"},
+        {"id":"la-act","title":"Louisiana Legislature, Act 730","url":"https://www.legis.la.gov/legis/ViewDocument.aspx?d=1387051","locator":"Résumé digest, eligibility agreement and initial 20-year term","verifiedOn":"2026-11-26"},
+        {"id":"la-led","title":"Louisiana Economic Development, Meta Richland Parish announcement","url":"https://www.opportunitylouisiana.gov/news/meta-selects-northeast-louisiana-as-site-of-10-billion-artificial-intelligence-optimized-data-center-governor-jeff-landry-calls-investment-a-new-chapter-for-state","locator":"December 4, 2024 project announcement","verifiedOn":"2026-11-26"},
+        {"id":"la-model","title":"Fortune’s Hyperion tax model","url":"https://www.fortune.com/2026/05/14/meta-data-center-tax-break-hyperion-louisiana/","locator":"May 14, 2026 hardware spend and tax rate estimate","verifiedOn":"2026-11-26"}
+      ],
+      "gaps":["Campus permits, rebate agreement and realized rebate, contract demand, ratepayer cost and any earmarked political activity."]
+    },
+    {
+      "id":"oh-aws-new-albany-expansion",
+      "jurisdiction":"OH",
+      "name":"AWS New Albany expansion",
+      "locality":"New Albany, Licking County",
+      "phases":[
+        {"id":"oh-aws-new-albany-first-two","name":"First two buildings","lifecycle":"construction_complete","observedOn":"2025-08-07","evidenceId":"oh-city"},
+        {"id":"oh-aws-new-albany-remaining","name":"Remaining facilities at time of update","lifecycle":"under_construction","observedOn":"2025-08-07","evidenceId":"oh-city"}
+      ],
+      "roles":[{"entity":"Amazon Web Services","role":"developer","effectiveFrom":null,"effectiveTo":null,"observedOn":"2025-08-07","evidenceId":"oh-city"}],
+      "capacityMw":[],
+      "amountsUsd":[],
+      "decisions":[{"kind":"tariff","scope":"jurisdiction","date":"2025-07-09","label":"PUCO order in AEP Ohio data center tariff proceeding 24-508-EL-ATA","evidenceId":"oh-docket"}],
+      "evidence":[
+        {"id":"oh-city","title":"New Albany project update","url":"https://newalbanyohio.org/news/2025/08/amazon-investment-in-new-albany/","locator":"Data center expansion update. City reports construction and staffing complete for two buildings.","verifiedOn":"2026-11-26"},
+        {"id":"oh-docket","title":"PUCO Case 24-0508-EL-ATA","url":"https://dis.puc.state.oh.us/CaseRecord.aspx?CaseNo=24-0508-EL-ATA","locator":"July 9, 2025 opinion and order","verifiedOn":"2026-11-26"}
+      ],
+      "gaps":["Operational dates by building, parcel and permit IDs, utility contract and incentives allocated to the expansion."]
+    },
+    {
+      "id":"ca-google-san-jose-disk-drive",
+      "jurisdiction":"CA",
+      "name":"Google San Jose (Disk Drive)",
+      "locality":"San Jose, Santa Clara County",
+      "phases":[{"id":"ca-google-san-jose-full-build","name":"Full build described in Advice Letter 7785-E","lifecycle":"proposed","observedOn":"2026-07-16","evidenceId":"ca-draft"}],
+      "roles":[
+        {"entity":"Google LLC","role":"applicant","effectiveFrom":null,"effectiveTo":null,"observedOn":"2025-12-18","evidenceId":"ca-draft"},
+        {"entity":"Pacific Gas and Electric Company","role":"proposed_utility","effectiveFrom":null,"effectiveTo":null,"observedOn":"2025-12-18","evidenceId":"ca-draft"}
+      ],
+      "capacityMw":[{"measurement":{"disclosure":"public","value":250,"evidenceId":"ca-draft"},"basis":"facility_demand","lifecycle":"proposed","observedOn":"2026-07-16","phaseId":"ca-google-san-jose-full-build","note":"Forecast demand at full build in the draft proceeding."}],
+      "amountsUsd":[],
+      "decisions":[
+        {"kind":"tariff","scope":"project","date":"2026-07-16","label":"Draft E-5455 would address PG&E interconnection and cost terms","evidenceId":"ca-draft"},
+        {"kind":"decision","scope":"project","date":"2026-11-19","label":"CPUC held E-5455 to January 14, 2027","evidenceId":"ca-vote"}
+      ],
+      "evidence":[
+        {"id":"ca-draft","title":"Draft CPUC Resolution E-5455, Advice Letter 7785-E","url":"https://docs.cpuc.ca.gov/PublishedDocs/Published/G000/M607/K718/607718746.PDF","locator":"Background, p. 3; Analysis of cost allocation and applicant work","verifiedOn":"2026-11-26"},
+        {"id":"ca-vote","title":"CPUC November 19 voting results","url":"https://ia.cpuc.ca.gov/agendadocs/3590_results.pdf","locator":"Item 2, agenda ID 24254: Held to January 14, 2027","verifiedOn":"2026-11-26"}
+      ],
+      "gaps":["Final disposition, finalized cost allocation and executed electric service terms."]
+    },
+    {
+      "id":"nc-google-lenoir",
+      "jurisdiction":"NC",
+      "name":"Google Lenoir",
+      "locality":"Lenoir, Caldwell County",
+      "phases":[{"id":"nc-lenoir-first-center","name":"First Lenoir facility","lifecycle":"operating","observedOn":"2026-11-26","evidenceId":"nc-campus"}],
+      "roles":[{"entity":"Google","role":"operator","effectiveFrom":null,"effectiveTo":null,"observedOn":"2026-11-26","evidenceId":"nc-campus"}],
+      "capacityMw":[],
+      "amountsUsd":[],
+      "decisions":[{"kind":"tariff","scope":"jurisdiction","date":"2026-11-16","label":"NCUC established a new data center schedule in Duke’s rate cases","evidenceId":"nc-rate-cases"}],
+      "evidence":[
+        {"id":"nc-campus","title":"Google Lenoir campus and milestones","url":"https://datacenters.google/locations/north-carolina/","locator":"Milestones of progress and existing facility description","verifiedOn":"2026-11-26"},
+        {"id":"nc-rate-cases","title":"Duke Energy Progress rate case exhibit","url":"https://www.sec.gov/Archives/edgar/data/17797/000110465926128747/tm2629986d1_ex99-2.htm","locator":"Exhibit 99.2, November 16 order and DC Schedule","verifiedOn":"2026-11-26"}
+      ],
+      "gaps":["Parcel, phase permits, realized incentive values and whether this campus is subject to the new schedule."]
+    }
+  ]
+}

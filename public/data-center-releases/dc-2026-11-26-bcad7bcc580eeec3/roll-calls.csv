@@ -1,0 +1,135 @@
+outcome_id,chamber,congress,session,roll_number,vote_date,question,source_url,loaded_rows,scope
+027ca92e-fd62-4a3a-a070-33ff2e5f524e,house,102,,297,2024-09-25,Passage (substitute H-6),https://www.legislature.mi.gov/documents/2023-2024/Journal/House/pdf/2024-HJ-09-25-070.pdf,6,loaded_members
+027ca92e-fd62-4a3a-a070-33ff2e5f524e,senate,102,,572,2024-12-12,Concur in House substitute H-6,https://www.legislature.mi.gov/documents/2023-2024/Journal/Senate/pdf/2024-SJ-12-12-106.pdf,5,loaded_members
+08c57037-769c-4529-960f-93e84a6e5fd4,house,2025,,188624,2026-05-26,AB 1577 Bauer-Kahan Assembly Third Reading (57-16),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB1577,8,loaded_members
+08c57037-769c-4529-960f-93e84a6e5fd4,house,2025,,190519,2026-08-27,AB 1577 Bauer-Kahan Concurrence in Senate Amendments (58-11),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB1577,7,loaded_members
+08c57037-769c-4529-960f-93e84a6e5fd4,senate,2025,,190482,2026-08-26,Assembly 3rd Reading AB1577 Bauer-Kahan By McGuire (29-10),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB1577,7,loaded_members
+1127339d-33c5-4133-89c1-df4c2ce0188c,house,20241,,660,2024-02-13,Passage (55-Y 42-N 1-A),https://lis.virginia.gov/bill-details/20241/HB338,100,loaded_members
+14bcf191-cd76-45e9-957d-045a28a22acc,house,57,2,246229,2026-06-11,Third Reading,https://apps.azleg.gov/api/BillStatusFloorAction/?billStatusId=85758,60,loaded_members
+14bcf191-cd76-45e9-957d-045a28a22acc,senate,57,2,246278,2026-06-11,Third Reading,https://apps.azleg.gov/api/BillStatusFloorAction/?billStatusId=85758,30,loaded_members
+19ab2d18-ea00-42c6-b27a-2481239a5581,house,20251,,2518699,2025-02-12,Passed House with substitute (58-Y 39-N),https://lis.virginia.gov/bill-details/20251/SB1449,100,loaded_members
+19ab2d18-ea00-42c6-b27a-2481239a5581,house,20251,,2519217,2025-02-22,Conference report agreed to by House (57-Y 40-N),https://lis.virginia.gov/bill-details/20251/SB1449,100,loaded_members
+19ab2d18-ea00-42c6-b27a-2481239a5581,senate,20251,,1070,2025-04-02,Senate rejected Governor's recommendation (16-Y 24-N),https://lis.virginia.gov/bill-details/20251/SB1449,40,loaded_members
+19ab2d18-ea00-42c6-b27a-2481239a5581,senate,20251,,195,2025-01-28,Constitutional reading dispensed (on 1st reading) (39-Y 0-N),https://lis.virginia.gov/bill-details/20251/SB1449,40,loaded_members
+19ab2d18-ea00-42c6-b27a-2481239a5581,senate,20251,,219,2025-01-30,Read third time and passed Senate (33-Y 6-N 1-A),https://lis.virginia.gov/bill-details/20251/SB1449,40,loaded_members
+19ab2d18-ea00-42c6-b27a-2481239a5581,senate,20251,,491,2025-02-14,House substitute rejected by Senate (4-Y 31-N 1-A),https://lis.virginia.gov/bill-details/20251/SB1449,40,loaded_members
+19ab2d18-ea00-42c6-b27a-2481239a5581,senate,20251,,662,2025-02-18,Senate acceded to request (39-Y 0-N 1-A),https://lis.virginia.gov/bill-details/20251/SB1449,40,loaded_members
+19ab2d18-ea00-42c6-b27a-2481239a5581,senate,20251,,954,2025-02-21,Conference report agreed to by Senate (26-Y 13-N 1-A),https://lis.virginia.gov/bill-details/20251/SB1449,40,loaded_members
+2004e653-8e93-46d8-acc8-251aba183961,house,102,,331,2024-11-13,Concur in Senate substitute S-10 as substituted H-3,https://www.legislature.mi.gov/documents/2023-2024/Journal/House/pdf/2024-HJ-11-13-077.pdf,6,loaded_members
+2004e653-8e93-46d8-acc8-251aba183961,senate,102,,576,2024-12-12,Concur in House substitute H-3 to Senate substitute S-10,https://www.legislature.mi.gov/documents/2023-2024/Journal/Senate/pdf/2024-SJ-12-12-106.pdf,5,loaded_members
+21081b07-e9bb-43d9-9644-fd02bab30ee2,house,2025,,185006,2025-06-02,AB 222 Bauer-Kahan Assembly Third Reading (57-18),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB222,8,loaded_members
+29113f2a-6016-48c6-aca8-958f329d01d4,senate,119,1,363,2025-07-01,On the Amendment (Blackburn Amdt. No. 2814),https://www.senate.gov/legislative/LIS/roll_call_votes/vote1191/vote_119_1_00363.xml,100,loaded_members
+2a9e8d5c-93f0-48b4-a125-9807aa87c3cc,house,2025,,184843,2025-05-29,AB 93 Papan Assembly Third Reading (51-14),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB93,8,loaded_members
+2a9e8d5c-93f0-48b4-a125-9807aa87c3cc,house,2025,,187012,2025-09-11,AB 93 Papan Concurrence in Senate Amendments (59-16),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB93,8,loaded_members
+2a9e8d5c-93f0-48b4-a125-9807aa87c3cc,senate,2025,,186719,2025-09-10,Assembly 3rd Reading AB93 Papan By Laird (30-10),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB93,7,loaded_members
+38431df8-fb16-4329-a40c-6a320f7a4891,house,20261,,26110694,2026-03-03,Passed House with substitute (66-Y 32-N 0-A),https://lis.virginia.gov/bill-details/20261/SB253,99,loaded_members
+38431df8-fb16-4329-a40c-6a320f7a4891,house,20261,,26111269,2026-03-14,Conference report agreed to by House (73-Y 23-N 0-A),https://lis.virginia.gov/bill-details/20261/SB253,99,loaded_members
+38431df8-fb16-4329-a40c-6a320f7a4891,house,20261,,26111420,2026-04-22,"Governor's amendments nos. 7, 9, and 10 agreed to (73-Y 25-N 0-A)",https://lis.virginia.gov/bill-details/20261/SB253,100,loaded_members
+38431df8-fb16-4329-a40c-6a320f7a4891,senate,20261,,1113,2026-03-10,Senate acceded to request Block Vote (40-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/SB253,40,loaded_members
+38431df8-fb16-4329-a40c-6a320f7a4891,senate,20261,,1470,2026-03-14,Conference report agreed to by Senate (21-Y 18-N 0-A),https://lis.virginia.gov/bill-details/20261/SB253,40,loaded_members
+38431df8-fb16-4329-a40c-6a320f7a4891,senate,20261,,1527,2026-04-22,"Senate concurred in Governor's recommendation Nos. 7, 9, and 10 (37-Y 2-N 0-A)",https://lis.virginia.gov/bill-details/20261/SB253,40,loaded_members
+38431df8-fb16-4329-a40c-6a320f7a4891,senate,20261,,421,2026-02-13,Constitutional reading dispensed (on 1st reading) (35-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/SB253,40,loaded_members
+38431df8-fb16-4329-a40c-6a320f7a4891,senate,20261,,472,2026-02-16,Senator McDougle Amendment rejected (19-Y 20-N 0-A),https://lis.virginia.gov/bill-details/20261/SB253,40,loaded_members
+38431df8-fb16-4329-a40c-6a320f7a4891,senate,20261,,501,2026-02-17,Read third time and passed Senate (39-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/SB253,40,loaded_members
+38431df8-fb16-4329-a40c-6a320f7a4891,senate,20261,,971,2026-03-05,House substitute rejected by Senate (0-Y 39-N 0-A),https://lis.virginia.gov/bill-details/20261/SB253,40,loaded_members
+394ca398-19a2-41ca-8856-e0963717353a,senate,20261,,355,2026-02-11,Constitutional reading dispensed Block Vote (on 1st reading) (40-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/SB336,40,loaded_members
+394ca398-19a2-41ca-8856-e0963717353a,senate,20261,,393,2026-02-13,Read third time and passed Senate (38-Y 0-N 1-A),https://lis.virginia.gov/bill-details/20261/SB336,40,loaded_members
+4b32e8bd-d6f7-4317-9c13-e7c123dd96f2,house,2025,,190764,2026-08-28,SB 1168 McNerney Senate Third Reading By Rogers (78-0),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB1168,7,loaded_members
+4b32e8bd-d6f7-4317-9c13-e7c123dd96f2,senate,2025,,188729,2026-05-27,Senate 3rd Reading SB1168 McNerney et al. (30-9),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB1168,7,loaded_members
+4b32e8bd-d6f7-4317-9c13-e7c123dd96f2,senate,2025,,190903,2026-08-30,Unfinished Business SB1168 McNerney et al. Concurrence (39-0),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB1168,7,loaded_members
+4df26d68-eac0-4900-a4e0-8d6cd188f454,house,20251,,2518207,2025-01-23,Read third time and passed House (57-Y 40-N),https://lis.virginia.gov/bill-details/20251/HB1601,100,loaded_members
+4df26d68-eac0-4900-a4e0-8d6cd188f454,house,20251,,2518757,2025-02-14,Senate substitute rejected by House (Y-2 N-94 A-0),https://lis.virginia.gov/bill-details/20251/HB1601,100,loaded_members
+4df26d68-eac0-4900-a4e0-8d6cd188f454,house,20251,,2519170,2025-02-22,Conference report agreed to by House (55-Y 44-N),https://lis.virginia.gov/bill-details/20251/HB1601,100,loaded_members
+4df26d68-eac0-4900-a4e0-8d6cd188f454,house,20251,,2519270,2025-04-02,House rejected Governor's recommendation (11-Y 85-N),https://lis.virginia.gov/bill-details/20251/HB1601,100,loaded_members
+4df26d68-eac0-4900-a4e0-8d6cd188f454,house,20251,,2519271,2025-04-02,Motion to pass in enrolled form rejected (51-Y 44-N),https://lis.virginia.gov/bill-details/20251/HB1601,100,loaded_members
+4df26d68-eac0-4900-a4e0-8d6cd188f454,senate,20251,,382,2025-02-11,Constitutional reading dispensed (on 2nd reading) (40-Y 0-N),https://lis.virginia.gov/bill-details/20251/HB1601,40,loaded_members
+4df26d68-eac0-4900-a4e0-8d6cd188f454,senate,20251,,413,2025-02-12,Passed Senate with substitute (26-Y 10-N 1-A),https://lis.virginia.gov/bill-details/20251/HB1601,40,loaded_members
+4df26d68-eac0-4900-a4e0-8d6cd188f454,senate,20251,,576,2025-02-18,Senate insisted on substitute (38-Y 0-N),https://lis.virginia.gov/bill-details/20251/HB1601,40,loaded_members
+4df26d68-eac0-4900-a4e0-8d6cd188f454,senate,20251,,938,2025-02-21,Conference report agreed to by Senate (22-Y 13-N 1-A),https://lis.virginia.gov/bill-details/20251/HB1601,40,loaded_members
+4df588e5-9131-4269-96a6-557b1b2f32cb,house,2025,,188832,2026-05-27,AB 2383 Zbur Assembly Third Reading (69-3),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB2383,8,loaded_members
+4df588e5-9131-4269-96a6-557b1b2f32cb,house,2025,,191310,2026-08-31,AB 2383 ZBUR Concurrence in Senate Amendments (67-2),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB2383,7,loaded_members
+4df588e5-9131-4269-96a6-557b1b2f32cb,senate,2025,,191150,2026-08-31,Assembly 3rd Reading AB2383 Zbur et al. By Allen (28-9),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB2383,7,loaded_members
+60d99048-c7db-406d-bbe6-e33070e29652,house,2025,,191220,2026-08-31,SB 887 Padilla Senate Third Reading By Connolly (59-11),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB887,7,loaded_members
+60d99048-c7db-406d-bbe6-e33070e29652,senate,2025,,188497,2026-05-26,Senate 3rd Reading SB887 Padilla et al. (29-9),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB887,7,loaded_members
+60d99048-c7db-406d-bbe6-e33070e29652,senate,2025,,191164,2026-08-31,Unfinished Business SB887 Padilla et al. Concurrence (30-8),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB887,7,loaded_members
+62e39f93-999f-4fbe-9fd3-bb25af849f7d,house,20251,,2518812,2025-02-18,Passed House with substitute (62-Y 34-N),https://lis.virginia.gov/bill-details/20251/SB960,100,loaded_members
+62e39f93-999f-4fbe-9fd3-bb25af849f7d,house,20251,,2518844,2025-02-18,Passed House with substitute (63-Y 34-N),https://lis.virginia.gov/bill-details/20251/SB960,100,loaded_members
+62e39f93-999f-4fbe-9fd3-bb25af849f7d,senate,20251,,285,2025-02-03,Constitutional reading dispensed (on 1st reading) (40-Y 0-N),https://lis.virginia.gov/bill-details/20251/SB960,40,loaded_members
+62e39f93-999f-4fbe-9fd3-bb25af849f7d,senate,20251,,315,2025-02-04,Constitutional reading dispensed (on 3rd reading) (40-Y 0-N),https://lis.virginia.gov/bill-details/20251/SB960,40,loaded_members
+62e39f93-999f-4fbe-9fd3-bb25af849f7d,senate,20251,,317,2025-02-04,Passed Senate (26-Y 13-N 1-A),https://lis.virginia.gov/bill-details/20251/SB960,40,loaded_members
+62e39f93-999f-4fbe-9fd3-bb25af849f7d,senate,20251,,750,2025-02-19,House substitute rejected by Senate (0-Y 40-N),https://lis.virginia.gov/bill-details/20251/SB960,40,loaded_members
+62e39f93-999f-4fbe-9fd3-bb25af849f7d,senate,20251,,895,2025-02-20,Senate acceded to request (38-Y 0-N),https://lis.virginia.gov/bill-details/20251/SB960,40,loaded_members
+6a485f7d-00d9-4f7f-a3fb-3845acfdf012,senate,94,,0,2025-04-25,Adopt amendment A41 to S.F. 3045,https://www.senate.mn/journals/2025-2026/20250425025.pdf,8,loaded_members
+6fdd514e-26a8-40ac-9d6f-0bc9dd6fa15b,house,2025,,187066,2025-09-12,SB 57 Padilla Senate Third Reading By Hart (57-18),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB57,8,loaded_members
+6fdd514e-26a8-40ac-9d6f-0bc9dd6fa15b,senate,2025,,184688,2025-05-28,Senate 3rd Reading SB57 Padilla et al. (25-9),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB57,7,loaded_members
+6fdd514e-26a8-40ac-9d6f-0bc9dd6fa15b,senate,2025,,187324,2025-09-13,Unfinished Business SB57 Padilla et al. Concurrence (29-8),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB57,7,loaded_members
+72f99e85-2868-40c0-a5b8-e3db89a7a067,house,20261,,26110381,2026-02-17,Read third time and passed House (74-Y 23-N 0-A),https://lis.virginia.gov/bill-details/20261/HB496,99,loaded_members
+72f99e85-2868-40c0-a5b8-e3db89a7a067,house,20261,,26110854,2026-03-06,Senate substitute rejected by House (0-Y 97-N 0-A),https://lis.virginia.gov/bill-details/20261/HB496,99,loaded_members
+72f99e85-2868-40c0-a5b8-e3db89a7a067,house,20261,,26111227,2026-03-14,Conference report agreed to by House (78-Y 19-N 0-A),https://lis.virginia.gov/bill-details/20261/HB496,99,loaded_members
+72f99e85-2868-40c0-a5b8-e3db89a7a067,senate,20261,,1080,2026-03-10,Senate insisted on substitute (40-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/HB496,40,loaded_members
+72f99e85-2868-40c0-a5b8-e3db89a7a067,senate,20261,,1444,2026-03-14,Conference report agreed to by Senate (26-Y 13-N 0-A),https://lis.virginia.gov/bill-details/20261/HB496,40,loaded_members
+72f99e85-2868-40c0-a5b8-e3db89a7a067,senate,20261,,865,2026-03-03,Constitutional reading dispensed Block Vote (on 2nd reading) (40-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/HB496,40,loaded_members
+72f99e85-2868-40c0-a5b8-e3db89a7a067,senate,20261,,917,2026-03-04,Passed Senate with substitute (25-Y 15-N 0-A),https://lis.virginia.gov/bill-details/20261/HB496,40,loaded_members
+98f3735d-a29d-41b6-85d4-f7653d77e4fa,house,20261,,26110518,2026-02-25,Passed House with substitute (80-Y 14-N 0-A),https://lis.virginia.gov/bill-details/20261/SB94,99,loaded_members
+98f3735d-a29d-41b6-85d4-f7653d77e4fa,house,20261,,26111260,2026-03-14,Conference report agreed to by House (91-Y 4-N 0-A),https://lis.virginia.gov/bill-details/20261/SB94,99,loaded_members
+98f3735d-a29d-41b6-85d4-f7653d77e4fa,senate,20261,,1463,2026-03-14,Conference report agreed to by Senate (29-Y 10-N 0-A),https://lis.virginia.gov/bill-details/20261/SB94,40,loaded_members
+98f3735d-a29d-41b6-85d4-f7653d77e4fa,senate,20261,,220,2026-02-04,Constitutional reading dispensed Block Vote (on 1st reading) (40-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/SB94,40,loaded_members
+98f3735d-a29d-41b6-85d4-f7653d77e4fa,senate,20261,,361,2026-02-12,Read third time and passed Senate (21-Y 18-N 1-A),https://lis.virginia.gov/bill-details/20261/SB94,40,loaded_members
+98f3735d-a29d-41b6-85d4-f7653d77e4fa,senate,20261,,732,2026-02-27,House substitute rejected by Senate,https://lis.virginia.gov/bill-details/20261/SB94,40,loaded_members
+98f3735d-a29d-41b6-85d4-f7653d77e4fa,senate,20261,,886,2026-03-04,Senate acceded to request Block Vote (40-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/SB94,40,loaded_members
+9bfa0122-3439-40e8-bd9c-a3510fb03552,house,157,2,580,2024-02-27,PASSAGE,https://www.legis.ga.gov/legislation/66812,178,loaded_members
+9bfa0122-3439-40e8-bd9c-a3510fb03552,senate,157,2,667,2024-03-14,PASSAGE,https://www.legis.ga.gov/legislation/66812,56,loaded_members
+9cd8e2ca-5c37-4801-bf24-24271f0151c3,house,104,,0,2025-10-29,Third reading (recorded as Mr. Speaker),https://www.ilga.gov/Documents/legislation/votehistory/104/house/10400SB0025_10292025_003000T.pdf,5,loaded_members
+9cd8e2ca-5c37-4801-bf24-24271f0151c3,senate,104,,24,2025-10-30,Concur in House Amendment 4,https://www.ilga.gov/Documents/legislation/votehistory/104/senate/10400SB0025ham004_10302025_024000C.pdf,6,loaded_members
+a5f85a3c-30e0-42f0-81d1-5036b2b77958,house,83,,642280,2025-04-22,Third reading,https://olis.oregonlegislature.gov/liz/2025R1/Measures/MeasureVotes?id=642280,6,loaded_members
+a5f85a3c-30e0-42f0-81d1-5036b2b77958,house,83,,652062,2025-06-05,Concur in Senate amendments and repass,https://olis.oregonlegislature.gov/liz/2025R1/Measures/MeasureVotes?id=652062,6,loaded_members
+a5f85a3c-30e0-42f0-81d1-5036b2b77958,senate,83,,651331,2025-06-03,Third reading,https://olis.oregonlegislature.gov/liz/2025R1/Measures/MeasureVotes?id=651331,4,loaded_members
+a9797fdf-9c54-4cb6-8b1a-7dc99112a3ef,house,2025,,188842,2026-05-27,AB 2619 Papan Assembly Third Reading (61-15),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB2619,8,loaded_members
+a9797fdf-9c54-4cb6-8b1a-7dc99112a3ef,house,2025,,190516,2026-08-27,AB 2619 Papan Concurrence in Senate Amendments (63-7),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB2619,7,loaded_members
+a9797fdf-9c54-4cb6-8b1a-7dc99112a3ef,senate,2025,,190469,2026-08-26,Assembly 3rd Reading AB2619 Papan By Padilla (30-9),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB2619,7,loaded_members
+b7e6feae-ce92-4705-b749-0ffbd19f94f8,house,2025,,188835,2026-05-27,AB 2469 Papan Assembly Third Reading (61-14),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB2469,8,loaded_members
+b7e6feae-ce92-4705-b749-0ffbd19f94f8,house,2025,,191208,2026-08-31,AB 2469 Papan Concurrence in Senate Amendments (61-12),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB2469,7,loaded_members
+b7e6feae-ce92-4705-b749-0ffbd19f94f8,senate,2025,,190967,2026-08-30,Assembly 3rd Reading AB2469 Papan By Durazo (29-9),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260AB2469,7,loaded_members
+ba3cfc08-cdd4-428e-9279-8e78a8768c6d,house,119,2,312,2026-09-16,"On Motion to Suspend the Rules and Pass, as Amended",https://clerk.house.gov/evs/2026/roll312.xml,432,loaded_members
+ba3cfc08-cdd4-428e-9279-8e78a8768c6d,senate,119,2,254,2026-09-30,"Cloture on the motion to proceed, not invoked (60 votes needed)",https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00254.xml,100,loaded_members
+d43123ae-8271-4b4a-93fe-0bc11f407b5d,house,94,,42,2025-06-09,Passage,https://www.house.mn.gov/votes/Details?BillNumber=HF0009&SessionKey=304,10,loaded_members
+d43123ae-8271-4b4a-93fe-0bc11f407b5d,senate,94,,0,2025-06-09,Final passage,https://www.senate.mn/journals/2025-2026/2025060901_ss1.pdf,8,loaded_members
+d7bd33f7-b207-484a-a587-083b11c69d85,house,2025,,191309,2026-08-31,SB 886 Padilla Senate Third Reading By Papan (62-7),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB886,7,loaded_members
+d7bd33f7-b207-484a-a587-083b11c69d85,senate,2025,,188482,2026-05-26,Senate 3rd Reading SB886 Padilla et al. (28-8),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB886,7,loaded_members
+d7bd33f7-b207-484a-a587-083b11c69d85,senate,2025,,191193,2026-08-31,W/O REF. TO FILE SB886 Padilla (28-10),https://leginfo.legislature.ca.gov/faces/billVotesClient.xhtml?bill_id=202520260SB886,7,loaded_members
+d8f57e79-9c4c-4087-99e6-3e18a8946879,house,83,,669630,2026-03-04,Third reading,https://olis.oregonlegislature.gov/liz/2025R1/Measures/MeasureVotes?id=669630,5,loaded_members
+d8f57e79-9c4c-4087-99e6-3e18a8946879,senate,83,,670221,2026-03-06,Third reading,https://olis.oregonlegislature.gov/liz/2025R1/Measures/MeasureVotes?id=670221,5,loaded_members
+da709f86-3f8a-4c61-8c03-0ba86a2ba499,house,20261,,26111109,2026-03-12,Senate substitute rejected by House (0-Y 98-N 0-A),https://lis.virginia.gov/bill-details/20261/HB153,99,loaded_members
+da709f86-3f8a-4c61-8c03-0ba86a2ba499,house,20261,,26111218,2026-03-14,Conference report agreed to by House (93-Y 2-N 0-A),https://lis.virginia.gov/bill-details/20261/HB153,99,loaded_members
+da709f86-3f8a-4c61-8c03-0ba86a2ba499,house,20261,,2619864,2026-01-29,Read third time and passed House (90-Y 7-N 0-A),https://lis.virginia.gov/bill-details/20261/HB153,100,loaded_members
+da709f86-3f8a-4c61-8c03-0ba86a2ba499,senate,20261,,1208,2026-03-10,Constitutional reading dispensed (on 2nd reading) (37-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/HB153,40,loaded_members
+da709f86-3f8a-4c61-8c03-0ba86a2ba499,senate,20261,,1223,2026-03-11,Passed Senate with substitute (26-Y 14-N 0-A),https://lis.virginia.gov/bill-details/20261/HB153,40,loaded_members
+da709f86-3f8a-4c61-8c03-0ba86a2ba499,senate,20261,,1320,2026-03-12,Senate insisted on substitute Block Vote (40-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/HB153,40,loaded_members
+da709f86-3f8a-4c61-8c03-0ba86a2ba499,senate,20261,,1439,2026-03-14,Conference report agreed to by Senate (29-Y 10-N 0-A),https://lis.virginia.gov/bill-details/20261/HB153,40,loaded_members
+ddcc68ae-e389-43c6-8789-a403812369df,house,124,2,175,2026-02-02,Third reading,https://iga.in.gov/pdf-documents/124/2026/house/bills/HB1210/rollcalls/HB1210.175_H.pdf,100,loaded_members
+ddcc68ae-e389-43c6-8789-a403812369df,house,124,2,415,2026-02-27,Conference Committee Report 1,https://iga.in.gov/pdf-documents/124/2026/house/bills/HB1210/rollcalls/HB1210.415_H.pdf,100,loaded_members
+ddcc68ae-e389-43c6-8789-a403812369df,senate,124,2,197,2026-02-19,"Amendment 8 (Young M), second reading",https://iga.in.gov/pdf-documents/124/2026/house/bills/HB1210/rollcalls/HB1210.197_S.pdf,50,loaded_members
+ddcc68ae-e389-43c6-8789-a403812369df,senate,124,2,242,2026-02-24,Third reading,https://iga.in.gov/pdf-documents/124/2026/house/bills/HB1210/rollcalls/HB1210.242_S.pdf,50,loaded_members
+ddcc68ae-e389-43c6-8789-a403812369df,senate,124,2,324,2026-02-27,Conference Committee Report 1,https://iga.in.gov/pdf-documents/124/2026/house/bills/HB1210/rollcalls/HB1210.324_S.pdf,50,loaded_members
+ed4309e5-c552-463b-aa2f-b7e642f8ca32,house,94,,38,2025-06-09,Passage,https://www.house.mn.gov/votes/Details?BillNumber=HF0016&SessionKey=304,10,loaded_members
+ed4309e5-c552-463b-aa2f-b7e642f8ca32,senate,94,,0,2025-06-09,Final passage,https://www.senate.mn/journals/2025-2026/2025060901_ss1.pdf,8,loaded_members
+f8c030b7-2917-47ab-8aca-818a0d49c1b6,house,20261,,26110313,2026-02-17,Read third time and passed House (61-Y 34-N 0-A),https://lis.virginia.gov/bill-details/20261/HB507,99,loaded_members
+f8c030b7-2917-47ab-8aca-818a0d49c1b6,senate,20261,,1118,2026-03-10,Passed Senate (25-Y 15-N 0-A),https://lis.virginia.gov/bill-details/20261/HB507,40,loaded_members
+f8c030b7-2917-47ab-8aca-818a0d49c1b6,senate,20261,,992,2026-03-05,Constitutional reading dispensed Block Vote (on 2nd reading) (39-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/HB507,40,loaded_members
+f8d205ac-0bd1-4702-927b-cbd96f2cee5e,house,20261,,26110655,2026-03-02,Passed House with substitute (81-Y 18-N 0-A),https://lis.virginia.gov/bill-details/20261/SB553,99,loaded_members
+f8d205ac-0bd1-4702-927b-cbd96f2cee5e,house,20261,,26111304,2026-03-14,Conference report agreed to by House (74-Y 22-N 0-A),https://lis.virginia.gov/bill-details/20261/SB553,99,loaded_members
+f8d205ac-0bd1-4702-927b-cbd96f2cee5e,senate,20261,,1049,2026-03-09,Senate acceded to request Block Vote (40-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/SB553,40,loaded_members
+f8d205ac-0bd1-4702-927b-cbd96f2cee5e,senate,20261,,1486,2026-03-14,Conference report agreed to by Senate (25-Y 14-N 0-A),https://lis.virginia.gov/bill-details/20261/SB553,40,loaded_members
+f8d205ac-0bd1-4702-927b-cbd96f2cee5e,senate,20261,,239,2026-02-05,Constitutional reading dispensed Block Vote (on 1st reading) (40-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/SB553,40,loaded_members
+f8d205ac-0bd1-4702-927b-cbd96f2cee5e,senate,20261,,283,2026-02-09,Read third time and passed Senate (25-Y 15-N 0-A),https://lis.virginia.gov/bill-details/20261/SB553,40,loaded_members
+f8d205ac-0bd1-4702-927b-cbd96f2cee5e,senate,20261,,881,2026-03-04,House substitute rejected by Senate (0-Y 40-N 0-A),https://lis.virginia.gov/bill-details/20261/SB553,40,loaded_members
+fe6072d5-9d25-4d1d-8576-59bc4788f570,house,20261,,26110422,2026-02-17,Read third time and passed House (66-Y 31-N 0-A),https://lis.virginia.gov/bill-details/20261/HB1393,99,loaded_members
+fe6072d5-9d25-4d1d-8576-59bc4788f570,house,20261,,26111085,2026-03-11,Senate substitute rejected by House (0-Y 99-N 0-A),https://lis.virginia.gov/bill-details/20261/HB1393,99,loaded_members
+fe6072d5-9d25-4d1d-8576-59bc4788f570,house,20261,,26111256,2026-03-14,Conference report agreed to by House (61-Y 35-N 0-A),https://lis.virginia.gov/bill-details/20261/HB1393,99,loaded_members
+fe6072d5-9d25-4d1d-8576-59bc4788f570,house,20261,,26111391,2026-04-22,"Governor's amendment nos. 7, 9, and 10 agreed to (70-Y 29-N 0-A)",https://lis.virginia.gov/bill-details/20261/HB1393,100,loaded_members
+fe6072d5-9d25-4d1d-8576-59bc4788f570,senate,20261,,1073,2026-03-09,Constitutional reading dispensed Block Vote (on 2nd reading) (40-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/HB1393,40,loaded_members
+fe6072d5-9d25-4d1d-8576-59bc4788f570,senate,20261,,1195,2026-03-10,Passed Senate with substitute (23-Y 17-N 0-A),https://lis.virginia.gov/bill-details/20261/HB1393,40,loaded_members
+fe6072d5-9d25-4d1d-8576-59bc4788f570,senate,20261,,1293,2026-03-12,Senate insisted on substitute Block Vote (40-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/HB1393,40,loaded_members
+fe6072d5-9d25-4d1d-8576-59bc4788f570,senate,20261,,1435,2026-03-14,Senate requested second conference committee (38-Y 0-N 0-A),https://lis.virginia.gov/bill-details/20261/HB1393,40,loaded_members
+fe6072d5-9d25-4d1d-8576-59bc4788f570,senate,20261,,1502,2026-03-14,Conference report agreed to by Senate (21-Y 18-N 0-A),https://lis.virginia.gov/bill-details/20261/HB1393,40,loaded_members
+fe6072d5-9d25-4d1d-8576-59bc4788f570,senate,20261,,1663,2026-04-22,Senate concurred in Governor's recommendation (34-Y 5-N 0-A),https://lis.virginia.gov/bill-details/20261/HB1393,40,loaded_members

@@ -1127,3 +1127,14 @@ shares the 1,000/hr budget). Must run one at a time going forward.
 Phase 8 (LittleSis integration) complete — design doc at `docs/reports/LittleSis-Integration-Plan.docx`.
 Phase 9 (PAC chain attribution) — T1/T2/T3 done, T4 (front-end) remaining. Phase 10 (dark money tracing) planned.
 Design doc at `docs/reports/PAC-Chain-Attribution-and-Dark-Money-Tracing.docx`.
+
+### DC-10 · November 26 data center accuracy audit · L · [~]
+
+- [x] Capture the primary cache, actual refresh schedule, preview failure and source inventory.
+- [x] Implement the study corrections starting in commit `27a30b6` and preserve earlier reconciliation evidence.
+- [x] Build a frozen ledger and project pilot with documented scope and source gaps.
+- [ ] Repair clean migration replay and verify an isolated remote preview before production approval.
+- [ ] Resolve Virginia, Ohio, Louisiana, Georgia and lobbying public-record gaps and expand coverage per the audit handoff.
+
+See [the audit handoff](data-center-study/accuracy-audit-2026-11-26.md) for
+all findings, evidence, commands, staging and rollback notes.

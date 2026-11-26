@@ -21,6 +21,7 @@
 // bundle per connected company (stock holding, employer, donor PAC's
 // sponsor) summarising that company's obligations over the window.
 
+import { applyDirectContributionFilter, applyDonationEligibility } from "@/lib/queries/donations";
 import { createServiceClient } from "@/lib/supabase/server";
 
 // A single legacy award row summarized for display
@@ -310,17 +311,11 @@ export async function getConnectedCompanyContracts(
   // was spent for or against them by the PAC, not given (Fairshake's
   // $10.1M against Katie Porter would otherwise read as a donation). Flagged
   // rows are excluded as everywhere else.
-  const { data: donations } = await supabase
-    .from("donations")
-    .select("donor_id, amount")
-    .eq("recipient_id", entityId)
-    .or("type.is.null,type.not.in.(independent_expenditure,electioneering_communication)")
-    .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
-    .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
-    .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
-    .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
-    .order("amount", { ascending: false })
-    .limit(50);
+  const directReceipts = applyDirectContributionFilter(applyDonationEligibility(
+    supabase.from("donations").select("donor_id").eq("recipient_id", entityId),
+    "both",
+  ));
+  const { data: donations } = await directReceipts.order("amount", { ascending: false }).limit(50);
 
   const donorIdSet = new Set<string>();
   for (const d of donations || []) { if (d.donor_id) donorIdSet.add(d.donor_id); }

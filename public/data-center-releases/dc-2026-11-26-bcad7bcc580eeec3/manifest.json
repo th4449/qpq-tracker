@@ -1,0 +1,172 @@
+{
+  "basis": "transaction_ledger",
+  "files": {
+    "affiliations.csv": {
+      "rows": 46,
+      "sha256": "4738938d86fda7e422350cf8925c27ddb313f85bbf62813499fe974263140018"
+    },
+    "entities.csv": {
+      "rows": 4369,
+      "sha256": "b6e2b84cfd313d56990027a6e00bbe8101be17c7ba3f1eb68fe21fe4f7463df5"
+    },
+    "filings.csv": {
+      "rows": 3860,
+      "sha256": "0035d04804dcf881d08787591c10054a64267ce490baf941a39f4ef9cea5a842"
+    },
+    "lobbying-filings.csv": {
+      "rows": 478,
+      "sha256": "08581d520154344fcc0949c5d5331c3e2aef740d0a74ecb6fbcb347911a87e09"
+    },
+    "member-votes.csv": {
+      "rows": 6398,
+      "sha256": "59c9a1e4798c89e49ee07c3890f9e22fca7c70fccc9a46ff07a22235d836a894"
+    },
+    "outcome-evidence.csv": {
+      "rows": 3237,
+      "sha256": "9f73f96dea55b39b71d2c95ce74133336eae016315ae16ed35db27aac215801f"
+    },
+    "outcomes.csv": {
+      "rows": 112,
+      "sha256": "38fc5919bf2a19fcb8ce560fcfca2f8f76f9ffc709305194ff47436d6ca1342b"
+    },
+    "roll-calls.csv": {
+      "rows": 134,
+      "sha256": "42d132d3372906af141d3eb06f9813496a7e1d651f075291a355fb6f5b40e699"
+    },
+    "state-totals.csv": {
+      "rows": 16,
+      "sha256": "96273a89dc7a5ca714766ee5395e988aad251a49b1e39365474dbb9bd5aa026d"
+    },
+    "transactions.csv": {
+      "rows": 18209,
+      "sha256": "dde6799da3fded240eeebf205e957f7d6b1df871dda98792f75fe3cbe1c8a933"
+    }
+  },
+  "release_id": "dc-2026-11-26-bcad7bcc580eeec3",
+  "schema_version": 1,
+  "scope": {
+    "cache_refreshed_at": "2026-11-26T05:00:00.819637Z",
+    "capture_window_utc": {
+      "first_page": "2026-11-26T17:06:46Z",
+      "last_check": "2026-11-26T17:13:02Z"
+    },
+    "contribution_scope": "Tracked all-issue contributions by selected companies and PACs in 16 states",
+    "coverage_exceptions": {
+      "filing_id": 8745,
+      "filing_version": 10878,
+      "reported_recipient_account": 9282,
+      "reporting_side": 0,
+      "source_row_key": 0,
+      "source_url": 0
+    },
+    "kind": "pre_correction_transaction_observation",
+    "lobbying_scope": "Whole-filing client amounts on loaded filings since 2023 mentioning data centers",
+    "methodology_version": "legacy-cache-318",
+    "notes": "Read-only observations of loaded records before the audit changes. Source table counts and fingerprints matched before and after retrieval. Money, entity and vote totals match the November 26 rolling cache. Policy statuses in this historical release reflect that cache.",
+    "read_at": "2026-11-26T17:13:02Z",
+    "read_inventory": [
+      {
+        "dataset": "transactions",
+        "fingerprint": "6088720cc3168db0411334a3c7d86e78",
+        "n": 18209
+      },
+      {
+        "dataset": "filings",
+        "fingerprint": "c49a2b79279f7f80a7de1c4ba8d324c6",
+        "n": 3860
+      },
+      {
+        "dataset": "entities",
+        "fingerprint": "b2e986a362bfb37291b34220a2e076f2",
+        "n": 4369
+      },
+      {
+        "dataset": "affiliations",
+        "fingerprint": "ac1108ead1c7f0d566723356a20fa840",
+        "n": 46
+      },
+      {
+        "dataset": "outcomes",
+        "fingerprint": "f0ac7d0d20dd6337c83a6de2fcbf1b80",
+        "n": 112
+      },
+      {
+        "dataset": "outcome-evidence",
+        "fingerprint": "18826054b501b600290dcf952ef9f5c4",
+        "n": 3237
+      },
+      {
+        "dataset": "member-votes",
+        "fingerprint": "aa125764faf5a44dddf6dd9cd5be15b3",
+        "n": 6398
+      },
+      {
+        "dataset": "lobbying-filings",
+        "fingerprint": "3155512c8c9859257df3a30793f6134c",
+        "n": 478
+      }
+    ],
+    "source_commit": "3e8f8a865ad52b05107270166de01aa4f09baede",
+    "source_row_multisets": [
+      {
+        "dataset": "transactions",
+        "fingerprint": "06721a46903c8e44acaf8df1202478bb",
+        "n": 18209
+      },
+      {
+        "dataset": "filings",
+        "fingerprint": "4930b15e66f667a5967c800cadb1d8e6",
+        "n": 3860
+      },
+      {
+        "dataset": "entities",
+        "fingerprint": "b64e21fdfa3f48006716afcff69489f6",
+        "n": 4369
+      },
+      {
+        "dataset": "affiliations",
+        "fingerprint": "e3df5a198576adad5b3a68a87e6ee0b6",
+        "n": 46
+      },
+      {
+        "dataset": "outcomes",
+        "fingerprint": "8c60cb0d4249969561d30816f424e1ed",
+        "n": 112
+      },
+      {
+        "dataset": "outcome-evidence",
+        "fingerprint": "22b31b0f51924c7dc6bb78e977d991dc",
+        "n": 3237
+      },
+      {
+        "dataset": "member-votes",
+        "fingerprint": "0725c5844f4f94bf6e34065e59ef4cb1",
+        "n": 6398
+      },
+      {
+        "dataset": "lobbying-filings",
+        "fingerprint": "06cdab01b82c88dcea84064f165f58eb",
+        "n": 478
+      }
+    ],
+    "vote_scope": "Loaded member rows; coverage varies by roll and jurisdiction",
+    "window_start_inclusive": "2023-01-01"
+  },
+  "totals": {
+    "amount": "148392560.43",
+    "donors": 121,
+    "families": 61,
+    "first_date": "2023-01-01",
+    "last_date": "2026-10-20",
+    "lda_amount": "334383107.94",
+    "lda_filings": 456,
+    "outcomes": 112,
+    "outcomes_enacted": 69,
+    "politicians": 1387,
+    "recipients": 3172,
+    "rows": 16389,
+    "states": 16,
+    "voters": 1236,
+    "votes": 6398
+  }
+}

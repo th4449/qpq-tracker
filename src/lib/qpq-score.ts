@@ -31,7 +31,7 @@
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { isSupersededFiling } from "@/lib/queries/donations";
+import { applyDirectContributionFilter, applyDonationEligibility } from "@/lib/queries/donations";
 import { isInferredStanceEdge } from "@/lib/queries/policy-events";
 
 // Label and caveat for every rendering of the metric. The entity profile
@@ -80,37 +80,17 @@ const CHUNK = 50;
 export async function computeQPQScore(entityId: string): Promise<QPQResult> {
   const supabase = createServiceClient();
 
-  // Step 1: direct contributors. PostgREST caps a single read at 1,000 rows
-  // whatever .limit() says, so page by keyset on id. IE rows are excluded
-  // at the query (type) and, for the 35 IE rows with no support/oppose
-  // flag or any other oppose-flagged row, again below.
-  const { data: donations } = await fetchAll<{ id: string; donor_id: string; type: string | null; metadata: Record<string, unknown> | null }>(
-    supabase
-      .from("donations")
-      .select("id, donor_id, type, metadata")
-      .eq("recipient_id", entityId)
-      .or("type.is.null,type.neq.independent_expenditure")
-      .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
-      .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
-      .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
-      // unverified_name_match flags the giver; on this recipient-side read
-      // the recipient flag matters too.
-      .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
-      .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true"),
+  // This metric attributes a documented position to a named giver, so both
+  // endpoints must be eligible. Keep electioneering and IEs out of receipts.
+  const directDonorQuery = applyDirectContributionFilter(applyDonationEligibility(
+    supabase.from("donations").select("id, donor_id").eq("recipient_id", entityId),
+    "both",
+  ));
+  const { data: donations } = await fetchAll<{ id: string; donor_id: string }>(
+    directDonorQuery,
     { idColumn: "id" },
   );
-
-  const donorIds = Array.from(
-    new Set(
-      donations
-        // superseded_filing is '' on 40 live rows that are not superseded, so
-        // a PostgREST is-null test would drop them; test in JS instead.
-        .filter((d) => !isSupersededFiling(d.metadata))
-        .filter((d) => d.metadata?.support_oppose !== "O")
-        .map((d) => d.donor_id)
-        .filter(Boolean),
-    ),
-  );
+  const donorIds = Array.from(new Set(donations.map((row) => row.donor_id).filter(Boolean)));
   if (donorIds.length === 0) return EMPTY(0);
 
   // Step 2: cited positions those donors hold on outcomes.

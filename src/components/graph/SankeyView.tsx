@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { sankey, sankeyLinkHorizontal } from "d3-sankey";
 import Link from "next/link";
+import type { DonationBucket } from "@/lib/queries/donations";
 import { NetworkGraphModal } from "./NetworkGraphModal";
 import { SankeyFilterPanel, type FilterPreset } from "./SankeyFilterPanel";
 
@@ -25,6 +26,7 @@ export type GraphEdge = {
   count?: number;
   description?: string | null;
   support_oppose?: string | null;
+  money_type?: DonationBucket | null;
 };
 
 export type GraphNode = {
@@ -43,7 +45,15 @@ export type GraphPayload = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SNode = { id: string; label: string; kind: string; column: number; x0?: number; y0?: number; x1?: number; y1?: number; index?: number; [k: string]: any };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SLink = { source: number | SNode; target: number | SNode; value: number; edgeType: string; supportOppose?: string | null; width?: number; [k: string]: any };
+type SLink = { source: number | SNode; target: number | SNode; value: number; edgeType: string; supportOppose?: string | null; moneyType?: DonationBucket | null; width?: number; [k: string]: any };
+
+const MONEY_LABELS: Record<DonationBucket, string> = {
+  direct: "Tracked direct contributions",
+  ie_support: "Independent expenditures for",
+  ie_oppose: "Independent expenditures against",
+  ie_unknown: "Independent expenditures, direction unknown",
+  ec: "Electioneering communications",
+};
 
 type TooltipData = {
   x: number;
@@ -262,12 +272,12 @@ export function SankeyView({
     for (const e of data.edges) {
       if (e.type === "donation" && e.amount) {
         const src = stats.get(e.source) || { totalIn: 0, totalOut: 0, linkCount: 0 };
-        src.totalOut += e.amount;
+        if (e.money_type === "direct") src.totalOut += e.amount;
         src.linkCount++;
         stats.set(e.source, src);
 
         const tgt = stats.get(e.target) || { totalIn: 0, totalOut: 0, linkCount: 0 };
-        tgt.totalIn += e.amount;
+        if (e.money_type === "direct") tgt.totalIn += e.amount;
         tgt.linkCount++;
         stats.set(e.target, tgt);
       }
@@ -307,8 +317,8 @@ export function SankeyView({
       if (node.status) details.push({ label: "Status", value: node.status.charAt(0).toUpperCase() + node.status.slice(1) });
       details.push({ label: "Type", value: "Policy Outcome" });
     } else {
-      if (stats?.totalIn) details.push({ label: "Received", value: formatCurrency(stats.totalIn) });
-      if (stats?.totalOut) details.push({ label: "Donated", value: formatCurrency(stats.totalOut) });
+      if (stats?.totalIn) details.push({ label: "Direct receipts shown", value: formatCurrency(stats.totalIn) });
+      if (stats?.totalOut) details.push({ label: "Direct contributions shown", value: formatCurrency(stats.totalOut) });
       if (stats?.linkCount) details.push({ label: "Connections", value: stats.linkCount.toLocaleString() });
     }
 
@@ -335,15 +345,15 @@ export function SankeyView({
     const tgt = link.target as SNode;
     const isOppose = link.supportOppose === "O";
     const details: { label: string; value: string }[] = [];
-    if (link.value > 999) {
+    if (link.edgeType === "donation") {
       details.push({ label: "Amount", value: formatCurrency(link.value) });
     }
-    if (link.edgeType === "donation" && isOppose) {
-      details.push({ label: "Direction", value: "Spent to OPPOSE" });
-      details.push({ label: "Type", value: "Independent Expenditure" });
-    } else {
-      details.push({ label: "Type", value: link.edgeType === "donation" ? "Donation" : link.edgeType.replace(/_/g, " ") });
-    }
+    details.push({
+      label: "Type",
+      value: link.edgeType === "donation"
+        ? link.moneyType ? MONEY_LABELS[link.moneyType] : "Unclassified money flow"
+        : link.edgeType.replace(/_/g, " "),
+    });
 
     setTooltip({
       x: e.clientX,
@@ -460,13 +470,14 @@ export function SankeyView({
       if (si == null || ti == null) continue;
       const sCol = getColumn(e.source);
       const tCol = getColumn(e.target);
-      if (sCol >= tCol) continue;
+      if (sCol >= tCol || e.amount == null || e.amount <= 0) continue;
       sankeyLinks.push({
         source: si,
         target: ti,
-        value: e.amount || 1,
+        value: e.amount,
         edgeType: "donation",
-        supportOppose: e.support_oppose ?? "S",
+        supportOppose: e.support_oppose,
+        moneyType: e.money_type,
       } as unknown as SLink);
     }
 
@@ -615,26 +626,12 @@ export function SankeyView({
 
   const linkPath = sankeyLinkHorizontal();
 
-  // Compute total dollar flow for the summary banner.
-  // To avoid double-counting (donor→PAC + PAC→recipient would count
-  // the same money twice), only sum donation links whose target is a
-  // person (politician) — that represents the final destination of
-  // each dollar. Non-donation edges (votes, relationships) are excluded.
-  // Oppose spending is tracked separately — it's money spent AGAINST
-  // the candidate, not money flowing TO them.
-  let totalFlow = 0;
-  let totalOppose = 0;
+  // Summaries cover only displayed monetary edges naming people.
+  const amounts: Record<DonationBucket, number> = { direct: 0, ie_support: 0, ie_oppose: 0, ie_unknown: 0, ec: 0 };
   for (const link of layout.links as SLink[]) {
-    if (link.edgeType !== "donation") continue;
-    const tgt = link.target as SNode;
-    if (tgt.kind === "person") {
-      if (link.supportOppose === "O") {
-        totalOppose += link.value;
-      } else {
-        totalFlow += link.value;
-      }
-    }
+    if (link.moneyType && (link.target as SNode).kind === "person") amounts[link.moneyType] += link.value;
   }
+  const displayedAmounts = (Object.keys(amounts) as DonationBucket[]).filter((kind) => amounts[kind] > 0);
 
   const containerRect = wrapperRef.current?.getBoundingClientRect() ?? null;
 
@@ -646,14 +643,12 @@ export function SankeyView({
           Policy Influence
         </div>
         <h2 className="text-[22px] font-bold text-[#10132A] tracking-tight">
-          From donors to the votes their recipients cast
+          Tracked political money and recorded votes
         </h2>
         <p className="text-[13px] text-[#64748B] mt-1 max-w-xl leading-relaxed">
-          This chart traces tracked money from donors through PACs to the
-          politicians who received it. Then it shows bills and policies in the
-          same sector that those politicians voted on. It shows the sequence of
-          records, not that any vote was given in return for money.
-          Hover any flow line for details. Click a node to explore its connections.
+          Follow tracked contributions and outside spending alongside recorded
+          votes. The amounts below cover visible positive flows naming people. Hover a
+          flow to see its money type, or click a node to explore its connections.
         </p>
       </div>
 
@@ -669,24 +664,15 @@ export function SankeyView({
       {/* Stat cards removed — counts were inaccurate for many sectors */}
 
       {/* Total flow banner */}
-      {(totalFlow > 0 || totalOppose > 0) && (
-        <div className="flex items-center gap-3 mb-5 px-5 py-3 rounded-lg bg-[#0F1923]">
-          {totalFlow > 0 && (
-            <>
-              <div className="text-[10px] text-white/50 uppercase tracking-wider font-medium">Total support flow</div>
-              <div className="text-[18px] font-bold text-white tracking-tight">{formatCurrency(totalFlow)}</div>
-            </>
-          )}
-          {totalOppose > 0 && (
-            <>
-              <div className="text-[10px] text-red-400/70 uppercase tracking-wider font-medium ml-4">Oppose spending</div>
-              <div className="text-[18px] font-bold text-red-400 tracking-tight">{formatCurrency(totalOppose)}</div>
-            </>
-          )}
-          <div className="text-[10px] text-white/40 ml-auto">
-            {(layout.nodes as SNode[]).length} entities · {(layout.links as SLink[]).length} connections
-          </div>
-        </div>
+      {displayedAmounts.length > 0 && (
+        <dl className="flex flex-wrap gap-x-6 gap-y-2 mb-5 px-5 py-3 rounded-lg bg-[#0F1923]">
+          {displayedAmounts.map((kind) => (
+            <div key={kind}>
+              <dt className="text-[10px] text-white/65">{MONEY_LABELS[kind]}</dt>
+              <dd className="text-[18px] font-bold text-white">{formatCurrency(amounts[kind])}</dd>
+            </div>
+          ))}
+        </dl>
       )}
 
       {/* Sankey diagram container — frosted glass card with tooltip overlay */}

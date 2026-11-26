@@ -162,31 +162,47 @@ export type EntityDonationSplit = {
 export const LIVE_SPLIT_MAX_ROWS = 20_000;
 
 type Meta = Record<string, unknown> | null | undefined;
+type CountingSide = "given" | "received" | "both";
 
-function flagged(meta: Meta, key: string): boolean {
-  const v = meta?.[key];
-  return v === true || v === "true";
+const NON_POLITICAL_TYPES = ["enforcement_fine", "federal_subsidy", "post_office_investment"];
+const COMMON_FLAGS = ["is_conduit_memo", "self_transfer", "quarantined"];
+const GIVEN_FLAG = "unverified_name_match";
+const RECEIVED_FLAG = "unverified_recipient_match";
+
+function exclusionFlags(side: CountingSide) {
+  if (side === "given") return [...COMMON_FLAGS, GIVEN_FLAG];
+  if (side === "received") return [...COMMON_FLAGS, RECEIVED_FLAG];
+  return [...COMMON_FLAGS, GIVEN_FLAG, RECEIVED_FLAG];
 }
 
-// scripts/ingest/_lib.js writes superseded_filing as the newer filing's date,
-// which is '' when that filing has no date: 40 rows ($39.65M) carry '' and
-// are NOT superseded; the 9 superseded rows ($5.13M) carry a date. A bare
-// null check drops the 40.
 export function isSupersededFiling(meta: Meta): boolean {
-  const v = meta?.superseded_filing;
-  if (v == null) return false;
-  return typeof v === "string" ? v.trim() !== "" : true;
+  const value = meta?.superseded_filing;
+  // SQL NULLIF(metadata->>'superseded_filing', '') distinguishes an empty
+  // loader value from any other value.
+  return value != null && value !== "";
 }
 
-// Standard exclusions (COMMON-FIX-RULES "Database"). The name-match flags are
-// side-specific: unverified_name_match (migration 144) marks a GIVER matched
-// by bare name, unverified_recipient_match (150) a RECIPIENT; each leaves
-// only the side whose identity it questions.
-export function isExcludedDonationRow(meta: Meta, side: "given" | "received"): boolean {
-  if (flagged(meta, "is_conduit_memo") || flagged(meta, "self_transfer") || flagged(meta, "quarantined")) return true;
-  if (side === "given" && flagged(meta, "unverified_name_match")) return true;
-  if (side === "received" && flagged(meta, "unverified_recipient_match")) return true;
-  return isSupersededFiling(meta);
+// Mirrors qpq_donation_countable(metadata, side). Use both only when a
+// specific giver-to-recipient link requires both identities.
+export function isExcludedDonationRow(meta: Meta, side: CountingSide): boolean {
+  return exclusionFlags(side).some((key) => meta?.[key] === true || meta?.[key] === "true")
+    || NON_POLITICAL_TYPES.some((type) => meta?.type === type)
+    || isSupersededFiling(meta);
+}
+
+// Keep selection and limits in the database for ranked lists and paginated
+// reads. PostgREST's neq on a missing JSON key would otherwise drop the row.
+export function applyDonationEligibility<T extends { or(filters: string): T }>(query: T, side: CountingSide): T {
+  for (const flag of exclusionFlags(side)) {
+    query = query.or(`metadata->>${flag}.is.null,metadata->>${flag}.neq.true`);
+  }
+  return query
+    .or('metadata->>superseded_filing.is.null,metadata->>superseded_filing.eq.""')
+    .or(`metadata->>type.is.null,metadata->>type.not.in.(${NON_POLITICAL_TYPES.join(",")})`);
+}
+
+export function applyDirectContributionFilter<T extends { or(filters: string): T }>(query: T): T {
+  return query.or("type.is.null,type.not.in.(independent_expenditure,electioneering_communication)");
 }
 
 export function classifyDonation(type: string | null | undefined, meta: Meta): DonationBucket {

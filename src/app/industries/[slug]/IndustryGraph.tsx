@@ -265,6 +265,10 @@ export function IndustryGraph({ data }: { data: IndustryGraphData }) {
           ctx.strokeStyle = "rgba(185, 28, 28, 0.45)";
           ctx.lineWidth = 1.8 / k;
           ctx.setLineDash([2 / k, 4 / k]);
+        } else if (e.type === "ie_unknown" || e.type === "ec") {
+          ctx.strokeStyle = e.type === "ec" ? "rgba(37, 99, 235, 0.5)" : "rgba(100, 116, 139, 0.55)";
+          ctx.lineWidth = 1.8 / k;
+          ctx.setLineDash([3 / k, 3 / k]);
         } else if (e.type === "donated_to") {
           ctx.strokeStyle = "rgba(245, 158, 11, 0.4)";
           ctx.lineWidth = Math.max(1, Math.min(3, Math.log10(e.amount + 1) / 2)) / k;
@@ -556,7 +560,7 @@ export function IndustryGraph({ data }: { data: IndustryGraphData }) {
             </p>
             {hovered.dollars > 0 && hovered.cohort !== "outcome" && (
               <p className="text-[11px] font-mono text-[#7A1D1D] mt-0.5">
-                {formatCurrency(hovered.dollars)}
+                {formatCurrency(hovered.dollars)} tracked direct contributions
               </p>
             )}
             {hovered.cohort === "outcome" && hovered.dollars > 0 && (

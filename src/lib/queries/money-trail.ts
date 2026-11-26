@@ -22,6 +22,7 @@
 // falls back to following one-hop relationships and showing the trail
 // of related entities (e.g. the founder's trail).
 
+import { applyDonationEligibility } from "@/lib/queries/donations";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isInferredStanceEdge } from "@/lib/queries/policy-events";
 
@@ -143,28 +144,17 @@ export async function getMoneyTrail(
 ): Promise<MoneyTrailRow[]> {
   const supabase = createServiceClient();
 
-  // Step 1 — pull every donation that touches the entity.
-  //
-  // Flag guards, matching migration 145's aggregate guards: conduit memo
-  // annotations are not gifts (134); a row whose GIVER is a bare name match
-  // must not narrate a legislator directing money (144); a row whose
-  // RECIPIENT is a bare name match must not narrate money flowing to a
-  // private donor (150). PostgREST `neq` on an absent jsonb key evaluates
-  // NULL and would drop every unflagged row, so each guard is an explicit
-  // is-null-or-neq.
-  const { data: rawDonations } = await supabase
-    .from("donations")
-    .select("id, donor_id, recipient_id, amount, date, type, metadata")
-    .or(`donor_id.eq.${entityId},recipient_id.eq.${entityId}`)
-    .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
-    .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
-    .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
-    // Standard exclusions (COMMON-FIX-RULES): self-transfers, quarantined
-    // rows and superseded filings are not gifts either.
-    .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
-    .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
-    .is("metadata->>superseded_filing", null)
+  // A trail names both parties and describes money flowing between them.
+  const query = applyDonationEligibility(
+    supabase
+      .from("donations")
+      .select("id, donor_id, recipient_id, amount, date, type, metadata")
+      .or(`donor_id.eq.${entityId},recipient_id.eq.${entityId}`),
+    "both",
+  );
+  const { data: rawDonations } = await query
     .order("amount", { ascending: false })
+    .order("id")
     .limit(MONEY_TRAIL_DONATION_LIMIT);
 
   const donations = rawDonations ?? [];
