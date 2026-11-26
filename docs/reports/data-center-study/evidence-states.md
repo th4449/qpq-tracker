@@ -1,5 +1,12 @@
 # Data center money and policy: state and local fights outside Virginia (Jan 2023 – Oct 14, 2026)
 
+The [November 26 correction log](accuracy-audit-2026-11-26.md) updates
+historical status language in these notes. The North Carolina October 6
+settlement was a proposal. The November 16 order established a DC Schedule.
+Oregon UE 463 was decided by Order 26-443 on November 13. Louisiana's
+April 15 U-37882 vote set the procedure. Georgia's 9,885 MW figure is
+certified supply. See the correction log for exact locators.
+
 Research thread: STATE/LOCAL, non-Virginia. Compiled Oct 14, 2026 from ~50 web searches and ~30 page fetches. Federal and Virginia are in sibling files.
 
 ## How to read this file

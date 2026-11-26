@@ -46,10 +46,10 @@ where official_url = 'https://www.federalregister.gov/documents/2026/03/09/2026-
 with events(id, slug, state, title, description, type, date, status, url, details) as (values
   ('94c809a4-21f4-41a0-b088-926b8217919b'::uuid, 'nc-ncuc-data-center-schedule-2026-11-16', 'NC',
    'NCUC order establishing a data center schedule in Duke’s two rate cases',
-   'On November 16, 2026 the Commission modified the treatment of the October large-load agreement and established a DC Schedule for certain data center customers. Duke reports a minimum 15-year contract term for data centers above 100 MW and additional security and exit provisions.',
+   'On November 16, 2026 the Commission modified the treatment of the October large-load agreement and established a DC Schedule for certain data center customers. The Carolinas order sets an initial term of the greater of 15 years or 10 years plus the load ramp for covered contracts of 100 MW or more. The order also addresses security and exit terms.',
    'regulation', date '2026-11-16', 'finalized',
    'https://www.sec.gov/Archives/edgar/data/17797/000110465926128747/tm2629986d1_ex99-2.htm',
-   '{"action_kind":"final_order","prior_event":"nc-ncuc-e7-sub1329-large-load-tariff-settlement-2026-10-06","dockets":{"E-7 Sub 1329":"https://starw1.ncuc.gov/NCUC/page/docket-docs/PSC/DocketDetails.aspx?DocketId=d316f3c5-2f78-4b6b-9a73-377eca83b980","E-2 Sub 1380":"https://starw1.ncuc.gov/NCUC/page/docket-docs/PSC/DocketDetails.aspx?DocketId=3e964fde-0a73-4c6d-a701-87d81e830304"}}'::jsonb),
+   '{"action_kind":"final_order","order_copy":"https://www.selc.org/wp-content/uploads/2026/11/2026-Duke-Energy-Carolinas-Rate-Adjustment-Order.pdf","locator":"E-7 Sub 1329, Data Centers and Contract Term and Load Ramp, pp. 265–266","prior_event":"nc-ncuc-e7-sub1329-large-load-tariff-settlement-2026-10-06","dockets":{"E-7 Sub 1329":"https://starw1.ncuc.gov/NCUC/page/docket-docs/PSC/DocketDetails.aspx?DocketId=d316f3c5-2f78-4b6b-9a73-377eca83b980","E-2 Sub 1380":"https://starw1.ncuc.gov/NCUC/page/docket-docs/PSC/DocketDetails.aspx?DocketId=3e964fde-0a73-4c6d-a701-87d81e830304"}}'::jsonb),
   ('f346de7b-a99f-431a-90cc-848842f1f3a8', 'or-puc-order-26-443', 'OR',
    'Oregon PUC Order 26-443: PacifiCorp large-load stipulation and replacement tariffs',
    'Order 26-443 was made, entered and effective November 13. It permanently suspended Advice No. 25-015, adopted the September 16 stipulation and directed replacement tariffs to be effective January 1, 2027. PacifiCorp filed Advice 26-020 on November 24.',

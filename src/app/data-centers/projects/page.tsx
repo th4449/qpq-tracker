@@ -12,7 +12,10 @@ export default function ProjectPilotPage() {
         {projectPilot.projects.length} projects across six states. Evidence reviewed {projectPilot.verifiedOn}.
         Jurisdiction-level decisions give policy context. Project links identify the campus in the evidence.
       </p>
-      <Link href="/api/v1/data-centers/projects" className="text-sm text-[#2563EB] underline">Read project records as JSON</Link>
+      <div className="flex flex-wrap gap-4 text-sm text-[#2563EB]">
+        <Link href="/api/v1/data-centers/projects" className="underline">Project data (JSON)</Link>
+        <a href="/data-center-coverage/2026-11-26.csv" className="underline" download>Jurisdiction coverage (CSV)</a>
+      </div>
       {projectPilot.projects.map((project) => {
         const sources = new Map(project.evidence.map((record) => [record.id, record]));
         return (

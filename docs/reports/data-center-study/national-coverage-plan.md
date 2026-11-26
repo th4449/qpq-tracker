@@ -10,7 +10,7 @@ beneficiary, period and evidence where available. Empty inventories
 show missing records. Explicit nulls distinguish unknown, redacted,
 confidential and inapplicable fields.
 
-The [coverage inventory](jurisdiction-coverage-2026-11-26.csv) enumerates
+The [coverage inventory](../../../public/data-center-coverage/2026-11-26.csv) enumerates
 50 states and D.C. and lists the federal supplement separately. State
 money, event and vote counts come from the November 26 frozen ledger
 before the correction migration. A blank contribution count means the

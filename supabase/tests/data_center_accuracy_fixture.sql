@@ -8,12 +8,12 @@ insert into public.entities (id, name, type, metadata) values
 insert into public.donations (id,donor_id,recipient_id,amount,date,type,source_url,metadata)
 select id::uuid,'40000000-0000-4000-8000-000000000001', recipient::uuid,
        amount, date::date, type, 'https://example.gov/filing/1',
-       metadata::jsonb || jsonb_build_object('source','vpap','reported_by','recipient')
+       jsonb_build_object('source','vpap','reported_by','recipient') || metadata::jsonb
 from (values
   ('41000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002', 999, '2022-12-31', 'corporate','{}'),
   ('41000000-0000-4000-8000-000000000002','40000000-0000-4000-8000-000000000002', 100, '2023-01-01', 'corporate','{"vpap_row_key":"gift-1"}'),
   ('41000000-0000-4000-8000-000000000003','40000000-0000-4000-8000-000000000002', 100, '2023-01-01', 'corporate','{"vpap_row_key":"gift-2","superseded_filing":""}'),
-  ('41000000-0000-4000-8000-000000000004','40000000-0000-4000-8000-000000000002', 100, '2023-01-01', 'corporate','{"superseded_filing":"2023-01-03"}'),
+  ('41000000-0000-4000-8000-000000000004','40000000-0000-4000-8000-000000000002', 100, '2023-01-01', 'corporate','{"superseded_filing":"2023-01-03","reported_by":"payer committee"}'),
   ('41000000-0000-4000-8000-000000000005','40000000-0000-4000-8000-000000000002', 100, '2023-01-01', 'corporate','{"is_conduit_memo":"true"}'),
   ('41000000-0000-4000-8000-000000000006','40000000-0000-4000-8000-000000000003', 200, '2023-01-01', 'corporate','{"self_transfer":true}'),
   ('41000000-0000-4000-8000-000000000007','40000000-0000-4000-8000-000000000003', 300, '2023-01-01', 'corporate','{}'),

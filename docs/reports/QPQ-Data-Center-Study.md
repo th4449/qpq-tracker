@@ -31,8 +31,8 @@ scope of the contribution total. [California FPPC disclosure](https://www.fppc.c
   $24,000 to Gov. Landry on October 27 and $76,000 to the state Republican
   Party on October 31, followed the approval. Act 730 took effect July 1,
   2024 and created a rebate program with an initial 20-year term under an
-  agreement. The $3.3 billion figure is a model based on assumed hardware
-  purchases and tax rates. A signed project award and realized rebates
+  agreement. The $3.3 billion figure is a model based on about $35 billion in
+  assumed GPU purchases at a 9.56% combined tax rate. A signed project award and realized rebates
   remain unverified. The April 15, 2026 vote in U-37882 adopted a
   procedural schedule and called for an evidentiary record without a
   formal ALJ recommendation. The minutes scheduled merits consideration
@@ -609,8 +609,8 @@ on 2026-10-14 are marked ✓.
 | Jurisdiction | Instrument or component | Documented change | Date and scope |
 |---|---|---|---|
 | Georgia | Sales-tax exemption certificates | Governor vetoed HB 1192, which would have paused new certificate issuance | May 7, 2024. Proposed pause never took effect. [Veto 7](https://gov.georgia.gov/document/2024-vetoed-legislation/2024-veto-messages/download) |
-| Ohio | Data center sales-tax exemption | Governor directed a pause on new requests under the existing law | New requests are affected. [Governor's announcement](https://governor.ohio.gov/media/news-and-media/governor-dewine-announces-pause-of-data-center-tax-exemption) |
-| Arizona | Data center exemption applications | HB 4168 paused new applications for three years | Signed June 13, 2026. [Arizona bill record](https://apps.azleg.gov/BillStatus/BillOverview/84528) |
+| Ohio | Data center sales-tax exemption | Governor directed a pause on new requests under the existing law | Announced May 27, 2026. New requests are affected. [Governor's announcement](https://governor.ohio.gov/media/news-and-media/governor-dewine-announces-pause-of-data-center-tax-exemption) |
+| Arizona | Data center exemption applications | HB 4168 paused new applications for three years | Signed June 13, 2026. [Arizona bill record](https://apps.azleg.gov/BillStatus/BillOverview/85758) |
 | Minnesota | The electricity component of the data center exemption | Legislature eliminated the electricity exemption while other qualifying property remained eligible | [2025 Special Session Laws, chapter 13](https://www.revisor.mn.gov/laws/2025/1/Session+Law/Chapter/13/) |
 | Louisiana | Rebate eligibility | Act 730 established a program with an initial 20-year agreement term | Effective July 1, 2024. Project-level awards and realized rebates require separate records. [Act 730 digest](https://www.legis.la.gov/legis/ViewDocument.aspx?d=1387051) |
 

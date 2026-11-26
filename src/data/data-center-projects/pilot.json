@@ -57,7 +57,7 @@
         {"measurement":{"disclosure":"confidential","value":null,"evidenceId":"la-order"},"basis":"contract_demand","lifecycle":"contracted","observedOn":"2025-08-20","note":"Attachment B to the order was filed under seal."}
       ],
       "amountsUsd":[
-        {"measurement":{"disclosure":"public","value":3300000000,"evidenceId":"la-model"},"basis":"modeled_rebate","period":null,"payer":null,"beneficiary":"Meta (modeled)","note":"Published model based on assumed hardware spending and combined tax rates."},
+        {"measurement":{"disclosure":"public","value":3300000000,"evidenceId":"la-model"},"basis":"modeled_rebate","period":null,"payer":null,"beneficiary":"Meta (modeled)","note":"Sherwood News model reported by Fortune: roughly $35 billion in GPU purchases at a 9.56% combined tax rate."},
         {"measurement":{"disclosure":"unknown","value":null,"evidenceId":"la-act"},"basis":"realized_rebate","period":null,"payer":null,"beneficiary":null,"note":"Project-level disbursement records remain to be obtained."}
       ],
       "decisions":[
@@ -68,7 +68,7 @@
       "evidence":[
         {"id":"la-order","title":"LPSC Order U-37425","url":"https://lpscpubvalence.lpsc.louisiana.gov/portal/PSC/DocumentDetails?documentId=176967","locator":"Order findings and Attachment A. Attachment B under seal.","verifiedOn":"2026-11-26"},
         {"id":"la-act","title":"Louisiana Legislature, Act 730","url":"https://www.legis.la.gov/legis/ViewDocument.aspx?d=1387051","locator":"Résumé digest, eligibility agreement and initial 20-year term","verifiedOn":"2026-11-26"},
-        {"id":"la-led","title":"Louisiana Economic Development, Meta Richland Parish announcement","url":"https://www.opportunitylouisiana.gov/news/meta-selects-northeast-louisiana-as-site-of-10-billion-artificial-intelligence-optimized-data-center","locator":"December 4, 2024 project announcement","verifiedOn":"2026-11-26"},
+        {"id":"la-led","title":"Louisiana Economic Development, Meta Richland Parish announcement","url":"https://www.opportunitylouisiana.gov/news/meta-selects-northeast-louisiana-as-site-of-10-billion-artificial-intelligence-optimized-data-center-governor-jeff-landry-calls-investment-a-new-chapter-for-state","locator":"December 4, 2024 project announcement","verifiedOn":"2026-11-26"},
         {"id":"la-model","title":"Fortune’s Hyperion tax model","url":"https://www.fortune.com/2026/05/14/meta-data-center-tax-break-hyperion-louisiana/","locator":"May 14, 2026 hardware spend and tax rate estimate","verifiedOn":"2026-11-26"}
       ],
       "gaps":["Campus permits, rebate agreement and realized rebate, contract demand, ratepayer cost and any earmarked political activity."]

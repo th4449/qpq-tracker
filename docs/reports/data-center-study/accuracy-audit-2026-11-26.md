@@ -32,6 +32,12 @@ has a separate timeline and its exact failing statement was unavailable.
 Main's timestamped migration history and the repository's numbered files
 are mapped in the existing migration ledger.
 
+PR #33's own Supabase preview (`arsjhenofhsolipdjhzh`) also
+reported `MIGRATIONS_FAILED` with only 001–014 applied. Vercel preview
+`dpl_3TJ3dw8MytbkRvA3goTci2SBgVSY` failed on the same missing
+`get_fara_index()` function. Its logs also recorded a missing study cache.
+[Preview build](https://vercel.com/kristofer-2389s-projects/qpq-tracker/3TJ3dw8MytbkRvA3goTci2SBgVSY)
+
 The primary study cache refreshed at **2026-11-26 05:00:00.819637 UTC**.
 `cron.job` reports active `nightly-stats-refresh` on `0 5 * * *` UTC.
 It calls `refresh_all_stats_caches()`, then
@@ -92,7 +98,7 @@ divided by its included amount. Utility family membership is the study's
 | 13 | Explicit unresolved reconciliation | The frozen current rows prove Dominion $33,720,558, Amazon $1,238,887 and DCC PAC $397,500. Earlier values were higher by $35,000, $75,192 and $7,500. The older VPAP source snapshots, account roster and exclusion decisions are needed for a row-level delta. [Virginia evidence](evidence-virginia.md) |
 | 14 | Current row bridge published; old residual open | Five AEP PAC receipts: $12,500 across three Citizens for McColley records and $17,000 across two joint Ramaswamy–McColley records. The $44,868 log conflates employee and payer scopes. Its $14,368 stated employee subtotal still leaves $1,000 unattributed. [Ohio SOS](https://www6.ohiosos.gov/ords/f?p=CFDISCLOSURE:2) |
 | 15 | Current filing inventory published; old residual open | 478 loaded keyword matches, of which 456 are included; see the release CSV for filing UUIDs and available amendment/exclusion fields. Obtain the October 14 458-row ledger before attributing the residual to amendments. The $336.5M historical dollar value was rounded. |
-| 16 | Corrected API scope | Ego money edges carry money type, loaded date range and source rows, with its ranked sample limitations documented. The study's release ledger separately identifies 52 internal transfers. See `/api/v1/ego` and versioned study downloads. |
+| 16 | Corrected API scope | Ego money edges carry money type, loaded date range and source rows, with its ranked sample limitations documented. The release ledger identifies 52 transfers to Dominion’s own Virginia committee ($38,390,000, January 4, 2023 to July 27, 2026). The production ego API still returns a $38.34M donation edge. The same 200-row query with an ID tie-breaker reproduces $38.34M from 51 transfers, omitting the $50,000 receipt dated December 7, 2023 (row 7ac93285-9568-4c12-9124-43d23ac30fe3). See `/api/v1/ego` and versioned study downloads. |
 | 17 | Coverage reported | Exact state and federal member-row denominators, concentration, and equal-state sensitivity above. Expand independently reviewed roll coverage and publish initial matched-denominator benchmarks with each expansion. |
 | 18 | Corrected framing | Removed national coordination and voter-causation conclusions. Subsequent causal work requires preregistered actor and policy comparisons, dated source-backed positions, confound checks and reviewer capacity. |
 | 19 | Corrected labels; mapping incomplete | Distinct persons, payer/recipient entities, rolls and member rows. Scott's person figure and aggregated campaign/PAC figure retain their own scopes. Reported committee field missing on 9,282 included receipts. Restore as-filed account IDs and date-bounded candidate links where available. |
@@ -159,7 +165,34 @@ python3 scripts/audit/data-center-release/release.py export --output /tmp/qpq-au
 npm run lint
 npm test
 npm run build
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/audit/data-center-release
 ```
+
+The embedded PostgreSQL verification path uses an isolated database and
+representative study preconditions. The runner reproduces the 015
+failure, then tests the correction migration twice, the cache grants and
+RLS, two same-amount receipts, an amendment, a memo, transfer exclusions,
+a negative adjustment, side-specific identity flags, and a procedural-only
+roll. It runs the export SQL through the same connection.
+
+```sh
+npm install --prefix /tmp/qpq-postgres --no-save @electric-sql/pglite@0.6.0
+node scripts/audit/data-center-release/verify-isolated.mjs /tmp/qpq-postgres/node_modules/@electric-sql/pglite
+```
+
+Local verification passed lint (one existing Analytics warning), 246
+Vitest tests, both Python release regressions, and the full Next.js build
+against a local fixture API. Rendered checks covered the study, report,
+findings, Georgia, Louisiana, North Carolina, Oregon, the newsroom,
+the pilot and the releases page. The rolling API returned the fixture's
+study values. The versioned read API listed the expected two releases,
+returned 404 for an unknown ID, and all served CSV checksums matched.
+The deployable manifest paths were present in the Next.js output trace.
+
+The repository leaderboard audit script requires a service-role key, which
+was unavailable in the workspace. An equivalent read-only SQL check
+through the Supabase connector checked the top 25 donors and 25 recipients
+and found zero differences exceeding its $1 tolerance.
 
 For production rollout, use the existing reviewed migration and Vercel
 preview process once the isolated branch baseline is repaired. Compare
