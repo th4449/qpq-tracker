@@ -28,7 +28,12 @@ as $fn$
 declare
   n_rows integer := 0;
 begin
-  with early as (
+  -- One pass over the recipient loader's rows, hash-joined to the 16,000 or
+  -- so early rows. The first version let the planner probe the donations index
+  -- once per early row and ran for 25 minutes without finishing.
+  perform set_config('enable_nestloop', 'off', true);
+
+  with early as materialized (
     select d.id, d.donor_id, d.recipient_id, d.amount,
            d.metadata->>'fec_committee_id' as filer,
            d.metadata->>'fec_transaction_id' as txn
@@ -45,13 +50,13 @@ begin
     from early e
     join donations i on i.donor_id = e.donor_id
                     and i.amount = e.amount
-                    and i.id <> e.id
-                    and i.metadata->>'source' = 'fec_pac_inflows'
-                    and i.metadata->>'fec_transaction_id' = e.txn
-                    and i.metadata->>'fec_sub_id' is not null
-                    and qpq_donation_countable(i.metadata, 'both')
+                    and (i.metadata->>'fec_transaction_id') = e.txn
     join entities r on r.id = i.recipient_id
-                   and r.external_ids->>'fec_committee_id' = e.filer
+    where i.id <> e.id
+      and i.metadata->>'source' = 'fec_pac_inflows'
+      and i.metadata->>'fec_sub_id' is not null
+      and qpq_donation_countable(i.metadata, 'both')
+      and r.external_ids->>'fec_committee_id' = e.filer
     order by e.id, i.id
   ), logged as (
     insert into qpq_repeated_rows_log (donation_id, kind, duplicate_of, amount, donor_id, recipient_id, tag)
