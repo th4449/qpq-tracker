@@ -24,11 +24,14 @@ import { MoneyTrail } from "@/components/entity/MoneyTrail";
 import { MoneyTile, MoneyNoticeTile } from "@/components/entity/MoneyTile";
 import {
   classifyDonation,
+  combineReceivedRows,
   getEntityDonationSplitLive,
   isExcludedDonationRow,
+  parseMemberCommitteeMoney,
   splitFromStats,
   LIVE_SPLIT_MAX_ROWS,
   type EntityDonationSplit,
+  type MemberCommitteeMoney,
 } from "@/lib/queries/donations";
 import { CoalitionView } from "@/components/entity/CoalitionView";
 import { CycleSelector } from "@/components/entity/CycleSelector";
@@ -376,6 +379,8 @@ export async function EntityProfile({
     { pacSummary, pacPaths },
     // Helper functions with their own sub-queries, each guarded.
     [contractProfile, connectedContractBundles, newsArticles, lobbyingProfile, policyPositions, govBodyCounts, relCounts],
+    // A member's campaign committee money (migration 359).
+    memberCommitteeRaw,
   ] = await Promise.all([
     // Write-through cache (migration 145): ~2ms warm, computes-and-stores on
     // miss. Invalidated by the homepage_stats_cache watermark on every ingest.
@@ -547,6 +552,22 @@ export async function EntityProfile({
         return s.count + t.count;
       }, null),
     ]),
+    // The tracker holds a member twice: the person, and the principal
+    // campaign committee. This returns the committees linked to the person,
+    // what each received (the figure its own page shows) and the 50 largest
+    // gifts to them. Guarded: on a timeout the page shows the member's own
+    // record alone, as it did before.
+    entity.type === "person"
+      ? safeCall<unknown>(async () => {
+          const { data, error } = await supabase
+            .rpc("get_member_committee_money", {
+              p_entity_id: id,
+              p_cycle: validCycle ? String(validCycle) : null,
+            })
+            .abortSignal(deadline());
+          return error ? null : data;
+        }, null, 8000)
+      : Promise.resolve(null),
   ]);
 
   if (statsError) throw new Error(`Failed to load entity stats: ${statsError.message}`);
@@ -572,6 +593,12 @@ export async function EntityProfile({
     ));
   const totalGivenLegacy = Number(stats.total_given ?? 0);
   const totalReceivedDirect = split ? split.received_direct : Number(stats.total_received_direct ?? 0);
+  // A member's page adds in the money on the member's campaign committee
+  // (migration 359). totalReceivedDirect stays the person's own record;
+  // the committee's figure is the one the committee's own page shows.
+  const committeeMoney: MemberCommitteeMoney | null = parseMemberCommitteeMoney(memberCommitteeRaw);
+  const committeeReceivedDirect = committeeMoney ? committeeMoney.received_direct : 0;
+  const showCommitteeMoney = committeeMoney !== null && committeeReceivedDirect > 0;
   const totalReceivedIESupport = split ? split.received_ie_support : Number(stats.total_received_ie_support ?? 0);
   const totalReceivedIEOppose = split ? split.received_ie_oppose : Number(stats.total_received_ie_oppose ?? 0);
   const totalReceivedIEUnknown = split ? split.received_ie_unknown : Number(stats.total_received_ie_unknown ?? 0);
@@ -618,8 +645,15 @@ export async function EntityProfile({
   // PostgREST read cannot test it; the 9 real supersessions leave here.
   const givenList = (donationsGiven ?? []).filter(
     (d) => !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "given"));
-  const receivedList = (donationsReceived ?? []).filter(
+  const ownReceivedList = (donationsReceived ?? []).filter(
     (d) => !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "received"));
+  // The member's own largest records and the campaign committee's largest
+  // gifts as one list, largest first.
+  const receivedList = showCommitteeMoney && committeeMoney
+    ? combineReceivedRows(ownReceivedList, committeeMoney.rows)
+    : ownReceivedList;
+  const committeeNameById = new Map<string, string>(
+    (committeeMoney?.committees ?? []).map((c) => [c.id, c.name]));
   const counterpartIds = new Set<string>();
   for (const d of givenList) if (d.recipient_id) counterpartIds.add(d.recipient_id);
   for (const d of receivedList) if (d.donor_id) counterpartIds.add(d.donor_id);
@@ -721,8 +755,10 @@ export async function EntityProfile({
     split !== null &&
     inflowsIngested &&
     !(entity.type === "person" && hasIEReceipts) &&
-    (split.given_direct > 0 || split.received_direct > 0);
-  const netFlow = split ? split.given_direct - split.received_direct : 0;
+    (split.given_direct > 0 || split.received_direct > 0 || committeeReceivedDirect > 0);
+  // For a member the receipts side is the member's record plus the campaign
+  // committee's, the same figure as the tile.
+  const netFlow = split ? split.given_direct - (split.received_direct + committeeReceivedDirect) : 0;
   // Label discloses that the figure is computed from QPQ-tracked direct
   // contributions only, not the entity's full FEC cycle activity. Per the
   // credibility invariants, no bare "Net Donor / Net Recipient" labels.
@@ -944,7 +980,16 @@ export async function EntityProfile({
             {/* Receipts side (items 11, 12, 24). Direct receipts only; an
                 organisation never gets the candidate caption; a PAC whose
                 Schedule A receipts were never ingested gets a notice, not $0. */}
-            {totalReceivedDirect > 0 ? (
+            {showCommitteeMoney && committeeMoney ? (
+              <MoneyTile
+                amount={totalReceivedDirect + committeeReceivedDirect}
+                metric="tracked_donations_to_candidate"
+                tone="received"
+                label="Tracked donations to candidate and campaign committee"
+                description="Direct contributions in the filings we have ingested, on this person's own record and on the record of the principal campaign committee, added together. A gift stored on both records is counted once. May undercount the candidate's full FEC receipts."
+                fecCommitteeId={committeeMoney.committees.length === 1 ? committeeMoney.committees[0].fec_committee_id : null}
+              />
+            ) : totalReceivedDirect > 0 ? (
               <MoneyTile
                 amount={totalReceivedDirect}
                 metric={isCandidateProfile ? "tracked_donations_to_candidate" : "tracked_receipts"}
@@ -1038,6 +1083,20 @@ export async function EntityProfile({
               </div>
             )}
           </div>
+
+          {showCommitteeMoney && committeeMoney && (
+            <p className="text-[10px] text-[#94A3B8] leading-relaxed mt-3">
+              Tracked donations add two records together:{" "}
+              {formatCurrency(totalReceivedDirect)} on {entity.name}&apos;s own record
+              {committeeMoney.committees.map((c) => (
+                <span key={c.id}>
+                  {" "}and {formatCurrency(c.received_direct)} on{" "}
+                  <Link href={`/entity/${c.id}`} className="text-[#2563EB] hover:underline">{c.name}</Link>
+                </span>
+              ))}
+              , the principal campaign committee. A gift stored on both records is counted once.
+            </p>
+          )}
 
           {hasIEReceipts && (
             <p className="text-[10px] text-[#94A3B8] leading-relaxed mt-3">
@@ -2022,7 +2081,7 @@ export async function EntityProfile({
           <section>
             <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">Donations Received and Outside Spending</h2>
             <p className="text-[11px] text-[#94A3B8] mb-3 max-w-2xl">
-              Largest 50 records. Badged rows are independent expenditures other
+              Largest 50 records{showCommitteeMoney ? ", from this record and the campaign committee's record together" : ""}. Badged rows are independent expenditures other
               groups paid to vendors for or against this entity. That money did not
               reach its committee.
             </p>
@@ -2034,10 +2093,14 @@ export async function EntityProfile({
                     <th className="px-4 py-2.5 font-medium text-right">Amount</th>
                     <th className="px-4 py-2.5 font-medium">Date</th>
                     <th className="px-4 py-2.5 font-medium">Cycle</th>
+                    {showCommitteeMoney && <th className="px-4 py-2.5 font-medium">Recorded on</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
                   {receivedList.map((d) => {
+                    // A row from the campaign committee's record carries its recipient.
+                    const rid = (d as { recipient_id?: unknown }).recipient_id;
+                    const onCommittee = typeof rid === "string" && rid !== id ? rid : null;
                     const bucket = classifyDonation(d.type, d.metadata as Record<string, unknown> | null);
                     const isOppose = bucket === "ie_oppose";
                     const isIeSupport = bucket === "ie_support";
@@ -2068,6 +2131,17 @@ export async function EntityProfile({
                       </td>
                       <td className="px-4 py-2.5 text-[#64748B]">{formatDate(d.date)}</td>
                       <td className="px-4 py-2.5 text-[#64748B]">{d.cycle ?? ""}</td>
+                      {showCommitteeMoney && (
+                        <td className="px-4 py-2.5 text-[#64748B]">
+                          {onCommittee ? (
+                            <Link href={`/entity/${onCommittee}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                              {committeeNameById.get(onCommittee) || "Campaign committee"}
+                            </Link>
+                          ) : (
+                            "Own record"
+                          )}
+                        </td>
+                      )}
                     </tr>
                     );
                   })}

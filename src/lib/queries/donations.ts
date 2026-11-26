@@ -307,3 +307,96 @@ export async function getEntityDonationSplitLive(
   }
   return splitFromRows(given.data, received.data, inflows);
 }
+
+// ── A member's campaign committee money (migration 359) ─────────────────────
+// The tracker holds a member of Congress twice: the person, and the principal
+// campaign committee. Gifts sit on one or the other depending on which loader
+// read them, so a member's page adds the committee's figures to its own.
+// get_member_committee_money returns the committees, what each received (the
+// figure its own page shows) and the 50 largest gifts to them.
+export type MemberCommittee = {
+  id: string;
+  name: string;
+  fec_committee_id: string | null;
+  received_direct: number;
+  received_direct_count: number;
+};
+export type MemberCommitteeRow = {
+  id: string;
+  amount: number;
+  date: string | null;
+  cycle: number | null;
+  type: string | null;
+  donor_id: string;
+  recipient_id: string;
+  metadata: null;
+};
+export type MemberCommitteeMoney = {
+  committees: MemberCommittee[];
+  received_direct: number;
+  received_direct_count: number;
+  rows: MemberCommitteeRow[];
+};
+
+// null when the entity has no principal campaign committee on record, or the
+// payload is not the shape the function returns.
+export function parseMemberCommitteeMoney(raw: unknown): MemberCommitteeMoney | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  if (!Array.isArray(o.committees) || o.committees.length === 0) return null;
+  const num = (v: unknown) => Number(v ?? 0) || 0;
+  const committees: MemberCommittee[] = [];
+  for (const c of o.committees as Record<string, unknown>[]) {
+    if (!c || typeof c.id !== "string") continue;
+    committees.push({
+      id: c.id,
+      name: typeof c.name === "string" && c.name ? c.name : c.id,
+      fec_committee_id: typeof c.fec_committee_id === "string" && c.fec_committee_id ? c.fec_committee_id : null,
+      received_direct: num(c.received_direct),
+      received_direct_count: num(c.received_direct_count),
+    });
+  }
+  if (committees.length === 0) return null;
+  const rows: MemberCommitteeRow[] = [];
+  for (const r of (Array.isArray(o.rows) ? o.rows : []) as Record<string, unknown>[]) {
+    if (!r || typeof r.id !== "string" || typeof r.donor_id !== "string" || typeof r.recipient_id !== "string") continue;
+    rows.push({
+      id: r.id,
+      amount: num(r.amount),
+      date: typeof r.date === "string" ? r.date : null,
+      cycle: r.cycle == null ? null : Number(r.cycle) || null,
+      type: typeof r.type === "string" ? r.type : null,
+      donor_id: r.donor_id,
+      recipient_id: r.recipient_id,
+      metadata: null,
+    });
+  }
+  return {
+    committees,
+    // Summed here from the committees, so the total and its parts cannot differ.
+    received_direct: committees.reduce((s, c) => s + c.received_direct, 0),
+    received_direct_count: committees.reduce((s, c) => s + c.received_direct_count, 0),
+    rows,
+  };
+}
+
+// The member's own largest records and the committees' largest gifts as one
+// list: no row twice, largest first, cut to the page's limit.
+export function combineReceivedRows<A extends { id: string; amount: number | string | null }, B extends { id: string; amount: number | string | null }>(
+  own: A[],
+  committee: B[],
+  limit = 50,
+): (A | B)[] {
+  const seen = new Set<string>();
+  const all: (A | B)[] = [];
+  for (const r of [...own, ...committee]) {
+    if (seen.has(r.id)) continue;
+    seen.add(r.id);
+    all.push(r);
+  }
+  return all
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => (Number(b.r.amount) || 0) - (Number(a.r.amount) || 0) || a.i - b.i)
+    .slice(0, limit)
+    .map((x) => x.r);
+}

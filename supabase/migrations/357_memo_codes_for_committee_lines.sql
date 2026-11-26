@@ -99,3 +99,56 @@ $fn$;
 
 revoke execute on function public.qpq_stage_committee_lines_without_memo_code() from public, anon, authenticated;
 revoke execute on function public.qpq_apply_staged_memo_codes(text) from public, anon, authenticated;
+
+-- ===========================================================================
+-- Applied the same day as 357c_conduit_placeholder_memo_lines.
+-- The first pass of the script (lines of $10,000 or more: 16,136 read,
+-- 16,024 found) marked 3,643 lines as memo lines, $403.9M. Nearly all are a
+-- conduit's lump line: WinRed 3,082 lines, $260.4M; the two placeholder
+-- records that stand for ActBlue 301 lines, $130.5M; ActBlue itself, Democracy
+-- Engine, AIPAC PAC and Senate Conservatives Fund most of the rest.
+-- Migration 353's rule A reaches the registered committees. The two ActBlue
+-- placeholder records (marked is_conduit by migration 127) carry no FEC id,
+-- so the function below applies the same rule to them.
+-- Order of work: qpq_apply_staged_memo_codes('357'), then
+-- qpq_flag_conduit_placeholder_memo_lines('357'), then
+-- qpq_set_aside_repeated_rows('357') (migration 353), then the cache refresh.
+-- ===========================================================================
+create or replace function public.qpq_flag_conduit_placeholder_memo_lines(p_tag text)
+returns jsonb
+language plpgsql
+set search_path to 'public', 'extensions', 'pg_temp'
+set statement_timeout to '0'
+as $fn$
+declare
+  n integer := 0;
+  v_total numeric := 0;
+begin
+  with hit as (
+    select d.id, d.amount, d.donor_id, d.recipient_id
+    from entities e
+    join donations d on d.donor_id = e.id
+    where e.metadata->>'is_conduit' = 'true'
+      and d.metadata->>'fec_memo_code' = 'X'
+      and coalesce(d.metadata->>'is_conduit_memo', '') <> 'true'
+      and qpq_donation_countable(d.metadata, 'both')
+  ), logged as (
+    insert into qpq_repeated_rows_log (donation_id, kind, amount, donor_id, recipient_id, tag)
+    select id, 'memo_line_naming_a_conduit', amount, donor_id, recipient_id, p_tag from hit
+    on conflict (donation_id) do nothing
+    returning donation_id, amount
+  ), upd as (
+    update donations d
+    set metadata = d.metadata || jsonb_build_object(
+      'is_conduit_memo', 'true',
+      'memo_flag_reason', 'FEC memo-coded line (memo code X) for a conduit''s lump payment. The FEC leaves memo lines out of the filer''s totals. The money is carried by the donors'' own lines and the filer''s unitemized total.',
+      'memo_flag_migration', p_tag)
+    from logged l
+    where d.id = l.donation_id
+    returning l.amount
+  )
+  select count(*), coalesce(sum(amount), 0) into n, v_total from upd;
+  return jsonb_build_object('rows_flagged', n, 'amount', v_total);
+end;
+$fn$;
+revoke execute on function public.qpq_flag_conduit_placeholder_memo_lines(text) from public, anon, authenticated;
