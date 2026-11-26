@@ -514,3 +514,39 @@ Every row is in `qpq_repeated_rows_log`. Nothing was deleted. Memo lines naming 
 Harris Victory Fund reads $895.7M of giving against the FEC's $899.4M (26.6% above before). Committees whose receipts were padded by conduit lump lines now read further below the FEC figure: Ted Cruz for Senate $14.6M of $44.3M, Harris for President $562.6M of $963.4M. What is still above the FEC figure is mostly gifts the recipient reported with no matching line on the giver's filing (Movement Voter PAC $8.1M, NRCC $7.2M, United Democracy Project $4.8M). The cause is not established.
 
 `scripts/audit/totals-agree.js --top 50`: 100 leaderboard rows checked, 0 figures differ.
+
+## 2026-11-26, later: memo lines sorted, committee memo codes, ten records, member pages (migrations 355 to 360)
+
+**Memo lines that name a person (355, 356, 360).** The early loader kept no back reference. `scripts/cleanup/backfill-memo-back-references.js` read it from the FEC API by filing committee and page image number for the 9,161 counted memo lines that had none (9,146 found, 6,899 carry one). `qpq_sort_memo_lines` then set aside:
+
+| Kind | Rows | Amount | Set aside |
+| --- | --- | --- | --- |
+| Joint fundraising memo whose transfer is stored (1,614 by back reference, 260 with no back reference by the rule of 256) | 1,874 | $11,441,245 | The memo |
+| A firm's own line whose partners' memo lines point at it and add up to it (567), or say "see attribution below" with unlinked partner lines the same day (2, migration 360) | 569 | $9,213,849 | The firm's line |
+| Restatement (redesignation 1,483, reattribution 331, previously disclosed 6) | 1,820 | $5,868,210 | The memo |
+| Attribution memo repeating the same donor's own line | 3 | $2,001,000 | The memo |
+| Conduit earmark note | 1 | $32,456 | The memo |
+
+The first preview matched firm lines to partner lines by day and amount and was wrong twice in 179 (Molly Beth Birkenes's own $123,900 to the RNC; the Morongo Band's $50,000 to the Milwaukee host committee). The applied rules use the back reference and require both lines to carry the same filing day. 5,853 memo lines ($208.0M) stay counted as the only record of the money (Elon Musk's in-kind lines on America PAC, the Andreessen and Horowitz lines on Fairshake and Leading the Future, joint fundraising memos with no stored transfer).
+
+**Memo codes for lines from committees (357).** 94,897 counted lines from committees (entity types PAC, COM, PTY, CCM), $2.106B, were loaded with no memo code and never checked: migration 328 covered individuals and organizations only. Pass 1 read the 16,136 lines of $10,000 or more (16,024 found): 3,643 are memo lines, $403,878,969, nearly all a conduit's lump line (WinRed 3,082 lines $260.4M; the two ActBlue placeholder records 301 lines $130.5M). Set aside: 3,388 naming a conduit ($396,640,802), 250 naming another registered committee ($7,081,056), and 20 copies of a payer line ($517,300). Pass 2 (79,266 lines under $10,000, $193.5M) was still running when this was written.
+
+**Ten largest unestablished records (358).** Six carried a committee number written by the other party that belongs to a long-closed committee or to none; their rows moved to the real committee, each proved on its own schedule (Ohio Belief PAC, the DNC, the NRSC, UFCW Active Ballot Club, Fox Corporation PAC, U.S. Bancorp's two PACs). 26 recipient-side copies of payer lines were set aside after the moves, and one transfer between a candidate's own committees was flagged self_transfer. 218 records remain not established.
+
+**Member pages (359).** A member's page adds the principal campaign committee's received figure to the person's own. 835 rows on members' own records that are the same filed line (788, $5,724,432) or the same gift (47, $168,053) as a committee row were set aside first. 1,380 of 1,492 linked people have committee money; 1,240 of them had nothing on their own record.
+
+**Counted total:** $16,097,399,075 (1,731,928 rows) before, $15,658,442,520 (1,723,141 rows) after. 8,787 rows, $438,956,556, set aside. Nothing deleted.
+
+**FEC check after the changes** (1,264 committees re-run, full report rebuilt):
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Committees whose giving reads above the FEC figure | 315 | 311 |
+| Total above the FEC figure on giving | $54.8M | $52.4M |
+| Committees whose receipts read above the FEC figure | 92 | 84 |
+| Total above the FEC figure on receipts | $70.4M | $21.8M |
+| Verified, of 9,133 | 750 | 748 |
+
+Setting the lump lines aside lowers the receipts of committees whose individual donors are not all loaded: the Republican National Committee reads $301.1M of $378.0M (it read $350.4M), the NRCC $137.8M of $198.5M (it read $189.0M).
+
+**Found, not fixed.** (1) About 5,014 rows, $58.7M, from committees are stored under a person matched by name (transfers from Ted Cruz Victory Fund under Ted Cruz); flagged unverified_name_match since migration 144, counted on the received side only, and now marked on the page. (2) Early rows on members' own records include other receipts that are not gifts (Schiff for Senate's interest from Amalgamated Bank and dividend income from Fidelity, FEC line 15). (3) 258 rows, $761,500, on members' records share donor and amount with a committee row within 14 days on another day; left counted.
