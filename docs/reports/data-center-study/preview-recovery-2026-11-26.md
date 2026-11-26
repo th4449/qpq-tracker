@@ -22,3 +22,5 @@ The same guarded transaction restored the public schema and refreshed the study 
 The original schemas are retained as `qpq_preview_pre_restore`, with access removed from application roles. To reverse the recovery, target the confirmed preview ref. In one transaction, rename the recovered `public` schema, rename `qpq_preview_pre_restore` back to `public`, move `pg_trgm` back to `public`, restore the preview's original schema grants, and reload the PostgREST schema cache. Coordinate ledger reconciliation separately.
 
 The restored sites have schema-only preview databases. Rolling contribution figures reflect the empty preview inputs. The immutable release downloads on PR #33 retain their published historical amounts. Future disposable previews still depend on a reconciled migration baseline and a clean replay check. The historical production ledger was untouched.
+
+An empty preview cache also exposed a rendering bug. PostgreSQL aggregates can return null when there are no matching rows. Both review branches normalize those aggregate lists when reading the study cache, with a regression test for the empty-preview case.
