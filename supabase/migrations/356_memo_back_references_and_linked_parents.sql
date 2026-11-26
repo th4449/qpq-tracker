@@ -160,22 +160,30 @@ begin
   create temp table t355_j on commit drop as
   select id from entities where metadata->>'fec_committee_designation' = 'J';
 
-  -- A: the back reference names a stored transfer from a joint fundraising
-  -- committee, in the same cycle. The memo's receipt type does not matter:
-  -- a memo line under such a transfer is that transfer's attribution.
+  -- A: the back reference names a stored line, in the same cycle, that is a
+  -- transfer from a joint fundraising committee (whatever the memo's receipt
+  -- type: a memo line under such a transfer is that transfer's attribution),
+  -- or, for a memo with a joint fundraising receipt type, a line from any
+  -- registered committee.
   insert into t355_out
   select distinct on (m.id) m.id, 'jfc_memo_repeat', p.id, m.amount, m.donor_id, m.recipient_id
   from t355_m m
   join t355_p p on p.recipient_id = m.recipient_id and p.txn = m.backref and p.cycle is not distinct from m.cycle
-  join t355_j j on j.id = p.donor_id
+  join entities pe on pe.id = p.donor_id
+  left join t355_j j on j.id = p.donor_id
   where m.backref is not null
+    and (j.id is not null
+         or ((m.code ~* jfc_re or m.txt ~* jfc_label_re) and coalesce(pe.external_ids->>'fec_committee_id', '') <> ''))
     and not exists (select 1 from t355_out o where o.donation_id = m.id)
   order by m.id, p.id
   on conflict do nothing;
 
-  -- B: a joint fundraising memo whose donor has a stored gift to a joint
-  -- fundraising committee, with that committee's transfer to this recipient
-  -- stored, in the same cycle.
+  -- B: only for a joint fundraising memo with NO back reference on the
+  -- filing (so its transfer cannot be named): the donor has a stored gift to
+  -- a joint fundraising committee, and that committee's transfer to this
+  -- recipient is stored, in the same cycle. A memo that has a back reference
+  -- is judged by rule A alone; when its transfer is not stored, the memo is
+  -- the only record of the money here and it stays.
   insert into t355_out
   select distinct on (m.id) m.id, 'jfc_memo_repeat', tr.id, m.amount, m.donor_id, m.recipient_id
   from t355_m m
@@ -183,6 +191,7 @@ begin
   join t355_j j on j.id = g.recipient_id
   join t355_p tr on tr.donor_id = g.recipient_id and tr.recipient_id = m.recipient_id and tr.cycle = m.cycle
   where (m.code ~* jfc_re or m.txt ~* jfc_label_re)
+    and m.backref is null
     and not exists (select 1 from t355_out o where o.donation_id = m.id)
     and coalesce(g.type, '') not in ('independent_expenditure', 'electioneering_communication')
     and qpq_donation_countable(g.metadata, 'both')
