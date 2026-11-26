@@ -475,3 +475,42 @@ The badge takes the worse side, so a committee whose every gift is in the tracke
 The 357 that are short on receipts close only when the donors below the loader's floor are loaded. The 49 that are over close with the memo-line and conduit fixes above.
 
 A gap here describes what is loaded in the tracker. It says nothing about the committee's conduct.
+
+## 2026-11-26: unsourced rows, repeated rows (migrations 352 to 354)
+
+**The 35 unsourced rows (migration 352).** Each countable row with no FEC line id and no source, or a seed source, was looked up in the filing that would have to show it.
+
+| Result | Rows | Before | Now |
+| --- | --- | --- | --- |
+| On the Trump Vance Inaugural Committee's FEC Form 13 (file 1910509) at $1,000,000. Date set to the filed date | 7 | $7,000,000 | $7,000,000 |
+| DonorsTrust to the Federalist Society. DonorsTrust's 2023 Form 990, Schedule I, lists $5,192,200 | 1 | $3,500,000 | $5,192,200 |
+| Not supported by any filing. Quarantined with the reason on the row | 27 | $8,420,000 | $0 |
+
+The 27 are ten rows naming an American Farm Bureau Federation PAC (the FEC lists no such committee), Bernard Marcus to NORPAC, the Charles Koch Foundation to the Cato Institute (the foundation's 2023 Form 990-PF lists 141 grants and none to Cato), Syngenta's dues to CropLife America, NORPAC and J Street to Schumer, Jeffries and Fetterman, three companies to NCBA-PAC, NCBA-PAC to four members, NVIDIA to Pelosi and Pfizer to Mark Green. The think tank page function now applies the counting rule (it read quarantined rows).
+
+**Repeated rows (migrations 353 and 354).** The rows of the 428 committees whose giving read above the FEC figure were pulled and sorted by cause. Four causes are provable from the filings.
+
+| Cause | Rows | Amount | What was done |
+| --- | --- | --- | --- |
+| Memo-coded lines naming a registered committee (conduit lump lines, joint fundraising memo entries) | 1,421 | $333,433,944 | Flagged is_conduit_memo |
+| Early-load row repeating a filed line also stored with its FEC line id (same giver, filing committee, FEC transaction id, amount) | 4,472 | $44,663,814 | Early row quarantined, duplicate_of set |
+| Copy of a payment the payer's own Schedule B line carries (same giver, recipient committee, amount, within 14 days) | 1,517 | $22,991,308 | Copy quarantined, duplicate_of set |
+| An individual's gift on a committee's record (Kenneth Saffir, $250,000 to Harris Victory Fund) | 1 | $250,000 | Quarantined |
+
+Every row is in `qpq_repeated_rows_log`. Nothing was deleted. Memo lines naming a person were left alone, because partnership attributions are kept on purpose (about 9,150 lines, $215M, in 2024 and 2026).
+
+5,255 of the rows set aside sat on the own records of 86 members (worth $47.4M). The same payments are on their campaign committees.
+
+**FEC check after the fixes** (1,564 committees re-run, full report rebuilt):
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Committees whose giving reads above the FEC figure | 428 | 315 |
+| Total above the FEC figure on giving | $316.7M | $54.8M |
+| Committees whose receipts read above the FEC figure | 98 | 92 |
+| Total above the FEC figure on receipts | $93.5M | $70.4M |
+| Verified, of 9,133 | 717 | 750 |
+
+Harris Victory Fund reads $895.7M of giving against the FEC's $899.4M (26.6% above before). Committees whose receipts were padded by conduit lump lines now read further below the FEC figure: Ted Cruz for Senate $14.6M of $44.3M, Harris for President $562.6M of $963.4M. What is still above the FEC figure is mostly gifts the recipient reported with no matching line on the giver's filing (Movement Voter PAC $8.1M, NRCC $7.2M, United Democracy Project $4.8M). The cause is not established.
+
+`scripts/audit/totals-agree.js --top 50`: 100 leaderboard rows checked, 0 figures differ.
