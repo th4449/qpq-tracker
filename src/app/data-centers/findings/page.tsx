@@ -15,7 +15,7 @@ import { DATA_CENTER_STUDY, DATA_CENTER_STUDY_ID, ORG_ID, SITE_URL, breadcrumbs,
 
 const TITLE = "Data center money: the findings, federal and state by state";
 const DESCRIPTION =
-  "What the data center study found in Washington and 16 states: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the sales-tax exemptions, gas plants, tariffs and vetoes that followed. Section 6 of the QPQ Tracker report.";
+  "Documented data center decisions in Washington and 16 states, alongside selected all-issue contribution records.";
 
 // The card image is defined one segment up (data-centers/opengraph-image.tsx)
 // and would be lost by this page's own openGraph, so it is read from the
@@ -85,10 +85,9 @@ export default function DataCenterFindingsPage() {
           What the record shows, state by state
         </h1>
         <p className="text-[14.5px] leading-[1.7] text-[#475569] max-w-3xl">
-          Section 6 of the study. Each state row names the payers and the amounts as filed, the politicians who received
-          the money, the measure they voted on or signed, and the result. Money is reported by type (corporate treasury,
-          PAC, executive) and never summed across types. Every figure is checked against the filing system it came
-          from. The report&rsquo;s verification log records each check.
+          Selected contribution records cover all issues. This section also lists documented decisions and policy
+          positions. See the <Link href="/data-centers/report" className="underline">November 26 corrections</Link>
+          {" "}for source locators and unresolved reconciliations.
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-[12px]">
           {[

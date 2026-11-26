@@ -34,6 +34,12 @@ describe("exclusions", () => {
     expect(isSupersededFiling({ superseded_filing: "2024-10-15" })).toBe(true);
     expect(isSupersededFiling({})).toBe(false);
   });
+  it("excludes regulatory fines, subsidies and postal investments on either side", () => {
+    for (const type of ["enforcement_fine", "federal_subsidy", "post_office_investment"]) {
+      expect(isExcludedDonationRow({ type }, "given")).toBe(true);
+      expect(isExcludedDonationRow({ type }, "received")).toBe(true);
+    }
+  });
   it("applies the name-match flags to their own side only", () => {
     expect(isExcludedDonationRow({ unverified_name_match: "true" }, "given")).toBe(true);
     expect(isExcludedDonationRow({ unverified_name_match: "true" }, "received")).toBe(false);

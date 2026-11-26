@@ -184,6 +184,7 @@ export function isSupersededFiling(meta: Meta): boolean {
 // only the side whose identity it questions.
 export function isExcludedDonationRow(meta: Meta, side: "given" | "received"): boolean {
   if (flagged(meta, "is_conduit_memo") || flagged(meta, "self_transfer") || flagged(meta, "quarantined")) return true;
+  if (meta?.type === "enforcement_fine" || meta?.type === "federal_subsidy" || meta?.type === "post_office_investment") return true;
   if (side === "given" && flagged(meta, "unverified_name_match")) return true;
   if (side === "received" && flagged(meta, "unverified_recipient_match")) return true;
   return isSupersededFiling(meta);

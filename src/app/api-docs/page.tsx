@@ -92,8 +92,9 @@ export default function ApiDocsPage() {
       <p className="text-[14px] text-[#10132A] leading-relaxed mb-3">
         The pages on this site are built on a small set of read-only JSON
         endpoints. They are public and can be called directly. No key is
-        required at present. Responses are served from the same database as
-        the site, so a figure returned here matches what the page shows.
+        required. Each endpoint describes its own scope. The ego graph ranks a
+        limited set of loaded rows and labels transfers and spending separately.
+        The data center study API reports the same cache and filters as the study.
       </p>
       <p className="text-[14px] text-[#64748B] leading-relaxed mb-8">
         Endpoints and fields may change without notice while the site is in

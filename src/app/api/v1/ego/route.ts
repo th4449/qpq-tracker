@@ -16,6 +16,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
+import { classifyDonation, isExcludedDonationRow } from "@/lib/queries/donations";
 
 type EgoNode = {
   id: string;
@@ -30,6 +31,10 @@ type EgoEdge = {
   target: string;
   type: string;
   amount?: number;
+  moneyType?: string;
+  firstDate?: string;
+  lastDate?: string;
+  records?: { id: string; date: string | null; amount: number; sourceUrl: string | null }[];
   description?: string | null;
 };
 
@@ -103,25 +108,19 @@ export async function GET(request: NextRequest) {
       .select("source_entity_id, target_entity_id, target_outcome_id, relationship_type, description")
       .or(`target_entity_id.eq.${id},target_outcome_id.eq.${id}`)
       .limit(200),
-    // Flag guards as on the entity profile (migrations 134, 144, 150):
-    // memo annotations are not gifts; a bare-name-matched giver must not
-    // draw an edge out of a legislator; a bare-name-matched recipient must
-    // not draw an edge into a private donor.
     supabase
       .from("donations")
-      .select("donor_id, recipient_id, amount, type, metadata")
+      .select("id, donor_id, recipient_id, amount, type, metadata, date, source_url")
       .eq("donor_id", id)
-      .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
-      .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
       .order("amount", { ascending: false })
+      .order("id")
       .limit(200),
     supabase
       .from("donations")
-      .select("donor_id, recipient_id, amount, type, metadata")
+      .select("id, donor_id, recipient_id, amount, type, metadata, date, source_url")
       .eq("recipient_id", id)
-      .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
-      .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
       .order("amount", { ascending: false })
+      .order("id")
       .limit(200),
     supabase
       .from("votes")
@@ -175,35 +174,35 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Donations outgoing — aggregate by recipient
-  const donOutAgg = new Map<string, number>();
-  for (const d of donationsOut.data ?? []) {
-    if (d.recipient_id && d.recipient_id !== id) {
-      const amt = Number(d.amount || 0);
-      donOutAgg.set(d.recipient_id, (donOutAgg.get(d.recipient_id) || 0) + amt);
-      ensureNeighbor(d.recipient_id).dollarTotal += amt;
+  for (const [side, result] of [["given", donationsOut], ["received", donationsIn]] as const) {
+    const byNeighborAndType = new Map<string, EgoEdge>();
+    for (const row of result.data ?? []) {
+      const neighbor = side === "given" ? row.recipient_id : row.donor_id;
+      if (!neighbor || neighbor === id) continue;
+      const metadata = row.metadata as Record<string, unknown> | null;
+      const internalTransfer = [true, "true"].includes(metadata?.self_transfer as string | boolean);
+      const eligibility = internalTransfer ? { ...metadata, self_transfer: false } : metadata;
+      if (isExcludedDonationRow(eligibility, side)) continue;
+      const moneyType = internalTransfer ? "internal_transfer" : classifyDonation(row.type, metadata);
+      const key = `${neighbor}:${moneyType}`;
+      const edge = byNeighborAndType.get(key) ?? {
+        source: row.donor_id,
+        target: row.recipient_id,
+        type: moneyType === "direct" ? "donation" : moneyType,
+        moneyType,
+        amount: 0,
+        records: [],
+      };
+      const amount = Number(row.amount);
+      edge.amount = (edge.amount ?? 0) + amount;
+      edge.records?.push({ id: row.id, date: row.date, amount, sourceUrl: row.source_url });
+      if (row.date && (!edge.firstDate || row.date < edge.firstDate)) edge.firstDate = row.date;
+      if (row.date && (!edge.lastDate || row.date > edge.lastDate)) edge.lastDate = row.date;
+      byNeighborAndType.set(key, edge);
+      ensureNeighbor(neighbor).dollarTotal += amount;
     }
+    allEdges.push(...byNeighborAndType.values());
   }
-  Array.from(donOutAgg.entries()).forEach(([recipientId, amount]) => {
-    allEdges.push({ source: id, target: recipientId, type: "donation", amount });
-  });
-
-  // Donations incoming — aggregate by donor.
-  // Exclude IE-opposing: that money was spent AGAINST this entity,
-  // not received by them. Including it inflates the ego graph.
-  const donInAgg = new Map<string, number>();
-  for (const d of donationsIn.data ?? []) {
-    if (d.donor_id && d.donor_id !== id) {
-      const meta = (d as Record<string, unknown>).metadata as Record<string, string> | null;
-      if ((d as Record<string, unknown>).type === "independent_expenditure" && meta?.support_oppose === "O") continue;
-      const amt = Number(d.amount || 0);
-      donInAgg.set(d.donor_id, (donInAgg.get(d.donor_id) || 0) + amt);
-      ensureNeighbor(d.donor_id).dollarTotal += amt;
-    }
-  }
-  Array.from(donInAgg.entries()).forEach(([donorId, amount]) => {
-    allEdges.push({ source: donorId, target: id, type: "donation", amount });
-  });
 
   // Votes — connect to outcomes
   for (const v of votesOut.data ?? []) {
@@ -277,7 +276,16 @@ export async function GET(request: NextRequest) {
   const validEdges = allEdges.filter((e) => nodeIdSet.has(e.source) && nodeIdSet.has(e.target));
 
   return NextResponse.json(
-    { center: centerNode, nodes, edges: validEdges, totalEdges: totalEdgeCount },
+    {
+      center: centerNode, nodes, edges: validEdges, totalEdges: totalEdgeCount,
+      moneyScope: {
+        basis: "loaded_graph_sample",
+        dateFilter: null,
+        releaseId: null,
+        maxRowsPerDirection: 200,
+        ordering: "amount_desc",
+      },
+    },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

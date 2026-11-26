@@ -125,13 +125,13 @@ export const DATA_CENTER_STUDY = {
   /** Published, per the report's status line. */
   published: "2026-10-22",
   /** Last change to the report text (docs/reports/QPQ-Data-Center-Study.md). */
-  modified: "2026-11-16",
+  modified: "2026-11-26",
   /** Filing window the study reads. */
   temporalCoverage: "2023-01-01/2026-10-20",
-  name: "Who Paid for the Data Centers: political money, the politicians who took it, and the policy results in 16 states and Washington, 2023 to 2026",
-  shortName: "Who Paid for the Data Centers",
+  name: "Tracked political contributions and data center policy in 16 states and Washington, 2023 to 2026",
+  shortName: "Political contributions and data center policy",
   description:
-    "A QPQ Tracker study of the political money behind the US data center boom. It names the utilities and hyperscalers that paid, the governors, legislators and utility commissioners who took the money, and the sales-tax exemptions, gas-plant certifications, cost-allocation orders, vetoes and votes that followed in 16 states and in Washington. Every figure is checked against the filing system it came from and recorded in a verification log.",
+    "A QPQ Tracker study of all-issue political contributions by selected companies and PACs in 16 states, alongside separately documented data center policy in those states and Washington.",
   keywords: [
     "data centers",
     "campaign finance",

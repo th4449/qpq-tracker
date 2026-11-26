@@ -31,12 +31,12 @@ import { StateNav } from "@/components/data-centers/StateNav";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Who Paid for the Data Centers | Political money in 16 states and Washington",
+  title: "Tracked political contributions and data center policy",
   description:
-    "Follow the money behind the data center boom: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs, vetoes and votes that followed in 16 states and Washington, 2023 to 2026.",
+    "Tracked all-issue political contributions by selected companies and PACs in 16 states, alongside documented data center policy.",
   keywords: [...DATA_CENTER_STUDY.keywords],
   openGraph: openGraphArticle({
-    title: "Who paid for the data centers, and what the states decided",
+    title: "Political contributions and data center policy",
     description:
       "A QPQ Tracker study. The utilities and hyperscalers that paid, the politicians who took it, and the sales-tax exemptions, gas plants, cost-allocation orders and votes that followed in 16 states and Washington.",
     publishedTime: DATA_CENTER_STUDY.published,
@@ -47,23 +47,20 @@ export const metadata: Metadata = {
 // Pinned to the study's headline findings (docs/reports/QPQ-Data-Center-Study.md,
 // re-derived 2026-10-22). The live figures above and below this block are
 // recomputed nightly; these three paragraphs are the proofed summary.
-const KEY_FINDINGS: { title: string; body: string; href: string }[] = [
+const KEY_FINDINGS = [
   {
-    title: "In the states, the utility is the payer of record",
-    body:
-      "Dominion gave about $33.8M to Virginia candidates and committees from 2023 to October 2026, including $2.89M to the Speaker's campaign and leadership PAC. Georgia's commission then certified about 10 GW for data centers. In Louisiana, an Entergy executive wrote the motion a commissioner adopted to approve 2,200 MW of gas plants for Meta.",
-    href: "/data-centers/findings#s-6-2",
+    title: "The largest state totals come from California and Virginia",
+    body: "The sample includes all-issue giving. For example, California's disclosure agency lists $13.575 million from PG&E to the committee opposing Tom Steyer in the 2026 primary. The filing does not establish a data-center purpose.",
+    href: "https://www.fppc.ca.gov/search-filings/top-10-contributors-list/june-2026-primary-election/",
   },
   {
-    title: "The data center companies' own money is small and indirect",
-    body:
-      "It moves through trade group PACs, inaugural committees, caucus committees, charitable community funds and landowners. Federally it is super PAC money. Leading the Future took in $75.8M. Its Democratic arm, Think Big, spent $8.16M of that money to defeat the author of New York's AI safety law. Anthropic put $40M into the opposing network.",
-    href: "/data-centers/findings#s-6-1",
+    title: "Georgia and Louisiana approved different kinds of capacity",
+    body: "Georgia certified a 9,885 MW supply portfolio spanning several technologies and power purchases. In August 2025, Louisiana approved resources for Meta's Hyperion campus. The October 2025 Meta contributions followed the Louisiana approval.",
+    href: "/data-centers/findings#s-6-3",
   },
   {
-    title: "The policy results are consistent",
-    body:
-      "Sales-tax exemptions survived everywhere they were challenged: Virginia, Georgia, Ohio, Texas. Gas plants were certified on data center demand in Georgia, Louisiana and Virginia. Cost allocation went to commission dockets, not statute. In Washington, state-law preemption failed twice in Congress and moved to an executive order and DOJ litigation. The reversals have come from voters and courts.",
+    title: "Incentive changes differ by state and component",
+    body: "Georgia vetoed a pause on new certificates. Ohio paused new requests while its statute remained in effect. Arizona paused new applications and Minnesota ended the electricity exemption.",
     href: "/data-centers/findings#s-6-4",
   },
 ];
@@ -82,7 +79,7 @@ export default async function DataCentersPage() {
   if (!result) {
     return (
       <div className="max-w-3xl mx-auto">
-        <h1 className="text-[22px] font-normal tracking-[-0.02em] text-[#10132A] mb-3">Who paid for the data centers</h1>
+        <h1 className="text-[22px] font-normal tracking-[-0.02em] text-[#10132A] mb-3">Political contributions and data center policy</h1>
         <p className="text-[14px] text-[#64748B]">
           The study&rsquo;s figures are not available right now. The report itself is{" "}
           <Link href="/data-centers/report" className="text-[#2563EB] underline">here</Link>.
@@ -102,7 +99,7 @@ export default async function DataCentersPage() {
   const topFamilies = families.slice(0, 12);
   const leadPoliticians = politicians.slice(0, 24);
   const morePoliticians = politicians.slice(24);
-  const refreshed = new Date(refreshedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const refreshed = new Date(refreshedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -112,7 +109,7 @@ export default async function DataCentersPage() {
             "@type": "WebPage",
             "@id": "https://www.purchasingpolicy.org/data-centers#webpage",
             url: "https://www.purchasingpolicy.org/data-centers",
-            name: "Who paid for the data centers, and what the states decided",
+            name: "Political contributions and data center policy",
             description: metadata.description,
             isPartOf: { "@id": "https://www.purchasingpolicy.org/#website" },
             about: { "@id": dataCenterReportNode["@id"] },
@@ -132,21 +129,19 @@ export default async function DataCentersPage() {
             A QPQ Tracker study &middot; 16 states and Washington, 2023&ndash;2026
           </p>
           <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] font-display mb-5 max-w-[820px]">
-            Who paid for the data centers <span className="italic text-[#7FB3D5]">and what the states decided</span>
+            Tracked political contributions by selected companies and PACs in {totals.states} states
           </h1>
           <p className="text-[15px] sm:text-[16.5px] leading-[1.65] text-[#F5EFE6]/70 max-w-[760px] mb-8">
-            State capitals and utility commission dockets decided the data center boom: who builds the power plants,
-            who pays for the wires, whether the sales tax applies. This page walks the record in order. It starts with
-            the companies that paid, then the politicians they paid, then the measures those politicians voted on or
-            signed, and what each decision did. Every figure is recomputed from the loaded filings. Every name links
-            to the evidence.
+            This study records all-issue contributions by selected companies and PACs, alongside separately sourced
+            data center decisions. It covers {fmtMonthYear(totals.first_date)} through {fmtMonthYear(totals.last_date)}
+            {" "}for the loaded contributions. A payment and a policy event appearing together establishes chronology.
           </p>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 pt-6 border-t border-[#F5EFE6]/10 max-w-[900px]">
-            <Stat n={fmtMoneyShort(totals.amount)} label={`corporate and PAC direct giving in ${totals.states} states' filings, ${fmtNum(totals.rows)} contributions`} footnote />
-            <Stat n={fmtNum(totals.politicians)} label="officeholders and candidates who took it" />
-            <Stat n={`${totals.outcomes}`} label={`bills, orders and elections tracked, ${totals.outcomes_enacted} of them enacted`} />
-            <Stat n={fmtNum(totals.votes)} label={`recorded votes by ${fmtNum(totals.voters)} legislators on those measures`} />
+            <Stat n={fmtMoneyShort(totals.amount)} label={`tracked all-issue contributions, ${fmtNum(totals.rows)} rows`} footnote />
+            <Stat n={fmtNum(totals.politicians)} label="people recorded as recipients" />
+            <Stat n={`${totals.outcomes}`} label="policy measures and events tracked" />
+            <Stat n={fmtNum(totals.votes)} label={`loaded member-vote rows, ${fmtNum(totals.voters)} matched members`} />
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3">
@@ -158,6 +153,9 @@ export default async function DataCentersPage() {
             </Link>
             <Link href="/data-centers/report" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-[#F5EFE6]/25 hover:border-[#F5EFE6]/60 text-[14px] transition-colors">
               The full report
+            </Link>
+            <Link href="/data-centers/releases" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-[#F5EFE6]/25 text-[14px]">
+              Data releases
             </Link>
           </div>
         </div>
@@ -201,8 +199,8 @@ export default async function DataCentersPage() {
       </nav>
 
       {/* ── 1. Who pays ────────────────────────────────────────────── */}
-      <StepHeader id="who-pays" n="1" title="Who pays" sub="The payer of record is usually the utility that will sell the power. The companies whose names are on the buildings give comparatively little. Each card groups one company's direct giving from its treasury and employee PAC, as filed in the 16 states.">
-        <span className="text-[12px] text-[#64748B]">{totals.families} payers &middot; {fmtNum(totals.donors)} filer rows</span>
+      <StepHeader id="who-pays" n="1" title="Who pays" sub="Each card groups selected treasury and PAC contributions under a payer family.">
+        <span className="text-[12px] text-[#64748B]">{totals.families} payer groups &middot; {fmtNum(totals.donors)} payer entities</span>
       </StepHeader>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-6">
         {topFamilies.map((f, i) => {
@@ -351,7 +349,7 @@ export default async function DataCentersPage() {
       </div>
 
       {/* ── 4. State by state ──────────────────────────────────────── */}
-      <StepHeader id="states" n="4" title="State by state" sub="Each state's filing system, read whole: the payers, the people they paid most, and what the state decided. Each state has its own page with the full list of measures and recipients. The narrative for each is in the findings.">
+      <StepHeader id="states" n="4" title="State by state" sub="Each state page shows covered sources, dates, recipients and documented policy events.">
         <Link href="/data-centers/findings#s-6-3" className="text-[12px] text-[#2563EB] hover:underline">Findings, state by state &rarr;</Link>
       </StepHeader>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-12">
@@ -385,7 +383,7 @@ export default async function DataCentersPage() {
               <span>{s.outcomes} measures</span>
               <span className="text-[#1E6B3A]">{s.outcomes_enacted} enacted</span>
               {s.outcomes_blocked > 0 && <span className="text-[#8B1E1E]">{s.outcomes_blocked} vetoed or failed</span>}
-              {s.votes > 0 && <span>{fmtNum(s.votes)} votes</span>}
+              <span>{fmtNum(s.votes)} loaded member votes</span>
               <Link href={`/data-centers/${stateSlug(s.st)}`} className="ml-auto text-[#2563EB] hover:underline">The {s.state_name} page &rarr;</Link>
             </div>
           </div>
@@ -430,28 +428,19 @@ export default async function DataCentersPage() {
       <section id="method" className="rounded-lg border border-[#D9DEE4] bg-[#F8FAFC] p-5 sm:p-6 text-[13px] leading-[1.7] text-[#475569] scroll-mt-6">
         <h2 className="text-[15px] font-semibold text-[#10132A] mb-2">How to read this page</h2>
         <p className="mb-2">
-          <b className="text-[#10132A]">The money</b> is corporate-treasury and employee-PAC giving reported in the 16
-          states&rsquo; own filing systems (and VPAP for Virginia), 2023 to the latest filing, with Louisiana&rsquo;s file
-          from 2015. Transfers between a politician&rsquo;s own committees, conduit memo lines and gifts from the
-          opposing side (Clean Virginia, local opposition committees) are left out. Executives&rsquo; personal cheques,
-          super PAC spending, 527 transfers and lobbying are different kinds of money. The report keeps them apart.
-          Nothing on this page adds across kinds. The federal lobbying figure, {fmtMoneyShort(totals.lda_amount)} of
-          client spend on {totals.lda_filings} filings that mention data centers, is an upper bound: a filing&rsquo;s
-          amount covers every issue on it.
+          Political contributions cover selected payers and available state filings. The study excludes internal
+          transfers, conduit memo lines and opposition groups outside the selected payer set. Executive gifts,
+          independent expenditures, affiliate transfers and lobbying use separate measures. The lobbying inventory
+          contains {fmtNum(totals.lda_filings)} filings mentioning data centers and {fmtMoney(totals.lda_amount)} in
+          whole-filing client amounts covering all reported issues.
         </p>
         <p className="mb-2">
-          <b className="text-[#10132A]">The votes</b> are the legislatures&rsquo; own roll calls, loaded for the members
-          the study follows (the whole chamber where the state publishes it). A card lists each substantive roll on a measure by
-          date, with the question as the record words it. Readings and other procedural rolls are left out. A nay can
-          reject a substitute or a governor&rsquo;s amendment and leave the bill alive. <b className="text-[#10132A]">The measures</b> are the bills, commission orders, executive
-          actions and elections the study identified; each links to its official record.
+          Member-vote rows cover selected rolls and members. A roll may record passage, a procedural question or
+          action on an amendment. The coverage section shows loaded rows for each state.
         </p>
         <p className="mb-0">
-          Every payer total was reconciled against the payer&rsquo;s own reports where the state publishes them.
-          Every figure in the report was re-derived from these rows on 2026-10-22. The checks are in the
-          report&rsquo;s <Link href="/data-centers/report#s-11" className="text-[#2563EB] underline">verification log</Link>.
-          Figures on this page were last recomputed on {refreshed}. Correlation is not proof of causation; the record
-          shows what was paid and what was decided.
+          Data recomputed {refreshed} (UTC). Methodology {study.methodology_version ?? "legacy-cache-318"}. Policy corrections reviewed November 26, 2026. See the{" "}
+          <Link href="/data-centers/report" className="text-[#2563EB] underline">dated corrections and unresolved reconciliations</Link>.
         </p>
       </section>
 
@@ -459,8 +448,7 @@ export default async function DataCentersPage() {
       <section id="coverage" className="mt-8 pt-6 border-t border-[#D9DEE4] text-[12.5px] leading-[1.7] text-[#64748B] scroll-mt-6">
         <p className="mb-3">
           <span className="text-[#10132A] font-semibold">* The state data in the Tracker.</span> For this study the
-          Tracker has read the campaign finance systems of {states.length} states. Each is loaded whole for the payers and
-          politicians the study follows, and reconciled against the payers&rsquo; own reports:
+          Tracker has selected filings in {states.length} states. Coverage varies by filing system and record type.
         </p>
         <ul className="mb-4 columns-1 sm:columns-2 gap-x-8 space-y-1">
           {[...states].sort((a, b) => a.state_name.localeCompare(b.state_name)).map((s) => (
@@ -469,7 +457,7 @@ export default async function DataCentersPage() {
               {SOURCE_SYSTEMS[s.st] ? ` (${SOURCE_SYSTEMS[s.st]})` : ""}: {fmtNum(s.rows)} payer contributions,{" "}
               {fmtMonthYear(s.first_date)} to {fmtMonthYear(s.last_date)}
               {s.outcomes > 0 ? `; ${s.outcomes} ${s.outcomes === 1 ? "measure" : "measures"}` : ""}
-              {s.votes > 0 ? ` and ${fmtNum(s.votes)} recorded votes` : ""}.
+              {` · ${fmtNum(s.votes)} loaded member-vote rows`}.
             </li>
           ))}
         </ul>

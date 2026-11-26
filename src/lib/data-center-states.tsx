@@ -136,12 +136,12 @@ export const STATE_PAGES: Record<string, StatePage> = {
   GA: {
     title: "Georgia data center money: who paid, who took it, what the state decided",
     description:
-      "Georgia Power's $1.1M to Gov. Kemp's leadership committee, the veto that kept the data center sales-tax exemption, the Public Service Commission's gas certifications, and the 2025 election that removed the commissioners. Every figure from Georgia's own filings.",
+      "The attribution of contributions to Gov. Kemp's leadership committee, veto of a pause on new tax certificates, and the 9,885 MW supply portfolio.",
     findings: `${F}#s-6-3`,
     lede: [
-      <>Georgia Power gave Gov. Brian Kemp&rsquo;s leadership committee $1,125,000 in six gifts from November 2023 to June 2026. $50,000 came before his veto of HB 1192. $1,075,000 came after it. The Data Center Coalition lobbied for the veto.</>,
-      <>HB 1192 would have suspended the data center sales-tax exemption for two years. The House passed it 96-71 and the Senate 29-22. Kemp vetoed it on May 7, 2024. The exemption is preserved through 2031. About 20 data center bills failed in 2026.</>,
-      <>The Public Service Commission then certified about 10 gigawatts of new generation on data center demand. In November 2025 voters removed the commission&rsquo;s incumbents at the ballot. Every member&rsquo;s vote on HB 1192 is loaded, so the legislators&rsquo; cards below show the vote beside the money.</>,
+      <>The tracked Georgia Power family records include gifts to Gov. Brian Kemp&rsquo;s leadership committee. Treasury and employee PAC attribution remains under reconciliation. The Data Center Coalition supported the veto of HB 1192.</>,
+      <>HB 1192 would have paused issuance of new data center sales-tax exemption certificates for two years. The House passed it 96-71 and the Senate 29-22. Kemp vetoed it on May 7, 2024. The exemption is preserved through 2031. About 20 data center bills failed in 2026.</>,
+      <>On December 19, 2025, the PSC approved certification of a 9,885 MW supply portfolio that includes gas, storage and power purchase agreements. The portfolio serves projected system demand, including data center load. See <a className={A} href="https://www.sec.gov/Archives/edgar/data/1004155/000009212226000006/R53.htm">Southern Company&rsquo;s filed regulatory note</a>. In November 2025 voters removed the commission&rsquo;s incumbents at the ballot. Every member&rsquo;s vote on HB 1192 is loaded, so the legislators&rsquo; cards below show the vote beside the money.</>,
     ],
     keywords: ["Georgia Power", "Brian Kemp", "HB 1192", "Public Service Commission"],
   },
@@ -152,18 +152,18 @@ export const STATE_PAGES: Record<string, StatePage> = {
     findings: `${F}#s-6-3`,
     lede: [
       <>The payer of record in Louisiana is Entergy, through its PAC, with Cleco behind it. On August 20, 2025 the Public Service Commission voted 4-1 to approve three gas plants, 2,200 megawatts, for Meta&rsquo;s Hyperion site. An Entergy vice president wrote the motion the moving commissioner adopted. Each commissioner&rsquo;s filings list the payer set among their donors.</>,
-      <>Entergy says Meta pays. The contract runs 15 years against a plant that lasts about 30. In April 2026 the commission fast-tracked a second Meta certification 4-1 without a judge&rsquo;s recommendation. In August it vacated the subpoena for Meta&rsquo;s load data, 3-1.</>,
-      <>The Legislature passed HB 827 83-4 and 35-0 in 2024, a 20-year sales and use tax rebate worth about $3.3B to Meta by one estimate. Meta&rsquo;s first Louisiana gifts came sixteen months later: $24,000 to Gov. Landry in October 2025 and $76,000 to the state Republican Party. The study counts Louisiana&rsquo;s 2023 to 2026 rows; the older filings stay in the database.</>,
+      <>Entergy says Meta pays. The contract runs 15 years against a plant that lasts about 30. On April 15, 2026 the commission voted 4–1 to set a procedural schedule in U-37882 and directed staff to compile a record without a formal administrative law judge recommendation. The minutes scheduled consideration of the application for December 16. In August it vacated the subpoena for Meta&rsquo;s load data, 3-1.</>,
+      <>Act 730 established a rebate program with an initial 20-year eligibility term under an agreement. A published $3.3 billion model uses assumed hardware spending and combined tax rates. Meta reported $24,000 to Gov. Landry on October 27, 2025 and $76,000 to the state Republican Party on October 31, both after the August approval.</>,
     ],
     keywords: ["Entergy", "Louisiana Public Service Commission", "Meta Hyperion", "HB 827"],
   },
   AZ: {
     title: "Arizona data center money: who paid, who took it, what the state decided",
     description:
-      "Pinnacle West, SRP and Google PAC money to Arizona's parties and caucus funds, the Clean Elections commissioners who took almost none of it, Tucson's 7-0 rejection of Project Blue, and the three-year pause on the data center exemption. Every figure from See The Money.",
+      "Pinnacle West, SRP and Google PAC money to Arizona's parties and caucus funds, optional Clean Elections funding for Corporation Commission candidates, Tucson's 7-0 rejection of Project Blue, and the three-year pause on the data center exemption. Every figure from See The Money.",
     findings: `${F}#s-6-3`,
     lede: [
-      <>Arizona&rsquo;s payer money goes mostly to parties and caucus funds. Pinnacle West&rsquo;s PAC gave $741,850, Google&rsquo;s PAC $185,000, all of Google&rsquo;s to party and PAC accounts. Gov. Katie Hobbs took $48,200 from the payer PACs. Corporation Commission candidates run on Clean Elections public funding and took $220 from the payer set.</>,
+      <>Arizona&rsquo;s payer money goes mostly to parties and caucus funds. Pinnacle West&rsquo;s PAC gave $741,850, Google&rsquo;s PAC $185,000, all of Google&rsquo;s to party and PAC accounts. Gov. Katie Hobbs took $48,200 from the payer PACs. Corporation Commission candidates may opt into <a className={A} href="https://www.azcleanelections.gov/run-for-office/how-clean-funding-works">Clean Elections public funding</a>. The study has yet to verify participation by candidate and cycle.</>,
       <>Tucson rejected Project Blue 7-0 on August 6, 2025. In June 2026 the Legislature passed HB 4168, which pauses new applications for the data center exemption for three years: House 47-11, Senate 23-5, signed June 13. The exemption was worth about $38.5M a year. 113 applications were filed in the two weeks before the pause took hold.</>,
       <>The legislators&rsquo; votes on HB 4168 are loaded member by member. The sponsors&rsquo; payer money ranges from $7,750 to $12,500.</>,
     ],
@@ -176,8 +176,8 @@ export const STATE_PAGES: Record<string, StatePage> = {
     findings: `${F}#s-6-3`,
     lede: [
       <>AEP&rsquo;s federal PAC gave $257,274 to 55 Ohio committees, among them the House Republican Alliance and Senate President Rob McColley. Amazon, Google, Meta and Oracle give nothing to Ohio state candidates in the Secretary of State&rsquo;s record. Their employees do, in small amounts.</>,
-      <>The same companies opposed AEP Ohio&rsquo;s data center tariff at the Public Utilities Commission. The commission approved it on July 9, 2025 and denied rehearing in September. The companies lost the docket. The utility that paid the politicians won it.</>,
-      <>Gov. DeWine signed HB 15 in May 2025 and on July 1 line-item vetoed the budget&rsquo;s end of the data center sales-tax exemption. The exemption cost $1.6B in 2025, eleven times the state&rsquo;s estimate. Four bills to repeal or cap it are pending.</>,
+      <>The same companies opposed AEP Ohio&rsquo;s data center tariff at the Public Utilities Commission. The commission approved it on July 9, 2025 and denied rehearing in September. The filings establish who took positions in the docket. The commission&rsquo;s order records how it ruled.</>,
+      <>Gov. DeWine signed HB 15 in May 2025 and on July 1 line-item vetoed the budget&rsquo;s end of the data center sales-tax exemption. The exemption cost $1.6B in 2025, eleven times the state&rsquo;s estimate. The governor subsequently directed a pause on new requests under the existing statute.</>,
     ],
     keywords: ["AEP", "PUCO", "Mike DeWine", "HB 15"],
   },
@@ -225,7 +225,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
     lede: [
       <>On July 29, 2025 the General Assembly overrode Gov. Josh Stein&rsquo;s veto of SB 266, Senate 30-18 and House 74-46. Three Democrats supplied the House votes. The law repealed the state&rsquo;s interim carbon target and let Duke Energy recover construction costs while plants are still being built, for a build-out driven by data center demand.</>,
       <>Duke Energy&rsquo;s PAC gave each of the three $5,000 on their first-quarter 2026 reports, $11,000, $7,000 and $13,000 since 2023. All three lost their primaries on March 3, 2026, by wide margins.</>,
-      <>Amazon, Meta, Apple and the Data Center Coalition have no North Carolina committee. The Utilities Commission has not yet ruled on Duke&rsquo;s large-load tariff. The settlement filed on October 6, 2026 carries Amazon, Google and Microsoft as parties. Meta did not sign.</>,
+      <>Amazon, Meta, Apple and the Data Center Coalition have no North Carolina committee. Amazon, Google and Microsoft joined the October 6 settlement. On November 16, 2026 the Utilities Commission modified the treatment of the settlement and established a data center schedule in <a className={A} href="https://starw1.ncuc.gov/NCUC/page/docket-docs/PSC/DocketDetails.aspx?DocketId=d316f3c5-2f78-4b6b-9a73-377eca83b980">E-7 Sub 1329</a> and <a className={A} href="https://starw1.ncuc.gov/NCUC/page/docket-docs/PSC/DocketDetails.aspx?DocketId=3e964fde-0a73-4c6d-a701-87d81e830304">E-2 Sub 1380</a>.</>,
     ],
     keywords: ["Duke Energy", "SB 266", "North Carolina Utilities Commission"],
   },
@@ -235,7 +235,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
       "Amazon's $774K in corporate gifts to Tennessee committees, the absence of xAI from the filings, and the 2026 law that lets data centers of 50 MW generate their own power without state or local oversight. Every figure from the Registry of Election Finance.",
     findings: `${F}#s-6-3`,
     lede: [
-      <>Tennessee allows corporate gifts, and Amazon used them: $773,608 in 337 rows to PACs, caucuses and the leadership of both chambers. xAI, Tesla and SpaceX give no corporate or PAC money to Tennessee state candidates. The Tracker searched for it and found none.</>,
+      <>Tennessee allows corporate gifts, and Amazon used them: $773,608 in 337 rows to PACs, caucuses and the leadership of both chambers. Two Tesla entries total $240 to an insurance-industry political account. Their issue purpose is unclassified. Tesla and xAI are distinct entities.</>,
       <>HB 1847 and SB 2128, Public Chapter 961, let data centers of 50 megawatts or more generate their own power without state or local oversight. Gov. Lee signed it on May 7, 2026. The House sponsor and the governor took nothing from the payer set.</>,
       <>The law codified what had already happened in Memphis. The Shelby County Health Department permitted 15 turbines at xAI&rsquo;s Colossus site in July 2025. The Air Pollution Control Board dismissed the appeal 6-1 in December.</>,
     ],
@@ -273,6 +273,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
     lede: [
       <>Oregon had no contribution limits in this period. Amazon gave $824,750, Portland General Electric $583,250, PacifiCorp $435,500 and Google $221,500. The largest single gifts went to a ballot committee against a sales tax. Gov. Tina Kotek took $132,500 from the payer set.</>,
       <>HB 3546, the POWER Act, created a separate rate class for data centers of 20 megawatts or more. It passed the House 41-16 and the Senate 18-12 on party lines, and was signed June 16, 2025. The Public Utility Commission set PGE&rsquo;s data center schedule in May 2026 with the Data Center Coalition and Amazon as parties. HB 4084 paused new enterprise-zone authorizations for data centers in 2026, after they took $85M in benefits that year.</>,
+      <>In UE 463, <a className={A} href="https://apps.puc.state.or.us/orders/2026ords/26-443.pdf">Order 26-443</a> permanently suspended the original PacifiCorp filing on November 13, 2026 and directed replacement tariffs effective January 1, 2027.</>,
       <>Kotek paused state land actions for data centers in September 2026 and asked the environmental agency to pause their permits until July 2027. Twenty-six legislators&rsquo; votes are loaded from the Legislature&rsquo;s own roll calls.</>,
     ],
     keywords: ["Amazon", "Portland General Electric", "POWER Act", "Tina Kotek", "ORESTAR"],

@@ -4,6 +4,10 @@
 
 export const STATUS_LABELS: Record<string, string> = {
   enacted: "Enacted",
+  adopted: "Adopted",
+  signed: "Signed",
+  suspended: "Suspended",
+  modified: "Modified by later order",
   passed: "Passed one chamber",
   vetoed: "Vetoed",
   failed: "Failed",
@@ -21,6 +25,8 @@ export const STATUS_LABELS: Record<string, string> = {
 
 export const TYPE_LABELS: Record<string, string> = {
   legislation: "Bill",
+  amendment: "Amendment",
+  pledge: "Pledge",
   regulation: "Regulator's order",
   enforcement: "Enforcement action",
   executive_order: "Executive order",

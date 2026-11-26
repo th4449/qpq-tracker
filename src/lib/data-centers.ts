@@ -87,6 +87,9 @@ export type StudyOutcome = {
    *  `question` is set when that roll was procedural (cloture, a substitute, the Governor's recommendation). */
   tallies: Record<string, { n: number; yea: number; nay: number; date: string | null; question?: string | null }>;
   actors: StudyActor[];
+  action_kind?: string | null;
+  binding_force?: string | null;
+  verified_on?: string | null;
 };
 
 export type StudyState = {
@@ -128,6 +131,7 @@ export type StudyTotals = {
 
 export type DataCenterStudy = {
   generated_at: string;
+  methodology_version?: string;
   totals: StudyTotals;
   families: StudyFamily[];
   politicians: StudyPolitician[];
@@ -160,7 +164,7 @@ export async function getDataCenterStudy(): Promise<{ study: DataCenterStudy; re
 // Labels
 // ---------------------------------------------------------------------------
 
-export type PayerClass = "Utility" | "Hyperscaler" | "Data center operator" | "Trade group, developer, pipeline or investor";
+export type PayerClass = "Utility" | "Hyperscaler" | "Data center operator" | "Trade group, developer, pipeline or investor" | "Other company";
 
 const UTILITIES = new Set([
   "Dominion Energy", "Duke Energy", "AEP", "Entergy", "Southern Company / Georgia Power", "PG&E", "Edison International", "Sempra",
@@ -170,7 +174,7 @@ const UTILITIES = new Set([
   "Otter Tail Power", "ITC Holdings", "El Paso Electric", "MidAmerican Energy", "Umatilla Electric Cooperative", "Gas South",
   "Constellation Energy", "PPL",
 ]);
-const HYPERSCALERS = new Set(["Google", "Amazon", "Meta", "Microsoft", "Oracle", "Tesla"]);
+const HYPERSCALERS = new Set(["Google", "Amazon", "Meta", "Microsoft", "Oracle"]);
 const OPERATORS = new Set([
   "Switch", "QTS Data Centers", "Digital Realty", "CloudHQ", "Vantage Data Centers", "STACK Infrastructure",
   "Lifeline Data Centers", "Skybox Datacenters", "Crow Holdings",
@@ -180,6 +184,7 @@ const OPERATORS = new Set([
 // power developer, not regulated utilities; the Data Center Coalition is the
 // operators' trade association, not an operator. All fall in the fourth class.
 export function payerClass(family: string): PayerClass {
+  if (family === "Tesla") return "Other company";
   if (UTILITIES.has(family)) return "Utility";
   if (HYPERSCALERS.has(family)) return "Hyperscaler";
   if (OPERATORS.has(family)) return "Data center operator";
@@ -187,6 +192,7 @@ export function payerClass(family: string): PayerClass {
 }
 
 export const CLASS_COLORS: Record<PayerClass, string> = {
+  "Other company": "bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]",
   Utility: "bg-[#FDF3E7] text-[#8A4B08] border-[#F2D7B5]",
   Hyperscaler: "bg-[#E8F0FE] text-[#1A3656] border-[#C7D7F3]",
   "Data center operator": "bg-[#E6F4EA] text-[#1E6B3A] border-[#BFE3CB]",

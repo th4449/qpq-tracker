@@ -113,7 +113,7 @@ export function PoliticianCard({ p, rank }: { p: StudyPolitician; rank: number }
                   <span className="shrink-0 text-[#8a6d3b] font-medium">{EDGE_LABELS[e.type] ?? e.type}</span>
                   <span className="min-w-0">
                     {shortTitle(e.title)}
-                    {e.status && <span className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded ${STATUS_COLORS[e.status] ?? "bg-[#F1F5F9] text-[#64748B]"}`}>{STATUS_LABELS[e.status] ?? e.status}</span>}
+                    {e.status && <span className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded ${STATUS_COLORS[e.status] ?? "bg-[#F1F5F9] text-[#64748B]"}`}>{statusLabel(e.status, e.type)}</span>}
                   </span>
                 </li>
               ))}
@@ -164,6 +164,7 @@ export function OutcomeRow({ o }: { o: StudyOutcome }) {
       <div className="flex flex-wrap items-center gap-1.5 mb-1 text-[10px]">
         {o.type && <span className="px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#475569]">{TYPE_LABELS[o.type] ?? o.type}</span>}
         {o.status && <span className={`px-1.5 py-0.5 rounded ${STATUS_COLORS[o.status] ?? "bg-[#F1F5F9] text-[#64748B]"}`}>{statusLabel(o.status, o.type)}</span>}
+        {o.binding_force === "voluntary" && <span className="text-[#475569]">Voluntary</span>}
         {o.date && <span className="text-[#94A3B8]">{fmtDate(o.date)}</span>}
         {Object.entries(o.tallies ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([ch, t]) => (
           <span key={ch} className="text-[#475569] tabular-nums" title={t.question ?? `Last ${chamberLabel(ch, o.st)} roll call among the members this study has loaded, not the chamber's full tally`}>

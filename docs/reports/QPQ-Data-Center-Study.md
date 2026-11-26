@@ -1,97 +1,101 @@
-# Who got paid to build the data centers, and what they delivered
+# Tracked political contributions and data center policy
 
 A QPQ study of data center political money, the politicians who took it,
 and the policy results. Started 2026-10-14. Status: **published
-2026-10-22; corrected 2026-11-03** (section 11). The guided walk through the data is at
+2026-10-22; corrections reviewed 2026-11-26**. The guided walk through the data is at
 [/data-centers](https://www.purchasingpolicy.org/data-centers), the
 findings at [/data-centers/findings](https://www.purchasingpolicy.org/data-centers/findings),
 this document at [/data-centers/report](https://www.purchasingpolicy.org/data-centers/report)
 and the case study at
 [/newsroom/who-paid-for-the-data-centers](https://www.purchasingpolicy.org/newsroom/who-paid-for-the-data-centers).
-Every figure here was re-derived from the database on 2026-10-22
-(section 12.3). The site recomputes its figures from the loaded rows
-nightly.
+The October 2026 data snapshot was re-derived from the database on
+2026-10-22 (section 12.3). The site recomputes its figures from the loaded
+rows nightly. Historical verification logs retain the figures and definitions reported at the time.
 
-**Headline findings (each sourced in section 6).**
+## Corrections reviewed November 26, 2026
 
-1. In the states, the payer of record is the utility. Dominion gave
-   about $33.8M net to Virginia candidates and committees from 2023 to
-   October 2026. That includes $2.89M to the Speaker's campaign and
-   leadership PAC ($3.11M all-time). In Georgia, the Energy and Policy
-   Institute classified 61% and 87% of two PSC incumbents' 2024–25
-   money as tied to regulated entities, by donors' employers and
-   lobbying ties. This study's narrower payer rule, gifts from the
-   payers themselves, finds 4.2% and 6.5% of their 2023–2026 money.
-   Then they certified ~10 GW for data centers. In Louisiana, an
-   Entergy executive wrote the motion a commissioner adopted to approve
-   2,200 MW of gas plants for Meta.
-2. The data center companies' own money is small and indirect: trade
-   group PACs, inaugural committees, caucus committees, charitable
-   "community" funds, landowners. Federally it is super PAC money.
-   Leading the Future took in $75.8M (a16z and the Brockmans) and spent
-   through affiliates. That included $8.16M to defeat the author of New
-   York's AI safety law. Anthropic put $40M into the opposing network.
-3. The policy results are consistent. State sales-tax exemptions
-   survived everywhere they were challenged (Virginia, Georgia, Ohio,
-   Texas). Gas plants were certified on data-center demand (Georgia,
-   Louisiana, Virginia). Cost allocation was pushed into PSC dockets
-   rather than statute. Federally, the industry's top ask (state-law
-   preemption) failed twice in Congress. It was pursued instead by
-   executive order and DOJ litigation. And the one bill that passed a
-   chamber (Ratepayer Protection Act, 417-3) is voluntary. It died in
-   the Senate 57-43.
-4. The reversals have come from voters and courts:
-   Georgia's PSC incumbents, Prince William's chair and the Digital
-   Gateway, Port Washington's referendum, North Carolina's three
-   override Democrats, Tucson's council. The 2026 ballot carries the
-   Ohio Senate race, four governorships and PSC seats in three states.
+The contribution totals describe all-issue giving by selected companies and
+PACs in 16 states. The observed data run from January 1, 2023 through
+October 20, 2026. Documented advocacy, independent expenditures, transfers
+and whole-filing lobbying amounts are reported separately. PG&E's
+$13.575 million to the committee opposing Tom Steyer illustrates the
+scope of the contribution total. [California FPPC disclosure](https://www.fppc.ca.gov/search-filings/top-10-contributors-list/june-2026-primary-election/)
+
+- **Georgia.** On December 19, 2025 the PSC certified a 9,885 MW supply
+  portfolio spanning generation, storage and power purchases. Forecast
+  data center demand is a different quantity. HB 1192 would have paused
+  issuance of new exemption certificates. The governor vetoed it.
+  [SEC regulatory note](https://www.sec.gov/Archives/edgar/data/1004155/000009212226000006/R53.htm) · [Veto messages](https://gov.georgia.gov/document/2024-vetoed-legislation/2024-veto-messages/download)
+- **Louisiana.** The commission approved Hyperion's generation and
+  transmission settlement August 20, 2025. The two cited Meta totals,
+  $24,000 to Gov. Landry on October 27 and $76,000 to the state Republican
+  Party on October 31, followed the approval. Act 730 took effect July 1,
+  2024 and created a rebate program with an initial 20-year term under an
+  agreement. The $3.3 billion figure is a model based on assumed hardware
+  purchases and tax rates. A signed project award and realized rebates
+  remain unverified. The April 15, 2026 vote in U-37882 adopted a
+  procedural schedule and called for an evidentiary record without a
+  formal ALJ recommendation. The minutes scheduled merits consideration
+  for December 16.
+  [U-37425 order](https://lpscpubvalence.lpsc.louisiana.gov/portal/PSC/DocumentDetails?documentId=176967) · [Act 730 digest](https://www.legis.la.gov/legis/ViewDocument.aspx?d=1387051) · [Model](https://www.fortune.com/2026/05/14/meta-data-center-tax-break-hyperion-louisiana/) · [U-37882 minutes, Exhibit 14](https://lpsc.louisiana.gov/docs/minutes/April_15_2026_Minutes.pdf)
+- **North Carolina.** On November 16 the NCUC established a data center
+  schedule in the Duke rate cases after modifying the treatment of the
+  October 6 large-load settlement.
+  [Duke SEC exhibit](https://www.sec.gov/Archives/edgar/data/17797/000110465926128747/tm2629986d1_ex99-2.htm) · [E-7 Sub 1329](https://starw1.ncuc.gov/NCUC/page/docket-docs/PSC/DocketDetails.aspx?DocketId=d316f3c5-2f78-4b6b-9a73-377eca83b980) · [E-2 Sub 1380](https://starw1.ncuc.gov/NCUC/page/docket-docs/PSC/DocketDetails.aspx?DocketId=3e964fde-0a73-4c6d-a701-87d81e830304)
+- **Oregon.** Order 26-443 took effect November 13. It permanently
+  suspended PacifiCorp's original Advice 25-015, adopted the stipulation
+  and directed replacement tariffs effective January 1, 2027.
+  [Order 26-443, ordering paragraphs 1–4](https://apps.puc.state.or.us/orders/2026ords/26-443.pdf)
+- **Loudoun County.** On November 17 the board adopted a pause of up to
+  12 months retroactive to September 15, 2026, for covered legislative
+  data center and substation applications. The Route 28 Tax District and
+  administrative applications are outside its scope. The board may make
+  exceptions for electric grid reliability and expiring decision periods.
+  [County notice and staff report](https://www.loudoun.gov/m/NewsFlash/Home/Detail/10993)
+- **Federal.** The House passed H.R. 9340 417–3. The Senate did not
+  invoke cloture on the motion to proceed (57–43, 60 needed) and the
+  motion was withdrawn September 30. The Senate passed a separate
+  H.R. 2347 substitute 62–33 November 19 and notified the House
+  November 24, the latest listed action reviewed November 26. Neither
+  measure had become law. The 99–1 Blackburn vote adopted an amendment
+  to H.R. 1. The Ratepayer Protection Pledge was signed and is voluntary.
+  [H.R. 9340 actions](https://www.congress.gov/bill/119th-congress/house-bill/9340/all-actions) · [H.R. 2347 actions](https://www.congress.gov/bill/119th-congress/house-bill/2347/all-actions) · [Roll 363](https://www.senate.gov/legislative/LIS/roll_call_votes/vote1191/vote_119_1_00363.htm) · [Pledge](https://www.federalregister.gov/documents/2026/03/09/2026-04645/ratepayer-protection-pledge)
+
+### Reconciliation status
+
+| Measure | Earlier report | November audit comparison | Difference and remaining evidence |
+| --- | ---: | ---: | --- |
+| Dominion in Virginia | $33,755,558 | $33,720,558 | −$35,000. Earlier row IDs and exclusion decisions needed. |
+| Amazon in Virginia | $1,314,079 | $1,238,887 | −$75,192. Earlier account roster and filing rows needed. |
+| Data Center Coalition PAC in Virginia | $405,000 | $397,500 | −$7,500. Earlier row IDs and amendment decisions needed. |
+| Rob McColley | $44,868 | $29,500 | −$15,368. The $29,500 is AEP PAC giving to Citizens for McColley. The earlier figure mixes payer scopes. The report's stated $14,368 employee subtotal leaves $1,000 unexplained. |
+| Lobbying inventory | 458 / $336.5M rounded | 456 / $334,383,107.94 | −2 filings and about −$2.1M. The October filing ID and amendment inventory is needed to explain the change. These are whole-filing amounts. |
+
+The study counts donor and recipient entities as mapped in the database.
+The Don Scott person-profile figure and Dominion's $2.89 million across
+Scott's campaign and leadership PAC have different payer and recipient
+scopes. Member-vote coverage varies by measure and jurisdiction. At the
+November audit snapshot, California and Virginia accounted for about
+81.62% of tracked dollars and Virginia accounted for 4,785 of 6,398
+loaded member-vote rows. Seven states had zero loaded member votes.
 
 ---
 
 ## 1. The question
 
-Between January 2023 and October 2026 the United States committed more
-capital to data center construction than to any other category of
-private building. The companies behind it became, for the first time,
-a political bloc. That bloc has its own PACs, super PACs, trade
-association and state-by-state lobbying operation. This study asks
-three linked questions, in the order the money flows:
+What political contributions do selected organizations report, which
+data center decisions are documented, and which records establish a
+specific actor's position on those decisions?
 
-1. **Who paid.** Which companies, utilities, trade groups and super PACs
-   spent money to shape data center policy, through which vehicles, and
-   how much, by money type.
-2. **Who took it.** Which officeholders and candidates received that
-   money, and which of them then held a vote, a signature, a permit, a
-   rate order or a rulemaking that the payer wanted.
-3. **What happened.** Which laws, orders, tariffs, tax exemptions,
-   zoning decisions and permits followed, and which attempts to
-   constrain the build-out were killed, vetoed or watered down.
+## 2. Study design
 
-The unit of analysis is a **chain**: payer → vehicle → recipient →
-action → policy result. Every link carries a source URL. A chain with a
-missing or inferred link is reported as such. It is never promoted to a
-finding.
-
-## 2. Why this study, and why here
-
-Data center politics is unusual in three ways that make it tractable.
-
-- **The money is new and concentrated.** The AI super PAC network
-  (Leading the Future and its affiliates, launched August 2025) and the
-  counter-network backed by Anthropic appeared inside one cycle. Both
-  have named funders and announced targets. The crypto industry used
-  the same structure in 2024 (see study 6 in
-  [QPQ-Research-Case-Studies.md](./QPQ-Research-Case-Studies.md)). That
-  allows a before/after design rather than a correlation.
-- **The policy results are discrete and dated.** A sales-tax exemption,
-  a large-load tariff, a rezoning vote, an executive order and a veto
-  each have a date and a text. The 2025 Senate vote stripping the
-  10-year state-AI-law preemption from H.R. 1 (99-1) is already in the
-  database with every senator's position.
-- **Most of it happens in state capitals and county boardrooms.**
-  Corporate contributions are often legal there. Disclosure is thinner.
-  That is where citizens have the least visibility. It is also where
-  QPQ's entity-resolution work adds the most.
+The study places dated campaign finance and policy records alongside
+one another. A filing establishes a payment or expenditure. An order,
+recorded vote or public comment establishes an action or position within
+its scope. Timing alone does not identify why an actor acted. Receipt,
+affiliate-transfer and expenditure totals do not trace any particular
+donor's dollars to an advertisement. The federal AI-regulation material
+is a separate policy subject unless a source documents a facility link.
 
 ## 3. Universe definitions
 
@@ -314,13 +318,16 @@ $1,185,600. Section 6.1 reads the vote against that money.
 
 ## 6. Findings
 
-Every chain below is a dated sequence of money, action and result.
-Each link carries a URL in the evidence files. Only two records in this
-study establish intent: Entergy's ghost-written commission motions
-(WWNO, Aug 11, 2026) and Oncor's $31M in payments to a company
-co-founded by the Texas senator who wrote its bills (Texas Monthly,
-Oct 31, 2024). Everything else is reported as "took money, then
-acted."
+Most entries link documented giving and official actions by date; timing
+alone does not show why an official acted. Two cases add different
+evidence. [Records obtained by the Gulf States Newsroom](https://www.wwno.org/local-regional-news/2026-08-11/tracked-changes-an-entergy-exec-ghostwrote-louisiana-psc-motions-supporting-meta-hyundai)
+show an Entergy executive drafted language that Louisiana commissioners
+later used in motions. [Texas Monthly reported](https://www.texasmonthly.com/news-politics/state-senator-phil-king-oncor-select-mat/)
+that Oncor paid about $31 million to Select Mat, a company co-founded
+by Sen. Phil King, who authored or co-authored utility legislation.
+These records document conduct and a business relationship relevant
+to scrutiny. Neither example establishes that a payment or contribution
+bought an official action.
 
 ### 6.1 Federal
 
@@ -376,8 +383,8 @@ later cheques.
 
 | Member | Money (2025–26 cycle) | Action | Result |
 |---|---|---|---|
-| Rep. Brett Guthrie (R-KY), Energy & Commerce chair | Google $10K, Amazon $10K, Microsoft $5K, Oracle $5K, Meta $4K, Broadcom $5K; Dominion, AEP, Duke, Entergy, Vistra, Constellation $10K each, NextEra $7K, Southern $5K | Moved H.R. 9340, the Ratepayer Protection Act, 52-0 in committee (Jul 21, 2026) and 417-3 on the floor (Roll 312, Sep 16, 2026 ✓); declined to move AI preemption in a lame duck | The bill codifies the industry-signed White House pledge as a standard states must "consider"; Microsoft and Google endorsed it |
-| Sen. Jon Husted (R-OH) | Google $10K (5 cheques), Amazon $6.5K (4), Microsoft $3.5K, Oracle $2K; AEP, Duke, Southern, Vistra, Entergy, Constellation PACs (~$70K utility and tech PAC money per Ohio Capital Journal); Jane Street executives $637K to his victory fund | Sponsored the Senate version S.5028 (Jul 16, 2026); sought unanimous consent (blocked by Heinrich, Sep 17); cloture failed 57-43 (Vote 254, Sep 30, 2026 ✓) | No federal ratepayer statute; Sherrod Brown's ads call him "the face of data centers"; NRSC memo (Aug 18, 2026) calls the issue "the anchor hanging around Husted's neck" |
+| Rep. Brett Guthrie (R-KY), Energy & Commerce chair | Google $10K, Amazon $10K, Microsoft $5K, Oracle $5K, Meta $4K, Broadcom $5K; Dominion, AEP, Duke, Entergy, Vistra, Constellation $10K each, NextEra $7K, Southern $5K | Moved H.R. 9340, the Ratepayer Protection Act, 52-0 in committee (Jul 21, 2026) and 417-3 on the floor (Roll 312, Sep 16, 2026 ✓); declined to move AI preemption in a lame duck | The [House-passed bill](https://www.govinfo.gov/content/pkg/BILLS-119hr9340eh/html/BILLS-119hr9340eh.htm) would require state regulators and nonregulated utilities to consider, not adopt, a standard for recovering the full, incremental costs of upgrades serving covered large-load customers; Microsoft and Google endorsed it |
+| Sen. Jon Husted (R-OH) | Google $10K (5 cheques), Amazon $6.5K (4), Microsoft $3.5K, Oracle $2K; AEP, Duke, Southern, Vistra, Entergy, Constellation PACs (~$70K utility and tech PAC money per Ohio Capital Journal); Jane Street executives $637K to his victory fund | Sponsored the Senate companion S.5028 (Jul 16, 2026). Sought unanimous consent to pass the House bill H.R. 9340 (Heinrich objected, Sep 17). On Sep 30 the Senate rejected cloture on the motion to proceed to H.R. 9340, 57-43 (Vote 254 ✓); the motion to proceed was withdrawn | Neither H.R. 9340 nor the separate Senate-passed H.R. 2347 substitute was law as of Nov 23, 2026; Sherrod Brown's ads call him "the face of data centers"; NRSC memo (Aug 18, 2026) calls the issue "the anchor hanging around Husted's neck" |
 | Rep. Jay Obernolte (R-CA), House AI Task Force co-chair | American Mission IE $259,682 supporting ✓; Google $6K, Amazon $4K, Microsoft $3K, Meta $1K, Constellation $10K, SpaceX $10K | Dec 2024 letter urging FERC to approve co-located data centers; Great American AI Act draft (3-year preemption, Jun 4, 2026); FRONTIER Act H.R.9925 (Jul 23, 2026) preempting state frontier-AI laws | No markup as of Oct 14, 2026 |
 | Sen. Ted Cruz (R-TX), Commerce chair | Amazon $5K, Meta $2.5K, SpaceX $10K, Dell $12.5K | Negotiated the 5-year state-AI-law moratorium into H.R. 1, then voted to strike it when the deal collapsed; SANDBOX Act S.2750 (0 cosponsors) | Moratorium struck 99-1 |
 | Sen. Marsha Blackburn (R-TN) | No payer-list PAC money this cycle; $121K from AI-company employees (Oracle CEO, Anthropic staff) to her state governor campaign | Amdt. 2814 striking the moratorium, agreed 99-1 (Vote 363, Jul 1, 2025 ✓; Tillis the lone nay) | The industry's top 2025 federal ask failed on the floor |
@@ -396,9 +403,12 @@ later cheques.
 - Oct 23, 2025: DOE Section 403 directive to FERC on large-load interconnection; Dec 18, 2025: FERC found PJM's co-location tariff unjust (EL25-49); Jun 18, 2026: six show-cause orders to the RTOs; no final rule.
 - Dec 2025: second moratorium attempt omitted from the FY2026 NDAA; Dec 11, 2025: EO 14365, Ensuring a National Policy Framework for Artificial Intelligence (90 FR 58499 ✓) created the DOJ AI Litigation Task Force and BEAD funding conditions; Apr 24, 2026: DOJ intervened against Colorado's AI law alongside xAI; Jun 15, 2026: DOJ moved to dismiss the NAACP Clean Air Act suit over xAI's turbines on national-security grounds.
 - Jan 15, 2026: EPA turbine rule with a conditional "nonroad engine" path for data center turbines; May 2026: EPA proposed letting construction begin before an air permit.
-- Mar 4, 2026: the voluntary Ratepayer Protection Pledge signed by Amazon, Google, Meta, Microsoft, OpenAI, Oracle and xAI; Sep 16, 2026: House codified it as a "consider" standard 417-3 ✓; Sep 30, 2026: Senate cloture failed 57-43 ✓.
+- Mar 4, 2026: Amazon, Google, Meta, Microsoft, OpenAI, Oracle and xAI signed the separate voluntary Ratepayer Protection Pledge.
+- Sep 16, 2026: The House [passed H.R. 9340, the Ratepayer Protection Act, 417-3](https://clerk.house.gov/Votes/2026312). Its [text](https://www.govinfo.gov/content/pkg/BILLS-119hr9340eh/html/BILLS-119hr9340eh.htm) would require state regulators and nonregulated utilities to consider a federal standard for recovering full, incremental upgrade costs from covered large-load customers. It would not require them to adopt the standard.
+- Sep 30, 2026: The Senate [rejected cloture on the motion to proceed to H.R. 9340, 57-43](https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00254.htm). The [motion to proceed was withdrawn](https://www.govinfo.gov/content/pkg/CREC-2026-09-30/pdf/CREC-2026-09-30-dailydigest.pdf). This was not a vote on passage.
+- Nov 19, 2026: In a separate measure, the Senate [passed H.R. 2347 with a substitute amendment, 62-33](https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00270.htm). The [Senate-passed text](https://www.govinfo.gov/content/pkg/BILLS-119hr2347eas/html/BILLS-119hr2347eas.htm) would require covered projects to bear incremental retail electricity costs and set separate rules for transmission costs. As of Nov 23, the [House had not agreed to that text](https://www.congress.gov/bill/119th-congress/house-bill/2347/all-actions); neither H.R. 9340 nor the Senate substitute had become law.
 - FERC, outside the Federal Register: Feb 20, 2025 show-cause order on co-location in PJM; Oct 23, 2025 DOE section 403 directive opening the large-load ANOPR (RM26-4-000); Dec 18, 2025 order finding PJM's tariff unjust and unreasonable for co-located load and directing new transmission services (193 FERC ¶ 61,217) ✓; Apr 16, 2026 order on compliance; Jun 18, 2026 six section 206 show-cause orders to every RTO/ISO (EL26-67 to EL26-72), with cost-recovery agreements and credit support meant to keep stranded-upgrade costs off other customers and explicit protection of existing negotiated deals ✓. The only LDA clients whose filings name the ANOPR docket are the American Public Power Association, the U.S. Chamber of Commerce and Utah Associated Municipal Power Systems; no hyperscaler filing names either docket (migration 165).
-- **No federal statute specific to data centers, AI preemption or ratepayer protection has been enacted** as of Oct 14, 2026. Of 49 "data center"-titled bills in the 119th Congress, one passed one chamber.
+- **October 14, 2026 legislative snapshot:** No federal statute specific to data centers, AI preemption or ratepayer protection had been enacted at that point. Of 49 bills then tracked with "data center" in the title, one had passed one chamber. H.R. 2347 is a separate November legislative development, not part of that October count.
 
 **Readiness.** DC-1 to DC-3 landed on 2026-10-14 (migrations 208, 209 and 161, federal session; the first two ran live as 159 and 160 and were renumbered the same day). 1,325 principal campaign committees now carry FEC candidate ids. 406 person twins were merged. The Blackburn Amdt. 2814 join now returns hyperscaler-PAC money for 62 of 100 senators (it was 8 of 100): $908,850 from the five hyperscaler PACs' own filed Schedule B lines (2024 $446,850; 2026 $462,000), *corporate PAC contributions (FEC Schedule B)*, run 2026-10-16 after migrations 203, 251 and 252. Earlier runs gave $1,007,200, $939,200, $836,350 and $880,350. The first two counted recipient-side copies of the same cheques. The later ones were taken before 203 let the PACs' own lines replace those copies, and before migrations 215, 216, 248, 251 and 252 linked more committees to their candidates. Every AI super PAC in the table above exists as an entity with its FEC id. Its 2026-cycle receipts and Schedule E reconcile to the FEC committee totals within 10% (Leading the Future $75,788,077 against $75,788,224; American Mission and Think Big exact; Jobs and Democracy PAC independent expenditures 2.0% under; Anthropic PBC PAC receipts 4.8% under because small-dollar gifts are unitemized; `docs/reports/DC3-AI-SuperPAC-Reconciliation.md`). Build American AI and Public First Action are 501(c)(4)s with no public donor filings. Meta's 527s file IRS Form 8872 and Cal-Access. Thus none of them has FEC rows here. Meta's 527s and its California committee were loaded from those two sources on 2026-10-15, labelled as 527 nonfederal money (section 10, DC-3). The LDA figures carry the whole-filing label (DC-9).
 
@@ -492,7 +502,7 @@ followed Dominion cheques. For six of the nine, it did not.
 - 2025: of at least 33 data center bills, the only measure with teeth that reached the governor (the HB 1601 / SB 1449 site assessment) was vetoed. SB 960 (cost allocation) died in conference. HB 2578 was tabled in subcommittee.
 - 2026: HB 153/SB 94 re-passed the site assessment (its sponsor called it "the bare minimum") and HB 507 (Tier 4 generators) was enacted. HB 155/SB 619 (SCC certificate for new >25 MW load) was tabled 9-0. HB 503 (no cost recovery from other ratepayers) was continued to 2027.
 - The SCC, not the legislature, made the two largest decisions, in two separate orders on Nov 25, 2025. In Dominion's biennial review (Case PUR-2025-00058) it approved base-rate increases of $565.7M for 2026 and $209.9M for 2027 against the $822M and $345M requested, set the return on equity at 9.8% (10.4% asked), and created the GS-5 rate class for customers of 25 MW or more, effective Jan 1, 2027, billed at no less than 85% of contracted distribution and transmission demand and 60% of generation demand. That order is under appeal. Amazon Data Services, Google, CloudHQ, the Data Center Coalition, Microsoft, Iron Mountain Data Centers and STACK were respondents. In Case PUR-2025-00037 it certified the 944 MW, $1.47B Chesterfield Energy Reliability Center gas plant under the Clean Economy Act's reliability exception, with cost recovery through Rider CERC. That order was suspended Dec 16, 2025, reinstated Feb 12, 2026, and appealed to the Supreme Court of Virginia on Feb 17, 2026. The Attorney General's Division of Consumer Counsel was a respondent in both. Sources: the SCC's final orders (https://www.scc.virginia.gov/docketsearch/DOCS/89g601!.PDF and https://www.scc.virginia.gov/docketsearch/DOCS/89g501!.PDF) and its docket records.
-- Locally, the three Digital Gateway rezonings were voided in court (Aug 2025, affirmed Mar 2026). Loudoun ended by-right data centers in Mar 2025. It deferred its 12-month pause resolution on Oct 20, 2026 to Nov 17, 2026. Prince William kept by-right data centers only on overlay sites with an approval or an application filed within 90 days (Sept 22, 2026).
+- Locally, the three Digital Gateway rezonings were voided in court (Aug 2025, affirmed Mar 2026). Loudoun ended by-right data centers in Mar 2025. The board deferred the pause on October 20 and adopted it November 17, retroactive to September 15. Prince William kept by-right data centers only on overlay sites with an approval or an application filed within 90 days (Sept 22, 2026).
 
 The full treatment, with the scale of the industry, the year-by-year
 money, the correlation between Dominion's recipient ranking and the
@@ -566,10 +576,10 @@ on 2026-10-14 are marked ✓.
 
 | State | Payer → politician (money type) | Action | Policy result | Status |
 |---|---|---|---|---|
-| Georgia | Ethics Commission EFile and PeachFile systems 2023–2026 (4,505 rows, $4.67M, migrations 177–178 session; 4,879 rows, $6.73M after the 2026-10-20 whole-state pass added 374 organization gifts to 156 committees that are not study filers, led by Google corporate $795,250, Georgia Power corporate $423,653, Meta's $283,414 to Forge the Future Project and Amazon $227,000, mostly to the caucus committees): Georgia Power's corporate treasury $1,125,000 to Georgians First Leadership Committee, Gov. Kemp's leadership committee ($25,000 in each of 2023 and 2024, $525,000 in 2025, $550,000 in 2026); Georgia Power State Employee PAC $509,400 in 547 gifts; Troutman Pepper Locke Georgia PAC $425,550, with $15,000 each to PSC Commissioners Echols, Fitz Johnson and Pridemore and $28,400 to Kemp's committees, plus Troutman attorneys personally $104,600 (Echols $34,050, Fitz Johnson $33,000, Pridemore $19,650); Georgia Utility Contractors PAC $100,000 to Georgians First and the EPI-named contractors $8,400 apiece to the Republican PSC candidates; Georgia Digital Infrastructure PAC (Switch) $194,800 to the 2026 caucus committees; Amazon corporate $30,000 and Switch $15,000 to Georgians First; Meta PAC $11,600 to Echols (CORP/PAC/EXEC). Echols raised $786,115 (transfers between his own committees excluded) and Fitz Johnson $490,613 in 2023–2026; the payer rules attribute $47,296 and $56,550 of the EPI windows against EPI's broader employer-based $221,250 and $174,500 | Both voted for the Jan 2025 large-load rules (docket 44280, 5-0); both lost on Nov 4, 2025; the lame-duck PSC then certified ~9,985 MW of new capacity (dockets 56298/56310, ≈80% for data centers) 5-0 on Dec 19, 2025 | Largest data-center-driven generation certification in the country; the new commissioners' reopening failed 3-2 on Feb 18, 2026 (Shaw, Pridemore, McDonald against Hubbard and Alicia Johnson) | Ethics rows ✓ (EPI's six figures: Echols 101.9%, Fitz Johnson 97.8% and 100.1%, Hubbard 100.0%, Tolbert 100.0%, Edwards 90.7%, once EPI's Aug 8, 2025 filing cutoff is reproduced; three rows re-checked by transaction id); PSC orders with a voted_on edge per commissioner ✓ (migration 177) |
+| Georgia | Ethics Commission EFile and PeachFile systems 2023–2026 (4,505 rows, $4.67M, migrations 177–178 session; 4,879 rows, $6.73M after the 2026-10-20 whole-state pass added 374 organization gifts to 156 committees that are not study filers, led by Google corporate $795,250, Georgia Power corporate $423,653, Meta's $283,414 to Forge the Future Project and Amazon $227,000, mostly to the caucus committees): Georgia Power's corporate treasury $1,125,000 to Georgians First Leadership Committee, Gov. Kemp's leadership committee ($25,000 in each of 2023 and 2024, $525,000 in 2025, $550,000 in 2026); Georgia Power State Employee PAC $509,400 in 547 gifts; Troutman Pepper Locke Georgia PAC $425,550, with $15,000 each to PSC Commissioners Echols, Fitz Johnson and Pridemore and $28,400 to Kemp's committees, plus Troutman attorneys personally $104,600 (Echols $34,050, Fitz Johnson $33,000, Pridemore $19,650); Georgia Utility Contractors PAC $100,000 to Georgians First and the EPI-named contractors $8,400 apiece to the Republican PSC candidates; Georgia Digital Infrastructure PAC (Switch) $194,800 to the 2026 caucus committees; Amazon corporate $30,000 and Switch $15,000 to Georgians First; Meta PAC $11,600 to Echols (CORP/PAC/EXEC). Echols raised $786,115 (transfers between his own committees excluded) and Fitz Johnson $490,613 in 2023–2026; the payer rules attribute $47,296 and $56,550 of the EPI windows against EPI's broader employer-based $221,250 and $174,500 | Both voted for the Jan 2025 large-load rules (docket 44280, 5-0); both lost on Nov 4, 2025; the lame-duck PSC then certified 9,885 MW of certified supply resources (dockets 56298/56310), for projected system demand including data centers 5-0 on Dec 19, 2025 | The petition for reconsideration failed 3-2 on Feb 18, 2026 (Shaw, Pridemore, McDonald against Hubbard and Alicia Johnson) | Ethics rows ✓ (EPI's six figures: Echols 101.9%, Fitz Johnson 97.8% and 100.1%, Hubbard 100.0%, Tolbert 100.0%, Edwards 90.7%, once EPI's Aug 8, 2025 filing cutoff is reproduced; three rows re-checked by transaction id); PSC orders with a voted_on edge per commissioner ✓ (migration 177) |
 | Georgia | Georgia Power $1,125,000 (six gifts, Nov 2023–Jun 2026: $50,000 before the veto, $1,075,000 after it), Georgia Utility Contractors PAC $100,000, Amazon $30,000, Troutman Pepper PAC $28,400, Switch $15,000 → Georgians First Leadership Committee (Kemp); Data Center Coalition (LOBBY) → Kemp; HB 1192 sponsors Carson $7,600, Blackmon $19,250, Albers $5,750, Martin $5,000 from the payer set (CORP/PAC) | Vetoed HB 1192 (two-year suspension of the exemption), May 7, 2024 (Veto 7); House 96-71 (Vote 580, Feb 27, 2024), Senate 29-22 (Vote 667, Mar 14, 2024), every member's vote loaded (migration 230). Earlier drafts gave the Senate as 32-22 (Vote 659), which was the motion to reconsider; ~20 bills failed in 2026 | Exemption preserved through 2031 | Ethics rows ✓; veto and sponsor edges ✓ (migration 177); no DCC, QTS or Google PAC gift to any study filer |
-| Louisiana | Ethics Administration e-filings 2015–2026 (13,060 rows, $33.6M, migrations 186–189 session; after the 2026-10-15 restore of 13 lines migration 202 had removed, two new filings, and migration 236's archive on 2026-10-20 of 79 refund, deposit and interest lines filed as contributions): ENPAC $1,440,441 to Louisiana filers since 2015 (1,690 rows), Cleco Power corporate $535,701, Bernhard Capital Partners $327,000, Cleco PAC $260,361, Entergy corporate $161,424, Jim Bernhard personally $137,500 (personal giving, outside the study's corporate and PAC payer total), Meta $130,117 (PAC/CORP/EXEC). The study total counts Louisiana's 2023–2026 rows only. The Cleco and Entergy corporate figures include $100,000 each to the Republican Party of Louisiana in Sept 2026. Payer-set money to the commissioners: Greene $70,500, Skrmetta $57,554, Francis $47,500, Coussan $25,001, Campbell $18,500 (ENPAC to Campbell only before 2023), Lewis $5,000; Entergy VP Larry Hand wrote the motion Commissioner Campbell adopted (WWNO). Floodlight's decade figures (Entergy and families ~$350K, Cleco $206K, Bernhard >$200K; utility and fossil shares of 34–50% for four commissioners) are not reproducible from the filings, which carry no employer field: the name-classifiable rows reach 35–40% of Floodlight's Entergy and Cleco totals and the shares come out 17–21 points lower, with the same ordering (Francis and Skrmetta highest, Lewis lowest) | PSC 4-1 (Lewis dissenting; Campbell moving, Francis seconding) approved three gas plants, 2,200 MW, for Meta's Hyperion site, Aug 20, 2025; 4-1 fast-track of the second Meta certification without an ALJ recommendation (Apr 15, 2026; decision set for Dec 16, 2026); 3-1 vacated the subpoena for Meta's load data (Aug 12, 2026, Coussan moving) | Entergy says Meta pays; contract is 15 years against a ~30-year asset | Ethics rows ✓ (three re-read on the portal; EPI's three 2026 figures match to the dollar); LPSC orders and every commissioner's vote from the minutes ✓ (migration 186); Floodlight gap explained, not reproduced (`dc7-la-pa-notes.md` §5) |
-| Louisiana | Meta Platforms Inc. $24,000 → Gov. Landry (two $12,000 rows, Oct 27, 2025, report LA-132570), plus $76,000 to the Republican Party of Louisiana (Oct 31, 2025) and $10,000 each to the Republican Legislative Delegation Campaign Committee and CameronPac; ENPAC $24,000 to Landry (Sept 15, 2025), Cleco $11,500 (Cleco Corporate Holdings $10,000 and Cleco PAC $1,500); Landry $76,000 from the payer set (ENPAC $31,500, Meta $29,000 including Facebook $5,000 in 2016, Cleco $11,500, Bernhard Capital $4,000) within $18.89M of $5,000-plus gifts since 2023 (1,697 rows) (CORP/PAC). HB 827 author Rep. Christopher Turner $9,243 from the payer set; Ways and Means chair Emerson $4,750, Appropriations chair McFarland $7,760, Senate Revenue chair Foil $8,500 | HB 827 passed 83-4 / 35-0 (Turner author; Foil moved it in the Senate), signed June 19, 2024 as Act 730 | 20-year sales/use tax rebate; ~$3.3B value to Meta (Fortune estimate) | Legislature page and roll calls ✓ (migration 186: author, signature and five yea-vote edges); Landry's Meta rows ✓ re-read on the portal; the "no direct giving" lead is superseded: Meta's first Louisiana gifts came sixteen months after the rebate |
+| Louisiana | Ethics Administration e-filings 2015–2026 (13,060 rows, $33.6M, migrations 186–189 session; after the 2026-10-15 restore of 13 lines migration 202 had removed, two new filings, and migration 236's archive on 2026-10-20 of 79 refund, deposit and interest lines filed as contributions): ENPAC $1,440,441 to Louisiana filers since 2015 (1,690 rows), Cleco Power corporate $535,701, Bernhard Capital Partners $327,000, Cleco PAC $260,361, Entergy corporate $161,424, Jim Bernhard personally $137,500 (personal giving, outside the study's corporate and PAC payer total), Meta $130,117 (PAC/CORP/EXEC). The study total counts Louisiana's 2023–2026 rows only. The Cleco and Entergy corporate figures include $100,000 each to the Republican Party of Louisiana in Sept 2026. Payer-set money to the commissioners: Greene $70,500, Skrmetta $57,554, Francis $47,500, Coussan $25,001, Campbell $18,500 (ENPAC to Campbell only before 2023), Lewis $5,000; Entergy VP Larry Hand wrote the motion Commissioner Campbell adopted (WWNO). Floodlight's decade figures (Entergy and families ~$350K, Cleco $206K, Bernhard >$200K; utility and fossil shares of 34–50% for four commissioners) are not reproducible from the filings, which carry no employer field: the name-classifiable rows reach 35–40% of Floodlight's Entergy and Cleco totals and the shares come out 17–21 points lower, with the same ordering (Francis and Skrmetta highest, Lewis lowest) | PSC 4-1 (Lewis dissenting; Campbell moving, Francis seconding) approved three gas plants, 2,200 MW, for Meta's Hyperion site, Aug 20, 2025; 4–1 procedural scheduling vote directing the hearing division to compile a record without a formal ALJ recommendation (Apr 15, 2026; decision set for Dec 16, 2026); 3-1 vacated the subpoena for Meta's load data (Aug 12, 2026, Coussan moving) | Entergy says Meta pays; contract is 15 years against a ~30-year asset | Ethics rows ✓ (three re-read on the portal; EPI's three 2026 figures match to the dollar); LPSC orders and every commissioner's vote from the minutes ✓ (migration 186); Floodlight gap explained, not reproduced (`dc7-la-pa-notes.md` §5) |
+| Louisiana | Meta Platforms Inc. $24,000 → Gov. Landry (two $12,000 rows, Oct 27, 2025, report LA-132570), plus $76,000 to the Republican Party of Louisiana (Oct 31, 2025) and $10,000 each to the Republican Legislative Delegation Campaign Committee and CameronPac; ENPAC $24,000 to Landry (Sept 15, 2025), Cleco $11,500 (Cleco Corporate Holdings $10,000 and Cleco PAC $1,500); Landry $76,000 from the payer set (ENPAC $31,500, Meta $29,000 including Facebook $5,000 in 2016, Cleco $11,500, Bernhard Capital $4,000) within $18.89M of $5,000-plus gifts since 2023 (1,697 rows) (CORP/PAC). HB 827 author Rep. Christopher Turner $9,243 from the payer set; Ways and Means chair Emerson $4,750, Appropriations chair McFarland $7,760, Senate Revenue chair Foil $8,500 | HB 827 passed 83-4 / 35-0 (Turner author; Foil moved it in the Senate), signed June 19, 2024 as Act 730 | Act 730 rebate program, initial 20-year agreement term; $3.3B modeled estimate (Fortune), realized benefit unknown | Legislature page and roll calls ✓ (migration 186: author, signature and five yea-vote edges); Landry's Meta rows ✓ re-read on the portal; the "no direct giving" lead is superseded: the October 2025 gifts followed the August 2025 commission approval |
 | Texas | TEC filings 2023–2026 → Sen. Phil King: Oncor Texas State PAC $30,000 (three cheques, Nov 2023–Oct 2025); $40,000 personally from Oncor chief executive E. Allen Nye Jr., filed as "Nye, Jr., Allen" and "Nye, Jr., Erle" with employer Oncor ($20,000 on June 27, 2023, nine days after SB 1015 was signed; $20,000 on June 30, 2025, ten days after SB 6 was signed; both in the first week after the post-session fundraising moratorium of Tex. Elec. Code §253.034 lifted); NRG PAC $10,000; Vistra PAC $7,500; CenterPoint PAC $7,500; Harlan Crow $5,000 (PAC/EXEC). Oncor paid $31M since 2018 to Select Mat, co-founded by King | King authored SB 6 (large-load interconnection and curtailment, signed June 20, 2025) and SB 1015 (signed June 18, 2023; semiannual rate filings, >$50M to Oncor in 2023) | SB 6 regime; exemption kept ($1.3B/yr, $3.2B over FY26–27 per Comptroller) | TEC rows ✓ (migration 170, `tx-tec-contributions.js`, 2026-10-14); Nye identity confirmed from the TEC employer field (migration 172, Texas session); Select Mat per Texas Monthly ✓ (Oct 31, 2024) |
 | Texas | TEC filings 2023–2026 → Gov. Abbott: Oncor Texas State PAC $300,000, Vistra PAC $150,000, NRG PAC $75,000, NextEra PAC $25,000, CenterPoint PAC $22,174, El Paso Electric PAC $10,000, Energy Transfer PAC $5,000 (PAC); Oncor CEO E. Allen Nye Jr. $655,000, Energy Transfer executive chairman Kelcy Warren $2,256,300 and co-CEOs Marshall McCrea $400,000 and Thomas E. Long $368,308, Harlan Crow $425,000 (Crow Holdings, data center developer by its own Jan 20, 2026 announcement of a 245 MW Dallas campus), Ed Roski $3,000,000 in four cheques, $1M on Apr 9, 2026 (Majestic Realty, a Google landlord: 1.1M sq ft leased at Silver Creek, Fort Worth, for Google's Midlothian and Red Oak data center campuses, per The Real Deal Oct 8, 2024) (EXEC; Houston Chronicle, Jul 16, 2026, names Roski and Crow as Abbott's data-center-linked donors); data center companies and executives, added 2026-10-20: Black Mountain Power LLC $500,000 (Nov 14, 2025, filed as from the company) and its chief J. Rhett Bennett $536,750 ($500,000 on Mar 6, 2026), Aligned Data Centers CEO Andrew Schaap $50,000 (Sept 21, 2026), Skybox Datacenters LLC $25,000 (filed as from the company), Oracle co-CEO Mike Sicilia $12,500 (Aug 24, 2026). Meta, Google and Crusoe gave nothing to Abbott, Patrick, King, Schwertner or Hunter | Signed SB 6 (June 20, 2025); ordered the ERCOT queue audit (Aug 3, 2026) and directed TCEQ to halt data center permits (Sept 21, 2026) | Permit pause pending audits; Trump called it "a mistake"; here the money and the 2026 reversal point in opposite directions | TEC rows ✓; KSAT/Transparency USA (Aug 7, 2026) reconcile: Vistra $25K, NextEra $15K, El Paso Electric $10K exact, NRG $35K and CenterPoint $20K as sums of two semiannual reports; Sept 21 directive ✓ (gov.texas.gov) |
 | Texas | TEC filings 2023–2026 → the SB 6 gatekeepers. Lt. Gov. Dan Patrick: E. Allen Nye Jr. (Oncor CEO) $150,000 and his father Erle A. Nye (former TXU chairman) $360,000, Harlan Crow $475,000, Vistra PACs $50,000, Oncor PAC $30,000, NRG PAC $15,000, CenterPoint PAC $10,000. Sen. Charles Schwertner (Business & Commerce chair, SB 6 joint author): Allen Nye $20,000 and Erle A. Nye $35,000, Vistra $12,500, Oncor $12,500, NRG $12,500, CenterPoint $10,000, Crow $10,000. Rep. Todd Hunter (State Affairs chair): Allen Nye $30,000, Vistra $25,000, Oncor $25,000, NRG $15,000, CenterPoint $12,500, NextEra $10,000. Rep. Ken King (House sponsor): Oncor $18,000, NRG $17,000, Vistra $14,500, CenterPoint $6,000, Google $5,000 (Jul 3, 2026) | SB 6 cleared Senate Business & Commerce 10-0 and House State Affairs 12-0; House passed May 27, 2025, Senate concurred May 29 | Every gatekeeper of the large-load regime listed here took utility money in 2023–2026; no exemption repeal reached a floor | TEC rows ✓ (migration 170) |
@@ -580,7 +590,7 @@ on 2026-10-14 are marked ✓.
 | Wisconsin | Ethics Commission filings 2023–2026 (1,909 rows): WEC Energy Group PAC $277,925 in candidate money ($44,575 in 2023, $116,650 in 2024, $65,200 in 2025, $51,500 in 2026; the first three match WEC's own disclosure page to the dollar) plus 1,133 employee-conduit rows; Alliant Energy PAC $243,500; MGE conduit 447 rows. Largest recipients: the Republican Assembly Campaign Committee $133,890, the Committee to Elect a Republican Senate $74,000, the Assembly Democratic Campaign Committee $65,600, the State Senate Democratic Committee $63,600, Gov. Tony Evers $60,250, Rep. David Steffen $26,525, Senate Majority Leader Devin LeMahieu $18,010, Speaker Robin Vos $10,750 (PAC/EXEC). Vantage, Oracle, OpenAI and Meta have no Wisconsin committee; Microsoft's is registered with no transactions | PSC (appointed) approved We Energies' Very Large Customer tariff with modifications Apr 24, 2026 and the Alliant–Meta Beaver Dam contract May 7, 2026; Port Washington's $458M TIF (Nov 2025) was answered by the first-in-nation referendum of Apr 7, 2026 requiring voter approval of future TIDs over $10M; four Republicans (Jacque, Brill, Kaufert, Sortwell) announced LRB 6903/1 to repeal the sales-tax exemption Oct 6, 2026 | TIF stands; future deals need a vote; exemption repeal proposed | CFIS rows ✓ (WEC PAC to the dollar for 2023–2025, conduit within 10%; three rows re-checked); outcomes ✓ (migration 175); Port Washington and Menomonie local candidates file with municipal clerks and are not in the state system |
 | Tennessee | Registry of Election Finance 2023–2026 (1,669 rows, $2.6M, migration 193 session): xAI, Tesla and SpaceX give no corporate or PAC money to Tennessee state candidates (Tesla employees gave about $720) (the only "XAI" employer hits are NEXAIR); SpaceX's federal PAC gave $15,000 to TN4UPAC and NOOGA PAC. Amazon.com Services LLC corporate $773,608 in 337 rows (A Better Nashville PAC $60,000, Tennessee Chamber PAC $35,000, Speaker Sexton's CAM PAC $30,000, Lt. Gov. McNally's MCPAC $27,500, Senate Republican Caucus $25,000; Watson $15,500, McNally $15,000, Bailey $12,000, Sexton $8,500, Vaughan $7,500, SB 2128 sponsor Sen. Brent Taylor $4,000); Google Client Services LLC $29,500, $28,500 of it in September 2026 and $1,000 to Jeff Yarbro on Oct 8; Oracle employees $41,806, $31,268 of it to Marsha Blackburn's 2026 governor campaign (CORP/PAC/EXEC). HB 1847 sponsor Rep. Ed Butler and Gov. Lee: $0 from the payer set | HB 1847/SB 2128 (Public Chapter 961) "the xAI way": data centers of 50 MW or more may self-generate without state or local oversight; signed May 7, 2026 | Codified the Colossus turbine model after the Shelby County Health Department permitted 15 turbines (July 2, 2025) and the Air Pollution Control Board dismissed the appeal 6-1 (Dec 15, 2025) | Registry rows ✓ (three re-read on the Registry's own report pages); outcomes and sponsor/vote/permit edges ✓ (migration 193); xAI political giving: searched, none found (negative finding, not OPEN) |
 | North Carolina | NCSBE filings 2023–2026 (668 rows, $571,007 after 33 rows filed on two amended reports were removed as duplicates on 2026-10-15, migration 178 session): Duke Energy's federal PAC $5,000 to each of Reps. Cunningham, Majeed and Willingham on their 2026 First Quarter reports (received Jan 5, 29 and 21, 2026 respectively; $11,000, $7,000 and $13,000 from the PAC since 2023), and $255,500 to North Carolina committees in 2023 on the PAC's own reports ($232,100 in the 71 stored payer-side rows; 7 lines the recipients also reported were kept on the recipient side), with one more payer-side gift in 2024 ($2,500, Committee to Elect Republican Women) (PAC). Amazon, Meta, Apple and the DCC have no NC committee; the state-registered Microsoft PAC and Google NetPAC have no NC transactions since 2023 (Microsoft's federal PAC gave Gov. Stein $6,400 and Sen. Hise $1,000 in 2024, on the recipients' reports) | The three Democrats supplied the override votes on SB 266 / SL 2025-78 (Senate 30-18, House 74-46, July 29, 2025, over Gov. Stein's veto); all three lost their Mar 3, 2026 primaries (Cunningham 2,404 to Sadler 7,727; Majeed 1,896 to Levy 4,966; Willingham 4,161 to Smith 5,231) | Carbon target repealed; construction-work-in-progress recovery enabled for data-center-driven build-out | NCSBE rows ✓ (all three EPI gifts found on the recipients' reports); SB 266 sponsor, veto and voted_on edges and the primary results from the NCSBE precinct file ✓ (migration 178); the Utilities Commission has not ruled: Duke Energy Carolinas and Progress filed a large-load tariff settlement on Oct 6, 2026 (Docket E-7, Sub 1329; parties Public Staff, Amazon, Google, Microsoft, Department of Defense; Meta, named in Duke's release, did not sign; decision expected mid-November), loaded as a pending outcome (migration 212) |
-| Arizona | See The Money 2024 and 2026 cycles (3,152 rows, $9.8M, migration 193 session): Pinnacle West PAC $741,850 (Republican Party of Arizona $125,000, Maricopa County Democratic Party $90,000, House and Senate Victory Funds $67,500; Gov. Hobbs $16,000; Speaker Montenegro $12,500), APS corporate $362,447 to parties and PACs, SRP PIC $305,750 (Hobbs $21,800), Google NetPAC $185,000 (all to party and PAC funds), Microsoft PAC $31,900 (Hobbs $10,400), Amazon PAC $30,192; Google employees $210,703. Gov. Hobbs $48,200 from the payer PACs (SRP PIC $21,800, Pinnacle West PAC $16,000, Microsoft PAC $10,400) plus employee giving by reported employer (APS, Amazon, Google, SRP, Oracle), which is not summed here because employer matching is approximate; HB 4168 sponsors Carbone $12,500, Willoughby $9,979, Carter $8,500, Livingston $7,750 (PAC/CORP/EXEC). Corporation Commission candidates run on Clean Elections public funding and took $220 from the payer set, consistent with Pinnacle West's statement that it gives nothing to ACC candidates; Commissioner Thompson disclosed a data center consulting client | Tucson rejected Project Blue 7-0 (Aug 6, 2025); HB 4168 (Laws 2026, Ch. 140) paused new exemption applications for three years, House 47-11, Senate 23-5, signed June 13, 2026 | $38.5M/yr exemption paused; 113 applications filed in the two weeks before the pause (Arizona Commerce Authority count via Axios) | See The Money rows ✓ (Pinnacle West's own table: Maricopa County Democrats $100,000 vs $90,000 in the portal, 90%, split moving with deposit dates); outcomes ✓ (migration 193); per-legislator HB 4168 votes loaded 2026-10-15 (migration 211: House 47-11, Senate 23-5, June 11, 2026, from azleg.gov) |
+| Arizona | See The Money 2024 and 2026 cycles (3,152 rows, $9.8M, migration 193 session): Pinnacle West PAC $741,850 (Republican Party of Arizona $125,000, Maricopa County Democratic Party $90,000, House and Senate Victory Funds $67,500; Gov. Hobbs $16,000; Speaker Montenegro $12,500), APS corporate $362,447 to parties and PACs, SRP PIC $305,750 (Hobbs $21,800), Google NetPAC $185,000 (all to party and PAC funds), Microsoft PAC $31,900 (Hobbs $10,400), Amazon PAC $30,192; Google employees $210,703. Gov. Hobbs $48,200 from the payer PACs (SRP PIC $21,800, Pinnacle West PAC $16,000, Microsoft PAC $10,400) plus employee giving by reported employer (APS, Amazon, Google, SRP, Oracle), which is not summed here because employer matching is approximate; HB 4168 sponsors Carbone $12,500, Willoughby $9,979, Carter $8,500, Livingston $7,750 (PAC/CORP/EXEC). Corporation Commission candidates may opt into Clean Elections funding. Candidate participation and scope of the earlier $220 sample remain unverified; Commissioner Thompson disclosed a data center consulting client | Tucson rejected Project Blue 7-0 (Aug 6, 2025); HB 4168 (Laws 2026, Ch. 140) paused new exemption applications for three years, House 47-11, Senate 23-5, signed June 13, 2026 | $38.5M/yr exemption paused; 113 applications filed in the two weeks before the pause (Arizona Commerce Authority count via Axios) | See The Money rows ✓ (Pinnacle West's own table: Maricopa County Democrats $100,000 vs $90,000 in the portal, 90%, split moving with deposit dates); outcomes ✓ (migration 193); per-legislator HB 4168 votes loaded 2026-10-15 (migration 211: House 47-11, Senate 23-5, June 11, 2026, from azleg.gov) |
 | Illinois | State Board of Elections bulk receipts 2023–2026 (3,615 rows, 2026-10-20; lines on amended or superseded reports, which ISBE marks archived, are left out so each gift counts once): Ameren $2,170,167 (Ameren IL PAC, ISBE 1033, $478,000 by its own reports; the rest Ameren Illinois corporate treasury, which recipients list under the same names), Amazon $674,000, Vistra $598,100, Constellation $548,305, Google $457,200, NRG $235,413, MidAmerican $147,771, Microsoft PAC $27,750, Oracle $10,000; ComEd's PAC $6,592 and Exelon $3,000 in total (ComEd signed a $200M deferred prosecution agreement on July 17, 2020); data center operators under $1,000 each. From the payer set: Senate President Harmon $303,850 (Ameren $105,000, Vistra $95,100, Amazon $40,000), Speaker Welch $282,600 (Ameren $108,700, Vistra $59,400, Amazon $50,000), Senate Republican Leader Curran $192,282, House Republican Leader McCombie $187,470; CRGA sponsors Hoffman $96,374, Cunningham $76,718, Stadelman $40,350, Williams $17,000; POWER Act sponsors Villivalam $17,750 and Gabel $12,500; Gov. Pritzker $0 (his campaign is self-funded: $115.5M from Pritzker in five transfers since 2023). Caucus funds: ISDF (Senate Democrats) Ameren $110,000 and Google $73,100; Democrats for the Illinois House Google $97,100 (PAC/CORP) | CRGA (SB 25, PA 104-0458): House 70-37 on Oct 29, 2025 (Welch, Hoffman, Williams, Gabel yea; McCombie nay), Senate concurrence 37-22 on Oct 30, 2025 (Harmon, Stadelman, Cunningham, Villivalam yea; Curran and Hastings nay); signed Jan 8, 2026. Its data center content is backup-generator air rules. The POWER Act (HB 5513 / SB 4016), opposed by the Data Center Coalition, missed the May 31, 2026 deadline; the ICC approved ComEd's large-load deposits in March 2026 (dockets 25-0677/0679) | The 2019 incentive (SB 690, PA 101-0031) stands: 34 agreements, $10.67B committed, $666.6M estimated benefits in DCEO's 2025 report. Pritzker paused new agreements from July 1, 2026; the POWER Act is the vehicle for the Nov–Dec 2026 veto session | ISBE rows ✓ (Ameren IL PAC's own reports (ISBE Expenditures.txt, 147 gifts to committees since 2023, $478,000) matched gift by gift (same amount and recipient, within 120 days): 136 found, $449,000 (93.9%); recipients write the PAC and the company alike ("Ameren Illinois", "Ameren"), so the other ~$1.72M of Ameren rows, which the PAC never reported, is read as Ameren Illinois corporate treasury); outcomes, sponsor/signature/order edges and 11 politician-set CRGA votes from the ILGA roll-call PDFs ✓ (migration 262; the House PDF prints no roll number, stored as 0 with a note); ICC order date from press (about Mar 19, 2026), the e-docket is behind a CAPTCHA |
 | Illinois | Meta Platforms $750,000 → Making Our Tomorrow (ISBE 41081), Meta's Illinois super PAC, Feb 12, 2026, the largest single payer-set gift in the Illinois load (CORP; Chicago Tribune, Mar 5, 2026; NYT, Feb 18, 2026, on Meta's $65M state push) | Spent about $750,000 for four Democratic House candidates in the Mar 17, 2026 primary | One of four won (Kendrick); Rep. Jamie Andrade, Aja Kearney and Adam Braun lost (IPM Newsroom, Mar 19, 2026). No CRGA or POWER Act legislator received Meta money in the ISBE record | ISBE row ✓ |
 | Michigan | MiTN contribution exports 2023–2026 (1,992 rows, 2026-10-20): DTE $1,084,100 (state PAC 0000597 and corporate treasury) plus $24,502 from DTE employees to the politician set; Consumers Energy / CMS $792,480 plus $17,134 from employees; ITC Holdings $207,450; AEP $33,000; Google NetPAC $20,070. Microsoft's state PAC (0520978) has no outgoing rows; Oracle, OpenAI, Related Digital, Amazon and Meta have no MiTN rows as contributors; Walbridge's $100,000 to Get Michigan Working Again is dated Oct 28, 2022, before the window. Largest recipients are the four caucus committees (House Republican Campaign Committee $188,150, Michigan Senate Democratic Fund $183,000, Michigan House Democratic Fund $179,100, Senate Republican Campaign Committee $152,500), then Business Leaders for Michigan PAC II $85,000 and Powering the Economy $65,050 (super PACs) and Protect MI Free Speech $65,000 (Consumers corporate; the ballot committee opposing the 2026 utility-donation ban). Politician set from the payer set: Nesbitt $57,400, Brinks $53,950, Hall $49,725, Tate $44,900, McCann $32,000, Wendzel $24,800, Hertel (SB 237 sponsor) $23,425, Puri $23,175, Scott $22,000, Andrews (HB 4906 sponsor) $18,810, Whitmer $5,000 (AEP), Runestad $0 (PAC/CORP/EXEC). The DTE-linked Michigan Energy First and the Consumers-funded Citizens for Energizing Michigan's Economy ($43.5M over four years per EPI) do not disclose donors and are named only | Sales and use tax exemption in two acts: SB 237 / PA 181 of 2024 (Senate concurrence 23-12, Dec 12, 2024; signed Dec 30, 2024) and HB 4906 / PA 207 of 2024 (Senate concurrence 22-13, Dec 12, 2024; signed Jan 17, 2025). Brinks, Hertel and McCann yea, Nesbitt and Runestad nay; in the House, Andrews, Puri, Scott, Tate and Wendzel yea, Hall nay. The MPSC (appointed) approved DTE's 1,383 MW contracts for the Oracle–OpenAI Saline campus ex parte (U-21990, Dec 18, 2025; rehearing denied Mar 27, 2026), Consumers' large-load terms (U-21859, Nov 6, 2025) and DTE–Google (U-22058, Oct 1, 2026) | Exemption through 2050 (2065 on brownfields). Saline Township denied the rezoning 4-1 on Sept 10, 2025, was sued two days later and signed a consent judgment on Oct 15, 2025. Repeal (HB 5396–5398) and water and cost bills sit in committee | MiTN rows ✓: DTE's own list of its Michigan PAC gifts (dteenergy.com; 600 gifts in 2023–2025, $846,582) matched gift by gift: all but 45 ($28,982, 3.4%, mostly county and city candidates who file locally) are in the load, and the MiTN rows outside the list are DTE corporate gifts to super PACs. Outcomes, sponsor/signature/order edges and 22 politician-set votes from the Senate and House journals ✓ (migration 261) |
@@ -611,9 +621,13 @@ executed locally. The public record shows it:
   governors and 187 utilities in it (Jul 23, 2026).
 - **Federal action as a backstop.** When Congress refused state-law
   pre-emption twice, the policy moved to EO 14365 and to DOJ
-  litigation. The House codified the pledge (417-3). The Senate failed
-  to invoke cloture (57-43). And the binding decisions
-  remained in PSC dockets and legislative subcommittees.
+  litigation. Separately, the House passed H.R. 9340 (417-3), a
+  requirement to consider a ratepayer-protection standard, not to adopt
+  it. The Senate rejected cloture on the motion to proceed (57-43);
+  the motion was withdrawn. The Senate passed a separate H.R. 2347
+  substitute (62-33) in November, with cost requirements for covered
+  projects. The House had not agreed to the substitute as of
+  November 23, 2026. Neither proposal had become law.
 - **Local bodies made the decisions.** They included a House Labor
   and Commerce subcommittee in Richmond, a five-member commission in
   Atlanta, a four-to-one commission in Plaquemine, a lame-duck county
@@ -662,11 +676,14 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
   lost primaries; Tucson's 7-0 rejection. The 2026 ballot carries the
   Ohio Senate and governor races, Pennsylvania, Texas and Wisconsin
   governors, and PSC seats in Georgia, Louisiana and Arizona.
-- **Federal overlay:** the White House "Ratepayer Protection Pledge"
-  (Mar 2026; 23 Republican governors and 187 utilities by July 23,
-  2026) and the House-passed Ratepayer Protection Act (417-3, Sept 16,
-  2026, stalled in the Senate) are voluntary or pending. The binding
-  decisions remain in state capitals and PSC dockets.
+- **Federal overlay:** The White House Ratepayer Protection Pledge is
+  voluntary. House-passed H.R. 9340 would require consideration of a
+  cost-recovery standard, not adoption. The Senate rejected cloture on
+  the motion to proceed to that bill, and the motion was withdrawn.
+  The Senate passed a separate H.R. 2347 substitute on November 19,
+  2026, with retail cost requirements for covered projects and separate
+  transmission rules. The House had not agreed to the substitute as of
+  November 23; neither proposal had become law.
 
 ## 7. Data plan (what must be ingested before anything ships)
 
@@ -687,13 +704,14 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
 - No dollar figure is rendered without a money-type label (section 3.2).
 - LDA totals are whole-filing amounts and are labelled as such; they
   are never presented as "spent on data centers".
-- Every chain link carries a URL to a filing, bill page, docket or
-  order. Press reporting is used only to locate a primary document.
-  Wikipedia is never cited.
-- Correlation is stated as correlation. "Took money and then voted" is
-  reported as a dated sequence, not as causation, unless a primary
-  record (a statement, an email, a filing) establishes intent. The
-  study alleges no violation of law by any person or company.
+- We link to underlying public records where available and attribute
+  original reporting where it supplies evidence we have not directly
+  reviewed. Wikipedia is never cited.
+- We present documented giving and official actions by date, without
+  inferring motive or causation from timing alone. Evidence of drafting
+  or a business relationship is not evidence that money induced an
+  official act. The study alleges no violation of law by any person or
+  company.
 - Reconciliation: payer PAC cycle totals are checked against FEC
   committee pages within 10% before a payer total is shown.
 
@@ -729,8 +747,9 @@ session, and how it was checked.
 
 | Item | Check | Result |
 |---|---|---|
-| H.R. 9340 House Roll 312 | clerk.house.gov roll page | 417-3, 12 not voting; ingested 432 rows |
-| H.R. 9340 Senate Vote 254 | senate.gov roll page | cloture rejected 57-43; ingested 100 rows; Husted, Moreno, Cruz yea; Heinrich nay |
+| H.R. 9340 House Roll 312 | [House Clerk](https://clerk.house.gov/Votes/2026312) | Passed 417-3; 12 not voting; 432 member records |
+| H.R. 9340 Senate Vote 254 | [Senate roll call](https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00254.htm) and [bill actions](https://www.govinfo.gov/content/pkg/CREC-2026-09-30/pdf/CREC-2026-09-30-dailydigest.pdf) | Cloture on the motion to proceed rejected 57-43; motion to proceed withdrawn; Husted, Moreno, Cruz yea; Heinrich nay |
+| H.R. 2347 Senate Vote 270 | [Senate roll call](https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00270.htm) and [Senate-passed text](https://www.govinfo.gov/content/pkg/BILLS-119hr2347eas/html/BILLS-119hr2347eas.htm) | Passed with a substitute amendment, 62-33, on Nov 19, 2026; no House agreement to that text as of Nov 23 |
 | EO 14365 | Federal Register API | signed 2025-12-11, published 2025-12-16, 90 FR 58499, doc 2025-23092 |
 | EO 14318 | Federal Register row already present | 90 FR 35385, doc 2025-14212 |
 | EPA NSPS turbine final rule | Federal Register API | doc 2026-00677, 91 FR 1910, 2026-01-15; correction 2026-14371 |
@@ -1126,10 +1145,10 @@ Money links that are reported but not yet pulled from a primary portal:
    per-legislator votes (migration 211); the twin review (migrations 214
    and 248, section 12); DeWine's May 27, 2026 pause, found at the
    governor's canonical portal address (migration 213).
-6. **Causation.** The only documents that establish intent are the
-   Entergy ghost-written motions (WWNO) and the Oncor–Select Mat
-   payments (Texas Monthly). Section 8 states the rule for every other
-   chain.
+6. **Causation.** Gulf States Newsroom documented Entergy's role in
+   drafting the motions; Texas Monthly documented the Oncor–Select Mat
+   business relationship. Neither establishes that money induced an
+   official act. Section 8 states the standard applied to all entries.
 7. **Federal.** Leading the Future's self-reported $125–140M raised
    versus FEC receipts. Its Q3 report (e-filing 2022785, filed
    Oct 15, 2026, not yet processed by the FEC) shows $193,415.90 of Q3
