@@ -12,7 +12,10 @@ money records, written by `scripts/export/versioned-export.js`.
 
 The record files themselves (`donations-0.csv.gz` to `donations-f.csv.gz`,
 `archived-records.csv.gz`, `entities.csv.gz`, `entity_merges.csv`) are too
-large for the repository. Their checksums are in the manifest.
+large for the repository. Their checksums are in the manifest. Each version
+is kept whole in the private Supabase Storage bucket `exports`, in a folder
+named after the version (for example `v1-2026-11-26/`). The bucket is not
+public.
 
 To write a new version:
 
