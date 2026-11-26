@@ -403,7 +403,7 @@ async function upsertAgencyEdge(agencyId, outcomeId, ruleAction, doc, dryRun) {
 //       like "sugar" matching a chlorpyrifos rule, or "late fee"
 //       matching a phonorecord royalty rule.
 //
-// Mirrors supabase/migrations/041_lobbying_to_fr_rule_topical_links.sql
+// Mirrors supabase/migrations-archive/041_lobbying_to_fr_rule_topical_links.sql
 // which backfilled the existing 18,000+ FR outcomes. New ingest runs
 // just need to apply the same matching to whatever FR documents they
 // touch.

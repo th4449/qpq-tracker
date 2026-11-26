@@ -85,7 +85,7 @@ where type = 'person' and id in (
 
 select refresh_homepage_stats_cache();
 `;
-  const migPath = path.join(__dirname, "../../supabase/migrations/142_worksheet_remainder_retypes.sql");
+  const migPath = path.join(__dirname, "../../supabase/migrations-archive/142_worksheet_remainder_retypes.sql");
   fs.writeFileSync(migPath, migration);
   console.log(`wrote ${migPath}`);
 

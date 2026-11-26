@@ -1,0 +1,24 @@
+name: Migration replay
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/seed.sql'
+      - 'supabase/tests/baseline_replay.sql'
+      - 'scripts/audit/migration-replay/**'
+      - '.github/workflows/migration-replay.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ee4d09664f1c0b4ece8d585
+      - name: Install embedded PostgreSQL
+        run: npm install --prefix "$RUNNER_TEMP/qpq-postgres" --no-audit --no-fund @electric-sql/pglite@0.6.0
+      - name: Replay active migrations on an empty database
+        run: node scripts/audit/migration-replay/verify.mjs "$RUNNER_TEMP/qpq-postgres/node_modules/@electric-sql/pglite"
