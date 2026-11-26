@@ -119,6 +119,8 @@ begin
          coalesce(d.metadata->>'fec_receipt_type_code', d.metadata->>'fec_transaction_type', d.metadata->>'fec_receipt_type', '') as code,
          coalesce(d.metadata->>'fec_occupation', '') as occupation,
          d.metadata->>'fec_transaction_id' as txn,
+         -- The day the page was filed: the first eight digits of the image number.
+         left(d.metadata->>'fec_image_number', 8) as img8,
          -- The id of the line this memo hangs from: its back reference, or its
          -- own id without a numeric suffix (SA11AI.4405.0 hangs from SA11AI.4405).
          coalesce(nullif(d.metadata->>'fec_back_reference_transaction_id', ''),
@@ -135,7 +137,9 @@ begin
   create temp table t355_p on commit drop as
   select d.id, d.donor_id, d.recipient_id, d.amount, d.date, d.cycle,
          coalesce(d.metadata->>'fec_receipt_type', '') || ' ' || coalesce(d.metadata->>'fec_memo_text', '') as txt,
-         d.metadata->>'fec_transaction_id' as txn
+         d.metadata->>'fec_transaction_id' as txn,
+         left(d.metadata->>'fec_image_number', 8) as img8,
+         coalesce(d.metadata->>'fec_entity_type', '') as ent
   from donations d
   where d.recipient_id in (select distinct recipient_id from t355_m)
     and coalesce(d.metadata->>'fec_memo_code', '') <> 'X'
@@ -160,8 +164,9 @@ begin
   create temp table t355_j on commit drop as
   select id from entities where metadata->>'fec_committee_designation' = 'J';
 
-  -- A: the back reference names a stored line, in the same cycle, that is a
-  -- transfer from a joint fundraising committee (whatever the memo's receipt
+  -- A: the back reference names a stored line, in the same cycle and filed
+  -- the same day (transaction ids can repeat from one report to the next),
+  -- that is a transfer from a joint fundraising committee (whatever the memo's receipt
   -- type: a memo line under such a transfer is that transfer's attribution),
   -- or, for a memo with a joint fundraising receipt type, a line from any
   -- registered committee.
@@ -169,6 +174,7 @@ begin
   select distinct on (m.id) m.id, 'jfc_memo_repeat', p.id, m.amount, m.donor_id, m.recipient_id
   from t355_m m
   join t355_p p on p.recipient_id = m.recipient_id and p.txn = m.backref and p.cycle is not distinct from m.cycle
+                and p.img8 is not distinct from m.img8
   join entities pe on pe.id = p.donor_id
   left join t355_j j on j.id = p.donor_id
   where m.backref is not null
@@ -212,16 +218,22 @@ begin
 
   -- 5. A firm's own line counted beside its partners' attribution lines.
   -- Only where the filing ties them: memo lines on the same recipient and
-  -- day point at the firm's line and add up to it. The firm is not a
-  -- registered committee (a committee's line with memo lines under it is a
-  -- transfer, and rule 3 deals with those).
+  -- day, filed the same day, point at the firm's line and add up to it.
+  -- Neither the firm nor a partner is a registered committee (a committee's
+  -- line with memo lines under it is a transfer, and rule 3 deals with
+  -- those; a memo line that names a committee is a conduit's or a transfer's
+  -- and migration 353 deals with those).
   insert into t355_out
   select p.id, 'attribution_parent', null, p.amount, p.donor_id, p.recipient_id
   from t355_p p
   join t355_m c on c.recipient_id = p.recipient_id and c.ptxn = p.txn and c.date = p.date
+               and c.img8 is not distinct from p.img8
   join entities pe on pe.id = p.donor_id
+  join entities ce on ce.id = c.donor_id
   where p.txn is not null and length(p.txn) >= 4
+    and p.ent not in ('PAC', 'COM', 'CCM', 'PTY')
     and coalesce(pe.external_ids->>'fec_committee_id', '') = ''
+    and coalesce(ce.external_ids->>'fec_committee_id', '') = ''
     and not (c.code ~* jfc_re or c.txt ~* jfc_label_re)
     and not exists (select 1 from t355_out o where o.donation_id = c.id)
     and not exists (select 1 from t355_out o where o.donation_id = p.id)

@@ -200,3 +200,46 @@ values
   '{"note": "Active committee. Two rows to Cathy McMorris Rodgers for Congress are joint fundraising memo lines stored without a memo code; migration 357 deals with that class."}'::jsonb);
 
 select tag, duplicate_name, earlier_fec_id, current_fec_id, action, detail from qpq_fec_id_corrections where tag = '358' order by id;
+
+-- ===========================================================================
+-- Applied separately the same day as 358b_payer_copies_beyond_fourteen_days.
+-- After the moves above, a recipient's line and the payer's own line for the
+-- same payment sat on the same two records 15 to 45 days apart (the recipient
+-- books the cheque later). The cross-filer rule looks 14 days either way and
+-- missed them. One payer line for one recipient line, same amount, payer
+-- first: the recipient-side copy is set aside and the payer's line kept.
+-- Eleven rows: Fox Corporation PAC to the DCCC ($15,000, 21 days), Debbie
+-- Dingell for Congress ($2,500, 42 days) and Joni for Iowa ($3,500, 19 days);
+-- U.S. Bancorp Federal PAC to Joni for Iowa, Jimmy Panetta, Loudermilk,
+-- Meuser, Sinema and William Timmons; U.S. Bancorp Political Participation
+-- Program to ANN PAC and CA LUV PAC.
+-- The statement scans the table for the moved rows and takes about a minute.
+-- ===========================================================================
+with mv as (
+  select d.id, d.donor_id, d.recipient_id, d.amount, d.date
+  from donations d
+  where d.metadata->>'donor_repoint_reason' like '%Migration 358%'
+    and d.metadata->>'source' = 'fec_pac_inflows'
+    and d.date is not null
+    and qpq_donation_countable(d.metadata)
+), pairs as (
+  select m.id as copy_id, t.id as payer_id, (m.date - t.date) as gap
+  from mv m
+  join donations t
+    on t.donor_id = m.donor_id and t.recipient_id = m.recipient_id and t.amount = m.amount
+   and t.date between m.date - 45 and m.date - 15
+   and t.metadata->>'source' = 'fec_pac_outflows'
+   and qpq_donation_countable(t.metadata)
+  where not exists (select 1 from donations x where x.metadata->>'duplicate_of' = t.id::text and x.metadata->>'quarantine_migration' = '358')
+), nearest as (
+  select distinct on (payer_id) payer_id, copy_id, gap from pairs order by payer_id, gap, copy_id
+), pick as (
+  select distinct on (copy_id) copy_id, payer_id, gap from nearest order by copy_id, gap, payer_id
+)
+update donations d set
+  metadata = d.metadata || jsonb_build_object(
+    'quarantined', true,
+    'quarantine_reason', 'Recipient-side copy of a payment whose payer Schedule B line is stored on the same two records after the FEC id correction; the recipient booked it ' || pick.gap || ' days after the payer (cross-filer rule, payer line kept)',
+    'quarantine_migration', '358',
+    'duplicate_of', pick.payer_id)
+from pick where d.id = pick.copy_id;
