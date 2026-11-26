@@ -20,20 +20,14 @@ import type { NewsroomArticleMeta } from "./index";
 
 export const whoPaidForTheDataCentersMeta: NewsroomArticleMeta = {
   slug: "who-paid-for-the-data-centers",
-  title: "Who Paid for the Data Centers",
+  title: "Political contributions and data center decisions",
   source: "Anti-Corruption Action",
   author: "Anti-Corruption Action",
   publishedAt: "2026-10-22",
   republishedAt: "2026-10-22",
   originalUrl: "https://www.purchasingpolicy.org/newsroom/who-paid-for-the-data-centers",
   summary:
-    "The data center boom was sold as private investment. But the political " +
-    "money behind it is a public record: the utilities that will build the " +
-    "plants, the hyperscalers that will fill them, and the governors, " +
-    "legislative leaders and utility commissioners they paid. The sales-tax " +
-    "exemptions, gas plants and cost-allocation rules followed in 16 states " +
-    "and Washington. This case study reads the filings side by side with the " +
-    "votes.",
+    "Selected company and PAC giving in 16 states, alongside separately sourced utility, tax and siting decisions. The case study records where recipient scopes and disclosure records differ.",
   licenseNote:
     "This is an original Quid Pro Quo (QPQ) Tracker case study by Anti-Corruption " +
     "Action, a 501(c)(3). Every contribution, vote and order described is " +
@@ -102,18 +96,15 @@ export function WhoPaidForTheDataCentersBody() {
   return (
     <div>
       <p className="text-[13px] italic text-[#64748B] mb-5">
-        A case study from the QPQ data center study. The live, state-by-state figures, with every politician and
-        every vote, are on <L href="/data-centers">the data center page</L>. The full report and its verification
+        Selected state finance records and loaded votes are available on <L href="/data-centers">the data center page</L>. The full report and its verification
         log are <L href={STUDY}>here</L>.
       </p>
 
       <div className="border border-[#D9DEE4] bg-[#F8FAFC] rounded-md p-4 mb-6">
         <p className="text-[12.5px] leading-[1.65] text-[#475569] mb-2">
-          <b className="text-[#10132A]">Verification.</b> Every dollar figure in this article comes from the study.
-          The study checks each one against the filing system it came from: 16 state campaign finance systems and the
-          Virginia Public Access Project for state money, the FEC for federal PACs and super PACs, the Senate lobbying
-          database for client spend, and the legislatures&rsquo; own roll-call records for votes. The study&rsquo;s
-          figures were re-derived from the database on October 22, 2026.
+          <b className="text-[#10132A]">Scope.</b> The study covers selected payers across 16 state filing
+          systems. It reports all-issue contributions and separately sourced data center decisions. The report records
+          the <L href="/data-centers/report">November 26 corrections and open reconciliations</L>.
         </p>
         <p className="text-[12.5px] leading-[1.65] text-[#475569] mb-0">
           <b className="text-[#10132A]">What the figures are.</b> &ldquo;Corporate&rdquo; money comes from a
@@ -153,7 +144,7 @@ export function WhoPaidForTheDataCentersBody() {
 
           ["Indiana", "Duke Energy Indiana", "Corporate", "$501,800", "House Republican Campaign Committee $100,000; Gov. Braun $30,000"],
           ["Texas", "Oncor Texas State PAC", "PAC", "$300,000", "Gov. Abbott"],
-          ["Ohio", "AEP federal PAC", "PAC", "$257,274", "55 Ohio committees; Senate President Rob McColley $29,500"],
+          ["Ohio", "AEP federal PAC", "PAC", "$257,274", "55 Ohio committees; $29,500 across two accounts linked to Rob McColley"],
         ]}
       />
 
@@ -186,8 +177,7 @@ export function WhoPaidForTheDataCentersBody() {
         {" "}August 20, 2025. Meta subsequently gave $24,000 to Gov. Landry on October 27 and $76,000 to the state Republican Party on October 31.
       </p>
       <p className={P}>
-        <b>Virginia.</b> Dominion&rsquo;s largest recipients were the people who controlled the outcome of every
-        data center bill. Speaker Don Scott received $2,885,409. Attorney General Jason Miyares received $1,445,965,
+        <b>Virginia.</b> Dominion gave $2,885,409 across Speaker Don Scott&rsquo;s campaign and leadership PAC. Attorney General Jason Miyares received $1,445,965,
         the utility&rsquo;s largest gift to one race. Senate Majority Leader Scott Surovell received $940,000,
         including six $100,000 cheques. Senate Finance chair Louise Lucas received $863,727. In 2025 the one bill with
         teeth that reached the governor, HB 1601 on site assessments, was vetoed. SB 960 on cost allocation died in

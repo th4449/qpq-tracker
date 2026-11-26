@@ -328,8 +328,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
           actions and elections the study identified; each links to its official record.
         </p>
         <p className="mb-0">
-          Every payer total was reconciled against the payer&rsquo;s own reports where the state publishes them. The checks are in the
-          report&rsquo;s <Link href="/data-centers/report#s-11" className="text-[#2563EB] underline">verification log</Link>.
+          See the report&rsquo;s <Link href="/data-centers/report" className="text-[#2563EB] underline">verification log and open reconciliations</Link>.
           {refreshed ? ` Figures on this page were last recomputed on ${refreshed}.` : ""} Correlation is not proof of causation; the record
           shows what was paid and what was decided.
         </p>

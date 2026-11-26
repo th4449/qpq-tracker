@@ -185,7 +185,7 @@ export async function GET(request: NextRequest) {
       if (isExcludedDonationRow(eligibility, side)) continue;
       const moneyType = internalTransfer ? "internal_transfer" : classifyDonation(row.type, metadata);
       const key = `${neighbor}:${moneyType}`;
-      const edge = byNeighborAndType.get(key) ?? {
+      const edge: EgoEdge = byNeighborAndType.get(key) ?? {
         source: row.donor_id,
         target: row.recipient_id,
         type: moneyType === "direct" ? "donation" : moneyType,

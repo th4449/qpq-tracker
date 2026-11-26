@@ -196,7 +196,7 @@ export const dataCenterDatasetNode = {
   "@id": DATA_CENTER_DATASET_ID,
   name: "QPQ data center study: payers, recipients, votes and outcomes, 16 states and Washington, 2023 to 2026",
   description:
-    "Direct corporate-treasury and PAC contributions from utilities, hyperscalers and their trade groups to state and federal candidates and committees, matched to the data center bills, utility-commission orders, executive actions and elections those recipients decided on. Built from 16 state campaign finance systems, the Virginia Public Access Project, the FEC, the Senate lobbying database and legislative roll-call records. Recomputed nightly from the loaded filings.",
+    "Tracked all-issue contributions by selected companies and PACs in 16 states. Separately sourced policy events, member votes and whole-filing lobbying amounts have their own coverage and dates.",
   url: `${SITE_URL}/data-centers`,
   sameAs: `${SITE_URL}/data-centers/report`,
   creator: { "@id": ORG_ID },

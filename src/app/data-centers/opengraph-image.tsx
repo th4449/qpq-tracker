@@ -29,7 +29,7 @@ export default function Image() {
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 72, lineHeight: 1.05, fontWeight: 700, letterSpacing: -2, maxWidth: 1000 }}>
-            Who paid for the data centers
+            Political contributions and data center policy
           </div>
           <div style={{ display: "flex", fontSize: 44, lineHeight: 1.15, marginTop: 10, color: "#7FB3D5", fontStyle: "italic" }}>
             and what the states decided

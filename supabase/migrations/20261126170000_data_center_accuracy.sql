@@ -15,7 +15,7 @@ alter table public.policy_outcomes add constraint policy_outcomes_status_check c
 
 with corrections(slug, title, type, status, details) as (values
   ('hr1-119-blackburn-2814', 'Blackburn Amendment 2814 to H.R. 1: strike the AI preemption provision',
-   'amendment', 'adopted', '{"parent_measure":"H.R. 1 (119th Congress)","action_kind":"amendment_adopted"}'::jsonb),
+   'amendment', 'adopted', '{"parent_measure":"H.R. 1 (119th Congress)","parent_public_law":"119-21","parent_enacted_on":"2025-07-04","action_kind":"amendment_adopted"}'::jsonb),
   ('hr9340-119', 'Ratepayer Protection Act (H.R. 9340)',
    'legislation', 'passed', '{"action_kind":"house_passage","latest_action":"Senate motion to proceed withdrawn","latest_action_date":"2026-09-30"}'),
   ('nc-ncuc-e7-sub1329-large-load-tariff-settlement-2026-10-06', 'Duke Energy large-load settlement filed October 6 (modified in November order)',
@@ -52,14 +52,14 @@ with events(id, slug, state, title, description, type, date, status, url, detail
    '{"action_kind":"final_order","prior_event":"nc-ncuc-e7-sub1329-large-load-tariff-settlement-2026-10-06","dockets":{"E-7 Sub 1329":"https://starw1.ncuc.gov/NCUC/page/docket-docs/PSC/DocketDetails.aspx?DocketId=d316f3c5-2f78-4b6b-9a73-377eca83b980","E-2 Sub 1380":"https://starw1.ncuc.gov/NCUC/page/docket-docs/PSC/DocketDetails.aspx?DocketId=3e964fde-0a73-4c6d-a701-87d81e830304"}}'::jsonb),
   ('f346de7b-a99f-431a-90cc-848842f1f3a8', 'or-puc-order-26-443', 'OR',
    'Oregon PUC Order 26-443: PacifiCorp large-load stipulation and replacement tariffs',
-   'Order 26-443 was made, entered and effective November 13. It permanently suspended Advice No. 25-015, adopted the September 16 stipulation and directed replacement tariffs to be effective January 1, 2027.',
+   'Order 26-443 was made, entered and effective November 13. It permanently suspended Advice No. 25-015, adopted the September 16 stipulation and directed replacement tariffs to be effective January 1, 2027. PacifiCorp filed Advice 26-020 on November 24.',
    'regulation', date '2026-11-13', 'finalized', 'https://apps.puc.state.or.us/orders/2026ords/26-443.pdf',
-   '{"action_kind":"final_order","order_effective":"2026-11-13","tariff_directed_effective":"2027-01-01","prior_event":"or-puc-ue463-schedule-401","locator":"Ordering paragraphs 1–4"}'),
+   '{"action_kind":"final_order","order_effective":"2026-11-13","tariff_directed_effective":"2027-01-01","latest_action_date":"2026-11-24","latest_action":"Compliance Advice 26-020 filed","compliance_filing_url":"https://edocs.puc.state.or.us/efdocs/UHR/ue463uhr350945028.pdf","prior_event":"or-puc-ue463-schedule-401","locator":"Ordering paragraphs 1–4"}'),
   ('721aa9c6-0220-4774-acc9-5878bd73b168', 'va-loudoun-legislative-pause-2026-11-17', 'VA',
    'Loudoun Board adopted a pause on covered legislative data center and substation applications',
-   'The November 17 vote applies retroactively from September 15 for up to 12 months. It excludes administrative applications and the Route 28 Tax District. The Board may consider exceptions for grid reliability and expiring statutory decision periods.',
+   'The November 17 resolution is retroactively effective September 15. The pause is limited by each covered application’s decision deadline, up to 12 months. It excludes administrative applications and the Route 28 Tax District. The Board may consider exceptions for grid reliability and expiring statutory decision periods.',
    'executive_action', date '2026-11-17', 'adopted', 'https://www.loudoun.gov/m/NewsFlash/Home/Detail/10993',
-   '{"action_kind":"local_resolution","effective_date":"2026-09-15","maximum_months":12,"jurisdiction":"Loudoun County","locator":"County announcement and linked November 17 staff report"}'),
+   '{"action_kind":"local_resolution","effective_date":"2026-09-15","maximum_months_per_application":12,"jurisdiction":"Loudoun County","locator":"County announcement and linked November 17 staff report"}'),
   ('9f19e0dc-26f3-4c58-97aa-80540dac003a', 'hr2347-119-senate-substitute', 'US',
    'H.R. 2347: Senate passage of the substitute, 62–33',
    'The Senate passed the bill with an amendment November 19 and sent its message to the House November 24. The House had not agreed to the Senate text as of November 26.',
@@ -273,6 +273,8 @@ $function$
 
 revoke execute on function public.get_data_center_study_compute() from public, anon, authenticated;
 grant execute on function public.get_data_center_study_compute() to service_role;
+revoke all on public.data_center_study_cache from public, anon, authenticated;
+grant select, insert, update on public.data_center_study_cache to service_role;
 
 -- The scheduled refresh will rebuild the cache after deployment. Staging can
 -- also call refresh_data_center_study_cache() explicitly after validation.
