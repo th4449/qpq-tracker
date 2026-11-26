@@ -5,34 +5,34 @@ Run 2026-11-26, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Ev
 ## Counts
 
 - Committees checked: 9133
-- Verified, every compared side under 10%: 732
+- Verified, every compared side under 10%: 750
 - Moved to verified in this run: 145
-- Differ by 10% or more on a side: 6578
-  - receipts side only: 2964 (315 of them have no receipts loaded and a giving side that passes)
-  - giving side only: 755
-  - both sides: 2859
+- Differ by 10% or more on a side: 6559
+  - receipts side only: 3000 (323 of them have no receipts loaded and a giving side that passes)
+  - giving side only: 735
+  - both sides: 2824
 - Nothing to compare, no badge: 261
 - No FEC totals for the cycle, no badge: 1506
-- Within 10% but conduit lump lines counted as receipts, no badge until they are set aside: 56
-- Verified before, not verified now: 37
+- Within 10% but conduit lump lines counted as receipts, no badge until they are set aside: 57
+- Verified before, not verified now: 36
 - FEC fetch failed, stored reading left as it was: 0
 
 ## Causes among the committees that differ
 
 | Cause | Committees |
 |---|---:|
-| Receipts: itemized donors partly loaded | 3833 |
-| Giving: contributions and transfers partly loaded | 2566 |
-| Receipts: receipts not loaded | 1749 |
+| Receipts: itemized donors partly loaded | 3830 |
+| Giving: contributions and transfers partly loaded | 2576 |
+| Receipts: receipts not loaded | 1753 |
 | Giving: contributions and transfers not loaded | 510 |
-| Giving: tracked exceeds the FEC figure: repeated rows, rows from another cycle or giving the FEC files on another line | 389 |
+| Giving: tracked exceeds the FEC figure: repeated rows, rows from another cycle or giving the FEC files on another line | 315 |
 | Giving: tracked giving where the FEC reports no contributions or transfers | 135 |
 | Receipts: conduit lines counted beside the itemized donors | 95 |
 | Receipts: tracked exceeds the FEC figure: repeated rows or rows from another cycle | 92 |
 | Receipts: tracked receipts in a cycle where the FEC reports none | 41 |
+| Giving: rows set aside as not countable make up the gap | 20 |
 | Receipts: conduit memo lines set aside stand in for donors not loaded | 13 |
-| Giving: rows set aside as not countable make up the gap | 12 |
-| Giving: cycle mismatch: rows dated in the cycle carry another cycle tag | 1 |
+| Giving: cycle mismatch: rows dated in the cycle carry another cycle tag | 2 |
 | Giving: cycle mismatch: giving dated in the cycle carries another cycle tag | 1 |
 
 ## The 20 largest gaps
@@ -54,7 +54,7 @@ Ranked by the dollar gap on the worse failing side. The cause is read from the r
 | NEVER BACK DOWN | C00834077 | $22.0M | $145.7M | 85% | $8.0M | $17.6M | 55% | Receipts: itemized donors partly loaded (15% of the FEC figure). Giving: contributions and transfers partly loaded (45% of the FEC figure) |
 | DEVELOPMENT NOW FOR CHICAGO | C00838862 | $2.2M | $102.1M | 98% | $0 | $0 | n/a | Receipts: itemized donors partly loaded (2% of the FEC figure) |
 | Donald J. Trump For President 2024 | C00828541 | $373.1M | $471.2M | 21% | $2.6M | $0 | 100% | Receipts: itemized donors partly loaded (79% of the FEC figure). Giving: tracked giving where the FEC reports no contributions or transfers |
-| DSCC | C00042366 | $118.9M | $212.4M | 44% | $6.5M | $33.1M | 80% | Receipts: itemized donors partly loaded (56% of the FEC figure). Giving: contributions and transfers partly loaded (20% of the FEC figure) |
+| DSCC | C00042366 | $118.9M | $212.4M | 44% | $6.5M | $33.1M | 81% | Receipts: itemized donors partly loaded (56% of the FEC figure). Giving: contributions and transfers partly loaded (20% of the FEC figure) |
 | RESTORATION PAC | C00571588 | $0 | $91.0M | 100% | $17.5M | $40.3M | 57% | Receipts: receipts not loaded. Giving: contributions and transfers partly loaded (43% of the FEC figure) |
 | Fairshake | C00835959 | $174.9M | $260.1M | 33% | $86.3M | $86.3M | 0% | Receipts: itemized donors partly loaded (67% of the FEC figure) |
 | AB PAC | C00492140 | $12.7M | $97.3M | 87% | $516K | $0 | 100% | Receipts: itemized donors partly loaded (13% of the FEC figure). Giving: tracked giving where the FEC reports no contributions or transfers |
