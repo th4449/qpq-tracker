@@ -114,8 +114,11 @@ begin
   select id into hsgac from entities where external_ids->>'internal_key' = 'cmte:senate_hsgac';
   select id into budget from entities where external_ids->>'internal_key' = 'cmte:senate_budget';
 
+  -- On a fresh preview the two ingested source entities are absent.
+  -- Apply each edge only when both of its endpoints exist.
   insert into relationships (source_entity_id, target_entity_id, relationship_type, description, date, source_url)
-  values
+  select edge.source_id, edge.target_id, edge.kind, edge.description, edge.date::date, edge.url
+  from (values
     (moreno_id, champ, 'founded', 'Founded Champ Titles in 2018, a blockchain company digitizing vehicle title and registration records.', '2018-01-01', 'https://en.wikipedia.org/wiki/Bernie_Moreno'),
     (moreno_id, bmc, 'founded', 'Built Bernie Moreno Companies, a network of more than a dozen car dealerships in Greater Cleveland, after moving to Ohio in 2005.', '2005-01-01', 'https://en.wikipedia.org/wiki/Bernie_Moreno'),
     (cmte_id, moreno_id, 'advocated_for', 'BERNIE MORENO FOR SENATE is the principal campaign committee (FEC C00837484) that supported Bernie Moreno 2024 Senate campaign.', null, 'https://www.fec.gov/data/committee/C00837484/'),
@@ -123,7 +126,10 @@ begin
     (moreno_id, banking_da, 'employed_by', 'Member of the Senate Banking Subcommittee on Digital Assets in the 119th Congress, which directly oversees the cryptocurrency industry that funded his election with approximately $40M in independent expenditures.', '2025-01-03', 'https://www.congress.gov/member/bernie-moreno/M001242/committees'),
     (moreno_id, commerce, 'employed_by', 'Member of the Senate Committee on Commerce, Science, and Transportation in the 119th Congress.', '2025-01-03', 'https://www.congress.gov/member/bernie-moreno/M001242/committees'),
     (moreno_id, hsgac, 'employed_by', 'Member of the Senate Committee on Homeland Security and Governmental Affairs in the 119th Congress.', '2025-01-03', 'https://www.congress.gov/member/bernie-moreno/M001242/committees'),
-    (moreno_id, budget, 'employed_by', 'Member of the Senate Committee on the Budget in the 119th Congress.', '2025-01-03', 'https://www.congress.gov/member/bernie-moreno/M001242/committees');
+    (moreno_id, budget, 'employed_by', 'Member of the Senate Committee on the Budget in the 119th Congress.', '2025-01-03', 'https://www.congress.gov/member/bernie-moreno/M001242/committees')
+  ) as edge(source_id, target_id, kind, description, date, url)
+  join entities source on source.id = edge.source_id
+  join entities target on target.id = edge.target_id;
 end $$;
 
 

@@ -2,6 +2,9 @@
 -- Adds held_office, founded, investigated_by, defrauded, rebranded_as
 -- to support political career histories and corporate fraud connections.
 
+-- 002 also installed a check under the shorter name. Replacing only the
+-- later check leaves both active and blocks the new types on a clean database.
+ALTER TABLE relationships DROP CONSTRAINT IF EXISTS relationships_type_check;
 ALTER TABLE relationships DROP CONSTRAINT relationships_relationship_type_check;
 ALTER TABLE relationships ADD CONSTRAINT relationships_relationship_type_check CHECK (
   relationship_type = ANY (ARRAY[

@@ -25,15 +25,26 @@ await db.exec(`
 `);
 for (let i = 1; i <= 15; i++) {
   const number = i.toString().padStart(3, '0');
-  try {
-    await db.exec(await text(number));
-    console.log('Clean replay applied', number);
-  } catch (error) {
-    console.log('Clean replay stopped', number, error.code, error.message);
-    await db.exec('rollback');
-    if (i !== 15 || error.code !== '23514') throw error;
-  }
+  await db.exec(await text(number));
+  console.log('Clean replay applied', number);
 }
+// Migration 015 is also safe on a database that has its ingested entities.
+// Roll the test data back before loading the separate study fixture.
+await db.exec(`
+  begin;
+  insert into public.entities (id, name, type) values
+    ('22c4448a-da80-497d-9b61-eff27185b4a2', 'Bernie Moreno Fixture', 'person'),
+    ('0c2c2e46-2f59-4edb-9a53-1702a77a3f0c', 'Moreno Committee Fixture', 'pac');
+`);
+await db.exec(await text('015'));
+const { rows: [legacyEdges] } = await db.query(`
+  select count(*)::int as total,
+         count(*) filter (where relationship_type = 'founded')::int as founded
+  from public.relationships
+  where source_entity_id in ('22c4448a-da80-497d-9b61-eff27185b4a2', '0c2c2e46-2f59-4edb-9a53-1702a77a3f0c')
+`);
+if (legacyEdges.total !== 8 || legacyEdges.founded !== 2) throw Error('Seeded migration lost Moreno relationship evidence: ' + JSON.stringify(legacyEdges));
+await db.exec('rollback;');
 // Continue in a representative study schema with the applied type and evidence
 // columns and the same compute/refresh definitions as the primary cache.
 await db.exec(`
