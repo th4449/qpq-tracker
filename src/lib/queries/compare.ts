@@ -13,6 +13,7 @@
 // shows the entity, relationships, sectors and news with the money tiles
 // marked unavailable.
 
+import { applyDirectContributionFilter, applyDonationEligibility } from "@/lib/queries/donations";
 import { createServiceClient } from "@/lib/supabase/server";
 import type { Entity } from "@/types/database";
 
@@ -151,19 +152,15 @@ export async function getSharedConnections(
       if (r.target_entity_id && r.target_entity_id !== eid) connected.add(r.target_entity_id);
     }
 
-    // Also include donation connections
-    const { data: donGiven } = await supabase
-      .from("donations")
-      .select("recipient_id")
-      .eq("donor_id", eid)
-      .limit(1000);
+    // Shared connections name both parties and cover direct gifts.
+    const directRows = () => applyDirectContributionFilter(applyDonationEligibility(
+      supabase.from("donations").select("donor_id, recipient_id"),
+      "both",
+    ));
+    const { data: donGiven } = await directRows().eq("donor_id", eid).limit(1000);
     for (const d of donGiven || []) connected.add(d.recipient_id);
 
-    const { data: donRecv } = await supabase
-      .from("donations")
-      .select("donor_id")
-      .eq("recipient_id", eid)
-      .limit(1000);
+    const { data: donRecv } = await directRows().eq("recipient_id", eid).limit(1000);
     for (const d of donRecv || []) connected.add(d.donor_id);
 
     connectionSets.push(connected);

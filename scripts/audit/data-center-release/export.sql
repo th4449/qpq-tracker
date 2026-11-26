@@ -23,7 +23,23 @@ from computed left join public.data_center_study_cache c on c.id = 1;
 
 -- Only explicit public locators and reporting details are exported. The
 -- ingestion metadata can contain contact details outside the study scope.
-with tx as (
+with scoped as (
+  select *, coalesce(
+    nullif(metadata->>(source || '_report_guid'), ''),
+    nullif(metadata->>(source || '_report_id'), ''),
+    nullif(metadata->>(source || '_filing_id'), ''),
+    nullif(metadata->>(source || '_report_no'), ''),
+    nullif(metadata->>case source
+      when 'il_isbe' then 'il_isbe_filed_doc_id'
+      when 'in_ied' then 'in_ied_file_number'
+      when 'la_ethics' then 'la_ethics_report_number'
+      when 'mi_mitn' then 'mi_mitn_doc_seq_no'
+      when 'nc_sbe' then 'nc_sbe_document_id'
+      when 'tx_tec' then 'tec_report_id'
+    end, '')
+  ) as filing_id
+  from public.data_center_study_transaction_scope
+), tx as (
   select id, donor_id, recipient_id, family, st, date, amount::text as amount, source, source_url,
          type as stored_type, metadata->>'reported_by' as reporting_side,
          case
@@ -36,9 +52,7 @@ with tx as (
          coalesce(metadata->>'purpose_evidence_id', '') as purpose_evidence_id,
          coalesce(metadata->>(source || '_transaction_id'), metadata->>(source || '_tran_id'),
                   metadata->>(source || '_row_key'), metadata->>'tec_contribution_id') as source_row_key,
-         coalesce(metadata->>(source || '_report_guid'), metadata->>(source || '_report_id'),
-                  metadata->>(source || '_filing_id'), metadata->>(source || '_report_no'),
-                  metadata->>'tec_report_id') as filing_id,
+         filing_id,
          coalesce(metadata->>(source || '_report_version'), metadata->>(source || '_amend_id'),
                   metadata->>(source || '_submitted')) as filing_version,
          coalesce(metadata->>(source || '_recipient_committee_id'), metadata->>(source || '_recipient_committee'),
@@ -49,23 +63,16 @@ with tx as (
          metadata->>'superseded_filing' as superseded_filing,
          metadata->>(source || '_efile_twin_transaction_id') as mirror_source_row_key,
          exclusion_reason
-  from public.data_center_study_transaction_scope
+  from scoped
+), filings as (
+  select distinct source, source_url, reporting_side, filing_id, filing_version, superseded_filing
+  from tx where filing_id is not null
 )
-select jsonb_build_object('table', 'transactions', 'data', coalesce(jsonb_agg(to_jsonb(tx) order by id), '[]')) from tx;
-
-with filings as (
-  select distinct source, source_url, metadata->>'reported_by' as reporting_side,
-         coalesce(metadata->>(source || '_report_guid'), metadata->>(source || '_report_id'),
-                  metadata->>(source || '_filing_id'), metadata->>(source || '_report_no'),
-                  metadata->>'tec_report_id') as filing_id,
-         coalesce(metadata->>(source || '_report_version'), metadata->>(source || '_amend_id'),
-                  metadata->>(source || '_submitted')) as filing_version,
-         metadata->>'superseded_filing' as superseded_filing
-  from public.data_center_study_transaction_scope
-)
+select jsonb_build_object('table', 'transactions', 'data', coalesce(jsonb_agg(to_jsonb(tx) order by id), '[]')) from tx
+union all
 select jsonb_build_object('table', 'filings', 'data',
          coalesce(jsonb_agg(to_jsonb(filings) order by to_jsonb(filings)::text), '[]'))
-from filings where filing_id is not null;
+from filings;
 
 with entities_in_study as (
   select donor_id as id from public.data_center_study_transaction_scope

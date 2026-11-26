@@ -94,7 +94,7 @@ describe("trailTotals", () => {
       { direction: "via_relation", totalAmount: 10 },
       { direction: "given", totalAmount: 5 },
     ]);
-    expect(t).toEqual({ received: 0, given: 5, other: 10, outsideSupport: 0, outsideOppose: 0, outsideOther: 0 });
+    expect(t).toEqual({ received: 0, given: 5, other: 10, outsideSupport: 0, outsideOppose: 0, outsideOther: 0, electioneering: 0 });
   });
 
   // Kamala Harris's page read "How money flowed to Kamala Harris $203.7M"
@@ -131,4 +131,14 @@ describe("outside spending that names the entity", () => {
     expect(trailSubtitle("received", "Sherrod Brown", true)).toContain("none of it is counted as received");
     expect(trailSubtitle("received", "Sherrod Brown", false)).toBeNull();
   });
+});
+
+it("reports electioneering separately from undirected independent expenditures", () => {
+  const totals = trailTotals([
+    { direction: "named", totalAmount: 70, moneyType: "ec" },
+    { direction: "named", totalAmount: 20, moneyType: "ie_unknown" },
+  ]);
+  expect(totals.electioneering).toBe(70);
+  expect(totals.outsideOther).toBe(20);
+  expect(totals.received).toBe(0);
 });

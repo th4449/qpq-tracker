@@ -24,6 +24,7 @@
 // reader can click through to, not a number typed into a row. When no
 // donor entity is set, or nothing matches, the callout is not rendered.
 
+import { classifyDonation, isExcludedDonationRow } from "@/lib/queries/donations";
 import { createPublicClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
@@ -76,19 +77,8 @@ type DonationRow = {
   metadata: Record<string, unknown> | null;
 };
 
-function flagged(m: Record<string, unknown>, key: string): boolean {
-  const v = m[key];
-  return v === true || v === "true";
-}
-
-// Compute the Act 2 number live: sum itemized donations whose donor is
-// `donorId` and whose recipient is the case-study entity. Applies the
-// site's standard exclusions (conduit memos, self-transfers, unverified
-// name matches, quarantined and superseded rows) and never counts an
-// independent expenditure made AGAINST the entity (support_oppose = 'O')
-// as support for it. Reads through fetchAll so a donor with more than
-// 1,000 rows is not silently truncated by PostgREST. Returns 0 when
-// nothing matches; the caller then renders no callout.
+// The story names both parties. Keep direct giving and documented supportive
+// independent expenditures separate even when both target the same entity.
 async function computeAct2Number(
   supabase: ReturnType<typeof createPublicClient>,
   caseStudyEntityId: string,
@@ -113,15 +103,10 @@ async function computeAct2Number(
     return 0;
   }
 
-  return rows.reduce((sum, r) => {
-    const m = r.metadata ?? {};
-    if (flagged(m, "is_conduit_memo")) return sum;
-    if (flagged(m, "self_transfer")) return sum;
-    if (flagged(m, "unverified_name_match")) return sum;
-    if (flagged(m, "quarantined")) return sum;
-    if (m.superseded_filing != null) return sum;
-    if (r.type === "independent_expenditure" && m.support_oppose === "O") return sum;
-    return sum + Number(r.amount);
+  const bucket = relationshipFilter === "independent_expenditure" ? "ie_support" : "direct";
+  return rows.reduce((sum, row) => {
+    if (isExcludedDonationRow(row.metadata, "both") || classifyDonation(row.type, row.metadata) !== bucket) return sum;
+    return sum + Number(row.amount);
   }, 0);
 }
 

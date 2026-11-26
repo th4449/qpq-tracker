@@ -182,7 +182,7 @@ export async function GET(request: NextRequest) {
       const metadata = row.metadata as Record<string, unknown> | null;
       const internalTransfer = [true, "true"].includes(metadata?.self_transfer as string | boolean);
       const eligibility = internalTransfer ? { ...metadata, self_transfer: false } : metadata;
-      if (isExcludedDonationRow(eligibility, side)) continue;
+      if (isExcludedDonationRow(eligibility, "both")) continue;
       const moneyType = internalTransfer ? "internal_transfer" : classifyDonation(row.type, metadata);
       const key = `${neighbor}:${moneyType}`;
       const edge: EgoEdge = byNeighborAndType.get(key) ?? {
@@ -284,6 +284,7 @@ export async function GET(request: NextRequest) {
         releaseId: null,
         maxRowsPerDirection: 200,
         ordering: "amount_desc",
+        eligibility: "Both named parties checked after sampling",
       },
     },
     { headers: { "Cache-Control": "no-store" } }

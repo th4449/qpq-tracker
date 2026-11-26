@@ -15,6 +15,7 @@
 // `totals_available: false` and the page renders an honest "unavailable"
 // state rather than a wrong number.
 
+import { classifyDonation, isExcludedDonationRow } from "@/lib/queries/donations";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
@@ -187,21 +188,13 @@ export type GraphEdge = {
   source: string;
   target: string;
   amount: number;
-  type: string;         // donated_to, ie (support), ie_oppose, influenced
+  type: string;         // donated_to, ie (support), ie_oppose, ie_unknown, ec, influenced
 };
 
 export type IndustryGraphData = {
   nodes: GraphNode[];
   edges: GraphEdge[];
 };
-
-// Standard exclusions, applied in JS to the small edge set read below.
-function countable(meta: Record<string, unknown> | null): boolean {
-  if (!meta) return true;
-  const flag = (k: string) => String(meta[k] ?? "") === "true";
-  return !flag("is_conduit_memo") && !flag("self_transfer") && !flag("unverified_name_match")
-    && !flag("unverified_recipient_match") && !flag("quarantined") && meta.superseded_filing == null;
-}
 
 /**
  * Build graph-shaped data from an IndustryNetwork.
@@ -220,7 +213,7 @@ export async function getIndustryGraphData(
   for (const p of network.pacs) {
     if (nodeIds.has(p.id)) continue;
     nodeIds.add(p.id);
-    nodes.push({ id: p.id, label: p.name, kind: p.type, cohort: "pac", dollars: p.tracked_dollars + (p.ie_support ?? 0) });
+    nodes.push({ id: p.id, label: p.name, kind: p.type, cohort: "pac", dollars: p.tracked_dollars });
   }
 
   // Add donor nodes
@@ -234,7 +227,7 @@ export async function getIndustryGraphData(
   for (const r of network.top_recipients) {
     if (nodeIds.has(r.id)) continue;
     nodeIds.add(r.id);
-    nodes.push({ id: r.id, label: r.name, kind: r.type, cohort: "recipient", dollars: r.tracked_dollars + (r.ie_support ?? 0) });
+    nodes.push({ id: r.id, label: r.name, kind: r.type, cohort: "recipient", dollars: r.tracked_dollars });
   }
 
   // Add outcome nodes
@@ -275,13 +268,9 @@ export async function getIndustryGraphData(
     for (const d of donations) {
       if (!nodeIds.has(d.donor_id) || !nodeIds.has(d.recipient_id)) continue;
       const meta = d.metadata as Record<string, unknown> | null;
-      if (!countable(meta)) continue;
-      const kind =
-        d.type === "independent_expenditure"
-          ? (meta?.support_oppose === "O" ? "ie_oppose" : "ie")
-          : d.type === "electioneering_communication"
-            ? "ie"
-            : "donated_to";
+      if (isExcludedDonationRow(meta, "both")) continue;
+      const bucket = classifyDonation(d.type, meta);
+      const kind = bucket === "direct" ? "donated_to" : bucket === "ie_support" ? "ie" : bucket;
       const key = `${d.donor_id}→${d.recipient_id}→${kind}`;
       const prev = edgeMap.get(key);
       if (prev) {

@@ -10,6 +10,8 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 import {
+  applyDirectContributionFilter,
+  applyDonationEligibility,
   classifyDonation,
   isExcludedDonationRow,
   isSupersededFiling,
@@ -33,6 +35,7 @@ describe("exclusions", () => {
     expect(isSupersededFiling({ superseded_filing: "" })).toBe(false);
     expect(isSupersededFiling({ superseded_filing: "2024-10-15" })).toBe(true);
     expect(isSupersededFiling({})).toBe(false);
+    expect(isSupersededFiling({ superseded_filing: " " })).toBe(true);
   });
   it("excludes regulatory fines, subsidies and postal investments on either side", () => {
     for (const type of ["enforcement_fine", "federal_subsidy", "post_office_investment"]) {
@@ -46,6 +49,27 @@ describe("exclusions", () => {
     expect(isExcludedDonationRow({ unverified_recipient_match: true }, "received")).toBe(true);
     expect(isExcludedDonationRow({ is_conduit_memo: "true" }, "given")).toBe(true);
     expect(isExcludedDonationRow({ quarantined: "true" }, "received")).toBe(true);
+  });
+});
+
+describe("named money links", () => {
+  it("requires both matches for a named pair and keeps the verified side in entity totals", () => {
+    const donorUnverified = { unverified_name_match: true };
+    const recipientUnverified = { unverified_recipient_match: "true" };
+
+    expect(isExcludedDonationRow(donorUnverified, "both")).toBe(true);
+    expect(isExcludedDonationRow(recipientUnverified, "both")).toBe(true);
+    expect(isExcludedDonationRow(donorUnverified, "received")).toBe(false);
+    expect(isExcludedDonationRow(recipientUnverified, "given")).toBe(false);
+  });
+
+  it("requests null-safe filters before loading and limiting rows", () => {
+    const query = { or: vi.fn().mockReturnThis() };
+    applyDirectContributionFilter(applyDonationEligibility(query, "both"));
+    expect(query.or).toHaveBeenCalledWith('metadata->>superseded_filing.is.null,metadata->>superseded_filing.eq.""');
+    expect(query.or).toHaveBeenCalledWith("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true");
+    expect(query.or).toHaveBeenCalledWith("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true");
+    expect(query.or).toHaveBeenCalledWith("type.is.null,type.not.in.(independent_expenditure,electioneering_communication)");
   });
 });
 

@@ -29,3 +29,12 @@ values ('42000000-0000-4000-8000-000000000001','Historical amendment title','leg
 
 insert into public.votes (member_entity_id,outcome_id,chamber,congress,session,roll_number,vote_position,vote_date,source_url,metadata)
 values ('40000000-0000-4000-8000-000000000002','42000000-0000-4000-8000-000000000001','house',119,1,363,'yea','2025-07-01','https://example.gov/roll-363','{"roll_question":"Reading waived"}');
+
+-- A state loader's filing key can survive in the export even on an excluded row.
+insert into public.donations (id,donor_id,recipient_id,amount,date,type,source_url,metadata)
+values (
+  '41000000-0000-4000-8000-000000000012', '40000000-0000-4000-8000-000000000001',
+  '40000000-0000-4000-8000-000000000004', 1, '2022-12-31', 'corporate',
+  'https://example.gov/filing/receipt',
+  '{"source":"la_ethics","la_ethics_report_number":"TEST-LA-1","reported_by":"recipient"}'
+);

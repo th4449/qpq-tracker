@@ -14,6 +14,7 @@
 // money the entity received, so it takes no part in the given/received
 // reading and is totalled apart (see trailTotals).
 
+import type { DonationBucket } from "@/lib/queries/donations";
 import type { Direction } from "@/lib/queries/money-trail";
 
 export type TrailScope = "given" | "received" | "mixed" | "named" | "via_relation";
@@ -104,6 +105,7 @@ export type TrailTotals = {
   outsideSupport: number;
   outsideOppose: number;
   outsideOther: number;
+  electioneering: number;
   other: number;
 };
 
@@ -117,14 +119,15 @@ export type TrailTotals = {
  * thing again: it is reported for and against, and never as received.
  */
 export function trailTotals(
-  groups: readonly { direction: Direction; totalAmount: number; supportOppose?: "S" | "O" | null }[],
+  groups: readonly { direction: Direction; totalAmount: number; moneyType?: DonationBucket; supportOppose?: "S" | "O" | null }[],
 ): TrailTotals {
-  const t: TrailTotals = { received: 0, given: 0, outsideSupport: 0, outsideOppose: 0, outsideOther: 0, other: 0 };
+  const t: TrailTotals = { received: 0, given: 0, outsideSupport: 0, outsideOppose: 0, outsideOther: 0, electioneering: 0, other: 0 };
   for (const g of groups) {
     if (g.direction === "received") t.received += g.totalAmount;
     else if (g.direction === "given") t.given += g.totalAmount;
     else if (g.direction === "named") {
-      if (g.supportOppose === "S") t.outsideSupport += g.totalAmount;
+      if (g.moneyType === "ec") t.electioneering += g.totalAmount;
+      else if (g.supportOppose === "S") t.outsideSupport += g.totalAmount;
       else if (g.supportOppose === "O") t.outsideOppose += g.totalAmount;
       else t.outsideOther += g.totalAmount;
     } else t.other += g.totalAmount;

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { applyDonationEligibility, classifyDonation } from "@/lib/queries/donations";
 import { isInferredStanceEdge } from "@/lib/queries/policy-events";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
@@ -60,33 +61,16 @@ type VoterMoney = {
   ieSupportTotal: number;
   ieOpposeTotal: number;
   ieUndirectedTotal: number;
+  electioneeringTotal: number;
   topDonors: TopDonor[];
-  // "rpc" once migration 295's get_bill_voter_donors exists; "paginated"
-  // for the TypeScript fallback, which reads every row through .range().
+  // The paginated fallback reads the same scope when the updated RPC is unavailable.
   source: "rpc" | "paginated";
 };
 
 const TOP_DONOR_LIMIT = 100;
 
-// Standard exclusions (COMMON-FIX-RULES) as PostgREST filters. `neq` on an
-// absent jsonb key evaluates NULL and would drop unflagged rows, hence the
-// explicit is-null-or-neq per key.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyStandardExclusions(q: any) {
-  return q
-    .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
-    .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
-    .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
-    .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
-    .is("metadata->>superseded_filing", null);
-}
-
-// Try the SQL aggregation first; until migration 295 is applied the RPC
-// does not exist and we fall back to paginating every donation row to the
-// voters in TypeScript. Both paths apply the same exclusions and the same
-// direct / IE split. Returns null only when neither path could complete, in
-// which case the page says the figure is unavailable rather than showing a
-// truncated number.
+// Require the corrected RPC shape. The fallback also covers a deployment
+// whose database still has the older function from migration 295.
 async function loadVoterMoney(
   supabase: ReturnType<typeof createServiceClient>,
   outcomeId: string,
@@ -96,7 +80,7 @@ async function loadVoterMoney(
   if (voterIds.length === 0) {
     return {
       directTotal: 0, directDonorCount: 0, directRowCount: 0,
-      ieSupportTotal: 0, ieOpposeTotal: 0, ieUndirectedTotal: 0,
+      ieSupportTotal: 0, ieOpposeTotal: 0, ieUndirectedTotal: 0, electioneeringTotal: 0,
       topDonors: [], source: "rpc",
     };
   }
@@ -105,7 +89,7 @@ async function loadVoterMoney(
     p_outcome_id: outcomeId,
     p_limit: TOP_DONOR_LIMIT,
   });
-  if (!rpcError && rpc && typeof rpc === "object") {
+  if (!rpcError && rpc?.counting_method === "qpq-donation-countable-v1") {
     const r = rpc as Record<string, unknown>;
     const num = (v: unknown) => (v == null ? 0 : Number(v));
     const rawTop = Array.isArray(r.top_donors) ? (r.top_donors as Record<string, unknown>[]) : [];
@@ -116,6 +100,7 @@ async function loadVoterMoney(
       ieSupportTotal: num(r.ie_support_total),
       ieOpposeTotal: num(r.ie_oppose_total),
       ieUndirectedTotal: num(r.ie_undirected_total),
+      electioneeringTotal: num(r.electioneering_total),
       topDonors: rawTop.map((t) => ({
         donorId: String(t.donor_id),
         name: String(t.name ?? t.donor_id),
@@ -129,19 +114,20 @@ async function loadVoterMoney(
   }
 
   // Fallback: paginate every row. Chunk the voters so the URL stays short;
-  // fetchAll walks .range() pages until the server returns an empty page.
-  type Row = { donor_id: string; recipient_id: string; amount: number; type: string | null; metadata: Record<string, unknown> | null };
+  // fetchAll pages by ID until the server returns an empty page.
+  type Row = { id: string; donor_id: string; recipient_id: string; amount: number; type: string | null; metadata: Record<string, unknown> | null };
   const rows: Row[] = [];
   try {
     for (let i = 0; i < voterIds.length; i += 50) {
       const chunk = voterIds.slice(i, i + 50);
-      const q = applyStandardExclusions(
+      const q = applyDonationEligibility(
         supabase
           .from("donations")
-          .select("donor_id, recipient_id, amount, type, metadata")
+          .select("id, donor_id, recipient_id, amount, type, metadata")
           .in("recipient_id", chunk),
-      ).order("id", { ascending: true });
-      const { data } = await fetchAll<Row>(q);
+        "both",
+      );
+      const { data } = await fetchAll<Row>(q, { idColumn: "id" });
       rows.push(...data);
     }
   } catch {
@@ -150,17 +136,13 @@ async function loadVoterMoney(
 
   let directTotal = 0;
   let directRowCount = 0;
-  let ieSupportTotal = 0;
-  let ieOpposeTotal = 0;
-  let ieUndirectedTotal = 0;
+  const spending = { ie_support: 0, ie_oppose: 0, ie_unknown: 0, ec: 0 };
   const agg = new Map<string, { total: number; recipients: Set<string> }>();
   for (const d of rows) {
     const amount = Number(d.amount) || 0;
-    if (d.type === "independent_expenditure") {
-      const so = d.metadata?.support_oppose;
-      if (so === "S") ieSupportTotal += amount;
-      else if (so === "O") ieOpposeTotal += amount;
-      else ieUndirectedTotal += amount;
+    const bucket = classifyDonation(d.type, d.metadata);
+    if (bucket !== "direct") {
+      spending[bucket] += amount;
       continue;
     }
     directTotal += amount;
@@ -172,7 +154,7 @@ async function loadVoterMoney(
   }
 
   const top = Array.from(agg.entries())
-    .sort((a, b) => b[1].total - a[1].total)
+    .sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]))
     .slice(0, TOP_DONOR_LIMIT);
   const nameMap = new Map<string, { name: string; type: string }>();
   const topIds = top.map(([id]) => id);
@@ -185,9 +167,10 @@ async function loadVoterMoney(
     directTotal,
     directDonorCount: agg.size,
     directRowCount,
-    ieSupportTotal,
-    ieOpposeTotal,
-    ieUndirectedTotal,
+    ieSupportTotal: spending.ie_support,
+    ieOpposeTotal: spending.ie_oppose,
+    ieUndirectedTotal: spending.ie_unknown,
+    electioneeringTotal: spending.ec,
     topDonors: top.map(([donorId, v]) => ({
       donorId,
       name: nameMap.get(donorId)?.name ?? donorId,
@@ -643,7 +626,7 @@ export default async function BillProfilePage({
                   {formatCurrency(voterMoney.directTotal)}
                 </p>
                 <p className="text-[10px] text-[#64748B] mt-0.5">
-                  {voterMoney.directDonorCount.toLocaleString()} donors, {voterMoney.directRowCount.toLocaleString()} contributions; all cycles tracked
+                  {voterMoney.directDonorCount.toLocaleString()} donors, {voterMoney.directRowCount.toLocaleString()} contributions across loaded cycles, with both parties matched
                 </p>
               </>
             ) : (
@@ -651,8 +634,8 @@ export default async function BillProfilePage({
             )}
           </div>
         </div>
-        {voterMoney && (voterMoney.ieSupportTotal > 0 || voterMoney.ieOpposeTotal > 0 || voterMoney.ieUndirectedTotal > 0) && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        {voterMoney && (voterMoney.ieSupportTotal > 0 || voterMoney.ieOpposeTotal > 0 || voterMoney.ieUndirectedTotal > 0 || voterMoney.electioneeringTotal > 0) && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
               <p className="text-xs text-[#64748B] mb-1">Independent expenditures supporting these voters</p>
               <p className="text-lg font-semibold text-emerald-700">{formatCurrency(voterMoney.ieSupportTotal)}</p>
@@ -667,6 +650,10 @@ export default async function BillProfilePage({
               <p className="text-xs text-[#64748B] mb-1">Independent expenditures, direction not filed</p>
               <p className="text-lg font-semibold text-[#64748B]">{formatCurrency(voterMoney.ieUndirectedTotal)}</p>
               <p className="text-[10px] text-[#64748B] mt-0.5">FEC rows without a support/oppose indicator</p>
+            </div>
+            <div className="bg-white border border-[#D9DEE4] rounded shadow-sm p-4">
+              <p className="text-xs text-[#64748B] mb-1">Electioneering communications naming these voters</p>
+              <p className="text-lg font-semibold text-[#64748B]">{formatCurrency(voterMoney.electioneeringTotal)}</p>
             </div>
           </div>
         )}

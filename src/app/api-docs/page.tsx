@@ -43,7 +43,7 @@ const ENDPOINTS: Endpoint[] = [
   },
   {
     path: "/api/v1/elections",
-    summary: "Donor to PAC to candidate to result flows for a cycle, with summary counts. Won/Lost is reported only for rows with a sourced result; the rest flow to a \"result not sourced\" node.",
+    summary: "Named contribution and outside-spending links by recorded cycle and category, with summary counts. Won/Lost is reported only for rows with a sourced result; the rest flow to a \"result not sourced\" node.",
     params: [
       { name: "year", note: "election year" },
       { name: "state", note: "two-letter state code" },

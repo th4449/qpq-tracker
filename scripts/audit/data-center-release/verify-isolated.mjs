@@ -64,6 +64,31 @@ const cache = (await db.query("select refreshed_at,payload from data_center_stud
 if (cache[0].payload.totals.amount !== 187) throw Error("Cache rebuild does not match computed amount");
 const exporting = await db.exec(await readFile('scripts/audit/data-center-release/export.sql','utf8'));
 const rows = exporting.flatMap(r => r.rows.map(row => row.jsonb_build_object));
+const locator = rows.find(table => table.table === 'transactions').data
+  .find(row => row.id === '41000000-0000-4000-8000-000000000012');
+const filing = rows.find(table => table.table === 'filings').data
+  .find(row => row.filing_id === 'TEST-LA-1');
+if (locator?.filing_id !== 'TEST-LA-1' || locator.exclusion_reason !== 'before_study_window'
+  || filing?.reporting_side !== 'recipient') {
+  throw Error('Locator missing from the transaction or filing export');
+}
 if (process.argv[3]) await writeFile(process.argv[3], rows.map(r => JSON.stringify(r)).join('\n') + '\n');
 console.log('Study migration, retry, ACL, cache rebuild, export SQL:', first.computed.totals);
+// Install the live pre-upgrade functions before replacing them, retaining grants.
+const sectors = await text('293');
+await db.exec(sectors.slice(
+  sectors.indexOf('create or replace function public.qpq_is_campaign_committee'),
+  sectors.indexOf('create or replace function public.refresh_committee_exclusions'),
+));
+const graphStart = sectors.indexOf('create or replace function public.get_sankey_graph');
+await db.exec(sectors.slice(graphStart, sectors.indexOf('$function$;', sectors.indexOf('as $function$', graphStart) + 14) + 11));
+const bills = await text('295');
+const billStart = bills.indexOf('CREATE OR REPLACE FUNCTION public.get_bill_voter_donors');
+await db.exec(bills.slice(billStart, bills.indexOf('$function$;', bills.indexOf('AS $function$', billStart) + 14) + 11));
+const exportRules = await text('20261126190000');
+await db.exec(exportRules);
+await db.exec(exportRules);
+await db.exec('grant select on public.entities, public.donations, public.votes, public.policy_outcomes, public.relationships to anon;');
+await db.exec(await readFile('supabase/tests/export_v1_money_assertions.sql', 'utf8'));
+console.log('Export v1 bill and Sankey upgrades, retry, anonymous execution, and money buckets passed.');
 await db.close();

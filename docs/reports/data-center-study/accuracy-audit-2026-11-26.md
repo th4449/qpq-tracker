@@ -1,5 +1,7 @@
 # Data center accuracy audit and handoff, November 26, 2026
 
+The tracker-wide November 26 export informed follow-up corrections to shared money rules and future filing locators. [QPQ Export v1 corrections](../QPQ-Export-v1-Tracker-Corrections.md)
+
 ## Foundation and baseline
 
 The review branch starts at GitHub main and Vercel production commit

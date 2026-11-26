@@ -19,6 +19,7 @@
 // aged-gold accents, the serif display face for headings.
 
 import Link from "next/link";
+import { classifyDonation, type DonationBucket } from "@/lib/queries/donations";
 import {
   MONEY_TRAIL_ROW_LIMIT,
   type Direction,
@@ -51,6 +52,7 @@ type CounterpartyGroup = {
   earliestDate: string | null;
   latestDate: string | null;
   donationTypes: Set<string>;
+  moneyType: DonationBucket;
   // FEC support/oppose indicator — "S" for supporting, "O" for opposing.
   // Null when the donation is not an independent expenditure.
   supportOppose: "S" | "O" | null;
@@ -378,7 +380,7 @@ function NarrativeSentence({
   // Transaction count clause.
   const countClause =
     group.transactionCount > 1
-      ? ` across ${group.transactionCount} contributions`
+      ? ` across ${group.transactionCount} ${hasIE || hasEC ? "spending records" : "contributions"}`
       : "";
 
   // Date range clause.
@@ -493,12 +495,8 @@ function aggregateByCounterparty(rows: MoneyTrailRow[]): CounterpartyGroup[] {
   const map = new Map<string, CounterpartyGroup>();
 
   for (const row of rows) {
-    // Key by the counterparty pair (donor+recipient), not just the
-    // counterparty, so we preserve directionality.
-    // Include supportOppose in the key so that supporting and opposing
-    // IEs toward the same candidate render as separate paragraphs
-    // instead of being merged into one with the wrong direction label.
-    const key = `${row.donor.id}:${row.recipient.id}:${row.supportOppose || ""}`;
+    const moneyType = classifyDonation(row.donationType, { support_oppose: row.supportOppose });
+    const key = `${row.donor.id}:${row.recipient.id}:${moneyType}`;
 
     if (!map.has(key)) {
       map.set(key, {
@@ -510,6 +508,7 @@ function aggregateByCounterparty(rows: MoneyTrailRow[]): CounterpartyGroup[] {
         earliestDate: null,
         latestDate: null,
         donationTypes: new Set(),
+        moneyType,
         supportOppose: null,
         bestOutcome: undefined,
         bestDonorPosition: null,
@@ -591,14 +590,15 @@ function fmtDollar(n: number): string {
 // Outside spending that names the entity, in words. It is reported for and
 // against and never added to money received.
 function outsideTotal(split: TrailTotals): number {
-  return split.outsideSupport + split.outsideOppose + split.outsideOther;
+  return split.outsideSupport + split.outsideOppose + split.outsideOther + split.electioneering;
 }
 
 function outsideSummary(split: TrailTotals): string {
   const parts: string[] = [];
   if (split.outsideSupport > 0) parts.push(`${fmtDollar(split.outsideSupport)} spent supporting`);
   if (split.outsideOppose > 0) parts.push(`${fmtDollar(split.outsideOppose)} spent opposing`);
-  if (split.outsideOther > 0) parts.push(`${fmtDollar(split.outsideOther)} of other outside spending`);
+  if (split.outsideOther > 0) parts.push(`${fmtDollar(split.outsideOther)} of independent expenditures with unknown direction`);
+  if (split.electioneering > 0) parts.push(`${fmtDollar(split.electioneering)} of electioneering communications`);
   if (parts.length === 0) return "$0 of outside spending";
   if (parts.length === 1) return parts[0];
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
@@ -611,7 +611,8 @@ function OutsideFigures({ split }: { split: TrailTotals }) {
   const items: { amount: number; label: string }[] = [];
   if (split.outsideSupport > 0) items.push({ amount: split.outsideSupport, label: "spent supporting, not received" });
   if (split.outsideOppose > 0) items.push({ amount: split.outsideOppose, label: "spent opposing, not received" });
-  if (split.outsideOther > 0) items.push({ amount: split.outsideOther, label: "other outside spending, not received" });
+  if (split.outsideOther > 0) items.push({ amount: split.outsideOther, label: "independent expenditures with unknown direction" });
+  if (split.electioneering > 0) items.push({ amount: split.electioneering, label: "electioneering communications" });
   return (
     <div className="flex items-end justify-end gap-5">
       {items.map((it) => (
