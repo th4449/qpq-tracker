@@ -163,7 +163,9 @@ begin
   from (
     select d.amount,
            jsonb_build_object('id', d.id, 'amount', d.amount, 'date', d.date, 'cycle', d.cycle, 'type', d.type,
-                              'donor_id', d.donor_id, 'recipient_id', d.recipient_id) as j
+                              'donor_id', d.donor_id, 'recipient_id', d.recipient_id,
+                              -- The donor on the row is an unverified name match (migration 144).
+                              'name_unverified', coalesce(d.metadata->>'unverified_name_match', '') = 'true') as j
     from donations d
     where d.recipient_id = any(v_ids)
       and (p_cycle is null or d.cycle = p_cycle::integer)

@@ -27,6 +27,7 @@ import {
   combineReceivedRows,
   getEntityDonationSplitLive,
   isExcludedDonationRow,
+  isUnverifiedDonorName,
   parseMemberCommitteeMoney,
   splitFromStats,
   LIVE_SPLIT_MAX_ROWS,
@@ -2110,6 +2111,14 @@ export async function EntityProfile({
                         <Link href={`/entity/${d.donor_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
                           {entityNameMap.get(d.donor_id) || d.donor_id}
                         </Link>
+                        {isUnverifiedDonorName(d.metadata as Record<string, unknown> | null) && (
+                          <span
+                            className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#F5F7FA] text-[#64748B] font-medium uppercase tracking-wide"
+                            title="The filing names a contributor that was matched to this record by name alone. The money reached the recipient; who gave it has not been verified, and it is not counted as this donor's giving."
+                          >
+                            Name match not verified
+                          </span>
+                        )}
                         {isOppose && (
                           <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-medium uppercase tracking-wide">
                             Spent to oppose

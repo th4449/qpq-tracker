@@ -14,6 +14,7 @@ import {
   combineReceivedRows,
   isExcludedDonationRow,
   isSupersededFiling,
+  isUnverifiedDonorName,
   parseMemberCommitteeMoney,
   splitFromRows,
   splitFromStats,
@@ -112,7 +113,7 @@ describe("member campaign committee money", () => {
     received_direct_count: 1,
     rows: [
       { id: "r1", amount: "5000.00", date: "2024-03-01", cycle: 2024, type: null, donor_id: "d1", recipient_id: "c1" },
-      { id: "r2", amount: 3300, date: null, cycle: null, type: "direct_contribution", donor_id: "d2", recipient_id: "c2" },
+      { id: "r2", amount: 3300, date: null, cycle: null, type: "direct_contribution", donor_id: "d2", recipient_id: "c2", name_unverified: true },
       { id: "bad", amount: 10 },
     ],
   };
@@ -131,6 +132,14 @@ describe("member campaign committee money", () => {
     expect(m.rows.map((r) => r.id)).toEqual(["r1", "r2"]);
     expect(m.rows[0].amount).toBe(5000);
     expect(m.rows[1].cycle).toBeNull();
+  });
+
+  it("carries the unverified name match flag to the list", () => {
+    const m = parseMemberCommitteeMoney(payload)!;
+    expect(isUnverifiedDonorName(m.rows[0].metadata)).toBe(false);
+    expect(isUnverifiedDonorName(m.rows[1].metadata)).toBe(true);
+    expect(isUnverifiedDonorName({ unverified_name_match: true })).toBe(true);
+    expect(isUnverifiedDonorName(null)).toBe(false);
   });
 
   it("returns null when there is no campaign committee on record", () => {

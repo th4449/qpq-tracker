@@ -329,7 +329,9 @@ export type MemberCommitteeRow = {
   type: string | null;
   donor_id: string;
   recipient_id: string;
-  metadata: null;
+  // Only the name-match flag is carried, so the list can say when the donor
+  // named on a row is an unverified name match (migration 144).
+  metadata: { unverified_name_match: "true" } | null;
 };
 export type MemberCommitteeMoney = {
   committees: MemberCommittee[];
@@ -368,7 +370,7 @@ export function parseMemberCommitteeMoney(raw: unknown): MemberCommitteeMoney | 
       type: typeof r.type === "string" ? r.type : null,
       donor_id: r.donor_id,
       recipient_id: r.recipient_id,
-      metadata: null,
+      metadata: r.name_unverified === true ? { unverified_name_match: "true" } : null,
     });
   }
   return {
@@ -399,4 +401,11 @@ export function combineReceivedRows<A extends { id: string; amount: number | str
     .sort((a, b) => (Number(b.r.amount) || 0) - (Number(a.r.amount) || 0) || a.i - b.i)
     .slice(0, limit)
     .map((x) => x.r);
+}
+
+// The donor on a row was matched to a tracked person by name alone and the
+// match has not been verified (migration 144). The money reached the
+// recipient; who gave it is not established.
+export function isUnverifiedDonorName(meta: Meta): boolean {
+  return String(meta?.unverified_name_match ?? "") === "true";
 }
