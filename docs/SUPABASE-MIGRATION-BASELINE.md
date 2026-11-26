@@ -11,7 +11,7 @@ npm install --prefix /tmp/qpq-postgres --no-audit --no-fund @electric-sql/pglite
 node scripts/audit/migration-replay/verify.mjs /tmp/qpq-postgres/node_modules/@electric-sql/pglite
 ```
 
-The GitHub **Migration replay** check runs this on migration changes. It checks timestamp uniqueness, applies the active SQL in order, exercises required RPCs and cache permissions, and verifies that the baseline refuses a second application to an existing schema. The Supabase Git integration also tests the SQL against its managed services when it creates a fresh PR preview.
+The GitHub **Migration replay** check runs this on migration changes. It checks timestamp uniqueness, applies the active SQL in order, exercises required RPCs and cache permissions, and verifies that the baseline refuses a second application to an existing schema. A second CI job exercises the Supabase CLI against its local PostgreSQL 17 image and checks its recorded migration versions. The Supabase Git integration exercises the hosted branch workflow when a preview slot is available.
 
 Use `supabase migration new <name>` for new forward SQL. On rebasing an open branch onto the baseline, retain its pending SQL as a unique timestamped migration later than the baseline and the other active versions. Keep migration IDs already used in production in the historical ledger. Review pending PR #32’s deregulation SQL and PR #33’s data-center and export SQL separately.
 

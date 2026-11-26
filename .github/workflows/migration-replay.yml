@@ -17,8 +17,31 @@ jobs:
   replay:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ee4d09664f1c0b4ece8d585
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Install embedded PostgreSQL
         run: npm install --prefix "$RUNNER_TEMP/qpq-postgres" --no-audit --no-fund @electric-sql/pglite@0.6.0
       - name: Replay active migrations on an empty database
         run: node scripts/audit/migration-replay/verify.mjs "$RUNNER_TEMP/qpq-postgres/node_modules/@electric-sql/pglite"
+
+  supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: supabase/setup-cli@b60b5899c73b63a2d2d651b1e90db8d4c9392f51
+        with:
+          version: 2.75.0
+      - name: Start an empty local Supabase database
+        run: |
+          supabase init
+          sed -i 's/^project_id = .*/project_id = "qpq-replay"/' supabase/config.toml
+          sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          supabase db start
+          supabase migration up --local
+      - name: Verify the local migration ledger and application reads
+        run: |
+          expected_versions=$(printf '%s\n' supabase/migrations/*.sql | sed -E 's|.*/([0-9]{14})_.*|\1|' | sort)
+          applied_versions=$(docker exec supabase_db_qpq-replay psql -X -U postgres -At -v ON_ERROR_STOP=1 \
+            -c 'select version from supabase_migrations.schema_migrations order by version')
+          diff -u <(printf '%s\n' "$expected_versions") <(printf '%s\n' "$applied_versions")
+          docker exec -i supabase_db_qpq-replay psql -X -U postgres -v ON_ERROR_STOP=1 < supabase/tests/baseline_replay.sql
