@@ -51,6 +51,11 @@ const securityHeaders = [
 const nextConfig = {
   // Do not advertise the framework in every response.
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/data-centers": ["./public/data-center-releases/*/manifest.json"],
+    "/api/v1/data-centers": ["./public/data-center-releases/*/manifest.json"],
+    "/api/v1/data-centers/releases/**": ["./public/data-center-releases/*/manifest.json"],
+  },
   webpack: (config) => {
     // Markdown documents (the data center study in docs/reports) are
     // imported as source text and rendered with react-markdown.

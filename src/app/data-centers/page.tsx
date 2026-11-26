@@ -25,6 +25,7 @@ import {
   type StudyOutcome,
 } from "@/lib/data-centers";
 import { OutcomeGroup, OutcomeRow, PatternCard, PoliticianCard, Stat, StepHeader } from "@/components/data-centers/StudyPieces";
+import { studyScope } from "@/lib/data-center-scope";
 import { StateNav } from "@/components/data-centers/StateNav";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
@@ -90,6 +91,7 @@ export default async function DataCentersPage() {
 
   const { study, refreshedAt } = result;
   const { totals, families, politicians, outcomes, states } = study;
+  const scope = await studyScope(study, refreshedAt);
   const federal = outcomes.filter((o) => o.st === "US");
   const byState = new Map<string, StudyOutcome[]>();
   for (const o of outcomes) {
@@ -156,6 +158,9 @@ export default async function DataCentersPage() {
             </Link>
             <Link href="/data-centers/releases" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-[#F5EFE6]/25 text-[14px]">
               Data releases
+            </Link>
+            <Link href="/data-centers/projects" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-[#F5EFE6]/25 text-[14px]">
+              Project pilot
             </Link>
           </div>
         </div>
@@ -327,7 +332,7 @@ export default async function DataCentersPage() {
       )}
 
       {/* ── 3. What they decided ───────────────────────────────────── */}
-      <StepHeader id="what-they-did" n="3" title="What they decided" sub="Every bill, regulator's order, executive action and election the study tracks, with its result, its recorded vote and the people and companies on the record for it. Each links to the official document.">
+      <StepHeader id="what-they-did" n="3" title="What they decided" sub="The bills, regulator's orders, executive actions and elections in the study, with its result, its recorded vote and the people and companies on the record for it. Each links to the official document.">
         <span className="text-[12px] text-[#64748B]">{outcomes.length} measures &middot; {fmtNum(totals.votes)} votes</span>
       </StepHeader>
 
@@ -393,34 +398,17 @@ export default async function DataCentersPage() {
       <StateNav className="mb-12" title="Open a state's page" sub={null} />
 
       {/* ── 5. The pattern ─────────────────────────────────────────── */}
-      <StepHeader id="pattern" n="5" title="The pattern" sub="The state fights follow one policy, formulated nationally and executed locally. The cards below summarize the study's findings.">
-        <Link href="/data-centers/findings#s-6-4" className="text-[12px] text-[#2563EB] hover:underline">The full argument &rarr;</Link>
+      <StepHeader id="pattern" n="5" title="Policy changes across states" sub="The report compares selected incentive, utility and siting decisions by jurisdiction.">
+        <Link href="/data-centers/findings#s-6-4" className="text-[12px] text-[#2563EB] hover:underline">Policy comparison &rarr;</Link>
       </StepHeader>
       <div className="grid gap-4 md:grid-cols-2 mb-12">
-        <PatternCard title="One ask list, one wording">
-          Keep the sales-tax exemption; certify gas generation on data center demand; keep cost allocation inside the
-          utility commission and out of statute; preserve by-right or fast-track siting; no moratorium. The same items
-          appear in Virginia, Georgia, Texas, Louisiana, Ohio, Indiana, Wisconsin, Tennessee and Arizona, often in the
-          same phrases.
+        <PatternCard title="Georgia and Ohio">
+          Georgia vetoed a proposed temporary pause on new exemption certificates.
+          Ohio kept its statute and paused new requests.
         </PatternCard>
-        <PatternCard title="One set of carriers">
-          The Data Center Coalition lobbied in at least eight states. It urged Georgia&rsquo;s veto and rewrote
-          Indiana&rsquo;s local-payment clause in private meetings. ALEC&rsquo;s model accord (August 2026) endorses
-          &ldquo;cost responsibility&rdquo; and opposes bans. The White House enrolled 23 Republican governors and 187
-          utilities in the industry&rsquo;s own voluntary pledge.
-        </PatternCard>
-        <PatternCard title="Local execution by whoever held the gavel">
-          The venues were a House subcommittee in Richmond, a five-member commission in Atlanta, a
-          four-to-one commission in Plaquemine and a lame-duck county board in Prince William. The bodies with the least public attention carried
-          the most consequential votes. And the money reached the people who ran them.
-        </PatternCard>
-        <PatternCard title="Voters reversed it">
-          Georgia&rsquo;s PSC incumbents were removed at the ballot in November 2025. Prince William&rsquo;s board
-          chair lost her primary seven months after she voted for the Digital Gateway plan. A court voided the three
-          rezonings. Port Washington held the
-          first-in-the-nation referendum in April 2026. North Carolina&rsquo;s three override Democrats were defeated
-          in primaries in March 2026. Tucson rejected Project Blue 7-0. Where a legislature then acted, voters had
-          moved first.
+        <PatternCard title="Arizona and Minnesota">
+          Arizona paused new exemption applications. Minnesota eliminated the electricity
+          exemption while retaining benefits for other qualifying property.
         </PatternCard>
       </div>
 
@@ -439,7 +427,10 @@ export default async function DataCentersPage() {
           action on an amendment. The coverage section shows loaded rows for each state.
         </p>
         <p className="mb-0">
-          Data recomputed {refreshed} (UTC). Methodology {study.methodology_version ?? "legacy-cache-318"}. Policy corrections reviewed November 26, 2026. See the{" "}
+          Data recomputed {refreshed} (UTC). Methodology {scope.methodologyVersion}. Policy corrections reviewed November 26, 2026.
+          {scope.releaseId && (
+            <> <Link href={`/api/v1/data-centers/releases/${scope.releaseId}`} className="text-[#2563EB] underline">Matching frozen release</Link>.</>
+          )} See the{" "}
           <Link href="/data-centers/report" className="text-[#2563EB] underline">dated corrections and unresolved reconciliations</Link>.
         </p>
       </section>

@@ -1,0 +1,37 @@
+{
+  "basis": "state_aggregate",
+  "files": {
+    "payer-audit.csv": {
+      "rows": 61,
+      "sha256": "ef006c4f620e4b3b4ab6e2fb88e2c9c76eda4923b3567a8b1ff62515483dc536"
+    },
+    "state-totals.csv": {
+      "rows": 16,
+      "sha256": "96273a89dc7a5ca714766ee5395e988aad251a49b1e39365474dbb9bd5aa026d"
+    }
+  },
+  "release_id": "dc-2026-11-26-058259c392fb1387",
+  "schema_version": 1,
+  "scope": {
+    "contribution_scope": "Tracked all-issue contributions by selected companies and PACs in 16 states",
+    "kind": "historical_aggregate",
+    "lobbying_scope": "Whole-filing client amounts on loaded filings since 2023 mentioning data centers",
+    "methodology_version": "legacy-cache-318",
+    "notes": "State totals and other manifest observations come from the QPQ study cache. The payer audit table separately transcribes the November 26 workbook's rounded public payer values. State vote rows exclude the federal supplement of 632.",
+    "read_at": "2026-11-26T05:00:00.819637Z",
+    "vote_scope": "Loaded member rows; coverage varies by roll and jurisdiction",
+    "window_start_inclusive": "2023-01-01"
+  },
+  "totals": {
+    "amount": "148392560.43",
+    "audit_display_amount": "148392563.00",
+    "families": 61,
+    "first_date": "2023-01-01",
+    "last_date": "2026-10-20",
+    "lda_amount": "334383107.94",
+    "lda_filings": 456,
+    "rows": 16389,
+    "states": 16,
+    "votes": 6398
+  }
+}

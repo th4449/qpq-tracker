@@ -80,6 +80,18 @@ const ENDPOINTS: Endpoint[] = [
     summary: "One policy event with positions, evidence, and tracked spending in its window.",
   },
   {
+    path: "/api/v1/data-centers",
+    summary: "The rolling study cache, with observed dates, scope, methodology version, state totals and selected policy events.",
+  },
+  {
+    path: "/api/v1/data-centers/releases",
+    summary: "Dated study releases. Follow the manifest URL for table inventory, checksums and downloads.",
+  },
+  {
+    path: "/api/v1/data-centers/projects",
+    summary: "Six pilot jurisdictions, with evidence locators, dated roles, phases and decisions.",
+  },
+  {
     path: "/api/v1/health",
     summary: "Liveness check.",
   },
