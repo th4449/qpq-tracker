@@ -18,7 +18,9 @@
 //
 // The API's Schedule A endpoint does not filter by line id (sub_id), so the
 // lines are asked for by filing committee and page image number, several
-// pages a call, and matched to the stored rows by sub_id.
+// pages a call, and matched to the stored rows by sub_id. One call may name
+// several committees (--pack): a page image number belongs to one filing, so
+// the pages of different committees do not mix.
 //
 // With --purpose memo_code it reads the rows staged by
 // qpq_stage_committee_lines_without_memo_code() (migration 357): lines one
@@ -31,7 +33,7 @@
 //
 // Usage:
 //   node scripts/cleanup/backfill-memo-back-references.js [--purpose back_reference|memo_code]
-//        [--min-amount N] [--limit N] [--batch 25] [--sleep 1100]
+//        [--min-amount N] [--limit N] [--batch 25] [--pack 8] [--sleep 1100]
 //
 // Requires FEC_API_KEY, NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
 
@@ -45,6 +47,8 @@ const argVal = (flag, dflt) => {
 const LIMIT = parseInt(argVal("--limit", "0"), 10);
 const BATCH = parseInt(argVal("--batch", "25"), 10);
 const SLEEP = parseInt(argVal("--sleep", "1100"), 10);
+// The most committees one call may name.
+const PACK = Math.max(1, parseInt(argVal("--pack", "8"), 10));
 const PURPOSE = argVal("--purpose", "back_reference");
 const MIN_AMOUNT = parseFloat(argVal("--min-amount", "0"));
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -68,14 +72,14 @@ async function fecGet(url) {
   }
 }
 
-// Every Schedule A line on the given page images of one committee's filings.
-async function fecLines(apiKey, committeeId, images, counter) {
+// Every Schedule A line on the given page images of the committees' filings.
+async function fecLines(apiKey, committeeIds, images, counter) {
   const out = [];
   let last = null;
   for (;;) {
     const url = new URL(`${FEC_BASE}/schedules/schedule_a/`);
     url.searchParams.set("api_key", apiKey);
-    url.searchParams.set("committee_id", committeeId);
+    for (const c of committeeIds) url.searchParams.append("committee_id", c);
     url.searchParams.set("per_page", "100");
     for (const i of images) url.searchParams.append("image_number", i);
     if (last) for (const [k, v] of Object.entries(last)) if (v !== null && v !== undefined) url.searchParams.set(k, String(v));
@@ -89,6 +93,31 @@ async function fecLines(apiKey, committeeId, images, counter) {
     await sleep(SLEEP);
   }
   return out;
+}
+
+// The calls to make: each names at most PACK committees and BATCH page images.
+function packCalls(byCommittee) {
+  const calls = [];
+  let cur = { committees: new Set(), images: new Set(), rows: [] };
+  const flush = () => {
+    if (cur.rows.length) calls.push(cur);
+    cur = { committees: new Set(), images: new Set(), rows: [] };
+  };
+  for (const [committeeId, list] of byCommittee) {
+    const byImage = new Map();
+    for (const r of list) {
+      if (!byImage.has(r.img)) byImage.set(r.img, []);
+      byImage.get(r.img).push(r);
+    }
+    for (const [img, rows] of byImage) {
+      if (cur.images.size >= BATCH || (!cur.committees.has(committeeId) && cur.committees.size >= PACK)) flush();
+      cur.committees.add(committeeId);
+      cur.images.add(img);
+      cur.rows.push(...rows);
+    }
+  }
+  flush();
+  return calls;
 }
 
 async function main() {
@@ -131,12 +160,10 @@ async function main() {
   const counter = { calls: 0 };
   let found = 0, withRef = 0, missing = 0, memo = 0;
   const now = () => new Date().toISOString();
-  for (const [committeeId, list] of byCommittee) {
-    const images = [...new Set(list.map((r) => r.img))];
-    for (let i = 0; i < images.length; i += BATCH) {
-      const imgs = new Set(images.slice(i, i + BATCH));
-      const chunk = list.filter((r) => imgs.has(r.img));
-      const results = await fecLines(apiKey, committeeId, [...imgs], counter);
+  for (const call of packCalls(byCommittee)) {
+    {
+      const chunk = call.rows;
+      const results = await fecLines(apiKey, [...call.committees], [...call.images], counter);
       const bySub = new Map(results.map((x) => [String(x.sub_id), x]));
       const out = chunk.map((r) => {
         const x = bySub.get(String(r.sub_id));

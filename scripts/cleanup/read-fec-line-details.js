@@ -21,14 +21,16 @@
 //
 // The API's Schedule A endpoint does not filter by line id, so lines are
 // asked for by filing committee and page image number, several pages a call.
+// One call may name several committees (--pack): a page image number belongs
+// to one filing, so the pages of different committees do not mix.
 // A staged row is matched to a returned line by its FEC line id (sub_id) when
-// it has one, otherwise by transaction id and amount.
+// it has one, otherwise by filing committee, transaction id and amount.
 //
 // Restartable: only rows with no checked_at are read.
 //
 // Usage:
 //   node scripts/cleanup/read-fec-line-details.js --purpose contributor|legacy_line
-//        [--limit N] [--batch 25] [--sleep 1100]
+//        [--limit N] [--batch 25] [--pack 8] [--sleep 1100]
 //   node scripts/cleanup/read-fec-line-details.js --purpose contributor --resolve-targets
 //
 // Requires FEC_API_KEY, NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
@@ -44,6 +46,8 @@ const PURPOSE = argVal("--purpose", "");
 const LIMIT = parseInt(argVal("--limit", "0"), 10);
 const BATCH = parseInt(argVal("--batch", "25"), 10);
 const SLEEP = parseInt(argVal("--sleep", "1100"), 10);
+// The most committees one call may name.
+const PACK = Math.max(1, parseInt(argVal("--pack", "8"), 10));
 const RESOLVE = args.includes("--resolve-targets");
 const FEC_BASE = "https://api.open.fec.gov/v1";
 const TABLE = "qpq_line_detail_stage";
@@ -72,14 +76,14 @@ async function fecGet(url) {
   }
 }
 
-// Every Schedule A line on the given page images of one committee's filings.
-async function fecLines(apiKey, committeeId, images, counter) {
+// Every Schedule A line on the given page images of the committees' filings.
+async function fecLines(apiKey, committeeIds, images, counter) {
   const out = [];
   let last = null;
   for (;;) {
     const url = new URL(`${FEC_BASE}/schedules/schedule_a/`);
     url.searchParams.set("api_key", apiKey);
-    url.searchParams.set("committee_id", committeeId);
+    for (const c of committeeIds) url.searchParams.append("committee_id", c);
     url.searchParams.set("per_page", "100");
     for (const i of images) url.searchParams.append("image_number", i);
     if (last) for (const [k, v] of Object.entries(last)) if (v !== null && v !== undefined) url.searchParams.set(k, String(v));
@@ -108,6 +112,31 @@ async function readAll(filter) {
 
 const same = (a, b) => Math.abs(Number(a) - Number(b)) < 0.005;
 
+// The calls to make: each names at most PACK committees and BATCH page images.
+function packCalls(byCommittee) {
+  const calls = [];
+  let cur = { committees: new Set(), images: new Set(), rows: [] };
+  const flush = () => {
+    if (cur.rows.length) calls.push(cur);
+    cur = { committees: new Set(), images: new Set(), rows: [] };
+  };
+  for (const [committeeId, list] of byCommittee) {
+    const byImage = new Map();
+    for (const r of list) {
+      if (!byImage.has(r.image_number)) byImage.set(r.image_number, []);
+      byImage.get(r.image_number).push(r);
+    }
+    for (const [img, rows] of byImage) {
+      if (cur.images.size >= BATCH || (!cur.committees.has(committeeId) && cur.committees.size >= PACK)) flush();
+      cur.committees.add(committeeId);
+      cur.images.add(img);
+      cur.rows.push(...rows);
+    }
+  }
+  flush();
+  return calls;
+}
+
 async function readLines() {
   const apiKey = requireEnv("FEC_API_KEY");
   const rows = await readAll((q) => q.is("checked_at", null));
@@ -124,25 +153,23 @@ async function readLines() {
   const counter = { calls: 0 };
   let found = 0, missing = 0;
   const now = () => new Date().toISOString();
-  for (const [committeeId, list] of byCommittee) {
-    const images = [...new Set(list.map((r) => r.image_number))];
-    for (let i = 0; i < images.length; i += BATCH) {
-      const imgs = new Set(images.slice(i, i + BATCH));
-      const chunk = list.filter((r) => imgs.has(r.image_number));
-      const results = await fecLines(apiKey, committeeId, [...imgs], counter);
+  for (const call of packCalls(byCommittee)) {
+    {
+      const chunk = call.rows;
+      const results = await fecLines(apiKey, [...call.committees], [...call.images], counter);
       const bySub = new Map(results.map((x) => [String(x.sub_id), x]));
       const byTxn = new Map();
       for (const x of results) {
-        const k = String(x.transaction_id || "");
-        if (!k) continue;
+        if (!x.transaction_id) continue;
+        const k = `${x.committee_id}|${x.transaction_id}`;
         if (!byTxn.has(k)) byTxn.set(k, []);
         byTxn.get(k).push(x);
       }
       const out = chunk.map((r) => {
         let x = r.sub_id ? bySub.get(String(r.sub_id)) : null;
         if (!x && r.txn) {
-          // No line id on the row: the transaction id and the amount must both match.
-          const cands = (byTxn.get(String(r.txn)) || []).filter((y) => same(y.contribution_receipt_amount, r.amount));
+          // No line id on the row: the filing committee, the transaction id and the amount must all match.
+          const cands = (byTxn.get(`${r.committee_id}|${r.txn}`) || []).filter((y) => same(y.contribution_receipt_amount, r.amount));
           if (cands.length >= 1) x = cands.find((y) => String(y.image_number) === String(r.image_number)) || cands[0];
         }
         if (x) found++; else missing++;
