@@ -14,7 +14,7 @@ const RULE_TEXT = {
     flag: "is_conduit_memo",
     side: "both",
     meaning: "An FEC memo line that describes money the filing lists elsewhere. Either a conduit's note or lump line beside the gifts it passed on (for example WinRed or ActBlue), or a memo line beside a joint fundraising transfer. The FEC leaves these out of the filer's totals.",
-    origin: "Migrations 134, 256, 353, 357 and 361, and the loader rule in scripts/ingest/_lib.js",
+    origin: "Migrations 134, 256, 353, 357, 361 and 363, and the loader rule in scripts/ingest/_lib.js",
   },
   self_transfer: {
     flag: "self_transfer",
@@ -43,8 +43,8 @@ const RULE_TEXT = {
   giver_matched_by_name_only: {
     flag: "unverified_name_match",
     side: "giver only",
-    meaning: "The giver was matched to a record by name alone. The gift is real and counts for the recipient. It does not count as given by the named record. Where the filing line names a committee, the record was pointed at that committee and the flag removed (migration 361); giver_repointed_from keeps the former record.",
-    origin: "Migrations 144 and 361",
+    meaning: "The giver was matched to a record by name alone. The gift is real and counts for the recipient. It does not count as given by the named record. Where the filing line carries a committee's id and the name on the line agrees with that committee's name, the record was pointed at that committee and the flag removed (migrations 361 and 364); giver_repointed_from keeps the former record. On a conduit's own filing the id on an earmarked gift is the id of the committee the gift is earmarked for, so a line whose name and id disagree was left as it was.",
+    origin: "Migrations 144, 361 and 364",
   },
   recipient_matched_by_name_only: {
     flag: "unverified_recipient_match",
@@ -82,7 +82,7 @@ function rulesSections(c, files) {
         ["entities.csv.gz", n(c.entities), "Every giver and recipient record, with its FEC committee id, FEC candidate id and Bioguide id where it has one"],
         ["entity_merges.csv", n(c.entity_merges), "Each record that was merged into another, the record that was kept, the reason and the reference"],
         ["fec_id_corrections.csv", n(fileRow("fec_id_corrections.csv")), "Committee records that sat under an earlier FEC id, and what was done with each"],
-        ["repeated_rows_log.csv", n(fileRow("repeated_rows_log.csv")), "Each row set aside by migrations 353 to 361 as a memo line, a repeat or a line that is not a gift, with the row that was kept where there is one"],
+        ["repeated_rows_log.csv", n(fileRow("repeated_rows_log.csv")), "Each row set aside by migrations 353 to 363 as a memo line, a repeat or a line that is not a gift, with the row that was kept where there is one"],
         ["MANIFEST.json", "", "The version, the snapshot times, the row count and SHA-256 checksum of every file, and every count quoted in this document"],
         ["RULES.md", "", "This document"],
       ],
@@ -158,9 +158,9 @@ function rulesSections(c, files) {
     bullets: [
       "Entity records. When two records stand for the same committee or person, one is merged into the other by the database function merge_entity_into. Every money record that pointed at the merged record now points at the kept one. The kept record's identifiers win where both had one, and the merged record's key is kept as an alias. A redirect from the old address is recorded, and the merged record is removed. The file entity_merges.csv lists each merge with its reason.",
       "Committee ids. A committee that registers again receives a new FEC id. A record that held money under the earlier id was corrected only when the other party's FEC filing named exactly one committee, active in the cycle, with a like name or the same candidate. The record was then merged into the record that carries the current id, or its rows for the cycle were moved there, or it was given the current id where no such record existed. The file fec_id_corrections.csv lists each case. A moved row keeps its former record in giver_repointed_from or recipient_repointed_from.",
-      "Repeated rows. Two records of one payment are reduced to one. The same filed line stored by two loads (same giver, same filing committee, same FEC transaction id, same amount) keeps the record that carries the FEC line id. An early-load record whose FEC line id, read back from the FEC, is already stored on another record is the same filed line, and the record with the line id is kept (migration 361). A payer's line and the recipient's copy of it (same giver, same recipient committee, same amount, dates within 14 days) keeps the payer's line. A record on a member's own record that is the same filed line or the same gift as one on the member's principal campaign committee keeps the committee's (migration 359). The record that is not kept is excluded or archived, and its duplicate_of names the record that was kept.",
-      "Memo lines. A memo line is kept and counted only when it is the one record of the money. A joint fundraising memo whose transfer is stored is excluded, and the transfer is kept. A firm's own line is excluded when the filing ties its partners' memo lines to it and they add up to it, and the partners' lines are kept. A memo that restates money listed elsewhere in the filing (a redesignation, a reattribution) is excluded. The link between a memo line and its parent is the filing's own back reference, read from the FEC (migrations 356 and 360).",
-      "Lines that are not gifts. Loans, loan repayments, offsets to operating expenditures, refunds, and other receipts whose text names interest, dividends and the like are not loaded by the current loaders. Early-load records and name-matched records found on such lines are excluded (migration 361).",
+      "Repeated rows. Two records of one payment are reduced to one. The same filed line stored by two loads (same giver, same filing committee, same FEC transaction id, same amount) keeps the record that carries the FEC line id. An early-load record whose FEC line id, read back from the FEC, is already stored on another record is the same filed line. The record with the line id is the record of that line, and whether the line counts is decided there (migrations 361 and 363). A payer's line and the recipient's copy of it (same giver, same recipient committee, same amount, dates within 14 days) keeps the payer's line. A record on a member's own record that is the same filed line or the same gift as one on the member's principal campaign committee keeps the committee's (migration 359). The record that is not kept is excluded or archived, and its duplicate_of names the record that was kept.",
+      "Memo lines. A memo line is kept and counted only when it is the one record of the money. A joint fundraising memo whose transfer is stored is excluded, and the transfer is kept. A firm's own line is excluded when the filing ties its partners' memo lines to it and they add up to it, and the partners' lines are kept. A memo that restates money listed elsewhere in the filing (a redesignation, a reattribution) is excluded, and so is a memo line whose back reference names the same giver's own line in the same filing for at least the memo's amount (migration 362). The link between a memo line and its parent is the filing's own back reference, read from the FEC (migrations 356 and 360).",
+      "Lines that are not gifts. Loans, loan repayments, offsets to operating expenditures, refunds, and other receipts whose text names interest, dividends, a sale or rental of a list, an investment gain, an insurance claim and the like are not loaded by the current loaders. Records found on such lines are excluded (migrations 361 and 362). An other-receipts line whose text does not settle the question, such as one with no text, stays counted.",
     ],
     after: ["The entity merges divide by reference as follows. A number is the database migration that made the merges."],
     table: {
