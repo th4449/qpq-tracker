@@ -969,8 +969,10 @@ const NON_CONTRIBUTION_LINES = new Set([
 ]);
 // "Other receipts" lines hold interest and dividends, but on hybrid PACs also
 // real gifts to the non-contribution account, so they are judged by text.
+// Migration 362 (2026-11-27) added list sales and rentals, investment gains,
+// changes in market value and insurance claims, found counted as gifts.
 const OTHER_RECEIPT_LINES = new Set(["F3X-17", "F3-15", "F3P-21"]);
-const NON_GIFT_RE = /\b(INTEREST|DIVIDEND|REFUND|REBATE|REIMBURS|RETURN|OFFSET|LOAN|SALE OF|SOLD|CAPITAL GAIN|INVESTMENT INCOME|EARNINGS)/i;
+const NON_GIFT_RE = /\b(INTEREST|DIVIDEND|REFUND|REBATE|REIMBURS|RETURN|OFFSET|LOAN|SALE OF|SOLD|CAPITAL GAIN|INVESTMENT INCOME|EARNINGS|LIST SALE|LIST RENTAL|RENTAL INCOME|GAIN ON INVESTMENT|INVESTMENT ACCOUNT GAIN|INVESTMENT GAIN|UNREALIZED|CHANGE IN MARKET VALUE|INSURANCE CLAIM)/i;
 
 function nonContributionLine(receipt) {
   const line = String(receipt.line_number || "").toUpperCase();
