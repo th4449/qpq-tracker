@@ -46,6 +46,15 @@ export default function robots(): MetadataRoute.Robots {
         disallow: expensive,
       },
       {
+        // The Data Center Early Warning Radar, a project of the same
+        // organization (github.com/th4449/radar). Added 2026-12-01 on the
+        // owner's word. Same rules as everyone, plus its one feed under /api/.
+        // The longer allow wins over the shorter disallow (RFC 9309).
+        userAgent: "DataCenterRadar",
+        allow: ["/", "/api/v1/data-centers/feed"],
+        disallow: expensive,
+      },
+      {
         // Aggressive commercial crawlers have repeatedly been the ones to walk
         // large ID spaces. They get the same rules plus a crawl delay.
         userAgent: ["AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "Bytespider", "PetalBot"],
