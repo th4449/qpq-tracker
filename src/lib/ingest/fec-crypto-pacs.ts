@@ -17,6 +17,10 @@ import {
   isConduitAggregateLine,
   conduitCommitteeId,
   conduitFallsBackToCommittee,
+  donationAlreadyStored,
+  fecLineId,
+  isMemoLine,
+  lineDetailsFor,
 } from "./db";
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -149,6 +153,9 @@ export async function runFecCryptoPacs(sb: SupabaseClient, apiKey: string) {
     for (const c of contribs) {
       // See fec-all-candidates.ts: on a conduit aggregate line the name is the
       // earmarking individual, not the committee the receipt belongs to.
+      // A memo item restates money reported on another line. Which of the
+      // two counts is decided by the main loader's rules, not here.
+      if (isMemoLine(c)) continue;
       const conduit = isConduitAggregateLine(c);
       const donorName = contributorDisplayName(c);
       if (!donorName || !pacEntityId) continue;
@@ -183,14 +190,16 @@ export async function runFecCryptoPacs(sb: SupabaseClient, apiKey: string) {
         type: "filing",
       });
 
-      const { data: existing } = await sb
-        .from("donations")
-        .select("id")
-        .eq("donor_id", donorId)
-        .eq("recipient_id", pacEntityId)
-        .eq("date", c.contribution_receipt_date?.slice(0, 10) ?? null)
-        .eq("amount", c.contribution_receipt_amount)
-        .maybeSingle();
+      // Asked by the line's own FEC id first. The same Fairshake lines were
+      // once stored under COINBASE INC, COINBASE and Coinbase, Inc. because
+      // the check looked only at one donor record.
+      const existing = await donationAlreadyStored(sb, {
+        lineId: fecLineId(c),
+        donorId,
+        recipientId: pacEntityId,
+        date: c.contribution_receipt_date?.slice(0, 10) ?? null,
+        amount: c.contribution_receipt_amount,
+      });
 
       if (!existing) {
         const { error: insErr } = await sb.from("donations").insert({
@@ -204,6 +213,7 @@ export async function runFecCryptoPacs(sb: SupabaseClient, apiKey: string) {
           metadata: {
             fec_transaction_id: c.transaction_id,
             conduit_committee_id: conduitCommitteeId(c),
+            ...lineDetailsFor(c),
           },
         });
         if (!insErr) totalDonations++;

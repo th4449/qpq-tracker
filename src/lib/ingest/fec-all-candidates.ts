@@ -14,6 +14,10 @@ import {
   isConduitAggregateLine,
   conduitCommitteeId,
   conduitFallsBackToCommittee,
+  donationAlreadyStored,
+  fecLineId,
+  isMemoLine,
+  lineDetailsFor,
 } from "./db";
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -193,6 +197,9 @@ export async function runFecAllCandidates(sb: SupabaseClient, apiKey: string) {
         // earmarked the gift while contributor_id is the conduit, so
         // contributorName() returns the committee placeholder and preserveName
         // stops an existing, better-named committee row being renamed to it.
+        // A memo item restates money reported on another line. Which of the
+        // two counts is decided by the main loader's rules, not here.
+        if (isMemoLine(c)) continue;
         const conduit = isConduitAggregateLine(c);
         const donorName = contributorDisplayName(c);
         if (!donorName) continue;
@@ -219,14 +226,15 @@ export async function runFecAllCandidates(sb: SupabaseClient, apiKey: string) {
           c.pdf_url ||
           `https://www.fec.gov/data/receipts/?committee_id=${committeeId}&two_year_transaction_period=${CYCLE}`;
 
-        const { data: existing } = await sb
-          .from("donations")
-          .select("id")
-          .eq("donor_id", donorId)
-          .eq("recipient_id", member.id)
-          .eq("date", c.contribution_receipt_date?.slice(0, 10) ?? null)
-          .eq("amount", c.contribution_receipt_amount)
-          .maybeSingle();
+        // Asked by the line's own FEC id first, so a line stored under another
+        // record, or on the campaign committee, is not stored again here.
+        const existing = await donationAlreadyStored(sb, {
+          lineId: fecLineId(c),
+          donorId,
+          recipientId: member.id,
+          date: c.contribution_receipt_date?.slice(0, 10) ?? null,
+          amount: c.contribution_receipt_amount,
+        });
 
         if (!existing) {
           const { error: insErr } = await sb.from("donations").insert({
@@ -242,6 +250,7 @@ export async function runFecAllCandidates(sb: SupabaseClient, apiKey: string) {
               fec_committee_id: committeeId,
               // The conduit belongs on the transaction, not the donor's identity.
               conduit_committee_id: conduitCommitteeId(c),
+              ...lineDetailsFor(c),
             },
           });
           if (!insErr) totalDonations++;
@@ -255,6 +264,10 @@ export async function runFecAllCandidates(sb: SupabaseClient, apiKey: string) {
       cursor.processed[bioguide] = "error";
       log.push(`  ${member.name}: error - ${(e as Error).message}`);
     }
+    // Saved after every member. The function can be stopped at its time limit
+    // part way through a batch, and without this the same members were read
+    // again the next week.
+    await saveCursor(sb, cursor);
   }
 
   // Advance cursor for next batch

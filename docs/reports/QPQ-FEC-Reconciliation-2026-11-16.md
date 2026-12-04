@@ -579,3 +579,49 @@ The owner answered yes to the four questions of the previous section: the lump l
 
 **Still open.** The 51 unreadable committee lines; the 316 flagged name-matched rows; the other-receipt lines whose text does not settle whether they are gifts; the 218 committee records under an id with no 2024 totals; loading small donors from the FEC bulk file so that committees whose lump lines are set aside do not read below their FEC totals.
 
+
+## 2026-12-04: one filed line under two donor records, relationship rows, the weekly loaders, new relationship types (migrations 365 to 372)
+
+The owner reported that the Coinbase page described $68.5M given to Fairshake while its money-flow section listed about $137M across eight gifts, and that the relationship table stated the same gifts under two relationship types.
+
+**Coinbase.** The four Fairshake gifts were stored under three donor records (Coinbase, Inc., COINBASE INC, COINBASE), and the page listed the copies beside the originals. Each row was read against the FEC and now carries its line id: Fairshake 4 lines, $68,499,995 (4021420241824800114, 4021420241824800115, 4062620241962823148, 4020420251141540904); Defend American Jobs 2 lines, $2,500,000; Protect Progress 2 lines, $2,500,000; four party committees $500,000 each. COINBASE INC and COINBASE were merged into Coinbase, Inc. (`qpq_move_committee_rows`, tag 366). The record now holds 12 counted rows, $75,499,995, each filed line once.
+
+**The same fault across the tracker (365, 366, 367).** A scan grouped rows that carry the same FEC line id, or the same filing committee, day, amount and transaction id, under different donor records: 212 groups, 424 rows. `qpq_resolve_same_line_groups` keeps one row per group (a served non-memo line, then a row with a line id, then the record whose name agrees with the name on the filed line) and sets the others aside. Early rows with no line id were read from the FEC by committee, date and amount (`qpq_apply_line_details('early_by_date')`).
+
+| Kind | Rows | Amount |
+| --- | --- | --- |
+| Same filed line stored under a second donor record (366: 210, 367: 1) | 211 | $6,370,685.07 |
+| Early row repeating a line already stored under its line id | 57 | $2,411,223.05 |
+| Firm line counted beside the partners' memo lines | 3 | $1,775,000.01 |
+| Memo line naming a committee | 38 | $100,232.00 |
+| Receipt that is not a gift | 1 | $34,491.75 |
+| Conduit note beside the donor's own line | 4 | $34,000.00 |
+| Total | 314 | $10,725,631.88 |
+
+After the pass the scan finds no group of rows sharing a filed line. 46 groups share donor name, amount and day: 44 carry line ids of their own (separate filed lines) and 2 are state-level pairs left for a reader (UnitedHealth Group PAC and UnitedHealth Group Inc to Mike Braun, $5,000, 2025-12-08; Atmos Energy Corporation and its PAC to Mike Francis, $5,000, 2016-12-30).
+
+**Relationship rows (368).** 2,077 relationship rows that stated money already carried by donation rows, or stated another committee's spending as a gift, were copied to a backup table and removed: 1,347 built from another committee's disbursements, 718 recipient-side restatements of a gift, 9 repeats, 3 `gave_money_to` copies of a `donated_to` row (Coinbase, a16z and Ripple to Fairshake).
+
+**The weekly loaders (372, code).** The 27 November export does not contain 247 rows, $647,217.53, that are in the table on 4 December. All are on three members' own records (George Whitesides, Gerald E. Connolly, Glenn Ivey) and have the shape written by `src/lib/ingest/fec-all-candidates.ts`, which the Monday schedule runs: no source tag, no line id. The donations table keeps no creation time, so the rows are dated by the export. Of the 247, 92 were set aside by today's pass ($237,198.75: 53 repeats of a stored line, 38 memo lines naming a committee, 1 receipt that is not a gift) and 155, $410,018.78, are lines stored nowhere else and stay counted. Three faults in that loader and in `fec-crypto-pacs.ts`:
+
+1. The repeat check looked at one donor record (donor, recipient, day, amount), so a line stored under another record for the same contributor, or on the campaign committee, was stored again.
+2. The check used `maybeSingle()`, which returns an error when two rows match; the error was read as "not stored" and a further copy was inserted.
+3. The member loader saved its cursor only at the end of a batch. Its cursor has not moved since 2026-11-23 (offset 220), so the same members were read again each week.
+
+`donationAlreadyStored` in `src/lib/ingest/db.ts` now asks by the line's own FEC id first (`fec_sub_id`, then `fec_line_id_read`), then by donor, recipient, day and amount with several matches counting as stored; a failed lookup answers "stored". New rows carry the line id (`fec_line_id_read`), image number, line number and memo code. Memo items are no longer added by the weekly loaders. The cursor is saved after every member. Migration 372 adds the index the second lookup needs. Both loaders read the 2024 cycle only. The code is on the development branch; production runs the old loaders until `main` is updated.
+
+**New relationship types and records (369, 370, 371).** Eight relationship types (`provided_secured_financing_to`, `lent_to`, `repaid_debt_through`, `took_regulatory_action`, `subject_of_regulatory_action`, `awarded_grant_to`, `met_with`, `partnered_with`) and the evidence type `corporate_disclosure`. 15 organizations and people, 5 outcomes, 45 relationships and one donation row (Blockchain.com, Inc. to MAGA Inc., $5,000,000, 2025-02-28, FEC line 4081920251218730857) for the Coinbase, OCC, Trump Media and TAE records. The loans are classed as secured commercial financing, and the link between the regulatory decisions and the financing is recorded as temporal and economic with causation unverified. None of these rows is a donation except the MAGA Inc. line.
+
+**FEC check after the changes** (40 committees re-run, full report rebuilt):
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Committees whose giving reads above the FEC figure | 290 | 290 |
+| Total above the FEC figure on giving | $51.2M | $51.2M |
+| Committees whose receipts read above the FEC figure | 72 | 71 |
+| Total above the FEC figure on receipts | $19.7M | $15.7M |
+| Verified, of 9,137 | 790 | 791 |
+
+Defend American Jobs reads $60,325,000 against the FEC's $60,325,000 (it read $65,475,000). Protect Progress reads $37,977,250 against $38,036,003 (it read $42,035,998) and is now verified. Fairshake is unchanged at $173,478,504 of $260,065,913: the repeated Coinbase rows had been listed on the page but were not in the committee's counted receipts. Six committees read slightly higher than on 27 November (the National Association of Realtors PAC by $4,000 on giving) because of the 155 new counted rows above.
+
+**Still open.** The 2026 cycle is not loaded for the crypto committees (the FEC shows Coinbase gifts to Fairshake of $15,000,000, $5,000,000 and $5,000,000 in 2025); AH Capital Management is a separate record from a16z; connection counts are by rows, not pairs; the weekly member loader still places new rows on the member's own record rather than the campaign committee.

@@ -1,14 +1,14 @@
 # QPQ-FEC reconciliation
 
-Run 2026-11-27, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Every committee is in `QPQ-FEC-Reconciliation.csv`.
+Run 2026-12-04, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Every committee is in `QPQ-FEC-Reconciliation.csv`.
 
 ## Counts
 
 - Committees checked: 9137
-- Verified, every compared side under 10%: 790
+- Verified, every compared side under 10%: 791
 - Moved to verified in this run: 161
-- Differ by 10% or more on a side: 6539
-  - receipts side only: 3009 (329 of them have no receipts loaded and a giving side that passes)
+- Differ by 10% or more on a side: 6538
+  - receipts side only: 3008 (329 of them have no receipts loaded and a giving side that passes)
   - giving side only: 731
   - both sides: 2799
 - Nothing to compare, no badge: 263
@@ -27,7 +27,7 @@ Run 2026-11-27, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Ev
 | Giving: contributions and transfers not loaded | 495 |
 | Giving: tracked exceeds the FEC figure: repeated rows, rows from another cycle or giving the FEC files on another line | 290 |
 | Giving: tracked giving where the FEC reports no contributions or transfers | 133 |
-| Receipts: tracked exceeds the FEC figure: repeated rows or rows from another cycle | 72 |
+| Receipts: tracked exceeds the FEC figure: repeated rows or rows from another cycle | 71 |
 | Receipts: tracked receipts in a cycle where the FEC reports none | 41 |
 | Receipts: conduit memo lines set aside stand in for donors not loaded | 34 |
 | Receipts: conduit lines counted beside the itemized donors | 34 |

@@ -197,6 +197,88 @@ export function conduitFallsBackToCommittee(c: any): boolean {
   return isConduitAggregateLine(c) && !rawContributorName(c) && Boolean(c.contributor_id);
 }
 
+// ---------------------------------------------------------------------------
+// One filed line, one row.
+//
+// The FEC gives every filed Schedule A line an id of its own (sub_id). The
+// weekly loaders used to ask only whether the same donor record already had a
+// row for the same recipient, day and amount. That misses a line stored under
+// another record for the same contributor (COINBASE INC and Coinbase, Inc.),
+// and when two rows matched the lookup returned an error that was read as
+// "not stored", so a third copy went in. The helpers below ask the question
+// by the line's own id first.
+// ---------------------------------------------------------------------------
+
+/** The FEC's id for one filed line, as text, or null. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function fecLineId(c: any): string | null {
+  const v = c?.sub_id;
+  if (v === null || v === undefined) return null;
+  const text = String(v).trim();
+  return text === "" ? null : text;
+}
+
+/** True when the FEC marks the line as a memo item, which restates money reported on another line. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function isMemoLine(c: any): boolean {
+  return String(c?.memo_code || "").trim().toUpperCase() === "X";
+}
+
+/** The line details a weekly loader stores with a new row, so later checks can match it by line. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function lineDetailsFor(c: any): Record<string, unknown> {
+  const lineId = fecLineId(c);
+  if (!lineId) return {};
+  return {
+    fec_line_id_read: lineId,
+    fec_image_number: c.image_number ? String(c.image_number) : null,
+    fec_line_number: c.line_number || null,
+    fec_entity_type: c.entity_type || null,
+    fec_memo_code: c.memo_code || null,
+    line_detail_source: "Stored by the weekly loader from the FEC API line",
+  };
+}
+
+/**
+ * True when the donations table already holds this filed line under any donor
+ * or recipient record, or holds a row for the same donor, recipient, day and
+ * amount. Several matching rows count as stored. A lookup that fails also
+ * answers true, so a line is never added on the strength of a failed check.
+ */
+export async function donationAlreadyStored(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  sb: any,
+  row: {
+    lineId: string | null;
+    donorId: string;
+    recipientId: string;
+    date: string | null;
+    amount: number;
+  },
+): Promise<boolean> {
+  if (row.lineId) {
+    for (const key of ["fec_sub_id", "fec_line_id_read"]) {
+      const { data, error } = await sb
+        .from("donations")
+        .select("id")
+        .eq(`metadata->>${key}`, row.lineId)
+        .limit(1);
+      if (error) return true;
+      if (data && data.length > 0) return true;
+    }
+  }
+  let q = sb
+    .from("donations")
+    .select("id")
+    .eq("donor_id", row.donorId)
+    .eq("recipient_id", row.recipientId)
+    .eq("amount", row.amount);
+  q = row.date ? q.eq("date", row.date) : q.is("date", null);
+  const { data, error } = await q.limit(1);
+  if (error) return true;
+  return Boolean(data && data.length > 0);
+}
+
 /** The conduit this receipt was routed through, for the DONATION row. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function conduitCommitteeId(c: any): string | null {
