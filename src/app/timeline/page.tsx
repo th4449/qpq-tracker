@@ -5,6 +5,7 @@
 
 import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
+import { isExcludedDonationRow } from "@/lib/queries/donations";
 import { TimelineFilters } from "@/components/timeline/TimelineFilters";
 import type { Metadata } from "next";
 
@@ -72,12 +73,25 @@ export default async function TimelinePage({
 
   // Fetch recent donations (with donor and recipient names)
   if (!typeFilter || typeFilter === "donation") {
-    const { data: donations } = await supabase
+    // Only rows that count: a conduit's memo line, a row set aside as a
+    // repeat, a self-transfer or a superseded filing is not a gift, and a
+    // row whose giver or recipient was matched by bare name must not be
+    // narrated as that person's gift (the site's counting rule).
+    const { data: rawDonations } = await supabase
       .from("donations")
       .select("id, amount, date, donor_id, recipient_id, type, metadata")
       .not("date", "is", null)
+      .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
+      .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
+      .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
       .order("date", { ascending: false })
-      .limit(100);
+      .limit(150);
+    const donations = (rawDonations ?? [])
+      .filter((d) => {
+        const meta = d.metadata as Record<string, unknown> | null;
+        return !isExcludedDonationRow(meta, "given") && !isExcludedDonationRow(meta, "received");
+      })
+      .slice(0, 100);
 
     if (donations && donations.length > 0) {
       // Collect all entity IDs for name lookup

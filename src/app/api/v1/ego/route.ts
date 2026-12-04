@@ -16,6 +16,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
+import { isExcludedDonationRow } from "@/lib/queries/donations";
 
 type EgoNode = {
   id: string;
@@ -107,12 +108,19 @@ export async function GET(request: NextRequest) {
     // memo annotations are not gifts; a bare-name-matched giver must not
     // draw an edge out of a legislator; a bare-name-matched recipient must
     // not draw an edge into a private donor.
+    // Rows set aside as repeats or self-transfers (quarantined,
+    // self_transfer) are left out here as well, and isExcludedDonationRow
+    // below applies the whole counting rule, superseded filings included.
+    // Until 2026-12-04 this route skipped those flags, so a row set aside as
+    // a copy of another still added to the edge it sat on.
     supabase
       .from("donations")
       .select("donor_id, recipient_id, amount, type, metadata")
       .eq("donor_id", id)
       .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
       .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
+      .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
+      .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
       .order("amount", { ascending: false })
       .limit(200),
     supabase
@@ -121,6 +129,8 @@ export async function GET(request: NextRequest) {
       .eq("recipient_id", id)
       .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
       .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
+      .or("metadata->>self_transfer.is.null,metadata->>self_transfer.neq.true")
+      .or("metadata->>quarantined.is.null,metadata->>quarantined.neq.true")
       .order("amount", { ascending: false })
       .limit(200),
     supabase
@@ -178,6 +188,7 @@ export async function GET(request: NextRequest) {
   // Donations outgoing — aggregate by recipient
   const donOutAgg = new Map<string, number>();
   for (const d of donationsOut.data ?? []) {
+    if (isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "given")) continue;
     if (d.recipient_id && d.recipient_id !== id) {
       const amt = Number(d.amount || 0);
       donOutAgg.set(d.recipient_id, (donOutAgg.get(d.recipient_id) || 0) + amt);
@@ -193,6 +204,7 @@ export async function GET(request: NextRequest) {
   // not received by them. Including it inflates the ego graph.
   const donInAgg = new Map<string, number>();
   for (const d of donationsIn.data ?? []) {
+    if (isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "received")) continue;
     if (d.donor_id && d.donor_id !== id) {
       const meta = (d as Record<string, unknown>).metadata as Record<string, string> | null;
       if ((d as Record<string, unknown>).type === "independent_expenditure" && meta?.support_oppose === "O") continue;

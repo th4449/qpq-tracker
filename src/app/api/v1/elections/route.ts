@@ -16,6 +16,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { isExcludedDonationRow } from "@/lib/queries/donations";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -125,8 +126,13 @@ export async function GET(req: NextRequest) {
       { status: 500 },
     );
   }
+  // The counting rule of the rest of the site: a conduit's memo line, a row
+  // set aside as a repeat, a self-transfer, a superseded filing and a
+  // recipient matched by bare name are not money the candidate received.
+  // Until 2026-12-04 this route applied none of these.
   const donations = (donationsAll ?? []).filter(
-    (d) => !EXCLUDED_TYPES.has(((d as { metadata?: { type?: string } | null })?.metadata?.type) ?? ""),
+    (d) => !EXCLUDED_TYPES.has(((d as { metadata?: { type?: string } | null })?.metadata?.type) ?? "")
+      && !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "received"),
   );
 
   // 3. Fetch donor entities

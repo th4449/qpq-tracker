@@ -362,10 +362,10 @@ export async function EntityProfile({
     ],
     // Dark money display + Schedule I queries (Phase 10 P10-T5)
     [
-      { data: darkMoneySpentIE },
-      { data: darkMoneySpentEC },
-      { data: darkMoneyTargetingIE },
-      { data: darkMoneyTargetingEC },
+      { data: darkMoneySpentIERaw },
+      { data: darkMoneySpentECRaw },
+      { data: darkMoneyTargetingIERaw },
+      { data: darkMoneyTargetingECRaw },
       { data: scheduleIGiven },
       { data: scheduleIReceived },
     ],
@@ -646,6 +646,16 @@ export async function EntityProfile({
   // PostgREST read cannot test it; the 9 real supersessions leave here.
   const givenList = (donationsGiven ?? []).filter(
     (d) => !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "given"));
+  // The outside-spending lists follow the same rule. Until 2026-12-04 they
+  // listed every row, so a row set aside as a repeat still appeared in them.
+  const darkMoneySpentIE = (darkMoneySpentIERaw ?? []).filter(
+    (d) => !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "given"));
+  const darkMoneySpentEC = (darkMoneySpentECRaw ?? []).filter(
+    (d) => !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "given"));
+  const darkMoneyTargetingIE = (darkMoneyTargetingIERaw ?? []).filter(
+    (d) => !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "received"));
+  const darkMoneyTargetingEC = (darkMoneyTargetingECRaw ?? []).filter(
+    (d) => !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "received"));
   const ownReceivedList = (donationsReceived ?? []).filter(
     (d) => !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "received"));
   // The member's own largest records and the campaign committee's largest

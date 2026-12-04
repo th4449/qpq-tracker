@@ -225,6 +225,8 @@ const namesAgree = (a, b) => {
   return [...small].every((w) => big.has(w));
 };
 
+const RESTATES = /PREVIOUSLY (DISCLOSED|REPORTED)|DISCLOSED\w*\s+ON\s+LINE|ALREADY (REPORTED|DISCLOSED)/i;
+
 // Early rows with no page image: one lookup a row by committee, date and amount.
 async function readByDate() {
   const apiKey = requireEnv("FEC_API_KEY");
@@ -268,6 +270,13 @@ async function readByDate() {
       const lines = cache.get(key);
       x = (r.txn && lines.find((y) => String(y.transaction_id) === String(r.txn))) || null;
       if (x) basis = "transaction id";
+      // The stored id can be that of a memo line that restates the gift
+      // ("contribution previously disclosed"). The gift is then the one
+      // non-memo line of the same contributor, day and amount.
+      if (x && x.memo_code === "X" && RESTATES.test(`${x.receipt_type_full || ""} ${x.memo_text || ""}`)) {
+        const real = lines.filter((y) => y.memo_code !== "X" && namesAgree(y.contributor_name, x.contributor_name));
+        if (real.length === 1) { x = real[0]; basis = "the stored transaction id is a memo line restating this line"; }
+      }
       if (!x) {
         // The stored id is not on a returned line: accept one non-memo line whose name agrees.
         const cands = lines.filter((y) => y.memo_code !== "X" && namesAgree(y.contributor_name, meta.donor));
