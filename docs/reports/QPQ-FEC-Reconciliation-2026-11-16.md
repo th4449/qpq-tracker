@@ -606,7 +606,7 @@ After the pass the scan finds no group of rows sharing a filed line. 46 groups s
 
 1. The repeat check looked at one donor record (donor, recipient, day, amount), so a line stored under another record for the same contributor, or on the campaign committee, was stored again.
 2. The check used `maybeSingle()`, which returns an error when two rows match; the error was read as "not stored" and a further copy was inserted.
-3. The member loader saved its cursor only at the end of a batch. Its cursor has not moved since 2026-11-23 (offset 220), so the same members were read again each week.
+3. The member loader saved its cursor only at the end of a batch. Its cursor has not moved since 2026-11-23 (offset 220), though rows were added after 2026-11-27: a run stopped at the function's time limit saves nothing and reads the same members again the next week.
 
 `donationAlreadyStored` in `src/lib/ingest/db.ts` now asks by the line's own FEC id first (`fec_sub_id`, then `fec_line_id_read`), then by donor, recipient, day and amount with several matches counting as stored; a failed lookup answers "stored". New rows carry the line id (`fec_line_id_read`), image number, line number and memo code. Memo items are no longer added by the weekly loaders. The cursor is saved after every member. Migration 372 adds the index the second lookup needs. Both loaders read the 2024 cycle only. The code is on the development branch; production runs the old loaders until `main` is updated.
 
