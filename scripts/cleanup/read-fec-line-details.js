@@ -18,6 +18,20 @@
 //   legacy_line   rows from the earliest loads, which carry the filing
 //                 committee, the transaction id and the page image number but
 //                 no line number or memo code.
+//   served_check  rows that share a recipient, amount and date with another
+//                 counted row (migration 365). Each carries an FEC line id.
+//                 The question is whether the FEC still serves that line: when
+//                 a report is amended the old version's lines are replaced, so
+//                 a line id the FEC no longer returns belongs to a version
+//                 that has been superseded.
+//
+//   early_by_date early rows that carry no page image (the seed rows and a few
+//                 others), so the page lookup cannot reach them. Each is
+//                 looked up by filing committee, receipt date and amount and
+//                 matched by transaction id; when the stored id is not on any
+//                 returned line, a single non-memo line whose contributor
+//                 name agrees with the stored donor is accepted and the basis
+//                 of the match is written to f_receipt_type (prefix "match:").
 //
 // The API's Schedule A endpoint does not filter by line id, so lines are
 // asked for by filing committee and page image number, several pages a call.
@@ -29,7 +43,8 @@
 // Restartable: only rows with no checked_at are read.
 //
 // Usage:
-//   node scripts/cleanup/read-fec-line-details.js --purpose contributor|legacy_line
+//   node scripts/cleanup/read-fec-line-details.js --purpose contributor|legacy_line|served_check
+//   node scripts/cleanup/read-fec-line-details.js --purpose early_by_date   (one call a row)
 //        [--limit N] [--batch 25] [--pack 8] [--sleep 1100]
 //   node scripts/cleanup/read-fec-line-details.js --purpose contributor --resolve-targets
 //
@@ -52,8 +67,8 @@ const RESOLVE = args.includes("--resolve-targets");
 const FEC_BASE = "https://api.open.fec.gov/v1";
 const TABLE = "qpq_line_detail_stage";
 
-if (!["contributor", "legacy_line"].includes(PURPOSE)) {
-  console.error("Fatal: --purpose contributor|legacy_line is required");
+if (!["contributor", "legacy_line", "served_check", "early_by_date"].includes(PURPOSE)) {
+  console.error("Fatal: --purpose contributor|legacy_line|served_check|early_by_date is required");
   process.exit(1);
 }
 
@@ -200,6 +215,89 @@ async function readLines() {
   console.log(`done: calls ${counter.calls}, lines found ${found}, not returned ${missing}`);
 }
 
+// Words of a name, for comparing a filed contributor name with a stored one.
+const nameWords = (v) => new Set(String(v || "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/)
+  .filter((w) => w.length >= 2 && !["INC", "LLC", "CORP", "CO", "LTD", "LP", "LLP", "THE", "PAC", "JR", "SR", "II", "III"].includes(w)));
+const namesAgree = (a, b) => {
+  const x = nameWords(a), y = nameWords(b);
+  if (!x.size || !y.size) return false;
+  const [small, big] = x.size <= y.size ? [x, y] : [y, x];
+  return [...small].every((w) => big.has(w));
+};
+
+// Early rows with no page image: one lookup a row by committee, date and amount.
+async function readByDate() {
+  const apiKey = requireEnv("FEC_API_KEY");
+  const rows = await readAll((q) => q.is("checked_at", null));
+  const todo = LIMIT > 0 ? rows.slice(0, LIMIT) : rows;
+  // The receipt date and the stored donor's name of each row.
+  const info = new Map();
+  for (let i = 0; i < todo.length; i += 200) {
+    const ids = todo.slice(i, i + 200).map((r) => r.donation_id);
+    const { data, error } = await supabase.from("donations").select("id, date, donor_id").in("id", ids);
+    if (error) throw new Error(`donations: ${error.message}`);
+    const donorIds = [...new Set(data.map((d) => d.donor_id))];
+    const { data: ents, error: e2 } = await supabase.from("entities").select("id, name").in("id", donorIds);
+    if (e2) throw new Error(`entities: ${e2.message}`);
+    const nameOf = new Map(ents.map((e) => [e.id, e.name]));
+    for (const d of data) info.set(d.id, { date: d.date ? String(d.date).slice(0, 10) : null, donor: nameOf.get(d.donor_id) || null });
+  }
+  console.log(`purpose ${PURPOSE}, by date and amount: staged rows to read ${todo.length}`);
+  const cache = new Map();
+  let calls = 0, found = 0, missing = 0;
+  const s = (v, n = 300) => (v === null || v === undefined || v === "" ? null : String(v).slice(0, n));
+  for (const r of todo) {
+    const meta = info.get(r.donation_id) || {};
+    let x = null, basis = null;
+    if (r.committee_id && meta.date) {
+      const key = `${r.committee_id}|${meta.date}|${r.amount}`;
+      if (!cache.has(key)) {
+        const url = new URL(`${FEC_BASE}/schedules/schedule_a/`);
+        url.searchParams.set("api_key", apiKey);
+        url.searchParams.set("committee_id", r.committee_id);
+        url.searchParams.set("per_page", "100");
+        url.searchParams.set("min_date", meta.date);
+        url.searchParams.set("max_date", meta.date);
+        url.searchParams.set("min_amount", String(Number(r.amount) - 0.005));
+        url.searchParams.set("max_amount", String(Number(r.amount) + 0.005));
+        const j = await fecGet(url);
+        calls++;
+        cache.set(key, (j.results || []).filter((y) => same(y.contribution_receipt_amount, r.amount)));
+        await sleep(SLEEP);
+      }
+      const lines = cache.get(key);
+      x = (r.txn && lines.find((y) => String(y.transaction_id) === String(r.txn))) || null;
+      if (x) basis = "transaction id";
+      if (!x) {
+        // The stored id is not on a returned line: accept one non-memo line whose name agrees.
+        const cands = lines.filter((y) => y.memo_code !== "X" && namesAgree(y.contributor_name, meta.donor));
+        if (cands.length === 1) { x = cands[0]; basis = "date, amount and contributor name"; }
+      }
+    }
+    if (x) found++; else missing++;
+    const { error } = await supabase.from(TABLE).upsert([{
+      donation_id: r.donation_id, purpose: PURPOSE, committee_id: r.committee_id, image_number: x ? s(x.image_number) : r.image_number,
+      sub_id: r.sub_id, txn: r.txn, amount: r.amount, cycle: r.cycle,
+      found: !!x, checked_at: new Date().toISOString(),
+      f_sub_id: x ? s(x.sub_id) : null,
+      f_line_number: x ? s(x.line_number) : null,
+      f_filing_form: x ? s(x.filing_form) : null,
+      f_receipt_type: x ? s(`match: ${basis}`) : null,
+      f_receipt_type_full: x ? s([x.receipt_type_full, x.receipt_type_desc].filter(Boolean).join(" ")) : null,
+      f_memo_code: x ? (x.memo_code ? String(x.memo_code) : "") : null,
+      f_memo_text: x ? s(x.memo_text) : null,
+      f_entity_type: x ? s(x.entity_type) : null,
+      f_contributor_id: x ? s(x.contributor_id) : null,
+      f_contributor_name: x ? s(x.contributor_name) : null,
+      f_back_reference: x ? s(x.back_reference_transaction_id) : null,
+      f_transaction_id: x ? s(x.transaction_id) : null,
+    }], { onConflict: "donation_id,purpose" });
+    if (error) throw new Error(`stage upsert: ${error.message}`);
+    if ((found + missing) % 25 === 0) console.log(`  rows ${found + missing}, calls ${calls}, lines found ${found}, not returned ${missing}`);
+  }
+  console.log(`done: calls ${calls}, lines found ${found}, not returned ${missing}`);
+}
+
 // For the name-matched rows: the record of the committee each line names.
 async function resolveTargets() {
   const rows = await readAll((q) => q.eq("found", true).is("target_entity_id", null).not("f_contributor_id", "is", null));
@@ -244,4 +342,4 @@ async function resolveTargets() {
   console.log(`done: rows given a target record ${n}`);
 }
 
-(RESOLVE ? resolveTargets() : readLines()).catch((e) => { console.error("Fatal:", e.message); process.exit(1); });
+(RESOLVE ? resolveTargets() : PURPOSE === "early_by_date" ? readByDate() : readLines()).catch((e) => { console.error("Fatal:", e.message); process.exit(1); });
