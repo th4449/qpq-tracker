@@ -224,6 +224,14 @@ function relationshipPhrase(type: string, isOutgoing: boolean): string {
     priority_bill_for:                     ["Priority bill for",    "Prioritized by"],
     worked_for:                            ["Worked for",           "Former employer of"],
     invested_in:                           ["Invested in",          "Investor"],
+    provided_secured_financing_to:         ["Provided secured financing to", "Received secured financing from"],
+    lent_to:                               ["Lent to",              "Borrowed from"],
+    repaid_debt_through:                   ["Repaid debt through",  "Received debt repayment from"],
+    took_regulatory_action:                ["Took regulatory action", "Regulatory action by"],
+    subject_of_regulatory_action:          ["Subject of regulatory action", "Regulatory action on"],
+    awarded_grant_to:                      ["Awarded grant to",     "Received grant from"],
+    met_with:                              ["Met with",             "Met with"],
+    partnered_with:                        ["Partnered with",       "Partnered with"],
   };
   const [out, inc] = map[type] || [type.replace(/_/g, " "), type.replace(/_/g, " ")];
   return isOutgoing ? out : inc;

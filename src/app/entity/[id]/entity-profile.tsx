@@ -92,6 +92,16 @@ const REL_LABELS: Record<string, string> = {
   proposed_rule: "Proposed rule",
   commented_on: "Commented on",
   shaped_policy: "Shaped policy",
+  // Migration 369: loans, regulatory decisions, grants, meetings and
+  // partnerships are their own facts and must not read as gifts.
+  provided_secured_financing_to: "Provided secured financing to",
+  lent_to: "Lent to",
+  repaid_debt_through: "Repaid debt through",
+  took_regulatory_action: "Took regulatory action",
+  subject_of_regulatory_action: "Subject of regulatory action",
+  awarded_grant_to: "Awarded grant to",
+  met_with: "Met with",
+  partnered_with: "Partnered with",
 };
 
 // Inverse labels: when the viewed entity is the TARGET of the
@@ -131,9 +141,15 @@ const REL_LABELS_TARGET: Record<string, string> = {
   parent_of: "Subsidiary of",
   owns_stock_in: "Stock held by",
   contracted_with: "Contracted by",
+  provided_secured_financing_to: "Received secured financing from",
+  lent_to: "Borrowed from",
+  repaid_debt_through: "Received debt repayment from",
+  awarded_grant_to: "Received grant from",
   // Symmetric relationships keep the same wording in both directions.
   part_of_coalition_with: "Coalition with",
   affiliated_with: "Affiliated with",
+  met_with: "Met with",
+  partnered_with: "Partnered with",
 };
 
 // employed_by carries two different facts. 4,637 rows are LDA retainers:

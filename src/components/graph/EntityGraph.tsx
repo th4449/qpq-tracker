@@ -106,6 +106,14 @@ const EDGE_LABELS: Record<string, string> = {
   advocated_against: "Advocated against",
   is_target_of: "Target of",
   commented_on: "Commented on",
+  provided_secured_financing_to: "Provided secured financing to",
+  lent_to: "Lent to",
+  repaid_debt_through: "Repaid debt through",
+  took_regulatory_action: "Took regulatory action",
+  subject_of_regulatory_action: "Subject of regulatory action",
+  awarded_grant_to: "Awarded grant to",
+  met_with: "Met with",
+  partnered_with: "Partnered with",
 };
 
 function formatCurrency(value: number): string {
