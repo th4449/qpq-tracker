@@ -17,6 +17,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 
+import type { SourceRecord } from "@/lib/graph-evidence";
+
 type EgoNode = {
   id: string;
   label: string;
@@ -30,6 +32,7 @@ type EgoEdge = {
   target: string;
   type: string;
   amount?: number;
+  record?: SourceRecord;
   description?: string | null;
 };
 
@@ -94,17 +97,17 @@ export async function GET(request: NextRequest) {
   const [relAsSource, relAsTarget, votesOut] = await Promise.all([
     supabase
       .from("relationships")
-      .select("source_entity_id, target_entity_id, target_outcome_id, relationship_type, description")
+      .select("id, source_entity_id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url, evidence_type")
       .eq("source_entity_id", id)
       .limit(200),
     supabase
       .from("relationships")
-      .select("source_entity_id, target_entity_id, target_outcome_id, relationship_type, description")
+      .select("id, source_entity_id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url, evidence_type")
       .or(`target_entity_id.eq.${id},target_outcome_id.eq.${id}`)
       .limit(200),
     supabase
       .from("votes")
-      .select("member_entity_id, outcome_id, vote_position")
+      .select("id, member_entity_id, outcome_id, vote_position, vote_date, source_url")
       .eq("member_entity_id", id)
       .limit(50),
   ]);
@@ -137,6 +140,7 @@ export async function GET(request: NextRequest) {
         target: targetId,
         type: r.relationship_type,
         description: r.description,
+        record: { id: r.id, date: r.date, url: r.source_url, basis: r.evidence_type, description: r.description },
       });
     }
   }
@@ -150,6 +154,7 @@ export async function GET(request: NextRequest) {
         target: id,
         type: r.relationship_type,
         description: r.description,
+        record: { id: r.id, date: r.date, url: r.source_url, basis: r.evidence_type, description: r.description },
       });
     }
   }
@@ -158,7 +163,9 @@ export async function GET(request: NextRequest) {
   for (const v of votesOut.data ?? []) {
     if (v.outcome_id) {
       ensureNeighbor(v.outcome_id).relCount += 1;
-      allEdges.push({ source: id, target: v.outcome_id, type: "voted_on" });
+      allEdges.push({ source: id, target: v.outcome_id, type: "voted_on",
+        record: { id: v.id, date: v.vote_date, url: v.source_url, basis: "roll_call_vote", description: null, vote: v.vote_position }
+      });
     }
   }
 
