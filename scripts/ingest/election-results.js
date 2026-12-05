@@ -138,8 +138,8 @@ async function resolveCandidateEntity(name, state, fecCandidateId) {
   if (fecCandidateId) {
     if (!/^[HSP]\d[A-Z0-9]{7}$/.test(fecCandidateId)) return null;
     query = query.or([
-      `external_ids->>fec_candidate_id.eq.${fecCandidateId}`,
-      `external_ids->fec_candidate_ids.cs.["${fecCandidateId}"]`,
+      `external_ids.cs.{"fec_candidate_id":"${fecCandidateId}"}`,
+      `external_ids.cs.{"fec_candidate_ids":["${fecCandidateId}"]}`,
       `metadata->>fec_candidate_id.eq.${fecCandidateId}`,
     ].join(","));
   } else {
