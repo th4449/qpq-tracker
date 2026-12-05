@@ -17,6 +17,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
+import { CommitteeReconciliation } from "@/components/committee/CommitteeReconciliation";
+import { fairshakeId } from "@/lib/reconciliation/committee";
 import { EntityGraph } from "@/components/graph/EntityGraph";
 import { computeQPQScore, DONOR_ALIGNMENT_LABEL, DONOR_ALIGNMENT_CAVEAT } from "@/lib/qpq-score";
 import { getMoneyTrail, MONEY_TRAIL_ROW_LIMIT } from "@/lib/queries/money-trail";
@@ -837,7 +839,9 @@ export async function EntityProfile({
                   {TYPE_LABELS[entity.type] || entity.type}
                 </span>
                 {/* FEC comparison badge: a dated reading, worded as one (fecBadge). */}
-                {fecBadgeInfo ? (
+                {id === fairshakeId ? (
+                  <a href="#committee-reconciliation" className="text-xs text-blue-200 underline">Compare with FEC filings</a>
+                ) : fecBadgeInfo ? (
                   <span
                     className={`text-[9px] px-2 py-0.5 rounded uppercase tracking-wide font-medium ${
                       fecBadgeInfo.kind === "verified" ? "bg-green-500/15 text-green-200" : "bg-yellow-500/15 text-yellow-200"
@@ -1181,6 +1185,8 @@ export async function EntityProfile({
           <CoalitionView rootName={entity.name} stats={coalitionStats} />
         </div>
       </div>
+
+      {id === fairshakeId && <CommitteeReconciliation cycle={validCycle} />}
 
       {/* Money Trail — Phase 3 P3-T3.
           When the entity has at least 3 trail rows we render the new
