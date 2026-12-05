@@ -7,6 +7,8 @@
 
 "use client";
 
+import { GraphEvidenceDialog } from "@/components/graph/GraphEvidenceDialog";
+import { edgesAtPoint, withRelatedSpending, type EvidenceEdge, type SourceRecord } from "@/lib/graph-evidence";
 import { egoMoneyLabels } from "@/lib/ego-money-labels";
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -32,6 +34,7 @@ type EgoEdge = {
   target: string;
   type: string;
   amount?: number;
+  record?: SourceRecord;
   description?: string | null;
 };
 
@@ -181,6 +184,7 @@ const TUTORIAL_STEPS = [
 ];
 
 export function ExploreClient() {
+  const [evidence, setEvidence] = useState<EvidenceEdge[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -396,6 +400,12 @@ export function ExploreClient() {
     return () => resizeObserver.disconnect();
   }, [egoData, hoveredNode]);
 
+  const describeEdge = useCallback((edge: EgoEdge): EvidenceEdge => ({
+    ...edge, sourceName: egoData?.nodes.find(n => n.id === edge.source)?.label ?? edge.source,
+    targetName: egoData?.nodes.find(n => n.id === edge.target)?.label ?? edge.target,
+    verb: EDGE_LABELS[edge.type] ?? edge.type.replace(/_/g, " "),
+  }), [egoData]);
+
   // Handle canvas click — find which node was clicked
   const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!canvasRef.current || !egoData) return;
@@ -412,7 +422,9 @@ export function ExploreClient() {
         return;
       }
     }
-  }, [egoData, selectedEntity, traverseTo]);
+    const hits = edgesAtPoint({ x, y }, egoData.edges, nodePositionsRef.current, 5);
+    if (hits.length) setEvidence(hits.map(describeEdge));
+  }, [egoData, selectedEntity, traverseTo, describeEdge]);
 
   // Handle canvas mouse move for hover
   const handleCanvasMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -431,9 +443,9 @@ export function ExploreClient() {
     }
     setHoveredNode(found);
     if (canvasRef.current) {
-      canvasRef.current.style.cursor = found ? "pointer" : "default";
+      canvasRef.current.style.cursor = found || (egoData && edgesAtPoint({ x, y }, egoData.edges, nodePositionsRef.current, 5).length) ? "pointer" : "default";
     }
-  }, []);
+  }, [egoData]);
 
   const graphCanvasHeight = egoData ? getEgoCanvasHeight(egoData.nodes.length) : 440;
   const hoveredEntity = hoveredNode
@@ -592,7 +604,7 @@ export function ExploreClient() {
                     {hoveredConnectionDetail ? ` · ${hoveredConnectionDetail}` : ""}
                   </>
                 ) : (
-                  "Hover for details · Click a node to explore"
+                  "Click a line for evidence · Click a node to explore"
                 )}
               </span>
             </div>
@@ -628,6 +640,8 @@ export function ExploreClient() {
                 const connected = egoData.nodes.find((n) => n.id === connectedId);
                 if (!connected) return null;
 
+                const evidenceEdge = describeEdge(edge);
+                const evidenceAction = edge.amount != null ? "View records" : "View source";
                 return (
                   <div key={i} className="px-4 py-3 hover:bg-[#F8F9FA] transition-colors">
                     <div className="flex items-center gap-2 mb-0.5">
@@ -651,6 +665,8 @@ export function ExploreClient() {
                       {" "}{isOutgoing ? connected.label : selectedEntity?.label}
                       {edge.amount != null ? ` — ${formatCurrency(edge.amount)}` : ""}
                     </div>
+                    <button className="ml-4 text-xs text-blue-800 underline" onClick={() => setEvidence(withRelatedSpending(evidenceEdge, egoData.edges.map(describeEdge)))}
+                      aria-label={evidenceAction + " for " + evidenceEdge.sourceName + " " + evidenceEdge.verb + " " + evidenceEdge.targetName}>{evidenceAction}</button>
                   </div>
                 );
               })}
@@ -714,6 +730,7 @@ export function ExploreClient() {
           </div>
         </div>
       )}
+      {evidence.length > 0 && <GraphEvidenceDialog edges={evidence} onClose={() => setEvidence([])} />}
     </div>
   );
 }

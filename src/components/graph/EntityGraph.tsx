@@ -8,6 +8,8 @@
 
 "use client";
 
+import { GraphEvidenceDialog } from "@/components/graph/GraphEvidenceDialog";
+import { edgesAtPoint, withRelatedSpending, type EvidenceEdge, type SourceRecord } from "@/lib/graph-evidence";
 import { egoMoneyLabels } from "@/lib/ego-money-labels";
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -30,6 +32,7 @@ type EgoEdge = {
   target: string;
   type: string;
   amount?: number;
+  record?: SourceRecord;
   description?: string | null;
 };
 
@@ -58,6 +61,7 @@ type SimLink = {
   target: SimNode | string;
   type: string;
   amount?: number;
+  record?: SourceRecord;
   description?: string | null;
 };
 
@@ -139,6 +143,7 @@ export function EntityGraph({
   entityName: string;
 }) {
   // State
+  const [evidence, setEvidence] = useState<EvidenceEdge[]>([]);
   const [nodes, setNodes] = useState<SimNode[]>([]);
   const [links, setLinks] = useState<SimLink[]>([]);
   const [selectedNode, setSelectedNode] = useState<SimNode | null>(null);
@@ -329,10 +334,10 @@ export function EntityGraph({
       }
 
       // Add new edges (deduplicate by source+target+type)
-      const edgeKey = (e: { source: string | SimNode; target: string | SimNode; type: string }) => {
+      const edgeKey = (e: { source: string | SimNode; target: string | SimNode; type: string; record?: SourceRecord }) => {
         const s = typeof e.source === "string" ? e.source : e.source.id;
         const t = typeof e.target === "string" ? e.target : e.target.id;
-        return `${s}|${t}|${e.type}`;
+        return `${s}|${t}|${e.type}|${e.record?.id ?? ""}`;
       };
       const existingEdgeKeys = new Set(existingLinks.map(edgeKey));
       const newLinks: SimLink[] = [];
@@ -341,7 +346,7 @@ export function EntityGraph({
         const s = existingMap.get(e.source);
         const t = existingMap.get(e.target);
         if (!s || !t) continue;
-        const key = `${e.source}|${e.target}|${e.type}`;
+        const key = edgeKey(e);
         if (!existingEdgeKeys.has(key)) {
           existingEdgeKeys.add(key);
           newLinks.push({
@@ -350,6 +355,7 @@ export function EntityGraph({
             type: e.type,
             amount: e.amount,
             description: e.description,
+            record: e.record,
           });
         }
       }
@@ -460,7 +466,7 @@ export function EntityGraph({
 
         // Mark root as expanded
         const root = nodeMapRef.current.get(entityId);
-        if (root) root.expanded = true;
+        if (root) { root.expanded = true; setSelectedNode(root); }
 
         if (canvasRef.current) {
           const rect = canvasRef.current.getBoundingClientRect();
@@ -788,9 +794,16 @@ export function EntityGraph({
     [screenToWorld, findNodeAt]
   );
 
-  // Mouse up — end drag, maybe select
+  const describeEdge = useCallback((edge: SimLink): EvidenceEdge => {
+    const source = typeof edge.source === "string" ? edge.source : edge.source.id;
+    const target = typeof edge.target === "string" ? edge.target : edge.target.id;
+    return { ...edge, source, target, sourceName: nodeMapRef.current.get(source)?.label ?? source,
+      targetName: nodeMapRef.current.get(target)?.label ?? target,
+      verb: EDGE_LABELS[edge.type] ?? edge.type.replace(/_/g, " ") };
+  }, []);
+
+  // Mouse up — end drag, maybe select a node or inspect an edge.
   const handleMouseUp = useCallback(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     (e: React.MouseEvent<HTMLCanvasElement>) => {
       const drag = dragRef.current;
       if (drag.node) {
@@ -802,12 +815,16 @@ export function EntityGraph({
       if (!drag.dragging && drag.node) {
         setSelectedNode(drag.node);
       } else if (!drag.dragging && !drag.node) {
-        setSelectedNode(null);
+        const rect = e.currentTarget.getBoundingClientRect();
+        const point = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        const hits = edgesAtPoint(point, linksRef.current.map(describeEdge), nodeMapRef.current, 5 / transformRef.current.k);
+        if (hits.length) setEvidence(hits);
+        else setSelectedNode(null);
       }
 
       dragRef.current = { node: null, startX: 0, startY: 0, dragging: false };
     },
-    []
+    [describeEdge, screenToWorld]
   );
 
   // Double-click — expand node
@@ -923,7 +940,7 @@ export function EntityGraph({
                     }
                     const { allNodes, allLinks } = mergeEgoData(data, true);
                     const root = nodeMapRef.current.get(entityId);
-                    if (root) root.expanded = true;
+                    if (root) { root.expanded = true; setSelectedNode(root); }
                     if (canvasRef.current) {
                       const rect = canvasRef.current.getBoundingClientRect();
                       simRef.current = createSimulation(allNodes, allLinks, rect.width, rect.height);
@@ -939,7 +956,7 @@ export function EntityGraph({
             </button>
           )}
           <span className="text-[10px] text-[#94A3B8]">
-            Hover for labels &middot; Double-click to expand
+            Click a line for evidence &middot; Double-click a node to expand
           </span>
         </div>
       </div>
@@ -1021,6 +1038,8 @@ export function EntityGraph({
                   const other = nodeMapRef.current.get(otherId);
                   if (!other) return null;
 
+                  const evidenceEdge = describeEdge(edge);
+                  const evidenceAction = edge.amount != null ? "View records" : "View source";
                   return (
                     <div key={i} className="px-4 py-2.5 hover:bg-[#F8F9FA] transition-colors">
                       <div className="flex items-center gap-2">
@@ -1047,6 +1066,8 @@ export function EntityGraph({
                         {EDGE_LABELS[edge.type] || edge.type.replace(/_/g, " ")}{" "}
                         {isOutgoing ? other.label : selectedNode.label}
                       </div>
+                      <button className="ml-3.5 text-xs text-blue-800 underline" onClick={() => setEvidence(withRelatedSpending(evidenceEdge, linksRef.current.map(describeEdge)))}
+                        aria-label={evidenceAction + " for " + evidenceEdge.sourceName + " " + evidenceEdge.verb + " " + evidenceEdge.targetName}>{evidenceAction}</button>
                     </div>
                   );
                 })}
@@ -1065,6 +1086,7 @@ export function EntityGraph({
           )}
         </div>
       </div>
+      {evidence.length > 0 && <GraphEvidenceDialog edges={evidence} onClose={() => setEvidence([])} />}
     </div>
   );
 }
