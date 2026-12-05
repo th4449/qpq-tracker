@@ -1,12 +1,12 @@
 # QPQ-FEC reconciliation
 
-Run 2026-12-04, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Every committee is in `QPQ-FEC-Reconciliation.csv`.
+Run 2026-12-05, cycle 2024. Written by `scripts/audit/fec-reconciliation.js`. Every committee is in `QPQ-FEC-Reconciliation.csv`.
 
 ## Counts
 
 - Committees checked: 9137
 - Verified, every compared side under 10%: 791
-- Moved to verified in this run: 161
+- Moved to verified in this run: 160
 - Differ by 10% or more on a side: 6538
   - receipts side only: 3008 (329 of them have no receipts loaded and a giving side that passes)
   - giving side only: 731
@@ -56,11 +56,11 @@ Ranked by the dollar gap on the worse failing side. The cause is read from the r
 | Donald J. Trump For President 2024 | C00828541 | $373.1M | $471.2M | 21% | $2.6M | $0 | 100% | Receipts: itemized donors partly loaded (79% of the FEC figure). Giving: tracked giving where the FEC reports no contributions or transfers |
 | DSCC | C00042366 | $118.4M | $212.4M | 44% | $6.4M | $33.1M | 81% | Receipts: itemized donors partly loaded (56% of the FEC figure). Giving: contributions and transfers partly loaded (19% of the FEC figure) |
 | RESTORATION PAC | C00571588 | $0 | $91.0M | 100% | $17.5M | $40.3M | 57% | Receipts: receipts not loaded. Giving: contributions and transfers partly loaded (43% of the FEC figure) |
-| Fairshake | C00835959 | $173.5M | $260.1M | 33% | $86.3M | $86.3M | 0% | Receipts: itemized donors partly loaded (67% of the FEC figure) |
 | AB PAC | C00492140 | $12.7M | $97.3M | 87% | $516K | $0 | 100% | Receipts: itemized donors partly loaded (13% of the FEC figure). Giving: tracked giving where the FEC reports no contributions or transfers |
 | CLUB FOR GROWTH ACTION | C00487470 | $5.2M | $88.4M | 94% | $41.9M | $58.1M | 28% | Receipts: itemized donors partly loaded (6% of the FEC figure). Giving: contributions and transfers partly loaded (72% of the FEC figure) |
-| REPUBLICAN NATIONAL COMMITTEE | C00003418 | $301.1M | $378.0M | 20% | $77.0M | $115.1M | 33% | Receipts: conduit memo lines set aside stand in for donors not loaded. Giving: contributions and transfers partly loaded (67% of the FEC figure) |
+| REPUBLICAN NATIONAL COMMITTEE | C00003418 | $299.8M | $378.0M | 21% | $77.0M | $115.1M | 33% | Receipts: conduit memo lines set aside stand in for donors not loaded. Giving: contributions and transfers partly loaded (67% of the FEC figure) |
 | DCCC | C00000935 | $194.3M | $270.9M | 28% | $12.4M | $24.5M | 49% | Receipts: conduit memo lines set aside stand in for donors not loaded. Giving: contributions and transfers partly loaded (51% of the FEC figure) |
+| SFA FUND | C00828061 | $14.0M | $88.9M | 84% | $0 | $0 | n/a | Receipts: itemized donors partly loaded (16% of the FEC figure) |
 
 ## Definitions
 

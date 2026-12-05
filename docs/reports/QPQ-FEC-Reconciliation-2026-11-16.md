@@ -625,3 +625,46 @@ After the pass the scan finds no group of rows sharing a filed line. 46 groups s
 Defend American Jobs reads $60,325,000 against the FEC's $60,325,000 (it read $65,475,000). Protect Progress reads $37,977,250 against $38,036,003 (it read $42,035,998) and is now verified. Fairshake is unchanged at $173,478,504 of $260,065,913: the repeated Coinbase rows had been listed on the page but were not in the committee's counted receipts. Three committees read higher than their 27 November readings. The National Association of Realtors PAC (giving up $4,000) and the American Federation of Government Employees PAC (giving up $2,500) gained rows from the weekly loader: three new rows, $10,000, less two set aside, $6,000; and one new counted row, $2,500. Jeffries Victory Fund reads $34,928,675 on receipts against a 27 November reading of $34,912,675; the export taken that morning held $34,962,675 of counted rows for it, so the earlier reading was $50,000 low, and today's figure is that total less the four conduit notes, $34,000, set aside today.
 
 **Still open.** The 2026 cycle is not loaded for the crypto committees (the FEC shows Coinbase gifts to Fairshake of $15,000,000, $5,000,000 and $5,000,000 in 2025); AH Capital Management is a separate record from a16z; connection counts are by rows, not pairs; the weekly member loader still places new rows on the member's own record rather than the campaign committee.
+
+## 2026-12-05: the 2026 cycle for the crypto committees, the smaller faults (migrations 373 to 379)
+
+**The 2026 cycle receipts.** Read from the FEC's Schedule A lines on 5 December 2026 and stored by migration 373 (38 rows).
+
+| Committee | Counted, 2026 cycle | FEC |
+| --- | --- | --- |
+| Fairshake (C00835959) | 14 rows, $99,110,695.39 | Itemized contributions $99,110,695.39; total receipts $138,389,872.73 with other receipts $39,059,741.19 and vendor refunds $218,398.39; to 2026-11-23 |
+| Defend American Jobs (C00836221) | 12 rows, $61,875,000.00 | Contributions $375,000; transfers $106,000,000 in the summary, $61,500,000 published as lines; to 2026-10-14 |
+| Protect Progress (C00848440) | 9 rows, $33,350,000.00 | Contributions $350,000; transfers $33,000,000; total receipts $33,824,895.64; to 2026-11-23 |
+
+Defend American Jobs' pre-general report (2026-10-01 to 2026-10-14, file 2039036) holds $44,500,000 the FEC had not published as lines. It is not loaded.
+
+**The smaller faults.**
+
+1. Partner attribution is the same on all three committees: the money is counted once, on the partners' memo lines when they are stored and counted, otherwise on the firm's line. On Protect Progress three firm lines were set aside and six partner lines counted (2024 total unchanged at $37,977,250.00). Migration 373 for the data; `src/lib/ingest/receipt-rules.ts` and `scripts/ingest/_lib.js` for the loaders.
+2. Connection counts are by record, with the row count beneath (migration 377, `entity-profile.tsx`).
+3. `get_sankey_graph` marks each flow as a gift or an independent expenditure with its side (migration 378). The money flow view and the network view no longer add spending in support to gifts (`src/lib/graph-flows.ts`).
+4. The think tank page cannot add a grant held as a grant record and as a donation row twice (migration 376). No grant was doubled when checked.
+5. `get_data_center_study_compute` applies the set-aside rule (migration 374). None of its 16,389 rows is set aside, so the figures did not move.
+6. The weekly member loader stores a new row on the record of the campaign committee that filed the line.
+7. Both weekly loaders read the current two-year period, and through 31 March of an odd year the one just closed.
+
+**Found while checking.**
+
+- Migration 375 sets aside 16 firm or trust lines ($1,290,800) whose partner lines ($1,290,250) are stored and counted: 15 to the Republican National Committee, 1 to Louisiana Legacy PAC. The partner lines carry a joint fundraising code, which the standing rule excludes; they are tied by the back reference.
+- Migration 379, Fairshake 2024, line by line against the FEC: Ark Invest $522.62 (a line 17 restatement) and Main Street Media $11,607.05 (a line 15 refund) set aside; Phil Potter and Jesse Pollak rows re-keyed to their line 11AI ids; three rows of 2026 spending relabelled from cycle 2024 to 2026.
+- Fairshake's counted 2024 receipts are 71 rows, $218,466,374.11. The FEC's line 11AI total is $217,419,084.11 (64 lines). The tracker is $1,047,290.00 higher: it counts Fred Wilson's gift of stock ($1,047,540.00, a memo entry under 11 CFR 104.13(b) because the shares were not sold) and lacks two lines of $250 in all.
+- Another session merged pull requests 37 and 38 to main on 5 December and applied four migrations (verified_candidate_links, verified_fairshake_filing_lines, ego_money_edges, election_candidate_id_lookup). Among other things it stored Ripple's two 2024 gifts to Fairshake ($20,000,000 and $25,000,000), which took Fairshake's 2024 receipts from $173,478,503.78 to $218,478,503.78 before migration 379.
+
+**FEC comparison after the rebuild** (stored totals rebuilt 16:55 to 17:07 UTC; five committees re-read; report rebuilt from the combined results).
+
+| Committee | Tracker, 2024 cycle | FEC receipts less unitemized | Reading |
+| --- | --- | --- | --- |
+| Fairshake | $218,466,374.11 | $260,065,912.96 | 16.0% below (was 33.3%). The FEC figure includes $41,660,409.58 of other receipts and $689,846.27 of vendor refunds, which are not gifts. Transfers out $86,250,000 on both sides. |
+| Defend American Jobs | $60,325,000.01 | $60,325,000.01 | Verified |
+| Protect Progress | $37,977,250.00 | $38,036,003.05 | Verified, 0.2% |
+| Republican National Committee | $299,842,799.65 | $377,989,796.95 | 20.7% below (was 20.3%) |
+| Louisiana Legacy PAC | $1,304,612.50 | $1,303,204.62 | Verified, 0.1% above (was 2%) |
+
+Verified remains 791 of 9,137.
+
+**Still open.** Fairshake's independent expenditure rows are early per-candidate totals: for 2024 the FEC's Schedule E lines add up to $27,136,156.07 in support and $13,525,664.54 against, and the tracker holds $25,982,034.52 and $13,528,415.28; for 2026 the FEC's 47 lines add up to $13,311,807.01 and the tracker holds $1,079,579.08. Five firm or trust lines to the Republican National Committee ($463,000) sit beside partner lines whose back references name other lines. 104 other firm lines with the attribution wording stay counted because no partner lines are stored. AH Capital Management and A16Z Capital Management, Uniswap Labs and Universal Navigation, and three Multicoin spellings are separate records. The weekly loaders still match a new donor by name, employer and zip.
