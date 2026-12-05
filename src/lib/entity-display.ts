@@ -120,11 +120,26 @@ const FROZEN_GIFT_TEXT = [
   /^\$[\d,.]+ across \d+ contributions?$/i,
 ];
 
+// The weekly committee loader used to write a spending total into the row for
+// each candidate a committee supported or opposed. The total came from the
+// two largest pages of lines read that week, so it was a part of the spending
+// and went stale. The loader no longer writes it (2026-12-05); the 72 rows
+// that carry it are shown without the figure.
+const FROZEN_SPENDING_TEXT = /^Independent expenditures totaling \$[\d,.]+ across \d+ filings?$/i;
+
+// gave_money_to rows are left as they are on purpose. Each one states a single
+// grant as filed on an IRS Form 990 Schedule I, with its tax year, not a
+// running total, so the figure in the text does not go stale.
 export function relationshipDetail(type: string, description: string | null | undefined): string {
   const text = (description ?? "").trim();
   if (!text) return "";
   if ((type === "donated_to" || type === "funded_by") && FROZEN_GIFT_TEXT.some((re) => re.test(text))) {
     return "Amounts are in the donation tables on this page";
+  }
+  if ((type === "advocated_for" || type === "opposed") && FROZEN_SPENDING_TEXT.test(text)) {
+    return type === "advocated_for"
+      ? "Independent expenditures in support, reported to the FEC. Amounts are in the spending figures on this page"
+      : "Independent expenditures against, reported to the FEC. Amounts are in the spending figures on this page";
   }
   return text;
 }

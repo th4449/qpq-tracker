@@ -556,9 +556,20 @@ export async function EntityProfile({
             return error || !data ? null : (data as Record<string, number>);
           }, null)
         : Promise.resolve(null),
-      // Exact relationship counts for the "Connections" tile, which otherwise
-      // reports the size of two LIMIT 100 reads.
-      safeCall<number | null>(async () => {
+      // Counts for the "Connections" tile. The tile used to show the number
+      // of relationship rows, so two records tied by several rows were
+      // counted once for each row. get_entity_connection_counts (migration
+      // 377) returns the rows and the distinct other records they tie this
+      // one to; the tile shows the records and states the rows. Before the
+      // function exists the page falls back to the row count and says so.
+      safeCall<{ rows: number; records: number | null } | null>(async () => {
+        const { data, error } = await supabase
+          .rpc("get_entity_connection_counts", { p_entity_id: id })
+          .abortSignal(deadline());
+        if (!error && data && typeof (data as { records?: unknown }).records === "number") {
+          const d = data as { rows: number; records: number };
+          return { rows: Number(d.rows) || 0, records: d.records };
+        }
         const [s, t] = await Promise.all([
           supabase.from("relationships").select("id", { count: "exact", head: true })
             .eq("source_entity_id", id).abortSignal(deadline()),
@@ -566,7 +577,7 @@ export async function EntityProfile({
             .eq("target_entity_id", id).abortSignal(deadline()),
         ]);
         if (s.error || t.error || s.count == null || t.count == null) return null;
-        return s.count + t.count;
+        return { rows: s.count + t.count, records: null };
       }, null),
     ]),
     // The tracker holds a member twice: the person, and the principal
@@ -738,7 +749,11 @@ export async function EntityProfile({
   // exact count when it could be read, else says it is a floor.
   const relationshipsSampled =
     (relsAsSource?.length ?? 0) >= 100 || (relsAsTarget?.length ?? 0) >= 100;
-  const connectionsCount = relCounts ?? totalRelationships;
+  // Distinct other records when the count function answered; relationship
+  // rows otherwise (the exact row count, or the size of the two reads).
+  const connectionRows = relCounts?.rows ?? totalRelationships;
+  const connectionRecords = relCounts?.records ?? null;
+  const connectionsCount = connectionRecords ?? connectionRows;
 
   // Money Trail renders as the primary narrative when it has at least
   // 3 rows; otherwise the page falls back to the stat tiles.
@@ -1081,11 +1096,23 @@ export async function EntityProfile({
               <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Connections</p>
               <p
                 className="text-[16px] font-mono text-[#10132A]"
-                title="Relationship records in which this entity is the source or the target."
+                title={
+                  connectionRecords != null
+                    ? "Other records (people, organizations, bills and other outcomes) tied to this one by at least one relationship record. Two records tied by several relationship records count once."
+                    : "Relationship records in which this entity is the source or the target."
+                }
               >
                 {connectionsCount.toLocaleString("en-US")}
                 {relCounts == null && relationshipsSampled ? "+" : ""}
               </p>
+              {connectionRecords != null && connectionRows !== connectionRecords && (
+                <p className="text-[9px] text-[#94A3B8]">
+                  from {connectionRows.toLocaleString("en-US")} relationship records
+                </p>
+              )}
+              {connectionRecords == null && relCounts != null && (
+                <p className="text-[9px] text-[#94A3B8]">relationship records</p>
+              )}
               {relCounts == null && relationshipsSampled && (
                 <p className="text-[9px] text-[#94A3B8]">first 100 per direction counted</p>
               )}

@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
+import { flowKind, flowPhrase, summarizeMoney } from "@/lib/graph-flows";
 
 /* ───────── Types ───────── */
 
@@ -55,6 +56,9 @@ type Edge = {
   source_url?: string | null;
   amount?: number;
   count?: number;
+  // A money edge is a gift or an independent expenditure (migration 378).
+  kind?: string | null;
+  support_oppose?: string | null;
 };
 
 type GraphPayload = {
@@ -1069,27 +1073,10 @@ export function NetworkGraph({
   // Money summary
   const moneySummary = useMemo(() => {
     if (!selectedNode) return null;
-    let givenTotal = 0, givenCount = 0;
-    let receivedTotal = 0, receivedCount = 0;
-    const givenDetail: { other: Node; amount: number; count: number }[] = [];
-    const receivedDetail: { other: Node; amount: number; count: number }[] = [];
-    for (const e of connections) {
-      if (e.type !== "donation" || !e.amount) continue;
-      if (e.source === selectedNode.id) {
-        givenTotal += e.amount;
-        givenCount += e.count ?? 1;
-        const other = nodeById.get(e.target);
-        if (other) givenDetail.push({ other, amount: e.amount, count: e.count ?? 1 });
-      } else if (e.target === selectedNode.id) {
-        receivedTotal += e.amount;
-        receivedCount += e.count ?? 1;
-        const other = nodeById.get(e.source);
-        if (other) receivedDetail.push({ other, amount: e.amount, count: e.count ?? 1 });
-      }
-    }
-    givenDetail.sort((a, b) => b.amount - a.amount);
-    receivedDetail.sort((a, b) => b.amount - a.amount);
-    return { givenTotal, givenCount, receivedTotal, receivedCount, givenDetail, receivedDetail };
+    // Only gifts are "given" and "received". Independent expenditures are
+    // paid to vendors, for or against a candidate who never receives them,
+    // and are totalled apart (src/lib/graph-flows.ts).
+    return summarizeMoney(selectedNode.id, connections, nodeById);
   }, [selectedNode, connections, nodeById]);
 
   const visibleCount = data ? data.nodes.filter((n) => initialVisibleIds.has(n.id)).length : 0;
@@ -1356,7 +1343,9 @@ export function NetworkGraph({
             )}
 
             {/* Money summary */}
-            {moneySummary && (moneySummary.givenTotal > 0 || moneySummary.receivedTotal > 0) && (
+            {moneySummary && (moneySummary.givenTotal > 0 || moneySummary.receivedTotal > 0 ||
+              moneySummary.spentFor > 0 || moneySummary.spentAgainst > 0 ||
+              moneySummary.spendingForThis > 0 || moneySummary.spendingAgainstThis > 0) && (
               <div className="mb-4 p-2 bg-[#F5F7FA] rounded">
                 <h3 className="text-xs uppercase tracking-wide text-[#64748B] mb-1">Money</h3>
                 {moneySummary.givenTotal > 0 && (
@@ -1393,6 +1382,34 @@ export function NetworkGraph({
                         </li>
                       ))}
                     </ul>
+                  </div>
+                )}
+                {(moneySummary.spentFor > 0 || moneySummary.spentAgainst > 0) && (
+                  <div className="text-sm mt-2">
+                    <div className="font-medium text-[#10132A]">Independent expenditures paid for</div>
+                    <ul className="mt-1 ml-3 text-xs text-[#10132A] list-disc">
+                      {moneySummary.spentFor > 0 && (
+                        <li>{formatCurrency(moneySummary.spentFor)} in support of candidates</li>
+                      )}
+                      {moneySummary.spentAgainst > 0 && (
+                        <li>{formatCurrency(moneySummary.spentAgainst)} against candidates</li>
+                      )}
+                    </ul>
+                    <p className="mt-1 text-[11px] text-[#64748B]">Paid to vendors. Not given to the candidates named.</p>
+                  </div>
+                )}
+                {(moneySummary.spendingForThis > 0 || moneySummary.spendingAgainstThis > 0) && (
+                  <div className="text-sm mt-2">
+                    <div className="font-medium text-[#10132A]">Independent expenditures by others</div>
+                    <ul className="mt-1 ml-3 text-xs text-[#10132A] list-disc">
+                      {moneySummary.spendingForThis > 0 && (
+                        <li>{formatCurrency(moneySummary.spendingForThis)} spent in support</li>
+                      )}
+                      {moneySummary.spendingAgainstThis > 0 && (
+                        <li>{formatCurrency(moneySummary.spendingAgainstThis)} spent against</li>
+                      )}
+                    </ul>
+                    <p className="mt-1 text-[11px] text-[#64748B]">Not received by this record. It is not part of the amount received.</p>
                   </div>
                 )}
               </div>
@@ -1471,7 +1488,8 @@ export function NetworkGraph({
                     const isOutgoing = e.source === selectedNode.id;
                     const otherId = isOutgoing ? e.target : e.source;
                     const other = nodeById.get(otherId);
-                    const phrase = relationshipPhrase(e.type, isOutgoing);
+                    const moneyKind = flowKind(e);
+                    const phrase = moneyKind ? flowPhrase(moneyKind, isOutgoing) : relationshipPhrase(e.type, isOutgoing);
                     const amountText = e.type === "donation" && e.amount
                       ? ` ${formatCurrency(e.amount)}` : "";
                     return (
