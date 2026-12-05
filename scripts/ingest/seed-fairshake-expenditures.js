@@ -117,6 +117,22 @@ async function main() {
     let skipped = 0;
 
     for (const agg of aggregated) {
+      // This legacy seed combines cycles. Once the filing-level loader covers
+      // a candidate and direction, it owns that pair's amounts and provenance.
+      if (agg.candidate_id) {
+        const { data: filed, error } = await supabase.from("donations")
+          .select("id").eq("donor_id", pacEntityId).in("cycle", cycles)
+          .eq("type", "independent_expenditure")
+          .eq("metadata->>fec_candidate_id", agg.candidate_id)
+          .eq("metadata->>support_oppose", agg.support_oppose)
+          .not("metadata->>fec_sub_id", "is", null).limit(1);
+        if (error) throw error;
+        if (filed.length) {
+          skipped++;
+          continue;
+        }
+      }
+
       // Build a stable key for the candidate
       const candidateKey = agg.candidate_id
         ? `fec_candidate:${agg.candidate_id}`

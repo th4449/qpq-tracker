@@ -8,6 +8,8 @@
 
 "use client";
 
+import { egoMoneyLabels } from "@/lib/ego-money-labels";
+
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 
@@ -86,7 +88,7 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 const EDGE_LABELS: Record<string, string> = {
-  donation: "Donated to",
+  ...egoMoneyLabels,
   donated_to: "Donated to",
   voted_on: "Voted on",
   lobbied_for: "Lobbied for",
@@ -120,7 +122,8 @@ function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
   }).format(value);
 }
 
@@ -235,7 +238,7 @@ export function EntityGraph({
         const dx = t.x - s.x;
         const dy = t.y - s.y;
         const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        const targetDist = (link.type === "donation" ? 120 : 150) * baseLinkDist;
+        const targetDist = (link.amount != null ? 120 : 150) * baseLinkDist;
         const str = 0.25 * alpha;
         const force = (dist - targetDist) * str / dist;
         const fx = dx * force;
@@ -519,7 +522,7 @@ export function EntityGraph({
         ctx.moveTo(s.x, s.y);
         ctx.lineTo(t.x, t.y);
         ctx.strokeStyle =
-          link.type === "donation"
+          link.amount != null
             ? isDense ? "rgba(245, 158, 11, 0.22)" : "rgba(245, 158, 11, 0.35)"
             : isDense ? "rgba(100, 116, 139, 0.12)" : "rgba(100, 116, 139, 0.18)";
         ctx.stroke();
@@ -1033,14 +1036,16 @@ export function EntityGraph({
                         >
                           {other.label}
                         </button>
-                        {edge.amount ? (
+                        {edge.amount != null ? (
                           <span className="text-[10px] text-[#64748B] ml-auto font-mono flex-shrink-0">
                             {formatCurrency(edge.amount)}
                           </span>
                         ) : null}
                       </div>
                       <div className="text-[10px] text-[#94A3B8] ml-3.5">
-                        {EDGE_LABELS[edge.type] || edge.type.replace(/_/g, " ")}
+                        {isOutgoing ? selectedNode.label : other.label}{" "}
+                        {EDGE_LABELS[edge.type] || edge.type.replace(/_/g, " ")}{" "}
+                        {isOutgoing ? other.label : selectedNode.label}
                       </div>
                     </div>
                   );

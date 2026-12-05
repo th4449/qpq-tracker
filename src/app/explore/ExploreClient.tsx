@@ -7,6 +7,8 @@
 
 "use client";
 
+import { egoMoneyLabels } from "@/lib/ego-money-labels";
+
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -71,7 +73,7 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 const EDGE_LABELS: Record<string, string> = {
-  donation: "Donated to",
+  ...egoMoneyLabels,
   donated_to: "Donated to",
   gave_money_to: "Gave money to",
   voted_on: "Voted on",
@@ -111,7 +113,8 @@ function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
   }).format(value);
 }
 
@@ -318,7 +321,7 @@ export function ExploreClient() {
         const distance = Math.hypot(dx, dy) || 1;
         const isActive =
           hoveredNode !== null && (edge.source === hoveredNode || edge.target === hoveredNode);
-        const isDonation = edge.type === "donation";
+        const isDonation = edge.amount != null;
 
         ctx.beginPath();
         ctx.moveTo(src.x + (dx / distance) * src.r, src.y + (dy / distance) * src.r);
@@ -643,10 +646,10 @@ export function ExploreClient() {
                       </span>
                     </div>
                     <div className="text-[11px] text-[#64748B] ml-4">
-                      {isOutgoing ? "" : `${connected.label} `}
+                      {isOutgoing ? selectedEntity?.label : connected.label}{" "}
                       {EDGE_LABELS[edge.type] || edge.type.replace(/_/g, " ")}
-                      {isOutgoing ? ` ${connected.label}` : ""}
-                      {edge.amount ? ` — ${formatCurrency(edge.amount)}` : ""}
+                      {" "}{isOutgoing ? connected.label : selectedEntity?.label}
+                      {edge.amount != null ? ` — ${formatCurrency(edge.amount)}` : ""}
                     </div>
                   </div>
                 );
