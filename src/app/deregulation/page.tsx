@@ -1,10 +1,10 @@
 // src/app/deregulation/page.tsx
 //
 // Cross-industry deregulation tracker. Lists rules the Federal Register
-// loader classified as withdrawn, repealed or amended, who issued each, and
+// loader classified as withdrawn or repealed, plus reviewed rollback amendments, and
 // the lobbying clients and other entities whose records touch it. Every
-// count and total is computed in SQL over all rolled-back rules
-// (migration 291).
+// count and total is computed in SQL over all tracked actions
+// (migration 291, scoped by migration 345).
 //
 // This page makes no claim about sequence or cause: an LDA filing says a
 // client lobbied on an issue, not which way, and none of the lobbying
@@ -28,7 +28,7 @@ import { formatUsd, METRIC_DESCRIPTIONS } from "@/lib/utils/money-labels";
 export const metadata: Metadata = {
   title: "Deregulation Tracker",
   description:
-    "Rules withdrawn, repealed, or amended across all industries, who issued each, and which lobbying clients' filings touch them.",
+    "Reported withdrawals and repeals, reviewed rollback amendments, and related public records across industries.",
 };
 
 const STANCE_LABEL: Record<StanceType, string> = {
@@ -72,6 +72,16 @@ export default async function DeregulationPage() {
   });
   const { stats } = network;
 
+  // Avoid labeling old, unfiltered aggregates as reviewed rollbacks during rollout.
+  if (stats.scopeVersion < 2) {
+    return (
+      <section className="max-w-6xl mx-auto px-6 py-10">
+        <h1 className="text-[28px] font-semibold text-[#10132A]">Deregulation Tracker</h1>
+        <p className="mt-2 text-sm text-[#64748B]">The updated tracker counts are temporarily unavailable.</p>
+      </section>
+    );
+  }
+
   return (
     <div className="max-w-6xl mx-auto px-6 py-10">
       <div className="mb-3">
@@ -92,9 +102,10 @@ export default async function DeregulationPage() {
               Deregulation Tracker
             </h1>
             <p className="text-[14px] text-[#64748B] max-w-3xl leading-relaxed">
-              Rules withdrawn, repealed, or amended across all industries, as
-              classified from the Federal Register action field. Each card
-              shows who issued the rule and which lobbying clients&apos; LDA
+              Federal Register actions classified as withdrawals or repeals,
+              plus amendments reviewed as reducing or removing an existing
+              rule. An action label alone does not establish the effect on
+              regulation. Each card shows who issued the action and which lobbying clients&apos; LDA
               filings or docket records touch it. LDA filings disclose that a
               client lobbied on an issue, not which way. So nothing here is
               read as support for or against a rollback.
@@ -106,7 +117,7 @@ export default async function DeregulationPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
           <StatTile label="Rules withdrawn" value={stats.totalWithdrawn} tone="warn" />
           <StatTile label="Rules repealed" value={stats.totalRepealed} tone="warn" />
-          <StatTile label="Rules amended" value={stats.totalAmended} tone="neutral" />
+          <StatTile label="Reviewed rollback amendments" value={stats.totalAmended} tone="neutral" />
           <div className="border border-[#D9DEE4] rounded px-4 py-3 bg-white">
             <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-1">
               Rules named in an LDA filing or docket
@@ -121,13 +132,18 @@ export default async function DeregulationPage() {
             </p>
           </div>
         </div>
+        <p className="mt-3 text-[12px] text-[#64748B]">
+          Excluded from tracker totals: {stats.technicalOrCodifyingAmendments.toLocaleString()}{" "}
+          technical or codifying amendments and {stats.unassessedAmendments.toLocaleString()}{" "}
+          amendments whose effect has not been assessed.
+        </p>
       </header>
 
       {/* Sector breakdown */}
       {network.sectorBreakdown.length > 1 && (
         <section className="mb-10">
           <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">
-            Rollbacks by sector
+            Tracked actions by sector
           </h2>
           <p className="text-[11px] text-[#94A3B8] mb-3">
             Sector tags on the rules themselves. A rule tagged with two sectors
@@ -152,8 +168,8 @@ export default async function DeregulationPage() {
         <div className="lg:col-span-2">
           <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">
             {stats.total > 0
-              ? `${stats.total.toLocaleString()} rules rolled back or amended`
-              : "No rolled-back rules found yet"}
+              ? `${stats.total.toLocaleString()} tracked actions`
+              : "No qualifying actions found yet"}
           </h2>
           {stats.total > 0 && (
             <p className="text-[11px] text-[#94A3B8] mb-3">
@@ -169,9 +185,7 @@ export default async function DeregulationPage() {
           </div>
           {network.rules.length === 0 && (
             <p className="text-[13px] text-[#94A3B8] italic mt-4">
-              No withdrawn, repealed, or amended rules have been ingested
-              yet. Run the Federal Register ingestion script to populate
-              this page.
+              No actions match the tracker criteria yet.
             </p>
           )}
         </div>
@@ -179,11 +193,11 @@ export default async function DeregulationPage() {
         {/* Lobbying clients sidebar */}
         <div>
           <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">
-            Entities linked to the most rolled-back rules
+            Entities linked to the most tracked actions
           </h2>
           <p className="text-[11px] text-[#94A3B8] mb-3">
             Government bodies excluded. &ldquo;Rules&rdquo; counts distinct
-            rolled-back rules; &ldquo;named&rdquo; means a filing or record
+            tracked actions; &ldquo;named&rdquo; means a filing or record
             names the rule, &ldquo;keyword&rdquo; a keyword match only.
           </p>
           <AdvocateTable rows={network.topAdvocates} />
@@ -320,7 +334,7 @@ function AdvocateTable({ rows }: { rows: DeregulationAdvocate[] }) {
     return (
       <p className="text-[12px] text-[#94A3B8] italic">
         No entity outside government has a filing or record touching a
-        rolled-back rule yet.
+        tracked action yet.
       </p>
     );
   }
@@ -332,7 +346,7 @@ function AdvocateTable({ rows }: { rows: DeregulationAdvocate[] }) {
             <th className="px-3 py-2 font-medium">Entity</th>
             <th
               className="px-3 py-2 font-medium text-right"
-              title="Distinct rolled-back rules this entity's filings or records touch: named in a filing or record / keyword match only"
+              title="Distinct tracked actions this entity's filings or records touch: named in a filing or record / keyword match only"
             >
               Rules
             </th>
@@ -392,18 +406,18 @@ function Methodology({ stats }: { stats: DeregulationStats }) {
       </h2>
       <div className="text-[12px] text-[#64748B] leading-relaxed max-w-3xl space-y-2">
         <p>
-          <strong>Rules.</strong> Policy outcomes whose metadata.rule_action is
-          &ldquo;withdrawn,&rdquo; &ldquo;repealed,&rdquo; or
-          &ldquo;amended,&rdquo; as classified by the Federal Register
-          ingestion script from the document action field. Counts cover every
-          such rule in the database, not only the rules listed on this page.
-          &ldquo;Issued by&rdquo; is the agency list on the Federal Register
-          record.
+          <strong>Actions.</strong> Counts cover records classified by the ingestion
+          script as withdrawals or repeals, and amendments whose official record
+          has been reviewed and marked as reducing or removing an existing rule.
+          Withdrawals can include proposals that never took effect. Proposed changes,
+          technical corrections, initial device classification codifications, and
+          amendments with unassessed effects are not counted as rollbacks.
+          &ldquo;Issued by&rdquo; is the agency list on the Federal Register record.
         </p>
         <p>
           <strong>Positions.</strong> Relationship rows of type lobbied_for,
           advocated_for, opposed, advocated_against and commented_on pointing
-          at a rolled-back rule, from entities that are not government or
+          at a tracked action, from entities that are not government or
           legislative bodies. Rows inferred from PAC donations (tagged
           editorial_inference) are excluded, as are the issuing-agency rows
           (shaped_policy, issued_rule, proposed_rule), which are shown as
@@ -418,7 +432,7 @@ function Methodology({ stats }: { stats: DeregulationStats }) {
           filing&apos;s issue text to a rule&apos;s subject are shown as
           keyword matches, styled apart, and never counted as a position on
           the rule. At present {stats.rulesWithNamedPositions.toLocaleString()}{" "}
-          rolled-back {stats.rulesWithNamedPositions === 1 ? "rule is" : "rules are"} named
+          tracked {stats.rulesWithNamedPositions === 1 ? "action is" : "actions are"} named
           in a filing or record and {stats.rulesKeywordOnly.toLocaleString()} have keyword
           matches only ({stats.keywordEdges.toLocaleString()} rows from{" "}
           {stats.keywordOnlyEntities.toLocaleString()} clients).
@@ -428,7 +442,7 @@ function Methodology({ stats }: { stats: DeregulationStats }) {
           each client&apos;s whole LDA total across all issues, with filings
           superseded by an amendment or flagged excluded skipped. Summed once
           per client, the {stats.namedClientsWithFilings.toLocaleString()} clients whose
-          filings name a rolled-back rule report{" "}
+          filings name a tracked action report{" "}
           {formatUsd(stats.namedClientsLdaSpendAllIssues)} in all-issue LDA spend. The{" "}
           {stats.keywordClientsWithFilings.toLocaleString()} keyword-matched clients report{" "}
           {formatUsd(stats.keywordClientsLdaSpendAllIssues)}. Neither figure is
@@ -438,7 +452,7 @@ function Methodology({ stats }: { stats: DeregulationStats }) {
           <strong>Sequence.</strong> {stats.edgesDatedBeforePublication.toLocaleString()} of
           the {links.toLocaleString()} position and keyword rows carry a date before the
           rule&apos;s publication. There is no comparison group of rules that
-          were not rolled back. Thus this page makes no claim that lobbying
+          were not included. Thus this page makes no claim that lobbying
           preceded or caused any rollback. The lobbying shown is publicly
           disclosed, and no violation of law is alleged.
         </p>

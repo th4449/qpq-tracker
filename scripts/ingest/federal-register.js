@@ -16,6 +16,7 @@
 //   - metadata.fr_document_number: stable Federal Register ID
 //   - metadata.fr_action_raw: the raw action string ("Final rule.", etc.)
 //   - metadata.rule_action: classified — finalized | proposed | withdrawn | repealed | amended
+//   - metadata.rule_subtype: specific action type when supported by source
 //   - metadata.fr_agencies: array of agency names
 //   - metadata.fr_effective_on: effective date when set
 //   - sectors: tagged using keyword whitelist on title + abstract
@@ -93,7 +94,35 @@ function classifySectors(text) {
 // title to detect whether the rulemaking adds, changes, or removes a
 // rule. Critical for surfacing the deregulation pattern.
 // ---------------------------------------------------------------------------
+const INITIAL_DEVICE_CLASSIFICATION = "initial_de_novo_device_classification";
+
+function classifyRuleSubtype(doc) {
+  // FDA uses this ACTION caption to say the final order codifies an initial
+  // De Novo classification, not necessarily that it amended an existing rule.
+  const fda = (doc.agencies || []).some((agency) =>
+    agency.slug === "food-and-drug-administration" ||
+    /^(?:u\.?s\.?\s+)?food and drug administration$/i.test((agency.name || "").trim())
+  );
+  return docKind(doc) === "RULE"
+    && fda
+    && /^final amendment\s*;\s*final order[.\s]*$/i.test((doc.action || "").trim())
+    && /^medical devices\s*;\s*[^;]+;\s*classification of\b/i.test((doc.title || "").trim())
+    && /\bis classifying\b[\s\S]*?\binto class (?:i|ii)\b/i.test(doc.abstract || "")
+    ? INITIAL_DEVICE_CLASSIFICATION
+    : null;
+}
+
+function classifyDocumentSectors(doc) {
+  const text = `${doc.title || ""} ${doc.abstract || ""}`;
+  // Avoid treating the agency's name itself as an agriculture keyword.
+  const subjectText = classifyRuleSubtype(doc) === INITIAL_DEVICE_CLASSIFICATION
+    ? text.replace(/\bfood and drug administration\b/gi, "")
+    : text;
+  return classifySectors(subjectText);
+}
+
 function classifyRuleAction(doc) {
+  if (classifyRuleSubtype(doc) === INITIAL_DEVICE_CLASSIFICATION) return "finalized";
   const action = (doc.action || "").toLowerCase();
   const title = (doc.title || "").toLowerCase();
   const combined = action + " " + title;
@@ -524,8 +553,9 @@ async function linkLobbyingFilings(outcomeId, doc, dryRun) {
 async function upsertOutcome(doc, dryRun) {
   if (!doc.document_number || !doc.title) return null;
 
-  const sectors = classifySectors(`${doc.title} ${doc.abstract || ""}`);
+  const sectors = classifyDocumentSectors(doc);
   const ruleAction = classifyRuleAction(doc);
+  const ruleSubtype = classifyRuleSubtype(doc);
   const status = mapStatus(doc);
   const outcomeType = mapType(doc);
   const agencies = (doc.agencies || []).map((a) => a.name).filter(Boolean);
@@ -533,7 +563,7 @@ async function upsertOutcome(doc, dryRun) {
   // Look up an existing row by fr_document_number first.
   const { data: existing } = await supabase
     .from("policy_outcomes")
-    .select("id")
+    .select("id, metadata")
     .filter("metadata->>fr_document_number", "eq", doc.document_number)
     .maybeSingle();
 
@@ -553,6 +583,12 @@ async function upsertOutcome(doc, dryRun) {
       fr_citation: doc.citation || null,
       fr_action_raw: doc.action || null,
       rule_action: ruleAction,
+      ...(ruleSubtype ? { rule_subtype: ruleSubtype } : {}),
+      // Ingestion never infers a rollback effect or overwrites an editorial review.
+      ...(ruleAction === "amended" && existing?.metadata?.rule_effect === "rollback"
+        ? { rule_effect: "rollback" } : {}),
+      ...(ruleSubtype === INITIAL_DEVICE_CLASSIFICATION && existing?.metadata?.rule_action_classification_note
+        ? { rule_action_classification_note: existing.metadata.rule_action_classification_note } : {}),
       fr_effective_on: doc.effective_on || null,
       fr_agencies: agencies,
       fr_regulation_id_numbers: doc.regulation_id_numbers || [],
@@ -574,7 +610,7 @@ async function upsertOutcome(doc, dryRun) {
     const { error } = await supabase.from("policy_outcomes")
       .update(row).eq("id", existing.id);
     if (error) console.warn(`  update error: ${error.message.slice(0, 120)}`);
-    if (sectors.length > 0) {
+    if (sectors.length > 0 || ruleSubtype === INITIAL_DEVICE_CLASSIFICATION) {
       await supabase.from("policy_outcomes")
         .update({ sectors })
         .eq("id", existing.id)
@@ -716,7 +752,7 @@ async function main() {
       else if (outcomeResult.action === "updated" || outcomeResult.action === "would-update") counts.updated++;
       const ra = classifyRuleAction(doc);
       if (ra) ruleActionCounts[ra] = (ruleActionCounts[ra] || 0) + 1;
-      const sectors = classifySectors(`${doc.title} ${doc.abstract || ""}`);
+      const sectors = classifyDocumentSectors(doc);
       for (const s of sectors) sectorCounts[s] = (sectorCounts[s] || 0) + 1;
       edgeCounts.agency += edges.agency;
       edgeCounts.lobbying += edges.lobbying;
@@ -750,4 +786,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { docKind, mapStatus, mapType, classifyRuleAction, classifySectors };
+module.exports = { docKind, mapStatus, mapType, classifyRuleAction, classifyRuleSubtype, classifySectors, classifyDocumentSectors };

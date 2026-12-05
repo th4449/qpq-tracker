@@ -1,10 +1,10 @@
 // src/lib/queries/deregulation.ts
 //
 // Cross-industry deregulation page: rules whose Federal Register action
-// the loader classified as withdrawn, repealed or amended, with the
+// the loader classified as withdrawn or repealed, or reviewed rollback amendments, with the
 // lobbying clients and other entities whose records touch each one.
 //
-// Everything is aggregated in SQL (migration 291) over every rolled-back
+// Everything is aggregated in SQL (migration 291, scoped by migration 345) over every rolled-back
 // rule. The earlier version stopped at .limit(500) of 2,308 rules, summed
 // lobbying from PostgREST pages capped at 1,000 rows, counted the issuing
 // agency's shaped_policy edge as an "advocate", read a metadata.sector key
@@ -79,6 +79,9 @@ export type DeregulationStats = {
   totalWithdrawn: number;
   totalRepealed: number;
   totalAmended: number;
+  technicalOrCodifyingAmendments: number;
+  unassessedAmendments: number;
+  scopeVersion: number;
   total: number;
   rulesWithNamedPositions: number;
   rulesKeywordOnly: number;
@@ -106,6 +109,9 @@ const EMPTY_STATS: DeregulationStats = {
   totalWithdrawn: 0,
   totalRepealed: 0,
   totalAmended: 0,
+  technicalOrCodifyingAmendments: 0,
+  unassessedAmendments: 0,
+  scopeVersion: 0,
   total: 0,
   rulesWithNamedPositions: 0,
   rulesKeywordOnly: 0,
@@ -171,6 +177,9 @@ export async function getDeregulationNetwork(
         totalWithdrawn: num(s.withdrawn),
         totalRepealed: num(s.repealed),
         totalAmended: num(s.amended),
+        technicalOrCodifyingAmendments: num(s.technical_or_codifying_amendments),
+        unassessedAmendments: num(s.unassessed_amendments),
+        scopeVersion: num(s.scope_version),
         total: num(s.total),
         rulesWithNamedPositions: num(s.rules_with_named_positions),
         rulesKeywordOnly: num(s.rules_topical_only),

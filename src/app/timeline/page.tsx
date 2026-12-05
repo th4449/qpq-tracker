@@ -7,6 +7,7 @@ import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isExcludedDonationRow } from "@/lib/queries/donations";
 import { TimelineFilters } from "@/components/timeline/TimelineFilters";
+import { getTimelineVoteEvents } from "@/lib/queries/timeline-votes";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ type TimelineEvent = {
   subtitle?: string;
   entityId?: string;
   amount?: number;
+  sourceUrl?: string;
   // True when the row's date is after today: an effective date on the
   // record, not something that has happened (audit finding 21).
   future?: boolean;
@@ -130,70 +132,13 @@ export default async function TimelinePage({
     }
   }
 
-  // Fetch recent votes
+  let votesUnavailable = false;
   if (!typeFilter || typeFilter === "vote") {
-    const { data: votes } = await supabase
-      .from("votes")
-      .select("id, member_entity_id, outcome_id, vote_position, vote_date, chamber")
-      .not("vote_date", "is", null)
-      .order("vote_date", { ascending: false })
-      .limit(200);
-
-    if (votes && votes.length > 0) {
-      const memberIds = new Set<string>();
-      const outcomeIds = new Set<string>();
-      for (const v of votes) {
-        memberIds.add(v.member_entity_id);
-        outcomeIds.add(v.outcome_id);
-      }
-
-      const memberMap = new Map<string, string>();
-      const mArr = Array.from(memberIds);
-      for (let i = 0; i < mArr.length; i += 50) {
-        const { data } = await supabase
-          .from("entities")
-          .select("id, name")
-          .in("id", mArr.slice(i, i + 50));
-        for (const e of data ?? []) memberMap.set(e.id, e.name);
-      }
-
-      const outcomeMap = new Map<string, string>();
-      const oArr = Array.from(outcomeIds);
-      if (oArr.length > 0) {
-        const { data } = await supabase
-          .from("policy_outcomes")
-          .select("id, title")
-          .in("id", oArr);
-        for (const o of data ?? []) outcomeMap.set(o.id, o.title);
-      }
-
-      // Group votes by bill+date to avoid hundreds of individual entries
-      const voteGroups = new Map<string, { date: string; bill: string; outcomeId: string; yea: number; nay: number; total: number }>();
-      for (const v of votes) {
-        const key = `${v.outcome_id}-${v.vote_date}`;
-        const group = voteGroups.get(key) || {
-          date: v.vote_date,
-          bill: outcomeMap.get(v.outcome_id) || v.outcome_id,
-          outcomeId: v.outcome_id,
-          yea: 0,
-          nay: 0,
-          total: 0,
-        };
-        if (v.vote_position === "yea") group.yea++;
-        else if (v.vote_position === "nay") group.nay++;
-        group.total++;
-        voteGroups.set(key, group);
-      }
-
-      for (const [key, g] of Array.from(voteGroups.entries())) {
-        events.push({
-          id: `vote-${key}`,
-          date: g.date,
-          type: "vote",
-          title: g.bill,
-          subtitle: `${g.yea} yea, ${g.nay} nay (${g.total} total)`,
-        });
-      }
+    try {
+      events.push(...await getTimelineVoteEvents(supabase));
+    } catch (error) {
+      console.error("Timeline roll calls unavailable", error);
+      votesUnavailable = true;
     }
   }
 
@@ -248,6 +193,10 @@ export default async function TimelinePage({
 
       <TimelineFilters currentType={typeFilter} currentSector={sectorFilter} />
 
+      {votesUnavailable && (
+        <p className="mt-4 text-sm text-[#64748B]">Roll-call tallies are temporarily unavailable.</p>
+      )}
+
       {displayEvents.length > 0 ? (
         <div className="relative mt-6">
           {/* Vertical line */}
@@ -285,6 +234,11 @@ export default async function TimelinePage({
                   {evt.subtitle && (
                     <p className="text-sm text-[#64748B]">{evt.subtitle}</p>
                   )}
+                  {evt.sourceUrl && (
+                    <a href={evt.sourceUrl} className="text-xs text-[#2563EB] hover:underline">
+                      Official roll call
+                    </a>
+                  )}
                 </div>
               </div>
             ))}
@@ -299,3 +253,4 @@ export default async function TimelinePage({
     </div>
   );
 }
+

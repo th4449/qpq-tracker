@@ -8,9 +8,9 @@ findings at [/data-centers/findings](https://www.purchasingpolicy.org/data-cente
 this document at [/data-centers/report](https://www.purchasingpolicy.org/data-centers/report)
 and the case study at
 [/newsroom/who-paid-for-the-data-centers](https://www.purchasingpolicy.org/newsroom/who-paid-for-the-data-centers).
-Every figure here was re-derived from the database on 2026-10-22
-(section 12.3). The site recomputes its figures from the loaded rows
-nightly.
+The October 2026 data snapshot was re-derived from the database on
+2026-10-22 (section 12.3). The site recomputes its figures from the loaded
+rows nightly. The federal legislative update below is dated November 23, 2026.
 
 **Headline findings (each sourced in section 6).**
 
@@ -37,9 +37,14 @@ nightly.
    Louisiana, Virginia). Cost allocation was pushed into PSC dockets
    rather than statute. Federally, the industry's top ask (state-law
    preemption) failed twice in Congress. It was pursued instead by
-   executive order and DOJ litigation. And the one bill that passed a
-   chamber (Ratepayer Protection Act, 417-3) is voluntary. It died in
-   the Senate 57-43.
+   executive order and DOJ litigation. The House passed H.R. 9340,
+   the Ratepayer Protection Act, 417-3. It would require regulators
+   and nonregulated utilities to consider an upgrade-cost standard,
+   without requiring them to adopt it. The Senate rejected cloture on the motion to proceed, 57-43,
+   and that motion was withdrawn. The Senate separately passed an H.R. 2347
+   substitute, 62-33, on November 19 that would require covered projects to
+   bear incremental retail electricity costs. The House had not agreed
+   to that substitute as of November 23, 2026; neither proposal is law.
 4. The reversals have come from voters and courts:
    Georgia's PSC incumbents, Prince William's chair and the Digital
    Gateway, Port Washington's referendum, North Carolina's three
@@ -314,13 +319,16 @@ $1,185,600. Section 6.1 reads the vote against that money.
 
 ## 6. Findings
 
-Every chain below is a dated sequence of money, action and result.
-Each link carries a URL in the evidence files. Only two records in this
-study establish intent: Entergy's ghost-written commission motions
-(WWNO, Aug 11, 2026) and Oncor's $31M in payments to a company
-co-founded by the Texas senator who wrote its bills (Texas Monthly,
-Oct 31, 2024). Everything else is reported as "took money, then
-acted."
+Most entries link documented giving and official actions by date; timing
+alone does not show why an official acted. Two cases add different
+evidence. [Records obtained by the Gulf States Newsroom](https://www.wwno.org/local-regional-news/2026-08-11/tracked-changes-an-entergy-exec-ghostwrote-louisiana-psc-motions-supporting-meta-hyundai)
+show an Entergy executive drafted language that Louisiana commissioners
+later used in motions. [Texas Monthly reported](https://www.texasmonthly.com/news-politics/state-senator-phil-king-oncor-select-mat/)
+that Oncor paid about $31 million to Select Mat, a company co-founded
+by Sen. Phil King, who authored or co-authored utility legislation.
+These records document conduct and a business relationship relevant
+to scrutiny. Neither example establishes that a payment or contribution
+bought an official action.
 
 ### 6.1 Federal
 
@@ -376,8 +384,8 @@ later cheques.
 
 | Member | Money (2025–26 cycle) | Action | Result |
 |---|---|---|---|
-| Rep. Brett Guthrie (R-KY), Energy & Commerce chair | Google $10K, Amazon $10K, Microsoft $5K, Oracle $5K, Meta $4K, Broadcom $5K; Dominion, AEP, Duke, Entergy, Vistra, Constellation $10K each, NextEra $7K, Southern $5K | Moved H.R. 9340, the Ratepayer Protection Act, 52-0 in committee (Jul 21, 2026) and 417-3 on the floor (Roll 312, Sep 16, 2026 ✓); declined to move AI preemption in a lame duck | The bill codifies the industry-signed White House pledge as a standard states must "consider"; Microsoft and Google endorsed it |
-| Sen. Jon Husted (R-OH) | Google $10K (5 cheques), Amazon $6.5K (4), Microsoft $3.5K, Oracle $2K; AEP, Duke, Southern, Vistra, Entergy, Constellation PACs (~$70K utility and tech PAC money per Ohio Capital Journal); Jane Street executives $637K to his victory fund | Sponsored the Senate version S.5028 (Jul 16, 2026); sought unanimous consent (blocked by Heinrich, Sep 17); cloture failed 57-43 (Vote 254, Sep 30, 2026 ✓) | No federal ratepayer statute; Sherrod Brown's ads call him "the face of data centers"; NRSC memo (Aug 18, 2026) calls the issue "the anchor hanging around Husted's neck" |
+| Rep. Brett Guthrie (R-KY), Energy & Commerce chair | Google $10K, Amazon $10K, Microsoft $5K, Oracle $5K, Meta $4K, Broadcom $5K; Dominion, AEP, Duke, Entergy, Vistra, Constellation $10K each, NextEra $7K, Southern $5K | Moved H.R. 9340, the Ratepayer Protection Act, 52-0 in committee (Jul 21, 2026) and 417-3 on the floor (Roll 312, Sep 16, 2026 ✓); declined to move AI preemption in a lame duck | The [House-passed bill](https://www.govinfo.gov/content/pkg/BILLS-119hr9340eh/html/BILLS-119hr9340eh.htm) would require state regulators and nonregulated utilities to consider, not adopt, a standard for recovering the full, incremental costs of upgrades serving covered large-load customers; Microsoft and Google endorsed it |
+| Sen. Jon Husted (R-OH) | Google $10K (5 cheques), Amazon $6.5K (4), Microsoft $3.5K, Oracle $2K; AEP, Duke, Southern, Vistra, Entergy, Constellation PACs (~$70K utility and tech PAC money per Ohio Capital Journal); Jane Street executives $637K to his victory fund | Sponsored the Senate companion S.5028 (Jul 16, 2026). Sought unanimous consent to pass the House bill H.R. 9340 (Heinrich objected, Sep 17). On Sep 30 the Senate rejected cloture on the motion to proceed to H.R. 9340, 57-43 (Vote 254 ✓); the motion to proceed was withdrawn | Neither H.R. 9340 nor the separate Senate-passed H.R. 2347 substitute was law as of Nov 23, 2026; Sherrod Brown's ads call him "the face of data centers"; NRSC memo (Aug 18, 2026) calls the issue "the anchor hanging around Husted's neck" |
 | Rep. Jay Obernolte (R-CA), House AI Task Force co-chair | American Mission IE $259,682 supporting ✓; Google $6K, Amazon $4K, Microsoft $3K, Meta $1K, Constellation $10K, SpaceX $10K | Dec 2024 letter urging FERC to approve co-located data centers; Great American AI Act draft (3-year preemption, Jun 4, 2026); FRONTIER Act H.R.9925 (Jul 23, 2026) preempting state frontier-AI laws | No markup as of Oct 14, 2026 |
 | Sen. Ted Cruz (R-TX), Commerce chair | Amazon $5K, Meta $2.5K, SpaceX $10K, Dell $12.5K | Negotiated the 5-year state-AI-law moratorium into H.R. 1, then voted to strike it when the deal collapsed; SANDBOX Act S.2750 (0 cosponsors) | Moratorium struck 99-1 |
 | Sen. Marsha Blackburn (R-TN) | No payer-list PAC money this cycle; $121K from AI-company employees (Oracle CEO, Anthropic staff) to her state governor campaign | Amdt. 2814 striking the moratorium, agreed 99-1 (Vote 363, Jul 1, 2025 ✓; Tillis the lone nay) | The industry's top 2025 federal ask failed on the floor |
@@ -396,9 +404,12 @@ later cheques.
 - Oct 23, 2025: DOE Section 403 directive to FERC on large-load interconnection; Dec 18, 2025: FERC found PJM's co-location tariff unjust (EL25-49); Jun 18, 2026: six show-cause orders to the RTOs; no final rule.
 - Dec 2025: second moratorium attempt omitted from the FY2026 NDAA; Dec 11, 2025: EO 14365, Ensuring a National Policy Framework for Artificial Intelligence (90 FR 58499 ✓) created the DOJ AI Litigation Task Force and BEAD funding conditions; Apr 24, 2026: DOJ intervened against Colorado's AI law alongside xAI; Jun 15, 2026: DOJ moved to dismiss the NAACP Clean Air Act suit over xAI's turbines on national-security grounds.
 - Jan 15, 2026: EPA turbine rule with a conditional "nonroad engine" path for data center turbines; May 2026: EPA proposed letting construction begin before an air permit.
-- Mar 4, 2026: the voluntary Ratepayer Protection Pledge signed by Amazon, Google, Meta, Microsoft, OpenAI, Oracle and xAI; Sep 16, 2026: House codified it as a "consider" standard 417-3 ✓; Sep 30, 2026: Senate cloture failed 57-43 ✓.
+- Mar 4, 2026: Amazon, Google, Meta, Microsoft, OpenAI, Oracle and xAI signed the separate voluntary Ratepayer Protection Pledge.
+- Sep 16, 2026: The House [passed H.R. 9340, the Ratepayer Protection Act, 417-3](https://clerk.house.gov/Votes/2026312). Its [text](https://www.govinfo.gov/content/pkg/BILLS-119hr9340eh/html/BILLS-119hr9340eh.htm) would require state regulators and nonregulated utilities to consider a federal standard for recovering full, incremental upgrade costs from covered large-load customers. It would not require them to adopt the standard.
+- Sep 30, 2026: The Senate [rejected cloture on the motion to proceed to H.R. 9340, 57-43](https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00254.htm). The [motion to proceed was withdrawn](https://www.govinfo.gov/content/pkg/CREC-2026-09-30/pdf/CREC-2026-09-30-dailydigest.pdf). This was not a vote on passage.
+- Nov 19, 2026: In a separate measure, the Senate [passed H.R. 2347 with a substitute amendment, 62-33](https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00270.htm). The [Senate-passed text](https://www.govinfo.gov/content/pkg/BILLS-119hr2347eas/html/BILLS-119hr2347eas.htm) would require covered projects to bear incremental retail electricity costs and set separate rules for transmission costs. As of Nov 23, the [House had not agreed to that text](https://www.congress.gov/bill/119th-congress/house-bill/2347/all-actions); neither H.R. 9340 nor the Senate substitute had become law.
 - FERC, outside the Federal Register: Feb 20, 2025 show-cause order on co-location in PJM; Oct 23, 2025 DOE section 403 directive opening the large-load ANOPR (RM26-4-000); Dec 18, 2025 order finding PJM's tariff unjust and unreasonable for co-located load and directing new transmission services (193 FERC ¶ 61,217) ✓; Apr 16, 2026 order on compliance; Jun 18, 2026 six section 206 show-cause orders to every RTO/ISO (EL26-67 to EL26-72), with cost-recovery agreements and credit support meant to keep stranded-upgrade costs off other customers and explicit protection of existing negotiated deals ✓. The only LDA clients whose filings name the ANOPR docket are the American Public Power Association, the U.S. Chamber of Commerce and Utah Associated Municipal Power Systems; no hyperscaler filing names either docket (migration 165).
-- **No federal statute specific to data centers, AI preemption or ratepayer protection has been enacted** as of Oct 14, 2026. Of 49 "data center"-titled bills in the 119th Congress, one passed one chamber.
+- **October 14, 2026 legislative snapshot:** No federal statute specific to data centers, AI preemption or ratepayer protection had been enacted at that point. Of 49 bills then tracked with "data center" in the title, one had passed one chamber. H.R. 2347 is a separate November legislative development, not part of that October count.
 
 **Readiness.** DC-1 to DC-3 landed on 2026-10-14 (migrations 208, 209 and 161, federal session; the first two ran live as 159 and 160 and were renumbered the same day). 1,325 principal campaign committees now carry FEC candidate ids. 406 person twins were merged. The Blackburn Amdt. 2814 join now returns hyperscaler-PAC money for 62 of 100 senators (it was 8 of 100): $908,850 from the five hyperscaler PACs' own filed Schedule B lines (2024 $446,850; 2026 $462,000), *corporate PAC contributions (FEC Schedule B)*, run 2026-10-16 after migrations 203, 251 and 252. Earlier runs gave $1,007,200, $939,200, $836,350 and $880,350. The first two counted recipient-side copies of the same cheques. The later ones were taken before 203 let the PACs' own lines replace those copies, and before migrations 215, 216, 248, 251 and 252 linked more committees to their candidates. Every AI super PAC in the table above exists as an entity with its FEC id. Its 2026-cycle receipts and Schedule E reconcile to the FEC committee totals within 10% (Leading the Future $75,788,077 against $75,788,224; American Mission and Think Big exact; Jobs and Democracy PAC independent expenditures 2.0% under; Anthropic PBC PAC receipts 4.8% under because small-dollar gifts are unitemized; `docs/reports/DC3-AI-SuperPAC-Reconciliation.md`). Build American AI and Public First Action are 501(c)(4)s with no public donor filings. Meta's 527s file IRS Form 8872 and Cal-Access. Thus none of them has FEC rows here. Meta's 527s and its California committee were loaded from those two sources on 2026-10-15, labelled as 527 nonfederal money (section 10, DC-3). The LDA figures carry the whole-filing label (DC-9).
 
@@ -611,9 +622,13 @@ executed locally. The public record shows it:
   governors and 187 utilities in it (Jul 23, 2026).
 - **Federal action as a backstop.** When Congress refused state-law
   pre-emption twice, the policy moved to EO 14365 and to DOJ
-  litigation. The House codified the pledge (417-3). The Senate failed
-  to invoke cloture (57-43). And the binding decisions
-  remained in PSC dockets and legislative subcommittees.
+  litigation. Separately, the House passed H.R. 9340 (417-3), a
+  requirement to consider a ratepayer-protection standard, not to adopt
+  it. The Senate rejected cloture on the motion to proceed (57-43);
+  the motion was withdrawn. The Senate passed a separate H.R. 2347
+  substitute (62-33) in November, with cost requirements for covered
+  projects. The House had not agreed to the substitute as of
+  November 23, 2026. Neither proposal had become law.
 - **Local bodies made the decisions.** They included a House Labor
   and Commerce subcommittee in Richmond, a five-member commission in
   Atlanta, a four-to-one commission in Plaquemine, a lame-duck county
@@ -662,11 +677,14 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
   lost primaries; Tucson's 7-0 rejection. The 2026 ballot carries the
   Ohio Senate and governor races, Pennsylvania, Texas and Wisconsin
   governors, and PSC seats in Georgia, Louisiana and Arizona.
-- **Federal overlay:** the White House "Ratepayer Protection Pledge"
-  (Mar 2026; 23 Republican governors and 187 utilities by July 23,
-  2026) and the House-passed Ratepayer Protection Act (417-3, Sept 16,
-  2026, stalled in the Senate) are voluntary or pending. The binding
-  decisions remain in state capitals and PSC dockets.
+- **Federal overlay:** The White House Ratepayer Protection Pledge is
+  voluntary. House-passed H.R. 9340 would require consideration of a
+  cost-recovery standard, not adoption. The Senate rejected cloture on
+  the motion to proceed to that bill, and the motion was withdrawn.
+  The Senate passed a separate H.R. 2347 substitute on November 19,
+  2026, with retail cost requirements for covered projects and separate
+  transmission rules. The House had not agreed to the substitute as of
+  November 23; neither proposal had become law.
 
 ## 7. Data plan (what must be ingested before anything ships)
 
@@ -687,13 +705,14 @@ in [case-study-national.md](./data-center-study/case-study-national.md).
 - No dollar figure is rendered without a money-type label (section 3.2).
 - LDA totals are whole-filing amounts and are labelled as such; they
   are never presented as "spent on data centers".
-- Every chain link carries a URL to a filing, bill page, docket or
-  order. Press reporting is used only to locate a primary document.
-  Wikipedia is never cited.
-- Correlation is stated as correlation. "Took money and then voted" is
-  reported as a dated sequence, not as causation, unless a primary
-  record (a statement, an email, a filing) establishes intent. The
-  study alleges no violation of law by any person or company.
+- We link to underlying public records where available and attribute
+  original reporting where it supplies evidence we have not directly
+  reviewed. Wikipedia is never cited.
+- We present documented giving and official actions by date, without
+  inferring motive or causation from timing alone. Evidence of drafting
+  or a business relationship is not evidence that money induced an
+  official act. The study alleges no violation of law by any person or
+  company.
 - Reconciliation: payer PAC cycle totals are checked against FEC
   committee pages within 10% before a payer total is shown.
 
@@ -729,8 +748,9 @@ session, and how it was checked.
 
 | Item | Check | Result |
 |---|---|---|
-| H.R. 9340 House Roll 312 | clerk.house.gov roll page | 417-3, 12 not voting; ingested 432 rows |
-| H.R. 9340 Senate Vote 254 | senate.gov roll page | cloture rejected 57-43; ingested 100 rows; Husted, Moreno, Cruz yea; Heinrich nay |
+| H.R. 9340 House Roll 312 | [House Clerk](https://clerk.house.gov/Votes/2026312) | Passed 417-3; 12 not voting; 432 member records |
+| H.R. 9340 Senate Vote 254 | [Senate roll call](https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00254.htm) and [bill actions](https://www.govinfo.gov/content/pkg/CREC-2026-09-30/pdf/CREC-2026-09-30-dailydigest.pdf) | Cloture on the motion to proceed rejected 57-43; motion to proceed withdrawn; Husted, Moreno, Cruz yea; Heinrich nay |
+| H.R. 2347 Senate Vote 270 | [Senate roll call](https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00270.htm) and [Senate-passed text](https://www.govinfo.gov/content/pkg/BILLS-119hr2347eas/html/BILLS-119hr2347eas.htm) | Passed with a substitute amendment, 62-33, on Nov 19, 2026; no House agreement to that text as of Nov 23 |
 | EO 14365 | Federal Register API | signed 2025-12-11, published 2025-12-16, 90 FR 58499, doc 2025-23092 |
 | EO 14318 | Federal Register row already present | 90 FR 35385, doc 2025-14212 |
 | EPA NSPS turbine final rule | Federal Register API | doc 2026-00677, 91 FR 1910, 2026-01-15; correction 2026-14371 |
@@ -1126,10 +1146,10 @@ Money links that are reported but not yet pulled from a primary portal:
    per-legislator votes (migration 211); the twin review (migrations 214
    and 248, section 12); DeWine's May 27, 2026 pause, found at the
    governor's canonical portal address (migration 213).
-6. **Causation.** The only documents that establish intent are the
-   Entergy ghost-written motions (WWNO) and the Oncor–Select Mat
-   payments (Texas Monthly). Section 8 states the rule for every other
-   chain.
+6. **Causation.** Gulf States Newsroom documented Entergy's role in
+   drafting the motions; Texas Monthly documented the Oncor–Select Mat
+   business relationship. Neither establishes that money induced an
+   official act. Section 8 states the standard applied to all entries.
 7. **Federal.** Leading the Future's self-reported $125–140M raised
    versus FEC receipts. Its Q3 report (e-filing 2022785, filed
    Oct 15, 2026, not yet processed by the FEC) shows $193,415.90 of Q3
