@@ -240,10 +240,42 @@ export function lineDetailsFor(c: any): Record<string, unknown> {
 }
 
 /**
+ * True when a row already carries this FEC line id, under either key. Asked
+ * before a donor record is looked up or made, so a line that is already
+ * stored does not leave an empty second record for its contributor behind
+ * (the weekly loader made a second "Ben Horowitz" that way). A failed lookup
+ * answers true.
+ */
+export async function lineIdStored(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  sb: any,
+  lineId: string | null,
+): Promise<boolean> {
+  if (!lineId) return false;
+  for (const key of ["fec_sub_id", "fec_line_id_read"]) {
+    const { data, error } = await sb
+      .from("donations")
+      .select("id")
+      .eq(`metadata->>${key}`, lineId)
+      .limit(1);
+    if (error) return true;
+    if (data && data.length > 0) return true;
+  }
+  return false;
+}
+
+/**
  * True when the donations table already holds this filed line under any donor
  * or recipient record, or holds a row for the same donor, recipient, day and
  * amount. Several matching rows count as stored. A lookup that fails also
  * answers true, so a line is never added on the strength of a failed check.
+ *
+ * otherRecipientIds names further records the same money may already sit on.
+ * The member loader passes the member's own record, where the early loaders
+ * put a campaign committee's gifts, so a gift stored there is not stored a
+ * second time on the committee. With transactionId, a row on any of those
+ * records with the same FEC transaction id, day and amount also counts as
+ * stored, whichever donor record it is under.
  */
 export async function donationAlreadyStored(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -254,6 +286,8 @@ export async function donationAlreadyStored(
     recipientId: string;
     date: string | null;
     amount: number;
+    otherRecipientIds?: string[];
+    transactionId?: string | null;
   },
 ): Promise<boolean> {
   if (row.lineId) {
@@ -267,16 +301,33 @@ export async function donationAlreadyStored(
       if (data && data.length > 0) return true;
     }
   }
-  let q = sb
-    .from("donations")
-    .select("id")
-    .eq("donor_id", row.donorId)
-    .eq("recipient_id", row.recipientId)
-    .eq("amount", row.amount);
-  q = row.date ? q.eq("date", row.date) : q.is("date", null);
-  const { data, error } = await q.limit(1);
-  if (error) return true;
-  return Boolean(data && data.length > 0);
+  const recipients = [row.recipientId, ...(row.otherRecipientIds ?? [])].filter(Boolean);
+  for (const recipientId of recipients) {
+    let q = sb
+      .from("donations")
+      .select("id")
+      .eq("donor_id", row.donorId)
+      .eq("recipient_id", recipientId)
+      .eq("amount", row.amount);
+    q = row.date ? q.eq("date", row.date) : q.is("date", null);
+    const { data, error } = await q.limit(1);
+    if (error) return true;
+    if (data && data.length > 0) return true;
+
+    if (row.transactionId && row.date) {
+      const { data: byTxn, error: txnErr } = await sb
+        .from("donations")
+        .select("id")
+        .eq("recipient_id", recipientId)
+        .eq("amount", row.amount)
+        .eq("date", row.date)
+        .eq("metadata->>fec_transaction_id", row.transactionId)
+        .limit(1);
+      if (txnErr) return true;
+      if (byTxn && byTxn.length > 0) return true;
+    }
+  }
+  return false;
 }
 
 /** The conduit this receipt was routed through, for the DONATION row. */

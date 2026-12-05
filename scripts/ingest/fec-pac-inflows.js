@@ -27,7 +27,7 @@
 // requests per hour with the key, so we sleep 600ms between API calls.
 
 const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache,
-        nonContributionReason, receiptAuditMetadata, personDisplayName, personNameKey } = require("./_lib");
+        nonContributionReason, receiptAuditMetadata, isPartnershipParent, personDisplayName, personNameKey } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -399,6 +399,7 @@ async function processPac(pac, opts) {
   let skipped = 0;
   let totalAmount = 0;
   const nonContributionSkips = { restatement: 0, liquidation: 0, conduit_earmark_memo: 0, partnership_parent: 0, jfc_memo_attribution: 0, non_contribution_line: 0, other_receipt_not_gift: 0 };
+  const partnershipParentTxns = new Set();
 
   while (pageNum < maxPages) {
     pageNum++;
@@ -415,6 +416,13 @@ async function processPac(pac, opts) {
       break;
     }
 
+    // The firm lines on this page, by transaction id, added to those seen on
+    // earlier pages. Lines come largest first, so a firm line is read on the
+    // same page as its partners' lines or an earlier one.
+    for (const r of results) {
+      if (isPartnershipParent(r) && r.transaction_id) partnershipParentTxns.add(String(r.transaction_id).trim());
+    }
+
     for (const r of results) {
       const amount = Math.abs(Number(r.contribution_receipt_amount || 0));
       if (amount < minAmount) { skipped++; continue; }
@@ -422,7 +430,7 @@ async function processPac(pac, opts) {
       // Memo duplicates and asset-liquidation rows are not gifts to this
       // committee. Checked BEFORE the entity lookup so we never mint a
       // donor entity for an exchange that never donated.
-      const nonContribution = nonContributionReason(r);
+      const nonContribution = nonContributionReason(r, partnershipParentTxns);
       if (nonContribution) {
         skipped++;
         nonContributionSkips[nonContribution]++;

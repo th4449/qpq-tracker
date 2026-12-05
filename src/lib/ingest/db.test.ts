@@ -718,6 +718,44 @@ describe("donationAlreadyStored", () => {
   });
 });
 
+describe("donationAlreadyStored on a second record, and lineIdStored", () => {
+  it("finds the gift on the member's own record when asked about the committee's", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb } = makeDonationsStub((f) =>
+      f.recipient_id === "member-1" && f.donor_id === LINE.donorId ? { data: [{ id: "on-member" }], error: null } : { data: [], error: null },
+    );
+    expect(await donationAlreadyStored(sb, { ...LINE, otherRecipientIds: ["member-1"] })).toBe(true);
+    expect(await donationAlreadyStored(sb, LINE)).toBe(false);
+  });
+
+  it("finds the gift under another donor record by its FEC transaction id, day and amount", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb } = makeDonationsStub((f) =>
+      f["metadata->>fec_transaction_id"] === "SA11AI.77" && f.recipient_id === "member-1"
+        ? { data: [{ id: "other-donor" }], error: null }
+        : { data: [], error: null },
+    );
+    expect(
+      await donationAlreadyStored(sb, { ...LINE, otherRecipientIds: ["member-1"], transactionId: "SA11AI.77" }),
+    ).toBe(true);
+    expect(
+      await donationAlreadyStored(sb, { ...LINE, otherRecipientIds: ["member-1"], transactionId: "SA11AI.78" }),
+    ).toBe(false);
+  });
+
+  it("answers by line id alone before any donor record exists", async () => {
+    const { lineIdStored } = await import("./db");
+    const hit = makeDonationsStub((f) =>
+      f["metadata->>fec_line_id_read"] === "42" ? { data: [{ id: "x" }], error: null } : { data: [], error: null },
+    );
+    expect(await lineIdStored(hit.sb, "42")).toBe(true);
+    expect(await lineIdStored(hit.sb, "43")).toBe(false);
+    expect(await lineIdStored(hit.sb, null)).toBe(false);
+    const failed = makeDonationsStub(() => ({ data: null, error: { message: "timeout" } }));
+    expect(await lineIdStored(failed.sb, "42")).toBe(true);
+  });
+});
+
 describe("line helpers for the weekly loaders", () => {
   it("reads the FEC line id as text", async () => {
     const { fecLineId } = await import("./db");

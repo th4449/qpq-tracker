@@ -933,7 +933,34 @@ const CONDUIT_TOTAL_RE = /^\s*CONDUIT\s+TOTAL\b/i;
 // drop the parent line. Found 2026-10-14 on Leading the Future, where A16Z
 // Capital Management's two $25M lines sat beside Andreessen's and Horowitz's
 // four $12.5M attributions and the committee read $125.8M against FEC's $75.8M.
-const ATTRIBUTED_PARENT_RE = /\bSEE\s+(PARTNERSHIP\s+)?ATTRIBUTIONS?\s+BELOW\b|\bATTRIBUTED\s+TO\s+PARTNERS\b/i;
+//
+// 2026-12-05: filers word the firm's line several ways and put it in either
+// field. Defend American Jobs writes "SEE PARTNER MEMOS" in the description,
+// not the memo text, so both fields are read and that wording is matched.
+// src/lib/ingest/receipt-rules.ts carries the TypeScript copy for the weekly
+// loaders; keep the two in step (receipt-rules.test.ts compares them).
+const ATTRIBUTED_PARENT_RE = /\bSEE\s+(PARTNERSHIP\s+)?ATTRIBUTIONS?\s+BELOW\b|\bATTRIBUTED\s+TO\s+PARTNERS\b|\bSEE\s+PARTNER(?:SHIP)?\s+MEMOS?\b/i;
+
+function isPartnershipParent(receipt) {
+  if (String(receipt.memo_code || "").trim().toUpperCase() === "X") return false;
+  return ATTRIBUTED_PARENT_RE.test(`${receipt.memo_text || ""} ${receipt.receipt_type_full || ""} ${receipt.receipt_type_desc || ""}`);
+}
+
+// A partner's memo line that points back at a firm's own line is a partner
+// attribution even when the filer gave it a joint fundraising code. The
+// Republican National Committee files trusts this way: the trust's line reads
+// "SEE ATTRIBUTION BELOW" and the person's memo line carries code 30J, 31J or
+// 32J and a back reference to the trust's line. Read alone, the memo line
+// looks like a joint fundraising memo and the trust's line like a firm line,
+// and both were skipped, so the gift was not stored at all. A loader that
+// reads a page of lines passes the transaction ids of the firm lines it has
+// seen, and a memo line pointing back at one of them is kept.
+function isPartnerLineOf(receipt, parentTransactionIds) {
+  if (!parentTransactionIds || parentTransactionIds.size === 0) return false;
+  if (String(receipt.memo_code || "").trim().toUpperCase() !== "X") return false;
+  const back = String(receipt.back_reference_transaction_id || "").trim();
+  return back !== "" && parentTransactionIds.has(back);
+}
 
 // A joint fundraising committee (JFC) participant files the JFC's transfer
 // as one receipt (receipt type 18G, or 30G/31G/32G into a party's convention,
@@ -987,12 +1014,13 @@ function nonContributionLine(receipt) {
   return null;
 }
 
-function nonContributionReason(receipt) {
+function nonContributionReason(receipt, parentTransactionIds = null) {
   const text = `${receipt.receipt_type_full || ""} ${receipt.memo_text || ""}`;
   if (LIQUIDATION_RE.test(text)) return "liquidation";
-  if (String(receipt.memo_code || "").toUpperCase() !== "X" && ATTRIBUTED_PARENT_RE.test(receipt.memo_text || "")) {
-    return "partnership_parent";
-  }
+  if (isPartnershipParent(receipt)) return "partnership_parent";
+  // A memo line tied by the filing to a firm line already seen is the
+  // partner's share of that gift, whatever code the filer gave it.
+  if (isPartnerLineOf(receipt, parentTransactionIds) && !RESTATEMENT_RE.test(text)) return null;
   // Restatements are memo rows that say they are restatements. A memo with
   // no text is an attribution and must be kept — see the note above.
   if (String(receipt.memo_code || "").toUpperCase() === "X" && RESTATEMENT_RE.test(text)) {
@@ -1177,5 +1205,5 @@ module.exports = {
   fetchAllByKeyset,
   insertDonationDeduped, supersedeDonation,
   refreshHomepageStatsCache,
-  nonContributionReason, receiptAuditMetadata,
+  nonContributionReason, receiptAuditMetadata, isPartnershipParent, isPartnerLineOf,
 };
