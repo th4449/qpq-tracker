@@ -566,9 +566,11 @@ export function SankeyView({
         ? n.isGroup ? "Candidates, each smaller than those named" : `Candidate${partyTag(n)}`
         : n.role === "party" ? "Party or leadership committee" : "Committee or group",
     );
-    if (m?.gifts) lines.push(`Gifts ${fullMoney(m.gifts)}`);
-    if (m?.ieFor) lines.push(`Spent for ${fullMoney(m.ieFor)}`);
-    if (m?.ieAgainst) lines.push(`Spent against ${fullMoney(m.ieAgainst)}`);
+    // Only gifts are money the recipient received. Independent spending is
+    // paid to vendors and is listed apart, by side.
+    if (m?.gifts) lines.push(`Gifts received ${fullMoney(m.gifts)}`);
+    if (m?.ieFor) lines.push(`Spent by others in support, not received ${fullMoney(m.ieFor)}`);
+    if (m?.ieAgainst) lines.push(`Spent by others against, not received ${fullMoney(m.ieAgainst)}`);
     return lines;
   };
 
@@ -578,11 +580,11 @@ export function SankeyView({
       l.kind === "ie_oppose" ? "Independent spending against"
         : l.kind === "ie_support" ? "Independent spending for"
           : "Gifts";
-    return {
-      x: 0, y: 0,
-      title: `${l.source.name} to ${l.target.name}`,
-      lines: [`${what}: ${fullMoney(l.amount)}`, gifts],
-    };
+    const lines = [`${what}: ${fullMoney(l.amount)}`, gifts];
+    if (l.kind === "ie_oppose" || l.kind === "ie_support") {
+      lines.push("Paid to vendors. Not received by the candidate.");
+    }
+    return { x: 0, y: 0, title: `${l.source.name} to ${l.target.name}`, lines };
   };
 
   const onNodeClick = (n: LNode, e: React.MouseEvent) => {
@@ -831,6 +833,7 @@ export function SankeyView({
           <>
             {" "}<span style={{ color: BAND.ieFor }}>Blue</span> bands are independent spending for a candidate.{" "}
             <span style={{ color: BAND.ieAgainst }}>Red</span> bands are independent spending against one.
+            {" "}Independent spending is paid to vendors. The candidate named does not receive it.
           </>
         )}
         {hasVotes && " A thin line is a vote: solid for yes, dashed for no."}

@@ -139,10 +139,10 @@ export function WhoPaidForTheDataCentersBody() {
         landowners. The utility that will sell the power is the payer of record. Its money is large and direct.
       </p>
       <p className={P}>
-        In Virginia, <L href="/entity/d16a74ba-38f5-4791-bed7-8584adf8590b">Dominion Energy</L> gave $33,755,558 to
+        In Virginia, <L href="/entity/d16a74ba-38f5-4791-bed7-8584adf8590b">Dominion Energy</L> gave $33,720,558 to
         candidates and committees between 2023 and 2026, net of transfers between its own committees. Amazon, the
         largest data center operator in the state, gave $1,314,079 from its corporate treasury in the same years. The
-        Data Center Coalition&rsquo;s PAC gave $405,000. In Georgia, Georgia Power&rsquo;s treasury put $1,125,000 into
+        Data Center Coalition&rsquo;s PAC gave $397,500. In Georgia, Georgia Power&rsquo;s treasury put $1,125,000 into
         Georgians First Leadership Committee, Gov. Brian Kemp&rsquo;s leadership committee. Its employee PAC gave
         another $509,400 across 547 gifts to state candidates. Texas bars companies from giving to candidates. There,
         Oncor&rsquo;s state PAC gave Gov. Greg Abbott $300,000. Oncor&rsquo;s chief executive, E. Allen Nye Jr., gave
@@ -155,7 +155,7 @@ export function WhoPaidForTheDataCentersBody() {
         caption="Direct giving by the payer of record, as filed in each state's system, 2023–2026 (Louisiana from 2015)"
         head={["State", "Payer", "Money type", "Amount", "Largest recipient"]}
         rows={[
-          ["Virginia", "Dominion Energy", "Corporate, net of own-committee transfers", "$33,755,558", "Speaker Don Scott: $2,885,409 across his campaign and his Virginia Future Generations PAC"],
+          ["Virginia", "Dominion Energy", "Corporate, net of own-committee transfers", "$33,720,558", "Speaker Don Scott: $2,885,409 across his campaign and his Virginia Future Generations PAC"],
           ["California", "PG&E", "Corporate", "$30,405,660", "$13,575,000 to Californians for Resilient and Affordable Energy, the No on Steyer committee"],
           ["California", "Google", "Corporate", "$14,393,499", "$10,000,000 to California Leads"],
           ["California", "Meta", "Corporate", "$13,529,000", "$6,050,000 to California Leads"],
@@ -184,7 +184,7 @@ export function WhoPaidForTheDataCentersBody() {
       <p className={P}>
         <b>Texas.</b> Sen. Phil King authored SB 1015 (2023) and SB 6 (2025), the large-load interconnection law.
         Oncor&rsquo;s chief executive wrote him a $20,000 cheque nine days after SB 1015 was signed. A second $20,000
-        cheque followed ten days after SB 6 was signed. Each came in the first week after the post-session fundraising
+        cheque followed ten days after SB 6 was signed. Each came within ten days after the post-session fundraising
         moratorium lifted. The exemption SB 6 left in place is worth $1.3 billion a year by the Comptroller&rsquo;s
         estimate.
       </p>
@@ -193,8 +193,10 @@ export function WhoPaidForTheDataCentersBody() {
         20-year sales-and-use-tax rebate for Meta&rsquo;s Richland Parish campus, worth about $3.3 billion to Meta by
         one published estimate. Meta gave Gov. Jeff Landry $24,000 on October 27, 2025. Four days later it gave $76,000
         to the Republican Party of Louisiana. Entergy&rsquo;s PAC gave the governor $24,000. The Public Service
-        Commission then approved Entergy&rsquo;s gas plants for the site. Over the years in the file, Entergy&rsquo;s
-        PAC had given commissioners Greene $70,500, Skrmetta $57,554 and Francis $47,500.
+        Commission then approved Entergy&rsquo;s gas plants for the site. Over the years in the file, the payer set as a
+        whole (Entergy&rsquo;s PAC and treasury, Cleco, Bernhard Capital, Meta and the others in the study) had given
+        commissioners Greene $70,500, Skrmetta $57,554 and Francis $47,500. Entergy&rsquo;s PAC alone gave them
+        $20,000, $28,476 and $25,000.
       </p>
       <p className={P}>
         <b>Virginia.</b> Dominion&rsquo;s largest recipients were the people who controlled the outcome of every
@@ -204,7 +206,8 @@ export function WhoPaidForTheDataCentersBody() {
         teeth that reached the governor, HB 1601 on site assessments, was vetoed. SB 960 on cost allocation died in
         conference. In 2026, SB 253 and HB 1393 were signed on May 14. The governor&rsquo;s amendments had removed their
         explicit cost-shift mechanism. The sales-tax exemption stands through 2035. But Lucas is the counter-example.
-        The top recipient in the Senate sponsored the bill to end the exemption.
+        Dominion&rsquo;s third-largest Senate recipient, after Sen. Mamie Locke ($1,350,000) and Surovell, chairs the
+        Finance committee, whose 2026 budget proposed ending the exemption.
       </p>
       <p className={P}>
         <b>California.</b> SB 57 (2025) passed only after Assembly Appropriations removed its data center tariff.
@@ -224,16 +227,18 @@ export function WhoPaidForTheDataCentersBody() {
           ["Gov. Jeff Landry (LA)", "Meta $24,000; ENPAC $24,000; $76,000 from the payer set in all", "Signed Act 730, June 19, 2024", "20-year rebate, about $3.3B to Meta"],
           ["Speaker Don Scott (VA)", "Dominion $2,885,409 to his campaign and PAC", "Controlled the House calendar for every data center bill, 2024–2026", "Exemption intact through 2035; cost-shift mechanism removed from SB 253"],
           ["Speaker Robert Rivas (CA)", "$182,200 from the payer set", "Presided over SB 57's passage without its tariff (2025) and the seven 2026 laws", "A stripped bill and a veto in 2025; seven cost and disclosure laws in 2026"],
-          ["Sen. Louise Lucas (VA)", "Dominion $863,727", "Sponsored SB 253 to end the exemption", "The counter-example: top recipient, reform sponsor"],
+          ["Sen. Louise Lucas (VA)", "Dominion $863,727", "Sponsored SB 253 on cost allocation; proposed ending the exemption in the Senate budget", "The counter-example: a major recipient who pushed to end the exemption"],
         ]}
       />
 
       <H2>Washington: two votes against, one order for</H2>
       <p className={P}>
         The federal money is mostly lobbying and super PAC money routed through affiliates. Almost none of it is
-        corporate PAC giving to members. Lobbying filings that mention data centers total $336.5 million of client
-        spend across 458 filings since 2023. That total is an upper bound, since a filing&rsquo;s amount covers every
-        issue on it. The U.S. Chamber of Commerce alone accounts for $87.7 million of it in 2025 and 2026.
+        corporate PAC giving to members. Lobbying filings that mention data centers run to several hundred million
+        dollars of client spend since 2023 by the tracker&rsquo;s count. We are not publishing that total until it has
+        been reconciled against the Senate&rsquo;s lobbying database. It is an upper bound in any case, since a
+        filing&rsquo;s amount covers every issue on it. The U.S. Chamber of Commerce accounts for about a quarter of
+        that count in 2025 and 2026.
       </p>
       <p className={P}>
         The industry&rsquo;s top federal ask of 2025, a moratorium on state AI laws, was struck from H.R. 1 by Sen.
@@ -262,8 +267,9 @@ export function WhoPaidForTheDataCentersBody() {
       <p className={P}>
         But voters reversed it, acting around their representatives. Georgia&rsquo;s PSC incumbents were removed at
         the ballot in November 2025. Prince William&rsquo;s board chair lost her primary seven months after she
-        voted for the Digital Gateway plan. A court voided the three rezonings. Port Washington, Wisconsin, held the country&rsquo;s first referendum on a data
-        center. It voted about two to one against it on April 7, 2026. The three North Carolina Democrats who supplied
+        voted for the Digital Gateway plan. A court voided the three rezonings. Port Washington, Wisconsin, voted about two to one on April 7, 2026 for a
+        rule that future tax-increment districts of $10 million or more need a public vote, after the city had
+        approved one for a data center. The measure left that district in place. The three North Carolina Democrats who supplied
         the override votes on SB 266 lost their primaries in March 2026. Tucson rejected Project Blue 7-0 under public
         pressure. Arizona tightened its rules after Tucson. Pennsylvania&rsquo;s governor did so by executive order in August
         2026. In both places, voters had moved first.

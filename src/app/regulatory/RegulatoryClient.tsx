@@ -30,6 +30,12 @@ function relLabel(type: string): string {
     investigated_by: "Investigated by",
     oversees: "Oversees",
     held_office: "Held office",
+    provided_secured_financing_to: "Secured lender",
+    lent_to: "Lender",
+    took_regulatory_action: "Regulatory action",
+    subject_of_regulatory_action: "Subject of regulatory action",
+    met_with: "Met with",
+    partnered_with: "Partner",
   };
   return labels[type] ?? type.replace(/_/g, " ");
 }

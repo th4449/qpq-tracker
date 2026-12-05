@@ -72,7 +72,7 @@ export const INVESTIGATIONS: Investigation[] = [
     title: "Fairshake PAC and the 2024 Elections",
     subtitle: "Crypto-industry money, the races it was spent in, and the vote that followed",
     description:
-      "In the 2024 cycle the crypto super PAC Fairshake reported $177.5M in receipts across 85 tracked contributions, led by Coinbase ($68.5M) and the Andreessen Horowitz founders ($33.5M each). Follow the FEC-reported money from Coinbase and Ripple through Fairshake and its two affiliates to specific races, then to the House vote on FIT21 on May 22, 2024.",
+      "In the 2024 cycle the crypto super PAC Fairshake took in $218.5M across the 71 contributions tracked here, led by Coinbase ($68.5M), Ripple Labs ($45.0M) and the Andreessen Horowitz founders ($33.5M each). Follow the FEC-reported money from Coinbase and Ripple through Fairshake and its two affiliates to specific races, then to the House vote on FIT21 on May 22, 2024.",
     sector: "crypto",
     accentColor: "#F59E0B",
     stops: [
@@ -106,14 +106,19 @@ export const INVESTIGATIONS: Investigation[] = [
       {
         entityId: "3cdf9a85-2bf8-4d54-9055-8cdf932bda88",
         headline: "Fairshake routes money to two affiliates and spends in races",
-        // DB: receipts to 3cdf9a85: 85 rows, $177,510,231.82; transfers to PAC-type recipients
-        // $86.25M (Defend American Jobs $54.55M, Protect Progress $31.4M); IE support
-        // $25,982,034.52 (27 rows), IE oppose $14,679,781.51 (6), IE without flag $25,364,085.31 (19).
+        // DB 2026-12-05, checked line by line against the FEC Schedule A lines for
+        // C00835959: counted receipts 71 rows, $218,466,374.11 (the FEC line 11AI
+        // total is $217,419,084.11; the tracker also counts the gift of stock from
+        // Fred Wilson, $1,047,540, a memo entry, and lacks two lines of $250 in all).
+        // Transfers $86.25M (Defend American Jobs $54.55M, Protect Progress $31.7M).
+        // Independent expenditures held here: support $25,982,034.52 (27 rows),
+        // oppose $13,528,415.28 (11 rows). The FEC Schedule E lines for the cycle
+        // add up to $27,136,156.07 in support and $13,525,664.54 against.
         narrative:
-          "Fairshake reported $177.5M in receipts across the 85 contributions tracked here. It transferred $86.3M to its affiliates — $54.6M to Defend American Jobs (Republican races) and $31.4M to Protect Progress (Democratic races) — and itself reported $26.0M of independent expenditures supporting candidates and $14.7M opposing them, plus $25.4M of IE rows the FEC file leaves without a support/oppose flag.",
+          "Fairshake took in $218.5M across the 71 contributions tracked here. It transferred $86.3M to its affiliates — $54.6M to Defend American Jobs (Republican races) and $31.7M to Protect Progress (Democratic races). The tracker holds $26.0M of its independent expenditures supporting candidates and $13.5M opposing them; the FEC lines for the cycle add up to $27.1M in support and $13.5M against.",
         connectionType: "donated_to",
-        amount: 177510231.82,
-        amountLabel: "tracked receipts, 85 contributions, 2024 cycle",
+        amount: 218466374.11,
+        amountLabel: "tracked contributions, 71 lines, 2024 cycle",
         sources: [
           { label: "FEC — Fairshake (C00835959) 2024 cycle", url: FEC_COMMITTEE("C00835959") },
           { label: "OpenSecrets — Fairshake profile", url: "https://www.opensecrets.org/political-action-committees-pacs/fairshake/C00835959/summary/2024" },
@@ -121,12 +126,13 @@ export const INVESTIGATIONS: Investigation[] = [
       },
       {
         entityId: "828d5fe0-c8ea-418a-9979-77558c01d4d7",
-        headline: "Fairshake spends $10.1M against Rep. Katie Porter",
-        // DB: 3cdf9a85 -> 828d5fe0, independent_expenditure, support_oppose O, 1 row $10,102,784.22, 2024-02-23.
+        headline: "Fairshake spends $10.0M against Rep. Katie Porter",
+        // DB 2026-12-05: 3cdf9a85 -> 828d5fe0, independent_expenditure, support_oppose O,
+        // 8 rows, $10,041,118.54, equal to the eight FEC Schedule E lines for S4CA00522.
         narrative:
-          "Fairshake reported $10.1M in independent expenditures opposing Rep. Katie Porter in the March 2024 California Senate primary — spending against her, not giving to her. Porter had criticised crypto-industry practices on the House Financial Services Committee. She finished third in the primary on March 5, 2024.",
-        amount: 10102784.22,
-        amountLabel: "independent expenditures OPPOSING Porter, FEC-reported 2024-02-23",
+          "Fairshake reported $10.0M in independent expenditures opposing Rep. Katie Porter in the March 2024 California Senate primary — spending against her, not giving to her. Porter had criticised crypto-industry practices on the House Financial Services Committee. She finished third in the primary on March 5, 2024.",
+        amount: 10041118.54,
+        amountLabel: "independent expenditures OPPOSING Porter, 8 FEC lines, 2024 cycle",
         sources: [
           { label: "FEC — independent expenditures by Fairshake", url: FEC_IE("Fairshake") },
           { label: "California Secretary of State — March 5, 2024 primary results", url: "https://electionresults.sos.ca.gov/returns/us-senate" },

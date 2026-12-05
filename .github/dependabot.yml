@@ -6,11 +6,26 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A package joins the first group it matches. Minor and patch updates
+    # arrive together in one pull request that should build as it stands.
+    # A major update can need migration work, so each one gets a pull
+    # request of its own and cannot hold the others back.
     groups:
-      all-dependencies:
+      # eslint-config-next is versioned with next, so the two move together.
+      next-major:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+        update-types:
+          - "major"
+      minor-and-patch:
         patterns:
           - "*"
-    open-pull-requests-limit: 5
+        update-types:
+          - "minor"
+          - "patch"
+    # Room for the weekly group and the major updates still waiting.
+    open-pull-requests-limit: 10
   - package-ecosystem: github-actions
     directory: /
     schedule:

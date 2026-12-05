@@ -87,6 +87,32 @@ export default async function LeaderboardPage() {
   const topDonors = donorsRes.data;
   const topRecipients = recipientsRes.data;
   const topJfcs = jfcRes.data ?? [];
+
+  // A candidate's campaign committee and a party committee are typed pac in
+  // the database. The FEC committee type on the entity says which they are,
+  // so Harris for President is not labelled a PAC (review 2026-11-23, F16).
+  const pacIds = Array.from(new Set(
+    [...(topDonors ?? []), ...(topRecipients ?? []), ...topJfcs]
+      .filter((r: { entity_type: string }) => r.entity_type === "pac")
+      .map((r: { entity_id: string }) => r.entity_id),
+  ));
+  const fecTypeById = new Map<string, string>();
+  if (pacIds.length > 0) {
+    const { data: fecTypes, error: fecTypesErr } = await supabase
+      .from("entities")
+      .select("id, fec_type:metadata->>fec_committee_type")
+      .in("id", pacIds);
+    if (fecTypesErr) console.error("leaderboard committee types error:", fecTypesErr);
+    for (const e of fecTypes ?? []) {
+      if (e.fec_type) fecTypeById.set(e.id as string, e.fec_type as string);
+    }
+  }
+  const typeLabel = (row: { entity_id: string; entity_type: string }) => {
+    const fecType = row.entity_type === "pac" ? fecTypeById.get(row.entity_id) : undefined;
+    if (fecType && ["H", "S", "P"].includes(fecType)) return "Campaign";
+    if (fecType && ["X", "Y", "Z"].includes(fecType)) return "Party";
+    return TYPE_LABELS[row.entity_type] || row.entity_type;
+  };
   const topPacSpenders = panel("pac_spenders", 10);
   const topConnected = panel("connected", 15);
   const topVotedBills = panel("voted_bills", 10);
@@ -118,8 +144,13 @@ export default async function LeaderboardPage() {
           The dollar figures below are <span className="font-medium">tracked totals</span>:
           sums of the itemized rows this database has ingested from FEC filings and from the
           state campaign-finance systems it covers (Texas, California, Illinois, Virginia,
-          Georgia and others). They are not a committee&apos;s full FEC cycle receipts or
-          disbursements. Coverage varies by entity and cycle, so each is a floor.
+          Georgia and others), summed across every cycle the tracker holds, 2016 to 2026.
+          They are not a committee&apos;s full FEC cycle receipts or disbursements, and they
+          are not one cycle&apos;s figures: a committee active in five cycles is ranked beside
+          one active in a single cycle. Coverage varies by entity and cycle, so each is a floor.
+          Top Donors is ranked by contributions and transfers alone; a candidate&apos;s own money
+          to their own campaign is left out, and the outside-spending columns are shown beside the
+          ranking without setting its order.
           Contributions and transfers are shown separately from independent expenditures.
           Independent expenditures for a candidate are shown separately from those against.
           The columns are never added together. Joint-fundraising committees, whose outflows are transfers to
@@ -154,7 +185,7 @@ export default async function LeaderboardPage() {
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
-                          {TYPE_LABELS[row.entity_type] || row.entity_type}
+                          {typeLabel(row)}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(Number(row.total_amount ?? 0))}</td>
@@ -240,7 +271,7 @@ export default async function LeaderboardPage() {
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
-                          {TYPE_LABELS[row.entity_type] || row.entity_type}
+                          {typeLabel(row)}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(row.total_amount)}</td>
@@ -336,7 +367,7 @@ export default async function LeaderboardPage() {
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
-                          {TYPE_LABELS[row.entity_type] || row.entity_type}
+                          {typeLabel(row)}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{row.degree}</td>

@@ -775,12 +775,28 @@ async function insertDonationDeduped(row) {
       .pop();
     if (filingDateOf(newest.metadata) > incomingFiling) return "superseded";
 
+    // The incoming filing is the newer report of this contribution, so the
+    // existing row is updated in place and STAYS COUNTABLE. The filing it
+    // replaced is kept under amended_from_filing.
+    //
+    // Until 2026-11-23 this wrote superseded_filing on the surviving row.
+    // Every site total reads that key as "an amendment replaced this row",
+    // so the one remaining copy of the contribution was dropped: 43 rows,
+    // $39.77M, among them $27.1M of Protect Progress independent
+    // expenditures. When the replaced filing had no image number the value
+    // was '' and the SQL test `superseded_filing is null` still dropped the
+    // row. Migration 336 renamed the key on the affected rows.
+    const mergedMetadata = { ...(newest.metadata || {}), ...row.metadata };
+    delete mergedMetadata.superseded_filing;
+    const replacedFiling = filingDateOf(newest.metadata);
+    if (replacedFiling) mergedMetadata.amended_from_filing = replacedFiling;
+
     const { error: updErr } = await supabase
       .from("donations")
       .update({
         source_url: row.source_url,
         cycle: row.cycle !== undefined ? row.cycle : newest.cycle,
-        metadata: { ...(newest.metadata || {}), ...row.metadata, superseded_filing: filingDateOf(newest.metadata) },
+        metadata: mergedMetadata,
       })
       .eq("id", newest.id);
     if (updErr) {
@@ -917,7 +933,34 @@ const CONDUIT_TOTAL_RE = /^\s*CONDUIT\s+TOTAL\b/i;
 // drop the parent line. Found 2026-10-14 on Leading the Future, where A16Z
 // Capital Management's two $25M lines sat beside Andreessen's and Horowitz's
 // four $12.5M attributions and the committee read $125.8M against FEC's $75.8M.
-const ATTRIBUTED_PARENT_RE = /\bSEE\s+(PARTNERSHIP\s+)?ATTRIBUTIONS?\s+BELOW\b|\bATTRIBUTED\s+TO\s+PARTNERS\b/i;
+//
+// 2026-12-05: filers word the firm's line several ways and put it in either
+// field. Defend American Jobs writes "SEE PARTNER MEMOS" in the description,
+// not the memo text, so both fields are read and that wording is matched.
+// src/lib/ingest/receipt-rules.ts carries the TypeScript copy for the weekly
+// loaders; keep the two in step (receipt-rules.test.ts compares them).
+const ATTRIBUTED_PARENT_RE = /\bSEE\s+(PARTNERSHIP\s+)?ATTRIBUTIONS?\s+BELOW\b|\bATTRIBUTED\s+TO\s+PARTNERS\b|\bSEE\s+PARTNER(?:SHIP)?\s+MEMOS?\b/i;
+
+function isPartnershipParent(receipt) {
+  if (String(receipt.memo_code || "").trim().toUpperCase() === "X") return false;
+  return ATTRIBUTED_PARENT_RE.test(`${receipt.memo_text || ""} ${receipt.receipt_type_full || ""} ${receipt.receipt_type_desc || ""}`);
+}
+
+// A partner's memo line that points back at a firm's own line is a partner
+// attribution even when the filer gave it a joint fundraising code. The
+// Republican National Committee files trusts this way: the trust's line reads
+// "SEE ATTRIBUTION BELOW" and the person's memo line carries code 30J, 31J or
+// 32J and a back reference to the trust's line. Read alone, the memo line
+// looks like a joint fundraising memo and the trust's line like a firm line,
+// and both were skipped, so the gift was not stored at all. A loader that
+// reads a page of lines passes the transaction ids of the firm lines it has
+// seen, and a memo line pointing back at one of them is kept.
+function isPartnerLineOf(receipt, parentTransactionIds) {
+  if (!parentTransactionIds || parentTransactionIds.size === 0) return false;
+  if (String(receipt.memo_code || "").trim().toUpperCase() !== "X") return false;
+  const back = String(receipt.back_reference_transaction_id || "").trim();
+  return back !== "" && parentTransactionIds.has(back);
+}
 
 // A joint fundraising committee (JFC) participant files the JFC's transfer
 // as one receipt (receipt type 18G, or 30G/31G/32G into a party's convention,
@@ -953,8 +996,10 @@ const NON_CONTRIBUTION_LINES = new Set([
 ]);
 // "Other receipts" lines hold interest and dividends, but on hybrid PACs also
 // real gifts to the non-contribution account, so they are judged by text.
+// Migration 362 (2026-11-27) added list sales and rentals, investment gains,
+// changes in market value and insurance claims, found counted as gifts.
 const OTHER_RECEIPT_LINES = new Set(["F3X-17", "F3-15", "F3P-21"]);
-const NON_GIFT_RE = /\b(INTEREST|DIVIDEND|REFUND|REBATE|REIMBURS|RETURN|OFFSET|LOAN|SALE OF|SOLD|CAPITAL GAIN|INVESTMENT INCOME|EARNINGS)/i;
+const NON_GIFT_RE = /\b(INTEREST|DIVIDEND|REFUND|REBATE|REIMBURS|RETURN|OFFSET|LOAN|SALE OF|SOLD|CAPITAL GAIN|INVESTMENT INCOME|EARNINGS|LIST SALE|LIST RENTAL|RENTAL INCOME|GAIN ON INVESTMENT|INVESTMENT ACCOUNT GAIN|INVESTMENT GAIN|UNREALIZED|CHANGE IN MARKET VALUE|INSURANCE CLAIM)/i;
 
 function nonContributionLine(receipt) {
   const line = String(receipt.line_number || "").toUpperCase();
@@ -969,12 +1014,13 @@ function nonContributionLine(receipt) {
   return null;
 }
 
-function nonContributionReason(receipt) {
+function nonContributionReason(receipt, parentTransactionIds = null) {
   const text = `${receipt.receipt_type_full || ""} ${receipt.memo_text || ""}`;
   if (LIQUIDATION_RE.test(text)) return "liquidation";
-  if (String(receipt.memo_code || "").toUpperCase() !== "X" && ATTRIBUTED_PARENT_RE.test(receipt.memo_text || "")) {
-    return "partnership_parent";
-  }
+  if (isPartnershipParent(receipt)) return "partnership_parent";
+  // A memo line tied by the filing to a firm line already seen is the
+  // partner's share of that gift, whatever code the filer gave it.
+  if (isPartnerLineOf(receipt, parentTransactionIds) && !RESTATEMENT_RE.test(text)) return null;
   // Restatements are memo rows that say they are restatements. A memo with
   // no text is an attribution and must be kept — see the note above.
   if (String(receipt.memo_code || "").toUpperCase() === "X" && RESTATEMENT_RE.test(text)) {
@@ -1159,5 +1205,5 @@ module.exports = {
   fetchAllByKeyset,
   insertDonationDeduped, supersedeDonation,
   refreshHomepageStatsCache,
-  nonContributionReason, receiptAuditMetadata,
+  nonContributionReason, receiptAuditMetadata, isPartnershipParent, isPartnerLineOf,
 };

@@ -50,6 +50,9 @@ export type TrumpPac = {
   description: string | null;
   totalReceived: number;
   donorCount: number;
+  // Part of totalReceived that arrived as a payment processor's line (WinRed)
+  // because the donors behind it are not itemized here (migration 326).
+  viaConduit?: number;
 };
 
 export type TrumpOutcome = {
@@ -142,6 +145,8 @@ async function getTrumpIncData() {
         people: [] as TrumpPerson[],
         relationships: [] as TrumpRelationship[],
         totalDonated: 0,
+        outsideDonorCount: 0,
+        viaConduitTotal: 0,
         committeeTransfers: [] as TrumpCommitteeTransfer[],
         committeeTransfersTotal: 0,
         outcomesTaggedTotal: 0,
@@ -159,6 +164,8 @@ async function getTrumpIncData() {
     people: TrumpPerson[];
     relationships: TrumpRelationship[];
     totalDonated: number;
+    outsideDonorCount?: number;
+    viaConduitTotal?: number;
     committeeTransfers?: TrumpCommitteeTransfer[];
     committeeTransfersTotal?: number;
     outcomesTaggedTotal?: number;
@@ -168,11 +175,15 @@ async function getTrumpIncData() {
 
   return {
     donors: rpc.donors ?? [],
-    pacs: rpc.pacs ?? [],
+    pacs: (rpc.pacs ?? []).map((p) => ({ ...p, totalReceived: Number(p.totalReceived ?? 0), viaConduit: Number(p.viaConduit ?? 0) })),
     outcomes: rpc.outcomes ?? [],
     people: rpc.people ?? [],
     relationships: rpc.relationships ?? [],
     totalDonated: Number(rpc.totalDonated ?? 0),
+    // The payload lists the 300 largest outside donors; the count and the
+    // total cover all of them (migration 321).
+    outsideDonorCount: Number(rpc.outsideDonorCount ?? (rpc.donors ?? []).length),
+    viaConduitTotal: Number(rpc.viaConduitTotal ?? 0),
     committeeTransfers: (rpc.committeeTransfers ?? []).map((t) => ({ ...t, amount: Number(t.amount ?? 0), count: Number(t.count ?? 0) })),
     committeeTransfersTotal: Number(rpc.committeeTransfersTotal ?? 0),
     outcomesTaggedTotal: Number(rpc.outcomesTaggedTotal ?? 0),

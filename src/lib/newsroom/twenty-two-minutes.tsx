@@ -462,7 +462,7 @@ export function TwentyTwoMinutesBody() {
           In July 2024, <T href={ENTITY.floridaCrystals}>Florida Crystals Corporation</T>{" "}
           gave <T href={ENTITY.floridaCrystals}>$1 million</T> to{" "}
           <T href={ENTITY.maga}>Make America Great Again Inc.</T>, the super PAC supporting
-          Donald Trump&apos;s presidential campaign. In 2023 and 2024,{" "}
+          Donald Trump&apos;s presidential campaign. In 2023,{" "}
           <T href={ENTITY.usSugar}>United States Sugar Corporation</T> gave{" "}
           <T href={ENTITY.usSugar}>$500,000</T> in two checks to{" "}
           <T href={ENTITY.projectRescue}>Project Rescue America</T>, the super PAC supporting

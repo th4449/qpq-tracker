@@ -57,7 +57,7 @@ const KEY_FINDINGS: { title: string; body: string; href: string }[] = [
   {
     title: "The data center companies' own money is small and indirect",
     body:
-      "It moves through trade group PACs, inaugural committees, caucus committees, charitable community funds and landowners. Federally it is super PAC money. Leading the Future took in $75.8M and spent $8.16M to defeat the author of New York's AI safety law. Anthropic put $40M into the opposing network.",
+      "It moves through trade group PACs, inaugural committees, caucus committees, charitable community funds and landowners. Federally it is super PAC money. Leading the Future took in $75.8M. Its Democratic arm, Think Big, spent $8.16M of that money to defeat the author of New York's AI safety law. Anthropic put $40M into the opposing network.",
     href: "/data-centers/findings#s-6-1",
   },
   {

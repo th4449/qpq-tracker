@@ -7,7 +7,7 @@
 // policy outcomes and therefore outscored the giving rows.
 
 import { describe, expect, it } from "vitest";
-import { remainderPhrase, trailHeading, trailScope, trailSliceLabel, trailSubtitle } from "./money-trail-heading";
+import { remainderPhrase, trailHeading, trailScope, trailSliceLabel, trailSubtitle, trailTotals } from "./money-trail-heading";
 
 describe("trailScope", () => {
   it("is 'given' only when every trail shows the entity giving", () => {
@@ -70,5 +70,65 @@ describe("trailSliceLabel", () => {
   it("does not call a complete read a slice", () => {
     expect(trailSliceLabel(4, 4, 150)).toBe("sum of 4 tracked donations shown");
     expect(trailSliceLabel(1, 1, 150)).toBe("sum of 1 tracked donation shown");
+  });
+});
+
+// Leading the Future's page printed "$107.1M": $75.1M received from its
+// donors plus the $32M it then sent to its own two arms. Money in and money
+// out are the same dollars at two points and are reported apart.
+describe("trailTotals", () => {
+  it("keeps money in and money out apart", () => {
+    const t = trailTotals([
+      { direction: "received", totalAmount: 25_000_000 },
+      { direction: "received", totalAmount: 50_100_000 },
+      { direction: "given", totalAmount: 17_500_000 },
+      { direction: "given", totalAmount: 14_500_000 },
+    ]);
+    expect(t.received).toBe(75_100_000);
+    expect(t.given).toBe(32_000_000);
+    expect(t.other).toBe(0);
+  });
+
+  it("does not fold indirect trails into either side", () => {
+    const t = trailTotals([
+      { direction: "via_relation", totalAmount: 10 },
+      { direction: "given", totalAmount: 5 },
+    ]);
+    expect(t).toEqual({ received: 0, given: 5, other: 10, outsideSupport: 0, outsideOppose: 0, outsideOther: 0 });
+  });
+
+  // Kamala Harris's page read "How money flowed to Kamala Harris $203.7M"
+  // over fifteen MAGA Inc independent expenditures opposing her. Outside
+  // spending that names the entity is reported for and against, and never
+  // as money received.
+  it("never counts outside spending that names the entity as received", () => {
+    const t = trailTotals([
+      { direction: "named", totalAmount: 203_700_000, supportOppose: "O" },
+      { direction: "named", totalAmount: 1_291_930, supportOppose: null },
+      { direction: "named", totalAmount: 500, supportOppose: "S" },
+    ]);
+    expect(t.received).toBe(0);
+    expect(t.outsideOppose).toBe(203_700_000);
+    expect(t.outsideOther).toBe(1_291_930);
+    expect(t.outsideSupport).toBe(500);
+  });
+});
+
+describe("outside spending that names the entity", () => {
+  it("gets its own scope, heading and subtitle when it is all there is", () => {
+    const scope = trailScope(["named", "named"]);
+    expect(scope).toBe("named");
+    expect(trailHeading(scope, "Kamala Harris")).toBe("Outside spending that names Kamala Harris");
+    expect(trailHeading(scope, "Kamala Harris")).not.toContain("flowed to");
+    expect(trailSubtitle(scope, "Kamala Harris")).toContain("None of that money reached Kamala Harris");
+    expect(remainderPhrase(scope)).toBe("is named in outside spending by");
+  });
+
+  it("does not change the reading of the money trails beside it", () => {
+    expect(trailScope(["named", "given", "given"])).toBe("given");
+    expect(trailScope(["named", "received"])).toBe("received");
+    expect(trailScope(["named", "received", "given"])).toBe("mixed");
+    expect(trailSubtitle("received", "Sherrod Brown", true)).toContain("none of it is counted as received");
+    expect(trailSubtitle("received", "Sherrod Brown", false)).toBeNull();
   });
 });
