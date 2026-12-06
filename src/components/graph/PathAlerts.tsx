@@ -123,6 +123,21 @@ function useFeed(ids: string[]) {
   return { result: result?.query === query ? result : undefined, refresh: () => setRetry((n) => n + 1) };
 }
 
+export function ExplorePathAlertsLink() {
+  const { watches } = useWatches();
+  const { result } = useFeed(watches?.map((watch) => watch.id) ?? []);
+  const unread =
+    result?.feeds?.reduce((total, feed) => {
+      const seen = watches?.find((watch) => watch.id === feed.pathId)?.seen ?? 0;
+      return total + feed.alerts.filter((alert) => alert.id > seen).length;
+    }, 0) ?? 0;
+  return (
+    <Link href="/explore/alerts" className={"mb-4 inline-block text-sm " + link}>
+      Path alerts{unread > 0 ? " (" + unread + " new)" : ""}
+    </Link>
+  );
+}
+
 export function WatchSavedPath({ id, title }: { id: string; title: string }) {
   const { watches, update } = useWatches();
   const watch = watches?.find((w) => w.id === id);
@@ -220,6 +235,10 @@ function AlertDetails({ alert, unread }: { alert: Alert; unread: boolean }) {
             <ul className="mt-1 space-y-2 text-xs">
               {change.examples.map((example, i) => (
                 <li key={i}>
+                  {example.kind === "revised" && example.before?.url !== example.after?.url && (
+                    <p>Source link changed</p>
+                  )}
+
                   <Citation
                     row={example.before}
                     label={example.kind === "removed" ? "Removed" : "Previous"}

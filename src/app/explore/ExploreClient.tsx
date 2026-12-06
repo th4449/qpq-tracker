@@ -7,6 +7,7 @@
 
 "use client";
 
+import { ExplorePathAlertsLink } from "@/components/graph/PathAlerts";
 import { PathBuilder, type Draft } from "@/components/graph/PathBuilder";
 import { defaultFilters, extendPath, walk, type PathFilters, type PathSpec } from "@/lib/graph-path";
 import { GraphEvidenceDialog } from "@/components/graph/GraphEvidenceDialog";
@@ -489,7 +490,7 @@ export function ExploreClient() {
         </p>
       </div>
 
-      <Link href="/explore/alerts" className="mb-4 inline-block text-sm text-blue-800 underline">Path alerts</Link>
+      <ExplorePathAlertsLink />
 
       {/* Tutorial panel — collapsible guide for first-time users */}
       {showTutorial && !egoData && (
