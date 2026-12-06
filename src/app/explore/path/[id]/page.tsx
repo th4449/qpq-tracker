@@ -13,6 +13,7 @@ import {
 } from "@/lib/graph-path";
 import { publicSource } from "@/lib/graph-evidence";
 import { resolvePath } from "@/lib/graph-path-server";
+import { WatchSavedPath } from "@/components/graph/PathAlerts";
 import { SharePathLink } from "@/components/graph/PathBuilder";
 
 export const dynamic = "force-dynamic";
@@ -136,6 +137,7 @@ export default async function SavedPathPage({ params }: { params: Promise<{ id: 
             Recheck live records
           </a>
         </div>
+        <WatchSavedPath id={id} title={title} />
       </header>
       {!live && (
         <p role="alert">The live tracker could not be checked. The records below are the saved snapshot.</p>
