@@ -489,6 +489,8 @@ export function ExploreClient() {
         </p>
       </div>
 
+      <Link href="/explore/alerts" className="mb-4 inline-block text-sm text-blue-800 underline">Path alerts</Link>
+
       {/* Tutorial panel — collapsible guide for first-time users */}
       {showTutorial && !egoData && (
         <div className="mb-6 bg-[#FBF7EF] border border-[#8B2D1B]/15 rounded-xl overflow-hidden">
