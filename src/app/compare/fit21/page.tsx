@@ -27,6 +27,9 @@ export default async function Fit21Page() {
       <Link href={fit21Bill} className="text-sm text-blue-800 underline">
         Back to the FIT21 bill
       </Link>
+      <Link href={fit21Bill + "#verified-positions"} className="ml-4 text-sm text-blue-800 underline">
+        Verified support and opposition statements
+      </Link>
       <Fit21Comparison
         matched={matchTracker(byCommittee)}
         unavailable={found.filter(([, rows]) => rows === null).map(([committee]) => committee)}

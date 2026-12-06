@@ -501,4 +501,5 @@ export interface EntityPolicyPosition {
   stance: PolicyPosition;
   relationship_type: string;
   source_url: string | null;
+  evidence_metadata?: Record<string, unknown>;
 }

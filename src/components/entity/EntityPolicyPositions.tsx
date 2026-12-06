@@ -3,6 +3,8 @@
 // entity has taken a recorded position on, with the stance and a link to the
 // event. Renders nothing when the entity has no such positions.
 
+import { publicSource } from "@/lib/graph-evidence";
+import { readVerifiedPassage } from "@/lib/policy/verified-positions";
 import Link from "next/link";
 import type { EntityPolicyPosition, PolicyPosition } from "@/types/database";
 import { stanceEdgeLabel } from "@/lib/queries/policy-events";
@@ -21,11 +23,7 @@ const STANCE_LABEL: Record<PolicyPosition, string> = {
   unknown: "Position on record",
 };
 
-export function EntityPolicyPositions({
-  positions,
-}: {
-  positions: EntityPolicyPosition[];
-}) {
+export function EntityPolicyPositions({ positions }: { positions: EntityPolicyPosition[] }) {
   if (!positions || positions.length === 0) return null;
 
   return (
@@ -34,41 +32,44 @@ export function EntityPolicyPositions({
         Financial policy positions
       </h2>
       <div className="border border-[#D9DEE4] rounded bg-white divide-y divide-[#E2E8F0]">
-        {positions.map((p) => (
-          <div key={p.event.id} className="p-3 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <Link
-                href={`/policy/${p.event.slug}`}
-                className="text-[13px] text-[#2563EB] hover:text-[#1A3656]"
-              >
-                {p.event.title}
-              </Link>
-              <p className="text-[11px] text-[#94A3B8] mt-0.5">
-                {stanceEdgeLabel(p.relationship_type)}
-                {p.source_url ? (
-                  <>
-                    {" · "}
-                    <a
-                      href={p.source_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#2563EB] hover:text-[#1A3656]"
-                    >
-                      source
-                    </a>
-                  </>
-                ) : null}
-              </p>
-            </div>
-            <span
-              className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full ${STANCE_BADGE[p.stance]}`}
-            >
-              {/* An LDA filing records that the client lobbied ON the event;
+        {positions.map((p) => {
+          const passage = readVerifiedPassage(p.evidence_metadata);
+          const source = publicSource(p.source_url);
+          return (
+            <div key={p.event.id} className="p-3 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <Link
+                  href={`/policy/${p.event.slug}`}
+                  className="text-[13px] text-[#2563EB] hover:text-[#1A3656]"
+                >
+                  {p.event.title}
+                </Link>
+                <p className="text-[11px] text-[#94A3B8] mt-0.5">
+                  {passage?.format ?? stanceEdgeLabel(p.relationship_type)}
+                  {source ? (
+                    <>
+                      {" · "}
+                      <a
+                        href={source}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#2563EB] hover:text-[#1A3656]"
+                      >
+                        {passage ? "Exact passage · " + passage.locator : "source"}
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+                {passage && <p className="mt-1 text-sm text-slate-800">“{passage.quote}”</p>}
+              </div>
+              <span className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full ${STANCE_BADGE[p.stance]}`}>
+                {/* An LDA filing records that the client lobbied ON the event;
                   it carries no direction, so it must not read as "Commented". */}
-              {p.relationship_type === "lobbied_for" ? "Lobbied on" : STANCE_LABEL[p.stance]}
-            </span>
-          </div>
-        ))}
+                {p.relationship_type === "lobbied_for" ? "Lobbied on" : STANCE_LABEL[p.stance]}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

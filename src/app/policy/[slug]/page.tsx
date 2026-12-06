@@ -8,6 +8,8 @@
 // Every dollar figure is explicitly labelled as tracked, sector-scoped, and
 // window-bounded — never presented as a total (credibility invariant 1).
 
+import { VerifiedPolicyPositions } from "@/components/policy/VerifiedPolicyPositions";
+import { fit21PolicySlug, verifiedPositions } from "@/lib/policy/verified-positions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -107,8 +109,11 @@ export default async function PolicyEventDetailPage({
   const coverageGap = Boolean(
     event.event_date && s.donations_through && event.event_date > s.donations_through,
   );
+  const isFit21 = event.slug === fit21PolicySlug;
+  const verifiedRows = isFit21 ? verifiedPositions(event.curated_positions) : [];
+  const verifiedIds = new Set(verifiedRows.map(p => p.id));
   const positions = [
-    ...event.curated_positions.map((c) => ({
+    ...event.curated_positions.filter(c=>!verifiedIds.has(c.id)).map((c) => ({
       key: `c-${c.id}`,
       entity_id: c.entity_id,
       name: c.entity?.name ?? "Unknown entity",
@@ -275,7 +280,7 @@ export default async function PolicyEventDetailPage({
           </>
         )}
         <Tile label={`Lobbying (${codeList || "related"})`} value={formatCurrency(s.lobbying_total)} sub={`${s.lobbying_count.toLocaleString()} filings, whole-filing LDA totals`} />
-        <Tile label="Positions on record" value={String(positions.length)} sub={positionsSource} />
+        <Tile label="Positions on record" value={String(positions.length + verifiedRows.length)} sub={positionsSource} />
       </div>
 
       {/* Spending-window visualization: giving vs lobbying to true proportion.
@@ -310,14 +315,16 @@ export default async function PolicyEventDetailPage({
         );
       })()}
 
+      {isFit21 && <VerifiedPolicyPositions rows={event.curated_positions} />}
+
       {/* Positions */}
       <h2 className="text-[15px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-4 border-b border-[#D9DEE4] pb-2">
-        Positions
+        {isFit21 ? "Lobbying and other records" : "Positions"}
       </h2>
       {positions.length === 0 ? (
         <p className="text-[14px] text-[#64748B] mb-8">
-          No entity positions are recorded for this event yet. Positions are shown only where an
-          entity has a cited stance on the record. Stances inferred from donations are not shown.
+          {isFit21 ? "No additional engagement records are shown for this event." :
+            "No entity positions are recorded for this event yet. Positions are shown only where an entity has a cited stance on the record."}
         </p>
       ) : (
         <ul className="divide-y divide-[#E2E8F0] border border-[#D9DEE4] rounded bg-white mb-8">
