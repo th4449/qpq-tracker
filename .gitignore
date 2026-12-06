@@ -87,3 +87,6 @@ CLAUDE.md
 
 # DC-7 session: primary-record PDFs fetched for verification (minutes, roll calls, orders)
 logs/dc7-pdfs/
+# FEC bulk files saved by hand for the data center study's federal comparison;
+# public domain, but large and rewritten weekly.
+data/fec-bulk/

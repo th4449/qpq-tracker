@@ -1,0 +1,1657 @@
+{
+  "generated_at": "2026-11-09T23:47:47.691Z",
+  "since": "2023-01-01",
+  "cycles": [
+    2024,
+    2026
+  ],
+  "source": {
+    "url": "https://www.fec.gov/data/browse-data/?tab=bulk-data",
+    "files": {
+      "cm24.zip": {
+        "bytes": 883375,
+        "saved": "2026-11-09"
+      },
+      "webk24.zip": {
+        "bytes": 469640,
+        "saved": "2026-11-09"
+      },
+      "pas224.zip": {
+        "bytes": 24678487,
+        "saved": "2026-11-09"
+      },
+      "cm26.zip": {
+        "bytes": 879745,
+        "saved": "2026-11-09"
+      },
+      "webk26.zip": {
+        "bytes": 488502,
+        "saved": "2026-11-09"
+      },
+      "pas226.zip": {
+        "bytes": 9165919,
+        "saved": "2026-11-09"
+      }
+    },
+    "method": "committee master for each family's PAC by connected organization; PAC summary line 23 (contributions to other federal committees) per cycle; itemized committee-to-candidate contributions (24K, 24Z; memo lines left out) dated on or after 2023-01-01 for candidates"
+  },
+  "families": [
+    {
+      "family": "Southern Company / Georgia Power",
+      "committees": [
+        {
+          "id": "C00077305",
+          "name": "ALABAMA POWER CO EMPLOYEES FEDERAL POLITICAL ACTION CMTE (APC EMPLOYEES FEDERAL PAC)",
+          "connected_org": "ALABAMA POWER COMPANY",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 188000,
+            "2026": 156000,
+            "all": 344000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 155500,
+          "candidate_rows": 51,
+          "candidates": 15,
+          "by_office": {
+            "H": 130500,
+            "S": 25000,
+            "P": 0
+          },
+          "first": "2023-03-10",
+          "last": "2026-06-01"
+        },
+        {
+          "id": "C00119776",
+          "name": "GEORGIA POWER COMPANY FEDERAL PAC",
+          "connected_org": "GEORGIA POWER COMPANY",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 110000,
+            "2026": 63500,
+            "all": 173500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 131000,
+          "candidate_rows": 53,
+          "candidates": 18,
+          "by_office": {
+            "H": 131000,
+            "S": 0,
+            "P": 0
+          },
+          "first": "2023-03-22",
+          "last": "2026-07-14"
+        },
+        {
+          "id": "C00144147",
+          "name": "MISSISSIPPI POWER COMPANY FEDERAL PAC",
+          "connected_org": null,
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 25000,
+            "2026": 25000,
+            "all": 50000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-09-30"
+          },
+          "to_candidates": 45000,
+          "candidate_rows": 11,
+          "candidates": 6,
+          "by_office": {
+            "H": 37500,
+            "S": 7500,
+            "P": 0
+          },
+          "first": "2023-04-25",
+          "last": "2026-08-13"
+        },
+        {
+          "id": "C00144774",
+          "name": "SOUTHERN COMPANY EMPLOYEES PAC",
+          "connected_org": null,
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 878500,
+            "2026": 853500,
+            "all": 1732000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 732000,
+          "candidate_rows": 373,
+          "candidates": 182,
+          "by_office": {
+            "H": 596000,
+            "S": 136000,
+            "P": 0
+          },
+          "first": "2023-02-28",
+          "last": "2026-09-29"
+        },
+        {
+          "id": "C00145037",
+          "name": "SOUTHERN COMPANY GAS EMPLOYEES PAC",
+          "connected_org": "SOUTHERN COMPANY GAS",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 235000,
+            "2026": 278500,
+            "all": 513500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 407500,
+          "candidate_rows": 166,
+          "candidates": 69,
+          "by_office": {
+            "H": 399000,
+            "S": 8500,
+            "P": 0
+          },
+          "first": "2023-03-21",
+          "last": "2026-09-11"
+        },
+        {
+          "id": "C00250407",
+          "name": "SOUTHERN NUCLEAR OPERATING COMPANY, INC. PAC",
+          "connected_org": null,
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 233500,
+            "2026": 105500,
+            "all": 339000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 179500,
+          "candidate_rows": 94,
+          "candidates": 55,
+          "by_office": {
+            "H": 166000,
+            "S": 13500,
+            "P": 0
+          },
+          "first": "2023-02-28",
+          "last": "2026-09-30"
+        }
+      ],
+      "contributions_to_committees": 3152000,
+      "to_candidates": 1650500
+    },
+    {
+      "family": "Google",
+      "committees": [
+        {
+          "id": "C00428623",
+          "name": "GOOGLE LLC NETPAC",
+          "connected_org": "GOOGLE LLC",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 1409500,
+            "2026": 1665384.32,
+            "all": 3074884.3200000003
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 1587384,
+          "candidate_rows": 907,
+          "candidates": 321,
+          "by_office": {
+            "H": 1338884,
+            "S": 248500,
+            "P": 0
+          },
+          "first": "2023-01-20",
+          "last": "2026-08-28"
+        }
+      ],
+      "contributions_to_committees": 3074884.3200000003,
+      "to_candidates": 1587384
+    },
+    {
+      "family": "Amazon",
+      "committees": [
+        {
+          "id": "C00360354",
+          "name": "AMAZON.COM SERVICES LLC SEPARATE SEGREGATED FUND (AMAZON PAC)",
+          "connected_org": null,
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 1457500,
+            "2026": 1611500,
+            "all": 3069000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 1637000,
+          "candidate_rows": 868,
+          "candidates": 320,
+          "by_office": {
+            "H": 1449000,
+            "S": 188000,
+            "P": 0
+          },
+          "first": "2023-01-11",
+          "last": "2026-08-13"
+        }
+      ],
+      "contributions_to_committees": 3069000,
+      "to_candidates": 1637000
+    },
+    {
+      "family": "Microsoft",
+      "committees": [
+        {
+          "id": "C00227546",
+          "name": "MICROSOFT CORPORATION STAKEHOLDERS VOLUNTARY PAC - MSVPAC",
+          "connected_org": "MICROSOFT CORPORATION",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 1665500,
+            "2026": 1306500,
+            "all": 2972000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 1340000,
+          "candidate_rows": 615,
+          "candidates": 266,
+          "by_office": {
+            "H": 1041000,
+            "S": 299000,
+            "P": 0
+          },
+          "first": "2023-02-13",
+          "last": "2026-09-30"
+        }
+      ],
+      "contributions_to_committees": 2972000,
+      "to_candidates": 1340000
+    },
+    {
+      "family": "Entergy",
+      "committees": [
+        {
+          "id": "C00363879",
+          "name": "ENTERGY CORPORATION EMPLOYEE POLITICAL ACTION COMMITTEE (ENPAC)",
+          "connected_org": "ENTERGY CORPORATION",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 840500,
+            "2026": 1146500,
+            "all": 1987000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 1135000,
+          "candidate_rows": 672,
+          "candidates": 233,
+          "by_office": {
+            "H": 861500,
+            "S": 273500,
+            "P": 0
+          },
+          "first": "2023-01-24",
+          "last": "2026-08-12"
+        }
+      ],
+      "contributions_to_committees": 1987000,
+      "to_candidates": 1135000
+    },
+    {
+      "family": "Dominion Energy",
+      "committees": [
+        {
+          "id": "C00108209",
+          "name": "DOMINION ENERGY, INC. POLITICAL ACTION COMMITTEE - DOMINION PAC",
+          "connected_org": "DOMINION ENERGY, INC.",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 896572.4,
+            "2026": 970200,
+            "all": 1866772.4
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 687300,
+          "candidate_rows": 372,
+          "candidates": 143,
+          "by_office": {
+            "H": 539000,
+            "S": 148300,
+            "P": 0
+          },
+          "first": "2023-01-20",
+          "last": "2026-08-26"
+        }
+      ],
+      "contributions_to_committees": 1866772.4,
+      "to_candidates": 687300
+    },
+    {
+      "family": "Duke Energy",
+      "committees": [
+        {
+          "id": "C00083535",
+          "name": "DUKE ENERGY CORPORATION PAC",
+          "connected_org": "DUKE ENERGY CORPORATION",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 858500,
+            "2026": 948500,
+            "all": 1807000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 975000,
+          "candidate_rows": 558,
+          "candidates": 183,
+          "by_office": {
+            "H": 784500,
+            "S": 190500,
+            "P": 0
+          },
+          "first": "2023-01-13",
+          "last": "2026-07-23"
+        }
+      ],
+      "contributions_to_committees": 1807000,
+      "to_candidates": 975000
+    },
+    {
+      "family": "Cozen O'Connor",
+      "committees": [
+        {
+          "id": "C00312777",
+          "name": "COZEN O'CONNOR POLITICAL ACTION COMMITTEE",
+          "connected_org": "COZEN O'CONNOR",
+          "type": "Q",
+          "designation": "U",
+          "contributions_to_committees": {
+            "2024": 767891,
+            "2026": 808354.02,
+            "all": 1576245.02
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 765856,
+          "candidate_rows": 411,
+          "candidates": 223,
+          "by_office": {
+            "H": 610556,
+            "S": 155300,
+            "P": 0
+          },
+          "first": "2023-01-09",
+          "last": "2026-09-24"
+        }
+      ],
+      "contributions_to_committees": 1576245.02,
+      "to_candidates": 765856
+    },
+    {
+      "family": "Constellation Energy",
+      "committees": [
+        {
+          "id": "C00793711",
+          "name": "CONSTELLATION ENERGY CORPORATION EMPLOYEE POLITICAL ACTION COMMITTEE (CEPAC)",
+          "connected_org": "CONSTELLATION ENERGY CORPORATION",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 659500,
+            "2026": 910000,
+            "all": 1569500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 1050000,
+          "candidate_rows": 604,
+          "candidates": 175,
+          "by_office": {
+            "H": 919000,
+            "S": 131000,
+            "P": 0
+          },
+          "first": "2023-03-22",
+          "last": "2026-09-24"
+        }
+      ],
+      "contributions_to_committees": 1569500,
+      "to_candidates": 1050000
+    },
+    {
+      "family": "PG&E",
+      "committees": [
+        {
+          "id": "C00177469",
+          "name": "PG&E CORPORATION EMPLOYEES ENERGYPAC",
+          "connected_org": "PG&E CORPORATION",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 844000,
+            "2026": 504000,
+            "all": 1348000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 622423,
+          "candidate_rows": 398,
+          "candidates": 138,
+          "by_office": {
+            "H": 554923,
+            "S": 36500,
+            "P": 0
+          },
+          "first": "2023-03-07",
+          "last": "2026-10-13"
+        }
+      ],
+      "contributions_to_committees": 1348000,
+      "to_candidates": 622423
+    },
+    {
+      "family": "Sempra",
+      "committees": [
+        {
+          "id": "C00008748",
+          "name": "SEMPRA ENERGY EMPLOYEES POLITICAL ACTION COMMITTEE- FEDERAL",
+          "connected_org": "SEMPRA",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 675334,
+            "2026": 571750,
+            "all": 1247084
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 635750,
+          "candidate_rows": 328,
+          "candidates": 133,
+          "by_office": {
+            "H": 547250,
+            "S": 88500,
+            "P": 0
+          },
+          "first": "2023-03-24",
+          "last": "2026-09-30"
+        }
+      ],
+      "contributions_to_committees": 1247084,
+      "to_candidates": 635750
+    },
+    {
+      "family": "APS / Pinnacle West",
+      "committees": [
+        {
+          "id": "C00015933",
+          "name": "PINNACLE WEST CAPITAL CORPORATION PAC",
+          "connected_org": null,
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 687500,
+            "2026": 554500,
+            "all": 1242000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 653000,
+          "candidate_rows": 318,
+          "candidates": 122,
+          "by_office": {
+            "H": 451500,
+            "S": 201500,
+            "P": 0
+          },
+          "first": "2023-03-29",
+          "last": "2026-09-10"
+        }
+      ],
+      "contributions_to_committees": 1242000,
+      "to_candidates": 653000
+    },
+    {
+      "family": "Edison International",
+      "committees": [
+        {
+          "id": "C00019653",
+          "name": "EDISON INTERNATIONAL PAC",
+          "connected_org": "EDISON INTERNATIONAL",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 580500,
+            "2026": 552000,
+            "all": 1132500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 826600,
+          "candidate_rows": 459,
+          "candidates": 123,
+          "by_office": {
+            "H": 761500,
+            "S": 58500,
+            "P": 0
+          },
+          "first": "2023-01-10",
+          "last": "2026-10-09"
+        }
+      ],
+      "contributions_to_committees": 1132500,
+      "to_candidates": 826600
+    },
+    {
+      "family": "Burns & McDonnell",
+      "committees": [
+        {
+          "id": "C00442913",
+          "name": "BURNS AND MCDONNELL INC. PAC",
+          "connected_org": "BURNS & MCDONNELL, INC.",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 492500,
+            "2026": 542000,
+            "all": 1034500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 497228,
+          "candidate_rows": 146,
+          "candidates": 64,
+          "by_office": {
+            "H": 400228,
+            "S": 97000,
+            "P": 0
+          },
+          "first": "2023-02-20",
+          "last": "2026-09-08"
+        }
+      ],
+      "contributions_to_committees": 1034500,
+      "to_candidates": 497228
+    },
+    {
+      "family": "Ameren",
+      "committees": [
+        {
+          "id": "C00206136",
+          "name": "AMEREN CORPORATION FEDERAL POLITICAL ACTION COMMITTEE (AMEREN FEDPAC)",
+          "connected_org": "AMEREN CORPORATION",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 452500,
+            "2026": 563000,
+            "all": 1015500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 557500,
+          "candidate_rows": 352,
+          "candidates": 162,
+          "by_office": {
+            "H": 503500,
+            "S": 54000,
+            "P": 0
+          },
+          "first": "2023-02-17",
+          "last": "2026-09-25"
+        }
+      ],
+      "contributions_to_committees": 1015500,
+      "to_candidates": 557500
+    },
+    {
+      "family": "Exelon (ComEd, PECO)",
+      "committees": [
+        {
+          "id": "C00141218",
+          "name": "EXELON CORPORATION POLITICAL ACTION COMMITTEE",
+          "connected_org": "EXELON CORPORATION",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 464500,
+            "2026": 510000,
+            "all": 974500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 574500,
+          "candidate_rows": 406,
+          "candidates": 121,
+          "by_office": {
+            "H": 477000,
+            "S": 97500,
+            "P": 0
+          },
+          "first": "2023-02-07",
+          "last": "2026-08-27"
+        },
+        {
+          "id": "C00385849",
+          "name": "EXELON CORPORATION-PEPCO HOLDINGS INC. POLITICAL ACTION COMMITTEE",
+          "connected_org": "EXELON CORPORATION",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": -2500,
+            "2026": 0,
+            "all": -2500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-09-30"
+          },
+          "to_candidates": 0,
+          "candidate_rows": 0,
+          "candidates": 0,
+          "by_office": {
+            "H": 0,
+            "S": 0,
+            "P": 0
+          },
+          "first": null,
+          "last": null
+        }
+      ],
+      "contributions_to_committees": 972000,
+      "to_candidates": 574500
+    },
+    {
+      "family": "DTE Energy",
+      "committees": [
+        {
+          "id": "C00081547",
+          "name": "DTE ENERGY COMPANY POLITICAL ACTION COMMITTEE",
+          "connected_org": "DTE ENERGY COMPANY",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 468000,
+            "2026": 394500,
+            "all": 862500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 357000,
+          "candidate_rows": 249,
+          "candidates": 103,
+          "by_office": {
+            "H": 333000,
+            "S": 24000,
+            "P": 0
+          },
+          "first": "2023-02-08",
+          "last": "2026-08-04"
+        }
+      ],
+      "contributions_to_committees": 862500,
+      "to_candidates": 357000
+    },
+    {
+      "family": "Xcel Energy",
+      "committees": [
+        {
+          "id": "C00107771",
+          "name": "XCEL ENERGY EMPLOYEE POLITICAL ACTION COMMITTEE (XPAC)",
+          "connected_org": "XCEL ENERGY",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 402000,
+            "2026": 410500,
+            "all": 812500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 478500,
+          "candidate_rows": 337,
+          "candidates": 157,
+          "by_office": {
+            "H": 372000,
+            "S": 106500,
+            "P": 0
+          },
+          "first": "2023-01-10",
+          "last": "2026-09-30"
+        }
+      ],
+      "contributions_to_committees": 812500,
+      "to_candidates": 478500
+    },
+    {
+      "family": "Oracle",
+      "committees": [
+        {
+          "id": "C00323048",
+          "name": "ORACLE AMERICA, INC. POLITICAL ACTION COMMITTEE (ORACLE PAC)",
+          "connected_org": "ORACLE AMERICA, INC.",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 443610,
+            "2026": 359770,
+            "all": 803380
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 360750,
+          "candidate_rows": 280,
+          "candidates": 146,
+          "by_office": {
+            "H": 269970,
+            "S": 90780,
+            "P": 0
+          },
+          "first": "2023-01-25",
+          "last": "2026-07-23"
+        }
+      ],
+      "contributions_to_committees": 803380,
+      "to_candidates": 360750
+    },
+    {
+      "family": "MidAmerican Energy",
+      "committees": [
+        {
+          "id": "C00081273",
+          "name": "MIDAMERICAN ENERGY COMPANY PAC",
+          "connected_org": "MIDAMERICAN ENERGY COMPANY",
+          "type": "Q",
+          "designation": "U",
+          "contributions_to_committees": {
+            "2024": 0,
+            "2026": 0,
+            "all": 0
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-09-30"
+          },
+          "to_candidates": 0,
+          "candidate_rows": 0,
+          "candidates": 0,
+          "by_office": {
+            "H": 0,
+            "S": 0,
+            "P": 0
+          },
+          "first": null,
+          "last": null
+        },
+        {
+          "id": "C00324483",
+          "name": "BERKSHIRE HATHAWAY ENERGY COMPANY PAC",
+          "connected_org": "BERKSHIRE HATHAWAY ENERGY COMPANY",
+          "type": "Q",
+          "designation": "U",
+          "contributions_to_committees": {
+            "2024": 381800,
+            "2026": 334000,
+            "all": 715800
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 311000,
+          "candidate_rows": 171,
+          "candidates": 95,
+          "by_office": {
+            "H": 260500,
+            "S": 48500,
+            "P": 0
+          },
+          "first": "2023-02-15",
+          "last": "2026-09-28"
+        }
+      ],
+      "contributions_to_committees": 715800,
+      "to_candidates": 311000
+    },
+    {
+      "family": "PPL",
+      "committees": [
+        {
+          "id": "C00228106",
+          "name": "PPL CORPORATION PEOPLE FOR GOOD GOVERNMENT",
+          "connected_org": "LG&E - KU POLITICAL ACTION COMMITTEE",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 398000,
+            "2026": 316000,
+            "all": 714000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 469500,
+          "candidate_rows": 276,
+          "candidates": 97,
+          "by_office": {
+            "H": 418500,
+            "S": 51000,
+            "P": 0
+          },
+          "first": "2023-02-21",
+          "last": "2026-09-22"
+        }
+      ],
+      "contributions_to_committees": 714000,
+      "to_candidates": 469500
+    },
+    {
+      "family": "Salt River Project",
+      "committees": [
+        {
+          "id": "C00048579",
+          "name": "SALT RIVER VALLEY WATER USERS' ASSOCIATION POLITICAL INVOLVEMENT COMMITTEE ( SRPPIC)",
+          "connected_org": "SALT RIVER VALLEY WATER USERS' ASSOCIATION POLITICAL INVOLVEMENT COMMITTEE ( SRPPIC)",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 301500,
+            "2026": 387000,
+            "all": 688500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 451500,
+          "candidate_rows": 302,
+          "candidates": 122,
+          "by_office": {
+            "H": 350500,
+            "S": 101000,
+            "P": 0
+          },
+          "first": "2023-01-13",
+          "last": "2026-09-16"
+        }
+      ],
+      "contributions_to_committees": 688500,
+      "to_candidates": 451500
+    },
+    {
+      "family": "Meta",
+      "committees": [
+        {
+          "id": "C00502906",
+          "name": "META PLATFORMS, INC. PAC",
+          "connected_org": "META PLATFORMS, INC.",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 330700,
+            "2026": 348500,
+            "all": 679200
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 442700,
+          "candidate_rows": 302,
+          "candidates": 135,
+          "by_office": {
+            "H": 277850,
+            "S": 164850,
+            "P": 0
+          },
+          "first": "2023-01-26",
+          "last": "2026-08-31"
+        }
+      ],
+      "contributions_to_committees": 679200,
+      "to_candidates": 442700
+    },
+    {
+      "family": "AEP",
+      "committees": [
+        {
+          "id": "C00096842",
+          "name": "THE AMERICAN ELECTRIC POWER COMMITTEE FOR RESPONSIBLE GOVERNMENT",
+          "connected_org": "AMERICAN ELECTRIC POWER",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 231000,
+            "2026": 427200,
+            "all": 658200
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 456500,
+          "candidate_rows": 270,
+          "candidates": 127,
+          "by_office": {
+            "H": 325250,
+            "S": 131250,
+            "P": 0
+          },
+          "first": "2023-01-31",
+          "last": "2026-09-24"
+        }
+      ],
+      "contributions_to_committees": 658200,
+      "to_candidates": 456500
+    },
+    {
+      "family": "Vistra",
+      "committees": [
+        {
+          "id": "C00226548",
+          "name": "VISTRA EMPLOYEE POLITICAL ACTION COMMITTEE OF VISTRA CORP.",
+          "connected_org": "VISTRA CORP.",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 242500,
+            "2026": 410500,
+            "all": 653000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 515500,
+          "candidate_rows": 391,
+          "candidates": 112,
+          "by_office": {
+            "H": 443000,
+            "S": 72500,
+            "P": 0
+          },
+          "first": "2023-01-19",
+          "last": "2026-08-17"
+        }
+      ],
+      "contributions_to_committees": 653000,
+      "to_candidates": 515500
+    },
+    {
+      "family": "CMS / Consumers Energy",
+      "committees": [
+        {
+          "id": "C00075473",
+          "name": "CMS ENERGY CORPORATION EMPLOYEES FOR BETTER GOVERNMENT- FEDERAL",
+          "connected_org": "CMS ENERGY CORPORATION",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 251000,
+            "2026": 226000,
+            "all": 477000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 234500,
+          "candidate_rows": 117,
+          "candidates": 40,
+          "by_office": {
+            "H": 229000,
+            "S": 5500,
+            "P": 0
+          },
+          "first": "2023-01-27",
+          "last": "2026-07-16"
+        }
+      ],
+      "contributions_to_committees": 477000,
+      "to_candidates": 234500
+    },
+    {
+      "family": "NiSource / NIPSCO",
+      "committees": [
+        {
+          "id": "C00051979",
+          "name": "NISOURCE INC. PAC",
+          "connected_org": "NISOURCE INC.",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 271000,
+            "2026": 204500,
+            "all": 475500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 281000,
+          "candidate_rows": 143,
+          "candidates": 60,
+          "by_office": {
+            "H": 218500,
+            "S": 62500,
+            "P": 0
+          },
+          "first": "2023-02-14",
+          "last": "2026-09-22"
+        }
+      ],
+      "contributions_to_committees": 475500,
+      "to_candidates": 281000
+    },
+    {
+      "family": "Alliant Energy",
+      "committees": [
+        {
+          "id": "C00132092",
+          "name": "ALLIANT ENERGY CORPORATION EMPLOYEE'S POLITICAL ACTION COMM",
+          "connected_org": "NONE",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 177000,
+            "2026": 214000,
+            "all": 391000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 276500,
+          "candidate_rows": 159,
+          "candidates": 73,
+          "by_office": {
+            "H": 200000,
+            "S": 43500,
+            "P": 2500
+          },
+          "first": "2023-01-20",
+          "last": "2026-10-12"
+        }
+      ],
+      "contributions_to_committees": 391000,
+      "to_candidates": 276500
+    },
+    {
+      "family": "ITC Holdings",
+      "committees": [
+        {
+          "id": "C00388462",
+          "name": "ITC HOLDINGS CORP. PAC (ITC PAC)",
+          "connected_org": "ITC HOLDINGS CORP.",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 181000,
+            "2026": 196500,
+            "all": 377500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 273500,
+          "candidate_rows": 156,
+          "candidates": 47,
+          "by_office": {
+            "H": 251500,
+            "S": 22000,
+            "P": 0
+          },
+          "first": "2023-01-20",
+          "last": "2026-08-31"
+        }
+      ],
+      "contributions_to_committees": 377500,
+      "to_candidates": 273500
+    },
+    {
+      "family": "Energy Transfer",
+      "committees": [
+        {
+          "id": "C00438754",
+          "name": "ENERGY TRANSFER EMPLOYEE MANAGEMENT COMPANY PAC (ENERGY TRANSFER PAC)",
+          "connected_org": "ENERGY TRANSFER EMPLOYEE MANAGEMENT COMPANY",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 240576.25,
+            "2026": 90000,
+            "all": 330576.25
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 125500,
+          "candidate_rows": 35,
+          "candidates": 29,
+          "by_office": {
+            "H": 103000,
+            "S": 17500,
+            "P": 0
+          },
+          "first": "2023-05-03",
+          "last": "2025-06-27"
+        }
+      ],
+      "contributions_to_committees": 330576.25,
+      "to_candidates": 125500
+    },
+    {
+      "family": "Troutman Pepper Locke",
+      "committees": [
+        {
+          "id": "C00311142",
+          "name": "TROUTMAN PEPPER HAMILTON SANDERS LLP POLITICAL ACTION COMMITTEE, INC.",
+          "connected_org": null,
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 68000,
+            "2026": 192500,
+            "all": 260500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 190000,
+          "candidate_rows": 102,
+          "candidates": 57,
+          "by_office": {
+            "H": 141000,
+            "S": 49000,
+            "P": 0
+          },
+          "first": "2023-03-24",
+          "last": "2026-08-18"
+        }
+      ],
+      "contributions_to_committees": 260500,
+      "to_candidates": 190000
+    },
+    {
+      "family": "NRG Energy",
+      "committees": [
+        {
+          "id": "C00366559",
+          "name": "NRG ENERGY INC POLITICAL ACTION COMMITTEE",
+          "connected_org": "NRG ENERGY, INC.",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 109000,
+            "2026": 91500,
+            "all": 200500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 169000,
+          "candidate_rows": 75,
+          "candidates": 40,
+          "by_office": {
+            "H": 155000,
+            "S": 14000,
+            "P": 0
+          },
+          "first": "2023-02-10",
+          "last": "2026-07-22"
+        }
+      ],
+      "contributions_to_committees": 200500,
+      "to_candidates": 169000
+    },
+    {
+      "family": "CenterPoint Energy",
+      "committees": [
+        {
+          "id": "C00333534",
+          "name": "CENTERPOINT ENERGY, INC. POLITICAL ACTION COMMITTEE",
+          "connected_org": "CENTERPOINT ENERGY, INC.",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 65725,
+            "2026": 72550,
+            "all": 138275
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 19500,
+          "candidate_rows": 12,
+          "candidates": 9,
+          "by_office": {
+            "H": 18000,
+            "S": 1000,
+            "P": 500
+          },
+          "first": "2023-07-14",
+          "last": "2026-05-28"
+        }
+      ],
+      "contributions_to_committees": 138275,
+      "to_candidates": 19500
+    },
+    {
+      "family": "WEC Energy Group",
+      "committees": [
+        {
+          "id": "C00099945",
+          "name": "WEC ENERGY GROUP POLITICAL ACTION COMMITTEE",
+          "connected_org": "WEC ENERGY GROUP, INC.",
+          "type": "Q",
+          "designation": "U",
+          "contributions_to_committees": {
+            "2024": 56000,
+            "2026": 77000,
+            "all": 133000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 88000,
+          "candidate_rows": 52,
+          "candidates": 27,
+          "by_office": {
+            "H": 77000,
+            "S": 11000,
+            "P": 0
+          },
+          "first": "2023-05-10",
+          "last": "2026-09-15"
+        }
+      ],
+      "contributions_to_committees": 133000,
+      "to_candidates": 88000
+    },
+    {
+      "family": "PacifiCorp",
+      "committees": [
+        {
+          "id": "C00082800",
+          "name": "PACIFICORP - PACIFIC POWER/ROCKY MOUNTAIN POWER PAC",
+          "connected_org": "PACIFICORP",
+          "type": "Q",
+          "designation": "U",
+          "contributions_to_committees": {
+            "2024": 35000,
+            "2026": 49500,
+            "all": 84500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-09-30"
+          },
+          "to_candidates": 56000,
+          "candidate_rows": 25,
+          "candidates": 12,
+          "by_office": {
+            "H": 47500,
+            "S": 8500,
+            "P": 0
+          },
+          "first": "2023-02-02",
+          "last": "2026-09-15"
+        }
+      ],
+      "contributions_to_committees": 84500,
+      "to_candidates": 56000
+    },
+    {
+      "family": "Portland General Electric",
+      "committees": [
+        {
+          "id": "C00381020",
+          "name": "PORTLAND GENERAL ELECTRIC CO. BI-PARTISAN COMM. FOR EFFECTIVE GOVT",
+          "connected_org": "PORTLAND GENERAL ELECTRIC CO.",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 57500,
+            "2026": 25500,
+            "all": 83000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 80500,
+          "candidate_rows": 41,
+          "candidates": 13,
+          "by_office": {
+            "H": 73000,
+            "S": 7500,
+            "P": 0
+          },
+          "first": "2023-05-12",
+          "last": "2026-08-26"
+        }
+      ],
+      "contributions_to_committees": 83000,
+      "to_candidates": 80500
+    },
+    {
+      "family": "Great River Energy",
+      "committees": [
+        {
+          "id": "C00352674",
+          "name": "GREAT RIVER ENERGY ACTION TEAM (GREAT)",
+          "connected_org": "GREAT RIVER ENERGY",
+          "type": "Q",
+          "designation": "U",
+          "contributions_to_committees": {
+            "2024": 39500,
+            "2026": 28250,
+            "all": 67750
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 46000,
+          "candidate_rows": 28,
+          "candidates": 11,
+          "by_office": {
+            "H": 35500,
+            "S": 10500,
+            "P": 0
+          },
+          "first": "2023-08-01",
+          "last": "2026-07-20"
+        }
+      ],
+      "contributions_to_committees": 67750,
+      "to_candidates": 46000
+    },
+    {
+      "family": "Cleco",
+      "committees": [
+        {
+          "id": "C00834002",
+          "name": "CLECO FEDERAL PAC, CLECO CORPORATION",
+          "connected_org": "CLECO CORPORATION",
+          "type": "N",
+          "designation": "U",
+          "contributions_to_committees": {
+            "2024": 9500,
+            "2026": 16000,
+            "all": 25500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 4500,
+          "candidate_rows": 2,
+          "candidates": 1,
+          "by_office": {
+            "H": 1000,
+            "S": 0,
+            "P": 0
+          },
+          "first": "2026-01-29",
+          "last": "2026-05-12"
+        }
+      ],
+      "contributions_to_committees": 25500,
+      "to_candidates": 4500
+    },
+    {
+      "family": "El Paso Electric",
+      "committees": [
+        {
+          "id": "C00882670",
+          "name": "EL PASO ELECTRIC COMPANY EMPLOYEE PAC - FEDERAL",
+          "connected_org": "EL PASO ELECTRIC COMPANY",
+          "type": "N",
+          "designation": "U",
+          "contributions_to_committees": {
+            "2024": 0,
+            "2026": 3500,
+            "all": 3500
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 3500,
+          "candidate_rows": 1,
+          "candidates": 1,
+          "by_office": {
+            "H": 0,
+            "S": 3500,
+            "P": 0
+          },
+          "first": "2026-01-20",
+          "last": "2026-01-20"
+        }
+      ],
+      "contributions_to_committees": 3500,
+      "to_candidates": 3500
+    },
+    {
+      "family": "Otter Tail Power",
+      "committees": [
+        {
+          "id": "C00292136",
+          "name": "OTTER TAIL CORPORATION POLITICAL ACTION COMMITTEE",
+          "connected_org": null,
+          "type": "N",
+          "designation": "U",
+          "contributions_to_committees": {
+            "2024": 1000,
+            "2026": 0,
+            "all": 1000
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-09-30"
+          },
+          "to_candidates": 2000,
+          "candidate_rows": 2,
+          "candidates": 2,
+          "by_office": {
+            "H": 1000,
+            "S": 1000,
+            "P": 0
+          },
+          "first": "2023-08-01",
+          "last": "2023-11-08"
+        }
+      ],
+      "contributions_to_committees": 1000,
+      "to_candidates": 2000
+    },
+    {
+      "family": "ALLETE (Minnesota Power)",
+      "committees": [
+        {
+          "id": "C00142489",
+          "name": "ALLETE PAC",
+          "connected_org": "ALLETE, INC.",
+          "type": "Q",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 0,
+            "2026": 0,
+            "all": 0
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2025-07-08"
+          },
+          "to_candidates": 0,
+          "candidate_rows": 0,
+          "candidates": 0,
+          "by_office": {
+            "H": 0,
+            "S": 0,
+            "P": 0
+          },
+          "first": null,
+          "last": null
+        }
+      ],
+      "contributions_to_committees": 0,
+      "to_candidates": 0
+    },
+    {
+      "family": "Oncor",
+      "committees": [
+        {
+          "id": "C00487447",
+          "name": "ONCOR POLITICAL ACTION COMMITTEE OF ONCOR ELECTRIC DELIVERY ADMINISTRATION CORP.",
+          "connected_org": "ONCOR ELECTRIC DELIVERY ADMINISTRATION CORP.",
+          "type": "Q",
+          "designation": "U",
+          "contributions_to_committees": {
+            "2024": 0,
+            "2026": 0,
+            "all": 0
+          },
+          "coverage_end": {
+            "2024": "2024-12-31",
+            "2026": "2026-10-14"
+          },
+          "to_candidates": 0,
+          "candidate_rows": 0,
+          "candidates": 0,
+          "by_office": {
+            "H": 0,
+            "S": 0,
+            "P": 0
+          },
+          "first": null,
+          "last": null
+        }
+      ],
+      "contributions_to_committees": 0,
+      "to_candidates": 0
+    },
+    {
+      "family": "Data Center Coalition",
+      "committees": [
+        {
+          "id": "C00958256",
+          "name": "DATA CENTER COALITION PAC",
+          "connected_org": "DATA CENTER COALITION",
+          "type": "N",
+          "designation": "B",
+          "contributions_to_committees": {
+            "2024": 0,
+            "2026": 0,
+            "all": 0
+          },
+          "coverage_end": {
+            "2024": null,
+            "2026": "2026-09-30"
+          },
+          "to_candidates": 0,
+          "candidate_rows": 0,
+          "candidates": 0,
+          "by_office": {
+            "H": 0,
+            "S": 0,
+            "P": 0
+          },
+          "first": null,
+          "last": null
+        }
+      ],
+      "contributions_to_committees": 0,
+      "to_candidates": 0
+    }
+  ],
+  "totals": {
+    "families_with_a_pac": 43,
+    "committees": 50,
+    "contributions_to_committees": {
+      "2024": 19180708.65,
+      "2026": 19521458.34,
+      "all": 38702166.989999995
+    },
+    "to_candidates": 20887991,
+    "candidates": 631,
+    "by_office": {
+      "H": 17300911,
+      "S": 3505480,
+      "P": 3000
+    }
+  }
+}
