@@ -4,6 +4,7 @@
 // "follow the money" view: for a given bill, who voted, and who
 // paid the people who voted.
 
+import { fit21Bill, fit21Comparison } from "@/lib/fit21/comparison";
 import { statusLabel, positionLabel } from "@/lib/outcome-labels";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -608,6 +609,9 @@ export default async function BillProfilePage({
         </section>
       )}
 
+      {"/bill/" + id === fit21Bill && <div className="mb-5 rounded border border-[#D9DEE4] bg-white p-4">
+        <Link href={fit21Comparison} className="font-medium text-blue-800 underline">Compare spending and votes around FIT21</Link>
+      </div>}
       {/* Stats cards — only shown when actual vote records exist.
           Even legislation pages should hide these until votes are ingested,
           because showing "Total votes: 0, Yea: 0, Nay: 0" is misleading. */}

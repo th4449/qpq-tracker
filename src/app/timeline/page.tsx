@@ -241,6 +241,7 @@ export default async function TimelinePage({
   return (
     <div className="max-w-3xl mx-auto">
       <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">Timeline</h1>
+      <Link href="/compare/fit21" className="mb-3 inline-block text-sm text-blue-800 underline">FIT21 vote and spending comparison</Link>
       <p className="text-[14px] text-[#64748B] mb-6">
         Donations, votes, and policy outcomes in the order they happened.
         Filter by event type to trace the sequence of money and decisions.
