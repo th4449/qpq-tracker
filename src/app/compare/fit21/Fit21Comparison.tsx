@@ -149,12 +149,12 @@ export function Fit21Comparison({ matched, unavailable }: { matched: string[]; u
           })}
         </dl>
         <div className="overflow-x-auto" tabIndex={0} aria-label="Spending comparison">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[40rem] text-sm [&_td]:px-2 [&_th]:px-2">
             <thead className="bg-slate-100">
               <tr>
                 {["Committee", "Period", "Support", "Opposition", "FEC total", "Filing-matched tracker"].map(
                   (label, i) => (
-                    <th key={label} scope="col" className={i < 2 ? cell + " text-left" : numeric}>
+                    <th key={label} scope="col" className={i < 2 ? "py-2 text-left" : "py-2 text-right"}>
                       {label}
                     </th>
                   ),
@@ -168,7 +168,7 @@ export function Fit21Comparison({ matched, unavailable }: { matched: string[]; u
                   const saved = rows.filter((r) => matching.has(entryKey(id, r)));
                   return (
                     <tr key={id + p} className="border-b border-slate-200">
-                      <td className={cell}>
+                      <td className="w-36 py-2">
                         {i === 0 ? (
                           <a
                             href={"https://www.fec.gov/data/committee/" + id + "/?cycle=2024"}
