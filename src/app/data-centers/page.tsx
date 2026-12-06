@@ -17,15 +17,19 @@ import {
   CLASS_COLORS,
   SOURCE_SYSTEMS,
   stateSlug,
+  STATUS_COLORS,
+  fmtDate,
   fmtMoney,
   fmtMoneyShort,
   fmtNum,
   fmtMonthYear,
   shortOffice,
+  statusLabel,
   type StudyOutcome,
 } from "@/lib/data-centers";
 import { OutcomeGroup, OutcomeRow, PatternCard, PoliticianCard, Stat, StepHeader } from "@/components/data-centers/StudyPieces";
 import { StateNav } from "@/components/data-centers/StateNav";
+import { StudyStateMap, type StudyMapState } from "@/components/data-centers/StudyStateMap";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -103,6 +107,38 @@ export default async function DataCentersPage() {
   const leadPoliticians = politicians.slice(0, 24);
   const morePoliticians = politicians.slice(24);
   const refreshed = new Date(refreshedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+
+  // The state map's figures, formatted here so the client component never
+  // imports src/lib/data-centers.ts (which holds the service client).
+  const mapStates: StudyMapState[] = states.map((s) => {
+    const measures = [...(byState.get(s.st) ?? [])].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")).slice(0, 4);
+    return {
+      st: s.st,
+      name: s.state_name,
+      slug: stateSlug(s.st),
+      amount: s.amount,
+      amountShort: fmtMoneyShort(s.amount),
+      amountFull: fmtMoney(s.amount),
+      rows: fmtNum(s.rows),
+      period: s.first_date && s.last_date ? `${fmtMonthYear(s.first_date)} to ${fmtMonthYear(s.last_date)}` : null,
+      politicians: s.politicians,
+      payers: s.top_payers.slice(0, 5).map((p) => ({ name: p.family, amount: fmtMoneyShort(p.amount) })),
+      recipients: s.top_recipients.slice(0, 5).map((r) => ({ id: r.id, name: r.name, amount: fmtMoneyShort(r.amount) })),
+      outcomes: s.outcomes,
+      enacted: s.outcomes_enacted,
+      blocked: s.outcomes_blocked,
+      votes: s.votes > 0 ? fmtNum(s.votes) : null,
+      measures: measures.map((o) => ({
+        id: o.id,
+        title: o.title,
+        status: o.status ? statusLabel(o.status, o.type) : null,
+        statusClass: o.status ? STATUS_COLORS[o.status] ?? null : null,
+        date: fmtDate(o.date),
+        url: o.official_url,
+      })),
+      source: SOURCE_SYSTEMS[s.st] ?? null,
+    };
+  });
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -354,9 +390,10 @@ export default async function DataCentersPage() {
       <StepHeader id="states" n="4" title="State by state" sub="Each state's filing system, read whole: the payers, the people they paid most, and what the state decided. Each state has its own page with the full list of measures and recipients. The narrative for each is in the findings.">
         <Link href="/data-centers/findings#s-6-3" className="text-[12px] text-[#2563EB] hover:underline">Findings, state by state &rarr;</Link>
       </StepHeader>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-12">
+      <StudyStateMap states={mapStates} />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-12">
         {states.map((s) => (
-          <div key={s.st} className="rounded-lg border border-[#E2E8F0] bg-white p-4 flex flex-col">
+          <div key={s.st} className="min-w-0 rounded-lg border border-[#E2E8F0] bg-white p-4 flex flex-col">
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-[15px] font-semibold text-[#10132A]">
                 <Link href={`/data-centers/${stateSlug(s.st)}`} className="hover:text-[#2563EB] hover:underline">{s.state_name}</Link>
