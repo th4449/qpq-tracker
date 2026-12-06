@@ -11,7 +11,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { isInferredStanceEdge } from "@/lib/queries/policy-events";
+import { VerifiedPolicyPositions } from "@/components/policy/VerifiedPolicyPositions";
+import { fit21PolicySlug } from "@/lib/policy/verified-positions";
+import { getCuratedPositions, isInferredStanceEdge } from "@/lib/queries/policy-events";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -237,6 +239,12 @@ export default async function BillProfilePage({
     .maybeSingle();
 
   if (!bill) notFound();
+  const isFit21 = "/bill/" + id === fit21Bill;
+  const passageRows = isFit21 ? (async () => {
+    const { data } = await supabase.from("policy_events").select("id")
+      .eq("slug",fit21PolicySlug).eq("outcome_id",id).maybeSingle();
+    return data ? await getCuratedPositions(supabase,data.id) : [];
+  })() : Promise.resolve([]);
 
   // Fetch all votes on this bill, paginated. Without an explicit loop
   // PostgREST silently caps the response at 1,000 rows — and a bill with
@@ -373,9 +381,9 @@ export default async function BillProfilePage({
     if (isInferredStanceEdge(r.metadata)) {
       gaveToVoters.push(item);
     } else if (r.relationship_type === "opposed" || r.relationship_type === "advocated_against") {
-      opposing.push(item);
+      if (!isFit21) opposing.push(item);
     } else if (r.relationship_type === "advocated_for") {
-      supporting.push(item);
+      if (!isFit21) supporting.push(item);
     } else {
       // lobbied_for, commented_on — direction unknown
       engaged.push(item);
@@ -462,6 +470,8 @@ export default async function BillProfilePage({
         )}
       </div>
 
+      <VerifiedPolicyPositions rows={await passageRows} />
+
       {/* Phase 5 P5-T2 \u2014 Positions sidebar (rendered inline above the
           fold for now; can be moved to a true sidebar layout later). */}
       {(supporting.length > 0 || opposing.length > 0 || engaged.length > 0 || gaveToVoters.length > 0) && (
@@ -472,13 +482,13 @@ export default async function BillProfilePage({
         >
           <div className="px-5 py-4 sm:px-6 sm:py-5">
             <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#8B2D1B] mb-3">
-              Who took a position
+              {isFit21 ? "Lobbying disclosures and giving" : "Who took a position"}
             </div>
-            <p className="text-[11px] text-[#3A3530]/70 mb-3">
+            {!isFit21 && <p className="text-[11px] text-[#3A3530]/70 mb-3">
               Supporting and opposing lists hold cited positions only. Lobbying filings say an entity
               lobbied on the measure, not which way. Positions the ingest inferred from donations are
               not positions and are listed separately below as giving to the legislators who voted.
-            </p>
+            </p>}
             <div className={`grid grid-cols-1 ${supporting.length > 0 || opposing.length > 0 ? "sm:grid-cols-2 lg:grid-cols-3" : ""} gap-6`}>
               {/* Lobbied on / commented on — direction unknown */}
               {engaged.length > 0 && (
@@ -540,7 +550,7 @@ export default async function BillProfilePage({
                 </ul>
               </div>
               )}
-              <div>
+              {!isFit21 && <div>
                 <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-amber-800 mb-2">
                   Opposing ({opposing.length})
                 </div>
@@ -571,7 +581,7 @@ export default async function BillProfilePage({
                     </li>
                   )}
                 </ul>
-              </div>
+              </div>}
             </div>
             {gaveToVoters.length > 0 && (
               <div className="mt-6 pt-4 border-t border-[#8B2D1B]/15">
@@ -609,7 +619,7 @@ export default async function BillProfilePage({
         </section>
       )}
 
-      {"/bill/" + id === fit21Bill && <div className="mb-5 rounded border border-[#D9DEE4] bg-white p-4">
+      {isFit21 && <div className="mb-5 rounded border border-[#D9DEE4] bg-white p-4">
         <Link href={fit21Comparison} className="font-medium text-blue-800 underline">Compare spending and votes around FIT21</Link>
       </div>}
       {/* Stats cards — only shown when actual vote records exist.

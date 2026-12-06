@@ -11,6 +11,7 @@
 //     by the donor's existing sector tags).
 // No dollar figure is fabricated: spending falls back to 0 when nothing matches.
 
+import { fit21PolicySlug, readVerifiedPassage } from "@/lib/policy/verified-positions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   PolicyEvent,
@@ -171,7 +172,9 @@ export async function getPolicyEventBySlug(
     ...event,
     outcome: outcomeAndEdges.outcome,
     issuing_agencies: outcomeAndEdges.issuing_agencies,
-    derived_positions: outcomeAndEdges.derived_positions,
+    derived_positions: slug === fit21PolicySlug
+      ? outcomeAndEdges.derived_positions.filter(p => p.stance === "neutral" || p.stance === "unknown")
+      : outcomeAndEdges.derived_positions,
     curated_positions: curated,
     top_lobbying_clients: lobbying,
     spending: parseSpending(spendingRaw.data),
@@ -200,6 +203,7 @@ async function getOutcomeAndEdges(
       .from("relationships")
       .select("source_entity_id, relationship_type, description, source_url, date, metadata")
       .eq("target_outcome_id", outcomeId)
+      .in("relationship_type", [...Object.keys(STANCE_TYPES), ...ISSUING_TYPES])
       .limit(300),
   ]);
 
@@ -249,8 +253,8 @@ async function getOutcomeAndEdges(
   return { outcome, issuing_agencies, derived_positions };
 }
 
-// Curated positions from the policy_positions table (empty until curation).
-async function getCuratedPositions(
+// Curated positions from the policy_positions table.
+export async function getCuratedPositions(
   supabase: SupabaseClient,
   eventId: string,
 ): Promise<PolicyPositionWithEntity[]> {
@@ -357,8 +361,9 @@ export async function getEventsForEntity(
     // 1b. Curated positions this entity holds on any event.
     supabase
       .from("policy_positions")
-      .select("policy_event_id, position, evidence_type, evidence_url")
+      .select("policy_event_id, position, evidence_type, evidence_url, evidence_date, metadata")
       .eq("entity_id", entityId)
+      .order("evidence_date", { ascending: false, nullsFirst: false })
       .limit(500),
   ]);
 
@@ -395,13 +400,29 @@ export async function getEventsForEntity(
   const seen = new Set<string>();
   const out: EntityPolicyPosition[] = [];
 
-  for (const r of edgeRows) {
-    const event = eventByOutcome.get(r.target_outcome_id);
-    if (!event || seen.has(event.id)) continue;
+  for (const r of curatedRows) {
+    const event = eventById.get(r.policy_event_id);
+    const passage = readVerifiedPassage(r.metadata);
+    if (!event || seen.has(event.id) || !passage || !["support","oppose"].includes(r.position)) continue;
     seen.add(event.id);
     out.push({
       event,
-      stance: stanceFromRelationshipType(r.relationship_type),
+      stance: r.position as EntityPolicyPosition["stance"],
+      relationship_type: r.evidence_type,
+      source_url: r.evidence_url ?? null,
+      evidence_metadata:r.metadata,
+    });
+  }
+
+  for (const r of edgeRows) {
+    const event = eventByOutcome.get(r.target_outcome_id);
+    if (!event || seen.has(event.id)) continue;
+    const stance = stanceFromRelationshipType(r.relationship_type);
+    if (event.slug === fit21PolicySlug && (stance === "support" || stance === "oppose")) continue;
+    seen.add(event.id);
+    out.push({
+      event,
+      stance,
       relationship_type: r.relationship_type,
       source_url: r.source_url ?? null,
     });
