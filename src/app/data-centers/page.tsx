@@ -199,8 +199,14 @@ export default async function DataCentersPage() {
         </div>
       </section>
 
-      {/* ── State pages ────────────────────────────────────────────── */}
-      <StateNav className="mb-10" />
+      {/* ── State map (opens each state's figures; replaces the row of state buttons) ── */}
+      <section id="state-map" aria-labelledby="state-map-title" className="mb-10 scroll-mt-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-3">
+          <h2 id="state-map-title" className="text-[15px] font-semibold text-[#10132A]">Go to a state</h2>
+          <p className="text-[12.5px] text-[#64748B]">Click a state on the map, or pick one from the list, to see who paid, who took it and what the state decided.</p>
+        </div>
+        <StudyStateMap states={mapStates} />
+      </section>
 
       {/* ── Key findings ───────────────────────────────────────────── */}
       <section aria-labelledby="key-findings" className="mb-10">
@@ -390,7 +396,6 @@ export default async function DataCentersPage() {
       <StepHeader id="states" n="4" title="State by state" sub="Each state's filing system, read whole: the payers, the people they paid most, and what the state decided. Each state has its own page with the full list of measures and recipients. The narrative for each is in the findings.">
         <Link href="/data-centers/findings#s-6-3" className="text-[12px] text-[#2563EB] hover:underline">Findings, state by state &rarr;</Link>
       </StepHeader>
-      <StudyStateMap states={mapStates} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-12">
         {states.map((s) => (
           <div key={s.st} className="min-w-0 rounded-lg border border-[#E2E8F0] bg-white p-4 flex flex-col">
