@@ -128,10 +128,10 @@ export const DATA_CENTER_STUDY = {
   modified: "2026-11-16",
   /** Filing window the study reads. */
   temporalCoverage: "2023-01-01/2026-10-20",
-  name: "Who Paid for the Data Centers: political money, the politicians who took it, and the policy results in 16 states and Washington, 2023 to 2026",
+  name: "Who Paid for the Data Centers: political money, the politicians who took it, and the policy results in 17 states and Washington, 2023 to 2026",
   shortName: "Who Paid for the Data Centers",
   description:
-    "A QPQ Tracker study of the political money behind the US data center boom. It names the utilities and hyperscalers that paid, the governors, legislators and utility commissioners who took the money, and the sales-tax exemptions, gas-plant certifications, cost-allocation orders, vetoes and votes that followed in 16 states and in Washington. Every figure is checked against the filing system it came from and recorded in a verification log.",
+    "A QPQ Tracker study of the political money behind the US data center boom. It names the utilities and hyperscalers that paid, the governors, legislators and utility commissioners who took the money, and the sales-tax exemptions, gas-plant certifications, cost-allocation orders, vetoes and votes that followed in 17 states and in Washington. Every figure is checked against the filing system it came from and recorded in a verification log.",
   keywords: [
     "data centers",
     "campaign finance",
@@ -194,9 +194,9 @@ export const dataCenterReportNode = {
 export const dataCenterDatasetNode = {
   "@type": "Dataset",
   "@id": DATA_CENTER_DATASET_ID,
-  name: "QPQ data center study: payers, recipients, votes and outcomes, 16 states and Washington, 2023 to 2026",
+  name: "QPQ data center study: payers, recipients, votes and outcomes, 17 states and Washington, 2023 to 2026",
   description:
-    "Direct corporate-treasury and PAC contributions from utilities, hyperscalers and their trade groups to state and federal candidates and committees, matched to the data center bills, utility-commission orders, executive actions and elections those recipients decided on. Built from 16 state campaign finance systems, the Virginia Public Access Project, the FEC, the Senate lobbying database and legislative roll-call records. Recomputed nightly from the loaded filings.",
+    "Direct corporate-treasury and PAC contributions from utilities, hyperscalers and their trade groups to state and federal candidates and committees, matched to the data center bills, utility-commission orders, executive actions and elections those recipients decided on. Built from 17 state campaign finance systems, the Virginia Public Access Project, the FEC, the Senate lobbying database and legislative roll-call records. Recomputed nightly from the loaded filings.",
   url: `${SITE_URL}/data-centers`,
   sameAs: `${SITE_URL}/data-centers/report`,
   creator: { "@id": ORG_ID },

@@ -1,6 +1,6 @@
 // src/components/data-centers/StudyStateMap.tsx
 // The clickable map on the data center study's front page (/data-centers,
-// "State by state"). The sixteen study states are shaded by the corporate and
+// "State by state"). The seventeen study states are shaded by the corporate and
 // PAC direct giving their own filing systems report; clicking one, tapping
 // it, or choosing it from the list opens that state's figures beside the map
 // with a link to its full page. States outside the study are drawn in grey and
@@ -152,7 +152,7 @@ export function StudyStateMap({ states }: { states: StudyMapState[] }) {
       <div className="min-w-0 lg:col-span-3 lg:self-start lg:sticky lg:top-4 rounded-lg border border-[#E2E8F0] bg-white p-3 sm:p-4">
         <div ref={boxRef} className="relative" onMouseLeave={() => setHover(null)}>
           {shapes ? (
-            <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="group" aria-label="Map of the sixteen states in the data center study. Choose a shaded state to see its figures.">
+            <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="group" aria-label="Map of the seventeen states in the data center study. Choose a shaded state to see its figures.">
               {shapes.map((shape) => {
                 const s = byAbbr.get(shape.abbr);
                 if (!s) {
