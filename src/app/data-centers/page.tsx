@@ -30,6 +30,7 @@ import {
 import { OutcomeGroup, OutcomeRow, PatternCard, PoliticianCard, Stat, StepHeader } from "@/components/data-centers/StudyPieces";
 import { StateNav } from "@/components/data-centers/StateNav";
 import { StudyStateMap, type StudyMapState } from "@/components/data-centers/StudyStateMap";
+import { STATE_PAGES } from "@/lib/data-center-states";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -115,7 +116,7 @@ export default async function DataCentersPage() {
     return {
       st: s.st,
       name: s.state_name,
-      slug: stateSlug(s.st),
+      slug: STATE_PAGES[s.st] ? stateSlug(s.st) : null,
       amount: s.amount,
       amountShort: fmtMoneyShort(s.amount),
       amountFull: fmtMoney(s.amount),
