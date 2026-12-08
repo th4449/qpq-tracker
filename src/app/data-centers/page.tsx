@@ -36,14 +36,14 @@ import { STATE_PAGES } from "@/lib/data-center-states";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Who Paid for the Data Centers | Political money in 16 states and Washington",
+  title: `Who Paid for the Data Centers | Political money in ${DATA_CENTER_STUDY.liveStates} states and Washington`,
   description:
-    "Follow the money behind the data center boom: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs, vetoes and votes that followed in 16 states and Washington, 2023 to 2026.",
+    `Follow the money behind the data center boom: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs, vetoes and votes that followed in ${DATA_CENTER_STUDY.liveStates} states and Washington, 2023 to 2026.`,
   keywords: [...DATA_CENTER_STUDY.keywords],
   openGraph: openGraphArticle({
     title: "Who paid for the data centers, and what the states decided",
     description:
-      "A QPQ Tracker study. The utilities and hyperscalers that paid, the politicians who took it, and the sales-tax exemptions, gas plants, cost-allocation orders and votes that followed in 16 states and Washington.",
+      `A QPQ Tracker study. The utilities and hyperscalers that paid, the politicians who took it, and the sales-tax exemptions, gas plants, cost-allocation orders and votes that followed in ${DATA_CENTER_STUDY.liveStates} states and Washington.`,
     publishedTime: DATA_CENTER_STUDY.published,
     modifiedTime: DATA_CENTER_STUDY.modified,
   }),
@@ -166,7 +166,7 @@ export default async function DataCentersPage() {
         <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#1A3656]/60 to-transparent pointer-events-none" />
         <div className="relative">
           <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#7FB3D5] mb-3">
-            A QPQ Tracker study &middot; 16 states and Washington, 2023&ndash;2026
+            A QPQ Tracker study &middot; {totals.states} states and Washington, 2023&ndash;2026
           </p>
           <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] font-display mb-5 max-w-[820px]">
             Who paid for the data centers <span className="italic text-[#7FB3D5]">and what the states decided</span>
@@ -244,7 +244,7 @@ export default async function DataCentersPage() {
       </nav>
 
       {/* ── 1. Who pays ────────────────────────────────────────────── */}
-      <StepHeader id="who-pays" n="1" title="Who pays" sub="The payer of record is usually the utility that will sell the power. The companies whose names are on the buildings give comparatively little. Each card groups one company's direct giving from its treasury and employee PAC, as filed in the 16 states.">
+      <StepHeader id="who-pays" n="1" title="Who pays" sub={`The payer of record is usually the utility that will sell the power. The companies whose names are on the buildings give comparatively little. Each card groups one company's direct giving from its treasury and employee PAC, as filed in the ${totals.states} states.`}>
         <span className="text-[12px] text-[#64748B]">{totals.families} payers &middot; {fmtNum(totals.donors)} filer rows</span>
       </StepHeader>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-6">
