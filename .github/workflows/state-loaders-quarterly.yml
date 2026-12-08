@@ -1,0 +1,184 @@
+# .github/workflows/state-loaders-quarterly.yml
+#
+# Reloads the data center study's state campaign finance rows once a quarter.
+# Each state loader adds rows whose key is new and skips the rest, so a run
+# picks up filings made since the last one. The nightly database job
+# (refresh_all_stats_caches, 05:00 UTC) then rebuilds the study cache.
+#
+# Schedule: 09:00 UTC on Feb 1, May 1, Aug 1 and Nov 1, a month after each
+# quarter closes, when the quarterly reports most states require are in.
+# Can also be run by hand from the Actions tab, for some states or as a dry run.
+#
+# Fifteen of the seventeen study states are here. Ohio (Cloudflare challenge)
+# and Virginia (VPAP, AWS WAF) need a person with a browser: run
+# oh-sos-contributions.js and vpap-contributions.js by hand.
+#
+# The last job reports new rows per state and lists new rows that may be an
+# amended copy of an earlier row (scripts/ingest/state-quarterly-check.js).
+# Nothing is removed automatically; check those pairs against the filing.
+#
+# Required repository secrets: NEXT_PUBLIC_SUPABASE_URL,
+# SUPABASE_SERVICE_ROLE_KEY. FEC_API_KEY is optional (the WV loader's
+# Schedule B reconcile).
+
+name: Quarterly state campaign finance reload
+
+on:
+  schedule:
+    - cron: "0 9 1 2,5,8,11 *"
+  workflow_dispatch:
+    inputs:
+      states:
+        description: "States to run, comma-separated (e.g. WV,MN), or all"
+        required: false
+        default: "all"
+      dry_run:
+        description: "Download and parse, write nothing"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: state-loaders-quarterly
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      sources: ${{ steps.plan.outputs.sources }}
+      since: ${{ steps.plan.outputs.since }}
+    steps:
+      - id: plan
+        env:
+          STATES: ${{ inputs.states || 'all' }}
+        run: |
+          set -euo pipefail
+          # mode: cache    the loader fetches by itself (--cache-dir)
+          #       download the loader downloads its own files (--download)
+          #       fetch    the loader fetches with --fetch, then loads
+          #       bulk     state-bulk-download.js fetches the files first
+          ALL='[
+            {"st":"TX","source":"tx_tec","script":"tx-tec-contributions.js","mode":"bulk"},
+            {"st":"CA","source":"ca_calaccess","script":"ca-calaccess-contributions.js","mode":"bulk"},
+            {"st":"IL","source":"il_isbe","script":"il-isbe-contributions.js","mode":"bulk"},
+            {"st":"LA","source":"la_ethics","script":"la-ethics-contributions.js","mode":"download"},
+            {"st":"PA","source":"pa_dos","script":"pa-dos-contributions.js","mode":"bulk"},
+            {"st":"MI","source":"mi_mitn","script":"mi-mitn-contributions.js","mode":"bulk"},
+            {"st":"MN","source":"mn_cfb","script":"mn-cfb-contributions.js","mode":"bulk"},
+            {"st":"WV","source":"wv_cfrs","script":"wv-cfrs-contributions.js","mode":"bulk"},
+            {"st":"IN","source":"in_ied","script":"in-ied-contributions.js","mode":"cache"},
+            {"st":"NC","source":"nc_sbe","script":"nc-sbe-contributions.js","mode":"cache"},
+            {"st":"WI","source":"wi_cfis","script":"wi-cfis-contributions.js","mode":"cache"},
+            {"st":"AZ","source":"az_sos","script":"az-seethemoney-contributions.js","mode":"cache"},
+            {"st":"GA","source":"ga_gtcfc","script":"ga-gtcfc-contributions.js","mode":"cache"},
+            {"st":"TN","source":"tn_tref","script":"tn-tref-contributions.js","mode":"cache"},
+            {"st":"OR","source":"or_orestar","script":"or-orestar-contributions.js","mode":"fetch"}
+          ]'
+          if [ "$(printf %s "$STATES" | tr "[:upper:]" "[:lower:]")" = "all" ]; then
+            M=$(jq -c . <<<"$ALL")
+          else
+            M=$(jq -c --arg s "$STATES" '($s | ascii_upcase | gsub(" "; "") | split(",")) as $want | map(select(.st as $x | $want | index($x)))' <<<"$ALL")
+          fi
+          if [ "$(jq length <<<"$M")" = "0" ]; then echo "No state matches \"$STATES\"" >&2; exit 1; fi
+          echo "matrix={\"include\":$M}" >> "$GITHUB_OUTPUT"
+          echo "sources=$(jq -r 'map(.source) | join(",")' <<<"$M")" >> "$GITHUB_OUTPUT"
+          echo "since=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" >> "$GITHUB_OUTPUT"
+          echo "States: $(jq -r 'map(.st) | join(", ")' <<<"$M")"
+
+  load:
+    needs: plan
+    runs-on: ubuntu-latest
+    # GitHub caps a job at 6 hours.
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      # Two at a time keeps the database (Supabase Small) responsive.
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: load ${{ matrix.st }}
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      FEC_API_KEY: ${{ secrets.FEC_API_KEY }}
+      ST: ${{ matrix.st }}
+      SCRIPT: ${{ matrix.script }}
+      MODE: ${{ matrix.mode }}
+      DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+      NODE_OPTIONS: --max-old-space-size=5120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      # The Texas zip unpacks to many gigabytes; clear unused toolchains first.
+      - name: Free disk space (Texas)
+        if: matrix.st == 'TX'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h "$RUNNER_TEMP"
+
+      # Downloaded files are data. They go in a new, empty folder outside the
+      # checkout, and nothing in them is run.
+      - name: Make the data folder
+        run: |
+          DATA="$RUNNER_TEMP/state-data-$ST"
+          rm -rf "$DATA" && mkdir -p "$DATA"
+          echo "DATA=$DATA" >> "$GITHUB_ENV"
+
+      - name: Download bulk files
+        if: matrix.mode == 'bulk'
+        run: node scripts/ingest/state-bulk-download.js --state "$ST" --dir "$DATA"
+
+      - name: Load
+        run: |
+          set -o pipefail
+          LOG="$RUNNER_TEMP/load-$ST.log"
+          case "$MODE" in
+            cache)    node "scripts/ingest/$SCRIPT" --cache-dir "$DATA" $DRY ;;
+            download) node "scripts/ingest/$SCRIPT" --download --data-dir "$DATA" $DRY ;;
+            fetch)    node "scripts/ingest/$SCRIPT" --fetch --data-dir "$DATA" && node "scripts/ingest/$SCRIPT" --data-dir "$DATA" $DRY ;;
+            bulk)     node "scripts/ingest/$SCRIPT" --data-dir "$DATA" $DRY ;;
+            *) echo "unknown mode $MODE" >&2; exit 1 ;;
+          esac 2>&1 | tee "$LOG"
+
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-${{ matrix.st }}
+          path: ${{ runner.temp }}/load-${{ matrix.st }}.log
+          retention-days: 90
+          if-no-files-found: ignore
+
+  check:
+    needs: [plan, load]
+    if: ${{ always() && needs.plan.result == 'success' && !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SINCE: ${{ needs.plan.outputs.since }}
+      SOURCES: ${{ needs.plan.outputs.sources }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: New rows and possible amended copies
+        run: node scripts/ingest/state-quarterly-check.js --since "$SINCE" --sources "$SOURCES"
