@@ -473,7 +473,7 @@ export default async function DataCentersPage() {
       <section id="method" className="rounded-lg border border-[#D9DEE4] bg-[#F8FAFC] p-5 sm:p-6 text-[13px] leading-[1.7] text-[#475569] scroll-mt-6">
         <h2 className="text-[15px] font-semibold text-[#10132A] mb-2">How to read this page</h2>
         <p className="mb-2">
-          <b className="text-[#10132A]">The money</b> is corporate-treasury and employee-PAC giving reported in the 16
+          <b className="text-[#10132A]">The money</b> is corporate-treasury and employee-PAC giving reported in the {totals.states}
           states&rsquo; own filing systems (and VPAP for Virginia), 2023 to the latest filing, with Louisiana&rsquo;s file
           from 2015. Transfers between a politician&rsquo;s own committees, conduit memo lines and gifts from the
           opposing side (Clean Virginia, local opposition committees) are left out. Executives&rsquo; personal cheques,
