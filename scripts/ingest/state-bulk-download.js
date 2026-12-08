@@ -237,9 +237,16 @@ const STATES = {
     const want = items.filter((x) => /^(Contributions|Expenditure)/i.test(String(x.dataType)) && YEARS.includes(Number(x.year)));
     if (!want.some((x) => /^Contributions/i.test(String(x.dataType)))) throw new Error(`CFRS list has no contribution files for ${YEARS.join(", ")} (${items.length} items listed)`);
     for (const x of want) {
-      const body = await httpsJson(`${api}/getDataDownloadfile/${encodeURIComponent(x.id)}`, { agent, method: "POST", headers: json, body: "{}" });
-      const url = body && body.responseData && body.responseData.fileUrl;
-      if (!url) throw new Error(`CFRS returned no file link for ${x.dataType} ${x.year}`);
+      // While CFRS rebuilds its files (seen 2026-12-07 around 20:37 UTC) a
+      // file's link comes back empty for a minute or two; the ids stay the
+      // same. Wait and ask again before failing.
+      let url = null;
+      for (let attempt = 1; attempt <= 6 && !url; attempt++) {
+        const body = await httpsJson(`${api}/getDataDownloadfile/${encodeURIComponent(x.id)}`, { agent, method: "POST", headers: json, body: "{}" });
+        url = body && body.responseData && body.responseData.fileUrl;
+        if (!url && attempt < 6) { log(`  no file link yet for ${x.dataType} ${x.year}; retrying in 60 s`); await new Promise((r) => setTimeout(r, 60000)); }
+      }
+      if (!url) throw new Error(`CFRS returned no file link for ${x.dataType} ${x.year} after 6 tries`);
       const name = path.basename(String(x.s3ReportFilePath || new URL(url).pathname)).replace(/[^A-Za-z0-9._-]/g, "_");
       log(`${x.dataType} ${x.year}`);
       await download(url, path.join(DIR, name.endsWith(".csv") ? name : `${x.dataType}_${x.year}.csv`));
