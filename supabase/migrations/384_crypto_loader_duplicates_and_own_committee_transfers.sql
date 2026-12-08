@@ -1,4 +1,4 @@
--- Migration 381: (1) the duplicate person records made by the weekly crypto
+-- Migration 384: (1) the duplicate person records made by the weekly crypto
 -- loader on 2026-12-07, and (2) transfers between a member's own committees
 -- left out of the totals.
 --
@@ -9,6 +9,13 @@
 -- The merges, the key update and the tag were run as statements. This file
 -- records what was run. Every data step is written so that running it again
 -- changes nothing.
+--
+-- NUMBER. Written as 381 on 2026-12-07. Renumbered 384 on 2026-12-08,
+-- because the West Virginia migrations took 381 to 383 on main the same
+-- day. The tags stored on the rows were changed from 381 to 384 at the same
+-- time (self_transfer_tag, retag_reason, candidate_key_added, the merge
+-- reasons in entity_redirects and in the kept records' merged_from). The
+-- migration tool's ledger keeps the names 381a to 381d.
 --
 -- Part 1. Duplicate people.
 --   The crypto loader (src/lib/ingest/fec-crypto-pacs.ts) looks people up by
@@ -187,7 +194,7 @@ begin
      limit 1;
     if dup is not null then
       perform public.merge_entity_into(dup, r.keeper::uuid,
-        'migration 381: second record made by the weekly crypto loader on 2026-12-07 for FEC candidate '
+        'migration 384: second record made by the weekly crypto loader on 2026-12-07 for FEC candidate '
         || r.cand || '; confirmed against the FEC candidate record; its spending link moved to the existing record');
     end if;
   end loop;
@@ -207,7 +214,7 @@ taken as (
 update entities e set
   external_ids = jsonb_set(e.external_ids, '{internal_key_aliases}',
     coalesce(e.external_ids->'internal_key_aliases','[]'::jsonb) || to_jsonb('fec_candidate:' || (e.external_ids->>'fec_candidate_id'))),
-  metadata = coalesce(e.metadata,'{}'::jsonb) || jsonb_build_object('candidate_key_added','2026-12-07 migration 381')
+  metadata = coalesce(e.metadata,'{}'::jsonb) || jsonb_build_object('candidate_key_added','2026-12-07 migration 384')
 from ids
 where e.type = 'person'
   and e.external_ids->>'fec_candidate_id' = ids.cand
@@ -219,8 +226,8 @@ upd as (update donations d set metadata = d.metadata || jsonb_build_object(
     'self_transfer', true,
     'money_type_label', 'transfer between the politician''s own committees (not new money; never add to totals)',
     'retagged_at', '2026-12-07',
-    'retag_reason', 'self-transfer from the member''s own ' || case when o.kind='jfc' then 'joint fundraising committee (' || coalesce(o.dname,'') || '), whose only candidate is the member' else 'campaign committee (' || coalesce(o.dname,'') || ')' end || ' (migration 381; FEC committee and participant records)',
-    'self_transfer_tag', '381')
+    'retag_reason', 'self-transfer from the member''s own ' || case when o.kind='jfc' then 'joint fundraising committee (' || coalesce(o.dname,'') || '), whose only candidate is the member' else 'campaign committee (' || coalesce(o.dname,'') || ')' end || ' (migration 384; FEC committee and participant records)',
+    'self_transfer_tag', '384')
   from own o where d.id = o.donation_id and coalesce(d.metadata->>'self_transfer','') <> 'true' returning d.id, d.amount)
 select count(*), sum(amount) from upd;
 
