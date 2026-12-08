@@ -113,7 +113,9 @@ export function WhoPaidForTheDataCentersBody() {
           The study checks each one against the filing system it came from: 16 state campaign finance systems and the
           Virginia Public Access Project for state money, the FEC for federal PACs and super PACs, the Senate lobbying
           database for client spend, and the legislatures&rsquo; own roll-call records for votes. The study&rsquo;s
-          figures were re-derived from the database on October 22, 2026.
+          figures were re-derived from the database on October 22, 2026. West Virginia joined the study on December
+          7, 2026, after this article was published. The article&rsquo;s state counts are the 16 states the study
+          covered on publication; the data center page carries the current count.
         </p>
         <p className="text-[12.5px] leading-[1.65] text-[#475569] mb-0">
           <b className="text-[#10132A]">What the figures are.</b> &ldquo;Corporate&rdquo; money comes from a
@@ -142,10 +144,11 @@ export function WhoPaidForTheDataCentersBody() {
         In Virginia, <L href="/entity/d16a74ba-38f5-4791-bed7-8584adf8590b">Dominion Energy</L> gave $33,720,558 to
         candidates and committees between 2023 and 2026, net of transfers between its own committees. Amazon, the
         largest data center operator in the state, gave $1,314,079 from its corporate treasury in the same years. The
-        Data Center Coalition&rsquo;s PAC gave $397,500. In Georgia, Georgia Power&rsquo;s treasury put $1,125,000 into
+        Data Center Coalition&rsquo;s PAC gave $397,500. The Amazon figure is VPAP&rsquo;s gross, which counts Amazon&rsquo;s $75,000 to that PAC; the live Virginia page leaves it out and shows $1,238,887. In Georgia, Georgia Power&rsquo;s treasury put $1,125,000 into
         Georgians First Leadership Committee, Gov. Brian Kemp&rsquo;s leadership committee. Its employee PAC gave
-        another $509,400 across 547 gifts to state candidates. Texas bars companies from giving to candidates. There,
-        Oncor&rsquo;s state PAC gave Gov. Greg Abbott $300,000. Oncor&rsquo;s chief executive, E. Allen Nye Jr., gave
+        another $509,400 across 547 gifts to Georgia candidates and committees. Texas bars corporate gifts to candidates. Most
+        company money reaches them through PACs. Oncor&rsquo;s state PAC gave Gov. Greg Abbott $300,000. Two data center companies&rsquo;
+        gifts to him, $525,000, are filed as from the companies. Oncor&rsquo;s chief executive, E. Allen Nye Jr., gave
         him $655,000 personally. California allows corporate giving. PG&amp;E gave $30,405,660 from its treasury in
         four years. That is more than Google ($14,393,499), Meta ($13,529,000), Edison International ($12,351,720) and
         Sempra ($10,101,786).
@@ -159,10 +162,10 @@ export function WhoPaidForTheDataCentersBody() {
           ["California", "PG&E", "Corporate", "$30,405,660", "$13,575,000 to Californians for Resilient and Affordable Energy, the No on Steyer committee"],
           ["California", "Google", "Corporate", "$14,393,499", "$10,000,000 to California Leads"],
           ["California", "Meta", "Corporate", "$13,529,000", "$6,050,000 to California Leads"],
+          ["Georgia", "Georgia Power", "Corporate", "$1,548,653", "Georgians First Leadership Committee (Gov. Kemp) $1,125,000: $25,000 in 2023 and 2024, $525,000 in 2025, $550,000 in 2026"],
           ["Louisiana", "Entergy (ENPAC)", "PAC, since 2015", "$1,440,441", "Public Service Commission and legislative candidates"],
-          ["Georgia", "Georgia Power", "Corporate", "$1,125,000", "Georgians First Leadership Committee (Gov. Kemp), $25,000 in 2023 and 2024, $525,000 in 2025, $550,000 in 2026"],
+          ["Texas", "Oncor Texas State PAC", "PAC", "$1,249,500", "Gov. Abbott $300,000"],
           ["Indiana", "Duke Energy Indiana", "Corporate", "$501,800", "House Republican Campaign Committee $100,000; Gov. Braun $30,000"],
-          ["Texas", "Oncor Texas State PAC", "PAC", "$300,000", "Gov. Abbott"],
           ["Ohio", "AEP federal PAC", "PAC", "$257,274", "55 Ohio committees; Senate President Rob McColley $29,500"],
         ]}
       />
@@ -191,9 +194,10 @@ export function WhoPaidForTheDataCentersBody() {
       <p className={P}>
         <b>Louisiana.</b> HB 827 passed 83-4 and 35-0. It was signed as Act 730 on June 19, 2024. The law grants a
         20-year sales-and-use-tax rebate for Meta&rsquo;s Richland Parish campus, worth about $3.3 billion to Meta by
-        one published estimate. Meta gave Gov. Jeff Landry $24,000 on October 27, 2025. Four days later it gave $76,000
-        to the Republican Party of Louisiana. Entergy&rsquo;s PAC gave the governor $24,000. The Public Service
-        Commission then approved Entergy&rsquo;s gas plants for the site. Over the years in the file, the payer set as a
+        one published estimate. On August 20, 2025, the Public Service Commission approved Entergy&rsquo;s gas plants for
+        the site, 4-1. Entergy&rsquo;s PAC gave the governor $24,000 on September 15. Meta gave him $24,000 on October
+        27, its first Louisiana gift since the rebate. Four days later it gave $76,000 to the Republican Party of
+        Louisiana. Over the years in the file, the payer set as a
         whole (Entergy&rsquo;s PAC and treasury, Cleco, Bernhard Capital, Meta and the others in the study) had given
         commissioners Greene $70,500, Skrmetta $57,554 and Francis $47,500. Entergy&rsquo;s PAC alone gave them
         $20,000, $28,476 and $25,000.
@@ -224,7 +228,7 @@ export function WhoPaidForTheDataCentersBody() {
         rows={[
           ["Gov. Brian Kemp (GA)", "Georgia Power corporate $1,125,000 to his leadership committee, 2023–2026", "Vetoed HB 1192, May 7, 2024", "Sales-tax exemption preserved through 2031"],
           ["Sen. Phil King (TX)", "Oncor PAC $30,000; Oncor CEO Allen Nye $40,000 in two post-signing cheques", "Authored SB 1015 (2023) and SB 6 (2025)", "Large-load regime; exemption kept, $1.3B/yr"],
-          ["Gov. Jeff Landry (LA)", "Meta $24,000; ENPAC $24,000; $76,000 from the payer set in all", "Signed Act 730, June 19, 2024", "20-year rebate, about $3.3B to Meta"],
+          ["Gov. Jeff Landry (LA)", "Meta $24,000 and ENPAC $24,000 in 2025; $76,000 from the payer set since 2015", "Signed Act 730, June 19, 2024", "20-year rebate, about $3.3B to Meta"],
           ["Speaker Don Scott (VA)", "Dominion $2,885,409 to his campaign and PAC", "Controlled the House calendar for every data center bill, 2024–2026", "Exemption intact through 2035; cost-shift mechanism removed from SB 253"],
           ["Speaker Robert Rivas (CA)", "$182,200 from the payer set", "Presided over SB 57's passage without its tariff (2025) and the seven 2026 laws", "A stripped bill and a veto in 2025; seven cost and disclosure laws in 2026"],
           ["Sen. Louise Lucas (VA)", "Dominion $863,727", "Sponsored SB 253 on cost allocation; proposed ending the exemption in the Senate budget", "The counter-example: a major recipient who pushed to end the exemption"],
@@ -258,21 +262,20 @@ export function WhoPaidForTheDataCentersBody() {
         phrases: keep the sales-tax exemption; certify gas generation on data center demand; keep cost allocation
         inside the utility commission and out of statute; preserve by-right or fast-track siting; no moratorium. The
         carriers are the same too. The Data Center Coalition lobbied in at least eight states. It urged
-        Georgia&rsquo;s veto and rewrote Indiana&rsquo;s local-payment clause in private meetings. ALEC&rsquo;s model
+        Georgia&rsquo;s veto and worked the conference committee on Indiana&rsquo;s local-payment clause. ALEC&rsquo;s model
         accord (August 2026) endorses &ldquo;cost responsibility&rdquo; and opposes bans. The White House enrolled 23
         Republican governors and 187 utilities in the industry&rsquo;s own voluntary pledge. And the venues were the
         ones with the least public attention: a House subcommittee in Richmond, a five-member commission in Atlanta, a
         four-to-one commission in Plaquemine, a lame-duck county board in Prince William.
       </p>
       <p className={P}>
-        But voters reversed it, acting around their representatives. Georgia&rsquo;s PSC incumbents were removed at
+        But voters pushed back, acting around their representatives. Georgia&rsquo;s PSC incumbents were removed at
         the ballot in November 2025. Prince William&rsquo;s board chair lost her primary seven months after she
         voted for the Digital Gateway plan. A court voided the three rezonings. Port Washington, Wisconsin, voted about two to one on April 7, 2026 for a
         rule that future tax-increment districts of $10 million or more need a public vote, after the city had
         approved one for a data center. The measure left that district in place. The three North Carolina Democrats who supplied
         the override votes on SB 266 lost their primaries in March 2026. Tucson rejected Project Blue 7-0 under public
-        pressure. Arizona tightened its rules after Tucson. Pennsylvania&rsquo;s governor did so by executive order in August
-        2026. In both places, voters had moved first.
+        pressure. Arizona tightened its rules after Tucson. There, voters had moved first.
       </p>
 
       <H2>Sources and limits</H2>

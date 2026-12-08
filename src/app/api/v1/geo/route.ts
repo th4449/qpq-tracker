@@ -20,6 +20,13 @@
 //
 // Until migration 293 is applied the RPC does not exist; the response then
 // carries `unavailable` with the reason and an empty `states` array.
+//
+// Presidential candidates are excluded from the candidate-state measure. The
+// RPC drops election_results rows with state "US", but it still falls back to
+// metadata.fec_candidate_state, which is "US" for presidential committees
+// (Jill Stein for President, Vivek 2024 ...), so their receipts arrived as a
+// state "US". That bucket is not a state: its candidate side is removed here,
+// and the row is dropped when it has no contributor side either.
 
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -58,6 +65,9 @@ const MEASURES = {
 
 const num = (v: unknown) => Number(v) || 0;
 
+// The national bucket the FEC uses for presidential candidates.
+const NATIONAL = "US";
+
 export async function GET() {
   const supabase = createServiceClient();
 
@@ -80,15 +90,22 @@ export async function GET() {
   }
 
   const payload = data as { definition?: string; states?: GeoStateSummary[] };
-  const states: GeoStateSummary[] = (payload.states || []).map((s) => ({
-    state: s.state,
-    contributor_count: num(s.contributor_count),
-    total_given: num(s.total_given),
-    top_contributors: (s.top_contributors || []).map((t) => ({ ...t, total: num(t.total) })),
-    candidate_count: num(s.candidate_count),
-    total_received: num(s.total_received),
-    top_candidates: (s.top_candidates || []).map((t) => ({ ...t, total: num(t.total) })),
-  }));
+  const states: GeoStateSummary[] = (payload.states || [])
+    .map((s) => {
+      const national = String(s.state ?? "").toUpperCase() === NATIONAL;
+      return {
+        state: s.state,
+        contributor_count: num(s.contributor_count),
+        total_given: num(s.total_given),
+        top_contributors: (s.top_contributors || []).map((t) => ({ ...t, total: num(t.total) })),
+        candidate_count: national ? 0 : num(s.candidate_count),
+        total_received: national ? 0 : num(s.total_received),
+        top_candidates: national
+          ? []
+          : (s.top_candidates || []).map((t) => ({ ...t, total: num(t.total) })),
+      };
+    })
+    .filter((s) => s.state?.toUpperCase() !== NATIONAL || s.contributor_count > 0);
 
   const body: GeoResponse = {
     definition: payload.definition ?? null,

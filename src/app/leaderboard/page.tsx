@@ -70,10 +70,12 @@ export default async function LeaderboardPage() {
     supabase.from("leaderboard_panel_cache").select("panel, payload"),
   ]);
 
-  if (donorsRes.error) console.error("get_top_donors error:", donorsRes.error);
-  if (recipientsRes.error) console.error("get_top_recipients error:", recipientsRes.error);
-  if (jfcRes.error) console.error("leaderboard_cache donors_jfc error:", jfcRes.error);
-  if (panelsRes.error) console.error("leaderboard_panel_cache error:", panelsRes.error);
+  // Throw on a failed read: ISR then keeps serving the last good page
+  // instead of caching an empty leaderboard for an hour.
+  if (donorsRes.error) throw new Error(`get_top_donors: ${donorsRes.error.message}`);
+  if (recipientsRes.error) throw new Error(`get_top_recipients: ${recipientsRes.error.message}`);
+  if (jfcRes.error) throw new Error(`leaderboard_cache donors_jfc: ${jfcRes.error.message}`);
+  if (panelsRes.error) throw new Error(`leaderboard_panel_cache: ${panelsRes.error.message}`);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const panels = new Map<string, any[]>();
@@ -114,6 +116,13 @@ export default async function LeaderboardPage() {
     return TYPE_LABELS[row.entity_type] || row.entity_type;
   };
   const topPacSpenders = panel("pac_spenders", 10);
+  // The footnote reads Fairshake's figure from the same row the table shows
+  // (all cycles). It once quoted the 2024 cycle alone ($86.3M) next to an
+  // all-cycle table figure.
+  const fairshakeRow = (topPacSpenders ?? []).find(
+    (r: { entity_name?: string }) => /^fairshake/i.test(String(r.entity_name ?? "")),
+  ) as { transfers_to_committees?: number } | undefined;
+  const fairshakeTransfers = Number(fairshakeRow?.transfers_to_committees ?? 0);
   const topConnected = panel("connected", 15);
   const topVotedBills = panel("voted_bills", 10);
   const topConnectedBills = panel("connected_bills", 10);
@@ -338,8 +347,14 @@ export default async function LeaderboardPage() {
           <p className="mt-2 text-[11px] text-[#64748B] leading-relaxed">
             Ranked by the larger of direct giving to candidates and total independent
             expenditures. Party, candidate and joint-fundraising committees are not listed as
-            PACs here. Fairshake&apos;s $86.3M to other committees is its transfers to Defend
-            American Jobs and Protect Progress, not candidate giving.
+            PACs here.
+            {fairshakeTransfers > 0 && (
+              <>
+                {" "}Fairshake&apos;s {formatCurrency(fairshakeTransfers)} to other committees,
+                across all cycles, is its transfers to Defend American Jobs and Protect
+                Progress, not candidate giving.
+              </>
+            )}
           </p>
         </section>
 
@@ -480,7 +495,7 @@ export default async function LeaderboardPage() {
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
-                    <th className="px-4 py-2.5 font-medium">Country</th>
+                    <th className="px-4 py-2.5 font-medium">Country, as filed</th>
                     <th className="px-4 py-2.5 font-medium text-right">Registrations</th>
                   </tr>
                 </thead>
@@ -501,6 +516,11 @@ export default async function LeaderboardPage() {
                   ))}
                 </tbody>
               </table>
+              <p className="px-4 py-2.5 text-[12px] text-[#64748B] border-t border-[#D9DEE4]/50">
+                Countries are ranked under the names the Justice Department filed them under. Some appear under more
+                than one name: Germany is split between GERMANY and GERMANY, FEDERAL REPUBLIC OF, and Soviet-era
+                registrations stay under USSR.
+              </p>
             </div>
           ) : (
             <p className="text-[13px] text-[#64748B] border border-dashed border-[#D9DEE4] rounded-lg p-6 text-center">

@@ -640,8 +640,8 @@ export function SankeyView({
   if (!layout) {
     return (
       <div className="rounded-lg border border-dashed border-[#D9DEE4] bg-white p-10 text-center">
-        <p className="text-[#64748B] text-sm mb-1">No money flow data available for this sector yet.</p>
-        <p className="text-[#94A3B8] text-xs">Run the FEC donation ingestion pipeline to populate donation edges.</p>
+        <p className="text-[#64748B] text-sm mb-1">No money flow data for this sector yet.</p>
+        <p className="text-[#94A3B8] text-xs">No tracked donations link these entities.</p>
       </div>
     );
   }

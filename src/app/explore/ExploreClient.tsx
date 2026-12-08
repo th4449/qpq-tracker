@@ -214,11 +214,14 @@ export function ExploreClient() {
         if (request !== graphRequest.current) return;
         setEgoData(data);
         setSelectedEntity(data.center);
+        setLoadingEgo(false);
+        return data.center;
       }
     } catch {
       // Silent
     }
     if (request === graphRequest.current) setLoadingEgo(false);
+    return null;
   }, []);
 
   // Auto-search on load if ?start= is present (from homepage curated links)
@@ -247,6 +250,13 @@ export function ExploreClient() {
     if (!startName) return;
     startHandled.current = true;
     setShowTutorial(false); // Hide tutorial when arriving from a curated path
+    // A curated link names its entity by id. A name search took the first
+    // hit, and for "AIPAC" that was an empty record typed as a person
+    // (audit 2026-12-08), not the committee the link describes.
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(startName)) {
+      void loadEgoGraph(startName).then((center) => { if (center) setSearchQuery(center.label); });
+      return;
+    }
     setSearchQuery(startName);
     // Search then auto-select the first result
     (async () => {

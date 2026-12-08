@@ -160,12 +160,15 @@ export async function getDeregulationNetwork(
     ["get_deregulation_advocates", advocatesRes],
     ["get_deregulation_sector_breakdown", sectorsRes],
   ] as const) {
-    if (res.error) console.error(`${name}:`, res.error.message);
+    // Throw rather than render zeros: /deregulation is ISR, and an error
+    // drawn as 0 rules was cached for an hour. A thrown error renders
+    // uncached, and ISR keeps serving the last good page.
+    if (res.error) throw new Error(`${name} failed: ${res.error.message}`);
   }
 
   // 1. Hero counts over every rolled-back rule
   const s = (statsRes.data ?? {}) as Record<string, unknown>;
-  const stats: DeregulationStats = statsRes.error
+  const stats: DeregulationStats = !statsRes.data
     ? EMPTY_STATS
     : {
         totalWithdrawn: num(s.withdrawn),

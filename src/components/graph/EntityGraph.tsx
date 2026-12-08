@@ -11,6 +11,7 @@
 import { GraphEvidenceDialog } from "@/components/graph/GraphEvidenceDialog";
 import { edgesAtPoint, withRelatedSpending, type EvidenceEdge, type SourceRecord } from "@/lib/graph-evidence";
 import { egoMoneyLabels } from "@/lib/ego-money-labels";
+import { isLobbyingRetainer } from "@/lib/graph-edge-labels";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
@@ -95,8 +96,8 @@ const EDGE_LABELS: Record<string, string> = {
   ...egoMoneyLabels,
   donated_to: "Donated to",
   voted_on: "Voted on",
-  lobbied_for: "Lobbied for",
-  employed_by: "Employed by",
+  lobbied_for: "Lobbied on", // direction unknown, as everywhere else on the site
+  employed_by: "Employed by", // LDA retainers read "Retained" (edgeVerb)
   appointed: "Appointed",
   advocated_for: "Advocated for",
   opposed: "Opposed",
@@ -121,6 +122,13 @@ const EDGE_LABELS: Record<string, string> = {
   met_with: "Met with",
   partnered_with: "Partnered with",
 };
+
+// employed_by edges that are LDA retainers (client -> lobbying firm) read
+// "Retained", as on the entity profile, not "Employed by".
+function edgeVerb(type: string, description?: string | null): string {
+  if (type === "employed_by" && isLobbyingRetainer(description)) return "Retained";
+  return EDGE_LABELS[type] ?? type.replace(/_/g, " ");
+}
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -799,7 +807,7 @@ export function EntityGraph({
     const target = typeof edge.target === "string" ? edge.target : edge.target.id;
     return { ...edge, source, target, sourceName: nodeMapRef.current.get(source)?.label ?? source,
       targetName: nodeMapRef.current.get(target)?.label ?? target,
-      verb: EDGE_LABELS[edge.type] ?? edge.type.replace(/_/g, " ") };
+      verb: edgeVerb(edge.type, edge.description) };
   }, []);
 
   // Mouse up — end drag, maybe select a node or inspect an edge.
@@ -1063,7 +1071,7 @@ export function EntityGraph({
                       </div>
                       <div className="text-[10px] text-[#94A3B8] ml-3.5">
                         {isOutgoing ? selectedNode.label : other.label}{" "}
-                        {EDGE_LABELS[edge.type] || edge.type.replace(/_/g, " ")}{" "}
+                        {edgeVerb(edge.type, edge.description)}{" "}
                         {isOutgoing ? other.label : selectedNode.label}
                       </div>
                       <button className="ml-3.5 text-xs text-blue-800 underline" onClick={() => setEvidence(withRelatedSpending(evidenceEdge, linksRef.current.map(describeEdge)))}

@@ -48,8 +48,11 @@ export default async function CoTradingPage() {
     supabase.rpc("get_cotrading_events", { window_days: WINDOW_DAYS }),
     supabase.rpc("get_cotrading_chance_baseline", { window_days: WINDOW_DAYS }),
   ]);
-  if (error) console.error("get_cotrading_events RPC error:", error);
-  if (baselineErr) console.error("get_cotrading_chance_baseline RPC error:", baselineErr);
+  // Throw on a read error. An empty render would be cached for an hour as "no
+  // co-trades"; a thrown error renders uncached, and ISR keeps serving the
+  // last good page.
+  if (error) throw new Error(`get_cotrading_events failed: ${error.message}`);
+  if (baselineErr) throw new Error(`get_cotrading_chance_baseline failed: ${baselineErr.message}`);
 
   const all = (data ?? []) as CoEvent[];
   // Same-direction only: both bought, or both sold.
@@ -126,8 +129,9 @@ export default async function CoTradingPage() {
           <div className="rounded-lg border border-[#8B2D1B]/15 bg-[#FBF7EF] px-5 py-4 mb-6 text-[13px] leading-[1.6] text-[#3A3530]">
             A co-trade is a timing coincidence worth checking, not proof anyone acted on advance knowledge. Each row
             shows the company&apos;s federal-contract and lobbying exposure. That exposure is why its stock is sensitive
-            to government decisions. But we do not assert that a specific decision moved it on that date. The dataset
-            does not yet include the member&apos;s committee assignments, so we cannot state their regulatory role here. Both sides link
+            to government decisions. But we do not assert that a specific decision moved it on that date. We do not
+            match a trade to the subjects the member&apos;s committees oversee, so this page does not state their
+            regulatory role. Both sides link
             to the actual filing: the member&apos;s STOCK Act disclosure and the insider&apos;s SEC Form 4.
             {pageBaselines.length > 0 && (
               <>
@@ -142,13 +146,18 @@ export default async function CoTradingPage() {
             )}
           </div>
 
-          {error && <div className="rounded-lg border border-red-500/40 bg-red-50 px-4 py-3 text-sm text-red-700 mb-6">Could not load co-trading events. {error.message}</div>}
-          {!error && rows.length === 0 && <div className="rounded-lg border border-[#E2E8F0] bg-white px-5 py-8 text-center text-[14px] text-[#64748B]">No same-direction co-trading overlaps in the current data.</div>}
+          {rows.length === 0 && <div className="rounded-lg border border-[#E2E8F0] bg-white px-5 py-8 text-center text-[14px] text-[#64748B]">No same-direction co-trading overlaps in the current data.</div>}
 
           {rows.length > 0 && (
             <div className="space-y-3">
               {rows.map((r, i) => {
-                const before = new Date(r.insider_txn_date) < new Date(r.member_txn_date);
+                // Both are date-only YYYY-MM-DD strings, so they compare as text.
+                const order =
+                  r.insider_txn_date === r.member_txn_date
+                    ? "same day"
+                    : r.insider_txn_date < r.member_txn_date
+                      ? "traded first"
+                      : "traded after";
                 const b = baselineFor(r.ticker, r.member_txn_type);
                 return (
                   <div key={i} className="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5">
@@ -156,7 +165,7 @@ export default async function CoTradingPage() {
                       <span className="font-bold text-[#10132A] text-[15px]">{r.ticker}</span>
                       <span className="text-[#64748B] text-[14px]">{r.company_name ?? ""}</span>
                       <DirBadge t={r.member_txn_type} />
-                      <span className="text-[12px] text-[#94A3B8]">· {r.day_gap}-day gap</span>
+                      <span className="text-[12px] text-[#94A3B8]">· {r.day_gap === 0 ? "same day" : `${r.day_gap}-day gap`}</span>
                       {r.company_context_score != null ? (
                         <span className="ml-auto text-[11px] text-[#8B2D1B]" title="Government-exposure score (lobbying + federal contracts, 0-100)">
                           Govt exposure {Math.round(r.company_context_score)}/100{r.company_contract_amount ? ` · ${usd(r.company_contract_amount)} federal contracts` : ""}
@@ -174,7 +183,7 @@ export default async function CoTradingPage() {
                         {r.member_source_url ? <a href={r.member_source_url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#2563EB] hover:text-[#1A3656]">STOCK Act filing →</a> : null}
                       </div>
                       <div className="rounded-lg bg-[#F8FAFC] border border-[#EEF1F4] p-3">
-                        <div className="text-[10px] uppercase tracking-wide text-[#94A3B8] mb-1">Corporate insider <span className="text-[#CBD5E1]">({before ? "traded first" : "traded after"})</span></div>
+                        <div className="text-[10px] uppercase tracking-wide text-[#94A3B8] mb-1">Corporate insider <span className="text-[#CBD5E1]">({order})</span></div>
                         <div className="font-medium text-[#10132A]">{r.insider_name}</div>
                         <div className="text-[11px] text-[#94A3B8] mb-1.5">{r.insider_role || "Insider"}{r.coTraderCount > 1 ? ` · +${r.coTraderCount - 1} more insider${r.coTraderCount > 2 ? "s" : ""} in window` : ""}</div>
                         <div className="text-[13px] text-[#475569]"><DirBadge t={r.insider_txn_type} /> {usd(r.insider_txn_value) ?? "size n/d"} · {fmtDate(r.insider_txn_date)}</div>

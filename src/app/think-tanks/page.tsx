@@ -128,9 +128,10 @@ export default async function ThinkTanksPage() {
 
   const { data, error } = await supabase.rpc("get_think_tank_data");
 
-  if (error) {
-    console.error("get_think_tank_data RPC error:", error);
-  }
+  // Throw rather than render an empty page: this route is ISR, and an
+  // error drawn as "no think tanks" was cached for an hour. A thrown error
+  // renders uncached, and ISR keeps serving the last good page.
+  if (error) throw new Error(`get_think_tank_data failed: ${error.message}`);
 
   const rpc = (data ?? {
     thinkTanks: [],

@@ -11,6 +11,11 @@
 //      through the page_payload_cache-backed get_revolving_door* RPCs.
 //
 // All functions use the service client to bypass RLS for aggregation.
+//
+// The aggregate reads throw on a database error. These pages are ISR
+// (revalidate 3600): returning zeros or [] on an error cached an outage as
+// real zeros for an hour. A thrown error renders uncached, and ISR keeps
+// serving the last good page.
 
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -105,79 +110,93 @@ export type LobbyingStats = {
 };
 
 // ---------------------------------------------------------------------------
-// Issue code labels (LDA/LobbyView general issue codes)
+// Issue code labels: the Senate LDA general issue code list, as filed.
+// Every code in lobbying_filings.issue_area_codes is on this list (checked
+// 2026-12-08). The earlier hand-made map mislabelled HOM (Homeland
+// Security, not Housing), TEC (Telecommunications), BNK (Bankruptcy, not
+// Banking) and SCI, and was missing ENG, BAN, HOU and AUT, which then
+// showed as raw codes.
 // ---------------------------------------------------------------------------
 
 const ISSUE_LABELS: Record<string, string> = {
-  HCR: "Health Issues",
-  DEF: "Defense",
-  TAX: "Taxation/Internal Revenue Code",
-  TRD: "Trade",
-  FIN: "Financial Institutions/Investments",
-  ENE: "Energy/Nuclear",
-  ENV: "Environment/Superfund",
-  TEC: "Science/Technology",
-  TRA: "Transportation",
-  AGR: "Agriculture",
-  EDU: "Education",
-  LAB: "Labor Issues",
-  BUD: "Budget/Appropriations",
-  IMM: "Immigration",
-  COM: "Communications/Broadcasting",
-  HOM: "Housing",
-  GOV: "Government Issues",
-  CPT: "Copyright/Patent/Trademark",
-  FOR: "Foreign Relations",
-  BNK: "Banking",
-  MED: "Medical/Disease Research",
-  INS: "Insurance",
-  LBR: "Labor/Employment",
-  MMM: "Medicare/Medicaid",
-  CAW: "Clean Air/Water/Soil",
-  UTI: "Utilities",
-  ROD: "Roads/Highways",
-  FIR: "Firearms/Guns/Ammunition",
-  TOB: "Tobacco",
-  GAM: "Gaming/Gambling",
-  FOO: "Food Industry",
-  RET: "Retirement",
-  CPI: "Computer Industry",
-  SMB: "Small Business",
-  PHA: "Pharmacy",
-  TEL: "Telecommunications",
+  ACC: "Accounting",
+  ADV: "Advertising",
   AER: "Aerospace",
-  DIS: "Disaster/Emergency Planning",
-  INT: "Intelligence",
-  NAT: "Natural Resources",
-  REL: "Religion",
-  SPO: "Sports/Athletics",
-  TOX: "Hazardous Waste",
-  ALC: "Alcohol/Drug Abuse",
+  AGR: "Agriculture",
+  ALC: "Alcohol and Drug Abuse",
   ANI: "Animals",
+  APP: "Apparel/Clothing Industry/Textiles",
   ART: "Arts/Entertainment",
-  AVI: "Aviation",
+  AUT: "Automotive Industry",
+  AVI: "Aviation/Aircraft/Airlines",
+  BAN: "Banking",
+  BNK: "Bankruptcy",
+  BEV: "Beverage Industry",
+  BUD: "Budget/Appropriations",
+  CAW: "Clean Air and Water (Quality)",
+  CDT: "Commodities (Big Ticket)",
   CHM: "Chemicals/Chemical Industry",
-  CIV: "Civil Rights",
-  CON: "Consumer Issues",
-  CSP: "Consumer Protection",
+  CIV: "Civil Rights/Civil Liberties",
+  COM: "Communications/Broadcasting/Radio/TV",
+  CPI: "Computer Industry",
+  CSP: "Consumer Issues/Safety/Products",
+  CON: "Constitution",
+  CPT: "Copyright/Patent/Trademark",
+  DEF: "Defense",
   DOC: "District of Columbia",
-  ECN: "Economics/Econ Development",
-  FAM: "Family/Marriage Issues",
+  DIS: "Disaster Planning/Emergencies",
+  ECN: "Economics/Economic Development",
+  EDU: "Education",
+  ENG: "Energy/Nuclear",
+  ENV: "Environmental/Superfund",
+  FAM: "Family Issues/Abortion/Adoption",
+  FIR: "Firearms/Guns/Ammunition",
+  FIN: "Financial Institutions/Investments/Securities",
+  FOO: "Food Industry (Safety, Labeling, etc.)",
+  FOR: "Foreign Relations",
   FUE: "Fuel/Gas/Oil",
+  GAM: "Gaming/Gambling/Casino",
+  GOV: "Government Issues",
+  HCR: "Health Issues",
+  HOM: "Homeland Security",
+  HOU: "Housing",
+  IMM: "Immigration",
   IND: "Indian/Native American Affairs",
-  LAW: "Law Enforcement/Crime",
+  INS: "Insurance",
+  INT: "Intelligence and Surveillance",
+  LBR: "Labor Issues/Antitrust/Workplace",
+  LAW: "Law Enforcement/Crime/Criminal Justice",
   MAN: "Manufacturing",
-  MAR: "Marine/Maritime/Boating",
-  MIN: "Mining/Minerals",
-  MON: "Money/Gold Standard",
+  MAR: "Marine/Maritime/Boating/Fisheries",
+  MIA: "Media (Information/Publishing)",
+  MED: "Medical/Disease Research/Clinical Labs",
+  MMM: "Medicare/Medicaid",
+  MON: "Minting/Money/Gold Standard",
+  NAT: "Natural Resources",
+  PHA: "Pharmacy",
   POS: "Postal",
-  RES: "Real Estate/Land Use",
-  SCI: "Science",
-  TAR: "Tariff",
+  RRR: "Railroads",
+  RES: "Real Estate/Land Use/Conservation",
+  REL: "Religion",
+  RET: "Retirement",
+  ROD: "Roads/Highway",
+  SCI: "Science/Technology",
+  SMB: "Small Business",
+  SPO: "Sports/Athletics",
+  TAR: "Miscellaneous Tariff Bills",
+  TAX: "Taxation/Internal Revenue Code",
+  TEC: "Telecommunications",
+  TOB: "Tobacco",
+  TOR: "Torts",
+  TRD: "Trade (Domestic & Foreign)",
+  TRA: "Transportation",
+  TOU: "Travel/Tourism",
   TRU: "Trucking/Shipping",
-  URB: "Urban Development",
+  URB: "Urban Development/Municipalities",
+  UNM: "Unemployment",
+  UTI: "Utilities",
   VET: "Veterans",
-  WAS: "Waste",
+  WAS: "Waste (hazardous/solid/interstate/nuclear)",
   WEL: "Welfare",
 };
 
@@ -196,7 +215,7 @@ export async function getLobbyingStats(): Promise<LobbyingStats> {
   // 1,000 rows, so adding up fetched rows here only ever saw 1,000 of the
   // filings. The function skips filings an amendment supersedes (268).
   const { data: row, error } = await supabase.rpc("get_lobbying_page_stats");
-  if (error) console.error("get_lobbying_page_stats:", error.message);
+  if (error) throw new Error(`get_lobbying_page_stats failed: ${error.message}`);
   const stats = (row ?? {}) as Record<string, number | null>;
 
   // Revolving door count: the same cached figure the Explorer shows, from
@@ -230,7 +249,7 @@ export async function getTopSpenders(limit = 25): Promise<LobbyingSpender[]> {
     p_limit: limit,
     p_recent_from: new Date().getFullYear() - 1,
   });
-  if (error) console.error("get_lobbying_top_spenders:", error.message);
+  if (error) throw new Error(`get_lobbying_top_spenders failed: ${error.message}`);
 
   return (data ?? []).map((r: {
     entity_id: string; entity_name: string | null; entity_type: string | null;
@@ -255,7 +274,7 @@ export async function getTopFirms(limit = 25): Promise<LobbyingFirm[]> {
 
   // Aggregated in the database over every filing (migration 270).
   const { data, error } = await supabase.rpc("get_lobbying_top_firms", { p_limit: limit });
-  if (error) console.error("get_lobbying_top_firms:", error.message);
+  if (error) throw new Error(`get_lobbying_top_firms failed: ${error.message}`);
 
   return (data ?? []).map((r: {
     entity_id: string; registrant_name: string | null; total_income: number; client_count: number; filing_count: number;
@@ -279,7 +298,7 @@ export async function getIssueBreakdown(limit = 20): Promise<LobbyingIssueBreakd
   // counts under each issue code it lists; top clients are the three that
   // spent most on filings listing the issue.
   const { data, error } = await supabase.rpc("get_lobbying_issue_breakdown", { p_limit: limit });
-  if (error) console.error("get_lobbying_issue_breakdown:", error.message);
+  if (error) throw new Error(`get_lobbying_issue_breakdown failed: ${error.message}`);
 
   return (data ?? []).map((r: {
     issue_code: string; total_spent: number; filing_count: number; top_client_names: string[] | null;
@@ -302,10 +321,7 @@ export async function getIssueBreakdown(limit = 20): Promise<LobbyingIssueBreakd
 export async function getRevolvingDoor(limit = 100): Promise<RevolvingDoorPerson[]> {
   const supabase = createServiceClient();
   const { data, error } = await supabase.rpc("get_revolving_door", { p_limit: limit });
-  if (error) {
-    console.error("get_revolving_door RPC error:", error);
-    return [];
-  }
+  if (error) throw new Error(`get_revolving_door failed: ${error.message}`);
   return ((data ?? []) as RevolvingDoorPerson[]).map((p) => ({
     ...p,
     report_count: Number(p.report_count ?? 0),
@@ -317,7 +333,8 @@ export async function getRevolvingDoor(limit = 100): Promise<RevolvingDoorPerson
 export async function getRevolvingDoorStats(): Promise<RevolvingDoorStats | null> {
   const supabase = createServiceClient();
   const { data, error } = await supabase.rpc("get_revolving_door_stats");
-  if (error || !data) return null;
+  if (error) throw new Error(`get_revolving_door_stats failed: ${error.message}`);
+  if (!data) return null;
   const s = data as RevolvingDoorStats;
   return {
     ...s,
@@ -353,7 +370,7 @@ export async function getBillLobbyingActivity(
   }
 
   const { data, error } = await query;
-  if (error) console.error("lobbyview_bill_activity:", error.message);
+  if (error) throw new Error(`lobbyview_bill_activity read failed: ${error.message}`);
 
   return (data ?? []).map((b) => ({
     bill_number: b.bill_number,
@@ -491,7 +508,7 @@ export async function getLobbyingByYear(): Promise<{ year: number; total: number
 
   // Aggregated in the database over every filing (migration 270).
   const { data, error } = await supabase.rpc("get_lobbying_by_year");
-  if (error) console.error("get_lobbying_by_year:", error.message);
+  if (error) throw new Error(`get_lobbying_by_year failed: ${error.message}`);
 
   return (data ?? []).map((r: { year: number; total: number; filings: number }) => ({
     year: Number(r.year),

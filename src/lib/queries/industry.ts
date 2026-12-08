@@ -119,10 +119,13 @@ export async function getIndustryNetwork(
     p_sector: sectorSlug,
   });
 
-  if (error || !data) {
-    if (error) console.error("get_industry_network RPC error:", error);
-    // The function does not exist until migration 293 is applied (or it
-    // failed). Fall back to an exact count of the sector's tagged entities
+  // Throw on an RPC error: a fallback page with every total withheld was
+  // cached by ISR for an hour after a blip. A thrown error keeps the last
+  // good page.
+  if (error) throw new Error(`get_industry_network failed: ${error.message}`);
+
+  if (!data) {
+    // Fall back to an exact count of the sector's tagged entities
     // (a head request, so no row cap) and nothing else: the PAC cohort
     // needs the campaign-committee rule in SQL (a JS filter on a capped
     // read listed DCCC-style party committees as "sector PACs"), and every
@@ -131,12 +134,7 @@ export async function getIndustryNetwork(
       .from("entities")
       .select("id", { count: "exact", head: true })
       .contains("sectors", [sectorSlug]);
-    const net = emptyNetwork(
-      sectorSlug,
-      error
-        ? `aggregate function unavailable (${error.message}); the PAC cohort and dollar totals are not shown until migration 293 is applied`
-        : "aggregate function returned no data",
-    );
+    const net = emptyNetwork(sectorSlug, "the sector aggregate returned no data");
     net.member_count = memberCount ?? 0;
     return net;
   }
@@ -328,9 +326,14 @@ export async function getIndustryGraphData(
 // Compose a money-trail-style narrative for the industry. Three acts:
 // (1) Donors gave $X directly to sector PACs.
 // (2) Those PACs gave $Y directly to candidates and spent $Z supporting them.
-// (3) Sector members took documented positions on N policy outcomes.
+// (3) The outcomes with the most documented positions from sector members.
 // Every figure names what it measures; no figure sums kinds together.
-export function composeIndustryNarrative(network: IndustryNetwork): {
+// top_outcomes is capped at 10 by the RPC, so act 3 names outcomes and
+// gives no count. ieCycleLabel names the cycles the IE figures cover.
+export function composeIndustryNarrative(
+  network: IndustryNetwork,
+  ieCycleLabel: string | null = null,
+): {
   act1: string;
   act2: string;
   act3: string;
@@ -344,7 +347,7 @@ export function composeIndustryNarrative(network: IndustryNetwork): {
 
   if (!network.totals_available) {
     return {
-      act1: `${network.member_count.toLocaleString("en-US")} entities are tagged with this sector. The sector PAC cohort and its dollar totals are unavailable until the sector aggregate (migration 293) is applied.`,
+      act1: `${network.member_count.toLocaleString("en-US")} entities are tagged with this sector. The sector PAC cohort and its dollar totals are unavailable.`,
       act2: `Sector PAC giving and independent expenditures are not shown rather than shown from a capped read.`,
       act3: `Documented policy-outcome positions are listed once the sector aggregate is available.`,
     };
@@ -354,6 +357,8 @@ export function composeIndustryNarrative(network: IndustryNetwork): {
   if (network.total_pac_giving > 0) act2Parts.push(`gave ${fmt(network.total_pac_giving)} directly to candidates`);
   if (network.total_independent_expenditures > 0) act2Parts.push(`spent ${fmt(network.total_independent_expenditures)} in independent expenditures supporting candidates`);
   if (network.total_oppose_spending > 0) act2Parts.push(`spent ${fmt(network.total_oppose_spending)} against candidates`);
+  const hasIe = network.total_independent_expenditures > 0 || network.total_oppose_spending > 0;
+  const ieNote = hasIe && ieCycleLabel ? ` The independent-expenditure figures cover the ${ieCycleLabel}.` : "";
   if (network.total_pac_to_committees > 0) act2Parts.push(`transferred ${fmt(network.total_pac_to_committees)} to other committees${network.total_intra_sector > 0 ? ` (${fmt(network.total_intra_sector)} of it to other PACs in this sector)` : ""}`);
 
   return {
@@ -361,10 +366,10 @@ export function composeIndustryNarrative(network: IndustryNetwork): {
       ? `Donors outside the sector gave ${fmt(network.total_pac_receipts)} in tracked direct contributions to the ${network.pac_count} sector PACs tracked here${pacNames ? `, led by ${pacNames}` : ""}.`
       : `${network.pac_count} sector PACs tracked here${pacNames ? ` (led by ${pacNames})` : ""}. No tracked direct contributions into them from outside the sector.`,
     act2: act2Parts.length > 0
-      ? `Those PACs ${act2Parts.join("; ")}${topRecipientNames ? `. The top tracked candidates by direct giving plus IE support were ${topRecipientNames}` : ""}.`
+      ? `Those PACs ${act2Parts.join("; ")}${topRecipientNames ? `. The top tracked candidates by direct giving plus IE support were ${topRecipientNames}` : ""}.${ieNote}`
       : `No tracked outflows from the sector PACs.`,
     act3: network.top_outcomes.length > 0
-      ? `Sector PACs and clients took documented positions on ${network.top_outcomes.length} policy outcomes${topOutcomeTitles ? `, including ${topOutcomeTitles}` : ""}.`
+      ? `The policy outcomes with the most documented positions from sector PACs and clients include ${topOutcomeTitles}.`
       : `Policy-outcome positions are still being mapped for this sector.`,
   };
 }

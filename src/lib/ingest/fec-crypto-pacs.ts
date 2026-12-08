@@ -252,6 +252,9 @@ export async function runFecCryptoPacs(
           lineId,
           donorId,
           recipientId: pacEntityId,
+          // An amended report re-files a gift under a new line id. The
+          // transaction id is what ties it to the row already stored.
+          transactionId: c.transaction_id ? String(c.transaction_id) : null,
           date: c.contribution_receipt_date?.slice(0, 10) ?? null,
           amount: c.contribution_receipt_amount,
         });

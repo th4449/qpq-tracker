@@ -31,10 +31,14 @@ export default async function TokenDetailPage(props: { params: Promise<{ symbol:
   const params = await props.params;
   const symbol = decodeURIComponent(params.symbol).toUpperCase();
   const sb = createServiceClient();
-  const [{ data: scoresRaw }, { data: pricesRaw }] = await Promise.all([
+  const [{ data: scoresRaw, error: scoresError }, { data: pricesRaw, error: pricesError }] = await Promise.all([
     sb.from("crypto_anomaly_scores").select("asset_symbol,event_date,score,pre_event_score,decoupling_score,magnitude_score,influence_score,components,evidence").eq("asset_symbol", symbol).order("score", { ascending: false }),
     sb.rpc("get_token_price_series", { sym: symbol }),
   ]);
+  // A failed read throws; only a token with no rows is a 404. Calling
+  // notFound() on an error let ISR cache a 404 for an hour after an outage.
+  if (scoresError) throw new Error(`crypto_anomaly_scores read failed: ${scoresError.message}`);
+  if (pricesError) throw new Error(`get_token_price_series failed: ${pricesError.message}`);
   const scores = (scoresRaw ?? []) as Score[];
   const prices = (pricesRaw ?? []) as Price[];
   if (!scores.length && !prices.length) notFound();

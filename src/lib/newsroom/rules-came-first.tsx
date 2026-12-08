@@ -595,9 +595,9 @@ export function RulesCameFirstBody() {
         </A>
         ) deleted the numeric pre-harvest water criteria and replaced them
         with grower-conducted written assessments. The industry&rsquo;s
-        comment letters asked for flexibility, and the final rule delivered
-        it. Next to that record, the tracker displays when money begins
-        influencing the docket&rsquo;s text. Western Growers is one of the
+        comment letters asked for flexibility, and the final rule included
+        it. The tracker places the money on the same timeline as the
+        docket&rsquo;s changes. Western Growers is one of the
         two $1M-tier funders of the industry&rsquo;s Center for Produce
         Safety, alongside Taylor Farms. Taylor Farms and Western
         Growers&rsquo;{" "}

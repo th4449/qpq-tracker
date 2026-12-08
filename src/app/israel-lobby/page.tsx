@@ -7,6 +7,7 @@
 
 import type { Metadata } from "next";
 import { createServiceClient } from "@/lib/supabase/server";
+import { getIeCycleLabel } from "@/lib/queries/ie-cycles";
 import { IsraelLobbyClient } from "./IsraelLobbyClient";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
@@ -182,10 +183,16 @@ export default async function IsraelLobbyPage() {
   const { data, error } = await supabase.rpc("get_israel_lobby_data");
 
   if (error) {
-    console.error("get_israel_lobby_data RPC error:", error);
+    throw new Error(`get_israel_lobby_data failed: ${error.message}`);
   }
 
   const rpc = (data ?? {}) as IsraelLobbyRpc;
+
+  // The IE tiles sum every independent expenditure on file. Name the cycles
+  // they cover so a one-cycle total is not read as all-time.
+  const ieCycleLabel = await getIeCycleLabel(supabase, {
+    donorIds: (rpc.pacs ?? []).map((p) => p.id),
+  });
 
   const pacs: LobbyPac[] = (rpc.pacs ?? []).map((p) => ({
     id: p.id,
@@ -274,6 +281,7 @@ export default async function IsraelLobbyPage() {
       transfers={transfers}
       outcomes={outcomes}
       orgs={orgs}
+      ieCycleLabel={ieCycleLabel}
     />
   );
 }

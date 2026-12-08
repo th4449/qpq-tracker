@@ -771,6 +771,28 @@ export async function EntityProfile({
   const totalScheduleIReceived = (scheduleIReceived ?? []).reduce(
     (s, r) => s + Number((r.metadata as Record<string, unknown>)?.amount || 0), 0
   );
+  // The grant reads above stop at 50 rows. 194 grantmakers have more, so a
+  // sum of the 50 is not the total (audit 2026-12-08: $4.9M shown for a
+  // funder with $1.19B in grants). Count the full set; when it runs past 50
+  // the page labels the figure as the 50 most recent instead of a total.
+  const countScheduleI = (col: "source_entity_id" | "target_entity_id") =>
+    safeCall<number | null>(async () => {
+      const { count, error } = await supabase
+        .from("relationships")
+        .select("id", { count: "exact", head: true })
+        .eq(col, id)
+        .eq("relationship_type", "gave_money_to")
+        .eq("metadata->>source_type", "irs_990_schedule_i")
+        .abortSignal(deadline());
+      return error ? null : count;
+    }, null);
+  const [scheduleIGivenCount, scheduleIReceivedCount] = await Promise.all([
+    (scheduleIGiven?.length ?? 0) >= 50 ? countScheduleI("source_entity_id") : Promise.resolve(scheduleIGiven?.length ?? 0),
+    (scheduleIReceived?.length ?? 0) >= 50 ? countScheduleI("target_entity_id") : Promise.resolve(scheduleIReceived?.length ?? 0),
+  ]);
+  // null (count failed) is treated as possibly more than 50.
+  const scheduleIGivenPartial = (scheduleIGiven?.length ?? 0) >= 50 && (scheduleIGivenCount == null || scheduleIGivenCount > 50);
+  const scheduleIReceivedPartial = (scheduleIReceived?.length ?? 0) >= 50 && (scheduleIReceivedCount == null || scheduleIReceivedCount > 50);
 
   // Determine if dark money section should render
   const hasDarkMoneyData =
@@ -1097,13 +1119,16 @@ export async function EntityProfile({
               />
             )}
             <div>
-              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Connections</p>
+              {/* Audit 2026-12-08: a donor with millions in gifts showed
+                  "Connections 0", because the count covers relationship
+                  records only. The label now says so. */}
+              <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-0.5">Relationships</p>
               <p
                 className="text-[16px] font-mono text-[#10132A]"
                 title={
                   connectionRecords != null
-                    ? "Other records (people, organizations, bills and other outcomes) tied to this one by at least one relationship record. Two records tied by several relationship records count once."
-                    : "Relationship records in which this entity is the source or the target."
+                    ? "Other records (people, organizations, bills and other outcomes) tied to this one by at least one relationship record. Two records tied by several relationship records count once. Gifts are not counted here; they appear in the money figures."
+                    : "Relationship records in which this entity is the source or the target. Gifts are not counted here; they appear in the money figures."
                 }
               >
                 {connectionsCount.toLocaleString("en-US")}
@@ -1120,6 +1145,7 @@ export async function EntityProfile({
               {relCounts == null && relationshipsSampled && (
                 <p className="text-[9px] text-[#94A3B8]">first 100 per direction counted</p>
               )}
+              <p className="text-[9px] text-[#94A3B8]">gifts counted separately</p>
             </div>
             {(votes?.length ?? 0) > 0 && (
             <div>
@@ -1439,11 +1465,19 @@ export async function EntityProfile({
               {(scheduleIGiven?.length ?? 0) > 0 && (
                 <div className="mb-3">
                   <div className="flex items-center gap-2 mb-2">
-                    <MoneyTile
-                      amount={totalScheduleIGiven}
-                      metric="schedule_i_grants_given"
-                      tone="given"
-                    />
+                    {scheduleIGivenPartial ? (
+                      <p className="text-[12px] text-[#64748B]">
+                        The 50 most recent grants given
+                        {scheduleIGivenCount != null ? ` of ${scheduleIGivenCount.toLocaleString("en-US")}` : ""}.
+                        They sum to {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(totalScheduleIGiven)}{scheduleIGivenCount != null ? "; the full total is higher" : ""}.
+                      </p>
+                    ) : (
+                      <MoneyTile
+                        amount={totalScheduleIGiven}
+                        metric="schedule_i_grants_given"
+                        tone="given"
+                      />
+                    )}
                   </div>
                   <div className="overflow-x-auto border border-[#E2E8F0] rounded">
                     <table className="w-full text-sm">
@@ -1487,11 +1521,19 @@ export async function EntityProfile({
               {(scheduleIReceived?.length ?? 0) > 0 && (
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <MoneyTile
-                      amount={totalScheduleIReceived}
-                      metric="schedule_i_grants_received"
-                      tone="received"
-                    />
+                    {scheduleIReceivedPartial ? (
+                      <p className="text-[12px] text-[#64748B]">
+                        The 50 most recent grants received
+                        {scheduleIReceivedCount != null ? ` of ${scheduleIReceivedCount.toLocaleString("en-US")}` : ""}.
+                        They sum to {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(totalScheduleIReceived)}{scheduleIReceivedCount != null ? "; the full total is higher" : ""}.
+                      </p>
+                    ) : (
+                      <MoneyTile
+                        amount={totalScheduleIReceived}
+                        metric="schedule_i_grants_received"
+                        tone="received"
+                      />
+                    )}
                   </div>
                   <div className="overflow-x-auto border border-[#E2E8F0] rounded">
                     <table className="w-full text-sm">
@@ -2403,7 +2445,6 @@ export async function EntityProfile({
          totalRelationships === 0 && (
           <div className="text-center py-12 text-[#64748B] border border-dashed border-[#D9DEE4] rounded bg-white">
             <p>No financial connections, votes, or relationships recorded for this entity yet.</p>
-            <p className="text-xs mt-2">Run the ingestion pipelines to populate data.</p>
           </div>
         )}
       </div>

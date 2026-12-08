@@ -57,10 +57,9 @@ export type AgencyData = {
 async function getRegulatoryData(): Promise<AgencyData[]> {
   const supabase = createServiceClient();
   const { data, error } = await supabase.rpc("get_regulatory_capture_data");
-  if (error) {
-    console.error("get_regulatory_capture_data RPC error:", error);
-    return [];
-  }
+  // Throw rather than return []: an empty list under ISR cached an outage
+  // as "no agencies" for an hour.
+  if (error) throw new Error(`get_regulatory_capture_data failed: ${error.message}`);
   return ((data ?? []) as AgencyData[]).map((a) => ({
     ...a,
     sectors: a.sectors ?? [],
