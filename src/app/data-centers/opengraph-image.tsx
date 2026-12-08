@@ -4,7 +4,7 @@
 import { ImageResponse } from "next/og";
 import { DATA_CENTER_STUDY } from "@/lib/seo";
 
-export const alt = `${DATA_CENTER_STUDY.shortName}: a QPQ Tracker study of political money in 17 states and Washington`;
+export const alt = `${DATA_CENTER_STUDY.shortName}: a QPQ Tracker study of political money in ${DATA_CENTER_STUDY.liveStates} states and Washington`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -25,7 +25,7 @@ export default function Image() {
         }}
       >
         <div style={{ display: "flex", fontSize: 22, letterSpacing: 4, textTransform: "uppercase", color: "#7FB3D5" }}>
-          A QPQ Tracker study · 17 states and Washington, 2023–2026
+          {`A QPQ Tracker study · ${DATA_CENTER_STUDY.liveStates} states and Washington, 2023–2026`}
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 72, lineHeight: 1.05, fontWeight: 700, letterSpacing: -2, maxWidth: 1000 }}>

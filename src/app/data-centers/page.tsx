@@ -36,14 +36,14 @@ import { STATE_PAGES } from "@/lib/data-center-states";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Who Paid for the Data Centers | Political money in 17 states and Washington",
+  title: `Who Paid for the Data Centers | Political money in ${DATA_CENTER_STUDY.liveStates} states and Washington`,
   description:
-    "Follow the money behind the data center boom: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs, vetoes and votes that followed in 17 states and Washington, 2023 to 2026.",
+    `Follow the money behind the data center boom: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs, vetoes and votes that followed in ${DATA_CENTER_STUDY.liveStates} states and Washington, 2023 to 2026.`,
   keywords: [...DATA_CENTER_STUDY.keywords],
   openGraph: openGraphArticle({
     title: "Who paid for the data centers, and what the states decided",
     description:
-      "A QPQ Tracker study. The utilities and hyperscalers that paid, the politicians who took it, and the sales-tax exemptions, gas plants, cost-allocation orders and votes that followed in 17 states and Washington.",
+      `A QPQ Tracker study. The utilities and hyperscalers that paid, the politicians who took it, and the sales-tax exemptions, gas plants, cost-allocation orders and votes that followed in ${DATA_CENTER_STUDY.liveStates} states and Washington.`,
     publishedTime: DATA_CENTER_STUDY.published,
     modifiedTime: DATA_CENTER_STUDY.modified,
   }),
@@ -166,7 +166,7 @@ export default async function DataCentersPage() {
         <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#1A3656]/60 to-transparent pointer-events-none" />
         <div className="relative">
           <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#7FB3D5] mb-3">
-            A QPQ Tracker study &middot; 17 states and Washington, 2023&ndash;2026
+            A QPQ Tracker study &middot; {totals.states} states and Washington, 2023&ndash;2026
           </p>
           <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] font-display mb-5 max-w-[820px]">
             Who paid for the data centers <span className="italic text-[#7FB3D5]">and what the states decided</span>
@@ -244,7 +244,7 @@ export default async function DataCentersPage() {
       </nav>
 
       {/* ── 1. Who pays ────────────────────────────────────────────── */}
-      <StepHeader id="who-pays" n="1" title="Who pays" sub="The payer of record is usually the utility that will sell the power. The companies whose names are on the buildings give comparatively little. Each card groups one company's direct giving from its treasury and employee PAC, as filed in the 17 states.">
+      <StepHeader id="who-pays" n="1" title="Who pays" sub={`The payer of record is usually the utility that will sell the power. The companies whose names are on the buildings give comparatively little. Each card groups one company's direct giving from its treasury and employee PAC, as filed in the ${totals.states} states.`}>
         <span className="text-[12px] text-[#64748B]">{totals.families} payers &middot; {fmtNum(totals.donors)} filer rows</span>
       </StepHeader>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-6">
@@ -473,7 +473,7 @@ export default async function DataCentersPage() {
       <section id="method" className="rounded-lg border border-[#D9DEE4] bg-[#F8FAFC] p-5 sm:p-6 text-[13px] leading-[1.7] text-[#475569] scroll-mt-6">
         <h2 className="text-[15px] font-semibold text-[#10132A] mb-2">How to read this page</h2>
         <p className="mb-2">
-          <b className="text-[#10132A]">The money</b> is corporate-treasury and employee-PAC giving reported in the 17
+          <b className="text-[#10132A]">The money</b> is corporate-treasury and employee-PAC giving reported in the {totals.states}
           states&rsquo; own filing systems (and VPAP for Virginia), 2023 to the latest filing, with Louisiana&rsquo;s file
           from 2015. Transfers between a politician&rsquo;s own committees, conduit memo lines and gifts from the
           opposing side (Clean Virginia, local opposition committees) are left out. Executives&rsquo; personal cheques,

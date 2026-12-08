@@ -15,6 +15,12 @@
 //     the member's name. It used to fall back to the first result;
 //   * reads the current two-year period (it read 2024 only);
 //   * judges each line by the main loader's rules (receipt-rules.ts).
+//
+// 2026-12-08. A transfer into the member's committee from another of the
+// member's own committees (a campaign committee, or a joint fundraising
+// committee whose only candidate is the member) is stored tagged
+// self_transfer, so it is left out of every total. It is the rule migration
+// 384 applied to the stored rows (own-committee.ts).
 
 import {
   type SupabaseClient,
@@ -38,6 +44,12 @@ import {
   partnerLinesFor,
   verdictFor,
 } from "./receipt-rules";
+import {
+  OwnCommitteeChecker,
+  isCommitteeTransfer,
+  memberCandidateIds,
+  ownCommitteeFields,
+} from "./own-committee";
 
 const FEC_BASE = "https://api.open.fec.gov/v1";
 
@@ -257,6 +269,10 @@ export async function runFecAllCandidates(
   const cycles = loaderCycles(today);
   let totalDonations = 0;
   let membersProcessed = 0;
+  // FEC committee records for the own-committee check, read once per run.
+  const own = new OwnCommitteeChecker((path) => fec(apiKey, path));
+  const todayIso = today.toISOString().slice(0, 10);
+  let selfTransfers = 0;
 
   // Fetch a batch of members
   const { data: members, error: fetchErr } = await sb
@@ -417,6 +433,18 @@ export async function runFecAllCandidates(
           });
           if (existing) continue;
 
+          // A transfer from another of the member's own committees is stored
+          // but left out of totals.
+          let ownFields: Record<string, unknown> = {};
+          if (isCommitteeTransfer(c)) {
+            const ownVerdict = await own.verdict(
+              String(c.contributor_id).trim().toUpperCase(),
+              committeeId,
+              memberCandidateIds(member.external_ids),
+            );
+            ownFields = ownCommitteeFields(ownVerdict, todayIso);
+          }
+
           const { error: insErr } = await sb.from("donations").insert({
             donor_id: donorId,
             recipient_id: recipientId,
@@ -434,11 +462,13 @@ export async function runFecAllCandidates(
               ...auditFieldsFor(c),
               weekly_loader_stored_as: verdict.as,
               read_for_member: member.id,
+              ...ownFields,
             },
           });
           if (!insErr) {
             totalDonations++;
             stored++;
+            if (ownFields.self_transfer === true) selfTransfers++;
           }
         }
       }
@@ -460,6 +490,6 @@ export async function runFecAllCandidates(
   cursor.offset += BATCH_SIZE;
   await saveCursor(sb, cursor);
 
-  log.push(`Batch complete: ${membersProcessed} members, ${totalDonations} new donations`);
+  log.push(`Batch complete: ${membersProcessed} members, ${totalDonations} new donations (${selfTransfers} transfers between a member's own committees, stored but not counted; ${own.requests} FEC requests for that check)`);
   return { success: true, donations: totalDonations, membersProcessed, log };
 }

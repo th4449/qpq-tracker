@@ -4,7 +4,7 @@
 // come from data_center_study_cache, one jsonb row that
 // refresh_data_center_study_cache() (migration 275) rebuilds with the
 // nightly stats caches from the study's loaded rows: payer money is corporate
-// and PAC direct giving reported in the seventeen states' filing systems,
+// and PAC direct giving reported in the study states' filing systems,
 // excluding transfers between a politician's own committees, conduit memo
 // lines and counterweight gifts. Executives' personal giving, super PAC
 // money, 527 transfers and lobbying are different money types and are never

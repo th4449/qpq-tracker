@@ -144,7 +144,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
               Read the {name} findings &rarr;
             </Link>
             <Link href="/data-centers" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-[#F5EFE6]/25 hover:border-[#F5EFE6]/60 text-[14px] transition-colors">
-              All 17 states and Washington
+              All {DATA_CENTER_STUDY.liveStates} states and Washington
             </Link>
           </div>
         </div>

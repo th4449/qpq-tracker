@@ -128,6 +128,14 @@ export const DATA_CENTER_STUDY = {
   modified: "2026-11-16",
   /** Filing window the study reads. */
   temporalCoverage: "2023-01-01/2026-10-20",
+  /**
+   * States in the live figures (data_center_study_cache, totals.states). 17
+   * since West Virginia joined on 2026-12-07 (migrations 381 to 383). The
+   * report added West Virginia to section 6.3 the same day (section 12.5), so
+   * `name` and `description` below say 17 as well. They follow the report
+   * text, not the cache.
+   */
+  liveStates: 17,
   name: "Who Paid for the Data Centers: political money, the politicians who took it, and the policy results in 17 states and Washington, 2023 to 2026",
   shortName: "Who Paid for the Data Centers",
   description:
@@ -194,9 +202,9 @@ export const dataCenterReportNode = {
 export const dataCenterDatasetNode = {
   "@type": "Dataset",
   "@id": DATA_CENTER_DATASET_ID,
-  name: "QPQ data center study: payers, recipients, votes and outcomes, 17 states and Washington, 2023 to 2026",
+  name: `QPQ data center study: payers, recipients, votes and outcomes, ${DATA_CENTER_STUDY.liveStates} states and Washington, 2023 to 2026`,
   description:
-    "Direct corporate-treasury and PAC contributions from utilities, hyperscalers and their trade groups to state and federal candidates and committees, matched to the data center bills, utility-commission orders, executive actions and elections those recipients decided on. Built from 17 state campaign finance systems, the Virginia Public Access Project, the FEC, the Senate lobbying database and legislative roll-call records. Recomputed nightly from the loaded filings.",
+    `Direct corporate-treasury and PAC contributions from utilities, hyperscalers and their trade groups to state and federal candidates and committees, matched to the data center bills, utility-commission orders, executive actions and elections those recipients decided on. Built from ${DATA_CENTER_STUDY.liveStates} state campaign finance systems, the Virginia Public Access Project, the FEC, the Senate lobbying database and legislative roll-call records. Recomputed nightly from the loaded filings.`,
   url: `${SITE_URL}/data-centers`,
   sameAs: `${SITE_URL}/data-centers/report`,
   creator: { "@id": ORG_ID },
