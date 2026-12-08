@@ -691,7 +691,73 @@ async function supersedeDonation(id, reason) {
   return true;
 }
 
+// Rows a proofing pass retired stay retired when a state loader runs again.
+//
+// The state loaders skip a row when its key is already in donations. A row a
+// later pass removed (migration 236's Louisiana non-contribution lines, 245's
+// later-report copies in PA, NC and LA, 267's duplicates, a TX amendment the
+// loader itself superseded) is no longer in donations, so a reload would add
+// it back. Those rows are kept in donations_superseded or
+// qpq_proof_removed_donations. For the state sources, an incoming row is
+// skipped when one of its key fields (*_row_key, *_transaction_id) or its
+// donor, recipient, amount and date matches a retired row from the same
+// source. Checked 2026-12-07: 202 retired rows across la_ethics, pa_dos,
+// nc_sbe, ca_calaccess and in_ied would otherwise have come back.
+const STATE_SOURCES = new Set([
+  "nc_sbe", "in_ied", "mi_mitn", "pa_dos", "mn_cfb", "wi_cfis", "la_ethics", "tx_tec", "az_sos",
+  "ga_gtcfc", "tn_tref", "il_isbe", "wv_cfrs", "ca_calaccess", "or_orestar", "oh_sos", "vpap",
+]);
+const RETIRED_TABLES = ["donations_superseded", "qpq_proof_removed_donations"];
+const retiredBySource = new Map(); // source -> Promise<{ keys: Set, sigs: Set }>
+const retiredSkipped = new Map(); // source -> count, printed on exit
+const isKeyField = (k) => /_(row_key|transaction_id)$/.test(k);
+const retiredSig = (r) => `${r.donor_id}|${r.recipient_id}|${Number(r.amount)}|${r.date || ""}`;
+
+function retiredRowsFor(source) {
+  if (!retiredBySource.has(source)) {
+    retiredBySource.set(source, (async () => {
+      const keys = new Set();
+      const sigs = new Set();
+      for (const table of RETIRED_TABLES) {
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await supabase.from(table).select("id, donor_id, recipient_id, amount, date, metadata")
+            .filter("metadata->>source", "eq", source).order("id").range(from, from + 999);
+          if (error) throw new Error(`reading ${table} for ${source}: ${error.message}`);
+          for (const r of data || []) {
+            sigs.add(retiredSig(r));
+            for (const [k, v] of Object.entries(r.metadata || {})) if (isKeyField(k) && v != null && v !== "") keys.add(`${k}=${v}`);
+          }
+          if (!data || data.length < 1000) break;
+        }
+      }
+      if (sigs.size) console.log(`  ${sigs.size} retired ${source} rows on file; a reload will not add them back`);
+      return { keys, sigs };
+    })());
+  }
+  return retiredBySource.get(source);
+}
+
+async function isRetiredStateRow(row) {
+  const source = row.metadata && row.metadata.source;
+  if (!source || !STATE_SOURCES.has(source)) return false;
+  const { keys, sigs } = await retiredRowsFor(source);
+  if (!sigs.size) return false;
+  const keyHit = Object.entries(row.metadata).some(([k, v]) => isKeyField(k) && v != null && keys.has(`${k}=${v}`));
+  if (!keyHit && !sigs.has(retiredSig(row))) return false;
+  if (!retiredSkipped.size) {
+    process.on("exit", () => {
+      for (const [s, n] of retiredSkipped) console.log(`${n} ${s} rows matched a retired row and were not added back (counted as duplicate)`);
+    });
+  }
+  retiredSkipped.set(source, (retiredSkipped.get(source) || 0) + 1);
+  return true;
+}
+
 async function insertDonationDeduped(row) {
+  // A retired state row is reported as a duplicate so each loader's counts
+  // stay as they are.
+  if (await isRetiredStateRow(row)) return "duplicate";
+
   const incomingFiling = filingDateOf(row.metadata);
   const subId = row.metadata && row.metadata.fec_sub_id;
 
@@ -1203,7 +1269,7 @@ module.exports = {
   personDisplayName, personNameKey, contributorDisplayName,
   canResolveRecipientByName,
   fetchAllByKeyset,
-  insertDonationDeduped, supersedeDonation,
+  insertDonationDeduped, supersedeDonation, isRetiredStateRow,
   refreshHomepageStatsCache,
   nonContributionReason, receiptAuditMetadata, isPartnershipParent, isPartnerLineOf,
 };

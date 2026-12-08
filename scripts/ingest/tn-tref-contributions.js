@@ -79,7 +79,10 @@ const argv = process.argv.slice(2);
 const DRY = argv.includes("--dry-run");
 function argVal(flag, dflt) { const i = argv.indexOf(flag); return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt; }
 const CACHE_DIR = argVal("--cache-dir", path.join(os.tmpdir(), "tn-tref-cache"));
-const YEARS = argVal("--years", "2023,2024,2025,2026").split(",").map((s) => s.trim()).filter(Boolean);
+// Default: 2023 through the current year, so a scheduled run picks up a new
+// report year without an edit here.
+const DEFAULT_YEARS = Array.from({ length: new Date().getUTCFullYear() - 2022 }, (_, i) => String(2023 + i)).join(",");
+const YEARS = argVal("--years", DEFAULT_YEARS).split(",").map((s) => s.trim()).filter(Boolean);
 const DELAY_MS = Number(argVal("--delay-ms", "700"));
 const RECIPIENT_FLOOR = Number(argVal("--recipient-floor", "2500"));
 const DATE_FROM = argVal("--date-from", "2023-01-01");

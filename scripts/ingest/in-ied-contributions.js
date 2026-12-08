@@ -76,7 +76,11 @@ function argVal(flag, dflt) {
   return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt;
 }
 const CACHE_DIR = argVal("--cache-dir", path.join(os.tmpdir(), "in-ied-cache"));
-const YEARS = argVal("--years", "2023,2024,2025,2026").split(",").map((s) => s.trim()).filter(Boolean);
+// Default: 2023 through the current year, so a scheduled run picks up a new
+// year's file without an edit here.
+const THIS_YEAR = new Date().getUTCFullYear();
+const DEFAULT_YEARS = Array.from({ length: THIS_YEAR - 2022 }, (_, i) => String(2023 + i)).join(",");
+const YEARS = argVal("--years", DEFAULT_YEARS).split(",").map((s) => s.trim()).filter(Boolean);
 const DATE_FROM = argVal("--date-from", "2023-01-01");
 const RECIPIENT_FLOOR = Number(argVal("--recipient-floor", "5000"));
 const INGESTED_AT = new Date().toISOString();
@@ -187,7 +191,14 @@ function ensureFile(year) {
   if (fs.existsSync(csv)) return csv;
   if (!fs.existsSync(zip)) {
     console.log(`downloading ${BULK_URL(year)}`);
-    execFileSync("curl", ["-sS", "-A", UA, "--max-time", "600", "-o", zip, BULK_URL(year)]);
+    try {
+      execFileSync("curl", ["-fsS", "-A", UA, "--max-time", "600", "-o", zip, BULK_URL(year)]);
+    } catch (e) {
+      try { fs.unlinkSync(zip); } catch {}
+      // Early in January the new year's file may not be published yet.
+      if (Number(year) === THIS_YEAR) { console.log(`  ${year} file not published yet; skipped`); return null; }
+      throw e;
+    }
   }
   execFileSync("unzip", ["-o", "-q", zip, "-d", CACHE_DIR]);
   if (!fs.existsSync(csv)) throw new Error(`unzip of ${zip} did not produce ${csv}`);
@@ -219,6 +230,7 @@ function parseCsv(text) {
 
 function loadYear(year) {
   const file = ensureFile(year);
+  if (!file) return [];
   const text = fs.readFileSync(file, "latin1");
   const rows = parseCsv(text);
   const header = rows[0].map((h) => h.replace(/^﻿/, "").trim());
