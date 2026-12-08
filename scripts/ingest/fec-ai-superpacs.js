@@ -46,7 +46,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { supabase, sleep, requireEnv, upsertEntity, upsertRelationship, fecDisplayName, refreshHomepageStatsCache } = require("./_lib");
+const { supabase, sleep, requireEnv, upsertEntity, upsertRelationship, fecDisplayName, refreshHomepageStatsCache, fetchAllByKeyset } = require("./_lib");
 const outflows = require("./fec-pac-outflows");
 const inflows = require("./fec-pac-inflows");
 
@@ -195,16 +195,29 @@ async function fetchTotals(committeeId, cycle) {
 // fec-pac-inflows). _lib.insertDonationDeduped now refuses the second copy;
 // this removes the copies already stored, keeping the recipient-side row.
 async function dedupeTransfers(pac, cycle) {
-  const { data: rows, error } = await supabase.from("donations")
+  // Read every row: PostgREST caps one response at 1,000 rows, so a plain
+  // .limit() would silently judge only the first page.
+  const rows = await fetchAllByKeyset((c) => c.from("donations")
     .select("id, donor_id, recipient_id, amount, date, metadata")
-    .or(`donor_id.eq.${pac.id},recipient_id.eq.${pac.id}`).eq("cycle", cycle).neq("type", "independent_expenditure").limit(20000);
-  if (error) throw error;
+    .or(`donor_id.eq.${pac.id},recipient_id.eq.${pac.id}`).eq("cycle", cycle).neq("type", "independent_expenditure"),
+    { label: `transfers for ${pac.name || pac.id}` });
   const key = (r) => `${r.donor_id}|${r.recipient_id}|${r.amount}|${r.date}`;
-  const recipientSide = new Set((rows || []).filter((r) => r.metadata?.source === "fec_pac_inflows").map(key));
-  const dupIds = (rows || []).filter((r) => r.metadata?.source === "fec_pac_outflows" && recipientSide.has(key(r))).map((r) => r.id);
+  // Pair copies one for one. Two real same-day transfers of the same amount
+  // stored once from each side are two pairs; set membership would have
+  // deleted both payer rows against a single recipient row.
+  const recipientCount = new Map();
+  for (const r of rows) if (r.metadata?.source === "fec_pac_inflows") recipientCount.set(key(r), (recipientCount.get(key(r)) || 0) + 1);
+  const dupIds = [];
+  for (const r of rows) {
+    if (r.metadata?.source !== "fec_pac_outflows") continue;
+    const left = recipientCount.get(key(r)) || 0;
+    if (left > 0) { dupIds.push(r.id); recipientCount.set(key(r), left - 1); }
+  }
   if (dupIds.length && !DRY_RUN) {
-    const { error: delErr } = await supabase.from("donations").delete().in("id", dupIds);
-    if (delErr) throw delErr;
+    for (let i = 0; i < dupIds.length; i += 200) {
+      const { error: delErr } = await supabase.from("donations").delete().in("id", dupIds.slice(i, i + 200));
+      if (delErr) throw delErr;
+    }
   }
   return dupIds.length;
 }

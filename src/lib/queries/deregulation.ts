@@ -1,8 +1,10 @@
 // src/lib/queries/deregulation.ts
 //
-// Cross-industry deregulation page: rules whose Federal Register action
-// the loader classified as withdrawn, repealed or amended, with the
+// Cross-industry deregulation page: completed rollbacks (a final rule that
+// repeals or rescinds a rule, or the withdrawal of an issued rule), with the
 // lobbying clients and other entities whose records touch each one.
+// Petition notices, proposals and withdrawn proposals are not rollbacks
+// (migration 397); withdrawn proposals are counted apart.
 //
 // Everything is aggregated in SQL (migration 291) over every rolled-back
 // rule. The earlier version stopped at .limit(500) of 2,308 rules, summed
@@ -43,7 +45,8 @@ export type RuleEntity = {
   ldaSpendAllIssues: number;
 };
 
-// A rule that was rolled back (withdrawn, repealed, or amended)
+// A rule that was rolled back (repealed, an issued rule withdrawn, or an
+// amendment an editor marked as a rollback)
 export type RolledBackRule = {
   id: string;
   title: string;
@@ -76,10 +79,11 @@ export type DeregulationAdvocate = {
 };
 
 export type DeregulationStats = {
-  totalWithdrawn: number;
+  totalWithdrawn: number; // issued rules withdrawn
   totalRepealed: number;
-  totalAmended: number;
-  total: number;
+  totalAmended: number; // amendments marked as rollbacks
+  total: number; // withdrawn + repealed + amended
+  withdrawnProposals: number; // proposals withdrawn; not in total
   rulesWithNamedPositions: number;
   rulesKeywordOnly: number;
   namedEntities: number;
@@ -107,6 +111,7 @@ const EMPTY_STATS: DeregulationStats = {
   totalRepealed: 0,
   totalAmended: 0,
   total: 0,
+  withdrawnProposals: 0,
   rulesWithNamedPositions: 0,
   rulesKeywordOnly: 0,
   namedEntities: 0,
@@ -175,6 +180,7 @@ export async function getDeregulationNetwork(
         totalRepealed: num(s.repealed),
         totalAmended: num(s.amended),
         total: num(s.total),
+        withdrawnProposals: num(s.withdrawn_proposals),
         rulesWithNamedPositions: num(s.rules_with_named_positions),
         rulesKeywordOnly: num(s.rules_topical_only),
         namedEntities: num(s.named_entities),

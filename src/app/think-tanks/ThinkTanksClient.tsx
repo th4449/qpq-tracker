@@ -110,6 +110,7 @@ function statusColor(status: string | null): string {
 type Props = {
   thinkTanks: ThinkTank[];
   funders: ThinkTankFunder[];
+  funderTotal: number;
   publications: ThinkTankPublication[];
   policyLinks: ThinkTankPolicyLink[];
   chains: ThinkTankInfluenceChain[];
@@ -118,6 +119,7 @@ type Props = {
 export function ThinkTanksClient({
   thinkTanks,
   funders,
+  funderTotal,
   publications,
   policyLinks,
   chains,
@@ -130,7 +132,10 @@ export function ThinkTanksClient({
   const [expandedFunder, setExpandedFunder] = useState<string | null>(null);
   const [selectedTank, setSelectedTank] = useState<string>("all");
 
+  // Schedule I grants received by the think tanks listed here, and nothing
+  // else: grants to funders or to groups off the list are not in this sum.
   const scheduleITotal = thinkTanks.reduce((sum, t) => sum + t.scheduleITotal, 0);
+  const scheduleIGrantCount = thinkTanks.reduce((sum, t) => sum + t.scheduleIGrants, 0);
   const totalPolicyLinks = policyLinks.length;
 
   // Unique policy outcomes
@@ -200,18 +205,21 @@ export function ThinkTanksClient({
             Funders on record
           </div>
           <div className="text-[22px] font-semibold text-[#10132A]">
-            {funders.length}
+            {funderTotal}
+          </div>
+          <div className="text-[10px] text-[#94A3B8] mt-0.5">
+            with a grant or donation to a listed think tank
           </div>
         </div>
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <div className="text-[11px] uppercase tracking-wider text-[#64748B] mb-1">
-            IRS 990 Schedule I grants tracked
+            Schedule I grants to these think tanks
           </div>
           <div className="text-[22px] font-semibold text-[#2E8B57]">
             {formatCurrency(scheduleITotal)}
           </div>
           <div className="text-[10px] text-[#94A3B8] mt-0.5">
-            from grantor filings ingested so far
+            {scheduleIGrantCount.toLocaleString()} grants, from the grantor filings loaded so far
           </div>
         </div>
         <div className="bg-white rounded-lg border border-gray-200 p-4">
@@ -298,7 +306,12 @@ export function ThinkTanksClient({
       {/* Methodology note */}
       <div className="mt-12 pt-6 border-t border-gray-200">
         <p className="text-[11px] text-[#94A3B8]">
-          Think tanks are identified by EIN from a curated list. Revenue figures
+          Think tanks are identified by EIN from a curated list. A think tank here
+          is an organization whose main work is policy research it publishes.
+          Grantmaking foundations (private foundations that file Form 990-PF) and
+          trade associations (501(c)(6) groups) are not listed as think tanks.
+          A foundation appears under Funders once its grants to a listed think
+          tank are on record. Revenue figures
           are each organization&rsquo;s own IRS Form 990 total revenue for the most
           recent filing available through ProPublica Nonprofit Explorer.
           &quot;Schedule I grants&quot; are grants the grantor reported on its own

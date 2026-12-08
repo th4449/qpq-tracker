@@ -245,18 +245,19 @@ export const INVESTIGATIONS: Investigation[] = [
     title: "Pharmaceutical Lobbying and Drug-Pricing Policy",
     subtitle: "PhRMA's reported lobbying and Pfizer's PAC giving during the Medicare negotiation debate",
     description:
-      "The pharmaceutical industry lobbied against Medicare drug-price negotiation before and after the Inflation Reduction Act of 2022. PhRMA alone reports $141.3M in LDA lobbying across the 505 filings tracked here (whole-filing totals, all issues). Follow the pipeline from the trade group to Pfizer and its corporate PAC's giving to members of Congress.",
+      "The pharmaceutical industry lobbied against Medicare drug-price negotiation before and after the Inflation Reduction Act of 2022. PhRMA alone reports $115.6M in LDA lobbying in its own 14 quarterly reports from 2023 to mid-2026 (whole-filing totals, all issues). Follow the pipeline from the trade group to Pfizer and its corporate PAC's giving to members of Congress.",
     sector: "pharma",
     accentColor: "#10B981",
     stops: [
       {
         entityId: "567345a4-ac0c-4b0b-806c-83430961cb50",
-        headline: "PhRMA reports $141.3M in lobbying across 505 filings",
-        // DB 2026-12-08: lobbying_filings client 567345a4, superseded rows removed: 505 filings, $141,333,550, filing years 2023-2026.
+        headline: "PhRMA reports $115.6M in lobbying in its own 14 quarterly reports",
+        // DB 2026-12-08 (lobbying_filings_counted, migration 394c): client 567345a4, counts_for_client: 14 own reports, $115,560,000, 2023 Q1 to 2026 Q2.
+        // Set aside: 491 outside-firm filings, $25,773,550 of firm income from PhRMA, already inside its own reported spending.
         narrative:
-          "The Pharmaceutical Research and Manufacturers of America is the drug industry's trade group. The 505 LDA filings tracked here report $141.3M in lobbying spend. LDA reports cover every issue a filer lobbied on in the quarter, so this is PhRMA's total reported lobbying in these filings, not spending on drug pricing alone.",
-        amount: 141333550,
-        amountLabel: "LDA lobbying, whole-filing totals, all issues, 505 filings tracked here",
+          "The Pharmaceutical Research and Manufacturers of America is the drug industry's trade group. Its own LDA reports, one per quarter from early 2023 to mid-2026, put its lobbying spend at $115.6M. That total includes the outside firms it hired: 42 firms filed 491 reports of $25.8M in income from PhRMA, which is not added again. LDA reports cover every issue a filer lobbied on in the quarter, so this is PhRMA's total reported lobbying, not spending on drug pricing alone.",
+        amount: 115560000,
+        amountLabel: "LDA lobbying, PhRMA's own quarterly reports, 2023 Q1 to 2026 Q2, all issues",
         sources: [
           { label: "Senate LDA database — PhRMA client filings", url: "https://lda.senate.gov/filings/public/filing/search/?client_name=Pharmaceutical+Research+and+Manufacturers" },
         ],
@@ -274,8 +275,8 @@ export const INVESTIGATIONS: Investigation[] = [
       {
         entityId: "5e3c159f-3295-4974-a3aa-4214e14b4a64",
         headline: "Pfizer Inc. PAC: $6.6M in tracked giving",
-        // DB 2026-12-08: donor 5e3c159f, non-IE, exclusions applied: 2,481 rows, $6,560,866, 2015-02-26 to 2026-09-30.
-        // One $5,000 gift appears from both sides (its Schedule B and the recipient's Schedule A); $6,555,866 without it.
+        // DB 2026-12-08, after migration 396 quarantined receipts stored a second time from the recipient's side:
+        // donor 5e3c159f, non-IE, exclusions applied: 2,480 rows, $6,555,866, 2015-02-26 to 2026-09-30.
         // Its own Schedule B is loaded from 2019-02-11; earlier rows come from recipients' Schedule A.
         narrative:
           "Pfizer Inc. PAC's tracked contributions total $6.6M. Its own FEC reports are loaded from February 2019 to September 2026; the few earlier rows, back to 2015, come from other committees' reports of money it gave them. Its profile lists the recipients, including members of the House Energy and Commerce and Senate Finance Committees, the panels with jurisdiction over drug-pricing legislation.",
@@ -330,12 +331,11 @@ export const INVESTIGATIONS: Investigation[] = [
       {
         entityId: "c3cacba7-032a-4b28-80c1-478542cc8a41",
         headline: "Lockheed Martin Employees PAC: $12.3M in tracked giving",
-        // DB 2026-12-08: donor c3cacba7, non-IE, exclusions applied: 6,563 rows, $12,345,500, 2019-02-15 to 2026-09-28.
-        // Three gifts ($17,000) appear from both sides (Schedule B and the recipient's Schedule A); $12,328,500 without them.
+        // DB 2026-12-08, after migration 396: donor c3cacba7, non-IE, exclusions applied: 6,559 rows, $12,327,500, 2019-02-15 to 2026-09-28.
         narrative:
           "The Lockheed Martin Employees' PAC's tracked contributions total $12.3M between February 2019 and September 2026, to members of both parties. Its profile lists the recipients, including members of the Armed Services and Appropriations Committees.",
         connectionType: "donated_to",
-        amount: 12328500,
+        amount: 12327500,
         amountLabel: "tracked giving, 2019-02-15 to 2026-09-28",
         sources: [
           { label: "FEC — Lockheed Martin Employees' PAC (C00303024)", url: FEC_COMMITTEE("C00303024") },
@@ -356,11 +356,11 @@ export const INVESTIGATIONS: Investigation[] = [
       {
         entityId: "88b55cb9-3450-4a11-96e5-14675a6c17da",
         headline: "Boeing Company PAC: $12.9M in tracked giving",
-        // DB 2026-12-08: donor 88b55cb9, non-IE, exclusions applied: 5,215 rows, $12,899,000, 2018-09-14 to 2026-10-12.
-        // One $500 gift appears from both sides; $12,898,500 without it. Its own Schedule B is loaded from 2019-01-24.
+        // DB 2026-12-08, after migration 396: donor 88b55cb9, non-IE, exclusions applied: 5,212 rows, $12,897,000, 2018-09-14 to 2026-10-12.
+        // Its own Schedule B is loaded from 2019-01-24.
         narrative:
           "Boeing holds large defense contracts and its PAC gives to the lawmakers who oversee them: its tracked contributions total $12.9M between September 2018 and October 2026. Contract dollars flow from the Treasury to the company; PAC dollars, raised from employees, flow to Congress. The record shows both flows; it does not show that one bought the other.",
-        amount: 12898500,
+        amount: 12897000,
         amountLabel: "tracked giving, 2018-09-14 to 2026-10-12",
         sources: [
           { label: "FEC — Boeing Company PAC (C00142711)", url: FEC_COMMITTEE("C00142711") },

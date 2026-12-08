@@ -5,10 +5,14 @@
 // counts so the client can show a single agency or every agency at once.
 // The earlier version read every inbound relationship through PostgREST,
 // which caps responses at 1,000 rows, and silently lost most officials.
+// The totals at the top come from a second RPC (migration 399h) that counts
+// each person once; adding up the per-agency counts double-counted anyone
+// listed under more than one agency.
 
 import type { Metadata } from "next";
 import { createServiceClient } from "@/lib/supabase/server";
 import { RegulatoryClient } from "./RegulatoryClient";
+import { parseRegulatoryTotals, type RegulatoryTotals } from "./totals";
 
 // Reads searchParams, so the page renders per request; its Supabase reads
 // are cached for an hour (see "Caching" in docs/ENGINEERING.md).
@@ -74,16 +78,25 @@ async function getRegulatoryData(): Promise<AgencyData[]> {
   }));
 }
 
+async function getRegulatoryTotals(): Promise<RegulatoryTotals> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase.rpc("get_regulatory_capture_totals");
+  // Throw for the same reason as above: a cached zero reads as a finding.
+  if (error) throw new Error(`get_regulatory_capture_totals failed: ${error.message}`);
+  return parseRegulatoryTotals(data);
+}
+
 export default async function RegulatoryCapturePage({
   searchParams,
 }: {
   searchParams: Promise<{ agency?: string; view?: string }>;
 }) {
   const { agency, view } = await searchParams;
-  const agencies = await getRegulatoryData();
+  const [agencies, totals] = await Promise.all([getRegulatoryData(), getRegulatoryTotals()]);
   return (
     <RegulatoryClient
       agencies={agencies}
+      totals={totals}
       initialAgencyId={agency ?? null}
       initialView={view === "all" ? "all" : "detail"}
     />

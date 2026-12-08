@@ -65,7 +65,7 @@ export type IndustryNetwork = {
   total_pac_to_committees: number;     // direct contributions to other PACs / orgs
   total_intra_sector: number;          // subset of the above going to sector-tagged recipients
   total_pac_receipts: number;          // direct contributions INTO sector PACs from outside the sector
-  total_lobbying: number;              // LDA client spend of sector members (whole filings)
+  total_lobbying: number;              // LDA client spend of sector members (whole filings; own report or firms', migration 394c)
   total_independent_expenditures: number; // IE support spent by sector PACs
   total_oppose_spending: number;       // IE oppose spent by sector PACs
   member_count: number;

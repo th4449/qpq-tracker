@@ -18,6 +18,7 @@
 // serving the last good page.
 
 import { createServiceClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -96,7 +97,7 @@ export type EntityLobbyingProfile = {
   lobbyists: { name: string; is_former_official: boolean; position: string | null }[];
   bills_lobbied: { bill: string; congress: number }[];
   registrants: { name: string; amount: number }[];
-  /** Reports the entity filed as its own registrant (in-house lobbying), never a retained firm. */
+  /** Reports the entity filed for itself (in-house lobbying), never a retained firm. */
   in_house_spent: number;
 };
 
@@ -214,6 +215,9 @@ export async function getLobbyingStats(): Promise<LobbyingStats> {
   // Sums run in the database (migration 270): PostgREST returns at most
   // 1,000 rows, so adding up fetched rows here only ever saw 1,000 of the
   // filings. The function skips filings an amendment supersedes (268).
+  // total_filings counts every live filing; total_spent counts a client's
+  // own report when it filed one for the quarter, and outside firms'
+  // reports otherwise (394c), so no payment is added twice.
   const { data: row, error } = await supabase.rpc("get_lobbying_page_stats");
   if (error) throw new Error(`get_lobbying_page_stats failed: ${error.message}`);
   const stats = (row ?? {}) as Record<string, number | null>;
@@ -244,7 +248,8 @@ export async function getLobbyingStats(): Promise<LobbyingStats> {
 export async function getTopSpenders(limit = 25): Promise<LobbyingSpender[]> {
   const supabase = createServiceClient();
 
-  // Aggregated in the database over every filing (migration 270).
+  // Aggregated in the database (migration 270) under the client money rule
+  // (394c): filing_count is the filings counted toward the total.
   const { data, error } = await supabase.rpc("get_lobbying_top_spenders", {
     p_limit: limit,
     p_recent_from: new Date().getFullYear() - 1,
@@ -272,7 +277,8 @@ export async function getTopSpenders(limit = 25): Promise<LobbyingSpender[]> {
 export async function getTopFirms(limit = 25): Promise<LobbyingFirm[]> {
   const supabase = createServiceClient();
 
-  // Aggregated in the database over every filing (migration 270).
+  // Aggregated in the database (migration 270) over the reports outside
+  // firms filed; a client's own report is not firm income (394d).
   const { data, error } = await supabase.rpc("get_lobbying_top_firms", { p_limit: limit });
   if (error) throw new Error(`get_lobbying_top_firms failed: ${error.message}`);
 
@@ -294,9 +300,10 @@ export async function getTopFirms(limit = 25): Promise<LobbyingFirm[]> {
 export async function getIssueBreakdown(limit = 20): Promise<LobbyingIssueBreakdown[]> {
   const supabase = createServiceClient();
 
-  // Aggregated in the database over every filing (migration 270). A filing
-  // counts under each issue code it lists; top clients are the three that
-  // spent most on filings listing the issue.
+  // Aggregated in the database (migration 270) over the filings that count
+  // toward client spending (394c). A filing counts under each issue code it
+  // lists; top clients are the three that spent most on filings listing the
+  // issue.
   const { data, error } = await supabase.rpc("get_lobbying_issue_breakdown", { p_limit: limit });
   if (error) throw new Error(`get_lobbying_issue_breakdown failed: ${error.message}`);
 
@@ -385,26 +392,71 @@ export async function getBillLobbyingActivity(
 // Entity-specific lobbying profile
 // ---------------------------------------------------------------------------
 
+// One LDA filing where the entity is the client, as lobbying_filings_counted
+// returns it (migration 394c).
+export type EntityLobbyingFiling = {
+  amount: number | string | null;
+  filing_year: number | null;
+  issue_area_codes: string[] | null;
+  registrant_entity_id: string | null;
+  bills_referenced: string[] | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  lobbyists: any;
+  filed_by: "client" | "firm" | null;
+  counts_for_client: boolean | null;
+};
+
 export async function getEntityLobbyingProfile(
   entityId: string,
 ): Promise<EntityLobbyingProfile | null> {
   const supabase = createServiceClient();
 
-  // Get filings where this entity is the client
-  const { data: filings } = await supabase
-    .from("lobbying_filings")
-    .select("amount, filing_year, issue_area_codes, registrant_entity_id, bills_referenced, lobbyists")
-    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
-    .eq("client_entity_id", entityId)
-    .order("filing_year", { ascending: false });
+  // Every live filing where this entity is the client. The view skips
+  // reports an amendment replaces (268) and excluded rows, and marks which
+  // filings count toward the client's spending (394c). Paged by id: a large
+  // client files more than the 1,000 rows PostgREST returns at once.
+  const { data: filings } = await fetchAll<EntityLobbyingFiling & { id: string }>(
+    supabase
+      .from("lobbying_filings_counted")
+      .select("id, amount, filing_year, issue_area_codes, registrant_entity_id, bills_referenced, lobbyists, filed_by, counts_for_client")
+      .eq("client_entity_id", entityId),
+    { idColumn: "id" },
+  );
 
-  if (!filings || filings.length === 0) return null;
+  if (filings.length === 0) return null;
 
-  const currentYear = new Date().getFullYear();
+  const { regIds, build } = summarizeEntityLobbying(filings, entityId, new Date().getFullYear());
+
+  // Fetch registrant names
+  const regNames = new Map<string, string>();
+  for (let i = 0; i < regIds.length; i += 200) {
+    const batch = regIds.slice(i, i + 200);
+    const { data } = await supabase
+      .from("entities")
+      .select("id, name")
+      .in("id", batch);
+    for (const e of data ?? []) regNames.set(e.id, e.name);
+  }
+
+  return build(regNames);
+}
+
+// The money rule (migration 394c): a client that filed its own report for a
+// quarter included its payments to outside firms in that report, so the
+// firms' reports for that quarter are not added again. Totals, years and
+// issues sum only the filings with counts_for_client. The firm list still
+// shows every outside firm's reported income from this client, and lobbyists
+// and bills come from every filing.
+export function summarizeEntityLobbying(
+  filings: EntityLobbyingFiling[],
+  entityId: string,
+  currentYear: number,
+): { regIds: string[]; build: (regNames: Map<string, string>) => EntityLobbyingProfile } {
   let totalSpent = 0;
   let recentSpent = 0;
+  let countedFilings = 0;
   const yearMap = new Map<number, number>();
-  const issueMap = new Map<string, number>();
+  const issueMap = new Map<string, { amount: number; filings: number }>();
   const lobbyistSet = new Map<string, { former: boolean; position: string | null }>();
   const billSet = new Set<string>();
   const registrantMap = new Map<string, number>();
@@ -413,16 +465,26 @@ export async function getEntityLobbyingProfile(
   for (const f of filings) {
     const amt = Number(f.amount) || 0;
     const year = Number(f.filing_year) || 0;
+    // A row from before the view existed carries no flag: count it.
+    const counts = f.counts_for_client !== false;
+    const ownReport = f.filed_by === "client" || (f.filed_by == null && f.registrant_entity_id === entityId);
 
-    totalSpent += amt;
-    if (year >= currentYear - 1) recentSpent += amt;
-
-    if (year > 0) {
-      yearMap.set(year, (yearMap.get(year) || 0) + amt);
+    if (counts) {
+      countedFilings += 1;
+      totalSpent += amt;
+      if (year >= currentYear - 1) recentSpent += amt;
+      if (year > 0) {
+        yearMap.set(year, (yearMap.get(year) || 0) + amt);
+      }
     }
 
+    // Issues rank by counted money; ties break on how many filings list the
+    // code, as get_lobbying_top_spenders does.
     for (const code of f.issue_area_codes || []) {
-      issueMap.set(code, (issueMap.get(code) || 0) + amt);
+      const cur = issueMap.get(code) ?? { amount: 0, filings: 0 };
+      if (counts) cur.amount += amt;
+      cur.filings += 1;
+      issueMap.set(code, cur);
     }
 
     // Parse lobbyists JSON
@@ -444,9 +506,11 @@ export async function getEntityLobbyingProfile(
       billSet.add(bill);
     }
 
-    // A filing whose registrant is the client itself is in-house lobbying;
-    // listing it under "firms retained" named PhRMA as its own lobbyist.
-    if (f.registrant_entity_id === entityId) {
+    // The client's own reports are in-house lobbying; listing them under
+    // "firms retained" named PhRMA as its own lobbyist. filed_by also
+    // catches own reports filed under another spelling of the client's name
+    // (migration 394b), whose registrant is a separate entity.
+    if (ownReport) {
       inHouseSpent += amt;
     } else if (f.registrant_entity_id) {
       registrantMap.set(
@@ -456,29 +520,18 @@ export async function getEntityLobbyingProfile(
     }
   }
 
-  // Fetch registrant names
-  const regNames = new Map<string, string>();
-  const regIds = Array.from(registrantMap.keys());
-  for (let i = 0; i < regIds.length; i += 200) {
-    const batch = regIds.slice(i, i + 200);
-    const { data } = await supabase
-      .from("entities")
-      .select("id, name")
-      .in("id", batch);
-    for (const e of data ?? []) regNames.set(e.id, e.name);
-  }
-
-  return {
+  const build = (regNames: Map<string, string>): EntityLobbyingProfile => ({
     total_spent: totalSpent,
     recent_spent: recentSpent,
-    filing_count: filings.length,
+    filing_count: countedFilings,
     by_year: Array.from(yearMap.entries())
       .sort((a, b) => a[0] - b[0])
       .map(([year, amount]) => ({ year, amount })),
     top_issues: Array.from(issueMap.entries())
-      .sort((a, b) => b[1] - a[1])
+      .filter(([, v]) => v.amount > 0)
+      .sort((a, b) => b[1].amount - a[1].amount || b[1].filings - a[1].filings || a[0].localeCompare(b[0]))
       .slice(0, 10)
-      .map(([code, amount]) => ({ code, label: getIssueLabel(code), amount })),
+      .map(([code, v]) => ({ code, label: getIssueLabel(code), amount: v.amount })),
     lobbyists: Array.from(lobbyistSet.entries())
       .map(([name, info]) => ({
         name,
@@ -496,7 +549,9 @@ export async function getEntityLobbyingProfile(
         amount,
       })),
     in_house_spent: inHouseSpent,
-  };
+  });
+
+  return { regIds: Array.from(registrantMap.keys()), build };
 }
 
 // ---------------------------------------------------------------------------
@@ -506,7 +561,8 @@ export async function getEntityLobbyingProfile(
 export async function getLobbyingByYear(): Promise<{ year: number; total: number; filings: number }[]> {
   const supabase = createServiceClient();
 
-  // Aggregated in the database over every filing (migration 270).
+  // Aggregated in the database (migration 270) over the filings that count
+  // toward client spending (394c).
   const { data, error } = await supabase.rpc("get_lobbying_by_year");
   if (error) throw new Error(`get_lobbying_by_year failed: ${error.message}`);
 

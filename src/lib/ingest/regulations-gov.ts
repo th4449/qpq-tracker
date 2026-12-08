@@ -286,12 +286,17 @@ export async function runRegulationsGov(
               });
               totalOutcomes++;
 
-              // Upsert the agency as an entity (Government Body type)
+              // Upsert the agency as an entity (Government Body type).
+              // Migration 399 merged the docket-code rows ("FDA", "DOJ") into
+              // the Federal Register rows for the same agencies; agency:<code>
+              // is now an internal_key alias on those rows, so this call finds
+              // them. No description is passed: upsertEntity overwrites the
+              // description whenever one is given, and "Federal agency FDA"
+              // replaced the written ones on 21 agencies before.
               const agencyKey = `agency:${attrs.agencyId}`;
               const agencyId = await upsertEntity(sb, {
                 name: attrs.agencyId,
                 type: "government_body",
-                description: `Federal agency ${attrs.agencyId}`,
                 internal_key: agencyKey,
                 sectors: sector.sectors,
                 external_ids: { agency_id: attrs.agencyId },

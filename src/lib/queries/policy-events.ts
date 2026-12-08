@@ -314,11 +314,14 @@ async function getTopLobbyingClients(
 
   // Every matching filing, paged by id. The old read took .limit(1000) with
   // no order, so the ranking saw an arbitrary quarter of the ~3,900 BAN/FIN
-  // filings in a two-year window.
+  // filings in a two-year window. The view skips reports an amendment
+  // replaces (268) and excluded rows. counts_for_client keeps a client's own
+  // report and drops the outside firms' reports for the same quarter, which
+  // the own report already includes (394c).
   let query = supabase
-    .from("lobbying_filings")
+    .from("lobbying_filings_counted")
     .select("id, amount, client_entity_id, registrant_entity_id, filing_year")
-    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
+    .eq("counts_for_client", true)
     .overlaps("issue_area_codes", codes);
 
   if (event.event_date) {

@@ -21,7 +21,7 @@ function makeClient(calls: Array<{ method: string; args: unknown[] }>) {
         case "get_deregulation_stats":
           return Promise.resolve({
             data: {
-              withdrawn: 277, repealed: 395, amended: 1636, total: 2308,
+              withdrawn: 49, repealed: 275, amended: 0, total: 324, withdrawn_proposals: 177,
               rules_with_named_positions: 0, rules_topical_only: 8,
               named_entities: 0, topical_only_entities: 365,
               named_edges: 0, topical_edges: 451, edges_dated_before_publication: 0,
@@ -81,10 +81,12 @@ describe("getDeregulationNetwork", () => {
     ]);
 
     // Hero counts come from the whole table, not a 500-row slice
-    expect(network.stats.totalWithdrawn).toBe(277);
-    expect(network.stats.totalRepealed).toBe(395);
-    expect(network.stats.totalAmended).toBe(1636);
-    expect(network.stats.total).toBe(2308);
+    expect(network.stats.totalWithdrawn).toBe(49);
+    expect(network.stats.totalRepealed).toBe(275);
+    expect(network.stats.totalAmended).toBe(0);
+    expect(network.stats.total).toBe(324);
+    // Withdrawn proposals are reported apart and are not in the total (migration 397)
+    expect(network.stats.withdrawnProposals).toBe(177);
     expect(network.stats.keywordClientsLdaSpendAllIssues).toBeCloseTo(1301120844.87, 2);
     expect(network.stats.edgesDatedBeforePublication).toBe(0);
   });

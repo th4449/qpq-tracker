@@ -446,7 +446,8 @@ export default async function PolicyEventDetailPage({
           <p className="text-[12px] text-[#94A3B8] mb-4">
             Clients with the most reported lobbying spend on {codeList || "related"} issue codes in the
             window around the event. Lobbying reports cover multiple issues, so spend is not
-            attributable to this event alone.
+            attributable to this event alone. A client&rsquo;s own report includes what it paid
+            outside firms, so those firms&rsquo; reports for the same quarter are not added again.
           </p>
           <ul className="divide-y divide-[#E2E8F0] border border-[#D9DEE4] rounded bg-white mb-8">
             {event.top_lobbying_clients.map((c) => (

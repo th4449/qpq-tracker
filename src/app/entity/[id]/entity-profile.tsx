@@ -722,10 +722,14 @@ export async function EntityProfile({
       fetchEntityNames(supabase, counterpartIds),
       fetchOutcomeTitles(supabase, outcomeIds),
       fetchOutcomeTitles(supabase, voteOutcomeIds),
+      // The view skips reports an amendment replaces (268) and excluded
+      // rows. counts_for_client keeps a client's own report and drops the
+      // outside firms' reports for that quarter, which the own report
+      // already includes (394c).
       supabase
-        .from("lobbying_filings")
+        .from("lobbying_filings_counted")
         .select("amount, filing_year, filing_period, source_url, client_entity_id")
-        .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
+        .eq("counts_for_client", true)
         .in("client_entity_id", Array.from(lobbyingClientIds))
         .order("filing_year", { ascending: false })
         .abortSignal(deadline()),
@@ -1720,7 +1724,10 @@ export async function EntityProfile({
           <p className="text-[12px] text-[#64748B] mb-4 leading-relaxed max-w-2xl">
             Disclosed lobbying expenditures from LDA filings where this entity is
             the client. Dollar amounts represent what was reported to the Senate
-            Office of Public Records.
+            Office of Public Records. A client that files its own report includes
+            what it paid outside firms in that report. Totals count the client&apos;s
+            own report for a quarter when it filed one, and the firms&apos; reports
+            otherwise. Each firm below shows the income it reported from this client.
           </p>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1776,7 +1783,7 @@ export async function EntityProfile({
                   {lobbyingProfile.in_house_spent > 0 && (
                     <div className="flex items-center justify-between">
                       <span className="text-[12px] text-[#10132A]">
-                        In-house lobbyists (filed as its own registrant)
+                        In-house lobbying (its own reports)
                       </span>
                       <span className="text-[11px] text-[#64748B]">
                         {lobbyingProfile.in_house_spent >= 1_000_000
