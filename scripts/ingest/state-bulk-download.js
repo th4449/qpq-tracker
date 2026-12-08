@@ -72,7 +72,25 @@ async function download(url, dest, { allowMissing = false, init } = {}) {
 // Information Access field; Node does not. This does the same: it reads the
 // server's certificate without sending a request, fetches the issuer named
 // there, and returns an agent that trusts Node's root store plus that one
-// intermediate. The chain must still end at a trusted root.
+// intermediate.
+//
+// The AIA address is plain http and comes from a certificate not yet
+// verified, so the fetched certificate is checked before it is trusted: it
+// must be a CA certificate, in its validity period, and signed by one of
+// Node's root CAs. Anything in `ca` is a trust anchor, so without that check
+// a self-signed certificate planted at the AIA address would let anyone on
+// the network path impersonate the server.
+function verifiedIntermediate(cert) {
+  const now = Date.now();
+  if (!cert.ca) throw new Error(`fetched issuer is not a CA certificate: ${cert.subject}`);
+  if (now < Date.parse(cert.validFrom) || now > Date.parse(cert.validTo)) throw new Error(`fetched issuer is outside its validity period: ${cert.subject}`);
+  const root = tls.rootCertificates
+    .map((pem) => new crypto.X509Certificate(pem))
+    .find((r) => cert.checkIssued(r) && cert.verify(r.publicKey));
+  if (!root) throw new Error(`fetched issuer is not signed by a trusted root CA: ${cert.subject}`);
+  return root;
+}
+
 async function agentWithIssuer(host) {
   const leaf = await new Promise((resolve, reject) => {
     const s = tls.connect({ host, port: 443, servername: host, rejectUnauthorized: false }, () => { const c = s.getPeerCertificate(); s.end(); resolve(c); });
@@ -82,7 +100,8 @@ async function agentWithIssuer(host) {
   if (!aia || !aia.length) throw new Error(`${host} sends no issuer address (AIA) in its certificate`);
   const der = Buffer.from(await (await get(aia[0])).arrayBuffer());
   const issuer = new crypto.X509Certificate(der);
-  log(`  ${host}: added the intermediate ${issuer.subject.replace(/\n/g, ", ")} from ${aia[0]}`);
+  const root = verifiedIntermediate(issuer);
+  log(`  ${host}: added the intermediate ${issuer.subject.replace(/\n/g, ", ")} from ${aia[0]}, signed by ${root.subject.replace(/\n/g, ", ")}`);
   return new https.Agent({ ca: [...tls.rootCertificates, issuer.toString()] });
 }
 

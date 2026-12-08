@@ -191,13 +191,21 @@ function ensureFile(year) {
   if (fs.existsSync(csv)) return csv;
   if (!fs.existsSync(zip)) {
     console.log(`downloading ${BULK_URL(year)}`);
+    let status;
     try {
-      execFileSync("curl", ["-fsS", "-A", UA, "--max-time", "600", "-o", zip, BULK_URL(year)]);
+      status = execFileSync("curl", ["-sS", "-A", UA, "--max-time", "600", "-o", zip, "-w", "%{http_code}", BULK_URL(year)], { encoding: "utf8" }).trim();
     } catch (e) {
+      // Timeouts and network errors fail the run, current year included.
       try { fs.unlinkSync(zip); } catch {}
-      // Early in January the new year's file may not be published yet.
-      if (Number(year) === THIS_YEAR) { console.log(`  ${year} file not published yet; skipped`); return null; }
       throw e;
+    }
+    if (status !== "200") {
+      try { fs.unlinkSync(zip); } catch {}
+      // Early in January the new year's file is not published yet, and the
+      // server answers 404 (checked 2026-12-07). Only that answer, and only
+      // for the current year, is skipped; any other status fails the run.
+      if (status === "404" && Number(year) === THIS_YEAR) { console.log(`  ${year} file not published yet (HTTP 404); skipped`); return null; }
+      throw new Error(`HTTP ${status} for ${BULK_URL(year)}`);
     }
   }
   execFileSync("unzip", ["-o", "-q", zip, "-d", CACHE_DIR]);
