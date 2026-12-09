@@ -807,7 +807,12 @@ async function insertDonationDeduped(row) {
         .gte("date", shift(-CROSS_FILER_WINDOW_DAYS))
         .lte("date", shift(CROSS_FILER_WINDOW_DAYS))
         .limit(200);
-      if (nearErr) console.warn(`  cross-filer lookup error: ${nearErr.message.slice(0, 160)}`);
+      // A failed lookup inserts nothing. Treating it as "no other side found"
+      // would let a recipient copy of a stored payer line in, counted twice.
+      if (nearErr) {
+        console.warn(`  cross-filer lookup error: ${nearErr.message.slice(0, 160)}`);
+        return "error";
+      }
       nearby = near || [];
     }
     const decision = crossFilerDecision(row, nearby);

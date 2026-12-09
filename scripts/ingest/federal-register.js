@@ -24,7 +24,7 @@
 //   1. Agency entity (upsert by external_ids.fr_agency_slug, dedupes
 //      against existing CFTC/BIS/CFPB variants).
 //   2. Agency -> rule relationship (issued_rule | proposed_rule |
-//      shaped_policy depending on rule_action).
+//      shaped_policy | took_regulatory_action depending on rule_action).
 //   3. Lobbying cross-link: any existing lobbying_filing whose
 //      bills_referenced array mentions this rule's RIN or FR citation
 //      gets a lobbied_for relationship from its client to the rule.
@@ -332,13 +332,18 @@ function mapType(doc) {
 
 // ---------------------------------------------------------------------------
 // Map our internal rule_action to the relationship_type used for the
-// agency -> outcome edge. The CHECK constraint allows issued_rule,
-// proposed_rule, and shaped_policy. Withdrawals and repeals use
-// shaped_policy (closest fit) — the precise action is in metadata.
+// agency -> outcome edge. Withdrawals and repeals use shaped_policy
+// (closest fit) — the precise action is in metadata.
+//
+// A petition notice publishes someone else's request; the agency issued
+// and proposed nothing. It used to fall through to issued_rule, and
+// /regulatory counts issued_rule edges as rules the agency issued. It now
+// gets took_regulatory_action (migration 369), which counts as neither.
 // ---------------------------------------------------------------------------
 function relationshipTypeForRuleAction(ruleAction) {
   if (ruleAction === "proposed") return "proposed_rule";
   if (ruleAction === "withdrawn" || ruleAction === "repealed") return "shaped_policy";
+  if (ruleAction === "petition") return "took_regulatory_action";
   // finalized | amended | executive_action all represent the agency
   // shipping the rule.
   return "issued_rule";
@@ -965,6 +970,7 @@ if (require.main === module) {
 }
 
 module.exports = {
-  docKind, mapStatus, mapType, classifyRuleAction, withdrawnItem, classifySectors, CLASSIFIER_SECTORS,
+  docKind, mapStatus, mapType, classifyRuleAction, withdrawnItem, relationshipTypeForRuleAction,
+  classifySectors, CLASSIFIER_SECTORS,
   SECTOR_KEYWORDS, topicsMatchingRule, filingNamesRule,
 };

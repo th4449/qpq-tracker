@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { classifyRuleAction, withdrawnItem, classifySectors, filingNamesRule } = require("./federal-register.js");
+const { classifyRuleAction, withdrawnItem, relationshipTypeForRuleAction, classifySectors, filingNamesRule } =
+  require("./federal-register.js");
 
 type Doc = { type?: string; action?: string | null; title: string; abstract?: string };
 const doc = (d: Doc) => d;
@@ -243,5 +244,24 @@ describe("filingNamesRule", () => {
 
   it("does not count a short generic title", () => {
     expect(filingNamesRule("issues related to sugar", { title: "Sugar" })).toBe(false);
+  });
+});
+
+describe("relationshipTypeForRuleAction", () => {
+  it("never records a petition notice as a rule the agency issued", () => {
+    const d = doc({
+      type: "Proposed Rule",
+      action: "Notification of petition; reopening of the comment period.",
+      title: "Food Additive Petition From Environmental Defense Fund, et al.; Reopening of the Comment Period",
+    });
+    expect(relationshipTypeForRuleAction(classifyRuleAction(d))).toBe("took_regulatory_action");
+  });
+
+  it("keeps the issuing edges for rules and proposals", () => {
+    expect(relationshipTypeForRuleAction("finalized")).toBe("issued_rule");
+    expect(relationshipTypeForRuleAction("amended")).toBe("issued_rule");
+    expect(relationshipTypeForRuleAction("proposed")).toBe("proposed_rule");
+    expect(relationshipTypeForRuleAction("withdrawn")).toBe("shaped_policy");
+    expect(relationshipTypeForRuleAction("repealed")).toBe("shaped_policy");
   });
 });
