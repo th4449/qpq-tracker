@@ -24,6 +24,9 @@ type CoEvent = {
   member_source_url: string | null;
   day_gap: number; same_direction: boolean;
   company_context_score: number | null; company_contract_amount: number | null; company_lobbying_income: number | null;
+  // One row is one insider's trades in one ticker on one day, lines added up
+  // (migration 409). Partial: a line with no dollar value.
+  insider_lines: number; insider_filings: number; insider_value_partial: boolean;
 };
 type Collapsed = CoEvent & { coTraderCount: number };
 type Baseline = { ticker: string; direction: string; insider_trades: number; span_days: number; covered_days: number; share: number };
@@ -70,14 +73,38 @@ export default async function CoTradingPage() {
   // match. The key includes the disclosed range so two same-day trades of the
   // same ticker in different ranges stay separate; the index card uses the
   // same key (get_insider_trading_index_counts).
-  const groups = new Map<string, Collapsed>();
+  //
+  // Until 2026-12-09 each event was one Form 4 line, and lines from one
+  // insider on one day tied on day_gap, so the amount shown depended on the
+  // order Postgres returned them ($54.5K, $716K or $841.2K for one Lockheed
+  // sale that totals $1.78M). The function now adds an insider's lines per
+  // day and returns a fixed order; ties here go to the larger trade, then the
+  // name, so the row never depends on read order. "+N more insiders" counts
+  // people, not lines.
+  const better = (a: CoEvent, b: CoEvent) =>
+    a.day_gap !== b.day_gap
+      ? a.day_gap < b.day_gap
+      : (a.insider_txn_value ?? -1) !== (b.insider_txn_value ?? -1)
+        ? (a.insider_txn_value ?? -1) > (b.insider_txn_value ?? -1)
+        : `${a.insider_name}|${a.insider_txn_date}` < `${b.insider_name}|${b.insider_txn_date}`;
+  const groups = new Map<string, { best: CoEvent; insiders: Set<string> }>();
   for (const e of events) {
     const key = `${e.member_name}|${e.member_txn_date}|${e.ticker}|${e.member_txn_type}|${e.member_amount_low}-${e.member_amount_high}`;
     const ex = groups.get(key);
-    if (!ex) groups.set(key, { ...e, coTraderCount: 1 });
-    else { ex.coTraderCount += 1; if (e.day_gap < ex.day_gap) { const c = ex.coTraderCount; groups.set(key, { ...e, coTraderCount: c }); } }
+    if (!ex) groups.set(key, { best: e, insiders: new Set([e.insider_name]) });
+    else {
+      ex.insiders.add(e.insider_name);
+      if (better(e, ex.best)) ex.best = e;
+    }
   }
-  const rows = Array.from(groups.values()).sort((a, b) => a.day_gap - b.day_gap || (a.member_txn_date < b.member_txn_date ? 1 : -1));
+  const collapsed: Collapsed[] = Array.from(groups.values()).map((g) => ({ ...g.best, coTraderCount: g.insiders.size }));
+  const rows = collapsed.sort(
+    (a, b) =>
+      a.day_gap - b.day_gap ||
+      b.member_txn_date.localeCompare(a.member_txn_date) ||
+      a.member_name.localeCompare(b.member_name) ||
+      a.ticker.localeCompare(b.ticker),
+  );
 
   const tickers = new Set(rows.map((r) => r.ticker));
   const members = new Set(rows.map((r) => r.member_name));
@@ -186,8 +213,16 @@ export default async function CoTradingPage() {
                         <div className="text-[10px] uppercase tracking-wide text-[#94A3B8] mb-1">Corporate insider <span className="text-[#CBD5E1]">({order})</span></div>
                         <div className="font-medium text-[#10132A]">{r.insider_name}</div>
                         <div className="text-[11px] text-[#94A3B8] mb-1.5">{r.insider_role || "Insider"}{r.coTraderCount > 1 ? ` · +${r.coTraderCount - 1} more insider${r.coTraderCount > 2 ? "s" : ""} in window` : ""}</div>
-                        <div className="text-[13px] text-[#475569]"><DirBadge t={r.insider_txn_type} /> {usd(r.insider_txn_value) ?? "size n/d"} · {fmtDate(r.insider_txn_date)}</div>
-                        {r.insider_source_url ? <a href={r.insider_source_url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#2563EB] hover:text-[#1A3656]">SEC Form 4 →</a> : null}
+                        <div className="text-[13px] text-[#475569]">
+                          <DirBadge t={r.insider_txn_type} />{" "}
+                          {r.insider_txn_value == null ? "size n/d" : `${usd(r.insider_txn_value)}${r.insider_value_partial ? " or more" : ""}`} · {fmtDate(r.insider_txn_date)}
+                          {r.insider_lines > 1 ? (
+                            <span className="text-[11px] text-[#94A3B8]">
+                              {" "}({r.insider_lines} {r.insider_txn_type === "buy" ? "purchases" : "sales"} that day{r.insider_filings > 1 ? `, ${r.insider_filings} filings` : ""}, added up)
+                            </span>
+                          ) : null}
+                        </div>
+                        {r.insider_source_url ? <a href={r.insider_source_url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#2563EB] hover:text-[#1A3656]">{r.insider_filings > 1 ? `SEC Form 4 (first of ${r.insider_filings}) →` : "SEC Form 4 →"}</a> : null}
                       </div>
                     </div>
                     <div className="mt-3 text-[11px] text-[#64748B] leading-relaxed">
@@ -209,7 +244,9 @@ export default async function CoTradingPage() {
 
           <p className="text-[11px] text-[#94A3B8] mt-4 leading-relaxed">
             Member trades come from STOCK Act periodic transaction reports (amounts disclosed only as ranges). Insider
-            trades come from SEC Form 4 filings (exact share counts; a dollar value where the filing provides one). A match
+            trades come from SEC Form 4 filings (exact share counts; a dollar value where the filing provides one). An
+            insider&apos;s trades in one ticker on one day are added up; an amended filing (4/A) counts only when no original
+            filing exists for that day, because most amendments restate a line already filed. A match
             means both traded the same ticker the same direction within {WINDOW_DAYS} days. The baseline counts open-market buys and sells only (grants, option exercises and
             tax-withholding sales are excluded) and leaves out two Form 3 rows dated in the future.
           </p>
