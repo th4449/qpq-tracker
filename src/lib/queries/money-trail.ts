@@ -103,6 +103,15 @@ function normaliseVote(v: string | null | undefined): string | null {
   return u;
 }
 
+// First day of the two-year Congress (or biennial session) that contains a
+// date: January 3 of the odd year on or before it. Federal bills die at the
+// end of their Congress, so a gift dated before this day predates the bill.
+export function bienniumStart(isoDate: string): string {
+  const y = Number(isoDate.slice(0, 4));
+  const start = y % 2 === 1 ? y : y - 1;
+  return `${start}-01-03`;
+}
+
 // Given a donor's advocacy position and a recipient's vote, return the
 // alignment classification.
 function classifyAlignment(
@@ -214,13 +223,13 @@ export async function getMoneyTrail(
   // (audit finding 7).
   const { data: rawAdvocacy } = await supabase
     .from("relationships")
-    .select("source_entity_id, target_outcome_id, relationship_type, metadata")
+    .select("source_entity_id, target_outcome_id, relationship_type, metadata, date")
     .in("source_entity_id", counterpartyArr)
     .not("target_outcome_id", "is", null)
     .in("relationship_type", ["advocated_for", "opposed", "advocated_against"]);
 
   // Normalise to { source -> [(outcome_id, position)] }.
-  const advocacyMap = new Map<string, { outcomeId: string; position: "advocated_for" | "opposed" }[]>();
+  const advocacyMap = new Map<string, { outcomeId: string; position: "advocated_for" | "opposed"; date: string | null }[]>();
   for (const r of rawAdvocacy ?? []) {
     if (isInferredStanceEdge(r.metadata)) continue;
     const pos: "advocated_for" | "opposed" =
@@ -228,7 +237,7 @@ export async function getMoneyTrail(
         ? "opposed"
         : "advocated_for";
     if (!advocacyMap.has(r.source_entity_id)) advocacyMap.set(r.source_entity_id, []);
-    advocacyMap.get(r.source_entity_id)!.push({ outcomeId: r.target_outcome_id, position: pos });
+    advocacyMap.get(r.source_entity_id)!.push({ outcomeId: r.target_outcome_id, position: pos, date: r.date ?? null });
   }
 
   const allOutcomeIds = new Set<string>();
@@ -325,10 +334,20 @@ export async function getMoneyTrail(
       : null;
 
     let best: Omit<MoneyTrailRow, "trailStrength"> | null = null;
-    for (const a of advocacyList) {
+    // Only a person can cast a vote. A gift to a PAC, party or company is
+    // never paired with a bill: "no recorded vote" beside a super PAC said
+    // nothing, and it set a 2023 gift next to a 2025 bill (audit 2026-12-08,
+    // Moreno -> MAGA Inc).
+    const recipientCanVote = recipient.type === "person";
+    for (const a of recipientCanVote ? advocacyList : []) {
       const outcome = outcomeMap.get(a.outcomeId);
       if (!outcome) continue;
       const vote = voteMap.get(`${d.recipient_id}:${a.outcomeId}`);
+      // A gift made before the two-year Congress or session in which the
+      // bill was voted on (or, with no vote, in which the position was
+      // recorded) predates the bill, so it is not set beside it.
+      const reference = vote?.date ?? a.date;
+      if (d.date && reference && d.date < bienniumStart(reference)) continue;
       const recipientVote = normaliseVote(vote?.position ?? null);
       const alignment = classifyAlignment(a.position, recipientVote);
       const candidate = {
@@ -356,7 +375,8 @@ export async function getMoneyTrail(
       }
     }
     if (!best) {
-      // Advocacy edges pointed at outcomes that no longer exist.
+      // No pairing survived: the recipient cannot vote, the gift predates
+      // the bill, or the advocacy edges point at outcomes that no longer exist.
       const base = {
         donor,
         recipient,

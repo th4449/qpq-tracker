@@ -57,8 +57,8 @@ export const STATE_PAGES: Record<string, StatePage> = {
       "Who paid for the data centers in Texas: Oncor, Vistra, NRG and CenterPoint PACs to Gov. Abbott and the authors of SB 6, the sales-tax exemption that survived, the 2026 permit halt, and the Hood County fight over eight proposed data centers. Every figure from Texas Ethics Commission filings.",
     findings: `${F}#s-6-3`,
     lede: [
-      <>Texas bars companies from giving to candidates. The money moves through PACs, and separately through executives&rsquo; own cheques. Oncor&rsquo;s state PAC gave Gov. Greg Abbott $300,000, Vistra&rsquo;s $150,000 and NRG&rsquo;s $75,000. Oncor&rsquo;s chief executive gave him $655,000 personally and Energy Transfer&rsquo;s chairman $2.26M. Executive money is a different money type and sits outside the payer total on this page.</>,
-      <>Sen. Phil King wrote SB 1015 in 2023, which let Oncor file for rate increases twice a year, and SB 6 in 2025, the large-load interconnection law. Oncor&rsquo;s PAC gave him $30,000. Oncor&rsquo;s chief executive gave him $20,000 nine days after SB 1015 was signed and $20,000 ten days after SB 6 was signed, each in the first week after the post-session fundraising moratorium lifted. Every gatekeeper of SB 6 took utility PAC money in 2023 to 2026. No repeal of the sales-tax exemption reached a floor.</>,
+      <>Texas bars corporate gifts to candidates. Most company money reaches them through PACs, and executives give separately with their own cheques. Oncor&rsquo;s state PAC gave Gov. Greg Abbott $300,000, Vistra&rsquo;s $150,000 and NRG&rsquo;s $75,000. Black Mountain Power&rsquo;s $500,000 to him in November 2025 and Skybox Datacenters&rsquo; $25,000 are filed as from the companies. Oncor&rsquo;s chief executive gave him $655,000 personally and Energy Transfer&rsquo;s chairman $2.26M. Executive money is a different money type and sits outside the payer total on this page.</>,
+      <>Sen. Phil King wrote SB 1015 in 2023, which let Oncor file for rate increases twice a year, and SB 6 in 2025, the large-load interconnection law. Oncor&rsquo;s PAC gave him $30,000. Oncor&rsquo;s chief executive gave him $20,000 nine days after SB 1015 was signed and $20,000 ten days after SB 6 was signed, each within the first nine days after the post-session fundraising moratorium lifted. Every gatekeeper of SB 6 took utility PAC money in 2023 to 2026. No repeal of the sales-tax exemption reached a floor.</>,
       <>The exemption stands. The Comptroller put its cost at more than $1.3B in fiscal 2026 and $3.2B over two years. Then the money and the policy parted. In June 2026 Abbott told the utility commission that data centers must bring their own power and pay their own costs. At the end of June he said they should be prohibited from rural neighborhoods. On August 3 he ordered an audit of ERCOT&rsquo;s interconnection queue. On September 21 he directed TCEQ to halt data center permits until the audits finish.</>,
       <>Meta&rsquo;s treasury money went to Forge the Future, its own Texas committee: $1.37M in February 2026. Meta, Google and Crusoe gave nothing to Abbott, Patrick, King, Schwertner or Hunter in the filings.</>,
     ],
@@ -101,8 +101,8 @@ export const STATE_PAGES: Record<string, StatePage> = {
             <p>
               County officials file their campaign finance reports with the county clerk, not the Texas Ethics Commission. The Tracker holds no
               Hood County commissioner&rsquo;s receipts and makes no claim about them. What it holds is the state filings. Hood County is in
-              Senate District 22 and House District 59. The Senate seat is vacant: Brian Birdwell of Granbury resigned in May 2026 for a
-              Pentagon post, and the special election is on November 3. His filings show{" "}
+              Senate District 22 and House District 59. Brian Birdwell of Granbury held the Senate seat until May 2026, when he resigned
+              for a Pentagon post. The special election to replace him was set for November 3. His filings show{" "}
               <Link href="/entity/33d7f7e9-ff65-4825-a3aa-04339ba2ff7f" className={A}>$8,000 from the payer set</Link> in 2023 to 2026, Oncor&rsquo;s
               state PAC $5,000 and NRG&rsquo;s PAC $3,000. Rep. Shelby Slawson of Stephenville shows{" "}
               <Link href="/entity/03c3c7aa-e59e-439f-bcfd-e7717e5d794e" className={A}>$11,500</Link>: Oncor $6,500 across three cheques, Energy
@@ -140,8 +140,8 @@ export const STATE_PAGES: Record<string, StatePage> = {
     findings: `${F}#s-6-3`,
     lede: [
       <>Georgia Power gave Gov. Brian Kemp&rsquo;s leadership committee $1,125,000 in six gifts from November 2023 to June 2026. $50,000 came before his veto of HB 1192. $1,075,000 came after it. The Data Center Coalition lobbied for the veto.</>,
-      <>HB 1192 would have suspended the data center sales-tax exemption for two years. The House passed it 96-71 and the Senate 29-22. Kemp vetoed it on May 7, 2024. The exemption is preserved through 2031. About 20 data center bills failed in 2026.</>,
-      <>The Public Service Commission then certified about 10 gigawatts of new generation on data center demand. In November 2025 voters removed the commission&rsquo;s incumbents at the ballot. Every member&rsquo;s vote on HB 1192 is loaded, so the legislators&rsquo; cards below show the vote beside the money.</>,
+      <>HB 1192 would have suspended the data center sales-tax exemption for two years. The House passed it 96-71 and the Senate 29-22. Kemp vetoed it on May 7, 2024. The exemption is preserved through 2031.</>,
+      <>In November 2025 voters removed the two Public Service Commission incumbents on the ballot. On December 19, 2025, before their successors took office, the commission certified about 10 gigawatts of new generation on data center demand. About 20 data center bills then failed in the 2026 session. Every member&rsquo;s vote on HB 1192 is loaded, so the legislators&rsquo; cards below show the vote beside the money.</>,
     ],
     keywords: ["Georgia Power", "Brian Kemp", "HB 1192", "Public Service Commission"],
   },
@@ -153,7 +153,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
     lede: [
       <>The payer of record in Louisiana is Entergy, through its PAC, with Cleco behind it. On August 20, 2025 the Public Service Commission voted 4-1 to approve three gas plants, 2,200 megawatts, for Meta&rsquo;s Hyperion site. An Entergy vice president wrote the motion the moving commissioner adopted. Each commissioner&rsquo;s filings list the payer set among their donors.</>,
       <>Entergy says Meta pays. The contract runs 15 years against a plant that lasts about 30. In April 2026 the commission fast-tracked a second Meta certification 4-1 without a judge&rsquo;s recommendation. In August it vacated the subpoena for Meta&rsquo;s load data, 3-1.</>,
-      <>The Legislature passed HB 827 83-4 and 35-0 in 2024, a 20-year sales and use tax rebate worth about $3.3B to Meta by one estimate. Meta&rsquo;s first Louisiana gifts came sixteen months later: $24,000 to Gov. Landry in October 2025 and $76,000 to the state Republican Party. The study counts Louisiana&rsquo;s 2023 to 2026 rows; the older filings stay in the database.</>,
+      <>The Legislature passed HB 827 83-4 and 35-0 in 2024, a 20-year sales and use tax rebate worth about $3.3B to Meta by one estimate. Sixteen months later Meta made its first Louisiana gifts since the rebate: $24,000 to Gov. Landry in October 2025 and $76,000 to the state Republican Party. Its only earlier gift in the file is Facebook&rsquo;s $5,000 to Landry in 2016. The study counts Louisiana&rsquo;s 2023 to 2026 rows; the older filings stay in the database.</>,
     ],
     keywords: ["Entergy", "Louisiana Public Service Commission", "Meta Hyperion", "HB 827"],
   },
@@ -163,7 +163,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
       "Pinnacle West, SRP and Google PAC money to Arizona's parties and caucus funds, the Clean Elections commissioners who took almost none of it, Tucson's 7-0 rejection of Project Blue, and the three-year pause on the data center exemption. Every figure from See The Money.",
     findings: `${F}#s-6-3`,
     lede: [
-      <>Arizona&rsquo;s payer money goes mostly to parties and caucus funds. Pinnacle West&rsquo;s PAC gave $741,850, Google&rsquo;s PAC $185,000, all of Google&rsquo;s to party and PAC accounts. Gov. Katie Hobbs took $48,200 from the payer PACs. Corporation Commission candidates run on Clean Elections public funding and took $220 from the payer set.</>,
+      <>The largest recipients of Arizona&rsquo;s payer money are the parties and caucus funds. APS and Pinnacle West gave $1.1M, $741,850 of it through Pinnacle West&rsquo;s PAC. Salt River Project&rsquo;s PAC gave $305,750. Gov. Katie Hobbs took $37,800 from the two PACs. Google&rsquo;s PAC gave $185,000 in Arizona, all of it to party and PAC accounts. Microsoft&rsquo;s PAC gave Hobbs $10,400. Neither PAC is counted as an Arizona payer on this page. Corporation Commission candidates run on Clean Elections public funding and took $220 from the payer set.</>,
       <>Tucson rejected Project Blue 7-0 on August 6, 2025. In June 2026 the Legislature passed HB 4168, which pauses new applications for the data center exemption for three years: House 47-11, Senate 23-5, signed June 13. The exemption was worth about $38.5M a year. 113 applications were filed in the two weeks before the pause took hold.</>,
       <>The legislators&rsquo; votes on HB 4168 are loaded member by member. The sponsors&rsquo; payer money ranges from $7,750 to $12,500.</>,
     ],
@@ -176,7 +176,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
     findings: `${F}#s-6-3`,
     lede: [
       <>AEP&rsquo;s federal PAC gave $257,274 to 55 Ohio committees, among them the House Republican Alliance and Senate President Rob McColley. Amazon, Google, Meta and Oracle give nothing to Ohio state candidates in the Secretary of State&rsquo;s record. Their employees do, in small amounts.</>,
-      <>The same companies opposed AEP Ohio&rsquo;s data center tariff at the Public Utilities Commission. The commission approved it on July 9, 2025 and denied rehearing in September. The companies lost the docket. The utility that paid the politicians won it.</>,
+      <>The same companies opposed AEP Ohio&rsquo;s data center tariff at the Public Utilities Commission. The commission approved it on July 9, 2025 and denied rehearing in September. The companies lost the docket. AEP Ohio won it.</>,
       <>Gov. DeWine signed HB 15 in May 2025 and on July 1 line-item vetoed the budget&rsquo;s end of the data center sales-tax exemption. The exemption cost $1.6B in 2025, eleven times the state&rsquo;s estimate. Four bills to repeal or cap it are pending.</>,
     ],
     keywords: ["AEP", "PUCO", "Mike DeWine", "HB 15"],
@@ -187,7 +187,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
       "The donors on Gov. Shapiro's summer 2026 report and the executive order he signed a week later making data center developers pay their own energy costs. Every figure from the Department of State's filings.",
     findings: `${F}#s-6-3`,
     lede: [
-      <>Pennsylvania is a case where the money and the policy point in opposite directions. Gov. Josh Shapiro&rsquo;s June to September 2026 report lists $100,000 from an Anthropic-associated donor the week before his order, $100,000 from Clayco, $25,000 from Constellation and $25,000 from Cozen O&rsquo;Connor.</>,
+      <>Pennsylvania is a case where the money and the policy point in opposite directions. Gov. Josh Shapiro&rsquo;s June to September 2026 report lists $100,000 from four Anthropic-associated donors the week before his order, $100,000 from Clayco, $25,000 from Exelon&rsquo;s Constellation employee PAC and $25,000 from Cozen O&rsquo;Connor.</>,
       <>On August 18, 2026 he signed Executive Order 2026-05. Developers pay the full energy cost of their projects. Water rules apply. Local approval is required. Nondisclosure agreements are barred. Data centers were removed from the permit fast-track.</>,
       <>The Public Utility Commission&rsquo;s large-load order is the other measure tracked here. The payer rows reconcile to the dollar with the filing the press read.</>,
     ],
@@ -211,7 +211,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
       "WEC Energy Group and Alliant PAC money to Wisconsin's caucus committees and governor, the Public Service Commission's data center tariff, the $458M Port Washington TIF and the first-in-the-nation referendum that answered it. Every figure from the Ethics Commission's system.",
     findings: `${F}#s-6-3`,
     lede: [
-      <>WEC Energy Group&rsquo;s PAC gave $277,925 in candidate money from 2023 to 2026, a figure that matches the company&rsquo;s own disclosure to the dollar for the first three years. Alliant Energy&rsquo;s PAC gave $243,500. The four legislative caucus committees are the largest recipients. Gov. Tony Evers took $60,250.</>,
+      <>WEC Energy Group&rsquo;s PAC gave $277,925 in candidate money from 2023 to 2026, a figure that matches the company&rsquo;s own disclosure to the dollar for the first three years. Alliant Energy&rsquo;s PAC gave $243,500. The two Republican caucus committees took the most. Gov. Tony Evers is next with $57,500, ahead of the two Democratic caucus committees.</>,
       <>The appointed Public Service Commission approved We Energies&rsquo; Very Large Customer tariff in April 2026 and the Alliant contract for Meta&rsquo;s Beaver Dam site in May. Port Washington granted a $458M tax increment district in November 2025. On April 7, 2026 its voters passed the first referendum in the country requiring voter approval of future districts over $10M.</>,
       <>Vantage, Oracle, OpenAI and Meta have no Wisconsin committee. Four Republican legislators announced a bill to repeal the data center sales-tax exemption on October 6, 2026.</>,
     ],
@@ -232,11 +232,11 @@ export const STATE_PAGES: Record<string, StatePage> = {
   TN: {
     title: "Tennessee data center money: who paid, who took it, what the state decided",
     description:
-      "Amazon's $774K in corporate gifts to Tennessee committees, the absence of xAI from the filings, and the 2026 law that lets data centers of 50 MW generate their own power without state or local oversight. Every figure from the Registry of Election Finance.",
+      "Amazon's $774K in corporate gifts to Tennessee committees, the absence of xAI from the filings, and the 2026 law that makes data centers of 50 MW or more pay for their own electrical infrastructure and lets independent producers power them. Every figure from the Registry of Election Finance.",
     findings: `${F}#s-6-3`,
     lede: [
       <>Tennessee allows corporate gifts, and Amazon used them: $773,608 in 337 rows to PACs, caucuses and the leadership of both chambers. xAI, Tesla and SpaceX give no corporate or PAC money to Tennessee state candidates. The Tracker searched for it and found none.</>,
-      <>HB 1847 and SB 2128, Public Chapter 961, let data centers of 50 megawatts or more generate their own power without state or local oversight. Gov. Lee signed it on May 7, 2026. The House sponsor and the governor took nothing from the payer set.</>,
+      <>HB 1847 and SB 2128, Public Chapter 961, bar utilities and municipalities from paying for the electrical infrastructure that serves a data center of 50 megawatts or more. The law also lets independent power producers generate for those data centers and sell to them outside the utility system. Gov. Lee signed it on May 7, 2026. The House sponsor and the governor took nothing from the payer set.</>,
       <>The law codified what had already happened in Memphis. The Shelby County Health Department permitted 15 turbines at xAI&rsquo;s Colossus site in July 2025. The Air Pollution Control Board dismissed the appeal 6-1 in December.</>,
     ],
     keywords: ["Amazon", "xAI", "Colossus", "Public Chapter 961"],
@@ -247,7 +247,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
       "Ameren, Amazon, Vistra, Constellation and Google money to Illinois's four legislative leaders, Meta's $750,000 super PAC, the 2019 incentive that still stands, and the POWER Act that missed its deadline. Every figure from the State Board of Elections.",
     findings: `${F}#s-6-3`,
     lede: [
-      <>Ameren is Illinois&rsquo;s largest payer at $2.17M, then Amazon $674,000, Vistra $598,100, Constellation $548,305 and Google $457,200. The four legislative leaders are the largest recipients: Senate President Don Harmon $303,850 and Speaker Chris Welch $282,600 from the payer set. Gov. Pritzker took nothing. His campaign is self-funded.</>,
+      <>Ameren is Illinois&rsquo;s largest payer at $2.17M, then Amazon $674,000, Vistra $598,100, Constellation $548,305 and Google $457,200. The four legislative leaders are the largest candidate recipients: Senate President Don Harmon $303,850 and Speaker Chris Welch $282,600 from the payer set. Gov. Pritzker took nothing. His campaign is self-funded.</>,
       <>The 2019 data center incentive stands: 34 agreements and $10.67B in committed investment by the state&rsquo;s own 2025 report. The Clean and Reliable Grid Affordability Act, signed January 8, 2026, touches data centers only through backup-generator air rules. The POWER Act, which the Data Center Coalition opposed, missed the May 31, 2026 deadline. Pritzker paused new incentive agreements from July 1, 2026.</>,
       <>Meta put $750,000 into Making Our Tomorrow, its Illinois super PAC, in February 2026. It spent about that much for four House candidates in the March primary. One won.</>,
     ],
@@ -272,7 +272,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
     findings: `${F}#s-6-3`,
     lede: [
       <>Oregon had no contribution limits in this period. Amazon gave $824,750, Portland General Electric $583,250, PacifiCorp $435,500 and Google $221,500. The largest single gifts went to a ballot committee against a sales tax. Gov. Tina Kotek took $132,500 from the payer set.</>,
-      <>HB 3546, the POWER Act, created a separate rate class for data centers of 20 megawatts or more. It passed the House 41-16 and the Senate 18-12 on party lines, and was signed June 16, 2025. The Public Utility Commission set PGE&rsquo;s data center schedule in May 2026 with the Data Center Coalition and Amazon as parties. HB 4084 paused new enterprise-zone authorizations for data centers in 2026, after they took $85M in benefits that year.</>,
+      <>HB 3546, the POWER Act, created a separate rate class for data centers of 20 megawatts or more. It passed the House 41-16, with every Democrat and seven Republicans voting yes. The Senate passed it 18-12 on party lines. Gov. Kotek signed it June 16, 2025. The Public Utility Commission set PGE&rsquo;s data center schedule in May 2026 with the Data Center Coalition and Amazon as parties. HB 4084 paused new enterprise-zone authorizations for data centers in 2026, after they took $85M in benefits that year.</>,
       <>Kotek paused state land actions for data centers in September 2026 and asked the environmental agency to pause their permits until July 2027. Twenty-six legislators&rsquo; votes are loaded from the Legislature&rsquo;s own roll calls.</>,
     ],
     keywords: ["Amazon", "Portland General Electric", "POWER Act", "Tina Kotek", "ORESTAR"],
@@ -295,7 +295,7 @@ export const STATE_PAGES: Record<string, StatePage> = {
       "PG&E, Google, Meta, Edison and Sempra money to California's leaders and ballot committees, the stripped-down study bill and veto of 2025, and the seven data center cost and disclosure laws Newsom signed in September 2026. Every figure from Cal-Access.",
     findings: `${F}#s-6-3`,
     lede: [
-      <>California lets corporations give directly, and the sums are the largest in the study: PG&amp;E $30.4M, Google $14.4M, Meta $13.5M, Edison $12.4M, Sempra $10.1M, Amazon $3.7M. Most of it went to ballot committees. PG&amp;E gave $13.6M to the committee against Tom Steyer&rsquo;s run for governor. Google gave $10M and Meta $6M to California Leads.</>,
+      <>California lets corporations give directly, and the sums are the largest in the study: PG&amp;E $30.4M, Google $14.4M, Meta $13.5M, Edison $12.4M, Sempra $10.1M, Amazon $3.7M. More than half went to three committees that spend in candidate races: California Leads, the CalChamber&rsquo;s JobsPAC and the committee against Tom Steyer&rsquo;s run for governor. PG&amp;E gave that committee $13.6M. Google gave $10M and Meta $6M to California Leads.</>,
       <>Speaker Rivas took $182,200 from the payer set, the Assembly utilities chair $173,200, Gov. Newsom $155,000. In 2025 SB 57 passed only after Assembly Appropriations removed its data center tariff. Newsom vetoed the water-reporting bill the same day.</>,
       <>In 2026 the Legislature sent him seven data center bills: cost-shift tariffs, water and energy disclosure, no environmental-review exemptions. He signed all seven on September 21, 2026. The payer money kept flowing to the same leaders and committee chairs. 204 votes are loaded from the Legislature&rsquo;s own roll-call tables.</>,
     ],

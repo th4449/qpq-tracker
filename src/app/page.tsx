@@ -750,10 +750,14 @@ export default async function HomePage() {
   // State Employee PAC, a separate donor, gave a further $25,000 on
   // 2023-10-04. The old copy said "$1.1 million ... in two cheques", which
   // the rows do not support.
-  const dcFamily = (name: string) =>
-    dataCenterStudy?.study.families.find((f) => f.family === name)?.amt ?? null;
-  const dcDominion = dcFamily("Dominion Energy");
-  const dcPge = dcFamily("PG&E");
+  // The sentence names one state per company, so it reads that state's
+  // amount from by_state. The family total (amt) spans every state: since
+  // West Virginia joined, Dominion's is Virginia plus West Virginia, and the
+  // old copy called that sum its Virginia figure (audit 2026-12-08, F2).
+  const dcFamilyIn = (name: string, st: string) =>
+    dataCenterStudy?.study.families.find((f) => f.family === name)?.by_state?.[st] ?? null;
+  const dcDominion = dcFamilyIn("Dominion Energy", "VA");
+  const dcPge = dcFamilyIn("PG&E", "CA");
   const dcLda = dataCenterStudy?.study.totals.lda_amount ?? null;
   const dcStates = dataCenterStudy?.study.totals.states ?? null;
   const dcYear = (d: string | null | undefined) => (d ? d.slice(0, 4) : null);
@@ -1105,8 +1109,9 @@ export default async function HomePage() {
               </h2>
 
               <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[760px] mb-5">
-                The United Democracy Project&rsquo;s $80.3 million war chest is
-                usually described as pro-Israel donor money. The itemized
+                The United Democracy Project raised $113.9 million in the 2026
+                cycle through November 2026. That money is usually described
+                as pro-Israel donor money. The itemized
                 receipts are more specific. AIPAC&rsquo;s own 501(c)(4) treasury
                 supplied <strong className="text-[#F5EFE6] font-semibold">$30 million</strong>{" "}
                 this cycle, including $25 million on a single day in
@@ -1120,7 +1125,7 @@ export default async function HomePage() {
               <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">
                 <div>
                   <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
-                    $51.6M
+                    $51.5M
                   </div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
                     from AIPAC&rsquo;s own c4 to UDP, 2022&ndash;2026 cycles
@@ -1355,7 +1360,7 @@ export default async function HomePage() {
               causal claim.
             </p>
             <Link
-              href="/explore?start=Fairshake"
+              href="/explore?start=3cdf9a85-2bf8-4d54-9055-8cdf932bda88"
               className="shrink-0 inline-flex items-center gap-2 px-6 py-3 rounded-md bg-[#E0A458] hover:bg-[#C4873A] text-[15px] text-[#1F1410] transition-colors font-display"
             >
               Open this network in the graph
@@ -1629,19 +1634,19 @@ export default async function HomePage() {
                 title: "Follow AIPAC’s money",
                 subtitle: "$150M+ in tracked receipts to AIPAC’s PAC and the United Democracy Project, 2022–2026 cycles, followed into the Democratic primaries",
                 steps: ["Donors", "AIPAC", "United Democracy Project", "Primary challengers", "Votes"],
-                href: "/explore?start=AIPAC",
+                href: "/explore?start=3bd220d4-aa74-4708-a9dd-7123a791a290", // AIPAC PAC, C00797670
               },
               {
                 title: "Trace crypto to the Senate",
                 subtitle: "Fairshake and affiliates spent $135M+ for and against candidates in 2024. See who gave, where it was spent and what legislation followed",
                 steps: ["Crypto firms", "Fairshake PAC", "Senate candidates", "Legislation"],
-                href: "/explore?start=Fairshake",
+                href: "/explore?start=3cdf9a85-2bf8-4d54-9055-8cdf932bda88", // Fairshake, C00835959
               },
               {
                 title: "Defense contractor loop",
                 subtitle: "Defense contractor PACs give to members of the committees that authorize Pentagon spending. Trace the donations beside the USASpending.gov contract awards",
                 steps: ["Lockheed Martin", "PACs", "Armed Services members", "Federal contracts"],
-                href: "/explore?start=Lockheed+Martin",
+                href: "/explore?start=80ffe896-f011-42ce-8001-891e8dba15f6", // Lockheed Martin
               },
             ].map((path) => (
               <Link
@@ -1716,8 +1721,9 @@ export default async function HomePage() {
             expenditures against, and independent expenditures whose filing
             does not record a direction are reported separately and never summed.
             Party, candidate and joint-fundraising committees are not counted
-            as sector donors. Win/loss tallies are withheld until the election
-            results table has been verified. See{" "}
+            as sector donors. These cards show no win/loss tallies. The
+            elections page counts wins only for candidates whose result is
+            sourced. See{" "}
             <Link href="/methodology" className="underline underline-offset-2 hover:text-[#6B1A1A]">methodology</Link>.
           </p>
 

@@ -297,7 +297,7 @@ function StatePanel({ s, onBack }: { s: StudyMapState; onBack: () => void }) {
         <button type="button" onClick={onBack} className="shrink-0 text-[11.5px] text-[#2563EB] hover:underline">All states</button>
       </div>
       <p className="text-[11.5px] text-[#64748B] mt-1">
-        {s.rows} contributions{s.period ? `, ${s.period}` : ""} &middot; {s.politicians} people paid
+        {s.rows} contributions{s.period ? `, ${s.period}` : ""} &middot; {s.politicians} people paid directly
       </p>
       {s.source && <p className="text-[11px] text-[#94A3B8] mt-0.5">Read from the {s.source}.</p>}
 

@@ -675,6 +675,56 @@ function filingDateOf(metadata) {
   return img ? String(img).slice(0, 8) : "";
 }
 
+// The cross-filer rule (see insertDonationDeduped). A PAC-to-PAC payment is
+// on the payer's Schedule B (fec_pac_outflows, "payer") and the recipient's
+// Schedule A (fec_pac_inflows, "recipient").
+const CROSS_FILER_WINDOW_DAYS = 14;
+const CROSS_FILER_SKIP_TYPES = new Set(["independent_expenditure", "electioneering_communication"]);
+
+function ledgerSide(m) {
+  if (m && m.source === "fec_pac_outflows") return "payer";
+  if (m && m.source === "fec_pac_inflows") return "recipient";
+  return null;
+}
+
+// Whether a stored row still counts as a line of its own (the same keys
+// qpq_donation_countable reads, for PAC rows).
+function countsAsOwnLine(m) {
+  if (!m) return true;
+  const on = (k) => m[k] === true || m[k] === "true";
+  return !on("quarantined") && !on("is_conduit_memo") && !on("self_transfer")
+    && (m.superseded_filing === undefined || m.superseded_filing === null);
+}
+
+// Decide what to do with an incoming payer or recipient line, given the rows
+// already stored on the same two records with the same amount within
+// CROSS_FILER_WINDOW_DAYS. The type is not compared: the two loaders type one
+// payment differently. Only rows that still count take part, so a copy set
+// aside earlier does not refuse or absorb a new line. A recipient line beside
+// a counted payer line is a copy; a payer line replaces the nearest counted
+// recipient line. Returns { action: "insert" | "duplicate" } or
+// { action: "replace", id } (the recipient line to be superseded).
+function crossFilerDecision(row, nearby) {
+  const side = ledgerSide(row.metadata);
+  if (!side || CROSS_FILER_SKIP_TYPES.has(row.type || "")) return { action: "insert" };
+  const subId = row.metadata && row.metadata.fec_sub_id;
+  const rows = (nearby || []).filter((r) => !CROSS_FILER_SKIP_TYPES.has(r.type || ""));
+  // The same filed line again, whatever type an earlier pass gave it.
+  if (subId && rows.some((r) => r.metadata && r.metadata.fec_sub_id === subId && ledgerSide(r.metadata) === side)) {
+    return { action: "duplicate" };
+  }
+  const other = rows.filter((r) => {
+    const s = ledgerSide(r.metadata);
+    return s && s !== side && countsAsOwnLine(r.metadata);
+  });
+  if (!other.length) return { action: "insert" };
+  if (side === "recipient") return { action: "duplicate" };
+  const t = row.date ? Date.parse(row.date + "T00:00:00Z") : NaN;
+  const gap = (r) => (r.date && !Number.isNaN(t) ? Math.abs(Date.parse(r.date + "T00:00:00Z") - t) : 0);
+  const pick = other.slice().sort((a, b) => gap(a) - gap(b) || String(a.id).localeCompare(String(b.id)))[0];
+  return { action: "replace", id: pick.id };
+}
+
 // Move one donation row to donations_superseded (migration 203; primary key
 // from 249) and delete it from donations. Returns false and changes nothing
 // if any step fails.
@@ -736,33 +786,41 @@ async function insertDonationDeduped(row) {
   // Schedule B is the itemized record of what the PAC gave, so its line now
   // replaces one copy, nearest date first: the copy is moved to
   // donations_superseded (reversible) and the line is inserted.
-  const ledgerSide = (m) => (m && m.source === "fec_pac_outflows") ? "payer" : (m && m.source === "fec_pac_inflows") ? "recipient" : null;
-  const incomingSide = ledgerSide(row.metadata);
-  if (incomingSide) {
-    let other = twins.filter((r) => { const s = ledgerSide(r.metadata); return s && s !== incomingSide; })
-      .map((r) => ({ id: r.id, gap: 0 }));
-    if (!other.length && row.date && (row.type || "") !== "independent_expenditure") {
+  //
+  // Migration 396 (2026-12-08): 133 pairs, $2.83M, were still counted twice.
+  // The rule compared rows only when both sides carried the same type, and
+  // the two loaders type one transfer differently (the payer's line "pac",
+  // the party committee's receipt "party": Katherine Clark for Congress's
+  // $500,000 to the DCCC building fund). crossFilerDecision now ignores the
+  // type and looks only at rows that still count.
+  if (ledgerSide(row.metadata) && !CROSS_FILER_SKIP_TYPES.has(row.type || "")) {
+    let nearby = existing || [];
+    if (row.date) {
       const d = new Date(row.date + "T00:00:00Z");
       const shift = (days) => new Date(d.getTime() + days * 86400000).toISOString().slice(0, 10);
-      const { data: near } = await supabase
+      const { data: near, error: nearErr } = await supabase
         .from("donations")
         .select("id, date, type, metadata")
         .eq("donor_id", row.donor_id)
         .eq("recipient_id", row.recipient_id)
         .eq("amount", row.amount)
-        .gte("date", shift(-14))
-        .lte("date", shift(14))
-        .limit(50);
-      other = (near || [])
-        .filter((r) => (r.type || "") === (row.type || "") && (() => { const s = ledgerSide(r.metadata); return s && s !== incomingSide; })())
-        .map((r) => ({ id: r.id, gap: Math.abs(Date.parse(r.date + "T00:00:00Z") - d.getTime()) }));
+        .gte("date", shift(-CROSS_FILER_WINDOW_DAYS))
+        .lte("date", shift(CROSS_FILER_WINDOW_DAYS))
+        .limit(200);
+      // A failed lookup inserts nothing. Treating it as "no other side found"
+      // would let a recipient copy of a stored payer line in, counted twice.
+      if (nearErr) {
+        console.warn(`  cross-filer lookup error: ${nearErr.message.slice(0, 160)}`);
+        return "error";
+      }
+      nearby = near || [];
     }
-    if (other.length) {
-      if (incomingSide === "recipient") return "duplicate";
-      const pick = other.sort((a, b) => a.gap - b.gap)[0];
-      const moved = await supersedeDonation(pick.id, `cross-filer rule: recipient-side copy replaced by the payer's own Schedule B line${subId ? ` (fec_sub_id ${subId})` : ""}`);
+    const decision = crossFilerDecision(row, nearby);
+    if (decision.action === "duplicate") return "duplicate";
+    if (decision.action === "replace") {
+      const moved = await supersedeDonation(decision.id, `cross-filer rule: recipient-side copy replaced by the payer's own Schedule B line${subId ? ` (fec_sub_id ${subId})` : ""}`);
       if (!moved) return "duplicate";
-      twins = twins.filter((r) => r.id !== pick.id);
+      twins = twins.filter((r) => r.id !== decision.id);
     }
   }
 
@@ -1203,7 +1261,7 @@ module.exports = {
   personDisplayName, personNameKey, contributorDisplayName,
   canResolveRecipientByName,
   fetchAllByKeyset,
-  insertDonationDeduped, supersedeDonation,
+  insertDonationDeduped, supersedeDonation, crossFilerDecision,
   refreshHomepageStatsCache,
   nonContributionReason, receiptAuditMetadata, isPartnershipParent, isPartnerLineOf,
 };

@@ -101,12 +101,19 @@ export async function getFaraCountry(supabase: ServiceClient, country: string): 
   };
 }
 
-// A country string is a real country when it is short, has no line breaks
-// and is not one of DOJ's non-country buckets. One principal row carries a
-// mis-parsed CSV fragment as its country; it is excluded here and reported.
+// A country string is a real country when it is short, has no line breaks,
+// is not a date and is not one of DOJ's non-country buckets. DOJ writes many
+// country names with a comma ("KOREA, SOUTH", "CONGO, REPUBLIC OF THE"), so a
+// comma is allowed: the old rule called nine real countries malformed and
+// let seven dates through as countries (audit 2026-12-08). One principal row
+// carries a mis-parsed CSV fragment with a line break; it stays excluded.
 const NON_COUNTRY = new Set(["INTERNATIONAL", "UNKNOWN", ""]);
-function isCountry(c: string): boolean {
-  return !NON_COUNTRY.has(c.trim().toUpperCase()) && c.length <= 60 && !/[\r\n,]/.test(c);
+const DATE_SHAPED = /^\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*$/;
+function isMalformed(c: string): boolean {
+  return c.length > 60 || /[\r\n]/.test(c) || DATE_SHAPED.test(c);
+}
+export function isCountry(c: string): boolean {
+  return !NON_COUNTRY.has(c.trim().toUpperCase()) && !isMalformed(c);
 }
 
 // distinctAgents comes from the database: an agent registered for
@@ -118,7 +125,7 @@ export function summarizeFara(countries: CountryCounts[], distinctAgents: number
     countries: countries.filter((c) => isCountry(c.country)).length,
     nonCountryJurisdictions: countries
       .filter((c) => !isCountry(c.country))
-      .map((c) => (c.country.length > 60 || /[\r\n,]/.test(c.country) ? "a malformed value" : c.country || "blank")),
+      .map((c) => (isMalformed(c.country) ? "a malformed value" : c.country || "blank")),
     principals: countries.reduce((n, c) => n + c.principals, 0),
     distinctAgents,
     agentCountryPairs: countries.reduce((n, c) => n + c.agents, 0),

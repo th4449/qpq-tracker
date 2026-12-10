@@ -56,7 +56,7 @@ const KEY_FINDINGS: { title: string; body: string; href: string }[] = [
   {
     title: "In the states, the utility is the payer of record",
     body:
-      "Dominion gave about $33.8M to Virginia candidates and committees from 2023 to October 2026, including $2.89M to the Speaker's campaign and leadership PAC. Georgia's commission then certified about 10 GW for data centers. In Louisiana, an Entergy executive wrote the motion a commissioner adopted to approve 2,200 MW of gas plants for Meta.",
+      "Dominion gave about $33.8M to Virginia candidates and committees from 2023 to October 2026, including $2.89M to the Speaker's campaign and leadership PAC. In December 2025 Georgia's commission certified about 10 GW for data centers. In Louisiana, an Entergy executive wrote the motion a commissioner adopted to approve 2,200 MW of gas plants for Meta.",
     href: "/data-centers/findings#s-6-2",
   },
   {
@@ -181,7 +181,7 @@ export default async function DataCentersPage() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 pt-6 border-t border-[#F5EFE6]/10 max-w-[900px]">
             <Stat n={fmtMoneyShort(totals.amount)} label={`corporate and PAC direct giving in ${totals.states} states' filings, ${fmtNum(totals.rows)} contributions`} footnote />
-            <Stat n={fmtNum(totals.politicians)} label="officeholders and candidates who took it" />
+            <Stat n={fmtNum(totals.politicians)} label="officeholders and candidates paid directly" />
             <Stat n={`${totals.outcomes}`} label={`bills, orders and elections tracked, ${totals.outcomes_enacted} of them enacted`} />
             <Stat n={fmtNum(totals.votes)} label={`recorded votes by ${fmtNum(totals.voters)} legislators on those measures`} />
           </div>
@@ -328,7 +328,7 @@ export default async function DataCentersPage() {
 
       {/* ── 2. Who took it ─────────────────────────────────────────── */}
       <StepHeader id="who-took-it" n="2" title="Who took it" sub="The officeholders and candidates who received the most from the payer set, and what each did on the data center measures: the votes they cast, the bills they authored, the orders they signed or commented on. A card shows each vote with its question, so a nay on a substitute does not read as a nay on the bill. A yea may be for or against the industry's ask. The measure's status says what happened to it.">
-        <span className="text-[12px] text-[#64748B]">{fmtNum(totals.politicians)} people took payer money. The {politicians.length} largest recipients are shown.</span>
+        <span className="text-[12px] text-[#64748B]">{fmtNum(totals.politicians)} people took payer money directly. Gifts to a candidate&rsquo;s committee count only where the database ties the committee to the candidate, so the count runs low. The {politicians.length} largest recipients are shown.</span>
       </StepHeader>
       <div className="grid gap-3 md:grid-cols-2 mb-4">
         {leadPoliticians.map((p, i) => <PoliticianCard key={p.id} p={p} rank={i + 1} />)}
@@ -402,12 +402,17 @@ export default async function DataCentersPage() {
           <div key={s.st} className="min-w-0 rounded-lg border border-[#E2E8F0] bg-white p-4 flex flex-col">
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-[15px] font-semibold text-[#10132A]">
-                <Link href={`/data-centers/${stateSlug(s.st)}`} className="hover:text-[#2563EB] hover:underline">{s.state_name}</Link>
+                {/* A state in the figures has a page only once its page is
+                    written (STATE_PAGES). West Virginia's figures were live
+                    before its page and the link went to a 404. */}
+                {STATE_PAGES[s.st]
+                  ? <Link href={`/data-centers/${stateSlug(s.st)}`} className="hover:text-[#2563EB] hover:underline">{s.state_name}</Link>
+                  : s.state_name}
               </h3>
               <span className="text-[18px] text-[#10132A] tabular-nums font-display">{fmtMoneyShort(s.amount)}</span>
             </div>
             <div className="text-[11.5px] text-[#64748B] mb-3">
-              {fmtNum(s.rows)} contributions, {fmtMonthYear(s.first_date)} to {fmtMonthYear(s.last_date)} &middot; {s.politicians} people paid
+              {fmtNum(s.rows)} contributions, {fmtMonthYear(s.first_date)} to {fmtMonthYear(s.last_date)} &middot; {s.politicians} people paid directly
             </div>
             <div className="text-[10px] uppercase tracking-[0.12em] text-[#94A3B8] mb-1">Largest payers</div>
             <ul className="text-[12px] text-[#1F2937] space-y-0.5 mb-3">
@@ -429,7 +434,9 @@ export default async function DataCentersPage() {
               <span className="text-[#1E6B3A]">{s.outcomes_enacted} enacted</span>
               {s.outcomes_blocked > 0 && <span className="text-[#8B1E1E]">{s.outcomes_blocked} vetoed or failed</span>}
               {s.votes > 0 && <span>{fmtNum(s.votes)} votes</span>}
-              <Link href={`/data-centers/${stateSlug(s.st)}`} className="ml-auto text-[#2563EB] hover:underline">The {s.state_name} page &rarr;</Link>
+              {STATE_PAGES[s.st] && (
+                <Link href={`/data-centers/${stateSlug(s.st)}`} className="ml-auto text-[#2563EB] hover:underline">The {s.state_name} page &rarr;</Link>
+              )}
             </div>
           </div>
         ))}
@@ -459,7 +466,7 @@ export default async function DataCentersPage() {
           four-to-one commission in Plaquemine and a lame-duck county board in Prince William. The bodies with the least public attention carried
           the most consequential votes. And the money reached the people who ran them.
         </PatternCard>
-        <PatternCard title="Voters reversed it">
+        <PatternCard title="Voters pushed back">
           Georgia&rsquo;s PSC incumbents were removed at the ballot in November 2025. Prince William&rsquo;s board
           chair lost her primary seven months after she voted for the Digital Gateway plan. A court voided the three
           rezonings. Port Washington held the

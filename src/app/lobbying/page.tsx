@@ -127,7 +127,11 @@ export default async function LobbyingPage() {
             data is from the MIT/NSF-funded LobbyView project, provided under
             CC-BY-4.0 license. Dollar
             figures represent disclosed lobbying expenditures only and may not
-            capture all influence activity. Revolving door figures come from the
+            capture all influence activity. A client that files its own report
+            includes what it paid outside firms in that report. So client totals
+            count a client&rsquo;s own report for a quarter when it filed one, and
+            the outside firms&rsquo; reports otherwise. The firm reports set aside
+            stay in the filing count and in each firm&rsquo;s income. Revolving door figures come from the
             covered-position field of Senate LDA filings. Bill-level lobbying shows which
             bills were referenced in lobbying filings, not whether the lobbying
             supported or opposed the bill. The &ldquo;By Issue&rdquo; figures count a

@@ -23,6 +23,11 @@ export async function generateStaticParams(): Promise<{ id: string }[]> {
   return [];
 }
 
+// policy_outcomes.id is a uuid. A malformed id is a genuine miss (404); it
+// must not reach Postgres, whose "invalid input syntax" error would now
+// throw as an outage.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -209,12 +214,14 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
+  if (!UUID_RE.test(id)) return { title: "Bill Not Found" };
   const supabase = createServiceClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("policy_outcomes")
     .select("title")
     .eq("id", id)
     .maybeSingle();
+  if (error) throw new Error(`policy_outcomes read failed: ${error.message}`);
 
   if (!data) return { title: "Bill Not Found" };
   return {
@@ -229,14 +236,18 @@ export default async function BillProfilePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if (!UUID_RE.test(id)) notFound();
   const supabase = createServiceClient();
 
-  // Fetch the bill/policy outcome
-  const { data: bill } = await supabase
+  // Fetch the bill/policy outcome. A failed read throws; only a missing
+  // row is a 404. Calling notFound() on an error let ISR cache a 404 for
+  // an hour after an outage.
+  const { data: bill, error: billError } = await supabase
     .from("policy_outcomes")
     .select("*")
     .eq("id", id)
     .maybeSingle();
+  if (billError) throw new Error(`policy_outcomes read failed: ${billError.message}`);
 
   if (!bill) notFound();
   const isFit21 = "/bill/" + id === fit21Bill;
@@ -260,12 +271,14 @@ export default async function BillProfilePage({
   };
   const allVotes: VoteRow[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data: page } = await supabase
+    const { data: page, error: votesError } = await supabase
       .from("votes")
       .select("id, member_entity_id, chamber, vote_position, vote_date, roll_number")
       .eq("outcome_id", id)
       .order("id")
       .range(from, from + 999);
+    // A failed page would cut the tally short and cache it; throw instead.
+    if (votesError) throw new Error(`votes read failed: ${votesError.message}`);
     allVotes.push(...((page ?? []) as VoteRow[]));
     if (!page || page.length < 1000) break;
   }
@@ -867,7 +880,6 @@ export default async function BillProfilePage({
             {isLegislation ? (
               <>
                 <p>No votes or financial data recorded for this bill yet.</p>
-                <p className="text-xs mt-2">Data may be added as ingestion pipelines process this legislation.</p>
               </>
             ) : (
               <>

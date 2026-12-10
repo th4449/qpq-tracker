@@ -124,16 +124,15 @@ export async function getCommitteeInfluenceData(): Promise<CommitteeInfluenceDat
   };
 
   const { data, error } = await supabase.rpc("get_committee_influence_data");
-  if (error || !data) {
-    if (error) console.error("get_committee_influence_data RPC error:", error);
-    // The function does not exist until migration 293 is applied. Do not
-    // fall back to the capped JS aggregation: it produced wrong numbers.
-    return {
-      ...empty,
-      unavailableReason: error
-        ? `aggregate function unavailable (${error.message}); figures are not shown until migration 293 is applied`
-        : "aggregate function returned no data",
-    };
+  // Migration 293 is applied (checked 2026-12-08), so an error here is an
+  // outage, not a missing function. Throw: /committees is ISR, and the
+  // "unavailable" render (which told readers to wait for migration 293) was
+  // cached for an hour. A thrown error renders uncached, and ISR keeps
+  // serving the last good page. Never fall back to the capped JS
+  // aggregation: it produced wrong numbers.
+  if (error) throw new Error(`get_committee_influence_data failed: ${error.message}`);
+  if (!data) {
+    return { ...empty, unavailableReason: "no committee figures were returned" };
   }
 
   const payload = data as RpcPayload;

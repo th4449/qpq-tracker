@@ -56,6 +56,7 @@
 // Usage:
 //   DRY_RUN=1 node scripts/score/crypto-anomaly-score.js
 //   node scripts/score/crypto-anomaly-score.js
+//   EVENT_IDS=<uuid>,<uuid> node scripts/score/crypto-anomaly-score.js   (those events only)
 
 const fs = require('fs');
 const path = require('path');
@@ -399,8 +400,13 @@ async function influenceForEvent(event, symbol){
 
 async function main(){
   const DRY_RUN = process.env.DRY_RUN === '1';
-  const { data: events, error } = await client().from('crypto_policy_events').select('*').order('event_date');
+  const { data: allEvents, error } = await client().from('crypto_policy_events').select('*').order('event_date');
   if (error) throw error;
+  // EVENT_IDS=id1,id2 re-scores only those events (for example after a date
+  // correction) and leaves every other row as it is.
+  const only = (process.env.EVENT_IDS || '').split(',').map(s=>s.trim()).filter(Boolean);
+  const events = only.length ? allEvents.filter(e => only.includes(e.id)) : allEvents;
+  if (only.length && events.length !== only.length) throw new Error(`EVENT_IDS: found ${events.length} of ${only.length} events`);
   console.log(`Events: ${events.length}. Benchmark basket requested: ${BENCH.join(', ')}.`);
 
   const rows = []; let scored=0, skipped=0;

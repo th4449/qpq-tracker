@@ -181,9 +181,16 @@ export default async function InvestigationPage({
             {curated.description}
           </p>
           <p className="text-[11px] text-[#94A3B8] leading-relaxed max-w-2xl mt-3">
-            Dollar figures are reconciled to the records held in this database. Each one says what it
-            measures. The trail shows who gave, who spent for or against whom, and what was enacted, with
-            dates. It does not establish that one caused another.
+            Dollar figures are reconciled to the records held in this database as of{" "}
+            {new Date(`${curated.figuresAsOf}T00:00:00Z`).toLocaleDateString("en-US", {
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+              timeZone: "UTC",
+            })}
+            . Totals grow as new filings load. Each figure says what it measures. The trail shows who gave,
+            who spent for or against whom, and what was enacted, with dates. It does not establish that one
+            caused another.
           </p>
         </div>
 

@@ -45,6 +45,33 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
+// Where the donation records held here begin. Checked 2026-12-08: three
+// stray rows before 2015, about 5,000 a year in 2015-2018, about 45,000 a
+// year in 2019-2022, then 589,000 in 2023 and 1.0M in 2024. A giving window
+// that starts before 2023 undercounts, and one that ends before 2015 has
+// nothing to count. The spending cache only stamps where the records end
+// (donations_through), so the start is fixed here.
+const DONATIONS_FROM = "2015-01-01";
+const DONATIONS_DENSE_FROM = "2023-01-01";
+
+type Coverage = "none" | "partial" | "full";
+
+// The first LDA filing year held here (2023 as of 2026-12-08). Read live so
+// a backfill moves it. A read error throws rather than hiding the note.
+async function getLobbyingFirstYear(
+  supabase: ReturnType<typeof createServiceClient>,
+): Promise<number | null> {
+  const { data, error } = await supabase
+    .from("lobbying_filings")
+    .select("filing_year")
+    .not("filing_year", "is", null)
+    .order("filing_year", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`lobbying_filings first year read failed: ${error.message}`);
+  return data?.filing_year != null ? Number(data.filing_year) : null;
+}
+
 const STANCE_BADGE: Record<PolicyPosition, string> = {
   support: "bg-green-100 text-green-800",
   oppose: "bg-red-100 text-red-800",
@@ -89,7 +116,10 @@ export default async function PolicyEventDetailPage({
 }) {
   const { slug } = await params;
   const supabase = createServiceClient();
-  const event = await getPolicyEventBySlug(supabase, slug);
+  const [event, lobbyingFirstYear] = await Promise.all([
+    getPolicyEventBySlug(supabase, slug),
+    getLobbyingFirstYear(supabase),
+  ]);
   if (!event) notFound();
 
   const s = event.spending;
@@ -109,6 +139,33 @@ export default async function PolicyEventDetailPage({
   const coverageGap = Boolean(
     event.event_date && s.donations_through && event.event_date > s.donations_through,
   );
+  // The window can also start before the records do. Lobbying filings held
+  // here start in 2023 and donations thin out before 2023, so an older event
+  // showed $0 as if no money moved. Such a window gets a note, and one that
+  // lies wholly before the records shows "Not covered" instead of $0.
+  const givingCoverage: Coverage =
+    !event.event_date || !windowStart
+      ? "full"
+      : event.event_date < DONATIONS_FROM
+        ? "none"
+        : windowStart < DONATIONS_DENSE_FROM
+          ? "partial"
+          : "full";
+  const eventYear = event.event_date
+    ? new Date(`${event.event_date}T00:00:00Z`).getUTCFullYear()
+    : null;
+  const lobbyingCoverage: Coverage =
+    eventYear === null || lobbyingFirstYear === null
+      ? "full"
+      : eventYear < lobbyingFirstYear
+        ? "none"
+        : eventYear - 1 < lobbyingFirstYear
+          ? "partial"
+          : "full";
+  const givingValue = (v: number) =>
+    givingCoverage === "none" ? "Not covered" : formatCurrency(v);
+  const givingSub = (sub: string) =>
+    givingCoverage === "none" ? `Donation records here start in ${DONATIONS_FROM.slice(0, 4)}` : sub;
   const isFit21 = event.slug === fit21PolicySlug;
   const verifiedRows = isFit21 ? verifiedPositions(event.curated_positions) : [];
   const verifiedIds = new Set(verifiedRows.map(p => p.id));
@@ -243,6 +300,16 @@ export default async function PolicyEventDetailPage({
         {coverageGap
           ? " This window extends past the donation records held here, so tracked giving is incomplete for coverage reasons, not because no giving occurred."
           : ""}
+        {givingCoverage === "none"
+          ? ` Donation records held here start in ${DONATIONS_FROM.slice(0, 4)}, so this window has no tracked giving to show.`
+          : givingCoverage === "partial"
+            ? ` Donation records held here are sparse before ${DONATIONS_DENSE_FROM.slice(0, 4)}, so tracked giving in this window undercounts.`
+            : ""}
+        {lobbyingCoverage === "none"
+          ? ` Lobbying filings held here start in ${lobbyingFirstYear}, so this window has no lobbying figures.`
+          : lobbyingCoverage === "partial"
+            ? ` Lobbying filings held here start in ${lobbyingFirstYear}, so the lobbying figure covers only part of this window.`
+            : ""}
         {s.computed_at ? ` Figures computed ${formatDate(s.computed_at.slice(0, 10))}.` : ""}
       </p>
       <div className={`grid grid-cols-2 ${breakdown ? "md:grid-cols-3" : "md:grid-cols-4"} gap-3 mb-8`}>
@@ -250,36 +317,44 @@ export default async function PolicyEventDetailPage({
           <>
             <Tile
               label={`Tracked direct giving to candidates (${sectorList})`}
-              value={formatCurrency(s.total_giving)}
-              sub={`${s.donation_count.toLocaleString()} contributions to person recipients`}
+              value={givingValue(s.total_giving)}
+              sub={givingSub(`${s.donation_count.toLocaleString()} contributions to person recipients`)}
             />
             <Tile
               label={`Transfers to PACs and parties (${sectorList})`}
-              value={formatCurrency(breakdown.pacTransferGiving)}
-              sub={`${breakdown.pacTransferCount.toLocaleString()} contributions to non-person recipients`}
+              value={givingValue(breakdown.pacTransferGiving)}
+              sub={givingSub(`${breakdown.pacTransferCount.toLocaleString()} contributions to non-person recipients`)}
             />
             <Tile
               label="IE support"
-              value={formatCurrency(s.support_giving)}
-              sub={`${breakdown.supportCount.toLocaleString()} independent expenditures for candidates`}
+              value={givingValue(s.support_giving)}
+              sub={givingSub(`${breakdown.supportCount.toLocaleString()} independent expenditures for candidates`)}
             />
             <Tile
               label="IE oppose"
-              value={formatCurrency(s.oppose_spending)}
-              sub={`${breakdown.opposeCount.toLocaleString()} independent expenditures against candidates`}
+              value={givingValue(s.oppose_spending)}
+              sub={givingSub(`${breakdown.opposeCount.toLocaleString()} independent expenditures against candidates`)}
             />
           </>
         ) : (
           <>
             <Tile
               label={`Tracked giving, all recipients incl. PACs (${sectorList})`}
-              value={formatCurrency(s.total_giving)}
-              sub={`${s.donation_count.toLocaleString()} rows; includes transfers to PACs and parties`}
+              value={givingValue(s.total_giving)}
+              sub={givingSub(`${s.donation_count.toLocaleString()} rows; includes transfers to PACs and parties`)}
             />
-            <Tile label="IE oppose" value={formatCurrency(s.oppose_spending)} sub="independent expenditures against candidates" />
+            <Tile label="IE oppose" value={givingValue(s.oppose_spending)} sub={givingSub("independent expenditures against candidates")} />
           </>
         )}
-        <Tile label={`Lobbying (${codeList || "related"})`} value={formatCurrency(s.lobbying_total)} sub={`${s.lobbying_count.toLocaleString()} filings, whole-filing LDA totals`} />
+        <Tile
+          label={`Lobbying (${codeList || "related"})`}
+          value={lobbyingCoverage === "none" ? "Not covered" : formatCurrency(s.lobbying_total)}
+          sub={
+            lobbyingCoverage === "none"
+              ? `LDA filings here start in ${lobbyingFirstYear}`
+              : `${s.lobbying_count.toLocaleString()} filings, whole-filing LDA totals`
+          }
+        />
         <Tile label="Positions on record" value={String(positions.length + verifiedRows.length)} sub={positionsSource} />
       </div>
 
@@ -290,12 +365,14 @@ export default async function PolicyEventDetailPage({
         const max = Math.max(s.total_giving, s.lobbying_total, s.support_giving, s.oppose_spending, breakdown?.pacTransferGiving ?? 0, 1);
         return (
           <div className="mb-8 border border-[#D9DEE4] rounded bg-white p-4">
-            <SpendBar
-              label={breakdown ? `Tracked direct giving to candidates (${sectorList})` : `Tracked giving, all recipients incl. PACs (${sectorList})`}
-              value={s.total_giving}
-              max={max}
-              color="#1A3656"
-            />
+            {givingCoverage !== "none" && (
+              <SpendBar
+                label={breakdown ? `Tracked direct giving to candidates (${sectorList})` : `Tracked giving, all recipients incl. PACs (${sectorList})`}
+                value={s.total_giving}
+                max={max}
+                color="#1A3656"
+              />
+            )}
             {breakdown && breakdown.pacTransferGiving > 0 && (
               <SpendBar label="Transfers to PACs and parties" value={breakdown.pacTransferGiving} max={max} color="#8B9BB4" />
             )}
@@ -305,7 +382,9 @@ export default async function PolicyEventDetailPage({
             {s.oppose_spending > 0 && (
               <SpendBar label="Independent expenditures opposing candidates" value={s.oppose_spending} max={max} color="#B7791F" />
             )}
-            <SpendBar label={`Lobbying (${codeList || "related"})`} value={s.lobbying_total} max={max} color="#64748B" />
+            {lobbyingCoverage !== "none" && (
+              <SpendBar label={`Lobbying (${codeList || "related"})`} value={s.lobbying_total} max={max} color="#64748B" />
+            )}
             <p className="text-[12px] text-[#94A3B8] mt-2">
               {breakdown
                 ? "Giving to candidates, transfers to PACs, independent expenditures and lobbying are separate figures and are not summed."
@@ -367,7 +446,8 @@ export default async function PolicyEventDetailPage({
           <p className="text-[12px] text-[#94A3B8] mb-4">
             Clients with the most reported lobbying spend on {codeList || "related"} issue codes in the
             window around the event. Lobbying reports cover multiple issues, so spend is not
-            attributable to this event alone.
+            attributable to this event alone. A client&rsquo;s own report includes what it paid
+            outside firms, so those firms&rsquo; reports for the same quarter are not added again.
           </p>
           <ul className="divide-y divide-[#E2E8F0] border border-[#D9DEE4] rounded bg-white mb-8">
             {event.top_lobbying_clients.map((c) => (

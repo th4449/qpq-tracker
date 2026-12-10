@@ -39,6 +39,18 @@ describe("summarizeFara", () => {
     expect(s.registrations).toBe(26);
   });
 
+  it("counts DOJ names with a comma and treats dates as malformed", () => {
+    const s = summarizeFara(
+      [
+        { country: "KOREA, SOUTH", principals: 4, agents: 2, totalRegistrations: 6 },
+        { country: "10/12/2022", principals: 1, agents: 1, totalRegistrations: 1 },
+      ],
+      3,
+    );
+    expect(s.countries).toBe(1);
+    expect(s.nonCountryJurisdictions).toEqual(["a malformed value"]);
+  });
+
   it("reports non-country jurisdictions and masks malformed values", () => {
     expect(summarizeFara(COUNTS, 5).nonCountryJurisdictions).toEqual(["INTERNATIONAL", "a malformed value"]);
   });

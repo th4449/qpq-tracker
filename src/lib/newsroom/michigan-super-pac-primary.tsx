@@ -707,8 +707,8 @@ export function MichiganSuperPacPrimaryAnalysis() {
         <E id={ID.aipacPac}>AIPAC&rsquo;s regular PAC</E> gave{" "}
         <E id={ID.stevensCampaign}>Stevens&rsquo; campaign committee</E> the
         standard $10,000 maximum in the 2024 cycle, across two $5,000 checks.
-        That is the ordinary, disclosed kind of support. The super PAC
-        spending then multiplies it a thousandfold.
+        That is the ordinary, disclosed kind of support. UDP&rsquo;s nearly
+        $20 million in this race is about 2,000 times that.
       </p>
 
       <h2 className={H2}>2. What UDP did in the 2024 Democratic primaries</h2>
@@ -911,21 +911,21 @@ export function MichiganSuperPacPrimaryAnalysis() {
         database, so we do not link profile pages for them.
       </p>
 
-      <h2 className={H2}>What to watch next</h2>
+      <h2 className={H2}>Where to follow the filings</h2>
 
       <ul className="list-disc pl-5 mb-4 space-y-2 text-[14px] leading-[1.7] text-[#334155]">
         <li>
-          <strong>August 20:</strong> A Stronger Michigan&rsquo;s next monthly
-          FEC report is due. It gives the first look at who funded its July ad
-          blitz. It arrives more than two weeks after the August 4 primary.
+          <strong>A Stronger Michigan:</strong> its monthly FEC report due
+          August 20 covers its July ad blitz. That report came due more than
+          two weeks after the August 4 primary.
         </li>
         <li>
-          <strong>Daily until the primary:</strong> watch UDP&rsquo;s 24- and
-          48-hour independent-expenditure notices on its{" "}
+          <strong>United Democracy Project:</strong> its 24- and 48-hour
+          independent-expenditure notices are on its{" "}
           <A href="https://www.fec.gov/data/committee/C00799031/?tab=spending">
             FEC filing page
           </A>
-          . Follow the running picture on our{" "}
+          . The running picture is on our{" "}
           <Link
             href="/israel-lobby"
             className="text-[#2563EB] font-medium underline decoration-[#BFDBFE] underline-offset-2 hover:decoration-[#2563EB]"
@@ -933,12 +933,6 @@ export function MichiganSuperPacPrimaryAnalysis() {
             Israel Lobby tracker
           </Link>
           .
-        </li>
-        <li>
-          <strong>After November:</strong> watch whether the committees that spent
-          eight figures selecting a nominee spend comparably against{" "}
-          Mike Rogers. In 2024, UDP&rsquo;s general-election spending
-          was a fraction of its primary spending.
         </li>
       </ul>
 

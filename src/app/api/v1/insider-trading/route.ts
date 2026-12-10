@@ -18,35 +18,48 @@ export async function GET(req: NextRequest) {
   const chamber = params.get("chamber"); // "senate" or "house"
   const ticker = params.get("ticker");
 
-  let query = supabase
-    .from("financial_transactions")
-    .select("*")
-    .order("transaction_date", { ascending: false });
+  let query = supabase.from("financial_transactions").select("*");
 
   if (chamber) query = query.eq("chamber", chamber);
   if (ticker) query = query.eq("ticker", ticker);
 
   // fetchAll throws rather than returning a short read (see fetch-all.ts):
-  // a truncated list here would look like a member simply trading less.
+  // a truncated list here would look like a member simply trading less. It
+  // pages by id (offset paging over a non-unique date order can skip rows),
+  // so the newest-first order is applied after the read.
   let trades;
   try {
-    ({ data: trades } = await fetchAll(query));
+    ({ data: trades } = await fetchAll(query, { idColumn: "id" }));
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "failed to read transactions" },
       { status: 500 },
     );
   }
+  trades.sort((a, b) =>
+    String(b.transaction_date ?? "").localeCompare(String(a.transaction_date ?? "")),
+  );
 
-  // Get member entities
-  const memberIds = Array.from(new Set((trades || []).map((t) => t.member_entity_id)));
-  const { data: members } = await supabase
-    .from("entities")
-    .select("id, name, metadata")
-    .in("id", memberIds.slice(0, 100));
+  // Member entities, read in chunks so every member is covered. The old read
+  // took only the first 100 ids and dropped the trades of everyone else.
+  const memberIds = Array.from(new Set(trades.map((t) => t.member_entity_id))).filter(Boolean);
+  const members: { id: string; name: string; metadata: unknown }[] = [];
+  for (let i = 0; i < memberIds.length; i += 100) {
+    const { data, error } = await supabase
+      .from("entities")
+      .select("id, name, metadata")
+      .in("id", memberIds.slice(i, i + 100));
+    if (error) {
+      return NextResponse.json(
+        { error: `failed to read members: ${error.message}` },
+        { status: 500 },
+      );
+    }
+    members.push(...(data ?? []));
+  }
 
   const memberMap = new Map(
-    (members || []).map((m) => [m.id, { name: m.name, party: (m.metadata as Record<string, unknown>)?.party as string | null }])
+    members.map((m) => [m.id, { name: m.name, party: (m.metadata as Record<string, unknown>)?.party as string | null }])
   );
 
   // Shape response grouped by member
@@ -63,7 +76,9 @@ export async function GET(req: NextRequest) {
   // Summary stats
   const totalTrades = (trades || []).length;
   const totalBuys = (trades || []).filter((t) => t.transaction_type === "purchase").length;
-  const totalSells = totalTrades - totalBuys;
+  // Sales are rows filed as sales. Exchanges are their own transaction type.
+  const totalSells = (trades || []).filter((t) => t.transaction_type === "sale").length;
+  const totalExchanges = (trades || []).filter((t) => t.transaction_type === "exchange").length;
   const tickers = Array.from(new Set((trades || []).map((t) => t.ticker))).sort();
 
   // Estimate total value (midpoint of ranges)
@@ -85,6 +100,7 @@ export async function GET(req: NextRequest) {
       totalTrades,
       totalBuys,
       totalSells,
+      totalExchanges,
       totalMembers: byMember.size,
       totalEstimatedValue: totalValue,
       tickers,

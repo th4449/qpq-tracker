@@ -34,7 +34,7 @@ function formatExact(n: number | null | undefined): string {
 
 function formatDate(d: string | null | undefined): string {
   if (!d) return "";
-  return new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  return new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 function shortAgency(name: string | null): string {

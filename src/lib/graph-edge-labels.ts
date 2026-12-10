@@ -8,7 +8,9 @@ export const EDGE_LABELS: Record<string, string> = {
   benefited: "Benefited from",
   enabled: "Enabled",
   opposed: "Opposed",
-  lobbied_for: "Lobbied for",
+  // An LDA filing says a client lobbied ON an issue or bill, not which way.
+  // The rest of the site says "Lobbied on" (policy-events.ts stanceEdgeLabel).
+  lobbied_for: "Lobbied on",
   employed_by: "Employed by",
   worked_for: "Worked for",
   member_of: "Member of",
@@ -36,3 +38,12 @@ export const EDGE_LABELS: Record<string, string> = {
   met_with: "Met with",
   partnered_with: "Partnered with",
 };
+
+// employed_by carries two different facts. Most rows are LDA retainers:
+// source = the client, target = the lobbying firm, description "Hired <firm>
+// to lobby (<period>)". Those read "Retained", as on the entity profile
+// (audit item 17). The other rows (FARA registrations, PLUM appointments)
+// are genuine employment and keep "Employed by".
+export function isLobbyingRetainer(description: string | null | undefined): boolean {
+  return /\bto lobby\b/i.test(description ?? "");
+}

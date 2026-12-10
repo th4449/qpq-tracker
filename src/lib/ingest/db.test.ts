@@ -709,6 +709,28 @@ describe("donationAlreadyStored", () => {
     expect(await donationAlreadyStored(sb, LINE)).toBe(true);
   });
 
+  it("adds a second identical gift whose stored twin carries a different line id", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    // The tuple lookup finds a row; the follow-up for rows with no line id
+    // (it filters metadata->>fec_sub_id with is(null)) finds none.
+    const { sb } = makeDonationsStub((f) =>
+      f.donor_id === LINE.donorId && !("metadata->>fec_sub_id" in f)
+        ? { data: [{ id: "twin-with-own-line-id" }], error: null }
+        : { data: [], error: null },
+    );
+    expect(await donationAlreadyStored(sb, LINE)).toBe(false);
+  });
+
+  it("still matches an amended re-filing by its transaction id when the line id changed", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb } = makeDonationsStub((f) => {
+      if (f["metadata->>fec_transaction_id"] === "SA11AI.9") return { data: [{ id: "original" }], error: null };
+      if (f.donor_id === LINE.donorId && !("metadata->>fec_sub_id" in f)) return { data: [{ id: "original" }], error: null };
+      return { data: [], error: null };
+    });
+    expect(await donationAlreadyStored(sb, { ...LINE, transactionId: "SA11AI.9" })).toBe(true);
+  });
+
   it("skips the line id lookups when the FEC row has no id, and matches a null date with is()", async () => {
     const { donationAlreadyStored } = await import("./db");
     const { sb, lookups } = makeDonationsStub(() => ({ data: [], error: null }));
