@@ -402,7 +402,12 @@ export default async function DataCentersPage() {
           <div key={s.st} className="min-w-0 rounded-lg border border-[#E2E8F0] bg-white p-4 flex flex-col">
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-[15px] font-semibold text-[#10132A]">
-                <Link href={`/data-centers/${stateSlug(s.st)}`} className="hover:text-[#2563EB] hover:underline">{s.state_name}</Link>
+                {/* A state in the figures has a page only once its page is
+                    written (STATE_PAGES). West Virginia's figures were live
+                    before its page and the link went to a 404. */}
+                {STATE_PAGES[s.st]
+                  ? <Link href={`/data-centers/${stateSlug(s.st)}`} className="hover:text-[#2563EB] hover:underline">{s.state_name}</Link>
+                  : s.state_name}
               </h3>
               <span className="text-[18px] text-[#10132A] tabular-nums font-display">{fmtMoneyShort(s.amount)}</span>
             </div>
@@ -429,7 +434,9 @@ export default async function DataCentersPage() {
               <span className="text-[#1E6B3A]">{s.outcomes_enacted} enacted</span>
               {s.outcomes_blocked > 0 && <span className="text-[#8B1E1E]">{s.outcomes_blocked} vetoed or failed</span>}
               {s.votes > 0 && <span>{fmtNum(s.votes)} votes</span>}
-              <Link href={`/data-centers/${stateSlug(s.st)}`} className="ml-auto text-[#2563EB] hover:underline">The {s.state_name} page &rarr;</Link>
+              {STATE_PAGES[s.st] && (
+                <Link href={`/data-centers/${stateSlug(s.st)}`} className="ml-auto text-[#2563EB] hover:underline">The {s.state_name} page &rarr;</Link>
+              )}
             </div>
           </div>
         ))}
