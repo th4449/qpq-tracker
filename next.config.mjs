@@ -48,6 +48,17 @@ const securityHeaders = [
   },
 ];
 
+// The two-letter code of each state with a page in the data center study,
+// and the page's URL segment. /data-centers/wv was a 404 that the study page
+// itself linked to before West Virginia's page existed (2026-12-10), and it
+// is the address people type. Kept in step with STATE_SLUGS in
+// src/lib/data-centers.ts by src/lib/data-center-redirects.test.ts.
+export const DATA_CENTER_STATE_CODES = {
+  va: "virginia", tx: "texas", ga: "georgia", la: "louisiana", az: "arizona", oh: "ohio", pa: "pennsylvania", in: "indiana",
+  wi: "wisconsin", nc: "north-carolina", tn: "tennessee", il: "illinois", mi: "michigan", or: "oregon", mn: "minnesota", ca: "california",
+  wv: "west-virginia",
+};
+
 const nextConfig = {
   // Do not advertise the framework in every response.
   poweredByHeader: false,
@@ -66,6 +77,12 @@ const nextConfig = {
       // rather than a 404. Temporary, so the URL can come back if it is
       // republished.
       { source: "/newsroom/twenty-two-minutes", destination: "/newsroom", permanent: false },
+      // /data-centers/wv and the other state codes go to the state's page.
+      ...Object.entries(DATA_CENTER_STATE_CODES).map(([code, slug]) => ({
+        source: `/data-centers/${code}`,
+        destination: `/data-centers/${slug}`,
+        permanent: true,
+      })),
     ];
   },
 };
