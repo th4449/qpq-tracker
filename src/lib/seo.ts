@@ -131,14 +131,15 @@ export const DATA_CENTER_STUDY = {
   /**
    * States in the live figures (data_center_study_cache, totals.states). 17
    * since West Virginia joined on 2026-12-07 (migrations 381 to 383). The
-   * report, below in `name` and `description`, keeps the 16 states it was
-   * published with.
+   * report added West Virginia to section 6.3 the same day (section 12.5), so
+   * `name` and `description` below say 17 as well. They follow the report
+   * text, not the cache.
    */
   liveStates: 17,
-  name: "Who Paid for the Data Centers: political money, the politicians who took it, and the policy results in 16 states and Washington, 2023 to 2026",
+  name: "Who Paid for the Data Centers: political money, the politicians who took it, and the policy results in 17 states and Washington, 2023 to 2026",
   shortName: "Who Paid for the Data Centers",
   description:
-    "A QPQ Tracker study of the political money behind the US data center boom. It names the utilities and hyperscalers that paid, the governors, legislators and utility commissioners who took the money, and the sales-tax exemptions, gas-plant certifications, cost-allocation orders, vetoes and votes that followed in 16 states and in Washington. Every figure is checked against the filing system it came from and recorded in a verification log.",
+    "A QPQ Tracker study of the political money behind the US data center boom. It names the utilities and hyperscalers that paid, the governors, legislators and utility commissioners who took the money, and the sales-tax exemptions, gas-plant certifications, cost-allocation orders, vetoes and votes that followed in 17 states and in Washington. Every figure is checked against the filing system it came from and recorded in a verification log.",
   keywords: [
     "data centers",
     "campaign finance",

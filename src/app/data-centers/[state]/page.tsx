@@ -1,6 +1,6 @@
 // src/app/data-centers/[state]/page.tsx
 // One page per state in the data center study (/data-centers/texas and the
-// fifteen others): the state's story in the report, then its own figures
+// sixteen others): the state's story in the report, then its own figures
 // from data_center_study_cache, in the order the national page uses: who
 // paid, who took it, what they decided. Texas carries a Hood County
 // section. The written part is in src/lib/data-center-states.tsx.

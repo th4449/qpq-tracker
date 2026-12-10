@@ -301,4 +301,16 @@ export const STATE_PAGES: Record<string, StatePage> = {
     ],
     keywords: ["PG&E", "Gavin Newsom", "Robert Rivas", "Cal-Access", "SB 57"],
   },
+  WV: {
+    title: "West Virginia data center money: who paid, who took it, what the state decided",
+    description:
+      "AEP, Dominion and FirstEnergy money to the governor and the Speaker behind HB 2014, the 2025 law that bars counties from zoning certified data centers, the coal and gas money beside it, and the permits, certifications and gas-plant order that followed. Every figure from the Secretary of State's campaign finance downloads.",
+    findings: `${F}#s-6-3`,
+    lede: [
+      <>West Virginia&rsquo;s payer money is small, and most of it moves through the utilities&rsquo; PACs: state law bars corporations from giving to candidates. From 2023 to 2026 AEP and its PAC gave West Virginia committees $189,050, Dominion $163,400, FirstEnergy $80,550 and NextEra $40,600. Microsoft&rsquo;s PAC gave $10,300. The coal and gas companies that would fuel the new plants gave $678,386, more than the utilities. Their money is shown on this page but kept out of the payer total.</>,
+      <>Gov. Patrick Morrisey asked for HB 2014 and signed it on April 30, 2025. It lets the Commerce Secretary certify data centers and private microgrids, and it bars counties and towns from zoning, permitting or licensing them. Speaker Roger Hanshaw was the lead sponsor. The payer set gave Morrisey&rsquo;s campaigns $23,400 and his inaugural committee $30,000. Fundamental Data, which plans a gas-powered data center campus in Tucker County, gave the inaugural $5,000 in January 2025.</>,
+      <>In 2026 the Legislature passed the Commerce certification rule and made certified sites pay county fire and ambulance fees. Every local-control bill died in committee. The air permit for Fundamental Data&rsquo;s Tucker County plant survived two appeals. Hanshaw, a Bowles Rice lawyer, appeared for a Fidelis New Energy affiliate defending its Mason County permit in February 2026. On March 16, two days after the session ended, he was listed as Fundamental Data&rsquo;s counsel in the appeal of its Tucker County permit. In November 2026 the Public Service Commission approved FirstEnergy&rsquo;s $2.48B gas plant on a forecast of 1,012 MW of data center load by 2033. Twelve legislators&rsquo; votes are loaded from the Legislature&rsquo;s roll calls.</>,
+    ],
+    keywords: ["HB 2014", "Patrick Morrisey", "Roger Hanshaw", "Fundamental Data", "Appalachian Power", "FirstEnergy"],
+  },
 };

@@ -12,7 +12,7 @@ const INTERNAL = new RegExp(
   [
     "migrations?\\b",
     // Work sessions, not legislative ones: "the 2026 session" and "the reconvened session" are public.
-    "\\b(?:this|federal|Texas|Virginia|Ohio\\/Wisconsin|Ohio|Wisconsin|Illinois|Michigan|Oregon|Minnesota|California|Louisiana|Pennsylvania|Georgia|North Carolina|Indiana|Arizona|Tennessee) session\\b",
+    "\\b(?:this|federal|Texas|West Virginia|Virginia|Ohio\\/Wisconsin|Ohio|Wisconsin|Illinois|Michigan|Oregon|Minnesota|California|Louisiana|Pennsylvania|Georgia|North Carolina|Indiana|Arizona|Tennessee) session\\b",
     "\\bsession notes\\b",
     "\\bsession'?s read\\b",
     "\\bcommits? [0-9a-f]{6,}",

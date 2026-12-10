@@ -1,6 +1,6 @@
 // src/components/data-centers/StudyPieces.tsx
 // The cards and rows the data center study pages share: the national walk
-// (/data-centers) and the sixteen state pages (/data-centers/[state]) draw
+// (/data-centers) and the seventeen state pages (/data-centers/[state]) draw
 // the same payer, politician and measure records from
 // data_center_study_cache, so they render them with the same pieces.
 
@@ -64,7 +64,7 @@ export function PatternCard({ title, children }: { title: string; children: Reac
 const POSITION_INK: Record<string, string> = { yea: "text-[#1E6B3A]", nay: "text-[#8B1E1E]" };
 
 export function shortTitle(t: string): string {
-  const cut = t.replace(/\s*\((Virginia|California|Texas|Georgia|Louisiana|Arizona|Ohio|Pennsylvania|Indiana|Wisconsin|North Carolina|Tennessee|Illinois|Michigan|Oregon|Minnesota)[^)]*\)/, "");
+  const cut = t.replace(/\s*\((West Virginia|Virginia|California|Texas|Georgia|Louisiana|Arizona|Ohio|Pennsylvania|Indiana|Wisconsin|North Carolina|Tennessee|Illinois|Michigan|Oregon|Minnesota)[^)]*\)/, "");
   return cut.length > 110 ? `${cut.slice(0, 107)}…` : cut;
 }
 
@@ -110,7 +110,7 @@ export function PoliticianCard({ p, rank }: { p: StudyPolitician; rank: number }
             <ul className="mt-2 space-y-1.5 text-[12px] text-[#1F2937]">
               {p.edges.map((e, i) => (
                 <li key={`e${i}`} className="flex gap-2">
-                  <span className="shrink-0 text-[#8a6d3b] font-medium">{EDGE_LABELS[e.type] ?? e.type}</span>
+                  <span className="shrink-0 text-[#8a6d3b] font-medium">{EDGE_LABELS[e.type] ?? e.type.replace(/_/g, " ")}</span>
                   <span className="min-w-0">
                     {shortTitle(e.title)}
                     {e.status && <span className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded ${STATUS_COLORS[e.status] ?? "bg-[#F1F5F9] text-[#64748B]"}`}>{STATUS_LABELS[e.status] ?? e.status}</span>}
@@ -186,7 +186,7 @@ export function OutcomeRow({ o }: { o: StudyOutcome }) {
             <span key={`${a.entity_id}-${i}`}>
               {i > 0 && "; "}
               <Link href={`/entity/${a.entity_id}`} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{a.name}</Link>{" "}
-              {EDGE_LABELS[a.type] ?? a.type}
+              {EDGE_LABELS[a.type] ?? a.type.replace(/_/g, " ")}
             </span>
           ))}
           {people.length > 0 && orgs.length > 0 && "; "}
@@ -194,7 +194,7 @@ export function OutcomeRow({ o }: { o: StudyOutcome }) {
             <span key={`${a.entity_id}-${i}`}>
               {i > 0 && "; "}
               <Link href={`/entity/${a.entity_id}`} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{a.name}</Link>{" "}
-              {EDGE_LABELS[a.type] ?? a.type}
+              {EDGE_LABELS[a.type] ?? a.type.replace(/_/g, " ")}
             </span>
           ))}
           {orgs.length > 5 && ` and ${orgs.length - 5} more`}
