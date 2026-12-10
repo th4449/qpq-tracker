@@ -124,8 +124,11 @@ export function graph(...nodes: Record<string, unknown>[]) {
 export const DATA_CENTER_STUDY = {
   /** Published, per the report's status line. */
   published: "2026-10-22",
-  /** Last change to the report text (docs/reports/QPQ-Data-Center-Study.md). */
-  modified: "2026-11-16",
+  /**
+   * Day the latest change to the report text (docs/reports/QPQ-Data-Center-Study.md)
+   * reached main. Update it when that file changes.
+   */
+  modified: "2026-12-10",
   /** Filing window the study reads. */
   temporalCoverage: "2023-01-01/2026-10-20",
   /**
