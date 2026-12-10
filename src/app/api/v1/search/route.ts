@@ -1,6 +1,7 @@
 // src/app/api/v1/search/route.ts
 // Simple entity search endpoint for autocomplete/typeahead.
-// Returns matching entities by name using ILIKE fuzzy matching.
+// Returns entities whose name or alias contains the query, connected
+// records first (search_entities, migration 413).
 //
 // Query params:
 //   q: search query (min 2 chars)
@@ -22,14 +23,23 @@ export async function GET(request: NextRequest) {
 
   const supabase = createServiceClient();
 
-  const { data: entities } = await supabase
-    .from("entities")
-    .select("id, name, type, description")
-    .ilike("name", `%${q}%`)
-    .order("name")
-    .limit(limit);
+  // search_entities (migration 413) matches a record's name or one of its
+  // aliases and puts records that have connections first. The earlier query
+  // took names in alphabetical order, so "AIPAC" returned five empty
+  // contributor-name records and never the committee, whose filed name does
+  // not contain "AIPAC".
+  const { data: entities, error } = await supabase.rpc("search_entities", {
+    p_q: q,
+    p_limit: Number.isFinite(limit) && limit > 0 ? limit : 10,
+  });
 
-  const results = (entities ?? []).map((e) => ({
+  if (error) {
+    console.error("search_entities RPC error:", error);
+    return NextResponse.json({ error: "Search is unavailable" }, { status: 503 });
+  }
+
+  type Row = { id: string; name: string; type: string; description: string | null };
+  const results = ((entities ?? []) as Row[]).map((e) => ({
     id: e.id,
     name: e.name,
     type: e.type,

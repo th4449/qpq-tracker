@@ -223,6 +223,92 @@ function buildOfficialUrl(doc: RegDocument): string {
 // Main pipeline
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Agency resolution (2026-12-09)
+//
+// Regulations.gov names an agency by its docket code ("DOI", "FMCS"). The
+// Federal Register loader names it in full ("Department of the Interior").
+// Migration 399 merged 59 code rows into the full-name rows and left each
+// code as an internal_key alias, but a code the loader had not met before
+// still minted a new row: DOI and FMCS appeared on 2026-12-09 and /regulatory
+// went from 258 agencies to 260.
+//
+// Now a code with no row is matched through the Federal Register agency
+// list (short_name -> slug -> the entity carrying that fr_agency_slug). The
+// code becomes an alias on that row. A code with no single match creates
+// nothing: the rule is still stored, without an agency edge, and the code is
+// reported in the run result for a person to map. Ten short names are shared
+// by two Federal Register agencies (FS is the Forest Service and the Fiscal
+// Service); those never resolve here.
+// ---------------------------------------------------------------------------
+
+type FrAgency = { short_name?: string | null; slug?: string | null };
+
+const FR_AGENCIES_URL = "https://www.federalregister.gov/api/v1/agencies.json";
+
+/** The Federal Register slug for a docket code, or null unless exactly one
+ *  agency carries that short name. */
+export function frSlugForDocketCode(code: string, agencies: FrAgency[]): string | null {
+  const want = code.trim().toUpperCase();
+  if (!want) return null;
+  const hits = agencies.filter(
+    (a) => (a.short_name ?? "").trim().toUpperCase() === want && a.slug,
+  );
+  return hits.length === 1 ? (hits[0].slug as string) : null;
+}
+
+async function fetchFrAgencies(): Promise<FrAgency[]> {
+  const res = await fetch(FR_AGENCIES_URL, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Federal Register agencies: HTTP ${res.status}`);
+  return (await res.json()) as FrAgency[];
+}
+
+/** The id of the agency row for a docket code, or null when none can be
+ *  named with confidence. Never inserts a row. */
+async function resolveAgencyForDocketCode(
+  sb: SupabaseClient,
+  code: string,
+  frAgencies: () => Promise<FrAgency[]>,
+): Promise<string | null> {
+  const key = `agency:${code}`;
+  const { data: byKey, error: keyErr } = await sb
+    .from("entities")
+    .select("id")
+    .filter("external_ids->>internal_key", "eq", key)
+    .limit(1);
+  if (keyErr) throw keyErr;
+  if (byKey && byKey.length > 0) return byKey[0].id as string;
+
+  const { data: byAlias, error: aliasErr } = await sb
+    .from("entities")
+    .select("id")
+    .contains("external_ids", { internal_key_aliases: [key] })
+    .limit(1);
+  if (aliasErr) throw aliasErr;
+  if (byAlias && byAlias.length > 0) return byAlias[0].id as string;
+
+  const slug = frSlugForDocketCode(code, await frAgencies());
+  if (!slug) return null;
+  const { data: bySlug, error: slugErr } = await sb
+    .from("entities")
+    .select("id, external_ids")
+    .eq("type", "government_body")
+    .filter("external_ids->>fr_agency_slug", "eq", slug)
+    .limit(2);
+  if (slugErr) throw slugErr;
+  if (!bySlug || bySlug.length !== 1) return null;
+
+  const row = bySlug[0] as { id: string; external_ids: Record<string, unknown> | null };
+  const ext = row.external_ids ?? {};
+  const prior = Array.isArray(ext.internal_key_aliases) ? (ext.internal_key_aliases as string[]) : [];
+  const { error: updErr } = await sb
+    .from("entities")
+    .update({ external_ids: { ...ext, internal_key_aliases: Array.from(new Set([...prior, key])) } })
+    .eq("id", row.id);
+  if (updErr) throw updErr;
+  return row.id;
+}
+
 export async function runRegulationsGov(
   sb: SupabaseClient,
   apiKey: string,
@@ -230,6 +316,9 @@ export async function runRegulationsGov(
   const log: string[] = [];
   let totalOutcomes = 0;
   let totalRelationships = 0;
+  const unmatchedAgencyCodes = new Set<string>();
+  let frAgencyList: Promise<FrAgency[]> | null = null;
+  const frAgencies = () => (frAgencyList ??= fetchFrAgencies());
 
   // Track document IDs we have already processed in this run to avoid
   // duplicate work when the same document appears across keyword searches.
@@ -269,7 +358,10 @@ export async function runRegulationsGov(
                 title: attrs.title.slice(0, 500),
                 description,
                 type,
-                date: detail?.effectiveDate?.slice(0, 10) ?? postedDate,
+                // Dated by when the rule was posted, not when it takes
+                // effect. An effective date in the future put three rules
+                // dated 2027 on the trades chart (migration 410).
+                date: postedDate,
                 status,
                 official_url: officialUrl,
                 bill_slug: slug,
@@ -281,37 +373,52 @@ export async function runRegulationsGov(
                   fr_doc_num: detail?.frDocNum ?? attrs.frDocNum ?? null,
                   rin: detail?.rin ?? null,
                   posted_date: postedDate,
+                  effective_on: detail?.effectiveDate?.slice(0, 10) ?? null,
                   sectors: sector.sectors,
                 },
               });
               totalOutcomes++;
 
-              // Upsert the agency as an entity (Government Body type)
+              // Upsert the agency as an entity (Government Body type).
+              // Migration 399 merged the docket-code rows ("FDA", "DOJ") into
+              // the Federal Register rows for the same agencies; agency:<code>
+              // is now an internal_key alias on those rows, so this call finds
+              // them. No description is passed: upsertEntity overwrites the
+              // description whenever one is given, and "Federal agency FDA"
+              // replaced the written ones on 21 agencies before.
               const agencyKey = `agency:${attrs.agencyId}`;
-              const agencyId = await upsertEntity(sb, {
-                name: attrs.agencyId,
-                type: "government_body",
-                description: `Federal agency ${attrs.agencyId}`,
-                internal_key: agencyKey,
-                sectors: sector.sectors,
-                external_ids: { agency_id: attrs.agencyId },
-                metadata: { source: "regulations_gov" },
-              });
+              const knownAgency = await resolveAgencyForDocketCode(sb, attrs.agencyId, frAgencies);
+              if (!knownAgency) {
+                unmatchedAgencyCodes.add(attrs.agencyId);
+                log.push(`  -> no agency row for docket code ${attrs.agencyId}; rule stored without an agency edge`);
+              } else {
+                // Finds the row resolved above (by key or alias) and merges
+                // sectors. No metadata is passed: the row belongs to the
+                // Federal Register loader, and a merged metadata.source would
+                // relabel it.
+                const agencyId = await upsertEntity(sb, {
+                  name: attrs.agencyId,
+                  type: "government_body",
+                  internal_key: agencyKey,
+                  sectors: sector.sectors,
+                  external_ids: { agency_id: attrs.agencyId },
+                });
 
-              // Create relationship: agency issued/proposed the rule
-              const relType =
-                attrs.documentType === "Rule"
-                  ? "issued_rule"
-                  : "proposed_rule";
-              await upsertRelationship(sb, {
-                source_entity_id: agencyId,
-                target_outcome_id: outcomeId,
-                relationship_type: relType,
-                description: `${attrs.agencyId} ${relType.replace("_", " ")}: ${attrs.title.slice(0, 200)}`,
-                date: postedDate,
-                source_url: officialUrl,
-              });
-              totalRelationships++;
+                // Create relationship: agency issued/proposed the rule
+                const relType =
+                  attrs.documentType === "Rule"
+                    ? "issued_rule"
+                    : "proposed_rule";
+                await upsertRelationship(sb, {
+                  source_entity_id: agencyId,
+                  target_outcome_id: outcomeId,
+                  relationship_type: relType,
+                  description: `${attrs.agencyId} ${relType.replace("_", " ")}: ${attrs.title.slice(0, 200)}`,
+                  date: postedDate,
+                  source_url: officialUrl,
+                });
+                totalRelationships++;
+              }
 
               // Create source citation
               await upsertSource(sb, {
@@ -342,5 +449,14 @@ export async function runRegulationsGov(
 
   log.push(`Total outcomes upserted: ${totalOutcomes}`);
   log.push(`Total relationships created: ${totalRelationships}`);
-  return { success: true, outcomes: totalOutcomes, relationships: totalRelationships, log };
+  if (unmatchedAgencyCodes.size > 0) {
+    log.push(`Docket codes with no agency row: ${[...unmatchedAgencyCodes].sort().join(", ")}`);
+  }
+  return {
+    success: true,
+    outcomes: totalOutcomes,
+    relationships: totalRelationships,
+    unmatched_agency_codes: [...unmatchedAgencyCodes].sort(),
+    log,
+  };
 }

@@ -207,6 +207,23 @@ async function findOrCreateRecipient(opts) {
       _committeeCache.set(fec_committee_id, data.id);
       return data.id;
     }
+    // 1b. An earlier id of the same committee. Filers go on writing the id of
+    //     an earlier committee of the same name (PACs still write C00002931
+    //     for the NRCC, which last filed under it in 2012). When such a record
+    //     was merged into the current one, the earlier id lives on in
+    //     internal_key_aliases; without this lookup the row made a new record
+    //     under the stale id (FEC id corrections of 2026-11-24, migrations 345,
+    //     350 and 351).
+    for (const key of [`fec_committee:${fec_committee_id}`, `fec_candidate_cmte:${fec_committee_id}`, `fec_pac:${fec_committee_id}`]) {
+      const { data: viaAlias } = await supabase
+        .from("entities").select("id")
+        .contains("external_ids", { internal_key_aliases: [key] })
+        .limit(1).maybeSingle();
+      if (viaAlias) {
+        _committeeCache.set(fec_committee_id, viaAlias.id);
+        return viaAlias.id;
+      }
+    }
   }
 
   // 2. Try candidate id (people). A member of Congress carries every FEC
@@ -381,8 +398,9 @@ async function insertDisbursement(row, pacId, recipientId, cycle = CYCLE) {
 // (PAC -> targeted candidate). type='independent_expenditure'.
 // ---------------------------------------------------------------------------
 async function insertIndependentExpenditure(row, pacId, recipientId, cycle = CYCLE) {
-  const amount = Math.abs(Number(row.expenditure_amount || 0));
-  if (amount < MIN_AMOUNT) return false;
+  // Apply the minimum to the magnitude and preserve signed FEC adjustments.
+  const amount = Number(row.expenditure_amount || 0);
+  if (!Number.isFinite(amount) || Math.abs(amount) < MIN_AMOUNT) return false;
   const date = row.expenditure_date || null;
   const subId = row.sub_id || null;
   if (DRY_RUN) return true;
@@ -581,7 +599,7 @@ async function processScheduleE(pac, { cycle = CYCLE, maxPages = MAX_PAGES, cove
   let total = 0;
   let notices = 0;
   for (const row of kept) {
-    total += Math.abs(Number(row.expenditure_amount || 0));
+    total += Number(row.expenditure_amount || 0);
     if (row.is_notice) notices++;
     const recipientId = await findOrCreateRecipient({
       fec_committee_id: null,

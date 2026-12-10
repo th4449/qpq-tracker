@@ -440,7 +440,7 @@ export function InvestigationBuilder() {
                             <span className="text-[10px] text-[#CBD5E1] flex-shrink-0">
                               {new Date(rel.date).toLocaleDateString(
                                 "en-US",
-                                { month: "short", year: "numeric" }
+                                { month: "short", year: "numeric", timeZone: "UTC" }
                               )}
                             </span>
                           )}
@@ -573,7 +573,7 @@ export function InvestigationBuilder() {
                   });
                 }
                 for (const o of investigationData.outcomes) {
-                  const date = o.date_enacted || o.date_introduced;
+                  const date = o.date;
                   if (!date) continue;
                   events.push({
                     date,
@@ -621,6 +621,7 @@ export function InvestigationBuilder() {
                                       month: "short",
                                       day: "numeric",
                                       year: "numeric",
+                                      timeZone: "UTC",
                                     }
                                   )}
                                 </span>

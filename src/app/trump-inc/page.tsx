@@ -50,6 +50,9 @@ export type TrumpPac = {
   description: string | null;
   totalReceived: number;
   donorCount: number;
+  // Part of totalReceived that arrived as a payment processor's line (WinRed)
+  // because the donors behind it are not itemized here (migration 326).
+  viaConduit?: number;
 };
 
 export type TrumpOutcome = {
@@ -130,25 +133,13 @@ async function getTrumpIncData() {
 
   let data: unknown = cached?.payload ?? null;
 
+  // Throw on a read error rather than render zeros: ISR would cache an
+  // empty page for an hour. A thrown error keeps the last good page.
+  if (cacheErr) throw new Error(`trump_inc_cache read failed: ${cacheErr.message}`);
+
   if (!data) {
-    if (cacheErr) console.error("trump_inc_cache read error:", cacheErr);
     const { data: live, error } = await supabase.rpc("get_trump_inc_data");
-    if (error) {
-      console.error("get_trump_inc_data RPC error:", error);
-      return {
-        donors: [] as TrumpDonor[],
-        pacs: [] as TrumpPac[],
-        outcomes: [] as TrumpOutcome[],
-        people: [] as TrumpPerson[],
-        relationships: [] as TrumpRelationship[],
-        totalDonated: 0,
-        committeeTransfers: [] as TrumpCommitteeTransfer[],
-        committeeTransfersTotal: 0,
-        outcomesTaggedTotal: 0,
-        outcomesFederalRegisterBulk: 0,
-        benefits: [] as TrumpBenefit[],
-      };
-    }
+    if (error) throw new Error(`get_trump_inc_data failed: ${error.message}`);
     data = live;
   }
 
@@ -159,6 +150,8 @@ async function getTrumpIncData() {
     people: TrumpPerson[];
     relationships: TrumpRelationship[];
     totalDonated: number;
+    outsideDonorCount?: number;
+    viaConduitTotal?: number;
     committeeTransfers?: TrumpCommitteeTransfer[];
     committeeTransfersTotal?: number;
     outcomesTaggedTotal?: number;
@@ -168,11 +161,15 @@ async function getTrumpIncData() {
 
   return {
     donors: rpc.donors ?? [],
-    pacs: rpc.pacs ?? [],
+    pacs: (rpc.pacs ?? []).map((p) => ({ ...p, totalReceived: Number(p.totalReceived ?? 0), viaConduit: Number(p.viaConduit ?? 0) })),
     outcomes: rpc.outcomes ?? [],
     people: rpc.people ?? [],
     relationships: rpc.relationships ?? [],
     totalDonated: Number(rpc.totalDonated ?? 0),
+    // The payload lists the 300 largest outside donors; the count and the
+    // total cover all of them (migration 321).
+    outsideDonorCount: Number(rpc.outsideDonorCount ?? (rpc.donors ?? []).length),
+    viaConduitTotal: Number(rpc.viaConduitTotal ?? 0),
     committeeTransfers: (rpc.committeeTransfers ?? []).map((t) => ({ ...t, amount: Number(t.amount ?? 0), count: Number(t.count ?? 0) })),
     committeeTransfersTotal: Number(rpc.committeeTransfersTotal ?? 0),
     outcomesTaggedTotal: Number(rpc.outcomesTaggedTotal ?? 0),

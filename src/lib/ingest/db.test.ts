@@ -609,3 +609,198 @@ describe("upsertEntity matches an FEC committee on its ID before anything else",
     expect(merged).toEqual({ internal_key: "pac_goldman", fec_committee_id: "C00350744" });
   });
 });
+
+// ---------------------------------------------------------------------------
+// One filed line, one row.
+//
+// The weekly loaders once stored the same Fairshake lines under COINBASE INC,
+// COINBASE and Coinbase, Inc., because the repeat check looked at one donor
+// record only, and it read "two rows match" as "nothing stored".
+// ---------------------------------------------------------------------------
+
+/**
+ * Stub of the surface donationAlreadyStored uses:
+ *   from("donations").select("id").eq(...).eq(...).is(...).limit(1)
+ * `answer` is given every filter the lookup applied and returns its rows.
+ */
+function makeDonationsStub(
+  answer: (filters: Record<string, unknown>) => { data: unknown[] | null; error: unknown },
+) {
+  const lookups: Record<string, unknown>[] = [];
+  const sb = {
+    from(table: string) {
+      expect(table).toBe("donations");
+      const filters: Record<string, unknown> = {};
+      const chain = {
+        select() {
+          return chain;
+        },
+        eq(col: string, val: unknown) {
+          filters[col] = val;
+          return chain;
+        },
+        is(col: string, val: unknown) {
+          filters[col] = val;
+          return chain;
+        },
+        limit() {
+          lookups.push(filters);
+          return Promise.resolve(answer(filters));
+        },
+      };
+      return chain;
+    },
+  };
+  return { sb, lookups };
+}
+
+const LINE = {
+  lineId: "4021420241824800114",
+  donorId: "donor-1",
+  recipientId: "recipient-1",
+  date: "2024-01-31",
+  amount: 15000000,
+};
+
+describe("donationAlreadyStored", () => {
+  it("finds a line stored under another donor record by its FEC line id", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb, lookups } = makeDonationsStub((f) =>
+      f["metadata->>fec_sub_id"] === LINE.lineId ? { data: [{ id: "other" }], error: null } : { data: [], error: null },
+    );
+    expect(await donationAlreadyStored(sb, LINE)).toBe(true);
+    // Answered by the line id alone; the donor record is never consulted.
+    expect(lookups).toHaveLength(1);
+    expect(lookups[0]).not.toHaveProperty("donor_id");
+  });
+
+  it("finds a line whose id was read back onto an early row", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb } = makeDonationsStub((f) =>
+      f["metadata->>fec_line_id_read"] === LINE.lineId ? { data: [{ id: "early" }], error: null } : { data: [], error: null },
+    );
+    expect(await donationAlreadyStored(sb, LINE)).toBe(true);
+  });
+
+  it("falls back to donor, recipient, day and amount when no row carries the line id", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb, lookups } = makeDonationsStub((f) =>
+      f.donor_id === LINE.donorId ? { data: [{ id: "same-tuple" }], error: null } : { data: [], error: null },
+    );
+    expect(await donationAlreadyStored(sb, LINE)).toBe(true);
+    expect(lookups[2]).toEqual({
+      donor_id: LINE.donorId,
+      recipient_id: LINE.recipientId,
+      amount: LINE.amount,
+      date: LINE.date,
+    });
+  });
+
+  it("answers false only when every lookup comes back empty", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb, lookups } = makeDonationsStub(() => ({ data: [], error: null }));
+    expect(await donationAlreadyStored(sb, LINE)).toBe(false);
+    expect(lookups).toHaveLength(3);
+  });
+
+  it("treats a failed lookup as stored, so nothing is added on a failed check", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb } = makeDonationsStub(() => ({ data: null, error: { message: "timeout" } }));
+    expect(await donationAlreadyStored(sb, LINE)).toBe(true);
+  });
+
+  it("adds a second identical gift whose stored twin carries a different line id", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    // The tuple lookup finds a row; the follow-up for rows with no line id
+    // (it filters metadata->>fec_sub_id with is(null)) finds none.
+    const { sb } = makeDonationsStub((f) =>
+      f.donor_id === LINE.donorId && !("metadata->>fec_sub_id" in f)
+        ? { data: [{ id: "twin-with-own-line-id" }], error: null }
+        : { data: [], error: null },
+    );
+    expect(await donationAlreadyStored(sb, LINE)).toBe(false);
+  });
+
+  it("still matches an amended re-filing by its transaction id when the line id changed", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb } = makeDonationsStub((f) => {
+      if (f["metadata->>fec_transaction_id"] === "SA11AI.9") return { data: [{ id: "original" }], error: null };
+      if (f.donor_id === LINE.donorId && !("metadata->>fec_sub_id" in f)) return { data: [{ id: "original" }], error: null };
+      return { data: [], error: null };
+    });
+    expect(await donationAlreadyStored(sb, { ...LINE, transactionId: "SA11AI.9" })).toBe(true);
+  });
+
+  it("skips the line id lookups when the FEC row has no id, and matches a null date with is()", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb, lookups } = makeDonationsStub(() => ({ data: [], error: null }));
+    expect(await donationAlreadyStored(sb, { ...LINE, lineId: null, date: null })).toBe(false);
+    expect(lookups).toHaveLength(1);
+    expect(lookups[0].date).toBeNull();
+  });
+});
+
+describe("donationAlreadyStored on a second record, and lineIdStored", () => {
+  it("finds the gift on the member's own record when asked about the committee's", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb } = makeDonationsStub((f) =>
+      f.recipient_id === "member-1" && f.donor_id === LINE.donorId ? { data: [{ id: "on-member" }], error: null } : { data: [], error: null },
+    );
+    expect(await donationAlreadyStored(sb, { ...LINE, otherRecipientIds: ["member-1"] })).toBe(true);
+    expect(await donationAlreadyStored(sb, LINE)).toBe(false);
+  });
+
+  it("finds the gift under another donor record by its FEC transaction id, day and amount", async () => {
+    const { donationAlreadyStored } = await import("./db");
+    const { sb } = makeDonationsStub((f) =>
+      f["metadata->>fec_transaction_id"] === "SA11AI.77" && f.recipient_id === "member-1"
+        ? { data: [{ id: "other-donor" }], error: null }
+        : { data: [], error: null },
+    );
+    expect(
+      await donationAlreadyStored(sb, { ...LINE, otherRecipientIds: ["member-1"], transactionId: "SA11AI.77" }),
+    ).toBe(true);
+    expect(
+      await donationAlreadyStored(sb, { ...LINE, otherRecipientIds: ["member-1"], transactionId: "SA11AI.78" }),
+    ).toBe(false);
+  });
+
+  it("answers by line id alone before any donor record exists", async () => {
+    const { lineIdStored } = await import("./db");
+    const hit = makeDonationsStub((f) =>
+      f["metadata->>fec_line_id_read"] === "42" ? { data: [{ id: "x" }], error: null } : { data: [], error: null },
+    );
+    expect(await lineIdStored(hit.sb, "42")).toBe(true);
+    expect(await lineIdStored(hit.sb, "43")).toBe(false);
+    expect(await lineIdStored(hit.sb, null)).toBe(false);
+    const failed = makeDonationsStub(() => ({ data: null, error: { message: "timeout" } }));
+    expect(await lineIdStored(failed.sb, "42")).toBe(true);
+  });
+});
+
+describe("line helpers for the weekly loaders", () => {
+  it("reads the FEC line id as text", async () => {
+    const { fecLineId } = await import("./db");
+    expect(fecLineId({ sub_id: 12345 })).toBe("12345");
+    expect(fecLineId({ sub_id: "4062620241962823148" })).toBe("4062620241962823148");
+    expect(fecLineId({ sub_id: "" })).toBeNull();
+    expect(fecLineId({})).toBeNull();
+  });
+
+  it("recognises a memo item", async () => {
+    const { isMemoLine } = await import("./db");
+    expect(isMemoLine({ memo_code: "X" })).toBe(true);
+    expect(isMemoLine({ memo_code: "x " })).toBe(true);
+    expect(isMemoLine({ memo_code: null })).toBe(false);
+    expect(isMemoLine({})).toBe(false);
+  });
+
+  it("stores the line id under the key the cleanup checks read", async () => {
+    const { lineDetailsFor } = await import("./db");
+    const d = lineDetailsFor({ sub_id: "4050220241921353515", image_number: "202404159627807980", line_number: "11C", entity_type: "PAC" });
+    expect(d.fec_line_id_read).toBe("4050220241921353515");
+    expect(d.fec_image_number).toBe("202404159627807980");
+    expect(d.fec_line_number).toBe("11C");
+    expect(lineDetailsFor({})).toEqual({});
+  });
+});

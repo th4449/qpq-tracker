@@ -42,17 +42,19 @@ export function CoalitionView({
           if (i === memberLinks.length - 1) return [...acc, " and ", link];
           return [...acc, ", ", link];
         }, [])}
-        . Combined tracked totals across all coalition members below
-        give the figure most public sources quote (Sludge, JNS, OpenSecrets).
+        . The figures below are tracked totals across all coalition members,
+        with money moved between members counted once. Giving, spending for,
+        spending against and receipts are separate figures and are never
+        added together.
       </p>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-[#E4D9C8]">
         <div>
           <p className="text-[10px] text-[#7A623E] uppercase tracking-wide mb-0.5">
-            Combined direct giving + IE support
+            Combined direct giving
           </p>
           <p
             className="text-[16px] font-mono text-[#3F2F18]"
-            title="Sum of direct contributions and independent expenditures SUPPORTING candidates made by all coalition members. Independent expenditures spent against candidates are shown separately and are never added here."
+            title="Contributions and transfers from coalition members to candidates and committees outside the coalition. Transfers between members are not counted."
           >
             {formatUsd(stats.total_tracked_giving)}
           </p>
@@ -63,7 +65,7 @@ export function CoalitionView({
           </p>
           <p
             className="text-[16px] font-mono text-[#3F2F18]"
-            title="Sum of donations TO all coalition members. Excludes intra-coalition transfers."
+            title="Contributions and transfers TO coalition members from outside the coalition. Transfers between members are not counted."
           >
             {formatUsd(stats.total_tracked_receipts)}
           </p>
@@ -71,11 +73,11 @@ export function CoalitionView({
         {stats.total_tracked_ie > 0 && (
           <div>
             <p className="text-[10px] text-[#7A623E] uppercase tracking-wide mb-0.5">
-              Of which IE support
+              Spent supporting candidates (IE support)
             </p>
             <p
               className="text-[16px] font-mono text-[#7A1D1D]"
-              title="Independent expenditures supporting candidates made by coalition members. Already included in the combined figure to the left; paid to vendors, not given to the candidates."
+              title="Independent expenditures coalition members reported supporting candidates. Paid to vendors, not given to the candidates, and not added to the giving figure."
             >
               {formatUsd(stats.total_tracked_ie)}
             </p>

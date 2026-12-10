@@ -6,7 +6,7 @@ The site states what was paid and what was decided. It does not claim that any c
 
 ## The data center study (October 2026)
 
-- [Who paid for the data centers](https://www.purchasingpolicy.org/data-centers): the guided walk, recomputed nightly. The utilities and hyperscalers that paid, the governors, legislators and utility commissioners who took it, and the bills, orders and votes that followed in 16 states and Washington, 2023 to 2026.
+- [Who paid for the data centers](https://www.purchasingpolicy.org/data-centers): the guided walk, recomputed nightly. The utilities and hyperscalers that paid, the governors, legislators and utility commissioners who took it, and the bills, orders and votes that followed in 17 states and Washington, 2023 to 2026.
 - [Findings](https://www.purchasingpolicy.org/data-centers/findings): section 6 of the study, federal and state by state.
 - [The full report](https://www.purchasingpolicy.org/data-centers/report): methods, universe definitions, the verification log and proofing passes. Published October 22, 2026.
 - [Case study](https://www.purchasingpolicy.org/newsroom/who-paid-for-the-data-centers): the narrative version.
@@ -25,12 +25,13 @@ Each state page lists the state's payers, the people they paid most and every me
 - [Indiana](https://www.purchasingpolicy.org/data-centers/indiana): Duke Energy, NiSource, CenterPoint and AEP money to Indiana's leaders, no data center company money in the filings, and a local-payment clause cut 14-fold.
 - [Wisconsin](https://www.purchasingpolicy.org/data-centers/wisconsin): WEC Energy and Alliant PAC money to Wisconsin's caucuses and governor, the PSC's data center tariff, the $458M Port Washington TIF and the referendum after it.
 - [North Carolina](https://www.purchasingpolicy.org/data-centers/north-carolina): Duke Energy's PAC and the three Democrats who supplied the override votes on SB 266, the carbon target it repealed, and the primaries that removed all three.
-- [Tennessee](https://www.purchasingpolicy.org/data-centers/tennessee): Amazon's $774K in corporate gifts to Tennessee committees, xAI's absence from the filings, and the 2026 law letting 50 MW data centers make their own power.
+- [Tennessee](https://www.purchasingpolicy.org/data-centers/tennessee): Amazon's $774K in corporate gifts to Tennessee committees, xAI's absence from the filings, and the 2026 law that makes data centers of 50 MW or more pay for their own electrical infrastructure.
 - [Illinois](https://www.purchasingpolicy.org/data-centers/illinois): Ameren, Amazon, Vistra, Constellation and Google money to Illinois's legislative leaders, Meta's $750,000 super PAC, and the POWER Act that missed its deadline.
 - [Michigan](https://www.purchasingpolicy.org/data-centers/michigan): DTE and Consumers Energy money to Michigan's caucuses and leaders, a data center tax exemption to 2050, and the PSC's 1,383 MW Saline Township approval.
 - [Oregon](https://www.purchasingpolicy.org/data-centers/oregon): Amazon, PGE, PacifiCorp and Google money in a state with no contribution limits, the POWER Act's data center rate class, and Gov. Kotek's 2026 permit pause.
 - [Minnesota](https://www.purchasingpolicy.org/data-centers/minnesota): Utility PAC money to Minnesota's caucuses in a state that bars corporate gifts, the 35-year data center exemption, and the AG's $1B Pine Island estimate.
 - [California](https://www.purchasingpolicy.org/data-centers/california): PG&E, Google, Meta, Edison and Sempra money to California's leaders and ballot committees, and the seven data center laws Newsom signed in September 2026.
+- [West Virginia](https://www.purchasingpolicy.org/data-centers/west-virginia): AEP, Dominion and FirstEnergy money to the governor and the Speaker behind HB 2014, the 2025 law that bars counties from zoning certified data centers, and the permits and gas-plant order that followed.
 
 Headline findings: in the states the payer of record is the utility (Dominion gave about $33.8M to Virginia candidates and committees, 2023 to October 2026); the data center companies' own money is small and indirect, and federal it is super PAC money (Leading the Future took in $75.8M; Anthropic put $40M into the opposing network); sales-tax exemptions survived every challenge, gas plants were certified on data center demand, and federal preemption of state AI law failed twice in Congress before moving to an executive order.
 
@@ -48,5 +49,12 @@ Headline findings: in the states the payer of record is the utility (Dominion ga
 ## Citing
 
 Cite as: Anti-Corruption Action, Quid Pro Quo (QPQ) Tracker, purchasingpolicy.org, with the page URL and the date read. Dollar figures are reported by money type (corporate treasury, PAC, executive) and should not be summed across types.
+
+## Reading the figures
+
+- A committee's receipts, its transfers to other committees and those committees' spending are stages of one flow of money. Do not add them. Example: Leading the Future took in $75.8M, passed $22.5M to each of its two arms (American Mission and Think Big) by August 31, 2026, and the arms spent $10.85M and $17.2M on independent expenditures. That is one sum of about $76M counted at three points, not $150M.
+- On an entity page, "tracked receipts" is money in and "tracked direct giving" is money out. For a committee that passes money on, the two overlap.
+- Joint fundraising committees and payment processors (WinRed, ActBlue) pass donors' money through. Their outflows are transfers, not gifts of their own.
+- Tracked totals are sums of the itemized rows loaded so far. They are floors, not a committee's full FEC totals.
 
 The data center study dataset is released under CC0 1.0 (public domain dedication). Reuse it without restriction. Attribution is appreciated but not required.

@@ -16,6 +16,14 @@ export const metadata: Metadata = {
 export default function ThanksDonationPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
+      {/* OpenAI pixel conversion: one "donation" event per landing here. The
+          oaiq queue is set up in the root layout's head, so this runs after it. */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `window.oaiq&&oaiq("measure","custom",{type:"custom"},{custom_event_name:"donation"});`,
+        }}
+      />
+
       {/* Page heading */}
       <h1 className="text-2xl font-semibold text-[hsl(var(--aca-text))] mb-2">
         Thank you for your donation

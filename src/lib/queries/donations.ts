@@ -148,6 +148,8 @@ export type EntityDonationSplit = {
   received_ie_support: number;
   received_ie_oppose: number;
   received_ie_unknown: number;
+  // Electioneering ads naming this entity. Never money received.
+  received_ec: number;
   // Any non-IE inflow row exists for the entity in ANY cycle. False means the
   // committee's Schedule A receipts were never ingested (5,076 of 8,556 PACs
   // with tracked giving on 2026-10-23), so "$0 received" is not a finding.
@@ -213,6 +215,7 @@ export function splitFromStats(stats: Record<string, unknown>): EntityDonationSp
     received_ie_support: n("received_ie_support"),
     received_ie_oppose: n("received_ie_oppose"),
     received_ie_unknown: n("received_ie_unknown"),
+    received_ec: n("received_ec"),
     inflows_ingested: stats.inflows_ingested === true,
     source: "cache",
   };
@@ -229,7 +232,7 @@ export function splitFromRows(
 ): EntityDonationSplit {
   const s: EntityDonationSplit = {
     given_direct: 0, given_direct_count: 0, given_ie_support: 0, given_ie_oppose: 0, given_ie_unknown: 0, given_ec: 0,
-    received_direct: 0, received_direct_count: 0, received_ie_support: 0, received_ie_oppose: 0, received_ie_unknown: 0,
+    received_direct: 0, received_direct_count: 0, received_ie_support: 0, received_ie_oppose: 0, received_ie_unknown: 0, received_ec: 0,
     inflows_ingested: false,
     source: "live",
   };
@@ -251,6 +254,11 @@ export function splitFromRows(
       case "ie_support": s.received_ie_support += amt; break;
       case "ie_oppose": s.received_ie_oppose += amt; break;
       case "ie_unknown": s.received_ie_unknown += amt; break;
+      // An electioneering ad names the candidate; it is not money received.
+      // Until migration 338 it fell through to received_direct, and Kamala
+      // Harris's tile read "Tracked donations to candidate $2,087,491" for
+      // two ads.
+      case "ec": s.received_ec += amt; break;
       default: s.received_direct += amt; s.received_direct_count += 1; break;
     }
   }
@@ -298,4 +306,106 @@ export async function getEntityDonationSplitLive(
     inflows = (probe ?? []).some((row) => !isExcludedDonationRow(row.metadata as Meta, "received"));
   }
   return splitFromRows(given.data, received.data, inflows);
+}
+
+// ── A member's campaign committee money (migration 359) ─────────────────────
+// The tracker holds a member of Congress twice: the person, and the principal
+// campaign committee. Gifts sit on one or the other depending on which loader
+// read them, so a member's page adds the committee's figures to its own.
+// get_member_committee_money returns the committees, what each received (the
+// figure its own page shows) and the 50 largest gifts to them.
+export type MemberCommittee = {
+  id: string;
+  name: string;
+  fec_committee_id: string | null;
+  received_direct: number;
+  received_direct_count: number;
+};
+export type MemberCommitteeRow = {
+  id: string;
+  amount: number;
+  date: string | null;
+  cycle: number | null;
+  type: string | null;
+  donor_id: string;
+  recipient_id: string;
+  // Only the name-match flag is carried, so the list can say when the donor
+  // named on a row is an unverified name match (migration 144).
+  metadata: { unverified_name_match: "true" } | null;
+};
+export type MemberCommitteeMoney = {
+  committees: MemberCommittee[];
+  received_direct: number;
+  received_direct_count: number;
+  rows: MemberCommitteeRow[];
+};
+
+// null when the entity has no principal campaign committee on record, or the
+// payload is not the shape the function returns.
+export function parseMemberCommitteeMoney(raw: unknown): MemberCommitteeMoney | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  if (!Array.isArray(o.committees) || o.committees.length === 0) return null;
+  const num = (v: unknown) => Number(v ?? 0) || 0;
+  const committees: MemberCommittee[] = [];
+  for (const c of o.committees as Record<string, unknown>[]) {
+    if (!c || typeof c.id !== "string") continue;
+    committees.push({
+      id: c.id,
+      name: typeof c.name === "string" && c.name ? c.name : c.id,
+      fec_committee_id: typeof c.fec_committee_id === "string" && c.fec_committee_id ? c.fec_committee_id : null,
+      received_direct: num(c.received_direct),
+      received_direct_count: num(c.received_direct_count),
+    });
+  }
+  if (committees.length === 0) return null;
+  const rows: MemberCommitteeRow[] = [];
+  for (const r of (Array.isArray(o.rows) ? o.rows : []) as Record<string, unknown>[]) {
+    if (!r || typeof r.id !== "string" || typeof r.donor_id !== "string" || typeof r.recipient_id !== "string") continue;
+    rows.push({
+      id: r.id,
+      amount: num(r.amount),
+      date: typeof r.date === "string" ? r.date : null,
+      cycle: r.cycle == null ? null : Number(r.cycle) || null,
+      type: typeof r.type === "string" ? r.type : null,
+      donor_id: r.donor_id,
+      recipient_id: r.recipient_id,
+      metadata: r.name_unverified === true ? { unverified_name_match: "true" } : null,
+    });
+  }
+  return {
+    committees,
+    // Summed here from the committees, so the total and its parts cannot differ.
+    received_direct: committees.reduce((s, c) => s + c.received_direct, 0),
+    received_direct_count: committees.reduce((s, c) => s + c.received_direct_count, 0),
+    rows,
+  };
+}
+
+// The member's own largest records and the committees' largest gifts as one
+// list: no row twice, largest first, cut to the page's limit.
+export function combineReceivedRows<A extends { id: string; amount: number | string | null }, B extends { id: string; amount: number | string | null }>(
+  own: A[],
+  committee: B[],
+  limit = 50,
+): (A | B)[] {
+  const seen = new Set<string>();
+  const all: (A | B)[] = [];
+  for (const r of [...own, ...committee]) {
+    if (seen.has(r.id)) continue;
+    seen.add(r.id);
+    all.push(r);
+  }
+  return all
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => (Number(b.r.amount) || 0) - (Number(a.r.amount) || 0) || a.i - b.i)
+    .slice(0, limit)
+    .map((x) => x.r);
+}
+
+// The donor on a row was matched to a tracked person by name alone and the
+// match has not been verified (migration 144). The money reached the
+// recipient; who gave it is not established.
+export function isUnverifiedDonorName(meta: Meta): boolean {
+  return String(meta?.unverified_name_match ?? "") === "true";
 }

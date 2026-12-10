@@ -1,9 +1,10 @@
 // src/app/israel-lobby/IsraelLobbyClient.tsx
 // Client component for the Israel Lobby page. Renders each PAC's tracked
 // money by kind (direct contributions, IE support, IE oppose, transfers to
-// other committees: separate labelled numbers, never summed), an FEC cycle
-// cross-reference where the PAC has an FEC committee id, the candidate
-// recipients, transfers, policy outcomes and organizations.
+// other committees: separate labelled numbers, never summed), an FEC
+// cross-reference that compares tracked money with FEC totals for the same
+// cycle, the candidate recipients, transfers, policy outcomes and
+// organizations.
 
 "use client";
 
@@ -60,6 +61,23 @@ function fmtPct(p: number | null): string {
   return `${sign}${Math.round(p)}%`;
 }
 
+// One line of the FEC cross-reference. Both figures cover the same cycle.
+// The percentage shows only when the FEC figure is above zero.
+function FecCompareLine({ label, tracked, fec }: { label: string; tracked: number; fec: number | null }) {
+  const diff = pctDiff(tracked, fec);
+  return (
+    <div>
+      {label}: tracked {formatCurrency(tracked)} vs FEC {fec != null ? formatCurrency(fec) : "—"}
+      {diff != null && (
+        <>
+          {" "}
+          <span className={Math.abs(diff) > 10 ? "text-[#7A1D1D] font-medium" : ""}>({fmtPct(diff)})</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 const KIND_LABEL: Record<"direct" | "ie_support" | "ie_oppose", string> = {
   direct: "direct",
   ie_support: "IE support",
@@ -72,11 +90,12 @@ type Props = {
   transfers: LobbyTransfer[];
   outcomes: LobbyOutcome[];
   orgs: LobbyOrg[];
+  ieCycleLabel: string | null;
 };
 
 type SortKey = "direct" | "ie_support" | "opposed";
 
-export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs }: Props) {
+export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs, ieCycleLabel }: Props) {
   const [activeTab, setActiveTab] = useState<"spending" | "transfers" | "bills" | "orgs">("spending");
   const [partyFilter, setPartyFilter] = useState<"all" | "D" | "R">("all");
   const [search, setSearch] = useState("");
@@ -127,10 +146,12 @@ export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs 
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">IE supporting candidates</div>
           <div className="text-xl font-semibold text-orange-700">{formatCurrency(totalIeSupport)}</div>
+          {ieCycleLabel && <div className="text-[10px] text-[#94A3B8] mt-0.5">{ieCycleLabel}</div>}
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">IE opposing candidates</div>
           <div className="text-xl font-semibold text-red-700">{formatCurrency(totalOppose)}</div>
+          {ieCycleLabel && <div className="text-[10px] text-[#94A3B8] mt-0.5">{ieCycleLabel}</div>}
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Transfers to other committees</div>
@@ -160,8 +181,16 @@ export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {pacs.map((pac) => {
             const fec = pac.fecCycleTotals;
-            const inflowDiff = fec ? pctDiff(pac.trackedInflow, fec.receipts) : null;
-            const outflowDiff = fec ? pctDiff(pac.trackedOutflow, fec.disbursements) : null;
+            const cycle = pac.fecCycle ?? fec?.cycle ?? null;
+            // Same-cycle figures only. Without them there is no comparison.
+            const cycleFigures =
+              fec && cycle != null && pac.trackedCycleInflow != null
+                ? {
+                    inflow: pac.trackedCycleInflow,
+                    contribTransfers: pac.trackedCycleContribTransfers ?? 0,
+                    ie: pac.trackedCycleIe ?? 0,
+                  }
+                : null;
             return (
               <div key={pac.id} className="bg-white border border-[#D9DEE4] rounded-lg p-4">
                 <Link href={`/entity/${pac.id}`} className="font-medium text-[14px] text-[#10132A] hover:text-blue-700 mb-1 block">
@@ -190,7 +219,7 @@ export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs 
                   <div className="mt-3 pt-2 border-t border-[#F0F2F4] text-[11px] text-[#64748B] space-y-0.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="uppercase tracking-wide text-[10px] text-[#94A3B8]">
-                        FEC {fec?.cycle ?? ""} cross-reference
+                        FEC {cycle ?? ""} cross-reference
                       </span>
                       <a
                         href={fec?.sourceUrl ?? `https://www.fec.gov/data/committee/${pac.fecCommitteeId}/`}
@@ -201,32 +230,30 @@ export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs 
                         {pac.fecCommitteeId}
                       </a>
                     </div>
-                    {fec ? (
+                    {fec && cycleFigures ? (
                       <>
-                        <div>
-                          Tracked inflow {formatCurrency(pac.trackedInflow)} vs FEC receipts{" "}
-                          {fec.receipts != null ? formatCurrency(fec.receipts) : "—"}{" "}
-                          <span className={inflowDiff != null && Math.abs(inflowDiff) > 10 ? "text-[#7A1D1D] font-medium" : ""}>
-                            ({fmtPct(inflowDiff)})
-                          </span>
-                        </div>
-                        <div>
-                          All tracked disbursements {formatCurrency(pac.trackedOutflow)} vs FEC disbursements{" "}
-                          {fec.disbursements != null ? formatCurrency(fec.disbursements) : "—"}{" "}
-                          <span className={outflowDiff != null && Math.abs(outflowDiff) > 10 ? "text-[#7A1D1D] font-medium" : ""}>
-                            ({fmtPct(outflowDiff)})
-                          </span>
-                        </div>
-                        {pac.fecDivergence && (
-                          <div className="text-[10px] text-[#94A3B8]">
-                            Stored audit divergence{pac.fecDivergence.auditedAt ? ` (${pac.fecDivergence.auditedAt.slice(0, 10)})` : ""}:
-                            inflow {fmtPct(pac.fecDivergence.inflowPct)}, outflow {fmtPct(pac.fecDivergence.outflowPct)}
-                          </div>
+                        <FecCompareLine label={`${cycle} receipts`} tracked={cycleFigures.inflow} fec={fec.receipts} />
+                        <FecCompareLine
+                          label={`${cycle} contributions and transfers`}
+                          tracked={cycleFigures.contribTransfers}
+                          fec={fec.contributionsAndTransfers}
+                        />
+                        {(cycleFigures.ie > 0 || (fec.independentExpenditures ?? 0) > 0) && (
+                          <FecCompareLine
+                            label={`${cycle} independent expenditures`}
+                            tracked={cycleFigures.ie}
+                            fec={fec.independentExpenditures}
+                          />
                         )}
+                        <div className="text-[10px] text-[#94A3B8]">
+                          All cycles: tracked inflow {formatCurrency(pac.trackedInflow)}, tracked disbursements{" "}
+                          {formatCurrency(pac.trackedOutflow)}.
+                        </div>
                       </>
                     ) : (
                       <div>
-                        Tracked inflow {formatCurrency(pac.trackedInflow)}; FEC cycle totals not yet recorded for this committee.
+                        All cycles: tracked inflow {formatCurrency(pac.trackedInflow)}, tracked disbursements{" "}
+                        {formatCurrency(pac.trackedOutflow)}. FEC cycle totals not yet recorded for this committee.
                       </div>
                     )}
                   </div>

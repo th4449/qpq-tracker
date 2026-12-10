@@ -314,7 +314,7 @@ function TradeTable({ trades, tradesWithDisclosure }: { trades: Trade[]; tradesW
                     </span>
                   </td>
                   <td className="px-4 py-3 text-[#64748B]">
-                    {new Date(t.transactionDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" })}
+                    {new Date(t.transactionDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit", timeZone: "UTC" })}
                   </td>
                   <td className="px-4 py-3">
                     {delay == null ? (
@@ -358,7 +358,7 @@ function TradeTimeline({ trades }: { trades: Trade[] }) {
       {grouped.map(([month, monthTrades]) => (
         <div key={month} className="bg-white border border-[#D9DEE4] rounded-xl p-5 shadow-sm">
           <h3 className="text-[14px] font-semibold text-[#10132A] mb-3">
-            {new Date(month + "-01").toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+            {new Date(month + "-01").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}
           </h3>
           <div className="space-y-2">
             {monthTrades.map((t) => (

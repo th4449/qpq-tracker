@@ -1,10 +1,11 @@
 // src/app/deregulation/page.tsx
 //
-// Cross-industry deregulation tracker. Lists rules the Federal Register
-// loader classified as withdrawn, repealed or amended, who issued each, and
-// the lobbying clients and other entities whose records touch it. Every
-// count and total is computed in SQL over all rolled-back rules
-// (migration 291).
+// Cross-industry deregulation tracker. Lists completed rollbacks (final
+// rules that repeal or rescind a rule, and issued rules that were
+// withdrawn), who issued each, and the lobbying clients and other entities
+// whose records touch it. Petition notices and proposals are not rollbacks;
+// withdrawn proposals are counted apart (migration 397). Every count and
+// total is computed in SQL over all rolled-back rules (migration 291).
 //
 // This page makes no claim about sequence or cause: an LDA filing says a
 // client lobbied on an issue, not which way, and none of the lobbying
@@ -28,7 +29,7 @@ import { formatUsd, METRIC_DESCRIPTIONS } from "@/lib/utils/money-labels";
 export const metadata: Metadata = {
   title: "Deregulation Tracker",
   description:
-    "Rules withdrawn, repealed, or amended across all industries, who issued each, and which lobbying clients' filings touch them.",
+    "Rules repealed or withdrawn across all industries, who issued each, and which lobbying clients' filings touch them.",
 };
 
 const STANCE_LABEL: Record<StanceType, string> = {
@@ -92,10 +93,10 @@ export default async function DeregulationPage() {
               Deregulation Tracker
             </h1>
             <p className="text-[14px] text-[#64748B] max-w-3xl leading-relaxed">
-              Rules withdrawn, repealed, or amended across all industries, as
-              classified from the Federal Register action field. Each card
-              shows who issued the rule and which lobbying clients&apos; LDA
-              filings or docket records touch it. LDA filings disclose that a
+              Final rules that repeal or rescind a rule, and issued rules that
+              were withdrawn, across all industries. Petitions and proposals
+              are not counted. Each card shows who issued the rule and which
+              lobbying clients&apos; LDA filings or docket records touch it. LDA filings disclose that a
               client lobbied on an issue, not which way. So nothing here is
               read as support for or against a rollback.
             </p>
@@ -104,9 +105,17 @@ export default async function DeregulationPage() {
 
         {/* Summary tiles */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
-          <StatTile label="Rules withdrawn" value={stats.totalWithdrawn} tone="warn" />
           <StatTile label="Rules repealed" value={stats.totalRepealed} tone="warn" />
-          <StatTile label="Rules amended" value={stats.totalAmended} tone="neutral" />
+          <StatTile label="Issued rules withdrawn" value={stats.totalWithdrawn} tone="warn" />
+          {stats.totalAmended > 0 && (
+            <StatTile label="Rules amended to roll back" value={stats.totalAmended} tone="warn" />
+          )}
+          <StatTile
+            label="Proposals withdrawn"
+            value={stats.withdrawnProposals}
+            tone="neutral"
+            note="Not counted as rollbacks"
+          />
           <div className="border border-[#D9DEE4] rounded px-4 py-3 bg-white">
             <p className="text-[10px] text-[#94A3B8] uppercase tracking-wide mb-1">
               Rules named in an LDA filing or docket
@@ -130,8 +139,9 @@ export default async function DeregulationPage() {
             Rollbacks by sector
           </h2>
           <p className="text-[11px] text-[#94A3B8] mb-3">
-            Sector tags on the rules themselves. A rule tagged with two sectors
-            appears under both.
+            Sector tags on the rules themselves, matched from each rule&apos;s
+            title and summary. A rule tagged with two sectors appears under
+            both. Untagged rules match no sector&apos;s terms.
           </p>
           <div className="flex flex-wrap gap-2">
             {network.sectorBreakdown.map((s) => (
@@ -152,8 +162,8 @@ export default async function DeregulationPage() {
         <div className="lg:col-span-2">
           <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-1">
             {stats.total > 0
-              ? `${stats.total.toLocaleString()} rules rolled back or amended`
-              : "No rolled-back rules found yet"}
+              ? `${stats.total.toLocaleString()} rules rolled back`
+              : "No rolled-back rules found"}
           </h2>
           {stats.total > 0 && (
             <p className="text-[11px] text-[#94A3B8] mb-3">
@@ -169,9 +179,7 @@ export default async function DeregulationPage() {
           </div>
           {network.rules.length === 0 && (
             <p className="text-[13px] text-[#94A3B8] italic mt-4">
-              No withdrawn, repealed, or amended rules have been ingested
-              yet. Run the Federal Register ingestion script to populate
-              this page.
+              No repealed or withdrawn rules on record.
             </p>
           )}
         </div>
@@ -202,10 +210,12 @@ function StatTile({
   label,
   value,
   tone,
+  note,
 }: {
   label: string;
   value: number;
   tone: "warn" | "neutral";
+  note?: string;
 }) {
   const cls = tone === "warn" ? "text-amber-700" : "text-[#10132A]";
   return (
@@ -214,6 +224,7 @@ function StatTile({
         {label}
       </p>
       <p className={`text-[22px] font-mono ${cls}`}>{value.toLocaleString()}</p>
+      {note && <p className="text-[10px] text-[#94A3B8] leading-snug mt-1">{note}</p>}
     </div>
   );
 }
@@ -392,13 +403,24 @@ function Methodology({ stats }: { stats: DeregulationStats }) {
       </h2>
       <div className="text-[12px] text-[#64748B] leading-relaxed max-w-3xl space-y-2">
         <p>
-          <strong>Rules.</strong> Policy outcomes whose metadata.rule_action is
-          &ldquo;withdrawn,&rdquo; &ldquo;repealed,&rdquo; or
-          &ldquo;amended,&rdquo; as classified by the Federal Register
-          ingestion script from the document action field. Counts cover every
-          such rule in the database, not only the rules listed on this page.
-          &ldquo;Issued by&rdquo; is the agency list on the Federal Register
-          record.
+          <strong>Rules.</strong> A rule counts as rolled back when a final
+          rule repeals, rescinds or removes it, or when the agency withdraws a
+          rule it had issued. The type comes from each Federal Register
+          document&apos;s action field. Petition notices, proposals (including
+          proposals to withdraw or rescind), corrections, delays, stays and FAA
+          airspace changes are not counted. An amendment counts only when an
+          editor marks it as a rollback. The{" "}
+          {stats.withdrawnProposals.toLocaleString()} withdrawn proposals are
+          shown apart: a proposal withdrawn before it took effect changes no
+          rule in force. Counts cover every such rule in the database, not only
+          the rules listed on this page. &ldquo;Issued by&rdquo; is the agency
+          list on the Federal Register record.
+        </p>
+        <p>
+          <strong>Sectors.</strong> Tags come from terms in each rule&apos;s
+          title and summary, such as &ldquo;pipeline safety&rdquo; for energy
+          or &ldquo;DFARS&rdquo; for defense. The issuing agency is not used.
+          A rule that matches no sector&apos;s terms is untagged.
         </p>
         <p>
           <strong>Positions.</strong> Relationship rows of type lobbied_for,

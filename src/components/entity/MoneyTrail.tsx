@@ -20,7 +20,8 @@
 
 import Link from "next/link";
 import {
-  MONEY_TRAIL_DONATION_LIMIT,
+  MONEY_TRAIL_ROW_LIMIT,
+  type Direction,
   type MoneyTrailRow,
   type Alignment,
   type GiftVoteTiming,
@@ -31,6 +32,8 @@ import {
   trailScope,
   trailSliceLabel,
   trailSubtitle,
+  trailTotals,
+  type TrailTotals,
 } from "./money-trail-heading";
 
 type Props = {
@@ -42,7 +45,7 @@ type Props = {
 // same donor-recipient pair into one narrative unit.
 type CounterpartyGroup = {
   counterparty: { id: string; name: string; type: string };
-  direction: "given" | "received" | "via_relation";
+  direction: Direction;
   totalAmount: number;
   transactionCount: number;
   earliestDate: string | null;
@@ -75,7 +78,6 @@ export function MoneyTrail({ entityName, rows }: Props) {
   const groups = aggregateByCounterparty(rows);
   if (groups.length === 0) return null;
 
-  const totalDollars = groups.reduce((s, g) => s + g.totalAmount, 0);
   const totalTransactions = groups.reduce((s, g) => s + g.transactionCount, 0);
   const distinctOutcomes = new Set(
     rows.map((r) => r.outcome?.id).filter(Boolean),
@@ -86,21 +88,33 @@ export function MoneyTrail({ entityName, rows }: Props) {
     (s, g) => s + g.contradictionCount,
     0,
   );
-  // The query returns the largest N donations by amount; at the cap, the
-  // header figure is that slice and says so.
-  const sliceLabel = trailSliceLabel(rows.length, totalTransactions, MONEY_TRAIL_DONATION_LIMIT);
+  // The page asks for MONEY_TRAIL_ROW_LIMIT rows. When that many came back
+  // the header figure is a slice of a larger set and says so. (This used to
+  // compare the rows with the query's own 150-row read, which the page never
+  // reaches, so the "not a total" wording never appeared.)
+  const sliceLabel = trailSliceLabel(rows.length, totalTransactions, MONEY_TRAIL_ROW_LIMIT);
 
   // Show top groups as individual paragraphs (up to 5),
   // then collapse any remainder into a summary line.
   const featured = groups.slice(0, 5);
   const remainder = groups.slice(5);
-  const remainderTotal = remainder.reduce((s, g) => s + g.totalAmount, 0);
+  const remainderSplit = trailTotals(remainder);
+  const remainderOutside = outsideTotal(remainderSplit);
+  const remainderMoney = remainderSplit.received + remainderSplit.given + remainderSplit.other;
 
   // The heading describes every trail under it. Deriving it from the
   // strongest row alone put "How money flowed to Marc Andreessen" above a
   // page of his own giving (see money-trail-heading.ts).
   const scope = trailScope(groups.map((g) => g.direction));
-  const subtitle = trailSubtitle(scope, entityName);
+  // Money in, money out and outside spending that names the entity are
+  // three figures, and none is added to another (see trailTotals). A
+  // one-way set of trails keeps its single figure.
+  const split = trailTotals(groups);
+  const outside = outsideTotal(split);
+  const subtitle = trailSubtitle(scope, entityName, outside > 0);
+  const moneyTotal = split.received + split.given + split.other;
+  const showSplit = split.received > 0 && split.given > 0;
+  const splitSliceLabel = sliceLabel.replace(/^sum of /, "from ");
 
   return (
     <section
@@ -127,20 +141,48 @@ export function MoneyTrail({ entityName, rows }: Props) {
               <p className="text-[12px] text-[#3A3530]/70 mt-1">{subtitle}</p>
             )}
           </div>
-          {totalDollars > 0 && (
+          {(moneyTotal > 0 || outside > 0) && (
             <div className="text-right">
-              <div
-                className="text-[28px] sm:text-[34px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display"
-              >
-                {fmtDollar(totalDollars)}
-              </div>
+              {moneyTotal === 0 ? (
+                <OutsideFigures split={split} />
+              ) : showSplit ? (
+                <div className="flex items-end justify-end gap-5">
+                  <div>
+                    <div className="text-[24px] sm:text-[28px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display">
+                      {fmtDollar(split.received)}
+                    </div>
+                    <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">received</div>
+                  </div>
+                  <div>
+                    <div className="text-[24px] sm:text-[28px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display">
+                      {fmtDollar(split.given)}
+                    </div>
+                    <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">given or spent</div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="text-[28px] sm:text-[34px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display"
+                >
+                  {fmtDollar(moneyTotal)}
+                </div>
+              )}
+              {moneyTotal > 0 && outside > 0 && (
+                <div className="mt-1 text-[10px] text-[#3A3530]/70">
+                  plus {outsideSummary(split)} naming {entityName}, not received
+                </div>
+              )}
               <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">
                 {totalTransactions} transaction
                 {totalTransactions === 1 ? "" : "s"} across{" "}
                 {groups.length} counterpart
                 {groups.length === 1 ? "y" : "ies"}
               </div>
-              <div className="mt-0.5 text-[10px] text-[#3A3530]/60">{sliceLabel}</div>
+              <div className="mt-0.5 text-[10px] text-[#3A3530]/60">
+                {showSplit
+                  ? `${splitSliceLabel}. Money in and money out are not added: what is passed on is money that came in.`
+                  : sliceLabel}
+              </div>
             </div>
           )}
         </div>
@@ -155,10 +197,30 @@ export function MoneyTrail({ entityName, rows }: Props) {
             <p className="text-[14px] leading-[1.55] text-[#3A3530]/80 pl-4 border-l-2 border-[#8B2D1B]/15">
               {entityName} also {remainderPhrase(scope)}{" "}
               {remainder.length} other{" "}
-              {remainder.length === 1 ? "entity" : "entities"} totaling{" "}
-              <span className="tabular-nums text-[#6B1A1A]">
-                {fmtDollar(remainderTotal)}
-              </span>
+              {remainder.length === 1 ? "entity" : "entities"}
+              {remainderSplit.received > 0 && remainderSplit.given > 0 ? (
+                <>
+                  :{" "}
+                  <span className="tabular-nums text-[#6B1A1A]">{fmtDollar(remainderSplit.received)}</span>{" "}
+                  received and{" "}
+                  <span className="tabular-nums text-[#6B1A1A]">{fmtDollar(remainderSplit.given)}</span>{" "}
+                  given or spent
+                </>
+              ) : remainderMoney > 0 ? (
+                <>
+                  {" "}totaling{" "}
+                  <span className="tabular-nums text-[#6B1A1A]">
+                    {fmtDollar(remainderMoney)}
+                  </span>
+                </>
+              ) : null}
+              {remainderOutside > 0 && (
+                <>
+                  {remainderMoney > 0 ? ", plus " : ": "}
+                  {outsideSummary(remainderSplit)}
+                  {remainderMoney > 0 ? ` naming ${entityName}, not received` : ""}
+                </>
+              )}
               .
             </p>
           )}
@@ -167,9 +229,16 @@ export function MoneyTrail({ entityName, rows }: Props) {
         {/* Summary footer */}
         <div className="mt-7 pt-5 border-t border-[#8B2D1B]/15 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[12px] text-[#3A3530]">
           <span>
-            {fmtDollar(totalDollars)} tracked across{" "}
+            {moneyTotal === 0
+              ? `${outsideSummary(split)} naming ${entityName}, none of it received, tracked across `
+              : showSplit
+                ? `${fmtDollar(split.received)} received and ${fmtDollar(split.given)} given or spent, tracked across `
+                : `${fmtDollar(moneyTotal)} tracked across `}
             {groups.length} counterpart{groups.length === 1 ? "y" : "ies"}
-            {" "}({sliceLabel})
+            {moneyTotal > 0 && outside > 0
+              ? `, plus ${outsideSummary(split)} naming ${entityName} that was not received`
+              : ""}
+            {" "}({showSplit ? splitSliceLabel : sliceLabel})
           </span>
           {distinctOutcomes.size > 0 && (
             <>
@@ -290,12 +359,21 @@ function NarrativeSentence({
   // the FEC support/oppose indicator. Independent expenditures that
   // OPPOSE a candidate must say "opposing" not "supporting" —
   // MAGA Inc opposing Harris is not the same as supporting her.
+  // An expenditure with no recorded direction is named as such, and an
+  // electioneering ad is an ad that names the candidate, not money
+  // "directed to" them.
   const hasIE = group.donationTypes.has("independent_expenditure");
-  const verb = hasIE ? "spent" : "directed";
-  const isOpposing = hasIE && group.supportOppose === "O";
+  const hasEC = group.donationTypes.has("electioneering_communication");
+  const verb = hasIE || hasEC ? "spent" : "directed";
   const preposition = hasIE
-    ? (isOpposing ? " opposing " : " supporting ")
-    : " to ";
+    ? (group.supportOppose === "O"
+        ? " opposing "
+        : group.supportOppose === "S"
+          ? " supporting "
+          : " on independent expenditures naming ")
+    : hasEC
+      ? " on electioneering ads naming "
+      : " to ";
 
   // Transaction count clause.
   const countClause =
@@ -507,6 +585,45 @@ function fmtDollar(n: number): string {
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `$${(n / 1_000).toFixed(0)}K`;
   return `$${n.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+}
+
+
+// Outside spending that names the entity, in words. It is reported for and
+// against and never added to money received.
+function outsideTotal(split: TrailTotals): number {
+  return split.outsideSupport + split.outsideOppose + split.outsideOther;
+}
+
+function outsideSummary(split: TrailTotals): string {
+  const parts: string[] = [];
+  if (split.outsideSupport > 0) parts.push(`${fmtDollar(split.outsideSupport)} spent supporting`);
+  if (split.outsideOppose > 0) parts.push(`${fmtDollar(split.outsideOppose)} spent opposing`);
+  if (split.outsideOther > 0) parts.push(`${fmtDollar(split.outsideOther)} of other outside spending`);
+  if (parts.length === 0) return "$0 of outside spending";
+  if (parts.length === 1) return parts[0];
+  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+// Header figures for a page whose trails are all outside spending naming the
+// entity: one figure for money spent supporting, one for money spent
+// opposing. Neither is money received.
+function OutsideFigures({ split }: { split: TrailTotals }) {
+  const items: { amount: number; label: string }[] = [];
+  if (split.outsideSupport > 0) items.push({ amount: split.outsideSupport, label: "spent supporting, not received" });
+  if (split.outsideOppose > 0) items.push({ amount: split.outsideOppose, label: "spent opposing, not received" });
+  if (split.outsideOther > 0) items.push({ amount: split.outsideOther, label: "other outside spending, not received" });
+  return (
+    <div className="flex items-end justify-end gap-5">
+      {items.map((it) => (
+        <div key={it.label}>
+          <div className="text-[24px] sm:text-[28px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display">
+            {fmtDollar(it.amount)}
+          </div>
+          <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">{it.label}</div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 

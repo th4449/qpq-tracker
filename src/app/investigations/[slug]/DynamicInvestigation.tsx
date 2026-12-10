@@ -132,7 +132,7 @@ export function DynamicInvestigation({
     }
 
     for (const o of outcomes) {
-      const date = o.date_enacted || o.date_introduced;
+      const date = o.date;
       if (!date) continue;
       events.push({
         date,
@@ -273,6 +273,7 @@ export function DynamicInvestigation({
                         {new Date(rel.date).toLocaleDateString("en-US", {
                           month: "short",
                           year: "numeric",
+                          timeZone: "UTC",
                         })}
                       </span>
                     )}
@@ -481,6 +482,7 @@ export function DynamicInvestigation({
                               month: "short",
                               day: "numeric",
                               year: "numeric",
+                              timeZone: "UTC",
                             })}
                           </span>
                           <span

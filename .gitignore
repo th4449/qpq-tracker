@@ -81,7 +81,9 @@ logs/donations-dedup-cache.jsonl
 
 # Local assistant and editor configuration
 CLAUDE.md
-.claude/
+.claude/*
+# The shared permission rules are tracked, so cloud sessions on this repository read them
+!.claude/settings.json
 
 # DC-7 session: primary-record PDFs fetched for verification (minutes, roll calls, orders)
 logs/dc7-pdfs/

@@ -4,7 +4,7 @@
 // come from data_center_study_cache, one jsonb row that
 // refresh_data_center_study_cache() (migration 275) rebuilds with the
 // nightly stats caches from the study's loaded rows: payer money is corporate
-// and PAC direct giving reported in the sixteen states' filing systems,
+// and PAC direct giving reported in the study states' filing systems,
 // excluding transfers between a politician's own committees, conduit memo
 // lines and counterweight gifts. Executives' personal giving, super PAC
 // money, 527 transfers and lobbying are different money types and are never
@@ -32,6 +32,9 @@ export type StudyVote = {
   position: string;
   date: string | null;
   chamber: string | null;
+  /** The roll's number, and its question as the record words it (migration 318). Absent on a cache built before it. */
+  roll?: number | null;
+  question?: string | null;
 };
 
 export type StudyEdge = {
@@ -165,7 +168,7 @@ const UTILITIES = new Set([
   "CenterPoint Energy", "Cleco", "NiSource / NIPSCO", "WEC Energy Group", "Alliant Energy", "Madison Gas & Electric",
   "Portland General Electric", "PacifiCorp", "APS / Pinnacle West", "Salt River Project", "ALLETE (Minnesota Power)", "Great River Energy",
   "Otter Tail Power", "ITC Holdings", "El Paso Electric", "MidAmerican Energy", "Umatilla Electric Cooperative", "Gas South",
-  "Constellation Energy", "PPL",
+  "Constellation Energy", "PPL", "FirstEnergy",
 ]);
 const HYPERSCALERS = new Set(["Google", "Amazon", "Meta", "Microsoft", "Oracle", "Tesla"]);
 const OPERATORS = new Set([
@@ -214,16 +217,11 @@ export const EDGE_LABELS: Record<string, string> = {
   benefited: "benefited from",
   enabled: "enabled",
   is_target_of: "was the target of",
+  took_regulatory_action: "took the action",
+  subject_of_regulatory_action: "was the subject of",
   voted_on: "voted on",
 };
 
-
-export const POSITION_COLORS: Record<string, string> = {
-  yea: "bg-[#E6F4EA] text-[#1E6B3A]",
-  nay: "bg-[#FDECEC] text-[#8B1E1E]",
-  not_voting: "bg-[#F1F5F9] text-[#64748B]",
-  present: "bg-[#F1F5F9] text-[#64748B]",
-};
 
 // ---------------------------------------------------------------------------
 // Formatting
@@ -287,12 +285,14 @@ export const SOURCE_SYSTEMS: Record<string, string> = {
   TX: "Texas Ethics Commission",
   VA: "Virginia Public Access Project (VPAP) and the General Assembly's roll calls",
   WI: "Ethics Commission campaign finance system",
+  WV: "Secretary of State Campaign Finance Reporting System data downloads",
 };
 
 /** URL segment for each state page (/data-centers/texas). */
 export const STATE_SLUGS: Record<string, string> = {
   VA: "virginia", TX: "texas", GA: "georgia", LA: "louisiana", AZ: "arizona", OH: "ohio", PA: "pennsylvania", IN: "indiana",
   WI: "wisconsin", NC: "north-carolina", TN: "tennessee", IL: "illinois", MI: "michigan", OR: "oregon", MN: "minnesota", CA: "california",
+  WV: "west-virginia",
 };
 
 export function stateSlug(st: string): string {
@@ -307,5 +307,5 @@ export function stateFromSlug(slug: string): string | null {
 export const STATE_NAMES: Record<string, string> = {
   US: "Federal", VA: "Virginia", TX: "Texas", GA: "Georgia", LA: "Louisiana", AZ: "Arizona", OH: "Ohio", PA: "Pennsylvania",
   IN: "Indiana", WI: "Wisconsin", NC: "North Carolina", TN: "Tennessee", IL: "Illinois", MI: "Michigan", OR: "Oregon",
-  MN: "Minnesota", CA: "California",
+  MN: "Minnesota", CA: "California", WV: "West Virginia",
 };

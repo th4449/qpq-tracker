@@ -17,6 +17,19 @@
 //   node scripts/ingest/fec-pac-disbursements.js --dry-run          # Preview without writing
 //
 // Requires FEC_API_KEY in .env.local
+//
+// RETIRED 2026-11-25. Do not run. This loader read one page of a committee's
+// Schedule B without line ids and matched the recipient by name. It recorded
+// payments to recipients the filings do not name: Friends of Bill Posey to an
+// office of the Democratic Republic of Congo ($200,000), Scalise for Congress
+// to the Embassy of Azerbaijan, the NRSC to "Government of Hungary and the
+// U.S. Embassy of Hungary". Migrations 203, 254 and 349 archived every row it
+// wrote (donations_superseded). Use fec-pac-outflows.js, which stores each
+// filed line with its FEC line id and the recipient committee the filer named.
+if (!process.argv.includes("--run-retired-loader")) {
+  console.error("fec-pac-disbursements.js is retired (see the note at the top of the file). Use fec-pac-outflows.js.");
+  process.exit(1);
+}
 
 const {
   supabase, sleep, requireEnv, upsertEntity,

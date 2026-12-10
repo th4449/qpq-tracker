@@ -49,11 +49,15 @@ const fmtDate = (s: string | null | undefined) => {
 
 export default async function CryptoPolicyPage() {
   const sb = createServiceClient();
-  const [{ data: summaryRaw }, { data: chainsRaw }, { data: eventsRaw }] = await Promise.all([
+  const [{ data: summaryRaw, error: summaryErr }, { data: chainsRaw, error: chainsErr }, { data: eventsRaw, error: eventsErr }] = await Promise.all([
     sb.rpc("get_crypto_watch_summary"),
     sb.rpc("get_crypto_influence_chains", { min_score: 0 }),
     sb.from("crypto_policy_events").select("id, event_date, title, type, jurisdiction, source_url").order("event_date", { ascending: false }).limit(60),
   ]);
+  // Throw on a failed read so ISR keeps the last good page instead of
+  // caching zeros for an hour.
+  const readErr = summaryErr ?? chainsErr ?? eventsErr;
+  if (readErr) throw new Error(`crypto-policy: ${readErr.message}`);
   const s = (summaryRaw ?? {}) as Summary;
   const chains = (chainsRaw ?? []) as Chain[];
   const events = (eventsRaw ?? []) as EventRow[];
@@ -65,7 +69,11 @@ export default async function CryptoPolicyPage() {
     { n: (s.events ?? 0).toString(), label: "Policy events" },
     { n: (s.tokens ?? 0).toString(), label: "Tokens" },
     { n: usd(directGiving), label: "Direct giving (net of internal transfers)" },
-    { n: (s.flagged ?? 0).toString(), label: "Flagged signals" },
+    // Count flags in the rows the table shows. The summary's count covers
+    // every score, including tokens with no tracked crypto entity (XRP,
+    // SOL), which the ranked table leaves out (audit 2026-12-08: "1 Flagged
+    // signals" above a table that tops out at 58).
+    { n: chains.filter((c) => c.score >= 60).length.toString(), label: "Flagged signals (score 60 or more)" },
   ];
 
   return (
@@ -123,9 +131,8 @@ export default async function CryptoPolicyPage() {
           </div>
           <p className="text-[11px] text-[#94A3B8] mb-6 leading-relaxed">
             Excluded from the figures above: {usd(s.internalTransfers ?? 0)} in transfers between tracked crypto entities
-            {s.ieUnknownStance ? `, and ${usd(s.ieUnknownStance)} of independent expenditures whose filing does not code a stance (not counted as giving or as for/against)` : ""}.
-            Direct giving includes transfers to affiliated super PACs outside the tracked set (for example Fairshake&apos;s
-            transfers to Defend American Jobs and Protect Progress).
+            {s.ieUnknownStance ? `, and ${usd(s.ieUnknownStance)} of independent expenditures whose filing does not code a stance (not counted as giving or as for/against)` : ""}. Fairshake&apos;s transfers to Defend American Jobs and Protect Progress are in that excluded sum, since all
+            three are tracked.
           </p>
 
           {chains.length > 0 ? (

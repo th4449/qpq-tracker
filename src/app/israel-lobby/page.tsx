@@ -3,10 +3,11 @@
 // israel_lobby-tagged PACs, their tracked money by kind, the candidates and
 // candidate committees that received it, transfers to other committees,
 // bill positions and policy outcomes. All aggregation runs in the
-// get_israel_lobby_data() RPC (migration 292).
+// get_israel_lobby_data() RPC (migrations 292 and 324).
 
 import type { Metadata } from "next";
 import { createServiceClient } from "@/lib/supabase/server";
+import { getIeCycleLabel } from "@/lib/queries/ie-cycles";
 import { IsraelLobbyClient } from "./IsraelLobbyClient";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
@@ -22,6 +23,10 @@ export type FecCycleTotals = {
   cycle: number | null;
   receipts: number | null;
   disbursements: number | null;
+  // Form 3X lines 22 + 23: transfers to affiliates plus contributions to
+  // other committees. Null until the split is recorded for the committee.
+  contributionsAndTransfers: number | null;
+  independentExpenditures: number | null;
   sourceUrl: string | null;
 };
 
@@ -41,10 +46,16 @@ export type LobbyPac = {
   totalIeSupport: number;
   totalOppose: number;
   totalTransfers: number;
-  // every tracked disbursement of any kind, for the FEC cross-reference only
+  // all cycles; shown beside the FEC cross-reference without a percentage
   trackedOutflow: number;
   trackedInflow: number;
   trackedInflowItems: number;
+  // tracked money in the cycle of fecCycleTotals only; null when the PAC has
+  // no FEC cycle totals. These are what the percentages compare.
+  fecCycle: number | null;
+  trackedCycleInflow: number | null;
+  trackedCycleContribTransfers: number | null;
+  trackedCycleIe: number | null;
   recipientCount: number;
   transferCount: number;
   fecCommitteeId: string | null;
@@ -108,10 +119,22 @@ type RpcPac = {
   trackedOutflow: number | string | null;
   trackedInflow: number | string | null;
   trackedInflowItems: number | string | null;
+  fecCycle: number | null;
+  trackedCycleInflow: number | string | null;
+  trackedCycleContribTransfers: number | string | null;
+  trackedCycleIe: number | string | null;
   recipientCount: number | string | null;
   transferCount: number | string | null;
   fecCommitteeId: string | null;
-  fecCycleTotals: { cycle?: number; receipts?: number; disbursements?: number; source_url?: string } | null;
+  fecCycleTotals: {
+    cycle?: number;
+    receipts?: number;
+    disbursements?: number;
+    contributions_to_committees?: number;
+    transfers_to_affiliates?: number;
+    independent_expenditures?: number;
+    source_url?: string;
+  } | null;
   fecDivergencePct: { cycle?: number; inflow?: number; outflow?: number; audited_at?: string } | null;
 };
 
@@ -151,16 +174,25 @@ const num = (v: number | string | null | undefined): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
+const numOrNull = (v: number | string | null | undefined): number | null =>
+  v == null ? null : num(v);
+
 export default async function IsraelLobbyPage() {
   const supabase = createServiceClient();
 
   const { data, error } = await supabase.rpc("get_israel_lobby_data");
 
   if (error) {
-    console.error("get_israel_lobby_data RPC error:", error);
+    throw new Error(`get_israel_lobby_data failed: ${error.message}`);
   }
 
   const rpc = (data ?? {}) as IsraelLobbyRpc;
+
+  // The IE tiles sum every independent expenditure on file. Name the cycles
+  // they cover so a one-cycle total is not read as all-time.
+  const ieCycleLabel = await getIeCycleLabel(supabase, {
+    donorIds: (rpc.pacs ?? []).map((p) => p.id),
+  });
 
   const pacs: LobbyPac[] = (rpc.pacs ?? []).map((p) => ({
     id: p.id,
@@ -173,6 +205,10 @@ export default async function IsraelLobbyPage() {
     trackedOutflow: num(p.trackedOutflow),
     trackedInflow: num(p.trackedInflow),
     trackedInflowItems: num(p.trackedInflowItems),
+    fecCycle: p.fecCycle ?? null,
+    trackedCycleInflow: numOrNull(p.trackedCycleInflow),
+    trackedCycleContribTransfers: numOrNull(p.trackedCycleContribTransfers),
+    trackedCycleIe: numOrNull(p.trackedCycleIe),
     recipientCount: num(p.recipientCount),
     transferCount: num(p.transferCount),
     fecCommitteeId: p.fecCommitteeId ?? null,
@@ -181,6 +217,11 @@ export default async function IsraelLobbyPage() {
           cycle: p.fecCycleTotals.cycle ?? null,
           receipts: p.fecCycleTotals.receipts ?? null,
           disbursements: p.fecCycleTotals.disbursements ?? null,
+          contributionsAndTransfers:
+            p.fecCycleTotals.contributions_to_committees == null
+              ? null
+              : num(p.fecCycleTotals.contributions_to_committees) + num(p.fecCycleTotals.transfers_to_affiliates),
+          independentExpenditures: p.fecCycleTotals.independent_expenditures ?? null,
           sourceUrl: p.fecCycleTotals.source_url ?? null,
         }
       : null,
@@ -240,6 +281,7 @@ export default async function IsraelLobbyPage() {
       transfers={transfers}
       outcomes={outcomes}
       orgs={orgs}
+      ieCycleLabel={ieCycleLabel}
     />
   );
 }

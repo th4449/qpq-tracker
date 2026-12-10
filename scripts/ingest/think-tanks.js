@@ -117,9 +117,11 @@ const THINK_TANKS = [
   { name: "Center for Progressive Reform", ein: "352182224", sectors: ["progressive_policy", "deregulation"], description: "Network of scholars focused on regulatory policy and public protections." },
 
   // --- Crypto policy organizations ---
+  // Blockchain Association and Chamber of Digital Commerce were removed
+  // (migration 400): both are 501(c)(6) trade associations, not think tanks.
+  // Grantmaking foundations (990-PF filers) do not belong here either; they
+  // are funders and enter through seed-think-tanks.js and Schedule I.
   { name: "Coin Center", ein: "474712115", sectors: ["crypto", "technology"], description: "Nonprofit research and advocacy center focused on cryptocurrency and blockchain policy." },
-  { name: "Blockchain Association", ein: "832358641", sectors: ["crypto", "technology"], description: "Trade association representing the blockchain industry in Washington, DC." },
-  { name: "Chamber of Digital Commerce", ein: "812096367", sectors: ["crypto", "technology"], description: "Trade association promoting the acceptance and use of digital assets and blockchain." },
 ];
 
 // Descriptions an ingest wrote from a grant line, which the curated text replaces.

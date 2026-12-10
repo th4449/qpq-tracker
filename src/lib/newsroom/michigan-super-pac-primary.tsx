@@ -567,26 +567,21 @@ const UDP_FUNDERS: {
   {
     id: ID.aipacOrg,
     name: "American Israel Public Affairs Committee (c4)",
-    total: "$51,555,843",
+    total: "$51,500,000",
     note: "incl. $30M in the 2026 cycle",
   },
   { id: ID.koum, name: "Jan Koum", total: "$7,000,000", note: "WhatsApp co-founder" },
   {
     id: ID.jacobson,
     name: "Jonathon Jacobson",
-    total: "$5,575,000",
+    total: "$6,575,000",
     note: "Highfields Capital Management founder",
   },
-  { id: ID.saban, name: "Haim Saban", total: "$4,000,000", note: "Saban Capital Group" },
+  { id: ID.singer, name: "Paul Singer", total: "$5,600,000", note: "Elliott Management" },
+  { id: ID.saban, name: "Haim Saban", total: "$5,000,000", note: "Saban Capital Group" },
   { id: ID.marcus, name: "Bernard Marcus", total: "$4,000,000", note: "Home Depot co-founder" },
   { id: ID.lerner, name: "Helaine Lerner", total: "$3,250,000", note: "philanthropist" },
-  { id: ID.rowan, name: "Marc Rowan", total: "$2,500,000", note: "Apollo Global Management" },
-  {
-    id: ID.singer,
-    name: "Paul Singer",
-    total: "$2,000,000",
-    note: "Elliott Management †",
-  },
+  { id: ID.rowan, name: "Marc Rowan", total: "$3,000,000", note: "Apollo Global Management" },
 ];
 
 /** A single hop in a money-flow chain */
@@ -632,8 +627,8 @@ export function MichiganSuperPacPrimaryAnalysis() {
       </p>
 
       <h2 className={H2}>
-        1. The $20 million spent in this race comes from a war chest one
-        organization mostly filled
+        1. The $20 million spent in this race comes from a war chest whose
+        largest single funder is one organization
       </h2>
 
       <p className={P}>
@@ -642,15 +637,15 @@ export function MichiganSuperPacPrimaryAnalysis() {
         receipts are more specific.{" "}
         <E id={ID.aipacOrg}>AIPAC&rsquo;s own 501(c)(4) treasury</E> is by far
         the dominant funder of <E id={ID.udp}>United Democracy Project</E>.
-        Its direct transfers since 2022 total $51.6 million. They include{" "}
+        Its direct transfers since 2022 total $51.5 million. They include{" "}
         <A href="https://www.fec.gov/data/receipts/individual-contributions/?committee_id=C00799031&contributor_name=AMERICAN%20ISRAEL%20PUBLIC%20AFFAIRS%20COMMITTEE&two_year_transaction_period=2026">
           $25 million on September 25, 2025 and $5 million on December 23,
           2025
         </A>{" "}
         for the current cycle. AIPAC is itself a nonprofit that does not
-        disclose its donors. Thus more than a third of the war chest behind
-        the anti&#8209;El&#8209;Sayed blitz is, in disclosure terms, a dead
-        end.
+        disclose its donors. Thus about a quarter of what UDP has raised this
+        cycle, $30 million of $112.8 million through October 14, 2026, is, in
+        disclosure terms, a dead end.
       </p>
 
       <p className={P}>
@@ -686,24 +681,21 @@ export function MichiganSuperPacPrimaryAnalysis() {
       </div>
 
       <p className="text-[11.5px] text-[#94A3B8] mb-4 leading-relaxed">
-        Sums of itemized FEC Schedule&nbsp;A receipts tracked in our database;
-        lower bounds, not committee totals. &dagger;&nbsp;FEC also shows a
-        further $2.5 million Paul Singer receipt (July&nbsp;29,&nbsp;2025,{" "}
-        <A href="https://www.fec.gov/data/receipts/individual-contributions/?committee_id=C00799031&contributor_name=SINGER%2C%20PAUL&two_year_transaction_period=2026">
-          FEC record
-        </A>
-        ) that we have not yet attached to a profile. Two &ldquo;Paul
-        Singer&rdquo; donor records in the raw FEC data mix several different
-        people. We don&rsquo;t merge identities until the split is
-        verified. Seven-figure
-        donors not shown above, from the same itemized records (checked
-        October 23, 2026): <E id={ID.zalik}>David Zalik</E> $2,100,000,{" "}
-        <E id={ID.rubin}>Linda Rubin</E> $1,650,000,{" "}
-        <E id={ID.deToledo}>Phil De Toledo</E> $1,300,000,{" "}
-        <E id={ID.leffell}>Michael Leffell</E> $1,000,000,{" "}
-        <E id={ID.levy}>Paul Levy</E> $1,000,000, and the{" "}
-        <E id={ID.kraftGroup}>Kraft Group LLC</E>, $2,000,000 (two profiles,
-        merged on October 23, 2026). We also hold 19 small
+        Sums of itemized FEC Schedule&nbsp;A contributions, 2022 to 2026
+        cycles, checked against the{" "}
+        <A href="https://www.fec.gov/data/receipts/?committee_id=C00799031&two_year_transaction_period=2022&two_year_transaction_period=2024&two_year_transaction_period=2026">
+          FEC
+        </A>{" "}
+        on November 23, 2026 (AIPAC&rsquo;s figure leaves out $55,843 of rent
+        and benefit reimbursements on line 15). The profile pages hold the rows
+        loaded so far, which can lag these figures. Seven-figure donors not
+        shown above, from the same records:{" "}
+        <E id={ID.kraftGroup}>Kraft Group LLC</E> $3,000,000,{" "}
+        <E id={ID.zalik}>David Zalik</E> $2,100,000,{" "}
+        <E id={ID.rubin}>Linda Rubin</E> $1,900,000,{" "}
+        <E id={ID.leffell}>Michael Leffell</E> $1,500,000,{" "}
+        <E id={ID.deToledo}>Phil De Toledo</E> $1,300,000 and{" "}
+        <E id={ID.levy}>Paul Levy</E> $1,000,000. We also hold 19 small
         month-end receipts reported from Chain Bridge Bank, the
         committee&rsquo;s bank, totalling $1.35 million. We do not list them
         as contributions until we have reviewed the underlying filings.
@@ -715,8 +707,8 @@ export function MichiganSuperPacPrimaryAnalysis() {
         <E id={ID.aipacPac}>AIPAC&rsquo;s regular PAC</E> gave{" "}
         <E id={ID.stevensCampaign}>Stevens&rsquo; campaign committee</E> the
         standard $10,000 maximum in the 2024 cycle, across two $5,000 checks.
-        That is the ordinary, disclosed kind of support. The super PAC
-        spending then multiplies it a thousandfold.
+        That is the ordinary, disclosed kind of support. UDP&rsquo;s nearly
+        $20 million in this race is about 2,000 times that.
       </p>
 
       <h2 className={H2}>2. What UDP did in the 2024 Democratic primaries</h2>
@@ -731,10 +723,10 @@ export function MichiganSuperPacPrimaryAnalysis() {
         in our records. Bowman lost his primary. It ran against{" "}
         <E id={ID.bush}>Cori Bush</E>, with 52 itemized opposition buys. Bush
         lost. The crypto side ran the same play. Fairshake reported roughly
-        $10.1 million in independent expenditures against{" "}
+        $10.0 million in independent expenditures against{" "}
         <E id={ID.porter}>Katie Porter</E> in California&rsquo;s Senate
-        primary. Our records hold that figure as one FEC aggregate across 60
-        filings, not as itemized buys. Porter lost. UDP also supported{" "}
+        primary. Our records hold the eight lines from Fairshake&rsquo;s
+        monthly reports. Porter lost. UDP also supported{" "}
         <E id={ID.latimer}>George Latimer</E> against Bowman and{" "}
         <E id={ID.elfreth}>Sarah Elfreth</E> in Maryland. Both won. But the
         record is not unbroken.{" "}
@@ -919,21 +911,21 @@ export function MichiganSuperPacPrimaryAnalysis() {
         database, so we do not link profile pages for them.
       </p>
 
-      <h2 className={H2}>What to watch next</h2>
+      <h2 className={H2}>Where to follow the filings</h2>
 
       <ul className="list-disc pl-5 mb-4 space-y-2 text-[14px] leading-[1.7] text-[#334155]">
         <li>
-          <strong>August 20:</strong> A Stronger Michigan&rsquo;s next monthly
-          FEC report is due. It gives the first look at who funded its July ad
-          blitz. It arrives more than two weeks after the August 4 primary.
+          <strong>A Stronger Michigan:</strong> its monthly FEC report due
+          August 20 covers its July ad blitz. That report came due more than
+          two weeks after the August 4 primary.
         </li>
         <li>
-          <strong>Daily until the primary:</strong> watch UDP&rsquo;s 24- and
-          48-hour independent-expenditure notices on its{" "}
+          <strong>United Democracy Project:</strong> its 24- and 48-hour
+          independent-expenditure notices are on its{" "}
           <A href="https://www.fec.gov/data/committee/C00799031/?tab=spending">
             FEC filing page
           </A>
-          . Follow the running picture on our{" "}
+          . The running picture is on our{" "}
           <Link
             href="/israel-lobby"
             className="text-[#2563EB] font-medium underline decoration-[#BFDBFE] underline-offset-2 hover:decoration-[#2563EB]"
@@ -941,12 +933,6 @@ export function MichiganSuperPacPrimaryAnalysis() {
             Israel Lobby tracker
           </Link>
           .
-        </li>
-        <li>
-          <strong>After November:</strong> watch whether the committees that spent
-          eight figures selecting a nominee spend comparably against{" "}
-          Mike Rogers. In 2024, UDP&rsquo;s general-election spending
-          was a fraction of its primary spending.
         </li>
       </ul>
 

@@ -242,6 +242,28 @@ ran the full computation. The pages call the wrappers through the service
 role and are unchanged. Same pattern as 302: a new function is executable
 by PUBLIC until revoked.
 
+### 381–383: West Virginia (2026-12-07)
+
+The West Virginia session (branch `claude/dc7-wv-cfrs`) numbered from main,
+which ended at 380. The files stay off the PR branch and go to main on their
+own.
+
+| File | Status | Ledger name | Applied (UTC) |
+|---|---|---|---|
+| `381_wv_data_center_outcomes.sql` | applied with `supabase db query --linked -f` (51 KB, too long to retype through the connector); the CLI records no ledger row, so one was inserted by hand | `wv_data_center_outcomes` | 2026-12-07 15:37 |
+| `382_data_center_study_west_virginia.sql` | applied with `apply_migration` after the owner's approval: adds `('wv_cfrs','WV','West Virginia')` to `get_data_center_study_compute` and FirstEnergy, AEP, Fundamental Data and Fidelis lines to `data_center_payer_family`; grants unchanged. `refresh_data_center_study_cache()` ran on its own at 19:01 | `data_center_study_west_virginia` | 2026-12-07 19:01 |
+| `383_wv_utility_pac_rows.sql` | applied with `apply_migration`: 129 company-named rows moved to the AEP, FirstEnergy and Dominion PAC entities | `wv_utility_pac_rows` | 2026-12-07 15:30 |
+
+381 was applied after 383; the order does not matter, since 381 adds
+outcomes, edges and votes and 383 changes donor ids.
+
+Another session applied `381a_own_committee_stage` at 15:34 the same day,
+between these two. No file by that name was found in the open worktrees on
+2026-12-07. If it reaches main as `381a_...`, it sits beside this 381 and
+neither needs renaming; if it reaches main as a plain `381_...`, renumber
+one of the two files and note the ledger name in its header. The next free
+number after this session is 384.
+
 ## Ledger entries with no file anywhere on main
 
 Applied from another checkout on 2026-09-23 (the PAC merge work the study
