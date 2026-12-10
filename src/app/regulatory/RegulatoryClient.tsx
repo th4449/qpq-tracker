@@ -9,6 +9,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { AgencyData } from "./page";
+import type { RegulatoryTotals } from "./totals";
 
 function relLabel(type: string): string {
   const labels: Record<string, string> = {
@@ -117,10 +118,12 @@ function sortValue(a: AgencyData, key: SortKey): number | string {
 
 export function RegulatoryClient({
   agencies,
+  totals,
   initialAgencyId,
   initialView,
 }: {
   agencies: AgencyData[];
+  totals: RegulatoryTotals;
   initialAgencyId: string | null;
   initialView: "detail" | "all";
 }) {
@@ -149,10 +152,13 @@ export function RegulatoryClient({
 
   const selected = agencies.find((a) => a.id === selectedId) ?? null;
 
-  const totalLeaders = agencies.reduce((n, a) => n + a.leaders.length, 0);
-  const totalIndustryTies = agencies.reduce((n, a) => n + tieCount(a), 0);
-  const totalDismissed = agencies.reduce((n, a) => n + a.dismissed.length, 0);
-  const totalCommenters = agencies.reduce((n, a) => n + a.commenter_count, 0);
+  // Site-wide totals count each person, tie and dismissed action once. The
+  // per-agency figures in the table count a person under every agency they
+  // appear under, so they do not add up to these.
+  const totalLeaders = totals.officials;
+  const totalIndustryTies = totals.industry_ties;
+  const totalDismissed = totals.dismissed;
+  const totalCommenters = totals.commenters;
 
   const tableRows = useMemo(() => {
     const q = tableFilter.trim().toLowerCase();
@@ -210,7 +216,7 @@ export function RegulatoryClient({
           <div className="text-[10px] text-[#64748B] uppercase tracking-wide mt-0.5">Agencies</div>
         </div>
         <div className="border border-[#D9DEE4] rounded-lg p-3 text-center">
-          <div className="text-xl font-semibold text-[#10132A]">{totalLeaders}</div>
+          <div className="text-xl font-semibold text-[#10132A]">{totalLeaders.toLocaleString()}</div>
           <div className="text-[10px] text-[#64748B] uppercase tracking-wide mt-0.5">Officials tracked</div>
         </div>
         <div className="border border-[#D9DEE4] rounded-lg p-3 text-center">
@@ -343,7 +349,9 @@ export function RegulatoryClient({
             Dismissed actions are enforcement outcomes on record as dismissed and linked to the
             agency by a cited relationship. Industry contacts are entities with a recorded lobbying,
             contracting, or oversight relationship to the agency. Public commenters come from
-            regulations.gov comment records. Rules issued come from the Federal Register.
+            regulations.gov comment records. Rules issued come from the Federal Register and
+            regulations.gov. The totals at the top of the page count each person once. This table
+            counts a person under every agency they appear under, so its columns add up to more.
           </p>
         </section>
       )}
@@ -367,7 +375,7 @@ export function RegulatoryClient({
               {agencies.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
-                  {a.leaders.length > 0 ? ` (${a.leaders.length} officials)` : ""}
+                  {a.leaders.length > 0 ? ` (${a.leaders.length} ${a.leaders.length === 1 ? "official" : "officials"})` : ""}
                 </option>
               ))}
             </select>

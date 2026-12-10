@@ -270,6 +270,12 @@ export async function lineIdStored(
  * amount. Several matching rows count as stored. A lookup that fails also
  * answers true, so a line is never added on the strength of a failed check.
  *
+ * When the incoming line has a line id, a same-tuple row only counts if it
+ * carries no line id of its own (an early row that may be this gift). A row
+ * that carries a different line id is a different filed line: two identical
+ * gifts on the same day are two gifts, and reading the second as stored
+ * dropped it. Rows with no line id keep the plain tuple match.
+ *
  * otherRecipientIds names further records the same money may already sit on.
  * The member loader passes the member's own record, where the early loaders
  * put a campaign committee's gifts, so a gift stored there is not stored a
@@ -312,7 +318,25 @@ export async function donationAlreadyStored(
     q = row.date ? q.eq("date", row.date) : q.is("date", null);
     const { data, error } = await q.limit(1);
     if (error) return true;
-    if (data && data.length > 0) return true;
+    if (data && data.length > 0) {
+      if (!row.lineId) return true;
+      // The line id lookups above found no row with this line id, so every
+      // same-tuple row that carries a line id is another filed line. Count
+      // the match only if one of the rows carries none.
+      let bare = sb
+        .from("donations")
+        .select("id")
+        .eq("donor_id", row.donorId)
+        .eq("recipient_id", recipientId)
+        .eq("amount", row.amount);
+      bare = row.date ? bare.eq("date", row.date) : bare.is("date", null);
+      const { data: bareRows, error: bareErr } = await bare
+        .is("metadata->>fec_sub_id", null)
+        .is("metadata->>fec_line_id_read", null)
+        .limit(1);
+      if (bareErr) return true;
+      if (bareRows && bareRows.length > 0) return true;
+    }
 
     if (row.transactionId && row.date) {
       const { data: byTxn, error: txnErr } = await sb

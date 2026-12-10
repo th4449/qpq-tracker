@@ -7,9 +7,12 @@
 
 "use client";
 
+import { ExplorePathAlertsLink } from "@/components/graph/PathAlerts";
+import { PathBuilder, type Draft } from "@/components/graph/PathBuilder";
+import { defaultFilters, extendPath, walk, type PathFilters, type PathSpec } from "@/lib/graph-path";
 import { GraphEvidenceDialog } from "@/components/graph/GraphEvidenceDialog";
 import { edgesAtPoint, withRelatedSpending, type EvidenceEdge, type SourceRecord } from "@/lib/graph-evidence";
-import { egoMoneyLabels } from "@/lib/ego-money-labels";
+import { EDGE_LABELS } from "@/lib/graph-edge-labels";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
@@ -75,42 +78,7 @@ const TYPE_LABELS: Record<string, string> = {
   outcome: "Policy Outcome",
 };
 
-const EDGE_LABELS: Record<string, string> = {
-  ...egoMoneyLabels,
-  donated_to: "Donated to",
-  gave_money_to: "Gave money to",
-  voted_on: "Voted on",
-  benefited: "Benefited from",
-  enabled: "Enabled",
-  opposed: "Opposed",
-  lobbied_for: "Lobbied for",
-  employed_by: "Employed by",
-  worked_for: "Worked for",
-  member_of: "Member of",
-  appointed: "Appointed",
-  oversees: "Oversees",
-  funded_by: "Funded by",
-  advocated_for: "Advocated for",
-  advocated_against: "Advocated against",
-  instrument_of: "Instrument of",
-  part_of_coalition_with: "Coalition with",
-  invested_in: "Invested in",
-  owns_stock_in: "Owns stock in",
-  contracted_with: "Contracted with",
-  is_target_of: "Targeted by",
-  issued_rule: "Issued rule",
-  proposed_rule: "Proposed rule",
-  commented_on: "Commented on",
-  shaped_policy: "Shaped policy",
-  provided_secured_financing_to: "Provided secured financing to",
-  lent_to: "Lent to",
-  repaid_debt_through: "Repaid debt through",
-  took_regulatory_action: "Took regulatory action",
-  subject_of_regulatory_action: "Subject of regulatory action",
-  awarded_grant_to: "Awarded grant to",
-  met_with: "Met with",
-  partnered_with: "Partnered with",
-};
+
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -184,6 +152,18 @@ const TUTORIAL_STEPS = [
 ];
 
 export function ExploreClient() {
+  const [draft,setDraft] = useState<Draft | null>(null);
+  const [filters,setFilters] = useState<PathFilters>(defaultFilters);
+  const [feedback,setFeedback] = useState("");
+  const graphRequest = useRef(0);
+  function addToPath(edge: EvidenceEdge, cycle?: string) {
+    try {
+      const next = extendPath(draft, { source:edge.source, target:edge.target, type:edge.type, record:edge.record?.id ?? null });
+      setDraft({...next,names:{...draft?.names,[edge.source]:edge.sourceName,[edge.target]:edge.targetName}});
+      if (cycle !== undefined) setFilters(f=>({...f,cycle}));
+      setFeedback("");
+    } catch (e) { setFeedback(e instanceof Error ? e.message : "Could not add this connection."); }
+  }
   const [evidence, setEvidence] = useState<EvidenceEdge[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
@@ -225,29 +205,62 @@ export function ExploreClient() {
 
   // Load ego-graph for selected entity
   const loadEgoGraph = useCallback(async (entityId: string) => {
+    const request = ++graphRequest.current;
     setLoadingEgo(true);
     try {
       const res = await fetch(`/api/v1/ego?id=${entityId}`);
       if (res.ok) {
         const data: EgoData = await res.json();
+        if (request !== graphRequest.current) return;
         setEgoData(data);
         setSelectedEntity(data.center);
+        setLoadingEgo(false);
+        return data.center;
       }
     } catch {
       // Silent
     }
-    setLoadingEgo(false);
+    if (request === graphRequest.current) setLoadingEgo(false);
+    return null;
   }, []);
 
   // Auto-search on load if ?start= is present (from homepage curated links)
   useEffect(() => {
     if (startHandled.current) return;
+    const savedId = searchParams.get("path");
+    if (savedId) {
+      startHandled.current = true;
+      setShowTutorial(false);
+      (async () => {
+        try {
+          if (!/^[0-9a-f]{64}$/.test(savedId)) throw Error();
+          const response = await fetch("/api/v1/graph-paths/"+savedId);
+          if (!response.ok) throw Error();
+          const data = await response.json() as { spec:PathSpec;names:Record<string,string> };
+          setDraft({ start:data.spec.start,edges:data.spec.edges,names:data.names });
+          setFilters(data.spec.filters);
+          const ids = walk(data.spec.start,data.spec.edges)!;
+          const end = ids[ids.length-1];
+          setSearchQuery(data.names[end]);loadEgoGraph(end);
+        } catch { setFeedback("The saved path could not be opened for editing. Reload to retry."); }
+      })();
+      return;
+    }
     const startName = searchParams.get("start");
     if (!startName) return;
     startHandled.current = true;
     setShowTutorial(false); // Hide tutorial when arriving from a curated path
+    // A curated link names its entity by id. A name search took the first
+    // hit, and for "AIPAC" that was an empty record typed as a person
+    // (audit 2026-12-08), not the committee the link describes.
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(startName)) {
+      void loadEgoGraph(startName).then((center) => { if (center) setSearchQuery(center.label); });
+      return;
+    }
     setSearchQuery(startName);
-    // Search then auto-select the first result
+    // A link that still names its entity (/explore?start=AIPAC) opens the
+    // first search result. The search puts connected records first and
+    // matches aliases, so that is the committee, not an empty record.
     (async () => {
       try {
         const res = await fetch(`/api/v1/search?q=${encodeURIComponent(startName)}&limit=5`);
@@ -489,6 +502,8 @@ export function ExploreClient() {
         </p>
       </div>
 
+      <ExplorePathAlertsLink />
+
       {/* Tutorial panel — collapsible guide for first-time users */}
       {showTutorial && !egoData && (
         <div className="mb-6 bg-[#FBF7EF] border border-[#8B2D1B]/15 rounded-xl overflow-hidden">
@@ -573,6 +588,8 @@ export function ExploreClient() {
         )}
       </div>
 
+      <PathBuilder draft={draft} filters={filters} setFilters={setFilters} setDraft={d => {setDraft(d);setFeedback("");}} feedback={feedback}
+        onExplore={id=>{setSearchQuery(draft?.names[id] ?? "");loadEgoGraph(id);}} />
       {/* Loading state */}
       {loadingEgo && (
         <div className="flex items-center justify-center py-20">
@@ -641,6 +658,7 @@ export function ExploreClient() {
                 if (!connected) return null;
 
                 const evidenceEdge = describeEdge(edge);
+                const onPath = draft?.edges.some(e=>e.source===edge.source && e.target===edge.target && e.type===edge.type && e.record===(edge.record?.id ?? null));
                 const evidenceAction = edge.amount != null ? "View records" : "View source";
                 return (
                   <div key={i} className="px-4 py-3 hover:bg-[#F8F9FA] transition-colors">
@@ -667,6 +685,8 @@ export function ExploreClient() {
                     </div>
                     <button className="ml-4 text-xs text-blue-800 underline" onClick={() => setEvidence(withRelatedSpending(evidenceEdge, egoData.edges.map(describeEdge)))}
                       aria-label={evidenceAction + " for " + evidenceEdge.sourceName + " " + evidenceEdge.verb + " " + evidenceEdge.targetName}>{evidenceAction}</button>
+                    <button disabled={onPath} className="ml-3 text-xs text-blue-800 underline disabled:text-slate-500" onClick={() => addToPath(evidenceEdge)}
+                      aria-label={"Add to path: " + evidenceEdge.sourceName + " " + evidenceEdge.verb + " " + evidenceEdge.targetName + (edge.record ? " (relationship record)" : " (money records)")}>{onPath ? "On path" : "Add to path"}</button>
                   </div>
                 );
               })}
@@ -730,7 +750,7 @@ export function ExploreClient() {
           </div>
         </div>
       )}
-      {evidence.length > 0 && <GraphEvidenceDialog edges={evidence} onClose={() => setEvidence([])} />}
+      {evidence.length > 0 && <GraphEvidenceDialog edges={evidence} onAdd={(edge,cycle)=>{addToPath(edge,cycle);setEvidence([]);}} onClose={() => setEvidence([])} />}
     </div>
   );
 }

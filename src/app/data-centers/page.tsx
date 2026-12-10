@@ -17,28 +17,33 @@ import {
   CLASS_COLORS,
   SOURCE_SYSTEMS,
   stateSlug,
+  STATUS_COLORS,
+  fmtDate,
   fmtMoney,
   fmtMoneyShort,
   fmtNum,
   fmtMonthYear,
   shortOffice,
+  statusLabel,
   type StudyOutcome,
 } from "@/lib/data-centers";
 import { OutcomeGroup, OutcomeRow, PatternCard, PoliticianCard, Stat, StepHeader } from "@/components/data-centers/StudyPieces";
 import { StateNav } from "@/components/data-centers/StateNav";
+import { StudyStateMap, type StudyMapState } from "@/components/data-centers/StudyStateMap";
+import { STATE_PAGES } from "@/lib/data-center-states";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Who Paid for the Data Centers | Political money in 16 states and Washington",
+  title: `Who Paid for the Data Centers | Political money in ${DATA_CENTER_STUDY.liveStates} states and Washington`,
   description:
-    "Follow the money behind the data center boom: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs, vetoes and votes that followed in 16 states and Washington, 2023 to 2026.",
+    `Follow the money behind the data center boom: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the exemptions, tariffs, vetoes and votes that followed in ${DATA_CENTER_STUDY.liveStates} states and Washington, 2023 to 2026.`,
   keywords: [...DATA_CENTER_STUDY.keywords],
   openGraph: openGraphArticle({
     title: "Who paid for the data centers, and what the states decided",
     description:
-      "A QPQ Tracker study. The utilities and hyperscalers that paid, the politicians who took it, and the sales-tax exemptions, gas plants, cost-allocation orders and votes that followed in 16 states and Washington.",
+      `A QPQ Tracker study. The utilities and hyperscalers that paid, the politicians who took it, and the sales-tax exemptions, gas plants, cost-allocation orders and votes that followed in ${DATA_CENTER_STUDY.liveStates} states and Washington.`,
     publishedTime: DATA_CENTER_STUDY.published,
     modifiedTime: DATA_CENTER_STUDY.modified,
   }),
@@ -51,7 +56,7 @@ const KEY_FINDINGS: { title: string; body: string; href: string }[] = [
   {
     title: "In the states, the utility is the payer of record",
     body:
-      "Dominion gave about $33.8M to Virginia candidates and committees from 2023 to October 2026, including $2.89M to the Speaker's campaign and leadership PAC. Georgia's commission then certified about 10 GW for data centers. In Louisiana, an Entergy executive wrote the motion a commissioner adopted to approve 2,200 MW of gas plants for Meta.",
+      "Dominion gave about $33.8M to Virginia candidates and committees from 2023 to October 2026, including $2.89M to the Speaker's campaign and leadership PAC. In December 2025 Georgia's commission certified about 10 GW for data centers. In Louisiana, an Entergy executive wrote the motion a commissioner adopted to approve 2,200 MW of gas plants for Meta.",
     href: "/data-centers/findings#s-6-2",
   },
   {
@@ -104,6 +109,38 @@ export default async function DataCentersPage() {
   const morePoliticians = politicians.slice(24);
   const refreshed = new Date(refreshedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
+  // The state map's figures, formatted here so the client component never
+  // imports src/lib/data-centers.ts (which holds the service client).
+  const mapStates: StudyMapState[] = states.map((s) => {
+    const measures = [...(byState.get(s.st) ?? [])].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")).slice(0, 4);
+    return {
+      st: s.st,
+      name: s.state_name,
+      slug: STATE_PAGES[s.st] ? stateSlug(s.st) : null,
+      amount: s.amount,
+      amountShort: fmtMoneyShort(s.amount),
+      amountFull: fmtMoney(s.amount),
+      rows: fmtNum(s.rows),
+      period: s.first_date && s.last_date ? `${fmtMonthYear(s.first_date)} to ${fmtMonthYear(s.last_date)}` : null,
+      politicians: s.politicians,
+      payers: s.top_payers.slice(0, 5).map((p) => ({ name: p.family, amount: fmtMoneyShort(p.amount) })),
+      recipients: s.top_recipients.slice(0, 5).map((r) => ({ id: r.id, name: r.name, amount: fmtMoneyShort(r.amount) })),
+      outcomes: s.outcomes,
+      enacted: s.outcomes_enacted,
+      blocked: s.outcomes_blocked,
+      votes: s.votes > 0 ? fmtNum(s.votes) : null,
+      measures: measures.map((o) => ({
+        id: o.id,
+        title: o.title,
+        status: o.status ? statusLabel(o.status, o.type) : null,
+        statusClass: o.status ? STATUS_COLORS[o.status] ?? null : null,
+        date: fmtDate(o.date),
+        url: o.official_url,
+      })),
+      source: SOURCE_SYSTEMS[s.st] ?? null,
+    };
+  });
+
   return (
     <div className="max-w-6xl mx-auto">
       <JsonLd
@@ -129,7 +166,7 @@ export default async function DataCentersPage() {
         <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#1A3656]/60 to-transparent pointer-events-none" />
         <div className="relative">
           <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#7FB3D5] mb-3">
-            A QPQ Tracker study &middot; 16 states and Washington, 2023&ndash;2026
+            A QPQ Tracker study &middot; {totals.states} states and Washington, 2023&ndash;2026
           </p>
           <h1 className="text-[30px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] font-display mb-5 max-w-[820px]">
             Who paid for the data centers <span className="italic text-[#7FB3D5]">and what the states decided</span>
@@ -144,7 +181,7 @@ export default async function DataCentersPage() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 pt-6 border-t border-[#F5EFE6]/10 max-w-[900px]">
             <Stat n={fmtMoneyShort(totals.amount)} label={`corporate and PAC direct giving in ${totals.states} states' filings, ${fmtNum(totals.rows)} contributions`} footnote />
-            <Stat n={fmtNum(totals.politicians)} label="officeholders and candidates who took it" />
+            <Stat n={fmtNum(totals.politicians)} label="officeholders and candidates paid directly" />
             <Stat n={`${totals.outcomes}`} label={`bills, orders and elections tracked, ${totals.outcomes_enacted} of them enacted`} />
             <Stat n={fmtNum(totals.votes)} label={`recorded votes by ${fmtNum(totals.voters)} legislators on those measures`} />
           </div>
@@ -163,8 +200,14 @@ export default async function DataCentersPage() {
         </div>
       </section>
 
-      {/* ── State pages ────────────────────────────────────────────── */}
-      <StateNav className="mb-10" />
+      {/* ── State map (opens each state's figures; replaces the row of state buttons) ── */}
+      <section id="state-map" aria-labelledby="state-map-title" className="mb-10 scroll-mt-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-3">
+          <h2 id="state-map-title" className="text-[15px] font-semibold text-[#10132A]">Go to a state</h2>
+          <p className="text-[12.5px] text-[#64748B]">Click a state on the map, or pick one from the list, to see who paid, who took it and what the state decided.</p>
+        </div>
+        <StudyStateMap states={mapStates} />
+      </section>
 
       {/* ── Key findings ───────────────────────────────────────────── */}
       <section aria-labelledby="key-findings" className="mb-10">
@@ -201,7 +244,7 @@ export default async function DataCentersPage() {
       </nav>
 
       {/* ── 1. Who pays ────────────────────────────────────────────── */}
-      <StepHeader id="who-pays" n="1" title="Who pays" sub="The payer of record is usually the utility that will sell the power. The companies whose names are on the buildings give comparatively little. Each card groups one company's direct giving from its treasury and employee PAC, as filed in the 16 states.">
+      <StepHeader id="who-pays" n="1" title="Who pays" sub={`The payer of record is usually the utility that will sell the power. The companies whose names are on the buildings give comparatively little. Each card groups one company's direct giving from its treasury and employee PAC, as filed in the ${totals.states} states.`}>
         <span className="text-[12px] text-[#64748B]">{totals.families} payers &middot; {fmtNum(totals.donors)} filer rows</span>
       </StepHeader>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-6">
@@ -285,7 +328,7 @@ export default async function DataCentersPage() {
 
       {/* ── 2. Who took it ─────────────────────────────────────────── */}
       <StepHeader id="who-took-it" n="2" title="Who took it" sub="The officeholders and candidates who received the most from the payer set, and what each did on the data center measures: the votes they cast, the bills they authored, the orders they signed or commented on. A card shows each vote with its question, so a nay on a substitute does not read as a nay on the bill. A yea may be for or against the industry's ask. The measure's status says what happened to it.">
-        <span className="text-[12px] text-[#64748B]">{fmtNum(totals.politicians)} people took payer money. The {politicians.length} largest recipients are shown.</span>
+        <span className="text-[12px] text-[#64748B]">{fmtNum(totals.politicians)} people took payer money directly. Gifts to a candidate&rsquo;s committee count only where the database ties the committee to the candidate, so the count runs low. The {politicians.length} largest recipients are shown.</span>
       </StepHeader>
       <div className="grid gap-3 md:grid-cols-2 mb-4">
         {leadPoliticians.map((p, i) => <PoliticianCard key={p.id} p={p} rank={i + 1} />)}
@@ -354,17 +397,22 @@ export default async function DataCentersPage() {
       <StepHeader id="states" n="4" title="State by state" sub="Each state's filing system, read whole: the payers, the people they paid most, and what the state decided. Each state has its own page with the full list of measures and recipients. The narrative for each is in the findings.">
         <Link href="/data-centers/findings#s-6-3" className="text-[12px] text-[#2563EB] hover:underline">Findings, state by state &rarr;</Link>
       </StepHeader>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-12">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-12">
         {states.map((s) => (
-          <div key={s.st} className="rounded-lg border border-[#E2E8F0] bg-white p-4 flex flex-col">
+          <div key={s.st} className="min-w-0 rounded-lg border border-[#E2E8F0] bg-white p-4 flex flex-col">
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-[15px] font-semibold text-[#10132A]">
-                <Link href={`/data-centers/${stateSlug(s.st)}`} className="hover:text-[#2563EB] hover:underline">{s.state_name}</Link>
+                {/* A state in the figures has a page only once its page is
+                    written (STATE_PAGES). West Virginia's figures were live
+                    before its page and the link went to a 404. */}
+                {STATE_PAGES[s.st]
+                  ? <Link href={`/data-centers/${stateSlug(s.st)}`} className="hover:text-[#2563EB] hover:underline">{s.state_name}</Link>
+                  : s.state_name}
               </h3>
               <span className="text-[18px] text-[#10132A] tabular-nums font-display">{fmtMoneyShort(s.amount)}</span>
             </div>
             <div className="text-[11.5px] text-[#64748B] mb-3">
-              {fmtNum(s.rows)} contributions, {fmtMonthYear(s.first_date)} to {fmtMonthYear(s.last_date)} &middot; {s.politicians} people paid
+              {fmtNum(s.rows)} contributions, {fmtMonthYear(s.first_date)} to {fmtMonthYear(s.last_date)} &middot; {s.politicians} people paid directly
             </div>
             <div className="text-[10px] uppercase tracking-[0.12em] text-[#94A3B8] mb-1">Largest payers</div>
             <ul className="text-[12px] text-[#1F2937] space-y-0.5 mb-3">
@@ -386,7 +434,9 @@ export default async function DataCentersPage() {
               <span className="text-[#1E6B3A]">{s.outcomes_enacted} enacted</span>
               {s.outcomes_blocked > 0 && <span className="text-[#8B1E1E]">{s.outcomes_blocked} vetoed or failed</span>}
               {s.votes > 0 && <span>{fmtNum(s.votes)} votes</span>}
-              <Link href={`/data-centers/${stateSlug(s.st)}`} className="ml-auto text-[#2563EB] hover:underline">The {s.state_name} page &rarr;</Link>
+              {STATE_PAGES[s.st] && (
+                <Link href={`/data-centers/${stateSlug(s.st)}`} className="ml-auto text-[#2563EB] hover:underline">The {s.state_name} page &rarr;</Link>
+              )}
             </div>
           </div>
         ))}
@@ -416,7 +466,7 @@ export default async function DataCentersPage() {
           four-to-one commission in Plaquemine and a lame-duck county board in Prince William. The bodies with the least public attention carried
           the most consequential votes. And the money reached the people who ran them.
         </PatternCard>
-        <PatternCard title="Voters reversed it">
+        <PatternCard title="Voters pushed back">
           Georgia&rsquo;s PSC incumbents were removed at the ballot in November 2025. Prince William&rsquo;s board
           chair lost her primary seven months after she voted for the Digital Gateway plan. A court voided the three
           rezonings. Port Washington held the
@@ -430,7 +480,7 @@ export default async function DataCentersPage() {
       <section id="method" className="rounded-lg border border-[#D9DEE4] bg-[#F8FAFC] p-5 sm:p-6 text-[13px] leading-[1.7] text-[#475569] scroll-mt-6">
         <h2 className="text-[15px] font-semibold text-[#10132A] mb-2">How to read this page</h2>
         <p className="mb-2">
-          <b className="text-[#10132A]">The money</b> is corporate-treasury and employee-PAC giving reported in the 16
+          <b className="text-[#10132A]">The money</b> is corporate-treasury and employee-PAC giving reported in the {totals.states}
           states&rsquo; own filing systems (and VPAP for Virginia), 2023 to the latest filing, with Louisiana&rsquo;s file
           from 2015. Transfers between a politician&rsquo;s own committees, conduit memo lines and gifts from the
           opposing side (Clean Virginia, local opposition committees) are left out. Executives&rsquo; personal cheques,

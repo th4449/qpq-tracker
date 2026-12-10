@@ -398,8 +398,9 @@ async function insertDisbursement(row, pacId, recipientId, cycle = CYCLE) {
 // (PAC -> targeted candidate). type='independent_expenditure'.
 // ---------------------------------------------------------------------------
 async function insertIndependentExpenditure(row, pacId, recipientId, cycle = CYCLE) {
-  const amount = Math.abs(Number(row.expenditure_amount || 0));
-  if (amount < MIN_AMOUNT) return false;
+  // Apply the minimum to the magnitude and preserve signed FEC adjustments.
+  const amount = Number(row.expenditure_amount || 0);
+  if (!Number.isFinite(amount) || Math.abs(amount) < MIN_AMOUNT) return false;
   const date = row.expenditure_date || null;
   const subId = row.sub_id || null;
   if (DRY_RUN) return true;
@@ -598,7 +599,7 @@ async function processScheduleE(pac, { cycle = CYCLE, maxPages = MAX_PAGES, cove
   let total = 0;
   let notices = 0;
   for (const row of kept) {
-    total += Math.abs(Number(row.expenditure_amount || 0));
+    total += Number(row.expenditure_amount || 0);
     if (row.is_notice) notices++;
     const recipientId = await findOrCreateRecipient({
       fec_committee_id: null,

@@ -16,6 +16,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getDataCenterStudy, payerClass, stateSlug, statePoliticians } from "@/lib/data-centers";
+import { STATE_PAGES } from "@/lib/data-center-states";
 
 const BASE = "https://www.purchasingpolicy.org";
 
@@ -65,7 +66,8 @@ export async function GET(request: NextRequest) {
       state: {
         code: state.st,
         name: state.state_name,
-        page: `${BASE}/data-centers/${stateSlug(state.st)}`,
+        // Null until the state's page is written; the figures can be live first.
+        page: STATE_PAGES[state.st] ? `${BASE}/data-centers/${stateSlug(state.st)}` : null,
         amount: state.amount,
         contributions: state.rows,
         donors: state.donors,

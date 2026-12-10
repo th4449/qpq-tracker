@@ -133,7 +133,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
           {summary && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 pt-6 border-t border-[#F5EFE6]/10 max-w-[900px]">
               <HeroStat n={fmtMoneyShort(summary.amount)} label={`corporate and PAC direct giving in ${name}'s filings, ${fmtNum(summary.rows)} contributions, ${fmtMonthYear(summary.first_date)} to ${fmtMonthYear(summary.last_date)}`} />
-              <HeroStat n={fmtNum(summary.politicians)} label="officeholders and candidates who took it" />
+              <HeroStat n={fmtNum(summary.politicians)} label="officeholders and candidates paid directly" />
               <HeroStat n={`${summary.outcomes}`} label={`${summary.outcomes === 1 ? "measure" : "measures"} tracked, ${summary.outcomes_enacted} enacted${summary.outcomes_blocked > 0 ? `, ${summary.outcomes_blocked} vetoed or failed` : ""}`} />
               <HeroStat n={summary.votes > 0 ? fmtNum(summary.votes) : "0"} label={summary.votes > 0 ? "recorded votes loaded on those measures" : "recorded votes loaded; the roll calls are not yet in the Tracker"} />
             </div>
@@ -144,7 +144,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
               Read the {name} findings &rarr;
             </Link>
             <Link href="/data-centers" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-[#F5EFE6]/25 hover:border-[#F5EFE6]/60 text-[14px] transition-colors">
-              All 16 states and Washington
+              All {DATA_CENTER_STUDY.liveStates} states and Washington
             </Link>
           </div>
         </div>
@@ -213,7 +213,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
         <>
           <StepHeader id="who-took-it" n="2" title="Who took it" sub={`The ${name} officeholders and candidates who received the most from the payer set, and what each did on the state's data center measures: the votes they cast, the bills they authored, the orders they signed. A card shows each vote with its question, so a nay on a substitute does not read as a nay on the bill.`}>
             <span className="text-[12px] text-[#64748B]">
-              {summary ? `${fmtNum(summary.politicians)} people in ${name} took payer money.` : ""}{" "}
+              {summary ? `${fmtNum(summary.politicians)} people in ${name} took payer money directly. Gifts to a candidate’s committee count only where the database ties the committee to the candidate, so the count runs low.` : ""}{" "}
               {politicians.length > 0
                 ? study.state_politicians
                   ? `The ${politicians.length} largest are shown.`

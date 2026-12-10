@@ -133,27 +133,13 @@ async function getTrumpIncData() {
 
   let data: unknown = cached?.payload ?? null;
 
+  // Throw on a read error rather than render zeros: ISR would cache an
+  // empty page for an hour. A thrown error keeps the last good page.
+  if (cacheErr) throw new Error(`trump_inc_cache read failed: ${cacheErr.message}`);
+
   if (!data) {
-    if (cacheErr) console.error("trump_inc_cache read error:", cacheErr);
     const { data: live, error } = await supabase.rpc("get_trump_inc_data");
-    if (error) {
-      console.error("get_trump_inc_data RPC error:", error);
-      return {
-        donors: [] as TrumpDonor[],
-        pacs: [] as TrumpPac[],
-        outcomes: [] as TrumpOutcome[],
-        people: [] as TrumpPerson[],
-        relationships: [] as TrumpRelationship[],
-        totalDonated: 0,
-        outsideDonorCount: 0,
-        viaConduitTotal: 0,
-        committeeTransfers: [] as TrumpCommitteeTransfer[],
-        committeeTransfersTotal: 0,
-        outcomesTaggedTotal: 0,
-        outcomesFederalRegisterBulk: 0,
-        benefits: [] as TrumpBenefit[],
-      };
-    }
+    if (error) throw new Error(`get_trump_inc_data failed: ${error.message}`);
     data = live;
   }
 

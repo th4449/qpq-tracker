@@ -6,6 +6,7 @@ import { TYPE_LABELS, statusLabel } from "@/lib/outcome-labels";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
+import { getIeCycleLabel } from "@/lib/queries/ie-cycles";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -74,10 +75,11 @@ export default async function SectorDashboardPage({
     p_sector: slug,
   });
 
-  if (error) {
-    console.error("get_sector_dashboard RPC error:", error);
-    return notFound();
-  }
+  // A failed read throws; only a sector with no entities is a 404. Turning
+  // the error into notFound() let ISR cache a 404 for an hour after an
+  // outage. A thrown error renders uncached, and ISR keeps serving the last
+  // good page.
+  if (error) throw new Error(`get_sector_dashboard failed: ${error.message}`);
 
   const rpc = data as SectorDashboard;
   if (!rpc || rpc.entityCount === 0) return notFound();
@@ -88,6 +90,10 @@ export default async function SectorDashboardPage({
   // sides, and apply none of the standard exclusions. Those numbers are not
   // rendered; the names still are.
   const v293 = rpc.definition === "v293_direct_only_external_donors";
+  const ieCycleLabel =
+    v293 && (Number(rpc.totalIeSupport ?? 0) > 0 || Number(rpc.totalIeOppose ?? 0) > 0)
+      ? await getIeCycleLabel(supabase, { sector: slug })
+      : null;
 
   const displayName = slug
     .split("_")
@@ -149,6 +155,7 @@ export default async function SectorDashboardPage({
               <p className="text-[18px] text-orange-700" title="Independent expenditures spent FOR candidates by sector entities. Outside spending paid to vendors, not money given to a candidate.">
                 {fmtCurrency(Number(rpc.totalIeSupport ?? 0))}
               </p>
+              {ieCycleLabel && <p className="text-[10px] text-[#94A3B8] mt-0.5">{ieCycleLabel}</p>}
             </div>
             <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
               <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">
@@ -157,6 +164,7 @@ export default async function SectorDashboardPage({
               <p className="text-[18px] text-red-800" title="Independent expenditures spent AGAINST candidates by sector entities. Money spent to defeat candidates; never counted as giving or receipts.">
                 {fmtCurrency(Number(rpc.totalIeOppose ?? 0))}
               </p>
+              {ieCycleLabel && <p className="text-[10px] text-[#94A3B8] mt-0.5">{ieCycleLabel}</p>}
             </div>
           </>
         ) : (
@@ -265,7 +273,7 @@ export default async function SectorDashboardPage({
                       )}
                     </span>
                   ) : (
-                    <span className="text-[10px] text-[#94A3B8] w-24 text-right italic">amount pending 293</span>
+                    <span className="text-[10px] text-[#94A3B8] w-24 text-right italic">amount not shown</span>
                   )}
                 </div>
               ))
@@ -308,7 +316,7 @@ export default async function SectorDashboardPage({
                       )}
                     </span>
                   ) : (
-                    <span className="text-[10px] text-[#94A3B8] w-24 text-right italic">amount pending 293</span>
+                    <span className="text-[10px] text-[#94A3B8] w-24 text-right italic">amount not shown</span>
                   )}
                 </div>
               ))

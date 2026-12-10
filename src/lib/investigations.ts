@@ -19,7 +19,11 @@
 //   * No causal verbs. The record shows who gave, who spent for or against
 //     whom, and what was voted or enacted, with dates; it does not show
 //     that one caused the other.
-// The DB figures below were read on 2026-10-22 (see the per-stop notes).
+//   * Every investigation carries `figuresAsOf`, the date its figures were
+//     last read from the database. The page prints it, so a figure that
+//     drifts as data loads is a dated figure, not a wrong one. Re-read the
+//     figures and move the date together.
+// The DB figures below were read on 2026-12-08 (see the per-stop notes).
 
 export type InvestigationStop = {
   // The entity or outcome UUID to highlight at this stop
@@ -55,6 +59,8 @@ export type Investigation = {
   stops: InvestigationStop[];
   // Sources for the narrative claims
   sources: { label: string; url: string }[];
+  // ISO date the figures were last read from the database. Printed on the page.
+  figuresAsOf: string;
 };
 
 const FEC_COMMITTEE = (id: string, cycle = 2024) =>
@@ -111,11 +117,11 @@ export const INVESTIGATIONS: Investigation[] = [
         // total is $217,419,084.11; the tracker also counts the gift of stock from
         // Fred Wilson, $1,047,540, a memo entry, and lacks two lines of $250 in all).
         // Transfers $86.25M (Defend American Jobs $54.55M, Protect Progress $31.7M).
-        // Independent expenditures held here: support $25,982,034.52 (27 rows),
-        // oppose $13,528,415.28 (11 rows). The FEC Schedule E lines for the cycle
-        // add up to $27,136,156.07 in support and $13,525,664.54 against.
+        // DB 2026-12-08: independent expenditures, cycle 2024: support 71 rows
+        // $27,136,156.07, oppose 13 rows $13,525,664.54, equal to the FEC
+        // Schedule E totals for the cycle.
         narrative:
-          "Fairshake took in $218.5M across the 71 contributions tracked here. It transferred $86.3M to its affiliates — $54.6M to Defend American Jobs (Republican races) and $31.7M to Protect Progress (Democratic races). The tracker holds $26.0M of its independent expenditures supporting candidates and $13.5M opposing them; the FEC lines for the cycle add up to $27.1M in support and $13.5M against.",
+          "Fairshake took in $218.5M across the 71 contributions tracked here. It transferred $86.3M to its affiliates — $54.6M to Defend American Jobs (Republican races) and $31.7M to Protect Progress (Democratic races). It reported $27.1M in independent expenditures supporting candidates and $13.5M opposing them.",
         connectionType: "donated_to",
         amount: 218466374.11,
         amountLabel: "tracked contributions, 71 lines, 2024 cycle",
@@ -154,24 +160,25 @@ export const INVESTIGATIONS: Investigation[] = [
       { label: "OpenSecrets — Fairshake profile", url: "https://www.opensecrets.org/political-action-committees-pacs/fairshake/C00835959/summary/2024" },
       { label: "Follow the Crypto — 2024 spending", url: "https://www.followthecrypto.org/" },
     ],
+    figuresAsOf: "2026-12-08",
   },
   {
     slug: "aipac-primary-challengers",
     title: "United Democracy Project in the 2024 Democratic Primaries",
     subtitle: "AIPAC's super PAC, the incumbents it spent against, and the challengers it spent for",
     description:
-      "AIPAC's super PAC, United Democracy Project, took in $86.8M in the 2024 cycle across the 1,345 contributions tracked here (FEC: $87.2M) and reported $24.0M in independent expenditures opposing candidates and $14.2M supporting them. Trace the money from AIPAC to UDP, then to the New York primary where most of it was spent.",
+      "AIPAC's super PAC, United Democracy Project, took in $85.5M in the 2024 cycle across the 1,326 contributions tracked here (the FEC's total receipts: $87.2M) and reported $24.0M in independent expenditures opposing candidates and $14.2M supporting them. Trace the money from AIPAC to UDP, then to New York, where UDP spent more than in any other state.",
     sector: "israel_lobby",
     accentColor: "#3B82F6",
     stops: [
       {
         entityId: "a6421c1a-7f0f-450f-ac30-8b61d9699060",
-        headline: "AIPAC transfers $51.6M to its super PAC across three cycles",
-        // DB: a6421c1a -> d5532e7a: 7 rows, $51,555,842.93 (2022: 2 rows $10.5M; 2024: 3 rows $11,055,842.93; 2026: 2 rows $30M).
+        headline: "AIPAC transfers $51.5M to its super PAC across three cycles",
+        // DB 2026-12-08: a6421c1a -> d5532e7a, exclusions applied: 6 rows, $51,522,768.09 (2022: 2 rows $10.5M; 2024: 2 rows $11,022,768.09; 2026: 2 rows $30M).
         narrative:
-          "The American Israel Public Affairs Committee, long a lobbying organisation rather than an electoral spender, gave $51.6M in seven tracked transfers to United Democracy Project, the super PAC it formed in 2021: $10.5M in the 2022 cycle, $11.1M in 2024 and $30.0M so far in 2026.",
-        amount: 51555842.93,
-        amountLabel: "tracked transfers from AIPAC to UDP, 7 contributions, 2022-2026 cycles",
+          "The American Israel Public Affairs Committee, long a lobbying organisation rather than an electoral spender, gave $51.5M in six tracked transfers to United Democracy Project, the super PAC it formed in 2021: $10.5M in the 2022 cycle, $11.0M in 2024 and $30.0M so far in 2026.",
+        amount: 51522768.09,
+        amountLabel: "tracked transfers from AIPAC to UDP, 6 contributions, 2022-2026 cycles",
         sources: [
           { label: "FEC — United Democracy Project (C00799031) receipts", url: FEC_COMMITTEE("C00799031") },
         ],
@@ -179,9 +186,10 @@ export const INVESTIGATIONS: Investigation[] = [
       {
         entityId: "d5532e7a-f019-4b5e-853d-b2344493f62f",
         headline: "United Democracy Project spends for and against Democratic primary candidates",
-        // DB: donor d5532e7a, cycle 2024: IE support 120 rows $14,226,645.02; IE oppose 165 rows $24,004,718.55; 2024 receipts 1,345 rows $86,804,898.18 (FEC cycle total $87,176,557.14).
+        // DB 2026-12-08: donor d5532e7a, cycle 2024: IE support 120 rows $14,226,645.02; IE oppose 165 rows $24,004,718.55. 2024 receipts, exclusions applied: 1,326 rows $85,505,662.16; the 19 quarantined rows (bank interest and other non-contribution receipts) are left out. FEC total receipts for the cycle $87,176,557.14.
+        // By the candidate's state: NY $14.7M of $38.2M, the largest; 47 rows ($3.9M) carry no state.
         narrative:
-          "UDP took in $86.8M in the 2024 cycle (1,345 tracked contributions; the FEC's cycle total is $87.2M) and reported $24.0M in independent expenditures opposing candidates (165 filings) and $14.2M supporting candidates (120 filings), almost all in Democratic primaries. Reporting at the time noted the advertising rarely mentioned Israel; the FEC record shows only the amounts and targets.",
+          "UDP took in $85.5M in the 2024 cycle (1,326 tracked contributions; the FEC's total receipts for the cycle are $87.2M) and reported $24.0M in independent expenditures opposing candidates (165 filings) and $14.2M supporting candidates (120 filings), almost all in Democratic primaries. Reporting at the time noted the advertising rarely mentioned Israel; the FEC record shows only the amounts and targets.",
         connectionType: "donated_to",
         amount: 24004718.55,
         amountLabel: "independent expenditures OPPOSING candidates, 165 filings, 2024 cycle",
@@ -204,12 +212,12 @@ export const INVESTIGATIONS: Investigation[] = [
       },
       {
         entityId: "d39c889d-7109-4dac-93e6-eb40a9b3f102",
-        headline: "$4.7M spent for George Latimer, Bowman's challenger",
-        // DB: d5532e7a -> d39c889d, independent_expenditure S, 19 rows, $4,721,283.90, 2024-05-16 to 2024-06-27.
+        headline: "$4.8M spent for George Latimer, Bowman's challenger",
+        // DB 2026-12-08: d5532e7a -> d39c889d, independent_expenditure S, 20 rows, $4,805,609.74, 2024-05-16 to 2024-06-27.
         narrative:
-          "In the same race UDP reported $4.7M in independent expenditures supporting Westchester County Executive George Latimer in 19 filings between May 16 and June 27, 2024. Latimer won the primary and the seat.",
-        amount: 4721283.9,
-        amountLabel: "independent expenditures SUPPORTING Latimer, 19 filings, 2024-05-16 to 2024-06-27",
+          "In the same race UDP reported $4.8M in independent expenditures supporting Westchester County Executive George Latimer in 20 filings between May 16 and June 27, 2024. Latimer won the primary and the seat.",
+        amount: 4805609.74,
+        amountLabel: "independent expenditures SUPPORTING Latimer, 20 filings, 2024-05-16 to 2024-06-27",
         sources: [
           { label: "FEC — independent expenditures by United Democracy Project", url: FEC_IE("United Democracy Project") },
         ],
@@ -219,9 +227,10 @@ export const INVESTIGATIONS: Investigation[] = [
         headline: "The Israel Security Supplemental is enacted on April 24, 2024",
         // DB: policy_outcomes 734227a5 status enacted, date 2024-04-24; no roll-call rows in votes for this outcome.
         narrative:
-          "The Israel Security Supplemental Appropriations Act (H.R. 8034) was enacted on April 24, 2024, providing additional military aid to Israel. It became law before the primary spending above (May-June 2024). This database does not hold the roll-call votes on H.R. 8034, so it does not connect individual members' votes to UDP's spending.",
+          "The House passed the Israel Security Supplemental Appropriations Act as H.R. 8034 on April 20, 2024. It became law on April 24, 2024 as Division A of H.R. 815 (Public Law 118-50), providing additional military aid to Israel. That was before the primary spending above (May-June 2024). This database does not hold the roll-call votes on either bill, so it does not connect individual members' votes to UDP's spending.",
         sources: [
           { label: "Congress.gov — H.R. 8034", url: "https://www.congress.gov/bill/118th-congress/house-bill/8034" },
+          { label: "Congress.gov — H.R. 815 (Public Law 118-50)", url: "https://www.congress.gov/bill/118th-congress/house-bill/815" },
         ],
       },
     ],
@@ -229,24 +238,26 @@ export const INVESTIGATIONS: Investigation[] = [
       { label: "OpenSecrets — AIPAC profile", url: "https://www.opensecrets.org/political-action-committees-pacs/aipac/C00104638/summary/2024" },
       { label: "FEC — United Democracy Project (C00799031)", url: FEC_COMMITTEE("C00799031") },
     ],
+    figuresAsOf: "2026-12-08",
   },
   {
     slug: "pharma-lobbying-pipeline",
     title: "Pharmaceutical Lobbying and Drug-Pricing Policy",
     subtitle: "PhRMA's reported lobbying and Pfizer's PAC giving during the Medicare negotiation debate",
     description:
-      "The pharmaceutical industry lobbied against Medicare drug-price negotiation before and after the Inflation Reduction Act of 2022. PhRMA alone reports $141.3M in LDA lobbying across the 505 filings tracked here (whole-filing totals, all issues). Follow the pipeline from the trade group to Pfizer and its corporate PAC's giving to members of Congress.",
+      "The pharmaceutical industry lobbied against Medicare drug-price negotiation before and after the Inflation Reduction Act of 2022. PhRMA alone reports $115.6M in LDA lobbying in its own 14 quarterly reports from 2023 to mid-2026 (whole-filing totals, all issues). Follow the pipeline from the trade group to Pfizer and its corporate PAC's giving to members of Congress.",
     sector: "pharma",
     accentColor: "#10B981",
     stops: [
       {
         entityId: "567345a4-ac0c-4b0b-806c-83430961cb50",
-        headline: "PhRMA reports $141.3M in lobbying across 505 filings",
-        // DB: lobbying_filings client 567345a4, superseded/excluded rows removed: 505 filings, $141,333,550.
+        headline: "PhRMA reports $115.6M in lobbying in its own 14 quarterly reports",
+        // DB 2026-12-08 (lobbying_filings_counted, migration 394c): client 567345a4, counts_for_client: 14 own reports, $115,560,000, 2023 Q1 to 2026 Q2.
+        // Set aside: 491 outside-firm filings, $25,773,550 of firm income from PhRMA, already inside its own reported spending.
         narrative:
-          "The Pharmaceutical Research and Manufacturers of America is the drug industry's trade group. The 505 LDA filings tracked here report $141.3M in lobbying spend. LDA reports cover every issue a filer lobbied on in the quarter, so this is PhRMA's total reported lobbying in these filings, not spending on drug pricing alone.",
-        amount: 141333550,
-        amountLabel: "LDA lobbying, whole-filing totals, all issues, 505 filings tracked here",
+          "The Pharmaceutical Research and Manufacturers of America is the drug industry's trade group. Its own LDA reports, one per quarter from early 2023 to mid-2026, put its lobbying spend at $115.6M. That total includes the outside firms it hired: 42 firms filed 491 reports of $25.8M in income from PhRMA, which is not added again. LDA reports cover every issue a filer lobbied on in the quarter, so this is PhRMA's total reported lobbying, not spending on drug pricing alone.",
+        amount: 115560000,
+        amountLabel: "LDA lobbying, PhRMA's own quarterly reports, 2023 Q1 to 2026 Q2, all issues",
         sources: [
           { label: "Senate LDA database — PhRMA client filings", url: "https://lda.senate.gov/filings/public/filing/search/?client_name=Pharmaceutical+Research+and+Manufacturers" },
         ],
@@ -263,13 +274,15 @@ export const INVESTIGATIONS: Investigation[] = [
       },
       {
         entityId: "5e3c159f-3295-4974-a3aa-4214e14b4a64",
-        headline: "Pfizer Inc. PAC: $1.85M in tracked direct giving since 2015",
-        // DB: donor 5e3c159f, non-IE, exclusions applied: 637 rows, $1,849,780, 2015-02-26 to 2026-06-30.
+        headline: "Pfizer Inc. PAC: $6.6M in tracked giving",
+        // DB 2026-12-08, after migration 396 quarantined receipts stored a second time from the recipient's side:
+        // donor 5e3c159f, non-IE, exclusions applied: 2,480 rows, $6,555,866, 2015-02-26 to 2026-09-30.
+        // Its own Schedule B is loaded from 2019-02-11; earlier rows come from recipients' Schedule A.
         narrative:
-          "Pfizer Inc. PAC's 637 tracked contributions total $1.85M between February 2015 and June 2026. Its profile lists the recipients, including members of the House Energy and Commerce and Senate Finance Committees, the panels with jurisdiction over drug-pricing legislation.",
+          "Pfizer Inc. PAC's tracked contributions total $6.6M. Its own FEC reports are loaded from February 2019 to September 2026; the few earlier rows, back to 2015, come from other committees' reports of money it gave them. Its profile lists the recipients, including members of the House Energy and Commerce and Senate Finance Committees, the panels with jurisdiction over drug-pricing legislation.",
         connectionType: "donated_to",
-        amount: 1849780,
-        amountLabel: "tracked direct giving, 637 contributions, 2015-02-26 to 2026-06-30",
+        amount: 6555866,
+        amountLabel: "tracked giving, 2015-02-26 to 2026-09-30 (its own FEC reports from February 2019)",
         sources: [
           { label: "FEC — Pfizer Inc. PAC (C00016683)", url: FEC_COMMITTEE("C00016683") },
         ],
@@ -279,23 +292,24 @@ export const INVESTIGATIONS: Investigation[] = [
       { label: "Senate LDA database", url: "https://lda.senate.gov/filings/public/filing/search/" },
       { label: "FEC — Pfizer Inc. PAC (C00016683)", url: FEC_COMMITTEE("C00016683") },
     ],
+    figuresAsOf: "2026-12-08",
   },
   {
     slug: "defense-revolving-door",
     title: "Defense Contracts and Defense-Industry Giving",
     subtitle: "The largest Pentagon contractors and their PACs' giving to Congress",
     description:
-      "The Department of Defense awards the largest contracts in the federal government; the 230 DoD awards tracked here total $624.4B. Follow the contract dollars to Lockheed Martin, RTX and Boeing, and the giving by their PACs to the members of Congress who authorise and appropriate defense spending.",
+      "The Department of Defense awards the largest contracts in the federal government; the 230 DoD awards tracked here total $675.6B. Follow the contract dollars to Lockheed Martin, RTX and Boeing, and the giving by their PACs to the members of Congress who authorise and appropriate defense spending.",
     sector: "defense",
     accentColor: "#EF4444",
     stops: [
       {
         entityId: "8a9d4f20-699e-4c81-a402-621aa93b4a72",
-        headline: "The Department of Defense: $624.4B across 230 tracked awards",
-        // DB: government_contracts agency_id 8a9d4f20: 230 awards, $624,380,378,358.
+        headline: "The Department of Defense: $675.6B across 230 tracked awards",
+        // DB 2026-12-08: government_contracts agency_id 8a9d4f20: 230 awards, $675,583,239,542.48.
         narrative:
-          "The Pentagon is the federal government's largest buyer of goods and services. The 230 DoD awards tracked here total $624.4B in obligated value (USAspending; a slice of all DoD awards, not the total). Movement of senior officials between the Department and its contractors is documented by the GAO and the DoD Inspector General.",
-        amount: 624380378358,
+          "The Pentagon is the federal government's largest buyer of goods and services. The 230 DoD awards tracked here total $675.6B in obligated value (USAspending; a slice of all DoD awards, not the total). Movement of senior officials between the Department and its contractors is documented by the GAO and the DoD Inspector General.",
+        amount: 675583239542.48,
         amountLabel: "DoD contract awards tracked here, 230 awards, obligated value (USAspending)",
         sources: [
           { label: "USAspending — Department of Defense awards", url: "https://www.usaspending.gov/agency/department-of-defense" },
@@ -304,25 +318,25 @@ export const INVESTIGATIONS: Investigation[] = [
       },
       {
         entityId: "80ffe896-f011-42ce-8001-891e8dba15f6",
-        headline: "Lockheed Martin: $295.8B across 24 tracked awards",
-        // DB: government_contracts recipient 80ffe896: 24 awards, $295,751,448,940.
+        headline: "Lockheed Martin: $295.7B across 23 tracked awards",
+        // DB 2026-12-08: government_contracts recipient 80ffe896: 23 awards, $295,747,211,456.09.
         narrative:
-          "Lockheed Martin is the largest defense contractor by federal obligations. The 24 awards tracked here total $295.8B. Its employee PAC's giving is the next stop.",
-        amount: 295751448940,
-        amountLabel: "contract awards tracked here, 24 awards, obligated value (USAspending)",
+          "Lockheed Martin is the largest defense contractor by federal obligations. The 23 awards tracked here total $295.7B. Its employee PAC's giving is the next stop.",
+        amount: 295747211456.09,
+        amountLabel: "contract awards tracked here, 23 awards, obligated value (USAspending)",
         sources: [
           { label: "USAspending — Lockheed Martin Corporation", url: "https://www.usaspending.gov/search/?hash=recipient-lockheed-martin" },
         ],
       },
       {
         entityId: "c3cacba7-032a-4b28-80c1-478542cc8a41",
-        headline: "Lockheed Martin Employees PAC: $3.5M in tracked direct giving",
-        // DB: donor c3cacba7, non-IE, exclusions applied: 1,614 rows, $3,521,000, 2019-02-26 to 2026-07-30.
+        headline: "Lockheed Martin Employees PAC: $12.3M in tracked giving",
+        // DB 2026-12-08, after migration 396: donor c3cacba7, non-IE, exclusions applied: 6,559 rows, $12,327,500, 2019-02-15 to 2026-09-28.
         narrative:
-          "The Lockheed Martin Employees' PAC made 1,614 tracked contributions totalling $3.5M between February 2019 and July 2026, to members of both parties. Its profile lists the recipients, including members of the Armed Services and Appropriations Committees.",
+          "The Lockheed Martin Employees' PAC's tracked contributions total $12.3M between February 2019 and September 2026, to members of both parties. Its profile lists the recipients, including members of the Armed Services and Appropriations Committees.",
         connectionType: "donated_to",
-        amount: 3521000,
-        amountLabel: "tracked direct giving, 1,614 contributions, 2019-02-26 to 2026-07-30",
+        amount: 12327500,
+        amountLabel: "tracked giving, 2019-02-15 to 2026-09-28",
         sources: [
           { label: "FEC — Lockheed Martin Employees' PAC (C00303024)", url: FEC_COMMITTEE("C00303024") },
         ],
@@ -330,7 +344,7 @@ export const INVESTIGATIONS: Investigation[] = [
       {
         entityId: "ad57718d-77fb-4bd8-bc83-5e3833183ee8",
         headline: "RTX (Raytheon): $90.3B across 46 tracked awards",
-        // DB: government_contracts recipient ad57718d: 46 awards, $90,319,139,088.
+        // DB 2026-12-08: government_contracts recipient ad57718d: 46 awards, $90,319,139,088.32.
         narrative:
           "RTX Corporation, formerly Raytheon Technologies, is among the five largest defense contractors. The 46 awards tracked here total $90.3B.",
         amount: 90319139088,
@@ -341,12 +355,13 @@ export const INVESTIGATIONS: Investigation[] = [
       },
       {
         entityId: "88b55cb9-3450-4a11-96e5-14675a6c17da",
-        headline: "Boeing Company PAC: $4.4M in tracked direct giving",
-        // DB: donor 88b55cb9, non-IE, exclusions applied: 1,470 rows, $4,379,000, 2018-09-14 to 2026-06-30.
+        headline: "Boeing Company PAC: $12.9M in tracked giving",
+        // DB 2026-12-08, after migration 396: donor 88b55cb9, non-IE, exclusions applied: 5,212 rows, $12,897,000, 2018-09-14 to 2026-10-12.
+        // Its own Schedule B is loaded from 2019-01-24.
         narrative:
-          "Boeing holds large defense contracts and its PAC gives to the lawmakers who oversee them: 1,470 tracked contributions totalling $4.4M between September 2018 and June 2026. Contract dollars flow from the Treasury to the company; PAC dollars, raised from employees, flow to Congress. The record shows both flows; it does not show that one bought the other.",
-        amount: 4379000,
-        amountLabel: "tracked direct giving, 1,470 contributions, 2018-09-14 to 2026-06-30",
+          "Boeing holds large defense contracts and its PAC gives to the lawmakers who oversee them: its tracked contributions total $12.9M between September 2018 and October 2026. Contract dollars flow from the Treasury to the company; PAC dollars, raised from employees, flow to Congress. The record shows both flows; it does not show that one bought the other.",
+        amount: 12897000,
+        amountLabel: "tracked giving, 2018-09-14 to 2026-10-12",
         sources: [
           { label: "FEC — Boeing Company PAC (C00142711)", url: FEC_COMMITTEE("C00142711") },
         ],
@@ -356,6 +371,7 @@ export const INVESTIGATIONS: Investigation[] = [
       { label: "USAspending — Department of Defense awards", url: "https://www.usaspending.gov/agency/department-of-defense" },
       { label: "GAO-21-104311 — DOD post-government employment", url: "https://www.gao.gov/products/gao-21-104311" },
     ],
+    figuresAsOf: "2026-12-08",
   },
 ];
 

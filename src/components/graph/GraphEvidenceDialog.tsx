@@ -27,7 +27,9 @@ function FilingLink({ row }: { row: FilingRow }) {
   </a>;
 }
 
-function MoneyRecords({ edge }: { edge: EvidenceEdge }) {
+type AddConnection = (edge: EvidenceEdge, cycle?: string) => void;
+
+function MoneyRecords({ edge, onAdd }: { edge: EvidenceEdge; onAdd?: AddConnection }) {
   const [cycle, setCycle] = useState("all");
   const [offset, setOffset] = useState(0);
   const [retry, setRetry] = useState(0);
@@ -56,6 +58,7 @@ function MoneyRecords({ edge }: { edge: EvidenceEdge }) {
     {current?.error && <p role="alert">The records could not be loaded. <button className={linkStyle} onClick={() => setRetry(n => n + 1)}>Try again</button></p>}
     {data && <>
       <p role="status" className="border-y border-slate-200 py-3 text-lg"><strong>{money.format(data.total)}</strong> across {data.count.toLocaleString()} counted {data.count === 1 ? "record" : "records"}</p>
+      {onAdd && data.count>0 && <button className={control + " my-2"} onClick={()=>onAdd(edge,cycle)}>Add to path with this cycle</button>}
       {data.firstDate && <p className="my-2 text-sm">Record dates {data.firstDate}{data.firstDate !== data.lastDate && " to " + data.lastDate}{data.undated > 0 && " · " + data.undated + " undated"}</p>}
       {data.superseded > 0 && <p className="my-2 text-sm">{data.superseded} superseded {data.superseded === 1 ? "record was" : "records were"} excluded from this total.</p>}
       {data.count > 25 && <p className="mt-3 text-sm">Showing {offset + 1}–{Math.min(offset + 25, data.count)} of {data.count.toLocaleString()} records.</p>}
@@ -76,7 +79,7 @@ function MoneyRecords({ edge }: { edge: EvidenceEdge }) {
   </>;
 }
 
-export function GraphEvidenceDialog({ edges, onClose }: { edges: EvidenceEdge[]; onClose: () => void }) {
+export function GraphEvidenceDialog({ edges, onClose, onAdd }: { edges: EvidenceEdge[]; onClose: () => void; onAdd?: AddConnection }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
   const edge = edges[index];
@@ -101,7 +104,8 @@ export function GraphEvidenceDialog({ edges, onClose }: { edges: EvidenceEdge[];
       </select>
     </label>}
     <h3 className="mb-2 mt-4 text-lg font-medium">{edgeTitle(edge)}</h3>
-    {edge.amount != null ? <MoneyRecords key={index} edge={edge} /> : <section className="space-y-2 text-sm">
+    {edge.amount != null ? <MoneyRecords key={index} edge={edge} onAdd={onAdd} /> : <section className="space-y-2 text-sm">
+      {onAdd && <button className={control} onClick={()=>onAdd(edge)}>Add to path</button>}
       {record?.description && <p>{record.description}</p>}
       {record?.vote && <p>Vote recorded as <strong>{record.vote}</strong></p>}
       <p>{[record?.date, record?.basis?.replace(/_/g, " ")].filter(Boolean).join(" · ") || "Evidence classification unavailable"}</p>

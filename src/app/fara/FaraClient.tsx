@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { CountryCounts, FaraSummary } from "@/lib/queries/fara";
-import { faraCountryHref } from "@/lib/queries/fara";
+import { faraCountryHref, isCountry } from "@/lib/queries/fara";
 import { WorldMap } from "@/components/graph/WorldMap";
 
 function plural(n: number, one: string, many: string): string {
@@ -44,9 +44,10 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
           represent them, as filed with the Justice Department. The counts
           include every registration on record, current and ended. The Justice
           Department&rsquo;s file records a termination date for each ended
-          registration (all but about 770 of its nearly 17,000). But this
-          database does not yet store those dates. Pick a country to see its foreign principals
-          and their registered agents.
+          registration, and all but about 770 of the{" "}
+          {totalRegistrations.toLocaleString()} here have ended. But this
+          database does not yet store those dates. Pick a country to see its
+          foreign principals and their registered agents.
         </p>
       </div>
 
@@ -84,7 +85,7 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
         </div>
         <div className="border border-[#D9DEE4] rounded-lg p-3 text-center">
           <div className="text-xl font-semibold text-[#2563EB]">
-            {totalRegistrations}
+            {totalRegistrations.toLocaleString()}
           </div>
           <div className="text-[10px] text-[#64748B] uppercase tracking-wide mt-0.5">
             Registrations on record
@@ -135,7 +136,7 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
           <option value="" disabled>
             Choose a country
           </option>
-          {countries.map((c) => (
+          {countries.filter((c) => isCountry(c.country)).map((c) => (
             <option key={c.country} value={c.country}>
               {c.country} ({plural(c.principals, "principal", "principals")}, {plural(c.agents, "agent", "agents")})
             </option>

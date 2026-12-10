@@ -16,7 +16,7 @@ export interface InvestigationEntity {
   name: string;
   type: string;
   description: string | null;
-  sector: string | null;
+  sectors: string[] | null;
 }
 
 export interface InvestigationDonation {
@@ -27,8 +27,8 @@ export interface InvestigationDonation {
   date: string | null;
   cycle: number | null;
   type: string | null;
-  fec_transaction_id: string | null;
-  methodology_label: string | null;
+  fec_filing_id: string | null;
+  source_url: string | null;
 }
 
 export interface InvestigationRelationship {
@@ -36,6 +36,7 @@ export interface InvestigationRelationship {
   source_entity_id: string;
   target_entity_id: string | null;
   target_outcome_id: string | null;
+  // relationships.relationship_type, aliased to `type` in the select.
   type: string;
   description: string | null;
   date: string | null;
@@ -48,8 +49,8 @@ export interface InvestigationOutcome {
   type: string;
   status: string | null;
   description: string | null;
-  date_introduced: string | null;
-  date_enacted: string | null;
+  date: string | null;
+  // metadata->>bill_number. Set on a few dozen rows; null on the rest.
   bill_number: string | null;
 }
 
@@ -95,6 +96,21 @@ export interface InvestigationData {
 
 const BATCH = 200;
 
+// Column lists match the live schema. A select naming a column that does not
+// exist fails the whole read, and the old code treated that failure as "no
+// rows", so every investigation came back empty. Each read now throws instead.
+const ENTITY_COLS = "id, name, type, description, sectors";
+const DONATION_COLS =
+  "id, donor_id, recipient_id, amount, date, cycle, type, fec_filing_id, source_url";
+const RELATIONSHIP_COLS =
+  "id, source_entity_id, target_entity_id, target_outcome_id, type:relationship_type, description, date, source_url";
+const OUTCOME_COLS =
+  "id, title, type, status, description, date, bill_number:metadata->>bill_number";
+
+function check(error: { message: string } | null, what: string): void {
+  if (error) throw new Error(`investigation read failed (${what}): ${error.message}`);
+}
+
 /**
  * Given a set of entity UUIDs, fetch every donation, relationship,
  * outcome, and news article that connects any of them. This is the
@@ -123,11 +139,12 @@ export async function getInvestigationData(
   const entities: InvestigationEntity[] = [];
   for (let i = 0; i < entityIds.length; i += BATCH) {
     const batch = entityIds.slice(i, i + BATCH);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("entities")
-      .select("id, name, type, description, sector")
+      .select(ENTITY_COLS)
       .in("id", batch);
-    if (data) entities.push(...(data as InvestigationEntity[]));
+    check(error, "entities");
+    entities.push(...((data ?? []) as InvestigationEntity[]));
   }
 
   // 2. Fetch donations where BOTH donor and recipient are in the entity set
@@ -135,16 +152,15 @@ export async function getInvestigationData(
   const donations: InvestigationDonation[] = [];
   for (let i = 0; i < entityIds.length; i += BATCH) {
     const donorBatch = entityIds.slice(i, i + BATCH);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("donations")
-      .select(
-        "id, donor_id, recipient_id, amount, date, cycle, type, fec_transaction_id, methodology_label"
-      )
+      .select(DONATION_COLS)
       .in("donor_id", donorBatch)
       .in("recipient_id", entityIds)
       .order("date", { ascending: false })
       .limit(500);
-    if (data) donations.push(...(data as InvestigationDonation[]));
+    check(error, "donations between entities");
+    donations.push(...((data ?? []) as InvestigationDonation[]));
   }
 
   // Also fetch donations where the entity set members are donors to
@@ -152,30 +168,28 @@ export async function getInvestigationData(
   const outgoingDonations: InvestigationDonation[] = [];
   for (let i = 0; i < entityIds.length; i += BATCH) {
     const batch = entityIds.slice(i, i + BATCH);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("donations")
-      .select(
-        "id, donor_id, recipient_id, amount, date, cycle, type, fec_transaction_id, methodology_label"
-      )
+      .select(DONATION_COLS)
       .in("donor_id", batch)
       .order("amount", { ascending: false })
       .limit(200);
-    if (data) outgoingDonations.push(...(data as InvestigationDonation[]));
+    check(error, "outgoing donations");
+    outgoingDonations.push(...((data ?? []) as InvestigationDonation[]));
   }
 
   // Also fetch donations where entity set members are recipients
   const incomingDonations: InvestigationDonation[] = [];
   for (let i = 0; i < entityIds.length; i += BATCH) {
     const batch = entityIds.slice(i, i + BATCH);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("donations")
-      .select(
-        "id, donor_id, recipient_id, amount, date, cycle, type, fec_transaction_id, methodology_label"
-      )
+      .select(DONATION_COLS)
       .in("recipient_id", batch)
       .order("amount", { ascending: false })
       .limit(200);
-    if (data) incomingDonations.push(...(data as InvestigationDonation[]));
+    check(error, "incoming donations");
+    incomingDonations.push(...((data ?? []) as InvestigationDonation[]));
   }
 
   // Deduplicate donations by id
@@ -189,26 +203,27 @@ export async function getInvestigationData(
   const relationships: InvestigationRelationship[] = [];
   for (let i = 0; i < entityIds.length; i += BATCH) {
     const batch = entityIds.slice(i, i + BATCH);
-    const { data: fromRels } = await supabase
+    const { data: fromRels, error: fromErr } = await supabase
       .from("relationships")
-      .select(
-        "id, source_entity_id, target_entity_id, target_outcome_id, type, description, date, source_url"
-      )
+      .select(RELATIONSHIP_COLS)
       .in("source_entity_id", batch)
       .order("date", { ascending: false })
       .limit(500);
-    if (fromRels)
-      relationships.push(...(fromRels as InvestigationRelationship[]));
+    check(fromErr, "relationships from entities");
+    relationships.push(
+      ...((fromRels ?? []) as unknown as InvestigationRelationship[])
+    );
 
-    const { data: toRels } = await supabase
+    const { data: toRels, error: toErr } = await supabase
       .from("relationships")
-      .select(
-        "id, source_entity_id, target_entity_id, target_outcome_id, type, description, date, source_url"
-      )
+      .select(RELATIONSHIP_COLS)
       .in("target_entity_id", batch)
       .order("date", { ascending: false })
       .limit(500);
-    if (toRels) relationships.push(...(toRels as InvestigationRelationship[]));
+    check(toErr, "relationships to entities");
+    relationships.push(
+      ...((toRels ?? []) as unknown as InvestigationRelationship[])
+    );
   }
 
   // Deduplicate relationships
@@ -225,13 +240,12 @@ export async function getInvestigationData(
   const outcomeIdArr = Array.from(outcomeIds);
   for (let i = 0; i < outcomeIdArr.length; i += BATCH) {
     const batch = outcomeIdArr.slice(i, i + BATCH);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("policy_outcomes")
-      .select(
-        "id, title, type, status, description, date_introduced, date_enacted, bill_number"
-      )
+      .select(OUTCOME_COLS)
       .in("id", batch);
-    if (data) outcomes.push(...(data as InvestigationOutcome[]));
+    check(error, "policy outcomes");
+    outcomes.push(...((data ?? []) as unknown as InvestigationOutcome[]));
   }
 
   // 5. Fetch news articles mentioning any of the entities
@@ -239,13 +253,14 @@ export async function getInvestigationData(
   for (let i = 0; i < entityIds.length; i += BATCH) {
     const batch = entityIds.slice(i, i + BATCH);
     for (const eid of batch) {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("news_articles")
         .select("id, url, title, source_domain, published_at, tone_score")
         .contains("entity_ids", [eid])
         .order("published_at", { ascending: false })
         .limit(5);
-      if (data) news.push(...(data as InvestigationNewsArticle[]));
+      check(error, "news articles");
+      news.push(...((data ?? []) as InvestigationNewsArticle[]));
     }
   }
 
@@ -301,8 +316,9 @@ export async function getInvestigationDrafts(opts?: {
 
   if (opts?.status) query = query.eq("status", opts.status);
 
-  const { data } = await query;
-  return (data as InvestigationDraft[]) || [];
+  const { data, error } = await query;
+  check(error, "investigation drafts");
+  return (data ?? []) as InvestigationDraft[];
 }
 
 /** Fetch published investigation drafts (for the public index page) */
@@ -321,10 +337,10 @@ export async function getInvestigationDraftBySlug(
     .from("investigation_drafts")
     .select("*")
     .eq("slug", slug)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) return null;
-  return data as InvestigationDraft;
+  check(error, `investigation draft ${slug}`);
+  return (data as InvestigationDraft | null) ?? null;
 }
 
 /** Fetch a single investigation draft by ID */
@@ -336,10 +352,10 @@ export async function getInvestigationDraftById(
     .from("investigation_drafts")
     .select("*")
     .eq("id", id)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) return null;
-  return data as InvestigationDraft;
+  check(error, `investigation draft ${id}`);
+  return (data as InvestigationDraft | null) ?? null;
 }
 
 /** Get summary stats for the admin dashboard */
@@ -348,9 +364,10 @@ export async function getInvestigationStats(): Promise<{
   byStatus: Record<string, number>;
 }> {
   const supabase = createServiceClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("investigation_drafts")
     .select("status");
+  check(error, "investigation draft stats");
 
   if (!data || data.length === 0) return { total: 0, byStatus: {} };
 

@@ -113,6 +113,8 @@ export type ThinkTankInfluenceChain = {
 
 type ThinkTankRpc = {
   thinkTanks: (Omit<ThinkTank, "sectors"> & { sectors: string[] | null })[];
+  // Every funder on record (migration 400). The funders list is the top 100.
+  funderTotal?: number | string | null;
   funders: ThinkTankFunder[];
   policyLinks: ThinkTankPolicyLink[];
   chains: ThinkTankInfluenceChain[];
@@ -128,9 +130,10 @@ export default async function ThinkTanksPage() {
 
   const { data, error } = await supabase.rpc("get_think_tank_data");
 
-  if (error) {
-    console.error("get_think_tank_data RPC error:", error);
-  }
+  // Throw rather than render an empty page: this route is ISR, and an
+  // error drawn as "no think tanks" was cached for an hour. A thrown error
+  // renders uncached, and ISR keeps serving the last good page.
+  if (error) throw new Error(`get_think_tank_data failed: ${error.message}`);
 
   const rpc = (data ?? {
     thinkTanks: [],
@@ -177,6 +180,10 @@ export default async function ThinkTanksPage() {
     })),
   }));
 
+  // An older cached payload has no funderTotal; the list length is right
+  // only while it is under the RPC's cap of 100.
+  const funderTotal = rpc.funderTotal == null ? funders.length : num(rpc.funderTotal);
+
   const policyLinks: ThinkTankPolicyLink[] = (rpc.policyLinks ?? []).map((l) => ({
     ...l,
     editorialInference: !!l.editorialInference,
@@ -202,6 +209,7 @@ export default async function ThinkTanksPage() {
     <ThinkTanksClient
       thinkTanks={thinkTanks}
       funders={funders}
+      funderTotal={funderTotal}
       publications={publications}
       policyLinks={policyLinks}
       chains={chains}

@@ -55,6 +55,7 @@ function formatDate(d: string | null): string {
   return new Date(d).toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
+    timeZone: "UTC",
   });
 }
 

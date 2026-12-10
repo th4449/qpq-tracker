@@ -8,7 +8,29 @@
 // Server component. Pulls data via getRegulationsUnderReview().
 
 import Link from "next/link";
-import type { RegulationCard, RegulationsUnderReview } from "@/lib/queries/regulations-under-review";
+import type {
+  CommenterSide,
+  RegulationCard,
+  RegulationsUnderReview,
+} from "@/lib/queries/regulations-under-review";
+
+// How each side reads on a chip. A lobbying filing or a comment does not
+// say which way the entity leans, so those chips carry no + or − and name
+// the act instead.
+const SIDE_CHIP: Record<CommenterSide, { prefix: string; title: string; className: string }> = {
+  supporting: { prefix: "+ ", title: "Supports the rule", className: "bg-emerald-700/10 text-emerald-800" },
+  opposing: { prefix: "− ", title: "Opposes the rule", className: "bg-amber-700/10 text-amber-800" },
+  lobbied: {
+    prefix: "Lobbied on: ",
+    title: "Filed lobbying reports on the rule. The filings do not say which way.",
+    className: "bg-slate-700/10 text-slate-700",
+  },
+  commented: {
+    prefix: "Commented: ",
+    title: "Filed a comment on the rule. The record does not say which way.",
+    className: "bg-slate-700/10 text-slate-700",
+  },
+};
 
 type Props = { data: RegulationsUnderReview };
 
@@ -49,8 +71,7 @@ export function RegulationsUnderReview({ data }: Props) {
             <ul className="space-y-3">
               {proposed.length === 0 && (
                 <li className="text-[13px] text-[#3A3530]/60 italic">
-                  No active proposed rules ingested yet. Run the Federal
-                  Register pipeline to populate this list.
+                  No proposed rules are on record right now.
                 </li>
               )}
               {proposed.map((reg) => (
@@ -66,9 +87,7 @@ export function RegulationsUnderReview({ data }: Props) {
             <ul className="space-y-3">
               {rolledBack.length === 0 && (
                 <li className="text-[13px] text-[#3A3530]/60 italic">
-                  No withdrawn or repealed rules ingested yet. The Federal
-                  Register pipeline will populate this list as rule
-                  rollbacks are detected.
+                  No withdrawn or repealed rules are on record right now.
                 </li>
               )}
               {rolledBack.map((reg) => (
@@ -107,19 +126,19 @@ function RegItem({ reg, variant }: { reg: RegulationCard; variant: "proposed" | 
         )}
         {reg.topCommenters.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-2">
-            {reg.topCommenters.map((c) => (
-              <span
-                key={c.entityId}
-                className={`text-[10px] px-1.5 py-0.5 rounded ${
-                  c.side === "supporting"
-                    ? "bg-emerald-700/10 text-emerald-800"
-                    : "bg-amber-700/10 text-amber-800"
-                }`}
-                title={c.side === "supporting" ? "supports the rule" : "opposes the rule"}
-              >
-                {c.side === "supporting" ? "+" : "−"} {c.entityName.length > 32 ? c.entityName.slice(0, 32) + "…" : c.entityName}
-              </span>
-            ))}
+            {reg.topCommenters.map((c) => {
+              const chip = SIDE_CHIP[c.side];
+              return (
+                <span
+                  key={c.entityId}
+                  className={`text-[10px] px-1.5 py-0.5 rounded ${chip.className}`}
+                  title={chip.title}
+                >
+                  {chip.prefix}
+                  {c.entityName.length > 32 ? c.entityName.slice(0, 32) + "…" : c.entityName}
+                </span>
+              );
+            })}
           </div>
         )}
       </Link>

@@ -215,7 +215,7 @@ function relationshipPhrase(type: string, isOutgoing: boolean): string {
     gave_money_to: ["Gave money to",  "Funded by"],
     advocated_for: ["Advocated for",  "Sponsored by"],
     voted_on:      ["Voted on",       "Voted on by"],
-    lobbied_for:   ["Lobbied for",    "Lobbied by"],
+    lobbied_for:   ["Lobbied on",     "Lobbied on by"], // direction unknown
     opposed:       ["Opposed",        "Opposed by"],
     employed_by:   ["Hired",          "Hired by"],
     appointed:     ["Appointed",      "Appointed by"],
@@ -1055,7 +1055,9 @@ export function NetworkGraph({
       const other = nodeById.get(otherId);
       if (!other || other.kind !== "outcome") continue;
       const status = other.status ?? "";
-      const supportive = e.type === "advocated_for" || e.type === "lobbied_for";
+      // An LDA filing says the client lobbied ON the bill, not which way, so
+      // lobbied_for edges are neither support nor opposition here.
+      const supportive = e.type === "advocated_for";
       const opposing = e.type === "opposed";
       if (!supportive && !opposing) continue;
       const how = `${supportive ? "Supported" : "Opposed"} via ${e.type.replace(/_/g, " ")}`;
@@ -1258,7 +1260,7 @@ export function NetworkGraph({
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block w-3 h-0.5" style={{ backgroundColor: "rgb(245,158,11)" }} />
-          Lobbied for
+          Lobbied on
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block w-3 h-0.5" style={{ backgroundColor: "rgb(239,68,68)" }} />
@@ -1480,7 +1482,7 @@ export function NetworkGraph({
               </h3>
               {connections.length === 0 ? (
                 <p className="text-sm text-[#64748B]">
-                  No connections yet. Run the ingestion scripts to fill these in.
+                  No connections on record for this entity.
                 </p>
               ) : (
                 <ul className="text-sm space-y-1.5 max-h-48 overflow-y-auto">

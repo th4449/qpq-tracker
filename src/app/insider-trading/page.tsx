@@ -21,11 +21,14 @@ async function getCounts() {
   // Counts come from one SQL function (migration 294). The previous version
   // counted distinct members over a PostgREST read capped at 1,000 rows and
   // rendered "8 members" against a true 85.
-  const [{ data: idxRaw, error: idxErr }, { data: cryptoRaw }] = await Promise.all([
+  const [{ data: idxRaw, error: idxErr }, { data: cryptoRaw, error: cryptoErr }] = await Promise.all([
     sb.rpc("get_insider_trading_index_counts"),
     sb.rpc("get_crypto_watch_summary"),
   ]);
-  if (idxErr) console.error("get_insider_trading_index_counts RPC error:", idxErr);
+  // Throw on a read error. Rendering zeros would be cached for an hour; a
+  // thrown error renders uncached, and ISR keeps serving the last good page.
+  if (idxErr) throw new Error(`get_insider_trading_index_counts failed: ${idxErr.message}`);
+  if (cryptoErr) throw new Error(`get_crypto_watch_summary failed: ${cryptoErr.message}`);
   const idx = (idxRaw ?? {}) as Record<string, number | string | null>;
   const crypto = (cryptoRaw ?? {}) as { directGiving?: number; politicalSpend?: number; flagged?: number; events?: number };
   const n = (k: string) => Number(idx[k] ?? 0);
@@ -68,7 +71,7 @@ const READ_CORP: Block = {
 const CONG: Block = {
   heading: "Congressional stock trading, explained",
   paras: [
-    "Members of Congress and senior staff must disclose their securities trades under the 2012 STOCK Act. They file periodic transaction reports with the House and the Senate. The concern differs from the corporate side. A lawmaker trades while holding a seat that can write laws about, fund, investigate, or oversee the companies they trade. The law permits those trades and requires only that they be disclosed. Trading around knowledge gained in office is the conflict. This dataset cannot yet say whether a given trade touches a member's own committee, because committee assignments are not loaded.",
+    "Members of Congress and senior staff must disclose their securities trades under the 2012 STOCK Act. They file periodic transaction reports with the House and the Senate. The concern differs from the corporate side. A lawmaker trades while holding a seat that can write laws about, fund, investigate, or oversee the companies they trade. The law permits those trades and requires only that they be disclosed. Trading around knowledge gained in office is the conflict. This tracker does not match a trade to the subjects a member's committees oversee. Committee memberships are on the committees page.",
   ],
 };
 

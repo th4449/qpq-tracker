@@ -39,6 +39,19 @@ function sourcedResult(e: { won: boolean | null; metadata: unknown }): boolean |
   return e.won;
 }
 
+type ElectionRow = {
+  id: string;
+  candidate_entity_id: string;
+  election_year: number;
+  office: string | null;
+  state: string | null;
+  party: string | null;
+  won: boolean | null;
+  total_raised: number | string | null;
+  total_pac_money: number | string | null;
+  metadata: unknown;
+};
+
 type SankeyLink = {
   source: string;
   target: string;
@@ -71,9 +84,22 @@ export async function GET(req: NextRequest) {
     query = query.eq("office", officeStr);
   }
 
-  const { data: elections } = await query.order("election_year", { ascending: false });
+  // election_results has more rows (1,577) than one PostgREST response
+  // returns (1,000), so the read pages by id; the newest-first order is applied
+  // after the read. fetchAll throws on a failed page rather than returning a
+  // short list.
+  let elections: ElectionRow[];
+  try {
+    ({ data: elections } = await fetchAll<ElectionRow>(query, { idColumn: "id" }));
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "failed to read election results" },
+      { status: 500 },
+    );
+  }
+  elections.sort((a, b) => (b.election_year ?? 0) - (a.election_year ?? 0));
 
-  if (!elections || elections.length === 0) {
+  if (elections.length === 0) {
     // Return structure for Sankey with no data (will show empty state)
     return NextResponse.json({
       nodes: [],

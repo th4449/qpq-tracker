@@ -5,6 +5,7 @@
 //
 // All aggregation pushed to get_insider_trading_data() RPC (migration 294).
 
+import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
 import { InsiderTradingClient } from "./InsiderTradingClient";
 import { BackLink } from "@/components/layout/BackLink";
@@ -83,9 +84,9 @@ export default async function InsiderTradingPage() {
 
   const { data, error } = await supabase.rpc("get_insider_trading_data");
 
-  if (error) {
-    console.error("get_insider_trading_data RPC error:", error);
-  }
+  // Throw on a read error. Rendering zeros would be cached for an hour; a
+  // thrown error renders uncached, and ISR keeps serving the last good page.
+  if (error) throw new Error(`get_insider_trading_data failed: ${error.message}`);
 
   const rpc = (data ?? {
     trades: [],
@@ -159,9 +160,13 @@ export default async function InsiderTradingPage() {
           </h1>
           <p className="text-[17px] text-white/60 max-w-2xl mb-8">
             Stock trades Members of Congress disclosed under the STOCK Act. Amounts
-            are the ranges the law requires, never exact figures. Committee
-            assignments are not yet in this dataset, so this page does not say
-            which trades touch a member&apos;s own jurisdiction.
+            are the ranges the law requires, never exact figures. This page does
+            not match a trade to the subjects a member&apos;s committees oversee.
+            Committee memberships are on the{" "}
+            <Link href="/committees" className="underline hover:text-white">
+              committees page
+            </Link>
+            .
           </p>
 
           {/* Stats bar */}

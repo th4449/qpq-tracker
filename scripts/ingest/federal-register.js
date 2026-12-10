@@ -24,7 +24,7 @@
 //   1. Agency entity (upsert by external_ids.fr_agency_slug, dedupes
 //      against existing CFTC/BIS/CFPB variants).
 //   2. Agency -> rule relationship (issued_rule | proposed_rule |
-//      shaped_policy depending on rule_action).
+//      shaped_policy | took_regulatory_action depending on rule_action).
 //   3. Lobbying cross-link: any existing lobbying_filing whose
 //      bills_referenced array mentions this rule's RIN or FR citation
 //      gets a lobbied_for relationship from its client to the rule.
@@ -59,59 +59,226 @@ const DOC_TYPES = ["RULE", "PRORULE", "PRESDOCU"];
 // lda-all-sectors.js — only tag a sector when the title or abstract
 // matches a sector-specific pattern. Keeps tags accurate even when
 // pulling thousands of rules.
+//
+// Migration 397 (2026-12-08) rewrote these. The old list matched generic
+// words case-insensitively: "EAR" and "combat" made defense rules of DEA
+// and FAA documents, "emission" and "pipeline" made energy rules of any
+// air or vehicle rule, "ICE" matched "ICE vehicles", "union" matched credit
+// unions, "food and drug" made agriculture rules of every FDA notice.
+// Acronyms now match case-sensitively (`cs`); phrases case-insensitively
+// (`ci`). The issuing agency is never a sector signal.
 // ---------------------------------------------------------------------------
 const SECTOR_KEYWORDS = {
-  crypto: /\b(crypto|bitcoin|blockchain|stablecoin|digital asset|distributed ledger|tokenized)\b/i,
-  defense: /\b(NDAA|defense procurement|munitions|missile|fighter|nuclear weapons|warship|submarine|combat|armament|defense industrial|export control|ITAR|EAR)\b/i,
-  pharmaceuticals: /\b(drug pricing|drug labeling|FDA approval|generic drug|biosimilar|clinical trial|prescription drug|Medicare Part D|drug rebate|PBM|pharmacy benefit)\b/i,
-  energy_fossil_fuels: /\b(oil and gas|petroleum|methane|emission|fossil fuel|fracking|pipeline|refinery|drilling|coal|LNG|natural gas|carbon capture)\b/i,
-  tech_ai: /\b(artificial intelligence|machine learning|algorithm|automated decision|TikTok|Section 230|kids online|data privacy|biometric|facial recognition|spectrum|broadband|net neutrality)\b/i,
-  finance_banking: /\b(Basel III|capital requirement|Dodd-Frank|securities exchange|broker-dealer|investment adviser|bank holding|SIFMA|systemically important|stress test|CFPB|overdraft|credit card|payment system)\b/i,
-  insurance: /\b(insurance|health plan|Medicare Advantage|prior authorization|managed care|ACA marketplace|risk adjustment|reinsurance|underwriter)\b/i,
-  utilities: /\b(electric utility|grid reliability|FERC|transmission planning|wholesale electricity|interconnection|PURPA|nuclear power|water utility|sewer|wastewater)\b/i,
-  sugar: /\b(sugar program|sugar quota|sugar import|sweetener|HFCS)\b/i,
-  corn: /\b(renewable fuel standard|RFS|ethanol|E15|corn|farm bill)\b/i,
-  agriculture: /\b(USDA|agricultural marketing|crop insurance|food and drug|pesticide|fertilizer|farm credit|conservation reserve)\b/i,
-  housing: /\b(HUD|fair housing|public housing|HMDA|community reinvestment|mortgage|FHA|Freddie Mac|Fannie Mae|GSE)\b/i,
-  immigration: /\b(immigrant visa|asylum|border|CBP|ICE|naturalization|H-1B|H-2|TPS|DACA|removal proceeding)\b/i,
-  labor: /\b(NLRB|collective bargaining|overtime|minimum wage|gig worker|independent contractor|OSHA|workplace safety|union|fair labor)\b/i,
-  environment: /\b(NEPA|environmental impact|endangered species|wetlands|clean air act|clean water|hazardous waste|superfund|RCRA|TSCA)\b/i,
+  crypto: {
+    ci: /\b(crypto(currenc(y|ies)|[- ]assets?)?|bitcoin|blockchain|stablecoins?|digital assets?|distributed ledger|tokeniz(ed|ation))\b/i,
+    // The NRC's "critical digital assets" are plant computer systems.
+    strip: /\bcritical digital assets?\b/gi,
+  },
+  defense: {
+    // Not "munitions" alone (unexploded munitions on a wind lease) or
+    // "NDAA" alone (civilian rules that carry out one NDAA section).
+    ci: /\b(defense procurement|defense acquisition|defense federal acquisition regulation|defense industrial base|munitions list|munitions (industry|manufacturers?|production)|missiles?|nuclear weapons?|warships?|armaments?|weapons? systems?|military (equipment|procurement|contracts?|contractors?))\b/i,
+    cs: /\b(ITAR|DFARS)\b/,
+  },
+  pharmaceuticals: {
+    ci: /\b(drug pricing|drug labeling|drug manufacturers?|generic drugs?|biosimilars?|clinical trials?|prescription drugs?|medicare part d|drug rebates?|pharmacy benefits?|pharmaceuticals?|fda approval)\b/i,
+    cs: /\bPBMs?\b/,
+  },
+  energy_fossil_fuels: {
+    ci: /\b(oil and (natural )?gas|petroleum|methane|fossil fuels?|fracking|hydraulic fracturing|refiner(y|ies)|coal|natural gas|carbon capture|crude oil|offshore (oil|drilling)|oil (spills?|pipelines?|wells?|drilling|leasing)|gas pipelines?|hazardous liquid pipelines?|pipeline safety)\b/i,
+    cs: /\bLNG\b/,
+    strip: /\bother than coal( and oil shale)?\b/gi,
+  },
+  tech_ai: {
+    ci: /\b(artificial intelligence|machine learning|automated decision|tiktok|section 230|kids online|data privacy|facial recognition|broadband|net neutrality|semiconductors?|social media|online platforms?|spectrum (auctions?|bands?|sharing)|wireless spectrum)\b/i,
+  },
+  finance_banking: {
+    ci: /\b(basel iii|capital requirements?|dodd-frank|securities exchange act|broker-dealers?|investment advisers?|bank holding compan(y|ies)|systemically important|stress tests?|overdraft|credit cards?|swap dealers?|insured depository institutions?)\b/i,
+    // Not "payment system": Medicare's prospective and incentive payment
+    // systems and USDA's poultry grower payment systems matched it (397h).
+    cs: /\b(CFPB|SIFMA|FDIC)\b/,
+  },
+  insurance: {
+    ci: /\b(insurance|insurers?|health plans?|medicare advantage|prior authorization|managed care|aca marketplace|risk adjustment|reinsurance|underwriters?)\b/i,
+    // Phrases that contain "insurance" but are not the insurance industry.
+    strip: /\b(federal deposit insurance( corporation)?|deposit insurance|share insurance|unemployment insurance|social insurance)\b/gi,
+  },
+  utilities: {
+    ci: /\b(electric utilit(y|ies)|public utilit(y|ies)|grid reliability|reliability standards?|bulk[- ]power system|bulk electric system|transmission planning|wholesale electricity|nuclear power|water utilit(y|ies)|generator interconnection)\b/i,
+    cs: /\b(FERC|PURPA|NERC)\b/,
+  },
+  sugar: {
+    ci: /\b(sugar program|sugar quotas?|sugar imports?|sweeteners?|high fructose corn syrup|sugar ?beets?|sugar ?cane|cane sugar|beet sugar|raw sugar|refined sugar|added sugars?)\b/i,
+    cs: /\bHFCS\b/,
+  },
+  corn: {
+    ci: /\b(renewable fuel standard|ethanol|corn)\b/i,
+    cs: /\b(RFS|E15|E85)\b/,
+  },
+  agriculture: {
+    ci: /\b(agricultural marketing|crop insurance|pesticides?|fertilizers?|farm credit|conservation reserve)\b/i,
+  },
+  housing: {
+    ci: /\b(fair housing|public housing|community reinvestment|mortgages?|freddie mac|fannie mae)\b/i,
+    cs: /\b(HUD|HMDA|FHA|GSEs?)\b/,
+  },
+  immigration: {
+    ci: /\b(immigrant visas?|nonimmigrants?|asylum|naturalization|removal proceedings?|temporary protected status|deferred action for childhood arrivals|immigration and customs enforcement|citizenship and immigration services|border security|border patrol)\b/i,
+    cs: /\b(H-1B|H-2A|H-2B|TPS|DACA)\b/,
+  },
+  labor: {
+    ci: /\b(collective bargaining|overtime|minimum wage|gig workers?|independent contractors?|workplace safety|labor unions?|unionized|union representation|fair labor standards)\b/i,
+    cs: /\b(NLRB|OSHA)\b/,
+  },
+  environment: {
+    ci: /\b(environmental impact|endangered species|wetlands|clean air act|clean water|hazardous waste|superfund)\b/i,
+    cs: /\b(NEPA|RCRA|TSCA)\b/,
+  },
 };
+
+// Every sector this classifier can assign. Tags outside this set (curated
+// tags such as trump_inc) are not the loader's to remove.
+const CLASSIFIER_SECTORS = Object.keys(SECTOR_KEYWORDS);
 
 function classifySectors(text) {
   if (!text) return [];
   const matched = [];
-  for (const [sector, regex] of Object.entries(SECTOR_KEYWORDS)) {
-    if (regex.test(text)) matched.push(sector);
+  for (const [sector, { ci, cs, strip }] of Object.entries(SECTOR_KEYWORDS)) {
+    const t = strip ? text.replace(strip, " ") : text;
+    if ((ci && ci.test(t)) || (cs && cs.test(t))) matched.push(sector);
   }
   return matched;
 }
 
 
 // ---------------------------------------------------------------------------
-// Rule-action classifier. Parses the document's action field plus the
-// title to detect whether the rulemaking adds, changes, or removes a
-// rule. Critical for surfacing the deregulation pattern.
+// Rule-action classifier. Reads the document's action field (and, for a
+// few cases, its title) to say what the document itself does.
+//
+// Migration 397 (2026-12-08) rewrote this. The old version returned
+// "withdrawn" or "repealed" whenever the action or title contained a word
+// like withdraw, rescission or removal, so the deregulation page counted
+// petition notices ("Notification of petition; reopening of the comment
+// period"), proposals ("Proposed withdrawal of final rules"), corrections,
+// delays, "Withdrawal Liability" rules and presidential withdrawals of
+// offshore areas from leasing as completed rollbacks. The rules now:
+//   * a petition notice is "petition", whatever the petition asks for;
+//   * a document that proposes or announces a later action is a proposal,
+//     even when what it proposes is a withdrawal or a rescission;
+//   * "withdrawn" is a document that withdraws a proposed rule, a final or
+//     direct final rule, guidance, or ends a rulemaking. withdrawnItem()
+//     says which ("proposal" or "rule");
+//   * "repealed" is a final rule or final action that removes, rescinds,
+//     repeals or revokes a rule. Corrections, technical amendments, delays,
+//     stays and confirmations of effective dates are not repeals;
+//   * presidential documents and FAA airspace designations are never
+//     withdrawn or repealed here.
 // ---------------------------------------------------------------------------
+const normText = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+
+const PROPOSAL_LABEL_RE = /^(proposed|notice of proposed|advanced? notice of proposed|supplemental notice of proposed|notification of proposed|notice of intent|anprm|nprm)\b/;
+// A proposal or announcement of a later rollback. "Withdrawal of proposed
+// rescission" is a completed withdrawal, not a proposal.
+const PROPOSED_ROLLBACK_RE = /(?<!withdrawal of )\bproposed (partial )?(withdrawal|rescission|repeal|removal|revocation|confirmation)\b|\b(upcoming|planned) (partial )?(rescission|recission|repeal|removal)\b/;
+const PETITION_RE = /\bpetitions?\b/;
+const FINAL_RULE_LABEL_RE = /^(final|direct final|interim final|temporary final) (rule|regulations?)\b/;
+const WITHDRAW_RE = /\bwithdraw(al|als|n|s|ing)?\b|\btermination of (the )?rulemaking/;
+// A withdrawal that does not end anything: the agency withdraws and
+// reissues or reproposes, or withdraws a hearing notice on a live proposal.
+const NOT_A_WITHDRAWAL_RE = /\bre-?issuance\b|\breproposal\b|\bre-?propos(e|ed|ing)\b|^notice of (public )?hearing/;
+// A proposal-labelled action that also proposes something new: "proposed
+// rule and withdrawal of proposed rule", "notice of proposed rulemaking,
+// notice of public hearing, and withdrawal of ...", or any action that
+// schedules a hearing.
+const MIXED_PROPOSAL_RE = /^[^;]*\band (partial )?withdrawal\b|\bhearing\b/;
+const TITLE_WITHDRAWAL_RE = /(^|[;:\u2013\u2014-] ?)withdrawal of /;
+const FINAL_GATE_RE = /^(final|direct final|interim final|interim rule|interim|temporary final|temporary interim|interpretive rule|policy statement)\b|\bcongressional review act\b|\bcra revocation\b|^notification of rescissions?\b|^rescission of\b|^final rescission\b/;
+const REPEAL_WORD_RE = /\b(repeal(s|ed|ing)?|rescissions?|recissions?|rescind(s|ed|ing)?|revocations?|revok(e|es|ed|ing)|remov(al|e|es|ed|ing)|congressional disapproval)\b/;
+// Follow-up documents and removals that keep a rule in force.
+const NOT_A_REPEAL_RE = /\b(corrections?|correcting amendments?|technical amendments?|technical corrections?|delay of (the )?effective date|postponement of (the )?effective date|confirmation of (the )?effective date|extension of (the )?(public )?comment period|reopening of (the )?comment period|notification of stay|stay of|response to comments|denial|removal of (an? )?(administrative )?stay|removal of temporary regulations|removal of (the )?expiration date)\b/;
+// In a title, a removal word counts when it leads the title or a segment
+// ("Removal of ...", "Airworthiness Directives; Removal", "...-Rescission
+// of ..."). "Repeal", "rescission" and "revocation" also count mid-title
+// unless joined with "and" to a new rule ("...Standards; and Repeal of the
+// Affordable Clean Energy Rule" set new standards). A mid-title "removal"
+// does not count: "Additions to the Entity List and Removal of an Entity",
+// "Withholding of Removal", "Removal Proceedings".
+const TITLE_REPEAL_RE = /(^|[;:\u2013\u2014-] ?)(partial )?(repeal(ing)?|rescission|recission|rescind(ing)?|removal|remov(e|ing)|revocation|revok(e|ing))\b|(?<!\b(and|the|to|of) )\b(repeal|rescission|revocation)\b(?!,)|\b(repeal|rescission|removal|revocation)\.?$/;
+// Revoking or withdrawing a permission (an authorization, approval,
+// registration, license or tolerance) restricts; it does not remove a rule.
+const PERMISSION_REVOKED_RE = /\b(revocation|revoking|removal|withdrawal|withdrawing) of (the )?(an? )?(authorizations?|approvals?|registrations?|certifications?|licen[cs]es?|tolerances?|exemptions?|validated end-user)\b(?! requirements?)|\brevok(e|es|ed|ing) (the |an? )?(exemptions?|tolerances?)\b|\btolerance revocations?\b/;
+
+// FAA airspace and route designations (Class E airspace, VOR and jet routes,
+// restricted areas). Revoking one redraws the airspace map; it does not lift
+// a rule on a regulated party, so it is never counted as a rollback.
+const AIRSPACE_RE = /\b(airspace|federal airways?|colored federal airways?|jet routes?|air traffic service \(ats\) routes?|ats routes?|area navigation routes?|rnav routes?|restricted areas?|reporting points?)\b/;
+
 function classifyRuleAction(doc) {
-  const action = (doc.action || "").toLowerCase();
-  const title = (doc.title || "").toLowerCase();
-  const combined = action + " " + title;
-
-  // Most specific patterns first.
-  if (/\b(withdrawal|withdraw|withdrawn)\b/.test(combined)) return "withdrawn";
-  if (/\b(repeal|rescission|rescinded|removed?|removal)\b/.test(combined)) return "repealed";
-  if (/\bcongressional review act\b/.test(combined) || /\bjoint resolution\b.*\b(disapprov|repeal)/.test(combined)) {
-    return "repealed";
-  }
-  if (/\bamendment\b|\bamending\b|\bamends\b/.test(combined)) return "amended";
-
-  // Type-based fallback.
   const kind = docKind(doc);
-  if (kind === "PRORULE") return "proposed";
-  if (kind === "RULE") return "finalized";
-  if (kind === "PRESDOCU") return "executive_action";
-  return null;
+  const action = normText(doc.action);
+  const title = normText(doc.title);
+  const combined = action + " " + title;
+  const amendment = /\bamendment\b|\bamending\b|\bamends\b/.test(combined);
+  const fallback = () => {
+    if (amendment) return "amended";
+    if (kind === "PRORULE") return "proposed";
+    if (kind === "RULE") return "finalized";
+    if (kind === "PRESDOCU") return "executive_action";
+    return null;
+  };
+
+  if (kind === "PRESDOCU") return fallback();
+
+  // 1. Petition notices. A petition asks the agency to act; filing it,
+  //    reopening comment on it or denying it changes no rule.
+  if (PETITION_RE.test(action) && !FINAL_RULE_LABEL_RE.test(action)) return "petition";
+
+  // 2. Proposals, including proposals to withdraw or rescind.
+  const proposal = () => (amendment ? "amended" : "proposed");
+  if (PROPOSED_ROLLBACK_RE.test(action)) return proposal();
+  if (PROPOSAL_LABEL_RE.test(action)) {
+    const withdrawsTheProposal =
+      WITHDRAW_RE.test(action) && !MIXED_PROPOSAL_RE.test(action) && !NOT_A_WITHDRAWAL_RE.test(action);
+    return withdrawsTheProposal ? "withdrawn" : proposal();
+  }
+
+  // Airspace designations: proposals are labelled as above, but a final
+  // airspace document is never a completed withdrawal or repeal.
+  if (AIRSPACE_RE.test(title)) return fallback();
+
+  // 3. Completed withdrawals.
+  if (WITHDRAW_RE.test(action) && !NOT_A_WITHDRAWAL_RE.test(action)) return "withdrawn";
+  // A final document with no action text is gated by its type.
+  const finalDoc = action ? FINAL_GATE_RE.test(action) : kind === "RULE";
+  const titleCounts = !NOT_A_REPEAL_RE.test(action) && !PERMISSION_REVOKED_RE.test(title);
+  if (finalDoc && titleCounts && TITLE_WITHDRAWAL_RE.test(title)) return "withdrawn";
+
+  // 4. Completed repeals: a final document that removes or rescinds a rule.
+  if (finalDoc && !NOT_A_REPEAL_RE.test(action)) {
+    if (REPEAL_WORD_RE.test(action) || (titleCounts && TITLE_REPEAL_RE.test(title))) return "repealed";
+  }
+
+  return fallback();
+}
+
+// For a withdrawn document: was the thing withdrawn a proposal (a proposed
+// rule, an NPRM, a rulemaking) or a rule already issued (a final or direct
+// final rule, guidance, a determination)? Null for anything else.
+function withdrawnItem(doc) {
+  if (classifyRuleAction(doc) !== "withdrawn") return null;
+  const action = normText(doc.action);
+  const title = normText(doc.title);
+  if (/propos|\bn?prm\b|\banprm\b|rulemaking|notice of intent/.test(action)) return "proposal";
+  if (/\bproposed\b/.test(title) && !/\bfinal rule\b/.test(action)) return "proposal";
+  // Withdrawing a document that removed a rule puts the rule back. That is
+  // not a rollback, so it gets its own label and stays off /deregulation.
+  const withdrawnTitle = title.replace(/[;:,\u2013\u2014-] ?(partial )?withdrawals?\b.*$/, "").trim();
+  if (TITLE_REPEAL_RE.test(withdrawnTitle)) return "repeal";
+  if (/\b(final|interim|guidance|policy statement|regulatory guide|determination|interpretive)\b/.test(action)) return "rule";
+  const kind = docKind(doc);
+  if (kind === "PRORULE") return "proposal";
+  if (kind === "RULE") return "rule";
+  return /\b(proposed rule|notice of proposed|rulemaking)\b/.test(title) ? "proposal" : "rule";
 }
 
 
@@ -165,13 +332,18 @@ function mapType(doc) {
 
 // ---------------------------------------------------------------------------
 // Map our internal rule_action to the relationship_type used for the
-// agency -> outcome edge. The CHECK constraint allows issued_rule,
-// proposed_rule, and shaped_policy. Withdrawals and repeals use
-// shaped_policy (closest fit) — the precise action is in metadata.
+// agency -> outcome edge. Withdrawals and repeals use shaped_policy
+// (closest fit) — the precise action is in metadata.
+//
+// A petition notice publishes someone else's request; the agency issued
+// and proposed nothing. It used to fall through to issued_rule, and
+// /regulatory counts issued_rule edges as rules the agency issued. It now
+// gets took_regulatory_action (migration 369), which counts as neither.
 // ---------------------------------------------------------------------------
 function relationshipTypeForRuleAction(ruleAction) {
   if (ruleAction === "proposed") return "proposed_rule";
   if (ruleAction === "withdrawn" || ruleAction === "repealed") return "shaped_policy";
+  if (ruleAction === "petition") return "took_regulatory_action";
   // finalized | amended | executive_action all represent the agency
   // shipping the rule.
   return "issued_rule";
@@ -194,6 +366,7 @@ async function fetchPage(opts) {
   const fieldList = [
     "document_number","title","abstract","publication_date","effective_on",
     "type","action","html_url","citation","agencies","regulation_id_numbers",
+    "docket_ids",
     // Presidential documents (migration 278, section 2).
     "subtype","signing_date","presidential_document_number","executive_order_number",
   ];
@@ -351,7 +524,9 @@ async function upsertAgencyEdge(agencyId, outcomeId, ruleAction, doc, dryRun) {
   if (dryRun) return { action: "would-insert" };
 
   const desc = ruleAction === "withdrawn"
-    ? "Withdrew the rulemaking before finalizing it."
+    ? (withdrawnItem(doc) === "proposal" ? "Withdrew the proposal before finalizing it." : "Withdrew an issued rule.")
+    : ruleAction === "petition"
+    ? "Published notice of a petition."
     : ruleAction === "repealed"
     ? "Repealed or rescinded the rule."
     : ruleAction === "proposed"
@@ -395,13 +570,20 @@ async function upsertAgencyEdge(agencyId, outcomeId, ruleAction, doc, dryRun) {
 // "AUKUS", etc. Zero filings contain a RIN or FR citation.
 //
 // This matcher uses a curated topic -> contextual-keyword map and
-// only fires when both:
+// only fires when all three hold:
 //   (a) the lobbying filing's bills_referenced array contains the
 //       topic term (exact element match, case-insensitive)
 //   (b) the rule's title or abstract contains the contextual keyword
 //       — usually with word boundaries to prevent false positives
 //       like "sugar" matching a chlorpyrifos rule, or "late fee"
 //       matching a phonorecord royalty rule.
+//   (c) the filing's specific-issues text names this rule: its title,
+//       a docket ID, a RIN or its FR citation (filingNamesRule).
+//       Added in migration 398. bills_referenced holds the LDA loader's
+//       search term, which the loader once stored for any filing the
+//       search returned: "1071" for NEA's S. 1071, "methane rule" for
+//       Earthjustice's H.R. 4072, which was linked to the Greenhouse Gas
+//       Reporting Rule.
 //
 // Mirrors supabase/migrations/041_lobbying_to_fr_rule_topical_links.sql
 // which backfilled the existing 18,000+ FR outcomes. New ingest runs
@@ -440,6 +622,34 @@ const LOBBYING_TOPIC_MAP = [
   ["medicare advantage", /\bMedicare Advantage\b/i],
 ];
 
+// Lowercase, punctuation to spaces, one space between words.
+function normalizeForMatch(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+// True when the filing text names this Federal Register document: the
+// first 80 characters of its title (without a trailing "; Correction" or
+// comment-period notice), one of its docket IDs or RINs, or its FR
+// citation ("88 FR 50282"). Titles under 20 characters are too generic to
+// count on their own.
+function filingNamesRule(filingText, doc) {
+  const text = normalizeForMatch(filingText);
+  if (!text || !doc) return false;
+  const has = (needle) => {
+    const n = normalizeForMatch(needle);
+    return n.length > 0 && ` ${text} `.includes(` ${n} `);
+  };
+  const bareTitle = String(doc.title || "")
+    .replace(/;\s*(correction|extension of (the )?comment period|reopening of (the )?comment period)\.?\s*$/i, "");
+  const titleKey = normalizeForMatch(bareTitle).slice(0, 80).trim();
+  if (titleKey.length >= 20 && text.includes(titleKey)) return true;
+  for (const id of [...(doc.docket_ids || []), ...(doc.regulation_id_numbers || [])]) {
+    if (has(id)) return true;
+  }
+  if (doc.citation && has(doc.citation)) return true;
+  return false;
+}
+
 function topicsMatchingRule(doc) {
   const haystack = `${doc.title || ""} ${doc.abstract || ""}`;
   const matched = [];
@@ -461,14 +671,14 @@ async function linkLobbyingFilings(outcomeId, doc, dryRun) {
   for (const topic of topics) {
     const { data: filings, error } = await supabase
       .from("lobbying_filings")
-      .select("id, client_entity_id, registrant_entity_id, bills_referenced, source_url, filing_year")
+      .select("id, client_entity_id, registrant_entity_id, bills_referenced, specific_issues, source_url, filing_year")
       .overlaps("bills_referenced", [topic, topic.toUpperCase(), topic[0].toUpperCase() + topic.slice(1)])
       .limit(2000);
     if (error) continue;
     if (!filings) continue;
     for (const f of filings) {
       const refs = (f.bills_referenced || []).map((b) => String(b).toLowerCase());
-      if (refs.includes(topic)) {
+      if (refs.includes(topic) && filingNamesRule(f.specific_issues, doc)) {
         matched.push({ ...f, _topic: topic });
       }
     }
@@ -533,7 +743,7 @@ async function upsertOutcome(doc, dryRun) {
   // Look up an existing row by fr_document_number first.
   const { data: existing } = await supabase
     .from("policy_outcomes")
-    .select("id")
+    .select("id, sectors, metadata")
     .filter("metadata->>fr_document_number", "eq", doc.document_number)
     .maybeSingle();
 
@@ -553,6 +763,7 @@ async function upsertOutcome(doc, dryRun) {
       fr_citation: doc.citation || null,
       fr_action_raw: doc.action || null,
       rule_action: ruleAction,
+      ...(ruleAction === "withdrawn" ? { withdrawn_item: withdrawnItem(doc) } : {}),
       fr_effective_on: doc.effective_on || null,
       fr_agencies: agencies,
       fr_regulation_id_numbers: doc.regulation_id_numbers || [],
@@ -571,15 +782,23 @@ async function upsertOutcome(doc, dryRun) {
   }
 
   if (existing) {
+    // Merge into the stored metadata rather than replace it: corrections
+    // recorded by migrations (status_corrected_from, the migration 397
+    // rule_action and sector notes, an editor's rule_effect) must survive a
+    // re-run. withdrawn_item is dropped when the document is no longer a
+    // withdrawal.
+    const metadata = { ...(existing.metadata || {}), ...row.metadata };
+    if (ruleAction !== "withdrawn") delete metadata.withdrawn_item;
+    // Sectors are re-derived on every run, so a tag the classifier no longer
+    // gives is removed. Tags outside the classifier's set (curated ones) are
+    // kept, and a data-center study row keeps its hand-set tags.
+    const curated = (existing.sectors || []).filter((s) => !CLASSIFIER_SECTORS.includes(s));
+    const nextSectors = (existing.metadata || {}).data_center_study
+      ? existing.sectors || []
+      : Array.from(new Set([...sectors, ...curated]));
     const { error } = await supabase.from("policy_outcomes")
-      .update(row).eq("id", existing.id);
+      .update({ ...row, metadata, sectors: nextSectors }).eq("id", existing.id);
     if (error) console.warn(`  update error: ${error.message.slice(0, 120)}`);
-    if (sectors.length > 0) {
-      await supabase.from("policy_outcomes")
-        .update({ sectors })
-        .eq("id", existing.id)
-        .then(() => null, () => null);
-    }
     return { action: "updated", id: existing.id, title: row.title, ruleAction };
   } else {
     const insertRow = sectors.length > 0 ? { ...row, sectors } : row;
@@ -750,4 +969,8 @@ if (require.main === module) {
   });
 }
 
-module.exports = { docKind, mapStatus, mapType, classifyRuleAction, classifySectors };
+module.exports = {
+  docKind, mapStatus, mapType, classifyRuleAction, withdrawnItem, relationshipTypeForRuleAction,
+  classifySectors, CLASSIFIER_SECTORS,
+  SECTOR_KEYWORDS, topicsMatchingRule, filingNamesRule,
+};

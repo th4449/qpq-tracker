@@ -54,6 +54,7 @@ export default async function ComparePage({
   if (entityIds.length < 2) {
     return (
       <main className="max-w-5xl mx-auto px-4 py-8">
+        <Link href="/compare/fit21" className="mb-3 block text-sm text-blue-800 underline">FIT21 vote and spending comparison</Link>
         <h1 className="text-[12px] font-normal text-[#1A3656] mb-2">
           Compare Entities
         </h1>

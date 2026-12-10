@@ -12,9 +12,7 @@
 import Link from "next/link";
 import { getCommitteeInfluenceData } from "@/lib/queries/committees";
 
-// Re-render hourly so the page picks up get_committee_influence_data once
-// migration 293 is applied, instead of keeping the build-time "unavailable"
-// render until the next deploy.
+// Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
 
 function fmtCurrency(amount: number): string {
@@ -80,9 +78,7 @@ export default async function CommitteesPage() {
 
       {!data.available ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-[12px] text-amber-900 mb-8">
-          Committee figures are unavailable: {data.unavailableReason}. The
-          previous in-page calculation read at most 1,000 membership and
-          donation rows and is no longer shown.
+          Committee figures are not available right now. Check back later.
         </div>
       ) : (
         <>
