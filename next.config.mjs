@@ -77,6 +77,9 @@ const nextConfig = {
       // rather than a 404. Temporary, so the URL can come back if it is
       // republished.
       { source: "/newsroom/twenty-two-minutes", destination: "/newsroom", permanent: false },
+      // Readers type or guess /data-centers/case-study, which was never a
+      // page. The case study is in the newsroom.
+      { source: "/data-centers/case-study", destination: "/newsroom/who-paid-for-the-data-centers", permanent: true },
       // /data-centers/wv and the other state codes go to the state's page.
       ...Object.entries(DATA_CENTER_STATE_CODES).map(([code, slug]) => ({
         source: `/data-centers/${code}`,

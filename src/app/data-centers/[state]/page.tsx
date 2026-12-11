@@ -97,7 +97,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
             mainEntity: { "@id": DATA_CENTER_DATASET_ID },
             spatialCoverage: { "@type": "Place", name: `${name}, United States` },
             datePublished: DATA_CENTER_STUDY.published,
-            dateModified: result?.refreshedAt ?? DATA_CENTER_STUDY.modified,
+            dateModified: DATA_CENTER_STUDY.modified,
             inLanguage: "en-US",
             isAccessibleForFree: true,
           },
