@@ -19,11 +19,17 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
   const router = useRouter();
 
   // Summary stats come from the page (distinct agents across countries, not
-  // the per-country sum; countries exclude DOJ's non-country buckets).
-  const totalCountries = summary.countries;
+  // the per-country sum). The first tile counts country labels as DOJ filed
+  // them, not countries: Germany alone carries two.
+  const totalCountryLabels = summary.countryLabels;
   const totalPrincipals = summary.principals;
   const totalAgents = summary.distinctAgents;
   const totalRegistrations = summary.registrations;
+
+  // The Germany example in the note shows only while both labels are on file.
+  const hasBothGermanyLabels =
+    countries.some((c) => c.country === "GERMANY") &&
+    countries.some((c) => c.country === "GERMANY, FEDERAL REPUBLIC OF");
 
   const countryValues = useMemo(() => {
     const map = new Map<string, number>();
@@ -55,13 +61,13 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
         <div className="border border-[#D9DEE4] rounded-lg p-3 text-center">
           <div className="text-xl font-semibold text-[#10132A]">
-            {totalCountries}
+            {totalCountryLabels}
           </div>
           <div className="text-[10px] text-[#64748B] uppercase tracking-wide mt-0.5">
-            Countries
+            Country labels as filed
           </div>
           <div className="text-[10px] text-[#94A3B8] mt-0.5">
-            {summary.jurisdictionsAsFiled} jurisdictions as filed
+            one country can carry several
           </div>
         </div>
         <div className="border border-[#D9DEE4] rounded-lg p-3 text-center">
@@ -96,14 +102,24 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
         </div>
       </div>
 
-      {summary.nonCountryJurisdictions.length > 0 && (
-        <p className="text-[11px] text-[#64748B] -mt-5 mb-8">
-          The country count leaves out {summary.nonCountryJurisdictions.length} non-country jurisdiction
-          {summary.nonCountryJurisdictions.length === 1 ? "" : "s"} that appear in the filings as filed (
-          {Array.from(new Set(summary.nonCountryJurisdictions)).join(", ")}). Their principals and agents are still
-          listed below.
-        </p>
-      )}
+      <p className="text-[11px] text-[#64748B] -mt-5 mb-8 max-w-3xl">
+        The first figure counts the country labels in the Justice
+        Department&rsquo;s file. It does not count countries.
+        {hasBothGermanyLabels && (
+          <> Germany is filed as GERMANY and as GERMANY, FEDERAL REPUBLIC OF.</>
+        )}{" "}
+        Former states and territories keep their own labels.
+        {summary.nonCountryJurisdictions.length > 0 && (
+          <>
+            {" "}
+            The figure leaves out {summary.nonCountryJurisdictions.length} label
+            {summary.nonCountryJurisdictions.length === 1 ? "" : "s"} that{" "}
+            {summary.nonCountryJurisdictions.length === 1 ? "names" : "name"} no place (
+            {Array.from(new Set(summary.nonCountryJurisdictions)).join(", ")}). Their principals and agents are
+            still listed below.
+          </>
+        )}
+      </p>
 
       {/* World map choropleth */}
       <div className="mb-8">

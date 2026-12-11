@@ -32,7 +32,7 @@ describe("summarizeFara", () => {
   it("sums counts and takes distinct agents from the database", () => {
     const s = summarizeFara(COUNTS, 5);
     expect(s.jurisdictionsAsFiled).toBe(4);
-    expect(s.countries).toBe(2);
+    expect(s.countryLabels).toBe(2);
     expect(s.principals).toBe(16);
     expect(s.distinctAgents).toBe(5);
     expect(s.agentCountryPairs).toBe(7);
@@ -47,7 +47,7 @@ describe("summarizeFara", () => {
       ],
       3,
     );
-    expect(s.countries).toBe(1);
+    expect(s.countryLabels).toBe(1);
     expect(s.nonCountryJurisdictions).toEqual(["a malformed value"]);
   });
 

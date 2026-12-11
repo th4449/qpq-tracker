@@ -2,7 +2,7 @@
 // FARA data for /fara (country index) and /fara/[country] (one country's
 // principals and agents). The index reads get_fara_index(), counts only.
 // A country page reads get_fara_country(), one country only. Both used to
-// read get_fara_data(), all 276 countries at 4.7 MB. Next's Data Cache
+// read get_fara_data(), all 276 country labels at 4.7 MB. Next's Data Cache
 // skips responses over 2 MB, so every country render pulled the full
 // payload, and a crawl of the country pages crashed Postgres on
 // 2026-10-28 (migration 309).
@@ -47,7 +47,11 @@ export type CountryCounts = {
 // an agent registered for principals in several countries is one agent.
 export type FaraSummary = {
   jurisdictionsAsFiled: number;      // distinct country strings as filed, incl. INTERNATIONAL/UNKNOWN
-  countries: number;                 // excluding INTERNATIONAL, UNKNOWN, blank and malformed values
+  // Distinct country labels in DOJ's file, excluding INTERNATIONAL, UNKNOWN,
+  // blank and malformed values. Not a count of countries: one country can
+  // carry several labels (GERMANY and GERMANY, FEDERAL REPUBLIC OF), and
+  // former states and territories have their own.
+  countryLabels: number;
   nonCountryJurisdictions: string[]; // the values excluded above
   principals: number;
   distinctAgents: number;
@@ -122,7 +126,7 @@ export function isCountry(c: string): boolean {
 export function summarizeFara(countries: CountryCounts[], distinctAgents: number): FaraSummary {
   return {
     jurisdictionsAsFiled: countries.length,
-    countries: countries.filter((c) => isCountry(c.country)).length,
+    countryLabels: countries.filter((c) => isCountry(c.country)).length,
     nonCountryJurisdictions: countries
       .filter((c) => !isCountry(c.country))
       .map((c) => (isMalformed(c.country) ? "a malformed value" : c.country || "blank")),
