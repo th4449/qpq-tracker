@@ -31,6 +31,7 @@ export type FaraAgent = {
 
 export type CountryData = {
   country: string;
+  labels: string[];                  // the labels as filed that this entry covers
   principals: FaraPrincipal[];
   agents: FaraAgent[];
   totalRegistrations: number;
@@ -38,6 +39,7 @@ export type CountryData = {
 
 export type CountryCounts = {
   country: string;
+  labels: number;                    // labels as filed merged into this entry (fara_country_aliases)
   principals: number;
   agents: number;
   totalRegistrations: number;
@@ -46,12 +48,11 @@ export type CountryCounts = {
 // Headline counts computed over the whole payload, not summed per country:
 // an agent registered for principals in several countries is one agent.
 export type FaraSummary = {
-  jurisdictionsAsFiled: number;      // distinct country strings as filed, incl. INTERNATIONAL/UNKNOWN
-  // Distinct country labels in DOJ's file, excluding INTERNATIONAL, UNKNOWN,
-  // blank and malformed values. Not a count of countries: one country can
-  // carry several labels (GERMANY and GERMANY, FEDERAL REPUBLIC OF), and
-  // former states and territories have their own.
-  countryLabels: number;
+  labelsAsFiled: number;             // distinct country labels in DOJ's file, before merging
+  // Entries after merging labels for the same country (GERMANY and GERMANY,
+  // FEDERAL REPUBLIC OF), excluding INTERNATIONAL, UNKNOWN, UNITED STATES,
+  // blank and malformed values. Former states and territories count.
+  countries: number;
   nonCountryJurisdictions: string[]; // the values excluded above
   principals: number;
   distinctAgents: number;
@@ -61,13 +62,17 @@ export type FaraSummary = {
 
 type FaraCountryRpc = {
   country: string;
+  labels?: string[] | null;
   principals: FaraPrincipal[] | null;
   agents: (Omit<FaraAgent, "principalIds"> & { principalIds: string[] | null })[] | null;
   totalRegistrations: number | string | null;
 };
 
 type FaraIndexRpc = {
-  countries: { country: string; principals: number; agents: number; totalRegistrations: number | string }[] | null;
+  countries:
+    | { country: string; labels?: number | string | null; principals: number; agents: number; totalRegistrations: number | string }[]
+    | null;
+  labelsAsFiled?: number | string | null;
   distinctAgents: number | string | null;
 };
 
@@ -79,14 +84,16 @@ export async function getFaraIndex(
   const raw = (data ?? { countries: [], distinctAgents: 0 }) as FaraIndexRpc;
   const countries = (raw.countries ?? []).map((c) => ({
     country: c.country,
+    labels: Number(c.labels || 1),
     principals: Number(c.principals || 0),
     agents: Number(c.agents || 0),
     totalRegistrations: Number(c.totalRegistrations || 0),
   }));
-  return { countries, summary: summarizeFara(countries, Number(raw.distinctAgents || 0)) };
+  return { countries, summary: summarizeFara(countries, Number(raw.distinctAgents || 0), Number(raw.labelsAsFiled || 0)) };
 }
 
-// null when no FARA principal carries this country string.
+// null when no FARA principal carries this country string. A variant label
+// (GREAT BRITAIN) returns the entry it is merged into (UNITED KINGDOM).
 export async function getFaraCountry(supabase: ServiceClient, country: string): Promise<CountryData | null> {
   const { data, error } = await supabase.rpc("get_fara_country", { p_country: country });
   if (error) throw new Error(`get_fara_country failed for ${country}: ${error.message}`);
@@ -94,6 +101,7 @@ export async function getFaraCountry(supabase: ServiceClient, country: string): 
   const item = data as FaraCountryRpc;
   return {
     country: item.country,
+    labels: item.labels ?? [item.country],
     principals: item.principals ?? [],
     agents: (item.agents ?? []).map((a) => ({
       id: a.id,
@@ -111,7 +119,9 @@ export async function getFaraCountry(supabase: ServiceClient, country: string): 
 // comma is allowed: the old rule called nine real countries malformed and
 // let seven dates through as countries (audit 2026-12-08). One principal row
 // carries a mis-parsed CSV fragment with a line break; it stays excluded.
-const NON_COUNTRY = new Set(["INTERNATIONAL", "UNKNOWN", ""]);
+// UNITED STATES is DOJ's label on 20 old registrations. It is not a foreign
+// country, so it is listed but not counted.
+const NON_COUNTRY = new Set(["INTERNATIONAL", "UNKNOWN", "UNITED STATES", ""]);
 const DATE_SHAPED = /^\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*$/;
 function isMalformed(c: string): boolean {
   return c.length > 60 || /[\r\n]/.test(c) || DATE_SHAPED.test(c);
@@ -123,10 +133,12 @@ export function isCountry(c: string): boolean {
 // distinctAgents comes from the database: an agent registered for
 // principals in several countries counts once there, but once per
 // country in the per-country agent counts.
-export function summarizeFara(countries: CountryCounts[], distinctAgents: number): FaraSummary {
+// labelsAsFiled comes from the database too; 0 (an older get_fara_index)
+// falls back to the sum of each entry's label count.
+export function summarizeFara(countries: CountryCounts[], distinctAgents: number, labelsAsFiled = 0): FaraSummary {
   return {
-    jurisdictionsAsFiled: countries.length,
-    countryLabels: countries.filter((c) => isCountry(c.country)).length,
+    labelsAsFiled: labelsAsFiled || countries.reduce((n, c) => n + c.labels, 0),
+    countries: countries.filter((c) => isCountry(c.country)).length,
     nonCountryJurisdictions: countries
       .filter((c) => !isCountry(c.country))
       .map((c) => (isMalformed(c.country) ? "a malformed value" : c.country || "blank")),
