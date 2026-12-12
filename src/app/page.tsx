@@ -815,6 +815,13 @@ export default async function HomePage() {
             A fraction of one percent of Americans pays for our politics.
           </h1>
 
+          {/* The case the tracker exists to make, stated before the detail. */}
+          <p className="text-[20px] sm:text-[24px] leading-[1.35] text-[#E0A458] max-w-[760px] mb-6 font-display">
+            Money in politics is an epidemic. Before we can change it, we have
+            to see where it is and what it does. That is why we built the QPQ
+            Tracker.
+          </p>
+
           <p className="text-[18px] sm:text-[20px] leading-[1.5] text-[#F5EFE6] max-w-[760px] mb-6">
             The Quid Pro Quo (QPQ) Tracker is a free, nonpartisan public
             database from Anti-Corruption Action, a 501(c)(3), that shows where
