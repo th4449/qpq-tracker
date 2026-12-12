@@ -146,6 +146,18 @@ export default async function SearchPage({
 
       <SearchInput initialQuery={query} examples={sectorFilter ? undefined : EXAMPLE_SEARCHES} />
 
+      {/* Says in plain words what a lookup returns. The page was otherwise a
+          heading and a box, too little text for a first-time visitor or for
+          an ad reviewer's language check. */}
+      {!sectorFilter && query.length < 2 && (
+        <p className="mt-6 text-[14px] leading-[1.6] text-[#64748B] max-w-2xl">
+          Type a name to see what the tracker holds on a donor, a company, a
+          PAC, a candidate or a bill. Profiles show tracked political
+          contributions, lobbying and the votes and rules that followed, with
+          links to the public filings.
+        </p>
+      )}
+
       {(sectorFilter || query.length >= 2) && (
         <div className="mt-6">
           <p className="text-[13px] text-[#64748B] mb-4">
