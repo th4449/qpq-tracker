@@ -6,7 +6,7 @@ import { Building, Landmark, AlertTriangle, Network, Coins } from "lucide-react"
 export const revalidate = 3600;
 
 export const metadata = {
-  title: "Insider Trading",
+  title: "Insider Trading and Congress Stock Trades",
   description:
     "Two kinds of insider trading, corporate Form 4 trades and Congressional stock trades, explained and tracked side by side.",
 };
@@ -151,7 +151,7 @@ export default async function InsiderTradingLanding() {
             Conflict of interest
           </div>
           <h1 className="text-[40px] sm:text-[56px] leading-[1.0] tracking-[-0.025em] text-[#F5EFE6] mb-5" style={serif}>
-            Insider trading
+            Insider trading and Congress stock trades
           </h1>
           <p className="text-[16px] sm:text-[18px] leading-[1.55] text-[#F5EFE6]/65 max-w-[640px]">
             {HERO_INTRO}

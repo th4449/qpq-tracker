@@ -26,6 +26,16 @@ const SECTOR_LABELS: Record<string, string> = {
   insurance: "Insurance / Health Plans",
 };
 
+export const metadata = {
+  title: "Look up political donors, PACs and candidates",
+  description:
+    "Look up political donors, PACs, candidates, bills and policy outcomes in the free, nonpartisan QPQ Tracker database.",
+};
+
+// Shown under an empty search box so a first-time visitor has somewhere to
+// start. Each name returns results in the live database.
+const EXAMPLE_SEARCHES = ["Pfizer", "Lockheed Martin", "Fairshake"];
+
 export default async function SearchPage({
   searchParams,
 }: {
@@ -116,7 +126,7 @@ export default async function SearchPage({
   return (
     <div className="max-w-3xl mx-auto">
       <h1 className="text-[22px] font-semibold text-[#10132A] mb-2">
-        {sectorFilter ? `${SECTOR_LABELS[sectorFilter]}` : "Search"}
+        {sectorFilter ? `${SECTOR_LABELS[sectorFilter]}` : "Look up political donors, PACs and candidates"}
       </h1>
       <p className="text-[14px] text-[#64748B] mb-6">
         {sectorFilter
@@ -134,7 +144,7 @@ export default async function SearchPage({
         </Link>
       )}
 
-      <SearchInput initialQuery={query} />
+      <SearchInput initialQuery={query} examples={sectorFilter ? undefined : EXAMPLE_SEARCHES} />
 
       {(sectorFilter || query.length >= 2) && (
         <div className="mt-6">
