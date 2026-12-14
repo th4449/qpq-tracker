@@ -336,6 +336,7 @@ function cleanupTmp() {
       internal_key: `fara_principal:${principalName.toUpperCase().replace(/\s+/g, "_")}`,
       metadata: {
         country,
+        fara_country: country, // /fara reads this first (migration 414)
         fara_registration_number: regNumber,
         is_foreign_principal: true,
       },

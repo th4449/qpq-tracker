@@ -22,16 +22,16 @@ function makeFakeClient(results: Record<string, RpcResult>) {
 }
 
 const COUNTS: CountryCounts[] = [
-  { country: "JAPAN", principals: 10, agents: 4, totalRegistrations: 20 },
-  { country: "MEXICO", principals: 3, agents: 2, totalRegistrations: 5 },
-  { country: "INTERNATIONAL", principals: 2, agents: 1, totalRegistrations: 1 },
-  { country: "BELGIUM, BRUSSELS\nmis-parsed", principals: 1, agents: 0, totalRegistrations: 0 },
+  { country: "JAPAN", labels: 1, principals: 10, agents: 4, totalRegistrations: 20 },
+  { country: "MEXICO", labels: 1, principals: 3, agents: 2, totalRegistrations: 5 },
+  { country: "INTERNATIONAL", labels: 1, principals: 2, agents: 1, totalRegistrations: 1 },
+  { country: "BELGIUM, BRUSSELS\nmis-parsed", labels: 1, principals: 1, agents: 0, totalRegistrations: 0 },
 ];
 
 describe("summarizeFara", () => {
   it("sums counts and takes distinct agents from the database", () => {
     const s = summarizeFara(COUNTS, 5);
-    expect(s.jurisdictionsAsFiled).toBe(4);
+    expect(s.labelsAsFiled).toBe(4);
     expect(s.countries).toBe(2);
     expect(s.principals).toBe(16);
     expect(s.distinctAgents).toBe(5);
@@ -42,13 +42,27 @@ describe("summarizeFara", () => {
   it("counts DOJ names with a comma and treats dates as malformed", () => {
     const s = summarizeFara(
       [
-        { country: "KOREA, SOUTH", principals: 4, agents: 2, totalRegistrations: 6 },
-        { country: "10/12/2022", principals: 1, agents: 1, totalRegistrations: 1 },
+        { country: "KOREA, SOUTH", labels: 1, principals: 4, agents: 2, totalRegistrations: 6 },
+        { country: "10/12/2022", labels: 1, principals: 1, agents: 1, totalRegistrations: 1 },
       ],
       3,
     );
     expect(s.countries).toBe(1);
     expect(s.nonCountryJurisdictions).toEqual(["a malformed value"]);
+  });
+
+  it("counts merged labels once and leaves UNITED STATES out", () => {
+    const s = summarizeFara(
+      [
+        { country: "UNITED KINGDOM", labels: 5, principals: 510, agents: 300, totalRegistrations: 600 },
+        { country: "UNITED STATES", labels: 1, principals: 16, agents: 9, totalRegistrations: 17 },
+      ],
+      305,
+      6,
+    );
+    expect(s.countries).toBe(1);
+    expect(s.labelsAsFiled).toBe(6);
+    expect(s.nonCountryJurisdictions).toEqual(["UNITED STATES"]);
   });
 
   it("reports non-country jurisdictions and masks malformed values", () => {
@@ -69,7 +83,7 @@ describe("getFaraIndex", () => {
     });
     const { countries, summary } = await getFaraIndex(client);
     expect(calls).toEqual([{ name: "get_fara_index", params: undefined }]);
-    expect(countries).toEqual([{ country: "JAPAN", principals: 10, agents: 4, totalRegistrations: 20 }]);
+    expect(countries).toEqual([{ country: "JAPAN", labels: 1, principals: 10, agents: 4, totalRegistrations: 20 }]);
     expect(summary.distinctAgents).toBe(4);
     expect(summary.registrations).toBe(20);
   });
@@ -98,6 +112,7 @@ describe("getFaraCountry", () => {
     const c = await getFaraCountry(client, "COSTA RICA");
     expect(calls).toEqual([{ name: "get_fara_country", params: { p_country: "COSTA RICA" } }]);
     expect(c?.agents[0].principalIds).toEqual([]);
+    expect(c?.labels).toEqual(["COSTA RICA"]);
     expect(c?.totalRegistrations).toBe(1);
   });
 

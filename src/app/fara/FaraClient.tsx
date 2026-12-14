@@ -19,11 +19,15 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
   const router = useRouter();
 
   // Summary stats come from the page (distinct agents across countries, not
-  // the per-country sum; countries exclude DOJ's non-country buckets).
+  // the per-country sum). The first tile counts entries after the database
+  // merges DOJ's variant labels for one country (Germany has two).
   const totalCountries = summary.countries;
   const totalPrincipals = summary.principals;
   const totalAgents = summary.distinctAgents;
   const totalRegistrations = summary.registrations;
+
+  const merged = countries.filter((c) => c.labels > 1);
+  const mergedLabels = merged.reduce((n, c) => n + c.labels, 0);
 
   const countryValues = useMemo(() => {
     const map = new Map<string, number>();
@@ -58,10 +62,10 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
             {totalCountries}
           </div>
           <div className="text-[10px] text-[#64748B] uppercase tracking-wide mt-0.5">
-            Countries
+            Countries and territories
           </div>
           <div className="text-[10px] text-[#94A3B8] mt-0.5">
-            {summary.jurisdictionsAsFiled} jurisdictions as filed
+            {summary.labelsAsFiled} labels as filed
           </div>
         </div>
         <div className="border border-[#D9DEE4] rounded-lg p-3 text-center">
@@ -96,14 +100,27 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
         </div>
       </div>
 
-      {summary.nonCountryJurisdictions.length > 0 && (
-        <p className="text-[11px] text-[#64748B] -mt-5 mb-8">
-          The country count leaves out {summary.nonCountryJurisdictions.length} non-country jurisdiction
-          {summary.nonCountryJurisdictions.length === 1 ? "" : "s"} that appear in the filings as filed (
-          {Array.from(new Set(summary.nonCountryJurisdictions)).join(", ")}). Their principals and agents are still
-          listed below.
-        </p>
-      )}
+      <p className="text-[11px] text-[#64748B] -mt-5 mb-8 max-w-3xl">
+        The Justice Department files some countries under more than one label.
+        {merged.length > 0 && (
+          <>
+            {" "}
+            This page puts {mergedLabels} of those labels under {merged.length}{" "}
+            {merged.length === 1 ? "entry" : "entries"}. Germany&rsquo;s two labels are one entry.
+          </>
+        )}{" "}
+        Former states and territories keep their own entries.
+        {summary.nonCountryJurisdictions.length > 0 && (
+          <>
+            {" "}
+            The first figure leaves out {summary.nonCountryJurisdictions.length} label
+            {summary.nonCountryJurisdictions.length === 1 ? "" : "s"} that{" "}
+            {summary.nonCountryJurisdictions.length === 1 ? "names" : "name"} no foreign country (
+            {Array.from(new Set(summary.nonCountryJurisdictions)).join(", ")}). Their principals and agents are
+            still listed below.
+          </>
+        )}
+      </p>
 
       {/* World map choropleth */}
       <div className="mb-8">
@@ -147,7 +164,7 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
       {/* All countries grid */}
       <section className="mb-10">
         <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
-          All jurisdictions as filed
+          All countries, territories and other labels
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {countries.map((c) => (
@@ -160,6 +177,12 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
                 {c.country}
               </div>
               <div className="text-[11px] text-[#64748B] mt-1">
+                {c.labels > 1 && (
+                  <>
+                    {c.labels} labels as filed
+                    <span className="mx-1">&middot;</span>
+                  </>
+                )}
                 {plural(c.principals, "principal", "principals")}
                 <span className="mx-1">&middot;</span>
                 {plural(c.agents, "agent", "agents")}

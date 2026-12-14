@@ -4,9 +4,9 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
-import { getFaraCountry } from "@/lib/queries/fara";
+import { faraCountryHref, getFaraCountry } from "@/lib/queries/fara";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -41,6 +41,10 @@ export default async function FaraCountryPage({
   // Throws on a database error, so an outage is never cached as a 404.
   const selected = await getFaraCountry(createServiceClient(), name);
   if (!selected) notFound();
+  // A variant label (GREAT BRITAIN) lives on its country's page (UNITED KINGDOM).
+  if (selected.country !== name) permanentRedirect(faraCountryHref(selected.country));
+
+  const otherLabels = selected.labels.filter((l) => l !== selected.country);
 
   const principalName = new Map(selected.principals.map((p) => [p.id, p.name]));
 
@@ -60,6 +64,9 @@ export default async function FaraCountryPage({
           as filed with the Justice Department. The list includes current and
           ended registrations. This database does not yet store the termination
           dates the Justice Department records.
+          {otherLabels.length > 0 && (
+            <> The list includes principals the Justice Department filed as {otherLabels.join("; ")}.</>
+          )}
         </p>
         <div className="flex flex-wrap gap-2 mt-4">
           <span className="text-[11px] font-medium text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">

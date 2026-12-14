@@ -135,7 +135,9 @@ export async function runFaraFilings(sb: SupabaseClient) {
       type: "organization",
       description: `Foreign principal${country ? `, ${country}` : ""}`,
       internal_key: `fara_principal:${principalName.toUpperCase().replace(/\s+/g, "_")}`,
-      metadata: { country, fara_registration_number: regNumber, is_foreign_principal: true },
+      // fara_country repeats country: other loaders overwrite country on a
+      // merged entity, and /fara reads fara_country first (migration 414).
+      metadata: { country, fara_country: country, fara_registration_number: regNumber, is_foreign_principal: true },
       sectors: ["fara"],
     });
 
