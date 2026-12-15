@@ -12,6 +12,15 @@ import { getAllNewsroomArticles, getNewsroomArticle } from "@/lib/newsroom";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { DATA_CENTER_STUDY_ID, ORG_ID, SITE_URL, breadcrumbs, graph, openGraphArticle } from "@/lib/seo";
 
+/** ISO date as "December 15, 2026"; noon UTC keeps the day in every US zone */
+function longDate(iso: string) {
+  return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 export function generateStaticParams() {
   return getAllNewsroomArticles().map((a) => ({ slug: a.meta.slug }));
 }
@@ -42,7 +51,7 @@ export async function generateMetadata(
       title: meta.title,
       description: meta.summary,
       publishedTime: meta.publishedAt,
-      modifiedTime: meta.republishedAt,
+      modifiedTime: meta.updatedAt ?? meta.republishedAt,
       authors: [meta.author],
       section: meta.original ? "Case studies" : "Newsroom",
       images,
@@ -65,7 +74,7 @@ function articleJsonLd(meta: NonNullable<ReturnType<typeof getNewsroomArticle>>[
       url,
       mainEntityOfPage: url,
       datePublished: meta.publishedAt,
-      dateModified: meta.republishedAt,
+      dateModified: meta.updatedAt ?? meta.republishedAt,
       author: { "@id": ORG_ID },
       publisher: { "@id": ORG_ID },
       inLanguage: "en-US",
@@ -91,13 +100,7 @@ export default async function NewsroomArticlePage(
   if (!article) notFound();
   const { meta, Body, Analysis } = article;
 
-  const publishedDisplay = new Date(
-    meta.publishedAt + "T12:00:00Z"
-  ).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+  const publishedDisplay = longDate(meta.publishedAt);
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -190,6 +193,7 @@ export default async function NewsroomArticlePage(
               By the QPQ Tracker team &middot; This analysis is ours, not the
               original publisher&rsquo;s. Every linked name opens its full
               profile in our database.
+              {meta.updatedAt && <> Updated {longDate(meta.updatedAt)}.</>}
             </p>
             <Analysis />
           </div>

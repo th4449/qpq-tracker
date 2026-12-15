@@ -35,6 +35,8 @@ export type NewsroomArticleMeta = {
   publishedAt: string;
   /** Date we republished (ISO) */
   republishedAt: string;
+  /** Date our companion analysis was last updated (ISO), when it has been */
+  updatedAt?: string;
   /** Canonical URL of the original article */
   originalUrl: string;
   /** One-paragraph summary for the index page + meta description */
