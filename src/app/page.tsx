@@ -1111,8 +1111,8 @@ export default async function HomePage() {
               <h2
                 className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[760px] font-display"
               >
-                Outside money ran 11 to 1 against the winner of Michigan&rsquo;s
-                Senate primary. We traced who paid.
+                Outside money ran eleven to one against the winner of
+                Michigan&rsquo;s Senate primary. We traced who paid.
               </h2>
 
               <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[760px] mb-5">
