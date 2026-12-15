@@ -1,0 +1,196 @@
+sectors	employer	pattern
+defense	Lockheed Martin	\bLOCKHEED\b
+defense	Boeing	\bBOEING\b
+defense	Northrop Grumman	\bNORTHROP\b
+defense	General Dynamics	\bGENERAL DYNAMICS\b|\bELECTRIC BOAT\b|\bBATH IRON WORKS\b|\bGDIT\b|\bGULFSTREAM AEROSPACE\b
+defense	RTX	\bRAYTHEON\b|^RTX\b|\bPRATT (&|AND) WHITNEY\b|\bCOLLINS AEROSPACE\b
+defense	L3Harris	\bL3 ?HARRIS\b|\bL-?3 (TECHNOLOGIES|COMMUNICATIONS)\b
+defense	Honeywell	\bHONEYWELL\b
+defense	BAE Systems	\bBAE SYSTEMS\b|^BAE$
+defense	Leidos	\bLEIDOS\b
+defense	General Atomics	\bGENERAL ATOMICS\b
+defense	Huntington Ingalls	\bHUNTINGTON INGALLS\b|\bNEWPORT NEWS SHIPBUILDING\b|\bINGALLS SHIPBUILDING\b|^HII$
+defense	Textron	\bTEXTRON\b
+defense	Booz Allen Hamilton	\bBOOZ ALLEN\b
+defense	SAIC	^SAIC\b|\bSCIENCE APPLICATIONS INTERNATIONAL\b
+defense	CACI	\bCACI\b
+defense	Parsons	^PARSONS (CORP\.?|CORPORATION|GOVERNMENT.*|FEDERAL.*|TECHNICAL.*)$
+defense	Kratos	\bKRATOS\b
+defense	Sierra Nevada Corporation	\bSIERRA NEVADA (CORP|CORPORATION|COMPANY)\b
+defense	Peraton	\bPERATON\b
+defense	Amentum	\bAMENTUM\b
+pharmaceuticals	Pfizer	\bPFIZER\b
+pharmaceuticals	Amgen	\bAMGEN\b
+pharmaceuticals	AbbVie	\bABBVIE\b
+pharmaceuticals	Eli Lilly	\bELI LILLY\b|^LILLY$|^LILLY USA\b
+pharmaceuticals	Merck	^MERCK\b
+pharmaceuticals	Johnson & Johnson	\bJOHNSON (&|AND) JOHNSON\b|\bJANSSEN\b|^J ?& ?J$
+pharmaceuticals	Bristol Myers Squibb	\bBRISTOL[- ]MYERS\b|^BMS$
+pharmaceuticals	Novo Nordisk	\bNOVO NORDISK\b
+pharmaceuticals	Gilead Sciences	\bGILEAD SCIEN|^GILEAD$
+pharmaceuticals	Sanofi	\bSANOFI\b|\bGENZYME\b
+pharmaceuticals	Novartis	\bNOVARTIS\b
+pharmaceuticals	GSK	\bGLAXO|^GSK( PLC| USA| US| CONSUMER.*| VACCINES| PHARMA.*)?$
+pharmaceuticals	AstraZeneca	\bASTRA ?ZENECA\b
+pharmaceuticals	Takeda	\bTAKEDA\b
+pharmaceuticals	Genentech and Roche	\bGENENTECH\b|^ROCHE( DIAGNOSTICS.*| PHARMA.*| MOLECULAR.*| HOLDING.*| USA| INC\.?)?$|\bHOFFMANN[- ]LA ROCHE\b
+pharmaceuticals	Regeneron	\bREGENERON\b
+pharmaceuticals	Vertex Pharmaceuticals	\bVERTEX PHARMA
+pharmaceuticals	Viatris	\bVIATRIS\b|^MYLAN\b
+pharmaceuticals	McKesson	\bMCKESSON\b
+pharmaceuticals	Cardinal Health	\bCARDINAL HEALTH\b
+pharmaceuticals,chemicals,agriculture	Bayer	^BAYER\b|\bMONSANTO\b
+insurance	UnitedHealth Group	\bUNITED ?HEALTH ?(GROUP|CARE)\b|\bOPTUM\b
+insurance	Elevance Health	\bELEVANCE\b|^ANTHEM\b
+insurance	Cigna	\bCIGNA\b|\bEXPRESS SCRIPTS\b|\bEVERNORTH\b
+insurance	Humana	\bHUMANA\b
+insurance	CVS Health and Aetna	^CVS\b|\bAETNA\b|\bCAREMARK\b
+insurance	Centene	\bCENTENE\b
+insurance	Molina Healthcare	\bMOLINA HEALTH
+insurance	Blue Cross Blue Shield plans	\bBLUE ?CROSS\b|\bBLUE SHIELD\b|\bBCBS
+insurance	New York Life	\bNEW YORK LIFE\b|^NY ?LIFE\b
+insurance	Aflac	\bAFLAC\b
+insurance	USAA	^USAA\b
+insurance	MassMutual	\bMASS ?MUTUAL\b|\bMASSACHUSETTS MUTUAL\b
+insurance	Northwestern Mutual	\bNORTHWESTERN MUTUAL\b
+insurance	Liberty Mutual	\bLIBERTY MUTUAL\b
+insurance	TIAA	^TIAA\b
+insurance	Prudential Financial	\bPRUDENTIAL (FINANCIAL|INSURANCE)\b|^PRUDENTIAL$
+insurance	State Farm	\bSTATE FARM\b
+insurance	MetLife	\bMET ?LIFE\b|\bMETROPOLITAN LIFE\b
+insurance	Allstate	\bALLSTATE\b
+insurance	Nationwide	^NATIONWIDE$|^NATIONWIDE (MUTUAL|INSURANCE|FINANCIAL)\b
+insurance	Zurich	^ZURICH\b
+insurance	Unum	^UNUM\b
+insurance	Principal Financial	^PRINCIPAL (FINANCIAL|LIFE)\b
+finance_banking	JPMorgan Chase	\bJ\.? ?P\.? ?MORGAN\b|\bCHASE BANK\b|^CHASE$|\bJPMC\b
+finance_banking	Bank of America	\bBANK OF AMERICA\b|\bMERRILL LYNCH\b|^BOFA\b|^MERRILL$
+finance_banking	Citigroup	\bCITIGROUP\b|\bCITIBANK\b|^CITI$
+finance_banking	Wells Fargo	\bWELLS FARGO\b
+finance_banking	Goldman Sachs	\bGOLDMAN,? SACHS\b
+finance_banking	Morgan Stanley	\bMORGAN STANLEY\b
+finance_banking	UBS	^UBS\b
+finance_banking	BlackRock	\bBLACKROCK\b
+finance_banking	Fidelity Investments	\bFIDELITY INVESTMENTS\b|^FMR( LLC| CORP)?\.?$|^FIDELITY$|^FIDELITY MANAGEMENT\b
+finance_banking	Capital One	\bCAPITAL ONE\b
+finance_banking	Truist	\bTRUIST\b
+finance_banking	PNC	^PNC\b
+finance_banking	U.S. Bancorp	^U\.?S\.? BANK\b|^U\.?S\.? BANCORP\b
+finance_banking	TD Bank	^TD (BANK|SECURITIES|AMERITRADE)\b
+finance_banking	Carlyle Group	\bCARLYLE GROUP\b
+finance_banking	Huntington Bancshares	\bHUNTINGTON (NATIONAL )?BANK\b|\bHUNTINGTON BANCSHARES\b
+finance_banking	Vanguard	\bVANGUARD GROUP\b|^VANGUARD$
+finance_banking	BNY Mellon	\bBNY\b|^(THE )?BANK OF NEW YORK\b
+finance_banking	Discover Financial	\bDISCOVER FINANCIAL\b|^DISCOVER( CARD| BANK)?$
+finance_banking	Western Alliance Bancorporation	\bWESTERN ALLIANCE (BANK|BANCORP)
+energy_fossil_fuels	Koch	\bKOCH (INDUSTRIES|INC|COMPANIES)\b|^KOCH$|\bFLINT HILLS RESOURCES\b
+energy_fossil_fuels	Valero	^VALERO\b
+energy_fossil_fuels	Chevron	^CHEVRON\b
+energy_fossil_fuels	Marathon Petroleum	\bMARATHON PETROLEUM\b
+energy_fossil_fuels	Phillips 66	\bPHILLIPS 66\b
+energy_fossil_fuels	ExxonMobil	\bEXXON ?MOBIL\b|^EXXON$
+energy_fossil_fuels	Occidental Petroleum	\bOCCIDENTAL (PETROLEUM|OIL)\b|^OXY$
+energy_fossil_fuels	ConocoPhillips	\bCONOCO ?PHILLIPS\b
+energy_fossil_fuels	Cheniere Energy	\bCHENIERE\b
+energy_fossil_fuels	Halliburton	\bHALLIBURTON\b
+energy_fossil_fuels	Plains All American	\bPLAINS ALL AMERICAN\b
+energy_fossil_fuels	Peabody Energy	\bPEABODY (ENERGY|COAL)\b
+energy_fossil_fuels	Energy Transfer	\bENERGY TRANSFER\b
+energy_fossil_fuels	BP	^BP$|^BP (AMERICA|PRODUCTS|EXPLORATION|NORTH AMERICA|CORP|P\.?L\.?C)\b
+energy_fossil_fuels	Devon Energy	\bDEVON ENERGY\b
+energy_fossil_fuels	Continental Resources	\bCONTINENTAL RESOURCES\b
+energy_fossil_fuels	National Fuel Gas	\bNATIONAL FUEL GAS\b
+utilities	NextEra Energy	\bNEXTERA\b|\bFLORIDA POWER (&|AND) LIGHT\b|^FPL$
+utilities	Dominion Energy	\bDOMINION (ENERGY|RESOURCES|VIRGINIA POWER)\b
+utilities	Southern Company	^(THE )?SOUTHERN (COMPANY|CO\.?)( SERVICES.*| GAS.*)?$|\bGEORGIA POWER\b|\bALABAMA POWER\b|\bMISSISSIPPI POWER\b|\bSOUTHERN NUCLEAR\b
+utilities	Duke Energy	\bDUKE ENERGY\b
+utilities	PG&E	\bPG ?& ?E\b|\bPACIFIC GAS (&|AND) ELECTRIC\b
+utilities	Entergy	\bENTERGY\b
+utilities	Sempra	\bSEMPRA\b|\bSAN DIEGO GAS\b|\bSOCALGAS\b|\bSOUTHERN CALIFORNIA GAS\b
+utilities	Constellation Energy	\bCONSTELLATION ENERGY\b
+utilities	Edison International	\bEDISON INTERNATIONAL\b|\bSOUTHERN CALIFORNIA EDISON\b
+utilities	Exelon	\bEXELON\b|\bCOMMONWEALTH EDISON\b|^COMED$|\bPEPCO\b
+utilities	Ameren	\bAMEREN\b
+utilities	FirstEnergy	\bFIRST ?ENERGY\b
+utilities	Xcel Energy	\bXCEL ENERGY\b
+utilities	Avangrid	\bAVANGRID\b
+utilities	American Electric Power	\bAMERICAN ELECTRIC POWER\b|^AEP\b
+utilities	NRG Energy	^NRG( ENERGY.*)?$
+utilities	CenterPoint Energy	\bCENTERPOINT ENERGY\b
+tech_ai	Microsoft	\bMICROSOFT\b
+tech_ai	Amazon	\bAMAZON\b|^AWS$
+tech_ai	Google	\bGOOGLE\b|\bALPHABET\b
+tech_ai	Meta	^(META|META PLATFORMS[ ,.A-Z]*|FACEBOOK[ ,.A-Z]*)$
+tech_ai	Dell Technologies	^DELL( INC\.?| TECHNOLOG.*| EMC.*| COMPUTER.*| CORP.*)?$
+tech_ai	Intel	^INTEL( CORP\.?| CORPORATION)?$
+tech_ai	Cisco	\bCISCO\b
+tech_ai	Oracle	\bORACLE\b
+tech_ai	Samsung	\bSAMSUNG\b
+tech_ai	Qualcomm	\bQUALCOMM\b
+tech_ai	eBay	^EBAY\b
+tech_ai	Salesforce	\bSALESFORCE\b
+tech_ai	Texas Instruments	\bTEXAS INSTRUMENTS\b
+tech_ai	Micron Technology	\bMICRON TECH
+tech_ai	Applied Materials	\bAPPLIED MATERIALS\b
+tech_ai	AMD	\bADVANCED MICRO DEVICES\b|^AMD$
+tech_ai	Nvidia	\bNVIDIA\b
+tech_ai	OpenAI	\bOPEN ?AI\b
+tech_ai	Anthropic	\bANTHROPIC\b
+chemicals	BASF	^BASF\b
+chemicals	Dow	^(THE )?DOW( INC\.?| CHEMICAL( COMPANY| CO\.?)?)?$
+chemicals,agriculture	Syngenta	\bSYNGENTA\b
+chemicals	LyondellBasell	\bLYONDELL
+chemicals	3M	^3M( COMPANY| CO\.?| CORP.*| HEALTH.*| INC\.?)?$
+chemicals	Eastman Chemical	\bEASTMAN CHEMICAL\b
+chemicals	Ecolab	\bECOLAB\b
+chemicals	Celanese	\bCELANESE\b
+chemicals	PPG	^PPG( INDUSTRIES.*| AEROSPACE| PAINTS?| ARCHITECTURAL.*)?$
+chemicals	Olin	^OLIN( CORP\.?| CORPORATION)?$|\bWINCHESTER AMMUNITION\b
+chemicals,agriculture	Corteva	\bCORTEVA\b
+chemicals	Huntsman	^HUNTSMAN (CORP|CORPORATION|INTERNATIONAL|CHEMICAL)\b
+chemicals	SC Johnson	\bS\.? ?C\.? JOHNSON\b
+chemicals	Chemours	\bCHEMOURS\b
+chemicals	Covestro	\bCOVESTRO\b
+chemicals	DuPont	^(E\.? ?I\.? )?DU ?PONT( DE NEMOURS.*| COMPANY| CO\.?| INC\.?)?$
+chemicals	Arkema	\bARKEMA\b
+chemicals	AdvanSix	\bADVANSIX\b
+chemicals,agriculture	FMC	^FMC (CORP\.?|CORPORATION|AGRICULTURAL.*)$
+chemicals	Lubrizol	\bLUBRIZOL\b
+chemicals	Air Products	^AIR PRODUCTS\b
+chemicals	Linde	^LINDE( PLC| GROUP| INC\.?| GAS.*| CORPORATION| NORTH AMERICA.*| ENGINEERING.*)?$
+agriculture,corn	Deere	\bJOHN DEERE\b|^DEERE\b
+agriculture	Tyson Foods	\bTYSON FOODS\b|^TYSON$
+agriculture	CHS	^CHS INC\.?$|^CHS COOPERATIVE|^CENEX\b
+agriculture	Dairy Farmers of America	\bDAIRY FARMERS OF AMERICA\b
+agriculture,corn	Archer Daniels Midland	\bARCHER[- ]DANIELS\b|^ADM$
+agriculture,corn	Cargill	^CARGILL( |,|$)
+agriculture,corn	Bunge	^BUNGE\b
+agriculture	Nutrien	\bNUTRIEN\b
+agriculture	JBS	^JBS( USA.*| FOODS.*| S\.?A\.?| BEEF.*| PORK.*)?$
+agriculture	Blue Diamond Growers	\bBLUE DIAMOND GROWERS\b
+agriculture	Ocean Spray	\bOCEAN SPRAY\b
+agriculture	CNH	^CNH( INDUSTRIAL.*| AMERICA.*| CAPITAL.*)?$|\bCASE NEW HOLLAND\b
+agriculture	Mosaic	^(THE )?MOSAIC (COMPANY|CO)\b
+agriculture	Land O'Lakes	\bLAND O ?'? ?LAKES\b
+agriculture	Smithfield Foods	\bSMITHFIELD FOODS\b
+agriculture	Wayne-Sanderson Farms	\bWAYNE[- ]SANDERSON\b|\bSANDERSON FARMS\b|\bWAYNE FARMS\b
+agriculture	CF Industries	\bCF INDUSTRIES\b
+corn	Green Plains	\bGREEN PLAINS\b
+corn	POET	^POET\b
+sugar	American Crystal Sugar	\bAMERICAN CRYSTAL SUGAR\b|^AMERICAN CRYSTAL$
+sugar	Florida Crystals	\bFLORIDA CRYSTALS\b|\bFLO[- ]SUN\b|\bFANJUL\b|\bOKEELANTA\b|\bDOMINO (SUGAR|FOODS)\b|\bAMERICAN SUGAR REFINING\b|\bASR GROUP\b
+sugar	U.S. Sugar	\bU\.?S\.? SUGAR\b|\bUNITED STATES SUGAR\b
+sugar	Amalgamated Sugar	\bAMALGAMATED SUGAR\b
+sugar	Michigan Sugar	\bMICHIGAN SUGAR\b
+sugar	Southern Minnesota Beet Sugar	\bSOUTHERN MINNESOTA BEET\b|^SMBSC\b
+sugar	Minn-Dak Farmers Cooperative	\bMINN[- ]DAK\b
+sugar	Western Sugar	\bWESTERN SUGAR\b
+sugar	Sugar Cane Growers Cooperative of Florida	\bSUGAR CANE GROWERS\b
+crypto	Coinbase	\bCOINBASE\b
+crypto	Kraken	\bPAYWARD\b|^KRAKEN( DIGITAL.*| EXCHANGE)?$
+crypto	Ripple	^RIPPLE( LABS.*|,? INC\.?)?$
+crypto	Andreessen Horowitz	\bANDREESSEN HOROWITZ\b|^A16Z\b
+crypto	Galaxy Digital	\bGALAXY DIGITAL\b
+crypto	Circle	^CIRCLE INTERNET\b
+crypto	Jump	\bJUMP (TRADING|CRYPTO)\b
+crypto	Uniswap	\bUNISWAP\b
