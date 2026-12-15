@@ -772,6 +772,7 @@ export async function upsertRelationship(
     description?: string;
     date?: string | null;
     source_url?: string;
+    evidence_type?: string;
   },
 ) {
   let q = sb
@@ -796,6 +797,7 @@ export async function upsertRelationship(
   };
   if (opts.target_entity_id) row.target_entity_id = opts.target_entity_id;
   if (opts.target_outcome_id) row.target_outcome_id = opts.target_outcome_id;
+  if (opts.evidence_type) row.evidence_type = opts.evidence_type;
   const { data: inserted, error: insErr } = await sb
     .from("relationships")
     .insert(row)
