@@ -14,10 +14,10 @@
 //  * Our own analysis is clearly separated and labeled as ours.
 //
 // EVERY figure in the analysis section is either (a) an itemized
-// transaction in our database with a primary-source URL, (b) an FEC
-// API receipt checked 2026-07-23, or (c) a cited claim from the
-// OpenSecrets article itself. Credibility invariants (docs/ENGINEERING.md)
-// apply in full.
+// transaction in our database with a primary-source URL, (b) a public
+// record checked 2026-12-15, or (c) a claim cited to the OpenSecrets
+// article or another named outlet. Credibility invariants
+// (docs/ENGINEERING.md) apply in full.
 
 import Link from "next/link";
 import type { NewsroomArticleMeta } from "./index";
@@ -30,17 +30,17 @@ export const michiganSuperPacPrimaryMeta: NewsroomArticleMeta = {
   author: "Joedy McCreary",
   publishedAt: "2026-07-22",
   republishedAt: "2026-07-23",
+  updatedAt: "2026-12-15",
   originalUrl:
     "https://www.opensecrets.org/news/2026/07/pacs-galore-michigans-democratic-senate-primary-is-now-a-super-pac-battleground",
   summary:
-    "Outside groups have poured more than $52 million into Michigan's open-seat Senate primary, second only to Texas. That money overwhelms the candidates' own fundraising. OpenSecrets maps the four super PACs driving it. Our companion analysis follows each of them one layer deeper: who capitalizes them, what they did last cycle, and where the disclosure gaps are.",
+    "By mid-July outside groups had spent more than $52 million on Michigan's open Senate seat, most of it through four super PACs that OpenSecrets mapped here. Abdul El-Sayed won the August 4 primary and then the general election. Our companion analysis covers both: who funded the groups, when voters could see it, and where the money went in October.",
   licenseNote:
     "This article was originally published by OpenSecrets, a nonpartisan, nonprofit organization that tracks money in politics. It is republished here with attribution per its republishing guidelines. The original photo (Getty Images) and interactive charts are not included in this republication.",
   trackingPixelUrl:
     "https://www.opensecrets.org/news/wordpress_news/track-embed?article_id=45846",
   hasAnalysis: true,
-  analysisTitle:
-    "Who funds the groups spending in the Michigan primary",
+  analysisTitle: "Who funded the outside money in Michigan’s Senate race",
 };
 
 // ---------------------------------------------------------------------------
@@ -83,13 +83,38 @@ const H2 = "text-[17px] font-semibold text-[#10132A] mt-8 mb-3";
 export function MichiganSuperPacPrimaryBody() {
   return (
     <div>
-      <p className="text-[12px] italic text-[#94A3B8] border-l-2 border-[#E2E8F0] pl-3 mb-6">
+      <p className="mb-5 border-b border-[#D9DEE4] pb-3 text-[14px] leading-[1.7] text-[#10132A]">
+        <strong className="font-semibold">Updated December 15, 2026.</strong>{" "}
+        Abdul El-Sayed won the August 4 primary and the November 3 general
+        election. OpenSecrets published the article below on July 22, before
+        either vote, and its text is unchanged.{" "}
+        <a
+          href="#qpq-analysis"
+          className="text-[#2563EB] underline decoration-[#BFDBFE] underline-offset-2 hover:decoration-[#2563EB]"
+        >
+          Our own analysis
+        </a>{" "}
+        follows it. It now covers both results and the campaign finance
+        reports filed since.
+      </p>
+
+      <p className="text-[12px] italic text-[#64748B] border-l-2 border-[#E2E8F0] pl-3 mb-6">
         Editor&rsquo;s note: we omit the original article&rsquo;s photograph
         (Getty Images) and interactive charts for licensing reasons. Both
         appear in the{" "}
         <A href={michiganSuperPacPrimaryMeta.originalUrl}>original article</A>.
         The original spells the surname of El-Sayed&rsquo;s father-in-law
-        &ldquo;Tayed&rdquo;. FEC records and our profile spell it Tayeb.
+        &ldquo;Tayed&rdquo;. FEC records and our profile spell it Tayeb. The
+        original also says the Democracy Matters that funded Unite to Win was
+        founded by Adonal Foyle. Tax records show two groups. The funder is{" "}
+        <A href="https://projects.propublica.org/nonprofits/organizations/992900699">
+          a Washington 501(c)(4)
+        </A>{" "}
+        led by Bradley Beychok. Foyle&rsquo;s group is the{" "}
+        <A href="https://projects.propublica.org/nonprofits/organizations/161609711">
+          Democracy Matters Institute
+        </A>{" "}
+        of New Paltz, New York.
       </p>
 
       <p className={P}>
@@ -516,6 +541,16 @@ export function MichiganSuperPacPrimaryBody() {
 
 // ---------------------------------------------------------------------------
 // QPQ Tracker companion analysis
+//
+// Rewritten 2026-12-15 for the certified results of both 2026 elections and
+// the reports filed through the December 3 post-general deadline.
+//  * Results: Michigan Department of State, certified, 83 of 83 counties.
+//  * Spending: Schedule E lines from regular FEC reports, split by the
+//    election code each filer reported. Memo entries and 24/48-hour notices
+//    are left out, because the regular reports repeat them.
+//  * Receipts and transfers: Schedules A and B. The FEC file numbers are in
+//    the filing links below.
+// Receipts, transfers and spending are stages of one flow. Never add them.
 // ---------------------------------------------------------------------------
 
 // Entity IDs (canonical, post-migration-113)
@@ -523,14 +558,14 @@ const ID = {
   udp: "d5532e7a-f019-4b5e-853d-b2344493f62f",
   aipacOrg: "a6421c1a-7f0f-450f-ac30-8b61d9699060",
   aipacPac: "3bd220d4-aa74-4708-a9dd-7123a791a290",
-  stevensCampaign: "20e9e285-581d-4af7-8b2d-089a6736b968",
+  stevensHouseCampaign: "20e9e285-581d-4af7-8b2d-089a6736b968",
   koum: "3d31c140-5454-4201-b2c6-3c430bfef9b7",
   jacobson: "5e78ac7e-0039-4848-b24f-7a4c03d766b5",
   saban: "db890e85-d8eb-48f0-9942-4579ac5d19c7",
   marcus: "1d9589ba-e8e0-44dc-b605-39d745813203",
   lerner: "2b935e23-4ab4-46a7-8191-ec256263a535",
   rowan: "fe877a48-0021-4f5e-9ff1-527e988bb10b",
-  singer: "526a0e74-0b5f-4ccb-a8bd-7bf130637403",
+  singer: "98473a19-1d68-4570-8b47-745976a72589",
   bowman: "61048e27-9cb3-49bd-98c3-7c6adbcb3e9c",
   bush: "9c54a765-fc0c-4359-82d1-582e5c69107c",
   latimer: "d39c889d-7109-4dac-93e6-eb40a9b3f102",
@@ -538,8 +573,11 @@ const ID = {
   min: "60a950d6-b292-45d2-937e-74ab9b206474",
   porter: "828d5fe0-c8ea-418a-9979-77558c01d4d7",
   standingStrong: "df9580fd-f978-4cb4-bc70-4ee3f49e7078",
+  senateLeadershipFund: "beecfecf-e3f1-4240-951d-2bb6bc6bdc8a",
+  winSenate: "1a42e359-26d5-4a12-b816-7e7f4bc6bd93",
   centerForward: "b2d3f8fb-ed00-489f-903e-f64c9948b4d2",
   centerForwardCommittee: "6d977896-ee68-46d3-bb6a-bce2913a036c",
+  realtors: "463d8bdc-df46-468f-98db-4c0e5657fcf0",
   conocoPhillips: "17f70cbd-370f-4a37-b533-fbe71e5d6214",
   chevron: "504c07e1-b70c-4f80-be1d-965580450551",
   group535: "83545335-29fa-463d-a9f4-4617326d039f",
@@ -548,15 +586,158 @@ const ID = {
   democracyMattersFdn: "fde92011-b798-4cd4-89af-243bd031930e",
   aif: "86e796c5-107a-4a47-be5d-7938a19cffbe",
   tayeb: "dde871b0-88d7-48d2-a0c2-e1436c17aed4",
-  lubetzky: "a2e98b1b-1284-488c-8110-98d8d37e9f29",
-  // Seven-figure UDP donors omitted from the table (confirmed 2026-10-23)
-  zalik: "bce11e81-584f-4d6f-acbe-deb0e7720406",
-  rubin: "99b87047-3688-4ba6-8e16-fc7fa303f75b",
-  deToledo: "befc1fa9-40cc-4de9-bdd4-7febd75ab200",
-  leffell: "60bce60a-7c84-479d-9b07-ee32e215ef35",
-  levy: "de9be7cb-02e4-4817-9b38-04c02cfe5c51",
+  // Seven-figure UDP donors omitted from the table (confirmed 2026-12-15).
+  // Tony Rubin has no profile we can match with certainty, so no link.
   kraftGroup: "667bc265-648f-46b4-bb87-59ec4f3e3bd2",
+  zalik: "bce11e81-584f-4d6f-acbe-deb0e7720406",
+  frank: "bed4bf33-3022-426b-b087-86dba0d53138",
+  lindaRubin: "99b87047-3688-4ba6-8e16-fc7fa303f75b",
+  kohn: "2b3fb9bd-d585-46bd-90de-8dc7d6c2e216",
+  hartman: "5c7dc7f5-7597-4bd5-8b6a-211d697c884b",
+  manzanita: "3b17042d-fb8a-45fc-908b-37a190f8aaef",
+  schwartzberg: "c84d7494-3c66-4a5c-9922-ee4eef33e513",
+  leffell: "60bce60a-7c84-479d-9b07-ee32e215ef35",
+  deToledo: "befc1fa9-40cc-4de9-bdd4-7febd75ab200",
+  grossman: "c5af6c53-bee1-4498-9515-ceaedaf4c08b",
+  messer: "639cd46f-b001-4900-beb3-9ccdf7fd05f2",
+  rayant: "2b45174e-4611-4551-a8ed-bfe7b07ddc5f",
+  levy: "de9be7cb-02e4-4817-9b38-04c02cfe5c51",
 } as const;
+
+const EL_SAYED = "S6MI00418";
+const STEVENS = "S6MI00426";
+
+/** FEC search: independent spending on these candidates, by one group or all */
+function fecSpending(candidates: string[], committee?: string) {
+  const query = [
+    "data_type=processed",
+    "is_notice=false",
+    "most_recent=true",
+    ...candidates.map((c) => `candidate_id=${c}`),
+    ...(committee ? [`q_spender=${committee}`] : []),
+  ];
+  return `https://www.fec.gov/data/independent-expenditures/?${query.join("&")}`;
+}
+
+/** FEC search: one committee's payments to other committees in a cycle */
+function fecTransfers(committee: string, cycle: number) {
+  return `https://www.fec.gov/data/disbursements/?data_type=processed&committee_id=${committee}&two_year_transaction_period=${cycle}&line_number=F3X-23`;
+}
+
+/** One report, as filed with the FEC */
+function fecReport(committee: string, file: number) {
+  return `https://docquery.fec.gov/cgi-bin/forms/${committee}/${file}/`;
+}
+
+// tailwind.config.ts does not scan src/lib. A class used only here never loads,
+// so use classes that a file under src/app or src/components already uses.
+const TABLE =
+  "w-full border-y border-[#94A3B8] text-[13px] leading-[1.5] text-[#334155]";
+const ROW = "border-t border-[#E2E8F0] align-top";
+const TH_END = "py-2 font-medium text-[#475569] align-bottom";
+const TH = `${TH_END} pr-3`;
+const CELL_END = "py-2";
+const CELL = `${CELL_END} pr-3`;
+const NUM = `${CELL} text-right tabular-nums text-[#10132A]`;
+const NOTE = "mt-3 mb-5 text-[12.5px] leading-relaxed text-[#64748B]";
+
+/** Keeps a name or a tax-code section on one line in a narrow table cell. */
+function NoBreak({ children }: { children: React.ReactNode }) {
+  return <span className="whitespace-nowrap">{children}</span>;
+}
+
+const PRIMARY_SPENDING: {
+  side: React.ReactNode;
+  total: string;
+  groups: {
+    name: React.ReactNode;
+    /** FEC committee id; left out for the row that gathers smaller groups */
+    committee?: string;
+    spent: string;
+    funder: React.ReactNode;
+  }[];
+}[] = [
+  {
+    side: (
+      <>
+        For Stevens or against <NoBreak>El-Sayed</NoBreak>
+      </>
+    ),
+    total: "$54,258,518",
+    groups: [
+      {
+        name: <E id={ID.udp}>United Democracy Project</E>,
+        committee: "C00799031",
+        spent: "$30,658,730",
+        funder: (
+          <>
+            <E id={ID.aipacOrg}>AIPAC</E>, 26%
+          </>
+        ),
+      },
+      {
+        name: "A Stronger Michigan",
+        committee: "C00952259",
+        spent: "$17,344,929",
+        funder: (
+          <>
+            <E id={ID.centerForward}>Center Forward</E>, 98%
+          </>
+        ),
+      },
+      {
+        name: "Unite to Win",
+        committee: "C00739771",
+        spent: "$3,987,047",
+        funder: (
+          <>
+            <E id={ID.democracyMatters}>Democracy Matters</E>, more than 99%
+          </>
+        ),
+      },
+      {
+        name: "Fight for Michigan PAC",
+        committee: "C00956904",
+        spent: "$1,038,514",
+        funder: "American Center, 100%",
+      },
+      {
+        name: <E id={ID.centerForwardCommittee}>Center Forward Committee</E>,
+        committee: "C00568444",
+        spent: "$999,999",
+        funder: (
+          <>
+            <E id={ID.centerForward}>Center Forward</E>, 80%
+          </>
+        ),
+      },
+      { name: "Ten other groups", spent: "$229,299", funder: "" },
+    ],
+  },
+  {
+    side: (
+      <>
+        For <NoBreak>El-Sayed</NoBreak> or against Stevens
+      </>
+    ),
+    total: "$4,960,551",
+    groups: [
+      {
+        name: "Fighting for Michigan PAC",
+        committee: "C00919373",
+        spent: "$2,982,257",
+        funder: "UAW V-CAP, the autoworkers’ union PAC, 16%",
+      },
+      {
+        name: "American Priorities",
+        committee: "C00932723",
+        spent: "$678,200",
+        funder: "Mohammad Waqas, 13%",
+      },
+      { name: "Seventeen other groups", spent: "$1,300,093", funder: "" },
+    ],
+  },
+];
 
 const UDP_FUNDERS: {
   id: string;
@@ -584,214 +765,515 @@ const UDP_FUNDERS: {
   { id: ID.rowan, name: "Marc Rowan", total: "$3,000,000", note: "Apollo Global Management" },
 ];
 
-/** A single hop in a money-flow chain */
-function Hop({
-  from,
-  via,
-  to,
-}: {
+/** Stages of the flow, in order. Rows overlap, so the table has no total. */
+const MONEY_FLOW: {
   from: React.ReactNode;
-  via: React.ReactNode;
+  amount: string;
   to: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 text-[12.5px]">
-      <div className="flex-1 bg-white border border-[#D9DEE4] rounded-md px-3 py-2 text-[#10132A]">
-        {from}
-      </div>
-      <div className="shrink-0 text-[11px] text-[#64748B] font-mono text-center sm:w-40">
-        <span className="hidden sm:block">&#8594;</span>
-        <span className="sm:hidden">&#8595;</span> {via}
-      </div>
-      <div className="flex-1 bg-white border border-[#D9DEE4] rounded-md px-3 py-2 text-[#10132A]">
-        {to}
-      </div>
-    </div>
-  );
-}
+  spent?: string;
+}[] = [
+  {
+    from: (
+      <>
+        <E id={ID.aipacOrg}>AIPAC</E>, a <NoBreak>501(c)(4)</NoBreak>
+      </>
+    ),
+    amount: "$30M",
+    to: <E id={ID.udp}>United Democracy Project</E>,
+    spent: "Spent $30.7M on the primary",
+  },
+  {
+    from: <E id={ID.udp}>United Democracy Project</E>,
+    amount: "$12M",
+    to: "GLCF, Inc.",
+    spent: "Spent $25.6M on the general election",
+  },
+  {
+    from: "GLCF, Inc.",
+    amount: "$13.5M",
+    to: "TFM",
+    spent: "Spent $15.3M on the general election",
+  },
+  {
+    from: (
+      <>
+        <E id={ID.centerForward}>Center Forward</E>, a <NoBreak>501(c)(4)</NoBreak>
+      </>
+    ),
+    amount: "$17.8M",
+    to: "A Stronger Michigan",
+    spent: "Spent $17.3M on the primary",
+  },
+  {
+    from: <E id={ID.centerForward}>Center Forward</E>,
+    amount: "$4.9M",
+    to: <E id={ID.centerForwardCommittee}>Center Forward Committee</E>,
+    spent: "Spent $1.0M on the primary",
+  },
+  {
+    from: (
+      <>
+        <E id={ID.aif}>American Independent Foundation</E>, a <NoBreak>501(c)(3)</NoBreak>
+      </>
+    ),
+    amount: "$11M",
+    to: (
+      <>
+        <E id={ID.democracyMatters}>Democracy Matters</E>, a <NoBreak>501(c)(4)</NoBreak>
+      </>
+    ),
+  },
+  {
+    from: <E id={ID.democracyMatters}>Democracy Matters</E>,
+    amount: "$5.4M",
+    to: "Unite to Win",
+    spent: "Spent $4.0M on the primary",
+  },
+  {
+    from: (
+      <>
+        American Center, a <NoBreak>501(c)(4)</NoBreak>
+      </>
+    ),
+    amount: "$1.0M",
+    to: "Fight for Michigan PAC",
+    spent: "Spent $1.0M on the primary",
+  },
+  {
+    from: "IMEU Policy Project, a nonprofit",
+    amount: "$0.4M",
+    to: "Fighting for Michigan PAC",
+    spent: "Spent $3.0M on the primary",
+  },
+  {
+    from: (
+      <>
+        <E id={ID.tayeb}>Jukaku Tayeb</E>, El-Sayed&rsquo;s father-in-law
+      </>
+    ),
+    amount: "$0.3M",
+    to: "Fighting for Michigan PAC",
+  },
+  {
+    from: (
+      <>
+        Fig and Olive Action, a <NoBreak>501(c)(4)</NoBreak>
+      </>
+    ),
+    amount: "$0.8M",
+    to: "American Priorities",
+    spent: "Spent $0.7M on the primary",
+  },
+];
 
 export function MichiganSuperPacPrimaryAnalysis() {
   return (
     <div>
       <p className={P}>
-        OpenSecrets&rsquo; reporting maps the four super PACs that have taken
-        over the Michigan primary. Our database lets you follow each of those
-        committees one layer further back. We built it transaction by
-        transaction from itemized FEC receipts, IRS 990 Schedule&nbsp;I
-        grants, and lobbying disclosures. It shows three things daily
-        coverage can&rsquo;t easily show: who capitalized these committees
-        before they arrived in Michigan, what the same committees did with
-        that money last cycle, and where the disclosure calendar goes dark.
-        Every dollar figure below is an itemized transaction, or a sum of
-        them, with a link to the underlying filing or profile.
+        Abdul El-Sayed won the Democratic primary for Michigan&rsquo;s open
+        Senate seat on August 4, 2026 with{" "}
+        <A href="https://mvic.sos.state.mi.us/votehistory/Index?type=C&electionDate=8-4-2026">
+          48.4% of the vote
+        </A>
+        . Haley Stevens took 47.6%. The certified margin was 13,792 votes out
+        of 1.5 million. On November 3 El-Sayed beat Republican Mike Rogers,{" "}
+        <A href="https://mvic.sos.state.mi.us/votehistory/Index?type=C&electionDate=11-3-2026">
+          52.6% to 45.4%
+        </A>
+        .
+      </p>
+
+      <p className={P}>
+        OpenSecrets counted more than $52 million of outside spending through
+        mid-July. Reports filed since then put the primary total at $74.3
+        million. About $15 million of that concerned Rogers, who had no
+        primary opponent. Of the rest, groups spent{" "}
+        <A href={fecSpending([EL_SAYED, STEVENS])}>
+          $54.3 million for Stevens or against El-Sayed
+        </A>
+        . They spent $5.0 million for El-Sayed or against Stevens. That is 11
+        to 1.
+      </p>
+
+      <p className={P}>
+        The side with less outside money won. It won again in November. By our
+        count, groups spent about $172 million for Rogers or against El-Sayed
+        in the general election and about $93 million on the other side.
+        Bridge Michigan{" "}
+        <A href="https://bridgemi.com/michigan-politics/us-senate-race-was-michigans-most-expensive-ever-it-wasnt-even-close/">
+          counted $342 million
+        </A>{" "}
+        of outside spending over both elections. We count $339 million.
+      </p>
+
+      <p className={P}>
+        We followed the primary money back one layer, then forward into the
+        general election. The figures come from federal campaign finance
+        filings and nonprofit tax returns. The links open the filing or our
+        profile.
+      </p>
+
+      <h2 className={H2}>1. Who paid for the primary</h2>
+
+      <p className={P}>
+        Seven groups did more than 97% of the spending that named a Democrat.
+      </p>
+
+      <table className={TABLE}>
+        <thead>
+          <tr>
+            <th scope="col" className={`${TH} text-left`}>
+              Group
+            </th>
+            <th scope="col" className={`${TH} text-right`}>
+              Spent on the primary
+            </th>
+            <th scope="col" className={`${TH_END} text-left`}>
+              Largest funder, and its share of the group&rsquo;s receipts
+            </th>
+          </tr>
+        </thead>
+        {PRIMARY_SPENDING.map((s) => (
+          <tbody key={s.total}>
+            <tr className="border-t border-[#94A3B8] align-top font-semibold text-[#10132A]">
+              <th scope="rowgroup" className={`${CELL} text-left`}>
+                {s.side}
+              </th>
+              <td className={NUM}>{s.total}</td>
+              <td className={CELL_END} />
+            </tr>
+            {s.groups.map((g) => (
+              <tr key={g.spent} className={ROW}>
+                <td className={CELL}>{g.name}</td>
+                <td className={NUM}>
+                  {g.committee ? (
+                    <A href={fecSpending([EL_SAYED, STEVENS], g.committee)}>
+                      {g.spent}
+                    </A>
+                  ) : (
+                    g.spent
+                  )}
+                </td>
+                <td className={CELL_END}>{g.funder}</td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+
+      <p className={NOTE}>
+        Independent spending reported for the August 4 primary, rounded to the
+        dollar. The dollar links open each group&rsquo;s FEC rows, including
+        any for the general election. Shares are of all the money each group
+        reported raising in the 2026 cycle. Fight for Michigan PAC and Fighting for
+        Michigan PAC are different committees. They backed different
+        candidates.
+      </p>
+
+      <p className={P}>
+        The largest funder of every Stevens-side group named in that table is
+        a nonprofit that does not name its donors. Four of the five got at
+        least 80% of their money from one.
       </p>
 
       <h2 className={H2}>
-        1. The $20 million spent in this race comes from a war chest whose
-        largest single funder is one organization
+        2. $11.9 million was first reported after the vote
       </h2>
 
       <p className={P}>
-        The United Democracy Project&rsquo;s &ldquo;$80.3 million war
-        chest&rdquo; is often described as pro-Israel donor money. The itemized
-        receipts are more specific.{" "}
-        <E id={ID.aipacOrg}>AIPAC&rsquo;s own 501(c)(4) treasury</E> is by far
-        the dominant funder of <E id={ID.udp}>United Democracy Project</E>.
-        Its direct transfers since 2022 total $51.5 million. They include{" "}
+        Groups must report large ad buys within 24 or 48 hours. They can name
+        the donors later, in their next regular report. For much of the money
+        that came in during July, that report was due after the August 4
+        primary.
+      </p>
+
+      <p className={P}>
+        <E id={ID.centerForward}>Center Forward</E> gave A Stronger Michigan
+        $6.9 million in July.{" "}
+        <A href={fecReport("C00952259", 2008224)}>The report naming it</A> was
+        filed on August 20.{" "}
+        <E id={ID.democracyMatters}>Democracy Matters</E> gave Unite to Win $3
+        million on July 14 and $1 million on July 21.{" "}
+        <A href={fecReport("C00739771", 2025662)}>That report</A> was filed on
+        October 15, 72 days after the primary. American Center gave Fight for
+        Michigan PAC $1 million on July 22.{" "}
+        <A href={fecReport("C00956904", 2026872)}>That report</A> was also
+        filed on October 15. Together the three gave $11.9 million in July.
+      </p>
+
+      <p className={P}>
+        The El-Sayed side had the same gap at a smaller scale, $350,000. The
+        IMEU Policy Project gave Fighting for Michigan PAC $100,000 on July
+        27,{" "}
+        <A href={fecReport("C00919373", 2009043)}>reported on August 20</A>.
+        Fig and Olive Action gave American Priorities $250,000 on July 17,{" "}
+        <A href={fecReport("C00932723", 2021005)}>reported on October 13</A>.
+      </p>
+
+      <p className={P}>
+        The rules allow this. They let a committee raise the money, run the
+        ads and name the donor after the count. The Campaign Legal Center
+        found{" "}
+        <A href="https://campaignlegal.org/document/pop-super-pacs-2026-election">
+          65 super PACs
+        </A>{" "}
+        that kept their backers hidden until after a 2026 vote, with money
+        from both parties&rsquo; sides. Fight for Michigan PAC is one of them.
+        It is a corrupt system, and a lawful one.
+      </p>
+
+      <h2 className={H2}>3. United Democracy Project spent the most</h2>
+
+      <p className={P}>
+        <E id={ID.udp}>United Democracy Project</E> (UDP) spent{" "}
+        <A href={fecSpending([EL_SAYED, STEVENS], "C00799031")}>
+          $30.7 million on the primary
+        </A>
+        , more than half of the money on the Stevens side. It spent $20.1
+        million against El-Sayed and $10.5 million for Stevens. As of mid-July
+        the ads{" "}
+        <A href="https://www.ap.org/news-highlights/elections/2026/aipac-has-spent-a-record-amount-on-michigans-senate-primary-the-biggest-test-of-its-influence-yet/">
+          never mentioned Israel
+        </A>
+        , the AP reported.
+      </p>
+
+      <p className={P}>
+        <E id={ID.aipacOrg}>AIPAC&rsquo;s own 501(c)(4) treasury</E> is
+        UDP&rsquo;s largest funder. It gave{" "}
         <A href="https://www.fec.gov/data/receipts/individual-contributions/?committee_id=C00799031&contributor_name=AMERICAN%20ISRAEL%20PUBLIC%20AFFAIRS%20COMMITTEE&two_year_transaction_period=2026">
           $25 million on September 25, 2025 and $5 million on December 23,
           2025
-        </A>{" "}
-        for the current cycle. AIPAC is itself a nonprofit that does not
-        disclose its donors. Thus about a quarter of what UDP has raised this
-        cycle, $30 million of $112.8 million through October 14, 2026, is, in
+        </A>
+        . That is 26% of the $113.9 million UDP raised in the 2026 cycle
+        through November 23. AIPAC is itself a nonprofit that does not disclose
+        its donors. Thus about a quarter of UDP&rsquo;s money is, in
         disclosure terms, a dead end.
       </p>
 
       <p className={P}>
-        The largest of the remaining seven-figure donors, from our itemized
-        records:
+        AIPAC has given UDP $51.5 million since 2022. Seven other donors gave
+        $3 million or more as individuals:
       </p>
 
-      <div className="overflow-x-auto mb-4">
-        <table className="w-full text-[12.5px] border border-[#D9DEE4] rounded-md overflow-hidden">
-          <thead>
-            <tr className="bg-[#F1F5F9] text-left text-[#475569]">
-              <th className="px-3 py-2 font-medium">Funder</th>
-              <th className="px-3 py-2 font-medium text-right">
-                Itemized receipts to UDP, 2022&ndash;2026 cycles
-              </th>
-              <th className="px-3 py-2 font-medium">Background</th>
+      <table className={TABLE}>
+        <thead>
+          <tr>
+            <th scope="col" className={`${TH} text-left`}>
+              Funder
+            </th>
+            <th scope="col" className={`${TH} text-right`}>
+              Given to UDP, 2022&ndash;2026 cycles
+            </th>
+            <th scope="col" className={`${TH_END} text-left`}>
+              Background
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {UDP_FUNDERS.map((f) => (
+            <tr key={f.id} className={ROW}>
+              <td className={CELL}>
+                <E id={f.id}>{f.name}</E>
+              </td>
+              <td className={NUM}>{f.total}</td>
+              <td className={CELL_END}>{f.note}</td>
             </tr>
-          </thead>
-          <tbody>
-            {UDP_FUNDERS.map((f) => (
-              <tr key={f.id} className="border-t border-[#E2E8F0] bg-white">
-                <td className="px-3 py-2">
-                  <E id={f.id}>{f.name}</E>
-                </td>
-                <td className="px-3 py-2 text-right font-mono text-[#10132A]">
-                  {f.total}
-                </td>
-                <td className="px-3 py-2 text-[#64748B]">{f.note}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
 
-      <p className="text-[11.5px] text-[#94A3B8] mb-4 leading-relaxed">
-        Sums of itemized FEC Schedule&nbsp;A contributions, 2022 to 2026
-        cycles, checked against the{" "}
+      <p className={NOTE}>
+        Sums of itemized{" "}
         <A href="https://www.fec.gov/data/receipts/?committee_id=C00799031&two_year_transaction_period=2022&two_year_transaction_period=2024&two_year_transaction_period=2026">
-          FEC
+          FEC receipts
         </A>{" "}
-        on November 23, 2026 (AIPAC&rsquo;s figure leaves out $55,843 of rent
-        and benefit reimbursements on line 15). The profile pages hold the rows
-        loaded so far, which can lag these figures. Seven-figure donors not
-        shown above, from the same records:{" "}
-        <E id={ID.kraftGroup}>Kraft Group LLC</E> $3,000,000,{" "}
+        through November 23, 2026. AIPAC&rsquo;s figure leaves out $55,843 of
+        rent and benefit reimbursements. Our profile pages can lag these
+        figures. Two organizations and 13 more individuals gave $1 million or
+        more: <E id={ID.kraftGroup}>Kraft Group LLC</E> $3,000,000,{" "}
         <E id={ID.zalik}>David Zalik</E> $2,100,000,{" "}
-        <E id={ID.rubin}>Linda Rubin</E> $1,900,000,{" "}
-        <E id={ID.leffell}>Michael Leffell</E> $1,500,000,{" "}
-        <E id={ID.deToledo}>Phil De Toledo</E> $1,300,000 and{" "}
-        <E id={ID.levy}>Paul Levy</E> $1,000,000. We also hold 19 small
-        month-end receipts reported from Chain Bridge Bank, the
-        committee&rsquo;s bank, totalling $1.35 million. We do not list them
-        as contributions until we have reviewed the underlying filings.
+        <E id={ID.frank}>Blair Frank</E> $1,903,150,{" "}
+        <E id={ID.lindaRubin}>Linda Rubin</E> $1,900,000,{" "}
+        <E id={ID.kohn}>Victor Kohn</E> $1,650,000,{" "}
+        <E id={ID.hartman}>Alan Hartman</E> $1,600,000,{" "}
+        <E id={ID.manzanita}>Manzanita Action Fund</E>, a 501(c)(4),
+        $1,600,000, <E id={ID.schwartzberg}>Andrew Schwartzberg</E>{" "}
+        $1,558,600, <E id={ID.leffell}>Michael Leffell</E> $1,500,000,{" "}
+        <E id={ID.deToledo}>Phil De Toledo</E> $1,300,000,{" "}
+        <E id={ID.grossman}>Sanford Grossman</E> $1,250,000,{" "}
+        <E id={ID.messer}>David Messer</E> $1,200,000,{" "}
+        <E id={ID.rayant}>Garry Rayant</E> $1,200,000,{" "}
+        <E id={ID.levy}>Paul Levy</E> $1,000,000 and Tony Rubin $1,000,000.
       </p>
 
       <p className={P}>
-        None of the donors in that table is from Michigan. And the
-        independent-expenditure spending runs alongside conventional giving.{" "}
-        <E id={ID.aipacPac}>AIPAC&rsquo;s regular PAC</E> gave{" "}
-        <E id={ID.stevensCampaign}>Stevens&rsquo; campaign committee</E> the
-        standard $10,000 maximum in the 2024 cycle, across two $5,000 checks.
-        That is the ordinary, disclosed kind of support. UDP&rsquo;s nearly
-        $20 million in this race is about 2,000 times that.
-      </p>
-
-      <h2 className={H2}>2. What UDP did in the 2024 Democratic primaries</h2>
-
-      <p className={P}>
-        Michigan is not UDP&rsquo;s first Democratic primary. Our database
-        holds its 2024 independent-expenditure record in itemized
-        Schedule&nbsp;E transactions. The pattern now running against
-        El-Sayed is heavy spending, mostly negative, rarely mentioning
-        Israel. The same pattern ran against{" "}
-        <E id={ID.bowman}>Jamaal Bowman</E>, with 44 itemized opposition buys
-        in our records. Bowman lost his primary. It ran against{" "}
-        <E id={ID.bush}>Cori Bush</E>, with 52 itemized opposition buys. Bush
-        lost. The crypto side ran the same play. Fairshake reported roughly
-        $10.0 million in independent expenditures against{" "}
-        <E id={ID.porter}>Katie Porter</E> in California&rsquo;s Senate
-        primary. Our records hold the eight lines from Fairshake&rsquo;s
-        monthly reports. Porter lost. UDP also supported{" "}
-        <E id={ID.latimer}>George Latimer</E> against Bowman and{" "}
-        <E id={ID.elfreth}>Sarah Elfreth</E> in Maryland. Both won. But the
-        record is not unbroken.{" "}
-        <E id={ID.min}>Dave Min</E> absorbed roughly $4.6 million in UDP
-        opposition spending in our itemized records and won anyway.
-      </p>
-
-      <p className={P}>
-        One more 2024 transaction resembles the Michigan spending. UDP did
-        not only spend under its own name. On February 13, 2024 it moved{" "}
-        <E id={ID.standingStrong}>$5 million to Standing Strong PAC</E>, the
-        super PAC backing Adam Schiff in California&rsquo;s Senate race. That
-        committee then{" "}
-        <A href="https://www.politico.com/news/2024/02/09/schiff-pac-ads-fox-news-00140785">
-          bought ads on Fox News
+        None of the donors in that table listed a Michigan address. Direct
+        giving ran alongside the ads. <E id={ID.aipacPac}>AIPAC&rsquo;s regular PAC</E>{" "}
+        gave{" "}
+        <E id={ID.stevensHouseCampaign}>Stevens&rsquo; House campaign</E>{" "}
+        $10,000, the legal maximum, in each of the last three cycles.
+        UDP&rsquo;s spending on the primary is about 3,000 times that. The PAC
+        also passed along{" "}
+        <A href="https://www.fec.gov/data/disbursements/?data_type=processed&committee_id=C00797670&recipient_name=STEVENS&two_year_transaction_period=2026">
+          $371,000 in earmarked gifts
         </A>{" "}
-        nominally attacking Republican Steve Garvey. The ads were designed to
-        boost him with GOP voters, helping squeeze Katie Porter out of the
-        top-two primary. Routing spending through another committee is
-        structurally the same move OpenSecrets documents in Michigan. There,
-        Center Forward capitalizes{" "}
-        <span className="whitespace-nowrap">A Stronger Michigan</span> and the{" "}
-        <E id={ID.centerForwardCommittee}>Center Forward Committee</E>. In
-        both cases national money arrives one step removed from its origin,
-        under a new name.
+        from individuals to Stevens&rsquo; House and Senate campaigns in the
+        2026 cycle. On October 21 AIPAC told its members it will{" "}
+        <A href="https://www.cnbc.com/2026/10/21/aipac-candidate-endorsements-pac-contributions-israel-election.html">
+          stop endorsing candidates and stop giving through its PAC
+        </A>
+        . UDP continues. Thus the channel with a limit closes and the one
+        without a limit stays open.
+      </p>
+
+      <h2 className={H2}>4. UDP in other races</h2>
+
+      <p className={P}>
+        Michigan was not UDP&rsquo;s first Democratic primary. Our database
+        holds its 2024 spending in itemized Schedule&nbsp;E transactions. It
+        spent $9.9 million against <E id={ID.bowman}>Jamaal Bowman</E> in 44
+        buys. Bowman lost. It spent $5.2 million against{" "}
+        <E id={ID.bush}>Cori Bush</E> in 52 buys. Bush lost. It backed{" "}
+        <E id={ID.latimer}>George Latimer</E> against Bowman and{" "}
+        <E id={ID.elfreth}>Sarah Elfreth</E> in Maryland. Both won. But it
+        also spent $4.6 million against <E id={ID.min}>Dave Min</E>, who won
+        anyway. The crypto side ran the same play. Fairshake reported roughly
+        $10.0 million against <E id={ID.porter}>Katie Porter</E> in
+        California&rsquo;s Senate primary. Porter lost.
+      </p>
+
+      <p className={P}>
+        UDP also pays other committees. It sent $8.55 million to six of them
+        in the 2024 cycle. The largest payment was{" "}
+        <E id={ID.standingStrong}>$5 million to Standing Strong PAC</E> on{" "}
+        <A href={fecReport("C00799031", 1765117)}>February 13, 2024</A>. That
+        super PAC backed Adam Schiff in
+        California&rsquo;s Senate race. Four days before the payment, Politico
+        had reported that group&rsquo;s first ads. They ran on Fox News
+        against Republican Steve Garvey. Politico called them{" "}
+        <A href="https://www.politico.com/news/2024/02/09/schiff-pac-ads-fox-news-00140785">
+          an indirect effort
+        </A>{" "}
+        to keep Porter out of the runoff. The other five committees got{" "}
+        <A href={fecTransfers("C00799031", 2024)}>$3.55 million</A>. In the
+        2026 cycle UDP sent{" "}
+        <A href={fecTransfers("C00799031", 2026)}>
+          $13.1 million to six committees
+        </A>{" "}
+        through September. Then it sent nearly as much to a seventh in
+        October.
       </p>
 
       <h2 className={H2}>
-        3. Oil majors were among last cycle&rsquo;s funders of the
-        &ldquo;centrist&rdquo; infrastructure
+        5. In October UDP sent $12 million to another super PAC
       </h2>
 
       <p className={P}>
-        A Stronger Michigan&rsquo;s funding is 99% Center Forward. Center
-        Forward&rsquo;s donors are undisclosed. But its affiliated super PAC
-        has a disclosure history. The same{" "}
-        <E id={ID.centerForwardCommittee}>Center Forward Committee</E> spent
-        nearly $1 million for Stevens in May. In the 2024 cycle, its largest
-        corporate receipts came from{" "}
-        <E id={ID.conocoPhillips}>ConocoPhillips</E> ($300,000, August 2023)
-        and <E id={ID.chevron}>Chevron</E> ($200,000 across two checks). It
-        also took in $483,000 transferred from the{" "}
-        <E id={ID.centerForward}>Center Forward</E> nonprofit itself. Center
-        Forward&rsquo;s principal officer, Jefferies Murray, founded the{" "}
-        <E id={ID.group535}>535 Group</E>. The 535 Group&rsquo;s lobbying
-        clients in our LDA records include Meta Platforms and D-Wave
-        Government. The &ldquo;centrist Democrat&rdquo; infrastructure
-        now boosting Stevens is, on its own filings, capitalized in part by
-        oil majors and run by corporate lobbyists. OpenSecrets notes that its
-        ad dollars flow to{" "}
+        UDP spent $0.8 million under its own name on the general election. It
+        sent $12 million to GLCF, Inc., a super PAC registered in 2023 as
+        Great Lakes Conservatives Fund. GLCF backed Rogers. The payments were
+        $3 million on October 15, $5 million on October 22 and $4 million on
+        October 26. The last reports due before the election covered money
+        through October 14.{" "}
+        <A href={fecReport("C00799031", 2057564)}>UDP&rsquo;s report</A> and{" "}
+        <A href={fecReport("C00853861", 2058134)}>GLCF&rsquo;s report</A>{" "}
+        itemized the payments on December 3, 30 days after the election. News
+        reports in October had described{" "}
+        <A href="https://www.newsweek.com/aipac-dumps-last-minute-9m-behind-mike-rogers-in-rebuke-of-abdul-el-sayed-12607752">
+          a plan of up to $9 million
+        </A>
+        .
+      </p>
+
+      <p className={P}>
+        GLCF also paid another committee. It sent $13.5 million to{" "}
+        <A href="https://www.fec.gov/data/committee/C00960138/">
+          a Detroit super PAC
+        </A>{" "}
+        that registered on August 27 as Democrats for Mike Rogers. It has
+        since renamed itself twice and is now TFM. Of that money, $7.75
+        million moved on October 22 and 26, the same days UDP&rsquo;s second
+        and third payments reached GLCF. GLCF supplied 86% of TFM&rsquo;s
+        receipts. TFM spent{" "}
+        <A href={fecReport("C00960138", 2057827)}>
+          $15.3 million on the race
+        </A>
+        , including $11.4 million against El-Sayed. The Detroit News{" "}
+        <A href="https://www.detroitnews.com/story/news/politics/2026/12/04/aipac-abdul-el-sayed-mike-rogers-michigan-senate/93086887007/">
+          reported the payments
+        </A>{" "}
+        on December 4. The filings show dates and amounts. They do not show
+        which dollars paid for which ads.
+      </p>
+
+      <p className={P}>
+        UDP put $43.5 million into the two elections: $31.5 million in its own
+        ads and $12 million to GLCF. The largest spenders in the general
+        election were the super PACs aligned with each party&rsquo;s Senate
+        leadership. The{" "}
+        <E id={ID.senateLeadershipFund}>Senate Leadership Fund</E> spent{" "}
+        <A href={fecReport("C00571703", 2057236)}>$47.3 million</A> on
+        Rogers&rsquo; side. <E id={ID.winSenate}>WinSenate</E> spent{" "}
+        <A href={fecReport("C00865444", 2059198)}>$46.6 million</A> on
+        El-Sayed&rsquo;s.
+      </p>
+
+      <h2 className={H2}>
+        6. One nonprofit supplied 98% of A Stronger Michigan&rsquo;s money
+      </h2>
+
+      <p className={P}>
+        A Stronger Michigan registered on June 1 and filed its{" "}
+        <A href={fecReport("C00952259", 2011334)}>final report</A> on
+        September 10. It raised $18.1 million.{" "}
+        <E id={ID.centerForward}>Center Forward</E> gave $17.8 million of that
+        between June 2 and July 23. Center Forward is a 501(c)(4) that does
+        not name its donors. It reported{" "}
+        <A href="https://projects.propublica.org/nonprofits/organizations/272429741">
+          $7.3 million of revenue for 2024
+        </A>{" "}
+        and{" "}
+        <A href="https://www.irs.gov/charities-non-profits/exempt-organizations-business-master-file-extract-eo-bmf">
+          $9.5 million for 2025
+        </A>
+        . Thus in under eight weeks it gave one super PAC nearly twice what it
+        took in during all of 2025. OpenSecrets found that A Stronger Michigan
+        had sent nearly $9.8 million by mid-July to{" "}
         <E id={ID.waterfront}>Waterfront Strategies</E>, a Washington
         media-buying firm.
       </p>
 
-      <h2 className={H2}>
-        4. Who capitalized Democracy Matters
-      </h2>
+      <p className={P}>
+        Center Forward also has its own super PAC,{" "}
+        <E id={ID.centerForwardCommittee}>Center Forward Committee</E>, which
+        spent nearly $1 million for Stevens in May. A super PAC has to name
+        its donors. In the 2026 cycle 80% of its money came from Center
+        Forward itself, $4.9 million. The{" "}
+        <E id={ID.realtors}>National Association of Realtors</E> gave{" "}
+        <A href={fecReport("C00568444", 2039520)}>$750,000 on October 1</A>.{" "}
+        <E id={ID.chevron}>Chevron</E> gave{" "}
+        <A href="https://www.fec.gov/data/receipts/?data_type=processed&committee_id=C00568444&two_year_transaction_period=2026">
+          $200,000
+        </A>
+        , the same as in the 2024 cycle.{" "}
+        <E id={ID.conocoPhillips}>ConocoPhillips</E> gave $300,000 in August
+        2023. Center Forward&rsquo;s treasurer, Jefferies Murray, founded the{" "}
+        <E id={ID.group535}>535 Group</E>. That firm&rsquo;s lobbying clients
+        in our LDA records include Meta Platforms and D-Wave Government.
+      </p>
+
+      <h2 className={H2}>7. Who paid Democracy Matters</h2>
 
       <p className={P}>
-        OpenSecrets traces pro-Stevens spender Unite to Win to a $1.4 million
-        June contribution from{" "}
-        <E id={ID.democracyMatters}>Democracy Matters</E>. Democracy Matters
-        is a 501(c)(4) whose filing shows $21 million raised. The FEC trail
-        ends there, because c4 donors are not disclosed to the FEC. But IRS
-        filings go one step further back. The{" "}
+        Unite to Win raised{" "}
+        <A href="https://www.fec.gov/data/committee/C00739771/?cycle=2026">
+          $5.4 million in the 2026 cycle
+        </A>
+        . All but $10,000 came from{" "}
+        <E id={ID.democracyMatters}>Democracy Matters</E>, a 501(c)(4). The
+        FEC trail ends there, because c4 donors are not disclosed to the FEC.
+        But IRS filings go one step further back. The{" "}
         <E id={ID.aif}>American Independent Foundation</E> is a Washington,
         D.C. 501(c)(3) led by veteran journalist Joe Conason. It publishes The
         American Independent and a network of state
@@ -802,130 +1284,103 @@ export function MichiganSuperPacPrimaryAnalysis() {
         . The foundation reported $58.7 million in 2024 contributions from
         donors it does not name. It disclosed an{" "}
         <A href="https://projects.propublica.org/nonprofits/organizations/331137541">
-          $11,000,000 grant to Democracy Matters
+          $11 million grant to Democracy Matters
         </A>{" "}
         (tax year 2024, purpose: &ldquo;educational program
         activities,&rdquo; grantee EIN 99-2900699, the same EIN as the filing
         OpenSecrets cites). It also disclosed $10.1 million to the affiliated{" "}
         <E id={ID.democracyMattersFdn}>Democracy Matters Foundation</E>, a
-        501(c)(3). The $11,000,000 grant alone equals more than half of
-        everything Democracy Matters reported raising.
+        501(c)(3). The $11 million grant equals 22% of the{" "}
+        <A href="https://projects.propublica.org/nonprofits/organizations/992900699">
+          $49.3 million
+        </A>{" "}
+        Democracy Matters reported raising in its first two tax years, which
+        ended in June 2024 and June 2025.
       </p>
 
       <p className={P}>
         Charitable 501(c)(3) funds cannot legally finance electoral spending.
-        The grant predates the Unite to Win contribution and is not earmarked
-        for it. The chain shows how the money is structured. It does not show
-        a violation. But by the time a dollar reaches a Michigan ad buy, it
-        has typically crossed two or three corporate forms. Each crossing
-        resets the disclosure clock. Both coalitions in this primary are
-        funded through these &ldquo;dark money&rdquo; structures. Thus the
-        disclosure system lets money reach a Michigan primary with its
-        original sources hidden.
+        The grant predates the Unite to Win contributions and is not earmarked
+        for them. The chain shows how the money is structured. It does not
+        show a violation. But by the time a dollar reaches a Michigan ad buy,
+        it has typically crossed two or three corporate forms. Each crossing
+        resets the disclosure clock.
+      </p>
+
+      <h2 className={H2}>8. Who paid on the El-Sayed side</h2>
+
+      <p className={P}>
+        Fighting for Michigan PAC raised $3.9 million through July 31. Stevens
+        criticized it over one donor, <E id={ID.tayeb}>Jukaku Tayeb</E>,
+        El-Sayed&rsquo;s father-in-law. Tayeb gave $300,000. A nonprofit gave
+        more. The IMEU Policy Project, which{" "}
+        <A href="https://jewishinsider.com/2026/12/imeu-policy-project-anti-israel-nbc-ad-dark-money/">
+          does not disclose its donors
+        </A>
+        , gave $400,000, or 10% of the total. The PAC&rsquo;s first reports
+        named that donor as Institute for Middle East Understanding, Inc.{" "}
+        <A href={fecReport("C00919373", 2029348)}>An amendment</A> filed on
+        October 17 changed it to the Policy Project.
+      </p>
+
+      <p className={P}>
+        Fig and Olive Action,{" "}
+        <A href="https://insidepoliticalmoney.com/news/american-priorities-scored-big-wins-against-aipac-now-what/">
+          a 501(c)(4)
+        </A>
+        , gave American Priorities $820,000 in the 2026 cycle, also about 10%
+        of its receipts. Both sides took money from nonprofits that do not name their
+        donors. The amounts differ. The four Stevens-side groups funded mainly
+        that way spent $23.4 million on the primary. The two El-Sayed-side
+        groups in our table spent $3.7 million in all.
       </p>
 
       <h2 className={H2}>How the money moves</h2>
 
-      <div className="space-y-4 mb-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4">
-        <Hop
-          from={
-            <>
-              <E id={ID.aipacOrg}>AIPAC (c4)</E>{" "}
-              <span className="text-[#64748B]">donors undisclosed</span>
-            </>
-          }
-          via="$30M this cycle (FEC)"
-          to={
-            <>
-              <E id={ID.udp}>United Democracy Project</E>{" "}
-              <span className="text-[#64748B]">
-                &#8594; ~$20M spent in the MI race
-              </span>
-            </>
-          }
-        />
-        <Hop
-          from={
-            <>
-              <E id={ID.centerForward}>Center Forward (c4)</E>{" "}
-              <span className="text-[#64748B]">
-                donors undisclosed; 2024 super PAC receipts incl.{" "}
-                <E id={ID.conocoPhillips}>ConocoPhillips</E> +{" "}
-                <E id={ID.chevron}>Chevron</E>
-              </span>
-            </>
-          }
-          via="~$11M + $2.1M (FEC)"
-          to={
-            <>
-              A Stronger Michigan +{" "}
-              <E id={ID.centerForwardCommittee}>Center Forward Committee</E>{" "}
-              <span className="text-[#64748B]">&#8594; ~$15M pro-Stevens</span>
-            </>
-          }
-        />
-        <Hop
-          from={
-            <>
-              <E id={ID.aif}>American Independent Foundation (c3)</E>{" "}
-              <span className="text-[#64748B]">donors undisclosed</span>
-            </>
-          }
-          via="$11M grant (IRS 990)"
-          to={
-            <>
-              <E id={ID.democracyMatters}>Democracy Matters (c4)</E>{" "}
-              <span className="text-[#64748B]">
-                &#8594; $1.4M &#8594; Unite to Win &#8594; $2.8M pro-Stevens
-              </span>
-            </>
-          }
-        />
-        <Hop
-          from={
-            <>
-              <E id={ID.tayeb}>Jukaku Tayeb</E>{" "}
-              <span className="text-[#64748B]">
-                El-Sayed&rsquo;s father-in-law; prior giving to Summer Lee, Ro
-                Khanna
-              </span>
-            </>
-          }
-          via="$300K (FEC)"
-          to={
-            <>
-              Fighting for Michigan PAC{" "}
-              <span className="text-[#64748B]">
-                &#8594; $1.8M+ pro-El-Sayed
-              </span>
-            </>
-          }
-        />
-      </div>
-      <p className="text-[11.5px] text-[#94A3B8] mb-4 leading-relaxed">
-        Amounts are labeled by source: FEC = itemized Schedule&nbsp;A/E
-        transactions; IRS 990 = Schedule&nbsp;I grants. A Stronger Michigan,
-        Unite to Win, and Fighting for Michigan totals come from the FEC
-        filings cited in the OpenSecrets article above. Those committees are
-        new this cycle. They do not yet have inflow-complete profiles in our
-        database, so we do not link profile pages for them.
+      <table className={TABLE}>
+        <thead>
+          <tr>
+            <th scope="col" className={`${TH} text-left`}>
+              Paid by
+            </th>
+            <th scope="col" className={`${TH} text-right`}>
+              Amount
+            </th>
+            <th scope="col" className={`${TH_END} text-left`}>
+              Paid to
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {MONEY_FLOW.map((m, i) => (
+            <tr key={i} className={ROW}>
+              <td className={CELL}>{m.from}</td>
+              <td className={NUM}>{m.amount}</td>
+              <td className={CELL_END}>
+                {m.to}
+                {m.spent && (
+                  <span className="block text-[#64748B]">{m.spent}</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <p className={NOTE}>
+        Payments are 2026-cycle totals from FEC reports through November 23,
+        2026. The $11 million grant is from the foundation&rsquo;s 2024 tax
+        return. Spending is on the Michigan Senate race only. Each row is one
+        stage of a flow, so the rows cannot be added together. We link a
+        profile only where our database holds that group&rsquo;s receipts.
       </p>
 
-      <h2 className={H2}>Where to follow the filings</h2>
+      <h2 className={H2}>What is still undisclosed</h2>
 
-      <ul className="list-disc pl-5 mb-4 space-y-2 text-[14px] leading-[1.7] text-[#334155]">
+      <ul className="list-disc pl-5 mb-5 space-y-2 text-[14px] leading-[1.7] text-[#334155]">
         <li>
-          <strong>A Stronger Michigan:</strong> its monthly FEC report due
-          August 20 covers its July ad blitz. That report came due more than
-          two weeks after the August 4 primary.
-        </li>
-        <li>
-          <strong>United Democracy Project:</strong> its 24- and 48-hour
-          independent-expenditure notices are on its{" "}
-          <A href="https://www.fec.gov/data/committee/C00799031/?tab=spending">
-            FEC filing page
-          </A>
-          . The running picture is on our{" "}
+          UDP and GLCF owe year-end reports on January 31, 2027. Those reports
+          cover November 24 to December 31. The running picture is on our{" "}
           <Link
             href="/israel-lobby"
             className="text-[#2563EB] font-medium underline decoration-[#BFDBFE] underline-offset-2 hover:decoration-[#2563EB]"
@@ -934,27 +1389,62 @@ export function MichiganSuperPacPrimaryAnalysis() {
           </Link>
           .
         </li>
+        <li>
+          Center Forward&rsquo;s 2026 tax return is due in May 2027, or in
+          November with an extension. It will show the money going out. The
+          public copy will not name donors.
+        </li>
+        <li>
+          A Stronger Michigan and Fight for Michigan PAC have filed their
+          final reports. Neither will disclose anything more.
+        </li>
       </ul>
 
-      <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 text-[12px] text-[#64748B] leading-relaxed">
-        <p className="font-medium text-[#475569] mb-1">Methodology &amp; corrections</p>
-        <p>
-          Figures labeled as ours are sums of itemized transactions ingested
-          from FEC bulk data and filings (Schedules A, B, and E), IRS 990
+      <div className="border-t border-[#D9DEE4] pt-4 text-[12.5px] text-[#64748B] leading-relaxed">
+        <p className="font-medium text-[#475569] mb-1">
+          Methodology &amp; corrections
+        </p>
+        <p className="mb-3">
+          Figures labeled as ours are sums of itemized transactions from FEC
+          bulk data and filings (Schedules A, B, and E), IRS 990
           Schedule&nbsp;I e-file data, and Senate LDA lobbying disclosures.
           They are lower bounds. Itemization thresholds and filing lag mean
-          totals can exceed them. We never present them as committee-level
-          totals. We link to those at the FEC instead. In preparing this
-          analysis we also corrected our own records. We removed an unsourced $25 million &ldquo;Adelson&rdquo; entry that
-          did not exist in FEC data, reattributed a $300,000 Center Forward
-          Committee receipt from a same-surname individual to ConocoPhillips
-          per the FEC record, and merged ten duplicate donor profiles. On
-          October 23, 2026 we corrected the American Independent
-          Foundation&rsquo;s 2024 contributions figure to $58.7 million,
-          re-labelled UDP&rsquo;s roughly $20 million as spending in the race
-          rather than against one candidate, narrowed the donor table&rsquo;s
-          heading and listed the seven-figure donors it omits, and noted that
-          the Fairshake figure is an FEC aggregate. See{" "}
+          totals can exceed them. The reports we used run through November 23,
+          2026. The FEC&rsquo;s search pages lag the filings. On December 15
+          they stopped at September 30, so our totals include some payments
+          that those pages do not show yet. Committee receipts are the totals
+          each committee reported to the FEC. Spending is split by the
+          election each group reported. Groups often report an estimate when
+          an ad runs and the payment in a later report. We count the payment.
+          We leave out the estimates and the 24- and 48-hour notices. Vote
+          totals are the certified results from the Michigan Department of
+          State. We checked every figure on December 15, 2026.
+        </p>
+        <p className="mb-3">
+          On December 15, 2026 we updated this analysis for the results of
+          both elections and corrected our earlier version. The $11 million
+          grant equals 22% of what Democracy Matters reported raising, not
+          more than half. We had counted one of its two tax returns. Standing
+          Strong PAC&rsquo;s first ads were reported four days before
+          UDP&rsquo;s payment, not after it. Unite to Win registered in 2020 and is not new this
+          cycle. Our list of seven-figure UDP donors had left out nine names.
+          The month-end receipts from Chain Bridge Bank are interest, not
+          contributions. We also removed a line saying corporate lobbyists run
+          the Center Forward network. Our records support that for one
+          officer.
+        </p>
+        <p>
+          Earlier corrections: we removed an unsourced $25 million
+          &ldquo;Adelson&rdquo; entry that did not exist in FEC data,
+          reattributed a $300,000 Center Forward Committee receipt from a
+          same-surname individual to ConocoPhillips per the FEC record, and
+          merged ten duplicate donor profiles. On October 23, 2026 we
+          corrected the American Independent Foundation&rsquo;s 2024
+          contributions figure to $58.7 million, re-labelled UDP&rsquo;s
+          roughly $20 million as spending in the race rather than against one
+          candidate, narrowed the donor table&rsquo;s heading and listed the
+          seven-figure donors it omits, and noted that the Fairshake figure is
+          an FEC aggregate. See{" "}
           <Link href="/methodology" className="text-[#2563EB] underline">
             our methodology
           </Link>{" "}

@@ -1111,22 +1111,22 @@ export default async function HomePage() {
               <h2
                 className="text-[22px] sm:text-[27px] leading-[1.2] tracking-[-0.015em] text-[#F5EFE6] mb-4 max-w-[760px] font-display"
               >
-                OpenSecrets found $52 million of outside money in one Senate
-                primary. We traced it one layer further.
+                Outside money ran 11 to 1 against the winner of Michigan&rsquo;s
+                Senate primary. We traced who paid.
               </h2>
 
               <p className="text-[14.5px] sm:text-[15px] leading-[1.65] text-[#F5EFE6]/70 max-w-[760px] mb-5">
-                The United Democracy Project raised $113.9 million in the 2026
-                cycle through November 2026. That money is usually described
-                as pro-Israel donor money. The itemized
-                receipts are more specific. AIPAC&rsquo;s own 501(c)(4) treasury
-                supplied <strong className="text-[#F5EFE6] font-semibold">$30 million</strong>{" "}
-                this cycle, including $25 million on a single day in
-                September 2025. Across the 2022&ndash;2026 cycles, it supplied
-                $51.5 million in direct transfers. That 501(c)(4) is a
-                nonprofit and does not disclose its own donors. Thus about a
-                quarter of what UDP raised this cycle cannot be traced
-                further through public disclosures.
+                Groups spent $54.3 million for Haley Stevens or against Abdul
+                El-Sayed in the August 2026 primary. They spent $5.0 million
+                on the other side. El-Sayed won, and won again in November.
+                The United Democracy Project (UDP) spent the most, $30.7
+                million. Its largest funder is AIPAC&rsquo;s own 501(c)(4)
+                treasury, which supplied{" "}
+                <strong className="text-[#F5EFE6] font-semibold">$30 million</strong>{" "}
+                in the 2026 cycle. That nonprofit does not disclose its own
+                donors. Three more nonprofits gave $11.9 million in July to
+                groups backing Stevens. Voters first saw those gifts in
+                reports filed after the vote.
               </p>
 
               <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4 border-t border-[#F5EFE6]/10">
@@ -1136,24 +1136,25 @@ export default async function HomePage() {
                   </div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
                     from AIPAC&rsquo;s own c4 to UDP, 2022&ndash;2026 cycles
-                    ($30M this cycle)
+                    ($30M in the 2026 cycle)
                   </div>
                 </div>
                 <div>
                   <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
-                    $5M
+                    $11.9M
                   </div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
-                    passed through to another state&rsquo;s race
+                    given in July by three nonprofits, first reported after
+                    the August 4 primary
                   </div>
                 </div>
                 <div>
                   <div className="text-[17px] text-[#E0A458] font-semibold tabular-nums">
-                    $500K
+                    $12M
                   </div>
                   <div className="text-[11px] leading-[1.4] text-[#F5EFE6]/45 max-w-[190px]">
-                    from ConocoPhillips and Chevron into the &ldquo;centrist
-                    Democrat&rdquo; machine, 2024 cycle
+                    from UDP to another super PAC in October, itemized 30 days
+                    after the general election
                   </div>
                 </div>
               </div>

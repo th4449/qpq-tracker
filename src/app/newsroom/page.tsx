@@ -71,6 +71,16 @@ export default function NewsroomPage() {
               <p className="text-[12px] text-[#94A3B8] mt-2 leading-relaxed">
                 {meta.summary}
               </p>
+              {meta.updatedAt && (
+                <p className="text-[12px] text-[#64748B] mt-2">
+                  Our analysis was updated{" "}
+                  {new Date(meta.updatedAt + "T12:00:00Z").toLocaleDateString(
+                    "en-US",
+                    { month: "long", day: "numeric", year: "numeric" }
+                  )}
+                  .
+                </p>
+              )}
               <p className="text-[11px] text-[#CBD5E1] mt-3">
                 {meta.original ? (
                   <>By {meta.author}</>
