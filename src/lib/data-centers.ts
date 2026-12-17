@@ -153,7 +153,18 @@ export async function getDataCenterStudy(): Promise<{ study: DataCenterStudy; re
     if (error) console.error("data_center_study_cache read failed:", error.message);
     return null;
   }
-  return { study: data.payload as DataCenterStudy, refreshedAt: data.refreshed_at as string };
+  const payload = data.payload as DataCenterStudy | null;
+  if (!payload?.totals) return null;
+
+  // jsonb_agg yields null when a new preview has no matching records.
+  const study = {
+    ...payload,
+    families: payload.families ?? [],
+    politicians: payload.politicians ?? [],
+    outcomes: payload.outcomes ?? [],
+    states: payload.states ?? [],
+  };
+  return { study, refreshedAt: data.refreshed_at as string };
 }
 
 // ---------------------------------------------------------------------------

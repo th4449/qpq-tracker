@@ -121,7 +121,8 @@ scripts/
   cleanup/                # One-off data repairs
   audit/                  # Reconciliation and verification reports
 supabase/
-  migrations/             # SQL migrations, applied in order
+  migrations/             # Active schema baseline and forward SQL migrations
+  migrations-archive/     # Historical files excluded from automatic replay
 ```
 
 ## Conventions
@@ -180,7 +181,7 @@ supabase/
 - `npm run build` builds for production; run it before deploying
 - `npm run lint` runs ESLint
 - `npm test` runs the Vitest suites
-- `npx supabase migration up` applies migrations
+- `npx supabase migration up --local` applies active migrations locally. See the [baseline and rollout guide](SUPABASE-MIGRATION-BASELINE.md) before targeting an existing database.
 
 ## Known pitfalls
 
