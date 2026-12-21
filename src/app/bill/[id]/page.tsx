@@ -14,6 +14,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { VerifiedPolicyPositions } from "@/components/policy/VerifiedPolicyPositions";
 import { fit21PolicySlug } from "@/lib/policy/verified-positions";
 import { getCuratedPositions, isInferredStanceEdge } from "@/lib/queries/policy-events";
+import { outcomeDescription, outcomeFacts, outcomeIdentity, outcomeTitle } from "@/lib/outcome-identity";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -218,15 +219,25 @@ export async function generateMetadata({
   const supabase = createServiceClient();
   const { data, error } = await supabase
     .from("policy_outcomes")
-    .select("title")
+    .select("title, description, type, date, official_url, metadata")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`policy_outcomes read failed: ${error.message}`);
 
   if (!data) return { title: "Bill Not Found" };
+  if (data.type === "legislation") {
+    return {
+      title: `${data.title} - Money Map`,
+      description: `See who voted on ${data.title} and who funded the voters.`,
+    };
+  }
+  // Nobody votes on a rule, an order or a ruling, and the Federal Register
+  // reuses titles: the title and description carry the document's own
+  // citation, agency and dates so that no two of these pages read the same.
+  const identity = outcomeIdentity(data);
   return {
-    title: `${data.title} - Money Map`,
-    description: `See who voted on ${data.title} and who funded the voters.`,
+    title: outcomeTitle(data.title, identity),
+    description: outcomeDescription(data, identity),
   };
 }
 
@@ -441,6 +452,12 @@ export default async function BillProfilePage({
   const isLegislation = bill.type === "legislation";
   const hasVotes = (votes?.length ?? 0) > 0;
 
+  // Which document this is: its citation, issuing agencies, dates and the
+  // link to the source. Two Federal Register documents with the same title
+  // were otherwise the same page.
+  const identity = outcomeIdentity(bill);
+  const identityFacts = outcomeFacts(identity);
+
   return (
     <div className="max-w-5xl mx-auto">
       <Link
@@ -479,6 +496,22 @@ export default async function BillProfilePage({
             {[meta.bill_number, meta.congress ? `${meta.congress}th Congress` : null]
               .filter(Boolean)
               .join(" \u00B7 ")}
+          </p>
+        )}
+        {identityFacts.length > 0 && (
+          <p className="text-sm text-[#64748B]">{identityFacts.join(" \u00B7 ")}</p>
+        )}
+        {identity.source && (
+          <p className="text-sm text-[#64748B] mt-1">
+            Source:{" "}
+            <a
+              href={identity.source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#2563EB] hover:text-[#1A3656]"
+            >
+              {identity.source.name}
+            </a>
           </p>
         )}
       </div>

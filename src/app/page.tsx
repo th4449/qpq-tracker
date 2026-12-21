@@ -22,6 +22,7 @@ import { getRegulationsUnderReview } from "@/lib/queries/regulations-under-revie
 import { getDataCenterStudy } from "@/lib/data-centers";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
 export const revalidate = 3600;
@@ -30,6 +31,20 @@ export const metadata: Metadata = {
   title: { absolute: "Quid Pro Quo (QPQ) Tracker | Who pays for American politics, and what follows" },
   description:
     "A free, nonpartisan public database from Anti-Corruption Action that follows political money from the donor to the vote, the rule and the contract. Campaign finance, lobbying, FARA, insider trading and the data center study, every figure linked to its public filing.",
+  // The layout's "./" resolves to /index on this page, because the
+  // prerendered root route is named "index" internally. The homepage then
+  // told search engines its address was /index (found 2026-12-20), so it
+  // names "/" itself. A page's openGraph replaces the layout's, so the rest
+  // of the layout's block is restated beside the url.
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    url: "/",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 // Non-political donation types excluded from headline aggregates.
