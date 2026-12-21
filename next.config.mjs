@@ -86,6 +86,10 @@ const nextConfig = {
         destination: `/data-centers/${slug}`,
         permanent: true,
       })),
+      // The prerendered homepage also answers at /index, and until
+      // 2026-12-20 its canonical tag named that address. One address for the
+      // homepage: /index goes to /.
+      { source: "/index", destination: "/", permanent: true },
     ];
   },
 };
