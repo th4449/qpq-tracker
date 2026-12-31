@@ -20,8 +20,8 @@ import {
   whoPaidForTheDataCentersMeta,
   WhoPaidForTheDataCentersBody,
 } from "./who-paid-for-the-data-centers";
-// "Twenty-Two Minutes" is temporarily unpublished — pulled from ARTICLES
-// below but the source in ./twenty-two-minutes.tsx is kept as-is.
+// "Twenty-Two Minutes" is unpublished and its source is no longer kept in
+// this repository.
 
 export type NewsroomArticleMeta = {
   slug: string;
