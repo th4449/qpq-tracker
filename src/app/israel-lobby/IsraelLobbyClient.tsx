@@ -193,7 +193,7 @@ export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs,
                 : null;
             return (
               <div key={pac.id} className="bg-white border border-[#D9DEE4] rounded-lg p-4">
-                <Link href={`/entity/${pac.id}`} className="font-medium text-[14px] text-[#10132A] hover:text-blue-700 mb-1 block">
+                <Link href={`/entity/${pac.id}`} prefetch={false} className="font-medium text-[14px] text-[#10132A] hover:text-blue-700 mb-1 block">
                   {pac.name}
                 </Link>
                 {pac.description && (
@@ -347,7 +347,7 @@ export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs,
                   return (
                     <tr key={r.id} className="border-b border-[#F0F2F4] hover:bg-[#F8F9FA]">
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${r.id}`} className="text-blue-700 hover:underline">
+                        <Link href={`/entity/${r.id}`} prefetch={false} className="text-blue-700 hover:underline">
                           {r.name}
                         </Link>
                         {r.recipientKind === "candidate_committee" && (
@@ -430,10 +430,10 @@ export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs,
               {transfers.slice(0, 100).map((t) => (
                 <tr key={`${t.pacId}-${t.recipientId}`} className="border-b border-[#F0F2F4] hover:bg-[#F8F9FA]">
                   <td className="px-4 py-2.5">
-                    <Link href={`/entity/${t.pacId}`} className="text-blue-700 hover:underline">{t.pacName}</Link>
+                    <Link href={`/entity/${t.pacId}`} prefetch={false} className="text-blue-700 hover:underline">{t.pacName}</Link>
                   </td>
                   <td className="px-4 py-2.5">
-                    <Link href={`/entity/${t.recipientId}`} className="text-blue-700 hover:underline">{t.recipientName}</Link>
+                    <Link href={`/entity/${t.recipientId}`} prefetch={false} className="text-blue-700 hover:underline">{t.recipientName}</Link>
                   </td>
                   <td className="px-4 py-2.5 text-[#64748B]">{t.recipientType}</td>
                   <td className="px-4 py-2.5 text-right font-medium text-[#10132A]">{formatCurrency(t.amount)}</td>
@@ -487,6 +487,7 @@ export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs,
             <Link
               key={o.id}
               href={`/entity/${o.id}`}
+              prefetch={false}
               className="block bg-white border border-[#D9DEE4] rounded-lg p-4 hover:border-blue-300 transition-colors"
             >
               <div className="font-medium text-[14px] text-[#10132A] mb-1">{o.name}</div>

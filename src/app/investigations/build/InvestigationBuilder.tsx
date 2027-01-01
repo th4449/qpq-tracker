@@ -406,6 +406,7 @@ export function InvestigationBuilder() {
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <Link
                                 href={`/entity/${rel.source_entity_id}`}
+                                prefetch={false}
                                 className="text-[12px] text-[#2563EB] hover:underline font-medium"
                               >
                                 {source?.name || "Unknown"}
@@ -416,6 +417,7 @@ export function InvestigationBuilder() {
                               {target && (
                                 <Link
                                   href={`/entity/${target.id}`}
+                                  prefetch={false}
                                   className="text-[12px] text-[#2563EB] hover:underline font-medium"
                                 >
                                   {target.name}
@@ -424,6 +426,7 @@ export function InvestigationBuilder() {
                               {outcome && (
                                 <Link
                                   href={`/bill/${outcome.id}`}
+                                  prefetch={false}
                                   className="text-[12px] text-[#2563EB] hover:underline font-medium"
                                 >
                                   {outcome.title}
@@ -461,6 +464,7 @@ export function InvestigationBuilder() {
                       <Link
                         key={o.id}
                         href={`/bill/${o.id}`}
+                        prefetch={false}
                         className="block p-3 rounded border border-[#F1F5F9] bg-white hover:shadow-sm transition-shadow"
                       >
                         <span className="text-[12px] text-[#10132A]">
@@ -501,6 +505,7 @@ export function InvestigationBuilder() {
                       <div className="flex items-center gap-2 mb-2">
                         <Link
                           href={`/entity/${flow.donor}`}
+                          prefetch={false}
                           className="text-[12px] text-[#2563EB] hover:underline font-medium truncate"
                         >
                           {donor?.name || "Unknown"}
@@ -510,6 +515,7 @@ export function InvestigationBuilder() {
                         </span>
                         <Link
                           href={`/entity/${flow.recipient}`}
+                          prefetch={false}
                           className="text-[12px] text-[#2563EB] hover:underline font-medium truncate"
                         >
                           {recip?.name || "Unknown"}

@@ -245,6 +245,7 @@ function RuleCard({ rule }: { rule: RolledBackRule }) {
       <div className="flex items-start gap-2 mb-1">
         <Link
           href={`/bill/${rule.id}`}
+          prefetch={false}
           className="text-[14px] text-[#10132A] hover:text-[#2563EB] hover:underline leading-snug flex-1"
         >
           {rule.title.length > 120
@@ -305,6 +306,7 @@ function RuleCard({ rule }: { rule: RolledBackRule }) {
             <Link
               key={a.id}
               href={`/entity/${a.id}`}
+              prefetch={false}
               className={`text-[11px] px-2 py-0.5 rounded-full border hover:underline ${
                 a.evidence === "named"
                   ? STANCE_CLASS[a.relationshipType]
@@ -361,6 +363,7 @@ function AdvocateTable({ rows }: { rows: DeregulationAdvocate[] }) {
               <td className="px-3 py-2">
                 <Link
                   href={`/entity/${r.id}`}
+                  prefetch={false}
                   className="text-[#2563EB] hover:text-[#1A3656] hover:underline"
                 >
                   {r.name}

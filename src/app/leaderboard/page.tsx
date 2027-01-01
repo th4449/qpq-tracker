@@ -199,7 +199,7 @@ export default async function LeaderboardPage() {
                     <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                       <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
+                        <Link href={`/entity/${row.entity_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
@@ -250,7 +250,7 @@ export default async function LeaderboardPage() {
                       <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                         <td className="px-4 py-2 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                         <td className="px-4 py-2">
-                          <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
+                          <Link href={`/entity/${row.entity_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                             {row.entity_name}
                           </Link>
                           <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#FBF6EC] text-[#5C4A2C]">JFC</span>
@@ -285,7 +285,7 @@ export default async function LeaderboardPage() {
                     <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                       <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
+                        <Link href={`/entity/${row.entity_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
@@ -327,7 +327,7 @@ export default async function LeaderboardPage() {
                     <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                       <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
+                        <Link href={`/entity/${row.entity_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                           {row.entity_name}
                         </Link>
                         {Number(row.ie_unspecified ?? 0) > 0 && (
@@ -387,7 +387,7 @@ export default async function LeaderboardPage() {
                     <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                       <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
+                        <Link href={`/entity/${row.entity_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
@@ -435,7 +435,7 @@ export default async function LeaderboardPage() {
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2">
                           <StatusBadge status={row.outcome_status} />
-                          <Link href={`/bill/${row.outcome_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors truncate">
+                          <Link href={`/bill/${row.outcome_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors truncate">
                             {row.outcome_title}
                           </Link>
                         </div>
@@ -515,6 +515,7 @@ export default async function LeaderboardPage() {
                       <td className="px-4 py-2.5">
                         <Link
                           href={faraCountryHref(row.country)}
+                          prefetch={false}
                           className="text-[#10132A] hover:text-[#2563EB] transition-colors"
                         >
                           {row.country}

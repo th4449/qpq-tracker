@@ -259,6 +259,7 @@ export function AnomalyDashboardClient({
                       <Link
                         key={e.id}
                         href={`/entity/${e.id}`}
+                        prefetch={false}
                         className={`text-[10px] px-1.5 py-0.5 rounded bg-[#F8FAFC] hover:bg-[#F1F5F9] transition-colors ${
                           ENTITY_TYPE_COLORS[e.type] || "text-[#64748B]"
                         }`}

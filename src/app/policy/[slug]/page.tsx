@@ -256,7 +256,7 @@ export default async function PolicyEventDetailPage({
           <>
             <dt className="text-[#94A3B8]">Tracked as</dt>
             <dd className="text-[#334155]">
-              <Link href={`/bill/${event.outcome.id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+              <Link href={`/bill/${event.outcome.id}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                 {event.outcome.title}
               </Link>
               {event.outcome.rule_action ? (
@@ -412,6 +412,7 @@ export default async function PolicyEventDetailPage({
               <div className="min-w-0">
                 <Link
                   href={`/entity/${p.entity_id}`}
+                  prefetch={false}
                   className="text-[15px] text-[#2563EB] hover:text-[#1A3656]"
                 >
                   {p.name}
@@ -452,7 +453,7 @@ export default async function PolicyEventDetailPage({
           <ul className="divide-y divide-[#E2E8F0] border border-[#D9DEE4] rounded bg-white mb-8">
             {event.top_lobbying_clients.map((c) => (
               <li key={c.entity_id ?? c.name} className="p-3 flex items-center justify-between gap-4">
-                <Link href={c.entity_id ? `/entity/${c.entity_id}` : "#"} className="text-[14px] text-[#2563EB] hover:text-[#1A3656]">
+                <Link href={c.entity_id ? `/entity/${c.entity_id}` : "#"} prefetch={false} className="text-[14px] text-[#2563EB] hover:text-[#1A3656]">
                   {c.name}
                 </Link>
                 <span className="text-[13px] text-[#334155]">

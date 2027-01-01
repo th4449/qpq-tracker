@@ -40,6 +40,7 @@ export function EntityPolicyPositions({ positions }: { positions: EntityPolicyPo
               <div className="min-w-0">
                 <Link
                   href={`/policy/${p.event.slug}`}
+                  prefetch={false}
                   className="text-[13px] text-[#2563EB] hover:text-[#1A3656]"
                 >
                   {p.event.title}

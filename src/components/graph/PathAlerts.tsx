@@ -295,7 +295,7 @@ export function PathAlertsInbox() {
           <section key={w.id} className="space-y-2 rounded-lg border border-slate-300 bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <h2 className="text-base font-semibold">
-                <Link href={"/explore/path/" + w.id} className={link}>
+                <Link href={"/explore/path/" + w.id} prefetch={false} className={link}>
                   {w.title}
                 </Link>
               </h2>

@@ -78,7 +78,7 @@ export function PoliticianCard({ p, rank }: { p: StudyPolitician; rank: number }
         <div className="min-w-0">
           <div className="text-[10px] text-[#94A3B8] tabular-nums">#{rank} &middot; {STATE_NAMES[p.st] ?? p.st}</div>
           <h3 className="text-[15px] font-semibold text-[#10132A] leading-tight">
-            <Link href={`/entity/${p.id}`} className="hover:text-[#2563EB] hover:underline">{p.name}</Link>
+            <Link href={`/entity/${p.id}`} prefetch={false} className="hover:text-[#2563EB] hover:underline">{p.name}</Link>
             {p.party && <span className="ml-1.5 text-[11px] font-normal text-[#64748B]">({p.party.slice(0, 1)})</span>}
           </h3>
           {office && <div className="text-[12px] text-[#64748B] leading-snug mt-0.5">{office}</div>}
@@ -185,7 +185,7 @@ export function OutcomeRow({ o }: { o: StudyOutcome }) {
           {people.slice(0, 6).map((a, i) => (
             <span key={`${a.entity_id}-${i}`}>
               {i > 0 && "; "}
-              <Link href={`/entity/${a.entity_id}`} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{a.name}</Link>{" "}
+              <Link href={`/entity/${a.entity_id}`} prefetch={false} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{a.name}</Link>{" "}
               {EDGE_LABELS[a.type] ?? a.type.replace(/_/g, " ")}
             </span>
           ))}
@@ -193,7 +193,7 @@ export function OutcomeRow({ o }: { o: StudyOutcome }) {
           {orgs.slice(0, 5).map((a, i) => (
             <span key={`${a.entity_id}-${i}`}>
               {i > 0 && "; "}
-              <Link href={`/entity/${a.entity_id}`} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{a.name}</Link>{" "}
+              <Link href={`/entity/${a.entity_id}`} prefetch={false} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{a.name}</Link>{" "}
               {EDGE_LABELS[a.type] ?? a.type.replace(/_/g, " ")}
             </span>
           ))}

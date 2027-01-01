@@ -12,7 +12,10 @@
 import type { Metadata } from "next";
 import { EntityProfile, entityProfileMetadata } from "./entity-profile";
 
-export const revalidate = 300;
+// One hour, like every other public page. At 300 almost every profile a
+// visitor or crawler reached was already stale, so each request started a
+// rebuild of about 30 Supabase calls (the 2026-12-31 5xx alert).
+export const revalidate = 3600;
 // 60s ceiling (was 15): a cold data-heavy entity can legitimately need
 // more than 15s; with ISR in front this only applies to cache-miss renders.
 export const maxDuration = 60;

@@ -103,13 +103,13 @@ export const STATE_PAGES: Record<string, StatePage> = {
               Hood County commissioner&rsquo;s receipts and makes no claim about them. What it holds is the state filings. Hood County is in
               Senate District 22 and House District 59. Brian Birdwell of Granbury held the Senate seat until May 2026, when he resigned
               for a Pentagon post. The special election to replace him was set for November 3. His filings show{" "}
-              <Link href="/entity/33d7f7e9-ff65-4825-a3aa-04339ba2ff7f" className={A}>$8,000 from the payer set</Link> in 2023 to 2026, Oncor&rsquo;s
+              <Link href="/entity/33d7f7e9-ff65-4825-a3aa-04339ba2ff7f" prefetch={false} className={A}>$8,000 from the payer set</Link> in 2023 to 2026, Oncor&rsquo;s
               state PAC $5,000 and NRG&rsquo;s PAC $3,000. Rep. Shelby Slawson of Stephenville shows{" "}
-              <Link href="/entity/03c3c7aa-e59e-439f-bcfd-e7717e5d794e" className={A}>$11,500</Link>: Oncor $6,500 across three cheques, Energy
+              <Link href="/entity/03c3c7aa-e59e-439f-bcfd-e7717e5d794e" prefetch={false} className={A}>$11,500</Link>: Oncor $6,500 across three cheques, Energy
               Transfer $2,000, NRG&rsquo;s PAC $2,000 and Vistra&rsquo;s PAC $1,000. Neither figure is large by the standards of this page. The
               decisions that shaped the county&rsquo;s position were made in Austin, in{" "}
               <a href="#what-they-did" className={A}>SB 6, the exemption statutes and the governor&rsquo;s 2026 directives</a>, listed above,
-              and by <Link href="/entity/8ff57270-5113-4ab2-b758-89d6a9fb4fef" className={A}>the senator who wrote SB 6</Link>.
+              and by <Link href="/entity/8ff57270-5113-4ab2-b758-89d6a9fb4fef" prefetch={false} className={A}>the senator who wrote SB 6</Link>.
             </p>
             <p>
               Readers in Hood County should start from the commissioners court&rsquo;s own agendas and minutes, then the state legislators&rsquo;

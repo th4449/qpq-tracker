@@ -42,7 +42,7 @@ function fmtDollar(n: number): string {
 // card rather than a link to a 404.
 function SectorCard({ href, className, children }: { href: string | null; className: string; children: ReactNode }) {
   return href ? (
-    <Link href={href} className={className}>
+    <Link href={href} prefetch={false} className={className}>
       {children}
     </Link>
   ) : (
@@ -285,6 +285,7 @@ export default async function RegulationLobbyingPage() {
             <Link
               key={reg.familyKey}
               href={`/bill/${reg.id}`}
+              prefetch={false}
               className="block rounded-lg border border-[#D9DEE4] bg-white px-5 py-4 hover:border-[#8B2D1B]/30 hover:shadow-sm transition-all"
             >
               <div className="flex items-start justify-between gap-4">
