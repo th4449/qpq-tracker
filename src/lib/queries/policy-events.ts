@@ -10,7 +10,13 @@
 //   * spending comes from the get_policy_event_spending RPC (donations filtered
 //     by the donor's existing sector tags).
 // No dollar figure is fabricated: spending falls back to 0 when nothing matches.
+//
+// A database error throws instead. /policy/[slug] is ISR (revalidate 3600),
+// and a failed read that rendered as $0 or "no positions" was cached as a
+// real zero for an hour. A thrown error renders uncached, and ISR keeps
+// serving the last good page.
 
+import { fit21PolicySlug, readVerifiedPassage } from "@/lib/policy/verified-positions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   PolicyEvent,
@@ -28,6 +34,7 @@ import type {
   EntityPolicyPosition,
 } from "@/types/database";
 import { parseSpending } from "@/lib/policy/schemas";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 // How the /policy list may be ordered.
 export type PolicyEventSort = "date_desc" | "date_asc" | "regulator";
@@ -167,11 +174,17 @@ export async function getPolicyEventBySlug(
     getTopLobbyingClients(supabase, event),
   ]);
 
+  if (spendingRaw.error) {
+    throw new Error(`get_policy_event_spending failed: ${spendingRaw.error.message}`);
+  }
+
   return {
     ...event,
     outcome: outcomeAndEdges.outcome,
     issuing_agencies: outcomeAndEdges.issuing_agencies,
-    derived_positions: outcomeAndEdges.derived_positions,
+    derived_positions: slug === fit21PolicySlug
+      ? outcomeAndEdges.derived_positions.filter(p => p.stance === "neutral" || p.stance === "unknown")
+      : outcomeAndEdges.derived_positions,
     curated_positions: curated,
     top_lobbying_clients: lobbying,
     spending: parseSpending(spendingRaw.data),
@@ -190,18 +203,32 @@ async function getOutcomeAndEdges(
 }> {
   if (!outcomeId) return { outcome: null, issuing_agencies: [], derived_positions: [] };
 
-  const [{ data: outcomeRow }, { data: edges }] = await Promise.all([
+  // Every stance edge, paged by id. The old read took .limit(300) with no
+  // order, and FIT21 alone has 322 edges, so which ones showed was arbitrary.
+  const [{ data: outcomeRow, error: outcomeError }, { data: edges }] = await Promise.all([
     supabase
       .from("policy_outcomes")
       .select("id, title, type, status, official_url, metadata")
       .eq("id", outcomeId)
       .maybeSingle(),
-    supabase
-      .from("relationships")
-      .select("source_entity_id, relationship_type, description, source_url, date, metadata")
-      .eq("target_outcome_id", outcomeId)
-      .limit(300),
+    fetchAll<{
+      id: string;
+      source_entity_id: string;
+      relationship_type: string;
+      description: string | null;
+      source_url: string | null;
+      date: string | null;
+      metadata: unknown;
+    }>(
+      supabase
+        .from("relationships")
+        .select("id, source_entity_id, relationship_type, description, source_url, date, metadata")
+        .eq("target_outcome_id", outcomeId)
+        .in("relationship_type", [...Object.keys(STANCE_TYPES), ...ISSUING_TYPES]),
+      { idColumn: "id" },
+    ),
   ]);
+  if (outcomeError) throw new Error(`policy_outcomes read failed: ${outcomeError.message}`);
 
   const outcome: LinkedOutcome | null = outcomeRow
     ? {
@@ -249,16 +276,17 @@ async function getOutcomeAndEdges(
   return { outcome, issuing_agencies, derived_positions };
 }
 
-// Curated positions from the policy_positions table (empty until curation).
-async function getCuratedPositions(
+// Curated positions from the policy_positions table.
+export async function getCuratedPositions(
   supabase: SupabaseClient,
   eventId: string,
 ): Promise<PolicyPositionWithEntity[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("policy_positions")
     .select("*")
     .eq("policy_event_id", eventId)
     .order("evidence_date", { ascending: false, nullsFirst: false });
+  if (error) throw new Error(`policy_positions read failed: ${error.message}`);
 
   const rows = (data ?? []) as PolicyPositionWithEntity[];
   const names = await fetchEntityNames(
@@ -284,20 +312,30 @@ async function getTopLobbyingClients(
   const codes = await resolveIssueCodes(supabase, event);
   if (codes.length === 0) return [];
 
+  // Every matching filing, paged by id. The old read took .limit(1000) with
+  // no order, so the ranking saw an arbitrary quarter of the ~3,900 BAN/FIN
+  // filings in a two-year window. The view skips reports an amendment
+  // replaces (268) and excluded rows. counts_for_client keeps a client's own
+  // report and drops the outside firms' reports for the same quarter, which
+  // the own report already includes (394c).
   let query = supabase
-    .from("lobbying_filings")
-    .select("amount, client_entity_id, registrant_entity_id, filing_year")
-    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
-    .overlaps("issue_area_codes", codes)
-    .limit(1000);
+    .from("lobbying_filings_counted")
+    .select("id, amount, client_entity_id, registrant_entity_id, filing_year")
+    .eq("counts_for_client", true)
+    .overlaps("issue_area_codes", codes);
 
   if (event.event_date) {
     const year = new Date(`${event.event_date}T00:00:00Z`).getUTCFullYear();
     query = query.gte("filing_year", year - 1).lte("filing_year", year);
   }
 
-  const { data } = await query;
-  const rows = data ?? [];
+  const { data: rows } = await fetchAll<{
+    id: string;
+    amount: number | string | null;
+    client_entity_id: string | null;
+    registrant_entity_id: string | null;
+    filing_year: number | null;
+  }>(query, { idColumn: "id" });
 
   const byClient = new Map<string, { amount: number; count: number }>();
   for (const r of rows) {
@@ -309,16 +347,18 @@ async function getTopLobbyingClients(
     byClient.set(id, cur);
   }
 
-  const names = await fetchEntityNames(supabase, Array.from(byClient.keys()));
-  return Array.from(byClient.entries())
-    .map(([id, v]) => ({
-      entity_id: id,
-      name: names.get(id)?.name ?? "Unknown client",
-      amount: v.amount,
-      filing_count: v.count,
-    }))
-    .sort((a, b) => b.amount - a.amount)
+  // Rank first, then name only the eight shown: the full client list runs
+  // to thousands of ids, too many for one .in() lookup.
+  const top = Array.from(byClient.entries())
+    .sort((a, b) => b[1].amount - a[1].amount)
     .slice(0, 8);
+  const names = await fetchEntityNames(supabase, top.map(([id]) => id));
+  return top.map(([id, v]) => ({
+    entity_id: id,
+    name: names.get(id)?.name ?? "Unknown client",
+    amount: v.amount,
+    filing_count: v.count,
+  }));
 }
 
 // The LDA issue codes for an event: its own override, else the union of its
@@ -329,10 +369,11 @@ async function resolveIssueCodes(
 ): Promise<string[]> {
   if (event.lda_issue_codes && event.lda_issue_codes.length > 0) return event.lda_issue_codes;
   if (!event.taxonomy_slugs || event.taxonomy_slugs.length === 0) return [];
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("financial_sector_taxonomy")
     .select("lda_issue_codes")
     .in("slug", event.taxonomy_slugs);
+  if (error) throw new Error(`financial_sector_taxonomy read failed: ${error.message}`);
   const set = new Set<string>();
   for (const row of data ?? []) for (const c of row.lda_issue_codes ?? []) set.add(c);
   return Array.from(set);
@@ -357,8 +398,9 @@ export async function getEventsForEntity(
     // 1b. Curated positions this entity holds on any event.
     supabase
       .from("policy_positions")
-      .select("policy_event_id, position, evidence_type, evidence_url")
+      .select("policy_event_id, position, evidence_type, evidence_url, evidence_date, metadata")
       .eq("entity_id", entityId)
+      .order("evidence_date", { ascending: false, nullsFirst: false })
       .limit(500),
   ]);
 
@@ -395,13 +437,29 @@ export async function getEventsForEntity(
   const seen = new Set<string>();
   const out: EntityPolicyPosition[] = [];
 
-  for (const r of edgeRows) {
-    const event = eventByOutcome.get(r.target_outcome_id);
-    if (!event || seen.has(event.id)) continue;
+  for (const r of curatedRows) {
+    const event = eventById.get(r.policy_event_id);
+    const passage = readVerifiedPassage(r.metadata);
+    if (!event || seen.has(event.id) || !passage || !["support","oppose"].includes(r.position)) continue;
     seen.add(event.id);
     out.push({
       event,
-      stance: stanceFromRelationshipType(r.relationship_type),
+      stance: r.position as EntityPolicyPosition["stance"],
+      relationship_type: r.evidence_type,
+      source_url: r.evidence_url ?? null,
+      evidence_metadata:r.metadata,
+    });
+  }
+
+  for (const r of edgeRows) {
+    const event = eventByOutcome.get(r.target_outcome_id);
+    if (!event || seen.has(event.id)) continue;
+    const stance = stanceFromRelationshipType(r.relationship_type);
+    if (event.slug === fit21PolicySlug && (stance === "support" || stance === "oppose")) continue;
+    seen.add(event.id);
+    out.push({
+      event,
+      stance,
       relationship_type: r.relationship_type,
       source_url: r.source_url ?? null,
     });
@@ -427,13 +485,16 @@ async function fetchEntityNames(
 ): Promise<Map<string, { id: string; name: string; type: string; sectors: string[] }>> {
   const map = new Map<string, { id: string; name: string; type: string; sectors: string[] }>();
   const unique = Array.from(new Set(ids.filter(Boolean)));
-  if (unique.length === 0) return map;
-  const { data } = await supabase
-    .from("entities")
-    .select("id, name, type, sectors")
-    .in("id", unique);
-  for (const e of data ?? []) {
-    map.set(e.id, { id: e.id, name: e.name, type: e.type, sectors: e.sectors ?? [] });
+  // Batches of 200 keep the .in() list inside PostgREST's URL limit.
+  for (let i = 0; i < unique.length; i += 200) {
+    const { data, error } = await supabase
+      .from("entities")
+      .select("id, name, type, sectors")
+      .in("id", unique.slice(i, i + 200));
+    if (error) throw new Error(`entities name lookup failed: ${error.message}`);
+    for (const e of data ?? []) {
+      map.set(e.id, { id: e.id, name: e.name, type: e.type, sectors: e.sectors ?? [] });
+    }
   }
   return map;
 }

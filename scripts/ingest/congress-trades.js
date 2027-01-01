@@ -110,7 +110,12 @@ async function resolveSenator(raw, cache, stats){
     if (prior && prior.length) { id = prior[0].id; stats.reused++; }
   }
   if (!id && last) {
-    const { data: cands } = await sb.from('entities').select('id,name').eq('type','person').ilike('name', `%${last}%`).limit(100);
+    // Only members of Congress: an entity with a bioguide ID. A bare
+    // last-name-plus-initial match put Sen. Jacky Rosen's trades on a donor
+    // named Jennifer Rosen and Sen. Duckworth's on a Lee Duckworth
+    // (migration 390).
+    const { data: cands } = await sb.from('entities').select('id,name').eq('type','person')
+      .ilike('name', `%${last}%`).not('external_ids->>bioguide', 'is', null).limit(100);
     const fi = first ? first[0] : '';
     const matched = (cands||[]).filter(c => {
       const t = tok(c.name).replace(/,/g,' ').split(/\s+/).filter(Boolean);
@@ -125,8 +130,16 @@ async function resolveSenator(raw, cache, stats){
     else {
       // entities has a UNIQUE(lower(name), type) constraint. Reuse an exact
       // name match if one exists rather than crashing on insert.
-      const { data: exact } = await sb.from('entities').select('id').eq('type','person').ilike('name', cleanName).limit(1);
-      if (exact && exact.length) { id = exact[0].id; stats.linked++; }
+      // Reuse it only if it is a member's row (bioguide) or one this loader
+      // minted; a same-named donor is a different person. Otherwise skip
+      // the trade and report it rather than attach it to the donor.
+      const { data: exact } = await sb.from('entities').select('id,external_ids,metadata').eq('type','person').ilike('name', cleanName).limit(1);
+      if (exact && exact.length) {
+        const ex = exact[0];
+        const ours = (ex.external_ids && ex.external_ids.bioguide) || (ex.metadata && ex.metadata.source === 'senate_stock_watcher');
+        if (ours) { id = ex.id; stats.linked++; }
+        else { stats.unresolved = (stats.unresolved || 0) + 1; console.warn(`  unresolved senator "${raw}": name taken by a non-member row ${ex.id}`); }
+      }
       else {
         const { data: ins, error } = await sb.from('entities').insert({
           name: cleanName,
@@ -170,6 +183,7 @@ async function main(){
     const [lo, hi] = parseAmount(r.amount);
     const ticker = (r.ticker && r.ticker !== '--') ? String(r.ticker).trim().toUpperCase() : null;
     const memberId = await resolveSenator(r.senator, cache, stats);
+    if (!memberId) { skipped++; continue; }
     const ptr = r.ptr_link || null;
     const dedup = ['senate', ptr || 'noptr', tdate || 'nodate', ticker || 'noticker', ttype, `${lo}-${hi}`, (r.owner||'').toLowerCase()].join('|');
     byKey.set(dedup, {

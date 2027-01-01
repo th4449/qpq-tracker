@@ -70,10 +70,12 @@ export default async function LeaderboardPage() {
     supabase.from("leaderboard_panel_cache").select("panel, payload"),
   ]);
 
-  if (donorsRes.error) console.error("get_top_donors error:", donorsRes.error);
-  if (recipientsRes.error) console.error("get_top_recipients error:", recipientsRes.error);
-  if (jfcRes.error) console.error("leaderboard_cache donors_jfc error:", jfcRes.error);
-  if (panelsRes.error) console.error("leaderboard_panel_cache error:", panelsRes.error);
+  // Throw on a failed read: ISR then keeps serving the last good page
+  // instead of caching an empty leaderboard for an hour.
+  if (donorsRes.error) throw new Error(`get_top_donors: ${donorsRes.error.message}`);
+  if (recipientsRes.error) throw new Error(`get_top_recipients: ${recipientsRes.error.message}`);
+  if (jfcRes.error) throw new Error(`leaderboard_cache donors_jfc: ${jfcRes.error.message}`);
+  if (panelsRes.error) throw new Error(`leaderboard_panel_cache: ${panelsRes.error.message}`);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const panels = new Map<string, any[]>();
@@ -87,7 +89,40 @@ export default async function LeaderboardPage() {
   const topDonors = donorsRes.data;
   const topRecipients = recipientsRes.data;
   const topJfcs = jfcRes.data ?? [];
+
+  // A candidate's campaign committee and a party committee are typed pac in
+  // the database. The FEC committee type on the entity says which they are,
+  // so Harris for President is not labelled a PAC (review 2026-11-23, F16).
+  const pacIds = Array.from(new Set(
+    [...(topDonors ?? []), ...(topRecipients ?? []), ...topJfcs]
+      .filter((r: { entity_type: string }) => r.entity_type === "pac")
+      .map((r: { entity_id: string }) => r.entity_id),
+  ));
+  const fecTypeById = new Map<string, string>();
+  if (pacIds.length > 0) {
+    const { data: fecTypes, error: fecTypesErr } = await supabase
+      .from("entities")
+      .select("id, fec_type:metadata->>fec_committee_type")
+      .in("id", pacIds);
+    if (fecTypesErr) console.error("leaderboard committee types error:", fecTypesErr);
+    for (const e of fecTypes ?? []) {
+      if (e.fec_type) fecTypeById.set(e.id as string, e.fec_type as string);
+    }
+  }
+  const typeLabel = (row: { entity_id: string; entity_type: string }) => {
+    const fecType = row.entity_type === "pac" ? fecTypeById.get(row.entity_id) : undefined;
+    if (fecType && ["H", "S", "P"].includes(fecType)) return "Campaign";
+    if (fecType && ["X", "Y", "Z"].includes(fecType)) return "Party";
+    return TYPE_LABELS[row.entity_type] || row.entity_type;
+  };
   const topPacSpenders = panel("pac_spenders", 10);
+  // The footnote reads Fairshake's figure from the same row the table shows
+  // (all cycles). It once quoted the 2024 cycle alone ($86.3M) next to an
+  // all-cycle table figure.
+  const fairshakeRow = (topPacSpenders ?? []).find(
+    (r: { entity_name?: string }) => /^fairshake/i.test(String(r.entity_name ?? "")),
+  ) as { transfers_to_committees?: number } | undefined;
+  const fairshakeTransfers = Number(fairshakeRow?.transfers_to_committees ?? 0);
   const topConnected = panel("connected", 15);
   const topVotedBills = panel("voted_bills", 10);
   const topConnectedBills = panel("connected_bills", 10);
@@ -118,8 +153,13 @@ export default async function LeaderboardPage() {
           The dollar figures below are <span className="font-medium">tracked totals</span>:
           sums of the itemized rows this database has ingested from FEC filings and from the
           state campaign-finance systems it covers (Texas, California, Illinois, Virginia,
-          Georgia and others). They are not a committee&apos;s full FEC cycle receipts or
-          disbursements. Coverage varies by entity and cycle, so each is a floor.
+          Georgia and others), summed across every cycle the tracker holds, 2016 to 2026.
+          They are not a committee&apos;s full FEC cycle receipts or disbursements, and they
+          are not one cycle&apos;s figures: a committee active in five cycles is ranked beside
+          one active in a single cycle. Coverage varies by entity and cycle, so each is a floor.
+          Top Donors is ranked by contributions and transfers alone; a candidate&apos;s own money
+          to their own campaign is left out, and the outside-spending columns are shown beside the
+          ranking without setting its order.
           Contributions and transfers are shown separately from independent expenditures.
           Independent expenditures for a candidate are shown separately from those against.
           The columns are never added together. Joint-fundraising committees, whose outflows are transfers to
@@ -154,7 +194,7 @@ export default async function LeaderboardPage() {
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
-                          {TYPE_LABELS[row.entity_type] || row.entity_type}
+                          {typeLabel(row)}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(Number(row.total_amount ?? 0))}</td>
@@ -240,7 +280,7 @@ export default async function LeaderboardPage() {
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
-                          {TYPE_LABELS[row.entity_type] || row.entity_type}
+                          {typeLabel(row)}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{formatCurrency(row.total_amount)}</td>
@@ -307,8 +347,14 @@ export default async function LeaderboardPage() {
           <p className="mt-2 text-[11px] text-[#64748B] leading-relaxed">
             Ranked by the larger of direct giving to candidates and total independent
             expenditures. Party, candidate and joint-fundraising committees are not listed as
-            PACs here. Fairshake&apos;s $86.3M to other committees is its transfers to Defend
-            American Jobs and Protect Progress, not candidate giving.
+            PACs here.
+            {fairshakeTransfers > 0 && (
+              <>
+                {" "}Fairshake&apos;s {formatCurrency(fairshakeTransfers)} to other committees,
+                across all cycles, is its transfers to Defend American Jobs and Protect
+                Progress, not candidate giving.
+              </>
+            )}
           </p>
         </section>
 
@@ -336,7 +382,7 @@ export default async function LeaderboardPage() {
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
-                          {TYPE_LABELS[row.entity_type] || row.entity_type}
+                          {typeLabel(row)}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{row.degree}</td>
@@ -449,7 +495,7 @@ export default async function LeaderboardPage() {
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
-                    <th className="px-4 py-2.5 font-medium">Country</th>
+                    <th className="px-4 py-2.5 font-medium">Country, as filed</th>
                     <th className="px-4 py-2.5 font-medium text-right">Registrations</th>
                   </tr>
                 </thead>
@@ -470,6 +516,11 @@ export default async function LeaderboardPage() {
                   ))}
                 </tbody>
               </table>
+              <p className="px-4 py-2.5 text-[12px] text-[#64748B] border-t border-[#D9DEE4]/50">
+                Countries are ranked under the names the Justice Department filed them under. Some appear under more
+                than one name: Germany is split between GERMANY and GERMANY, FEDERAL REPUBLIC OF, and Soviet-era
+                registrations stay under USSR.
+              </p>
             </div>
           ) : (
             <p className="text-[13px] text-[#64748B] border border-dashed border-[#D9DEE4] rounded-lg p-6 text-center">

@@ -17,6 +17,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 
+import type { SourceRecord } from "@/lib/graph-evidence";
+
 type EgoNode = {
   id: string;
   label: string;
@@ -30,6 +32,7 @@ type EgoEdge = {
   target: string;
   type: string;
   amount?: number;
+  record?: SourceRecord;
   description?: string | null;
 };
 
@@ -89,43 +92,22 @@ export async function GET(request: NextRequest) {
     };
   }
 
-  // Fetch ALL relationships and donations (with generous limits) so we
-  // can rank by importance and then trim to `neighborLimit`. Sorting
-  // donations by amount DESC means the biggest money flows survive the cut.
-  const [relAsSource, relAsTarget, donationsOut, donationsIn, votesOut] = await Promise.all([
+  // Keep the existing non-financial neighborhood sample. Money is aggregated
+  // across the full ledger in Postgres after this sample has been identified.
+  const [relAsSource, relAsTarget, votesOut] = await Promise.all([
     supabase
       .from("relationships")
-      .select("source_entity_id, target_entity_id, target_outcome_id, relationship_type, description")
+      .select("id, source_entity_id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url, evidence_type")
       .eq("source_entity_id", id)
       .limit(200),
     supabase
       .from("relationships")
-      .select("source_entity_id, target_entity_id, target_outcome_id, relationship_type, description")
+      .select("id, source_entity_id, target_entity_id, target_outcome_id, relationship_type, description, date, source_url, evidence_type")
       .or(`target_entity_id.eq.${id},target_outcome_id.eq.${id}`)
-      .limit(200),
-    // Flag guards as on the entity profile (migrations 134, 144, 150):
-    // memo annotations are not gifts; a bare-name-matched giver must not
-    // draw an edge out of a legislator; a bare-name-matched recipient must
-    // not draw an edge into a private donor.
-    supabase
-      .from("donations")
-      .select("donor_id, recipient_id, amount, type, metadata")
-      .eq("donor_id", id)
-      .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
-      .or("metadata->>unverified_name_match.is.null,metadata->>unverified_name_match.neq.true")
-      .order("amount", { ascending: false })
-      .limit(200),
-    supabase
-      .from("donations")
-      .select("donor_id, recipient_id, amount, type, metadata")
-      .eq("recipient_id", id)
-      .or("metadata->>is_conduit_memo.is.null,metadata->>is_conduit_memo.neq.true")
-      .or("metadata->>unverified_recipient_match.is.null,metadata->>unverified_recipient_match.neq.true")
-      .order("amount", { ascending: false })
       .limit(200),
     supabase
       .from("votes")
-      .select("member_entity_id, outcome_id, vote_position")
+      .select("id, member_entity_id, outcome_id, vote_position, vote_date, source_url")
       .eq("member_entity_id", id)
       .limit(50),
   ]);
@@ -158,6 +140,7 @@ export async function GET(request: NextRequest) {
         target: targetId,
         type: r.relationship_type,
         description: r.description,
+        record: { id: r.id, date: r.date, url: r.source_url, basis: r.evidence_type, description: r.description },
       });
     }
   }
@@ -171,45 +154,18 @@ export async function GET(request: NextRequest) {
         target: id,
         type: r.relationship_type,
         description: r.description,
+        record: { id: r.id, date: r.date, url: r.source_url, basis: r.evidence_type, description: r.description },
       });
     }
   }
-
-  // Donations outgoing — aggregate by recipient
-  const donOutAgg = new Map<string, number>();
-  for (const d of donationsOut.data ?? []) {
-    if (d.recipient_id && d.recipient_id !== id) {
-      const amt = Number(d.amount || 0);
-      donOutAgg.set(d.recipient_id, (donOutAgg.get(d.recipient_id) || 0) + amt);
-      ensureNeighbor(d.recipient_id).dollarTotal += amt;
-    }
-  }
-  Array.from(donOutAgg.entries()).forEach(([recipientId, amount]) => {
-    allEdges.push({ source: id, target: recipientId, type: "donation", amount });
-  });
-
-  // Donations incoming — aggregate by donor.
-  // Exclude IE-opposing: that money was spent AGAINST this entity,
-  // not received by them. Including it inflates the ego graph.
-  const donInAgg = new Map<string, number>();
-  for (const d of donationsIn.data ?? []) {
-    if (d.donor_id && d.donor_id !== id) {
-      const meta = (d as Record<string, unknown>).metadata as Record<string, string> | null;
-      if ((d as Record<string, unknown>).type === "independent_expenditure" && meta?.support_oppose === "O") continue;
-      const amt = Number(d.amount || 0);
-      donInAgg.set(d.donor_id, (donInAgg.get(d.donor_id) || 0) + amt);
-      ensureNeighbor(d.donor_id).dollarTotal += amt;
-    }
-  }
-  Array.from(donInAgg.entries()).forEach(([donorId, amount]) => {
-    allEdges.push({ source: donorId, target: id, type: "donation", amount });
-  });
 
   // Votes — connect to outcomes
   for (const v of votesOut.data ?? []) {
     if (v.outcome_id) {
       ensureNeighbor(v.outcome_id).relCount += 1;
-      allEdges.push({ source: id, target: v.outcome_id, type: "voted_on" });
+      allEdges.push({ source: id, target: v.outcome_id, type: "voted_on",
+        record: { id: v.id, date: v.vote_date, url: v.source_url, basis: "roll_call_vote", description: null, vote: v.vote_position }
+      });
     }
   }
 
@@ -218,12 +174,27 @@ export async function GET(request: NextRequest) {
   // Score = dollar total + 50,000 per relationship edge (so entities
   // with only non-money connections still rank above zero)
   // -------------------------------------------------------------------
-  const totalEdgeCount = allEdges.length;
+  if (relAsSource.error || relAsTarget.error || votesOut.error) {
+    return NextResponse.json({ error: "Could not load graph connections" }, { status: 503 });
+  }
+  const { data: money, error: moneyError } = await supabase.rpc("ego_money_edges", {
+    p_center: id,
+    p_context: Array.from(neighborScores.keys()),
+    p_limit: neighborLimit,
+  });
+  if (moneyError || !Array.isArray(money?.edges)) {
+    return NextResponse.json({ error: "Could not load graph money totals" }, { status: 503 });
+  }
+  const totalEdgeCount = allEdges.length + Number(money.total);
+  for (const edge of money.edges as (EgoEdge & { amount: number })[]) {
+    ensureNeighbor(edge.source === id ? edge.target : edge.source).dollarTotal += edge.amount;
+    allEdges.push(edge);
+  }
   const rankedNeighbors = Array.from(neighborScores.values())
     .sort((a, b) => {
       const scoreA = a.dollarTotal + a.relCount * 50_000;
       const scoreB = b.dollarTotal + b.relCount * 50_000;
-      return scoreB - scoreA;
+      return scoreB - scoreA || a.id.localeCompare(b.id);
     })
     .slice(0, neighborLimit);
 
@@ -258,7 +229,7 @@ export async function GET(request: NextRequest) {
       const { data: connectedOutcomes } = await supabase
         .from("policy_outcomes")
         .select("id, title, type, description")
-        .in("id", missingIds.slice(0, 50));
+        .in("id", missingIds);
 
       for (const o of connectedOutcomes ?? []) {
         nodes.push({

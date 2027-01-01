@@ -27,7 +27,7 @@
 // requests per hour with the key, so we sleep 600ms between API calls.
 
 const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache,
-        nonContributionReason, receiptAuditMetadata, personDisplayName, personNameKey } = require("./_lib");
+        nonContributionReason, receiptAuditMetadata, isPartnershipParent, personDisplayName, personNameKey } = require("./_lib");
 
 const FEC_API_KEY = requireEnv("FEC_API_KEY");
 const FEC_BASE = "https://api.open.fec.gov/v1";
@@ -47,7 +47,7 @@ const fmt = (n) =>
 //
 // 90-second timeout with one 120-second retry on transient failures.
 // ---------------------------------------------------------------------------
-async function fetchScheduleAPage(committeeId, cycle, lastIndex, lastAmount) {
+async function fetchScheduleAPage(committeeId, cycle, lastIndex, lastAmount, minAmount = 0) {
   const url = new URL(`${FEC_BASE}/schedules/schedule_a/`);
   url.searchParams.set("api_key", FEC_API_KEY);
   url.searchParams.set("committee_id", committeeId);
@@ -55,6 +55,10 @@ async function fetchScheduleAPage(committeeId, cycle, lastIndex, lastAmount) {
   url.searchParams.set("per_page", String(PER_PAGE));
   url.searchParams.set("sort", "-contribution_receipt_amount");
   url.searchParams.set("sort_hide_null", "false");
+  // The floor goes to the API too. Pages are read largest-first, so without
+  // it the loop kept fetching pages of sub-floor receipts only to skip every
+  // row, and a page cap was spent on them (2026-11-23).
+  if (minAmount > 0) url.searchParams.set("min_amount", String(minAmount));
   if (lastIndex) {
     url.searchParams.set("last_index", lastIndex);
   }
@@ -395,12 +399,13 @@ async function processPac(pac, opts) {
   let skipped = 0;
   let totalAmount = 0;
   const nonContributionSkips = { restatement: 0, liquidation: 0, conduit_earmark_memo: 0, partnership_parent: 0, jfc_memo_attribution: 0, non_contribution_line: 0, other_receipt_not_gift: 0 };
+  const partnershipParentTxns = new Set();
 
   while (pageNum < maxPages) {
     pageNum++;
     let payload;
     try {
-      payload = await fetchScheduleAPage(pac.fec_id, cycle, lastIndex, lastAmount);
+      payload = await fetchScheduleAPage(pac.fec_id, cycle, lastIndex, lastAmount, minAmount);
     } catch (e) {
       console.error(`  page ${pageNum} fetch error: ${e.message}`);
       break;
@@ -411,6 +416,13 @@ async function processPac(pac, opts) {
       break;
     }
 
+    // The firm lines on this page, by transaction id, added to those seen on
+    // earlier pages. Lines come largest first, so a firm line is read on the
+    // same page as its partners' lines or an earlier one.
+    for (const r of results) {
+      if (isPartnershipParent(r) && r.transaction_id) partnershipParentTxns.add(String(r.transaction_id).trim());
+    }
+
     for (const r of results) {
       const amount = Math.abs(Number(r.contribution_receipt_amount || 0));
       if (amount < minAmount) { skipped++; continue; }
@@ -418,7 +430,7 @@ async function processPac(pac, opts) {
       // Memo duplicates and asset-liquidation rows are not gifts to this
       // committee. Checked BEFORE the entity lookup so we never mint a
       // donor entity for an exchange that never donated.
-      const nonContribution = nonContributionReason(r);
+      const nonContribution = nonContributionReason(r, partnershipParentTxns);
       if (nonContribution) {
         skipped++;
         nonContributionSkips[nonContribution]++;

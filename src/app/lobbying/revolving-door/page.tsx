@@ -26,6 +26,16 @@ export default async function RevolvingDoorPage() {
   const [revolvingDoor, stats] = await Promise.all([getRevolvingDoor(150), getRevolvingDoorStats()]);
   const sweep = stats?.sweep ?? [];
 
+  // Coverage comes from the years the LDA sweep has read (2023 on). The
+  // stats' first_year is the oldest filing on record, and a few stray
+  // filings from 2001-2018 made the card read "2001–2026" while all but
+  // three of the 147,405 filings are from swept years.
+  const sweptYears = sweep.map((s) => s.year);
+  const coverFirst = sweptYears.length ? Math.min(...sweptYears) : stats?.first_year ?? null;
+  const coverLast = sweptYears.length ? Math.max(...sweptYears) : stats?.last_year ?? null;
+  const hasOlderStrays =
+    sweptYears.length > 0 && stats?.first_year != null && coverFirst != null && stats.first_year < coverFirst;
+
   return (
     <div className="max-w-5xl mx-auto">
       {/* Breadcrumb */}
@@ -69,18 +79,21 @@ export default async function RevolvingDoorPage() {
           <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">Lobbying firms</p>
           <p className="text-[18px] text-[#10132A]">{(stats?.registrants ?? 0).toLocaleString()}</p>
         </div>
-        {stats?.first_year && stats?.last_year && (
+        {coverFirst && coverLast && (
           <div className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-3">
             <p className="text-[10px] text-[#94A3B8] uppercase tracking-wider">Filing years covered</p>
             <p className="text-[18px] text-[#10132A]">
-              {stats.first_year === stats.last_year ? stats.first_year : `${stats.first_year}–${stats.last_year}`}
+              {coverFirst === coverLast ? coverFirst : `${coverFirst}–${coverLast}`}
             </p>
+            {hasOlderStrays && (
+              <p className="text-[10px] text-[#94A3B8]">Plus a few older filings</p>
+            )}
           </div>
         )}
       </div>
 
       {/* Client component with search/filter */}
-      <RevolvingDoorClient data={revolvingDoor} />
+      <RevolvingDoorClient data={revolvingDoor} total={stats?.former_officials ?? revolvingDoor.length} />
 
       {/* Methodology */}
       <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
@@ -102,8 +115,10 @@ export default async function RevolvingDoorPage() {
             as filed. The branch label is derived from that text and is a rough
             grouping, not a disclosed field. Filings count each quarterly report
             naming the lobbyist. The list shows the {revolvingDoor.length} former
-            officials named on the most filings. A person&rsquo;s own filings link
-            to the Senate record.
+            officials named on the most filings, out of{" "}
+            {(stats?.former_officials ?? revolvingDoor.length).toLocaleString()} on
+            record. Search covers only those {revolvingDoor.length}. A
+            person&rsquo;s own filings link to the Senate record.
           </p>
           {sweep.length > 0 && (
             <p>

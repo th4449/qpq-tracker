@@ -16,6 +16,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { isExcludedDonationRow } from "@/lib/queries/donations";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -37,6 +38,19 @@ function sourcedResult(e: { won: boolean | null; metadata: unknown }): boolean |
   if (!meta.result_source_url && !meta.result_source) return null;
   return e.won;
 }
+
+type ElectionRow = {
+  id: string;
+  candidate_entity_id: string;
+  election_year: number;
+  office: string | null;
+  state: string | null;
+  party: string | null;
+  won: boolean | null;
+  total_raised: number | string | null;
+  total_pac_money: number | string | null;
+  metadata: unknown;
+};
 
 type SankeyLink = {
   source: string;
@@ -70,9 +84,22 @@ export async function GET(req: NextRequest) {
     query = query.eq("office", officeStr);
   }
 
-  const { data: elections } = await query.order("election_year", { ascending: false });
+  // election_results has more rows (1,577) than one PostgREST response
+  // returns (1,000), so the read pages by id; the newest-first order is applied
+  // after the read. fetchAll throws on a failed page rather than returning a
+  // short list.
+  let elections: ElectionRow[];
+  try {
+    ({ data: elections } = await fetchAll<ElectionRow>(query, { idColumn: "id" }));
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "failed to read election results" },
+      { status: 500 },
+    );
+  }
+  elections.sort((a, b) => (b.election_year ?? 0) - (a.election_year ?? 0));
 
-  if (!elections || elections.length === 0) {
+  if (elections.length === 0) {
     // Return structure for Sankey with no data (will show empty state)
     return NextResponse.json({
       nodes: [],
@@ -125,8 +152,13 @@ export async function GET(req: NextRequest) {
       { status: 500 },
     );
   }
+  // The counting rule of the rest of the site: a conduit's memo line, a row
+  // set aside as a repeat, a self-transfer, a superseded filing and a
+  // recipient matched by bare name are not money the candidate received.
+  // Until 2026-12-04 this route applied none of these.
   const donations = (donationsAll ?? []).filter(
-    (d) => !EXCLUDED_TYPES.has(((d as { metadata?: { type?: string } | null })?.metadata?.type) ?? ""),
+    (d) => !EXCLUDED_TYPES.has(((d as { metadata?: { type?: string } | null })?.metadata?.type) ?? "")
+      && !isExcludedDonationRow(d.metadata as Record<string, unknown> | null, "received"),
   );
 
   // 3. Fetch donor entities

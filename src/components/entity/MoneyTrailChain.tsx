@@ -6,15 +6,26 @@
 // origin-terminal pair summary, and can be expanded to see individual
 // paths with hop-by-hop detail.
 //
+// Money that funded a candidate and money spent AGAINST a candidate are
+// never added together. Until migration 337 the summary view summed every
+// path per origin and terminal, so Kamala Harris's page read "Who funded
+// Kamala Harris $238.6M" over $218.7M of paths that end in independent
+// expenditures opposing her, led by "$109.6M from Timothy Mellon". Each
+// summary row now carries a kind (direct, support, oppose, electioneering);
+// the funding heading and figure take only direct and support rows, and
+// oppose rows render under their own heading as "spent against".
+//
 // Rendered as a Server Component. Matches the warm editorial palette
 // used throughout the site (cream paper, oxblood accents, Instrument
 // Serif for display).
 
 import Link from "next/link";
-import type {
-  PacAttributionSummaryRow,
-  PacAttributionPath,
-  PathHop,
+import {
+  pathKind,
+  type PacAttributionKind,
+  type PacAttributionSummaryRow,
+  type PacAttributionPath,
+  type PathHop,
 } from "@/lib/queries/pac-attribution";
 
 // ------------------------------------------------------------------
@@ -60,6 +71,15 @@ const CONFIDENCE_STYLES: Record<string, { label: string; bg: string; text: strin
 const ENTITY_LINK_CLASS =
   "underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors";
 
+// Funding is money that reached or backed the terminal. Spending against it
+// is the opposite and ads that merely name it are neither.
+function isFunding(kind: PacAttributionKind): boolean {
+  return kind === "direct" || kind === "support";
+}
+
+const sum = (rows: PacAttributionSummaryRow[]) => rows.reduce((s, r) => s + r.totalAttributed, 0);
+const pathTotal = (rows: PacAttributionSummaryRow[]) => rows.reduce((s, r) => s + r.pathCount, 0);
+
 // ------------------------------------------------------------------
 // Main component
 // ------------------------------------------------------------------
@@ -73,45 +93,50 @@ export function MoneyTrailChain({
   if (summaryRows.length === 0) return null;
 
   // Determine whether this entity is primarily an origin (donor) or
-  // terminal (recipient) in attribution data. This shapes the heading.
-  const asOriginCount = summaryRows.filter(
-    (r) => r.origin.id === entityId,
-  ).length;
-  const asTerminalCount = summaryRows.filter(
-    (r) => r.terminal.id === entityId,
-  ).length;
-  const primaryRole =
-    asOriginCount >= asTerminalCount ? "origin" : "terminal";
+  // terminal (recipient/candidate) in attribution data. This shapes the
+  // headings.
+  const asOriginCount = summaryRows.filter((r) => r.origin.id === entityId).length;
+  const asTerminalCount = summaryRows.filter((r) => r.terminal.id === entityId).length;
+  const primaryRole = asOriginCount >= asTerminalCount ? "origin" : "terminal";
 
-  // Aggregate top-line stats.
-  const totalAttributed = summaryRows.reduce(
-    (s, r) => s + r.totalAttributed,
-    0,
-  );
-  const totalPaths = summaryRows.reduce((s, r) => s + r.pathCount, 0);
+  // The three groups are summed apart and never added together.
+  const fundingRows = summaryRows.filter((r) => isFunding(r.kind));
+  const opposeRows = summaryRows.filter((r) => r.kind === "oppose");
+  const adRows = summaryRows.filter((r) => r.kind === "electioneering");
+
+  const fundingTotal = sum(fundingRows);
+  const opposeTotal = sum(opposeRows);
+  const adTotal = sum(adRows);
   const maxHops = Math.max(...summaryRows.map((r) => r.maxHops));
-  const uniqueCounterparties = new Set(
-    summaryRows.map((r) =>
-      r.origin.id === entityId ? r.terminal.id : r.origin.id,
-    ),
-  ).size;
 
-  // Show up to 8 summary cards, then a remainder line.
-  const featured = summaryRows.slice(0, 8);
-  const remainder = summaryRows.slice(8);
-  const remainderTotal = remainder.reduce(
-    (s, r) => s + r.totalAttributed,
-    0,
-  );
-
-  // Build a lookup of detail paths keyed by origin-terminal-cycle
+  // Build a lookup of detail paths keyed by origin-terminal-cycle-kind
   // for the expandable sections.
   const pathLookup = new Map<string, PacAttributionPath[]>();
   for (const p of detailPaths) {
-    const key = `${p.originEntityId}:${p.terminalEntityId}:${p.cycle}`;
+    const key = `${p.originEntityId}:${p.terminalEntityId}:${p.cycle}:${pathKind(p)}`;
     if (!pathLookup.has(key)) pathLookup.set(key, []);
     pathLookup.get(key)!.push(p);
   }
+
+  // Headings. For a candidate with no funding paths at all, the section is
+  // about the spending against them and says so.
+  const heading =
+    primaryRole === "origin"
+      ? <>Where {entityName}&rsquo;s money ended up</>
+      : fundingRows.length > 0
+        ? <>Who funded {entityName}</>
+        : opposeRows.length > 0
+          ? <>Who paid for spending against {entityName}</>
+          : <>Who paid for ads naming {entityName}</>;
+
+  // The headline figure is the funding total for a recipient. For a donor
+  // it is everything attributed from them, with the share that ended as
+  // spending against candidates stated beside it.
+  const headlineTotal = primaryRole === "origin" ? fundingTotal + opposeTotal + adTotal : fundingTotal;
+  const headlineRows = primaryRole === "origin" ? summaryRows : fundingRows;
+  const headlineCounterparties = new Set(
+    headlineRows.map((r) => (r.origin.id === entityId ? r.terminal.id : r.origin.id)),
+  ).size;
 
   return (
     <section
@@ -132,15 +157,15 @@ export function MoneyTrailChain({
             <h2
               className="text-[22px] sm:text-[28px] tracking-[-0.015em] text-[#1F1A17] font-display"
             >
-              {primaryRole === "origin"
-                ? <>Where {entityName}&rsquo;s money ended up</>
-                : <>Who funded {entityName}</>}
+              {heading}
             </h2>
             <p className="text-[12px] text-[#3A3530]/70 mt-1 max-w-xl">
               Attributed amounts are modeled estimates of how money flowed
               through intermediary PACs, computed by proportional
               apportionment of FEC-reported transactions. They are not
-              reported transactions themselves.{" "}
+              reported transactions themselves. Money spent against a
+              candidate is shown apart from money that funded them and the
+              two are never added.{" "}
               <Link
                 href="/methodology/chain-attribution"
                 className={ENTITY_LINK_CLASS}
@@ -149,57 +174,118 @@ export function MoneyTrailChain({
               </Link>
             </p>
           </div>
-          {totalAttributed > 0 && (
+          {headlineTotal > 0 && (
             <div className="text-right">
               <div
                 className="text-[28px] sm:text-[34px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display"
               >
-                {fmtDollar(totalAttributed)}
+                {fmtDollar(headlineTotal)}
               </div>
               <div className="mt-0.5">
                 <ModeledEstimateTag />
               </div>
               <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">
-                {totalPaths} path{totalPaths === 1 ? "" : "s"} across{" "}
-                {uniqueCounterparties} counterpart
-                {uniqueCounterparties === 1 ? "y" : "ies"}
+                {primaryRole === "origin" ? "attributed from this donor" : "attributed as funding"}
+                {" "}&middot;{" "}
+                {pathTotal(headlineRows)} path{pathTotal(headlineRows) === 1 ? "" : "s"} across{" "}
+                {headlineCounterparties} counterpart
+                {headlineCounterparties === 1 ? "y" : "ies"}
               </div>
+              {primaryRole === "origin" && opposeTotal > 0 && (
+                <div className="mt-1 text-[10px] text-[#3A3530]/70">
+                  of which {fmtDollar(opposeTotal)} ended as spending against candidates
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {/* Attribution cards */}
-        <div className="space-y-4">
-          {featured.map((row, i) => {
-            const key = `${row.origin.id}:${row.terminal.id}:${row.cycle}`;
-            const paths = pathLookup.get(key) ?? [];
-            return (
-              <ChainCard
-                key={i}
-                row={row}
-                entityId={entityId}
-                paths={paths}
-              />
-            );
-          })}
+        {/* Funding cards */}
+        {fundingRows.length > 0 && (
+          <CardGroup
+            rows={fundingRows}
+            entityId={entityId}
+            pathLookup={pathLookup}
+            label={primaryRole === "origin" ? null : null}
+            remainderNoun="chain"
+          />
+        )}
 
-          {remainder.length > 0 && (
-            <p className="text-[14px] leading-[1.55] text-[#3A3530]/80 pl-4 border-l-2 border-[#8B2D1B]/15">
-              Plus {remainder.length} additional chain
-              {remainder.length === 1 ? "" : "s"} totaling{" "}
-              <span className="tabular-nums text-[#6B1A1A]">
-                {fmtDollar(remainderTotal)}
-              </span>
-              .
-            </p>
-          )}
-        </div>
+        {/* Spending against the candidate (or, for a donor, against the
+            candidates their money was used against). Its own heading and its
+            own total. */}
+        {opposeRows.length > 0 && (
+          <div className={fundingRows.length > 0 ? "mt-8 pt-6 border-t border-[#8B2D1B]/15" : ""}>
+            <div className="flex items-baseline justify-between mb-4 flex-wrap gap-3">
+              <h3 className="text-[18px] sm:text-[22px] tracking-[-0.01em] text-[#1F1A17] font-display">
+                {primaryRole === "origin"
+                  ? <>Spent against candidates with {entityName}&rsquo;s money</>
+                  : <>Spent against {entityName}</>}
+              </h3>
+              <div className="text-right">
+                <div className="text-[22px] sm:text-[26px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display">
+                  {fmtDollar(opposeTotal)}
+                </div>
+                <div className="mt-0.5"><ModeledEstimateTag /></div>
+                <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">
+                  independent expenditures opposing &middot; not received
+                </div>
+              </div>
+            </div>
+            <CardGroup
+              rows={opposeRows}
+              entityId={entityId}
+              pathLookup={pathLookup}
+              label={null}
+              remainderNoun="opposition chain"
+            />
+          </div>
+        )}
+
+        {/* Electioneering ads naming the candidate. */}
+        {adRows.length > 0 && (
+          <div className="mt-8 pt-6 border-t border-[#8B2D1B]/15">
+            <div className="flex items-baseline justify-between mb-4 flex-wrap gap-3">
+              <h3 className="text-[18px] sm:text-[22px] tracking-[-0.01em] text-[#1F1A17] font-display">
+                {primaryRole === "origin"
+                  ? <>Electioneering ads paid for with {entityName}&rsquo;s money</>
+                  : <>Electioneering ads naming {entityName}</>}
+              </h3>
+              <div className="text-right">
+                <div className="text-[22px] sm:text-[26px] tracking-[-0.02em] text-[#6B1A1A] tabular-nums leading-none font-display">
+                  {fmtDollar(adTotal)}
+                </div>
+                <div className="mt-0.5"><ModeledEstimateTag /></div>
+                <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">
+                  ads that name the candidate &middot; not received
+                </div>
+              </div>
+            </div>
+            <CardGroup
+              rows={adRows}
+              entityId={entityId}
+              pathLookup={pathLookup}
+              label={null}
+              remainderNoun="chain"
+            />
+          </div>
+        )}
 
         {/* Summary footer */}
         <div className="mt-7 pt-5 border-t border-[#8B2D1B]/15 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[12px] text-[#3A3530]">
           <span>
-            {fmtDollar(totalAttributed)} attributed (modeled estimate)
-            across {totalPaths} path{totalPaths === 1 ? "" : "s"}
+            {fundingTotal > 0 && (
+              <>{fmtDollar(fundingTotal)} attributed as funding across {pathTotal(fundingRows)} path{pathTotal(fundingRows) === 1 ? "" : "s"}</>
+            )}
+            {fundingTotal > 0 && opposeTotal > 0 && "; "}
+            {opposeTotal > 0 && (
+              <>{fmtDollar(opposeTotal)} attributed to spending against across {pathTotal(opposeRows)} path{pathTotal(opposeRows) === 1 ? "" : "s"}</>
+            )}
+            {(fundingTotal > 0 || opposeTotal > 0) && adTotal > 0 && "; "}
+            {adTotal > 0 && (
+              <>{fmtDollar(adTotal)} attributed to electioneering ads</>
+            )}
+            {" "}(modeled estimates)
           </span>
           <span className="text-[#8B2D1B]/30">&middot;</span>
           <span>
@@ -223,6 +309,59 @@ export function MoneyTrailChain({
 }
 
 // ------------------------------------------------------------------
+// A group of cards: up to 8 featured rows, then a remainder line that sums
+// only rows of the same kind.
+// ------------------------------------------------------------------
+
+function CardGroup({
+  rows,
+  entityId,
+  pathLookup,
+  label,
+  remainderNoun,
+}: {
+  rows: PacAttributionSummaryRow[];
+  entityId: string;
+  pathLookup: Map<string, PacAttributionPath[]>;
+  label: string | null;
+  remainderNoun: string;
+}) {
+  const featured = rows.slice(0, 8);
+  const remainder = rows.slice(8);
+  const remainderTotal = sum(remainder);
+  return (
+    <div className="space-y-4">
+      {label && (
+        <div className="text-[10px] uppercase tracking-[0.14em] text-[#8B2D1B]/70 font-medium">{label}</div>
+      )}
+      {featured.map((row, i) => {
+        const key = `${row.origin.id}:${row.terminal.id}:${row.cycle}:${row.kind}`;
+        const paths = pathLookup.get(key) ?? [];
+        return (
+          <ChainCard
+            key={i}
+            row={row}
+            entityId={entityId}
+            paths={paths}
+          />
+        );
+      })}
+
+      {remainder.length > 0 && (
+        <p className="text-[14px] leading-[1.55] text-[#3A3530]/80 pl-4 border-l-2 border-[#8B2D1B]/15">
+          Plus {remainder.length} additional {remainderNoun}
+          {remainder.length === 1 ? "" : "s"} totaling{" "}
+          <span className="tabular-nums text-[#6B1A1A]">
+            {fmtDollar(remainderTotal)}
+          </span>
+          .
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------
 // One attribution card (summary + expandable path detail)
 // ------------------------------------------------------------------
 
@@ -242,6 +381,33 @@ function ChainCard({
     row.origin.id === entityId ? row.terminal : row.origin;
   const direction =
     row.origin.id === entityId ? "outgoing" : "incoming";
+  const counterpartyLink = (
+    <Link href={`/entity/${counterparty.id}`} className={ENTITY_LINK_CLASS}>
+      {counterparty.name}
+    </Link>
+  );
+
+  // The sentence names what the money did. "from X" is reserved for money
+  // that funded the entity; opposition money is "spent against", traced to
+  // its origin.
+  let sentence: React.ReactNode;
+  if (row.kind === "oppose") {
+    sentence = direction === "outgoing"
+      ? <>attributed to spending against {counterpartyLink}</>
+      : <>spent against this candidate, traced to {counterpartyLink}</>;
+  } else if (row.kind === "electioneering") {
+    sentence = direction === "outgoing"
+      ? <>attributed to electioneering ads naming {counterpartyLink}</>
+      : <>spent on electioneering ads naming this candidate, traced to {counterpartyLink}</>;
+  } else if (row.kind === "support") {
+    sentence = direction === "outgoing"
+      ? <>attributed to spending supporting {counterpartyLink}</>
+      : <>spent supporting this candidate, traced to {counterpartyLink}</>;
+  } else {
+    sentence = direction === "outgoing"
+      ? <>attributed to {counterpartyLink}</>
+      : <>from {counterpartyLink}</>;
+  }
 
   return (
     <div className="py-3 px-4 rounded-lg bg-white/50">
@@ -253,23 +419,7 @@ function ChainCard({
           {fmtDollar(row.totalAttributed)}
         </span>
         <ModeledEstimateTag />
-        <span className="text-[15px] text-[#3A3530]">
-          {direction === "outgoing" ? (
-            <>
-              attributed to{" "}
-              <Link href={`/entity/${counterparty.id}`} className={ENTITY_LINK_CLASS}>
-                {counterparty.name}
-              </Link>
-            </>
-          ) : (
-            <>
-              from{" "}
-              <Link href={`/entity/${counterparty.id}`} className={ENTITY_LINK_CLASS}>
-                {counterparty.name}
-              </Link>
-            </>
-          )}
-        </span>
+        <span className="text-[15px] text-[#3A3530]">{sentence}</span>
       </div>
 
       {/* Metadata chips */}
@@ -277,6 +427,21 @@ function ChainCard({
         <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B] tabular-nums">
           {row.cycle} cycle
         </span>
+        {row.kind === "oppose" && (
+          <span className="px-2 py-0.5 rounded bg-red-100 text-red-800">
+            Spent against
+          </span>
+        )}
+        {row.kind === "support" && (
+          <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+            Spent supporting
+          </span>
+        )}
+        {row.kind === "electioneering" && (
+          <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B]">
+            Electioneering ad
+          </span>
+        )}
         <span className="px-2 py-0.5 rounded bg-[#8B2D1B]/8 text-[#8B2D1B]">
           {row.pathCount} path{row.pathCount === 1 ? "" : "s"}
         </span>

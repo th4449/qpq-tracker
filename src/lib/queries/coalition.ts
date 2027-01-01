@@ -7,9 +7,16 @@
 // and `instrument_of` relationships.
 //
 // This module walks those edges to build a coalition member set, then
-// sums tracked donations across the set so entity profile pages can
-// render "Coalition view" totals matching the figures readers see in
-// Sludge, JNS, OpenSecrets et al.
+// asks get_coalition_stats() (migration 338) for the totals. Until
+// 2026-11-23 the totals were summed here from two PostgREST reads with
+// no set-aside flags, no pagination past the 1,000-row default, and
+// transfers between members counted as giving and again as the ads the
+// receiving member bought with them. Fairshake's panel read "Combined
+// direct giving + IE support $233.9M" with its $86.25M of transfers to
+// its own arms inside, and United Democracy Project's "combined receipts"
+// were $10.1M against $153.4M for UDP alone. The function applies the
+// side-aware counting rule, counts money once where it leaves or enters
+// the coalition, and reads every row.
 //
 // Filters out abstract umbrella entities (type=industry or
 // think_tank like "Israel lobby" or "Crypto industry") so the
@@ -36,6 +43,10 @@ export type CoalitionMember = {
   is_self: boolean;
 };
 
+// Every figure is its own thing and none is added to another: direct
+// giving to candidates and committees outside the coalition, independent
+// expenditures supporting candidates, independent expenditures opposing
+// candidates, receipts from outside the coalition, and lobbying spend.
 export type CoalitionStats = {
   members: CoalitionMember[];
   total_tracked_giving: number;
@@ -115,8 +126,7 @@ export async function getCoalitionMembers(
 }
 
 // ---------------------------------------------------------------------------
-// Sum tracked donations across the coalition member set.
-// Returns the combined coalition totals plus the underlying member list.
+// Totals across the coalition member set, from get_coalition_stats().
 // ---------------------------------------------------------------------------
 export async function getCoalitionStats(
   supabase: SupabaseClient,
@@ -124,78 +134,41 @@ export async function getCoalitionStats(
 ): Promise<CoalitionStats> {
   const members = await getCoalitionMembers(supabase, rootId);
 
+  const empty: CoalitionStats = {
+    members,
+    total_tracked_giving: 0,
+    total_tracked_receipts: 0,
+    total_tracked_ie: 0,
+    total_tracked_oppose: 0,
+    total_lobbying: 0,
+  };
   // If there's only one member (just the root), no aggregation needed.
-  if (members.length <= 1) {
-    return {
-      members,
-      total_tracked_giving: 0,
-      total_tracked_receipts: 0,
-      total_tracked_ie: 0,
-      total_tracked_oppose: 0,
-      total_lobbying: 0,
-    };
+  if (members.length <= 1) return empty;
+
+  const { data, error } = await supabase.rpc("get_coalition_stats", {
+    member_ids: members.map((m) => m.id),
+  });
+  if (error || !data) {
+    console.error("get_coalition_stats failed:", error?.message);
+    // A panel of zeros would read as a finding. The caller hides the panel
+    // when the figures are unavailable.
+    return { ...empty, members: [] };
   }
-
-  const memberIds = members.map((m) => m.id);
-
-  // Sum outflows (giving) — donor_id in member set.
-  // Exclude IE-opposing from "giving" totals because spending
-  // money to defeat a candidate is not "giving to" them.
-  const { data: outflows } = await supabase
-    .from("donations")
-    .select("amount, type, metadata")
-    .in("donor_id", memberIds);
-
-  let total_tracked_giving = 0;
-  let total_tracked_ie = 0;
-  let total_tracked_oppose = 0;
-  for (const d of outflows || []) {
-    const amt = Number(d.amount) || 0;
-    const meta = d.metadata as Record<string, string> | null;
-    const isOppose = d.type === "independent_expenditure" && meta?.support_oppose === "O";
-    if (isOppose) {
-      total_tracked_oppose += amt;
-      continue;
-    }
-    total_tracked_giving += amt;
-    if (d.type === "independent_expenditure") total_tracked_ie += amt;
-  }
-
-  // Sum inflows (receipts) — recipient_id in member set, excluding
-  // intra-coalition transfers (where donor is also a coalition member)
-  // and IE-opposing (money spent against them, not received by them).
-  const { data: inflows } = await supabase
-    .from("donations")
-    .select("amount, donor_id, type, metadata")
-    .in("recipient_id", memberIds);
-
-  const memberIdSet = new Set(memberIds);
-  let total_tracked_receipts = 0;
-  for (const d of inflows || []) {
-    if (memberIdSet.has(d.donor_id)) continue;  // skip intra-coalition transfers
-    const meta = d.metadata as Record<string, string> | null;
-    if (d.type === "independent_expenditure" && meta?.support_oppose === "O") continue;
-    total_tracked_receipts += Number(d.amount) || 0;
-  }
-
-  // Sum lobbying spend across coalition members
-  const { data: lobbying } = await supabase
-    .from("lobbying_filings")
-    .select("amount")
-    .is("metadata->>superseded_by_amendment", null) // migration 268: skip reports an amendment replaces
-    .in("client_entity_id", memberIds);
-
-  const total_lobbying = (lobbying || []).reduce(
-    (s, f) => s + (Number(f.amount) || 0),
-    0,
-  );
+  const row = (Array.isArray(data) ? data[0] : data) as {
+    direct_giving: number | string;
+    ie_support: number | string;
+    ie_oppose: number | string;
+    receipts: number | string;
+    lobbying: number | string;
+  } | undefined;
+  if (!row) return { ...empty, members: [] };
 
   return {
     members,
-    total_tracked_giving,
-    total_tracked_receipts,
-    total_tracked_ie,
-    total_tracked_oppose,
-    total_lobbying,
+    total_tracked_giving: Number(row.direct_giving) || 0,
+    total_tracked_receipts: Number(row.receipts) || 0,
+    total_tracked_ie: Number(row.ie_support) || 0,
+    total_tracked_oppose: Number(row.ie_oppose) || 0,
+    total_lobbying: Number(row.lobbying) || 0,
   };
 }

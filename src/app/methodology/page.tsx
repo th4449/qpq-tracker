@@ -86,12 +86,13 @@ export default function MethodologyIndexPage() {
         Win/loss tallies count the distinct 2024 general-election candidates
         a sector gave to or spent independent expenditures in support of.
         Candidates the sector only opposed are never included. Only results
-        whose row names the source the result was taken from count. The
-        tallies are not shown on the site at present. On 2026-10-23 no row of
-        the election-results table recorded a source for its result (the
-        won/lost values were load defaults). Thus every such tally is zero by
-        this rule. When shown, the number of candidates with a sourced result
-        is stated beside the tally.
+        whose row names the source the result was taken from count. On
+        2026-10-23 no row of the election-results table recorded a source for
+        its result (the won/lost values were load defaults). Sourced results
+        have been added since. The elections page shows a 2024 win count for
+        candidates with tracked direct PAC giving, and states beside it how
+        many of those candidates have a sourced result. Sector cards show no
+        tallies.
       </Para>
 
       <SectionHeading>Donor-position vote alignment</SectionHeading>

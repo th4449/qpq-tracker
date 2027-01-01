@@ -63,7 +63,7 @@ export const METRIC_DESCRIPTIONS: Record<MoneyMetric, string> = {
   independent_expenditures_opposing:
     "Independent expenditures spent AGAINST this entity by super PACs. This money funded attack ads and other spending opposing this candidate. The dollars never flowed to the candidate; they funded efforts to defeat them.",
   lobbying_client_spend:
-    "Total amount this client paid registered lobbyists, as reported in Senate LDA quarterly filings. An LDA amount covers every issue on the filing; it is never spend on any single issue, bill or rule.",
+    "Total amount this client spent on lobbying, as reported in Senate LDA quarterly filings. A client that files its own report includes what it paid outside firms in that report. So the total counts the client's own report for a quarter when it filed one, and the outside firms' reports otherwise. An LDA amount covers every issue on the filing; it is never spend on any single issue, bill or rule.",
   joint_fundraising_total:
     "Total raised by joint fundraising committee. Money is split among constituent committees per the JFC agreement.",
   tracked_pac_giving:

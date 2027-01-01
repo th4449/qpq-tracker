@@ -23,6 +23,7 @@ import {
   type IndustryMember,
   type IndustryOutcome,
 } from "@/lib/queries/industry";
+import { getIeCycleLabel } from "@/lib/queries/ie-cycles";
 import { IndustryGraph } from "./IndustryGraph";
 import { formatUsd, METRIC_DESCRIPTIONS, METRIC_LABELS } from "@/lib/utils/money-labels";
 
@@ -142,8 +143,11 @@ export default async function IndustryPage({
 
   const supabase = createServiceClient();
   const network = await getIndustryNetwork(supabase, slug);
-  const narrative = composeIndustryNarrative(network);
   const graphData = await getIndustryGraphData(supabase, network);
+  const ieCycleLabel = network.totals_available
+    ? await getIeCycleLabel(supabase, { sector: slug })
+    : null;
+  const narrative = composeIndustryNarrative(network, ieCycleLabel);
 
   if (network.member_count === 0) notFound();
 
@@ -193,12 +197,14 @@ export default async function IndustryPage({
               value={network.total_independent_expenditures}
               tooltip={METRIC_DESCRIPTIONS.independent_expenditures_supporting}
               tone="ie"
+              note={ieCycleLabel}
             />
             <SummaryTile
               label="IE opposing candidates"
               value={network.total_oppose_spending}
               tooltip={METRIC_DESCRIPTIONS.independent_expenditures_opposing}
               tone="ie_oppose"
+              note={ieCycleLabel}
             />
             <SummaryTile
               label="Transfers to other committees"
@@ -314,11 +320,13 @@ function SummaryTile({
   value,
   tooltip,
   tone,
+  note,
 }: {
   label: string;
   value: number;
   tooltip: string;
   tone: "received" | "given" | "ie" | "ie_oppose" | "warn" | "neutral";
+  note?: string | null;
 }) {
   const toneClass =
     tone === "received" ? "text-blue-700" :
@@ -333,6 +341,7 @@ function SummaryTile({
       <p className={`text-[18px] font-mono ${toneClass}`} title={tooltip}>
         {formatUsd(value)}
       </p>
+      {note && <p className="text-[10px] text-[#94A3B8] mt-0.5">{note}</p>}
     </div>
   );
 }

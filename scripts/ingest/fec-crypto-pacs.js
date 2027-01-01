@@ -97,6 +97,18 @@ async function independentExpenditures(committeeId, cycle, maxPages = 5) {
 
 
 (async () => {
+  // 2026-12-05. This is the first, hand-run copy of the loader. It reads the
+  // 2024 cycle only and has none of the rules that keep refunds, interest,
+  // asset sales, restated lines and a firm's own line beside its partners'
+  // lines out of the gifts. The scheduled loader is
+  // src/lib/ingest/fec-crypto-pacs.ts and the full loader is
+  // scripts/ingest/fec-pac-inflows.js; use one of those. The copy is kept for
+  // reference and runs only when asked for by name.
+  if (!process.argv.includes("--run-legacy-copy")) {
+    console.error("fec-crypto-pacs.js is the old copy of this loader and is not run by default.");
+    console.error("Use scripts/ingest/fec-pac-inflows.js --committee <id> --cycle <year>, or the weekly route.");
+    process.exit(1);
+  }
   console.log("FEC ingest starting ...");
   const cycle = 2024;
 

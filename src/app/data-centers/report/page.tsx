@@ -14,7 +14,7 @@ import { DATA_CENTER_STUDY, breadcrumbs, dataCenterReportNode, graph, openGraphA
 
 const TITLE = "Who Paid for the Data Centers: the full report";
 const DESCRIPTION =
-  "The full QPQ Tracker study of data center political money: who paid, which politicians took it, and the bills, orders and votes that followed in 16 states and Washington, 2023 to 2026. With universe definitions, methods and a verification log. Published October 22, 2026.";
+  "The full QPQ Tracker study of data center political money: who paid, which politicians took it, and the bills, orders and votes that followed in 17 states and Washington, 2023 to 2026. With universe definitions, methods and a verification log. Published October 22, 2026.";
 
 // The card image is defined one segment up (data-centers/opengraph-image.tsx)
 // and would be lost by this page's own openGraph, so it is read from the
@@ -28,7 +28,7 @@ export async function generateMetadata(_props: unknown, parent: ResolvingMetadat
     openGraph: openGraphArticle({
       title: TITLE,
       description:
-        "The study of record: universe definitions, what the database holds, findings for Washington and 16 states, methods, and the verification log behind every figure.",
+        "The study of record: universe definitions, what the database holds, findings for Washington and 17 states, methods, and the verification log behind every figure.",
       publishedTime: DATA_CENTER_STUDY.published,
       modifiedTime: DATA_CENTER_STUDY.modified,
       images,
@@ -43,7 +43,7 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "s-6", label: "6. Findings" },
   { id: "s-6-1", label: "6.1 Federal" },
   { id: "s-6-2", label: "6.2 Virginia" },
-  { id: "s-6-3", label: "6.3 Fifteen more states" },
+  { id: "s-6-3", label: "6.3 Sixteen more states" },
   { id: "s-6-4", label: "6.4 The cross-state pattern" },
   { id: "s-8", label: "8. Methodology and credibility rules" },
   { id: "s-11", label: "11. Verification log" },

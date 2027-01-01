@@ -4,28 +4,54 @@
 // Bill-centric voting visualization: one roll call at a time, yea voters on
 // the left and nay voters on the right, colored by party. All data arrives as
 // props from the server page; choosing a bill or roll call updates the URL so
-// the server re-renders with the new selection.
+// the server re-renders with the new selection. State roll calls arrive with
+// their own chamber label and a flag when only some legislators are stored.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { MemberVote, RollCall, VoteOutcome } from "@/lib/queries/votes";
 import { rollCallKey } from "@/lib/queries/votes";
 
-const PARTY_COLOR: Record<string, string> = {
+// Party keys after normalization. "U" is a party we cannot read: no party on
+// file, or a label outside the three below. It is never counted as Independent.
+type PartyKey = "R" | "D" | "I" | "U";
+const PARTY_ORDER: PartyKey[] = ["R", "D", "I", "U"];
+
+const PARTY_COLOR: Record<PartyKey, string> = {
   R: "#ef4444",
   D: "#3b82f6",
   I: "#a855f7",
+  U: "#94a3b8",
 };
 
-const PARTY_LABEL: Record<string, string> = {
+const PARTY_LABEL: Record<PartyKey, string> = {
   R: "Republican",
   D: "Democrat",
   I: "Independent",
+  U: "Unknown",
 };
+
+// The party field holds "R", "Republican", "REP", "Democratic", null and more.
+function normalizeParty(party: string | null): PartyKey {
+  const p = (party ?? "").trim().toUpperCase();
+  if (p === "R" || p === "REP" || p === "REPUBLICAN") return "R";
+  if (p === "D" || p === "DEM" || p === "DEMOCRAT" || p === "DEMOCRATIC" || p === "DFL") return "D";
+  if (p === "I" || p === "IND" || p === "INDEPENDENT") return "I";
+  return "U";
+}
 
 function chamberLabel(chamber: string): string {
   return chamber.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
+
+// Server-computed details for a state roll call, keyed by rollCallKey.
+export type RollCallInfo = {
+  chamberLabel: string;
+  // True when the votes table holds only some of the chamber's legislators.
+  partial: boolean;
+  // The official tally from the motion text, e.g. "69-3", when it carries one.
+  officialTally: string | null;
+};
 
 function formatDate(iso: string | null): string {
   if (!iso) return "date unknown";
@@ -43,9 +69,20 @@ type Props = {
   rollCalls: RollCall[];
   selectedRoll: RollCall | null;
   members: MemberVote[];
+  // State name for a state bill; null for a bill before Congress.
+  jurisdiction?: string | null;
+  rollCallInfo?: Record<string, RollCallInfo>;
 };
 
-export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, members }: Props) {
+export function BillVoteView({
+  outcomes,
+  selected,
+  rollCalls,
+  selectedRoll,
+  members,
+  jurisdiction = null,
+  rollCallInfo = {},
+}: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -53,6 +90,11 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
   const tooltipRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState("");
   const [hoveredMember, setHoveredMember] = useState<string | null>(null);
+  const isCongress = jurisdiction == null;
+  const labelFor = (rc: RollCall) =>
+    rollCallInfo[rollCallKey(rc)]?.chamberLabel ?? chamberLabel(rc.chamber);
+  const selectedInfo = selectedRoll ? rollCallInfo[rollCallKey(selectedRoll)] ?? null : null;
+  const selectedLabel = selectedRoll ? labelFor(selectedRoll) : "";
 
   function navigate(outcomeId: string, roll?: string) {
     const params = new URLSearchParams();
@@ -80,13 +122,14 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
   }, [members]);
 
   const partyBreakdown = useMemo(() => {
-    const result: Record<string, { yea: number; nay: number }> = {
+    const result: Record<PartyKey, { yea: number; nay: number }> = {
       R: { yea: 0, nay: 0 },
       D: { yea: 0, nay: 0 },
       I: { yea: 0, nay: 0 },
+      U: { yea: 0, nay: 0 },
     };
     for (const m of members) {
-      const p = m.party && m.party in result ? m.party : "I";
+      const p = normalizeParty(m.party);
       if (m.vote_position === "yea") result[p].yea++;
       if (m.vote_position === "nay") result[p].nay++;
     }
@@ -109,7 +152,7 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
     ctx.scale(dpr, dpr);
 
     const sortByParty = (a: MemberVote, b: MemberVote) =>
-      (a.party || "Z").localeCompare(b.party || "Z");
+      PARTY_ORDER.indexOf(normalizeParty(a.party)) - PARTY_ORDER.indexOf(normalizeParty(b.party));
     const yeaVotes = members.filter((v) => v.vote_position === "yea").sort(sortByParty);
     const nayVotes = members.filter((v) => v.vote_position === "nay").sort(sortByParty);
 
@@ -131,7 +174,7 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
     ctx.font = "11px Arial";
     ctx.fillStyle = "#64748b";
     ctx.fillText(
-      `${chamberLabel(selectedRoll.chamber)} roll call ${selectedRoll.roll_number} · ${formatDate(selectedRoll.vote_date)} · ${counts.yea} Yea — ${counts.nay} Nay — ${counts.present + counts.notVoting} Other`,
+      `${selectedLabel} roll call ${selectedRoll.roll_number} · ${formatDate(selectedRoll.vote_date)} · ${counts.yea} Yea, ${counts.nay} Nay, ${counts.present + counts.notVoting} Other${selectedInfo?.partial ? " (legislators in our records only)" : ""}`,
       midX,
       42,
     );
@@ -158,7 +201,7 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
         const row = Math.floor(i / cols);
         const x = midX + direction * (30 + col * dotSpacing);
         const y = startY + 10 + row * dotSpacing;
-        const color = PARTY_COLOR[v.party || "I"] || "#94a3b8";
+        const color = PARTY_COLOR[normalizeParty(v.party)];
         const hovered = v.member_entity_id === hoveredMember;
         ctx.beginPath();
         ctx.fillStyle = hovered ? "#0f172a" : color;
@@ -174,8 +217,11 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
     ctx.textAlign = "left";
     const legendY = height - 15;
     let legendX = 20;
-    for (const [party, color] of Object.entries(PARTY_COLOR)) {
-      ctx.fillStyle = color;
+    const partiesShown = PARTY_ORDER.filter((p) =>
+      members.some((m) => normalizeParty(m.party) === p),
+    );
+    for (const party of partiesShown) {
+      ctx.fillStyle = PARTY_COLOR[party];
       ctx.beginPath();
       ctx.arc(legendX, legendY, 4, 0, Math.PI * 2);
       ctx.fill();
@@ -207,7 +253,8 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
         name.textContent = found.member_name;
         const detail = document.createElement("div");
         detail.className = "text-[#64748B]";
-        detail.textContent = `${found.party || "?"}-${found.state || "?"} · ${found.vote_position.replace(/_/g, " ")}`;
+        const party = normalizeParty(found.party);
+        detail.textContent = `${party === "U" ? "Party unknown" : party}-${found.state || "?"} · ${found.vote_position.replace(/_/g, " ")}`;
         tooltip.append(name, detail);
         tooltip.style.left = `${event.clientX - container.getBoundingClientRect().left + 12}px`;
         tooltip.style.top = `${event.clientY - container.getBoundingClientRect().top - 10}px`;
@@ -231,12 +278,12 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
       canvas.removeEventListener("mousemove", onMouseMove);
       canvas.removeEventListener("click", onClick);
     };
-  }, [selected, selectedRoll, members, hoveredMember, counts, router]);
+  }, [selected, selectedRoll, members, hoveredMember, counts, router, selectedLabel, selectedInfo]);
 
   if (outcomes.length === 0 || !selected) {
     return (
       <div className="text-[#64748B] p-8 text-center border border-dashed border-[#D9DEE4] rounded-lg">
-        No bills with recorded roll-call votes found. Run the congress-votes ingestion pipeline first.
+        No roll-call votes are on file yet.
       </div>
     );
   }
@@ -270,8 +317,9 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
         </select>
       </div>
       <p className="text-[11px] text-[#94A3B8] mb-4">
-        Showing the {outcomes.length} most recently voted bills. Status on record:{" "}
-        {selected.status || "unknown"}.
+        Showing the {outcomes.length} most recently voted bills.{" "}
+        {isCongress ? "This bill is before Congress." : `This is a ${jurisdiction} bill.`} Status on
+        record: {selected.status || "unknown"}.
       </p>
 
       {/* Roll-call picker */}
@@ -284,6 +332,7 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
             {rollCalls.map((rc) => {
               const key = rollCallKey(rc);
               const active = selectedRoll ? rollCallKey(selectedRoll) === key : false;
+              const info = rollCallInfo[key];
               return (
                 <button
                   key={key}
@@ -295,11 +344,13 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
                   }`}
                 >
                   <span className="font-medium">
-                    {chamberLabel(rc.chamber)} #{rc.roll_number}
+                    {labelFor(rc)} #{rc.roll_number}
                   </span>
                   <span className="text-[#94A3B8]"> · {formatDate(rc.vote_date)}</span>
                   <span className="block text-[11px] text-[#64748B]">
-                    {rc.yea} yea — {rc.nay} nay
+                    {info?.partial
+                      ? `${rc.yea} yea, ${rc.nay} nay in our records${info.officialTally ? ` (official ${info.officialTally})` : ""}`
+                      : `${rc.yea} yea, ${rc.nay} nay`}
                   </span>
                 </button>
               );
@@ -310,6 +361,15 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
 
       {selectedRoll ? (
         <>
+          {selectedInfo?.partial && (
+            <p className="text-[12px] text-[#3A3530] bg-[#FBF7EF] border border-[#8B2D1B]/15 rounded-md px-3 py-2 mb-4">
+              Only the {members.length} legislator{members.length === 1 ? "" : "s"} in our records{" "}
+              {members.length === 1 ? "is" : "are"} shown.{" "}
+              {selectedInfo.officialTally
+                ? `The official tally was ${selectedInfo.officialTally}.`
+                : "The official record has the full roll call."}
+            </p>
+          )}
           {/* Summary cards */}
           <div className="grid grid-cols-4 gap-3 mb-4">
             <div className="bg-green-50 rounded-lg p-3 text-center">
@@ -332,7 +392,8 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
 
           {/* Party breakdown */}
           <div className="flex flex-wrap gap-4 mb-4 text-xs">
-            {Object.entries(partyBreakdown).map(([party, { yea, nay }]) => {
+            {PARTY_ORDER.map((party) => {
+              const { yea, nay } = partyBreakdown[party];
               if (yea === 0 && nay === 0) return null;
               return (
                 <div key={party} className="flex items-center gap-2">
@@ -359,8 +420,9 @@ export function BillVoteView({ outcomes, selected, rollCalls, selectedRoll, memb
           </div>
 
           <p className="text-xs text-[#64748B] mt-2">
-            Each dot is one member of Congress. Color indicates party. Hover for details. Click to
-            open the member&rsquo;s profile.
+            Each dot is one {isCongress ? "member of Congress" : "legislator"}. Color indicates
+            party. Gray means party unknown. Hover for details. Click to open the
+            {isCongress ? " member" : " legislator"}&rsquo;s profile.
             {selectedRoll.source_url && (
               <>
                 {" "}

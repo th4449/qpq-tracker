@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { sectorHref } from "@/lib/sector-links";
 import { createServiceClient } from "@/lib/supabase/server";
+import { getIeCycleLabel } from "@/lib/queries/ie-cycles";
 
 // Force dynamic rendering so every request gets fresh data.
 // Regenerated at most hourly (see "Caching" in docs/ENGINEERING.md).
@@ -275,7 +276,9 @@ export default async function SectorsPage() {
       "sector_slug, entity_count, outcome_count, total_donations, total_connections, top_entities, outcomes, type_counts",
     );
 
-  if (cacheErr) console.error("sector_page_cache read error:", cacheErr);
+  // Throw rather than render every sector at zero: ISR would cache the
+  // zeros for an hour. A thrown error keeps the last good page.
+  if (cacheErr) throw new Error(`sector_page_cache read failed: ${cacheErr.message}`);
 
   type CacheRow = {
     sector_slug: string;
@@ -323,6 +326,16 @@ export default async function SectorsPage() {
     };
   });
 
+  // Name the cycles each sector's IE figures cover: most hold only 2024,
+  // and some add part of 2026 to it.
+  const ieCycleLabels = new Map<string, string | null>(
+    await Promise.all(
+      sectorData
+        .filter((sd) => sd.receiptsDefinitionV293 && (sd.ieSupport > 0 || sd.ieOppose > 0))
+        .map(async (sd) => [sd.slug, await getIeCycleLabel(supabase, { sector: sd.slug })] as const),
+    ),
+  );
+
   return (
     <div className="max-w-5xl">
       {/* Page header */}
@@ -361,7 +374,7 @@ export default async function SectorsPage() {
                       <>
                         {" "}&middot;{" "}
                         <span title={RECEIPTS_TOOLTIP_V293}>
-                          {fmtCompact(sector.sectorDonationTotal)} tracked direct receipts
+                          {fmtCompact(sector.sectorDonationTotal)} received from donors outside the sector
                         </span>
                       </>
                     )}
@@ -388,6 +401,9 @@ export default async function SectorsPage() {
                           {fmtCompact(sector.ieOppose)} IE opposing
                         </span>
                       </>
+                    )}
+                    {ieCycleLabels.get(sector.slug) && (
+                      <> ({ieCycleLabels.get(sector.slug)})</>
                     )}
                   </p>
                 </div>
@@ -448,7 +464,7 @@ export default async function SectorsPage() {
                               {" "}&middot;{" "}
                               <span title={RECEIPTS_TOOLTIP_V293}>
                                 {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(entity.total_donations)}{" "}
-                                tracked direct receipts
+                                from donors outside the sector
                               </span>
                             </>
                           )}

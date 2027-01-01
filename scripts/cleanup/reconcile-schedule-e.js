@@ -156,13 +156,13 @@ async function main() {
     const { kept, dropped } = outflows.dedupeScheduleE(fetched.rows, coverage);
     const keptBig = kept.filter((r) => Math.abs(Number(r.expenditure_amount || 0)) >= MIN_AMOUNT);
     const keptIds = new Set(keptBig.map((r) => String(r.sub_id)));
-    const keptSum = kept.reduce((s, r) => s + Math.abs(Number(r.expenditure_amount || 0)), 0);
+    const keptSum = kept.reduce((s, r) => s + Number(r.expenditure_amount || 0), 0);
     const storedIds = new Set(stored.map((r) => String(r.fec_sub_id)));
     const toArchive = stored.filter((r) => !keptIds.has(String(r.fec_sub_id)));
     const toInsert = keptBig.filter((r) => !storedIds.has(String(r.sub_id)));
-    const afterSum = storedSum - toArchive.reduce((s, r) => s + Number(r.amount || 0), 0) + toInsert.reduce((s, r) => s + Math.abs(Number(r.expenditure_amount || 0)), 0);
+    const afterSum = storedSum - toArchive.reduce((s, r) => s + Number(r.amount || 0), 0) + toInsert.reduce((s, r) => s + Number(r.expenditure_amount || 0), 0);
     Object.assign(row, { fecIe: totals?.ie ?? null, lines: fetched.rows.length, keptN: kept.length, keptSum, droppedNotices: dropped.noticeCovered + dropped.noticeMatched, droppedMemo: dropped.memo,
-      archiveN: toArchive.length, archiveSum: toArchive.reduce((s, r) => s + Number(r.amount || 0), 0), insertN: toInsert.length, insertSum: toInsert.reduce((s, r) => s + Math.abs(Number(r.expenditure_amount || 0)), 0), afterSum });
+      archiveN: toArchive.length, archiveSum: toArchive.reduce((s, r) => s + Number(r.amount || 0), 0), insertN: toInsert.length, insertSum: toInsert.reduce((s, r) => s + Number(r.expenditure_amount || 0), 0), afterSum });
     const before = pct(storedSum, row.fecIe); const after = pct(afterSum, row.fecIe);
     const ok = row.fecIe && (after <= 10 || after < before);
     if (fetched.rows.length === 0 && stored.length > 0) row.status = "held: FEC returned no lines";

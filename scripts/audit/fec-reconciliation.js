@@ -38,10 +38,28 @@
 //
 //   Verified: every compared side is under 10%. With no side to compare the
 //     committee gets no reading (fec_verified null) and the page shows no
-//     badge.
+//     badge. The same when the FEC has no totals for the cycle: both sides
+//     used to be compared with $0 and stored as "differed by 100%". And a
+//     committee whose tracked receipts include lump lines from a conduit
+//     (ActBlue, WinRed) is not marked verified however close the sum is: the
+//     lump carries other donors' gifts, some of them unitemized, so a match
+//     can be two errors cancelling (DCCC, 106% on $89.8M of ActBlue lines).
+//     Review of 2026-11-23, L12 and L13.
 //
 // The tracked sums come from fec_reconciliation_tracked_totals (migration
-// 325). The FEC figures come from /v1/committee/<id>/totals/?cycle=<cycle>.
+// 325). The FEC figures are the committee's totals row for the cycle. They are
+// asked for 100 committees at a time from the four totals listings,
+// /v1/totals/pac-party/, /v1/totals/house-senate/, /v1/totals/presidential/
+// and /v1/totals/ie-only/ (Form 5 filers, C9 ids), each of which takes a
+// repeated committee_id. These are the four tables the single-committee route
+// /v1/committee/<id>/totals/?cycle=<cycle> reads from, so a committee none of
+// them returns has no totals for the cycle. The single route was the only one
+// before 2026-11-23 and is still used for a handful of committees and when a
+// listing call fails. It manages about 1,000 committees an hour; asking it
+// about every committee the listings leave out (over a thousand with no 2024
+// totals) stalled the first full run. The two routes were compared on
+// 2026-11-23 and 2026-11-24 on every committee the single route had answered
+// for; the counts are in docs/reports/QPQ-FEC-Reconciliation-2026-11-16.md.
 //
 // STORED ON THE ENTITY (metadata, merged, other keys untouched)
 //
@@ -60,7 +78,7 @@
 // (fec-ai-superpacs.js, dc-payer-pacs-cycle.js).
 //
 // Usage:
-//   node scripts/audit/fec-reconciliation.js                    # every committee with an FEC id, cycle 2024
+//   node scripts/audit/fec-reconciliation.js                    # every pac or organization entity with an FEC id, cycle 2024
 //   node scripts/audit/fec-reconciliation.js --audited          # only committees that carry a stored reading
 //   node scripts/audit/fec-reconciliation.js --cycle 2024
 //   node scripts/audit/fec-reconciliation.js --committee C00867937
@@ -70,16 +88,20 @@
 //   node scripts/audit/fec-reconciliation.js --resume           # skip committees already in today's result log
 //   node scripts/audit/fec-reconciliation.js --report-only      # rebuild the report from the result log
 //   node scripts/audit/fec-reconciliation.js --log <file>       # result log to write or read
+//   node scripts/audit/fec-reconciliation.js --shard 0/3 --log a.jsonl   # one third of the queue; run 1/3 and 2/3
+//                                                                 # beside it, concatenate the logs, then --report-only
 //
 // Output:
 //   logs/fec-reconciliation-<cycle>-<date>.jsonl   one line per committee
 //   docs/reports/QPQ-FEC-Reconciliation.csv        every committee
 //   docs/reports/QPQ-FEC-Reconciliation.md         counts and the 20 largest gaps
 //
-// Requires FEC_API_KEY in .env.local. One call per committee. The key's limit
-// is in the x-ratelimit-limit header (60 a minute on 2026-11-16; the standard
-// key is about 1,000 an hour). Calls are spaced 1.5 seconds apart. A 429
-// waits and retries. 3,250 committees take about 90 minutes.
+// Requires FEC_API_KEY in .env.local. Three calls per 100 committees, plus
+// one for each committee the three did not return. The key's limit is in the
+// x-ratelimit-limit header (60 a minute on 2026-11-16; the standard key is
+// about 1,000 an hour). Calls are spaced 1.5 seconds apart. A 429 waits and
+// retries. Asked for one committee at a time, 9,300 committees took about
+// nine hours; the database writes are now the slower half of a run.
 
 const fs = require("fs");
 const path = require("path");
@@ -88,6 +110,12 @@ const { supabase, sleep, requireEnv } = require("../ingest/_lib");
 const FEC_BASE = "https://api.open.fec.gov/v1";
 const THRESHOLD_PCT = 10;
 const RPC_BATCH = 50;
+// The four totals listings that take a repeated committee_id, and how many
+// committees go in one call (per_page tops out at 100).
+const FEC_BATCH_ENDPOINTS = ["pac-party", "house-senate", "presidential", "ie-only"];
+const FEC_BATCH = 100;
+// Entities stamped at once. Each stamp reads and writes one entity.
+const WRITE_POOL = 6;
 
 const args = process.argv.slice(2);
 const argVal = (flag) => {
@@ -108,6 +136,11 @@ const auditedOnly = args.includes("--audited");
 const force = args.includes("--force");
 const resume = args.includes("--resume");
 const reportOnly = args.includes("--report-only");
+// --shard k/n keeps every n-th committee of the sorted queue, starting at k,
+// so n copies can share the FEC key's 60 calls a minute. Each copy takes its
+// own --log; a shard writes no report.
+const shardArg = (argVal("--shard") || "").match(/^(\d+)\/(\d+)$/);
+const shard = shardArg ? { k: Number(shardArg[1]), n: Number(shardArg[2]) } : null;
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -143,9 +176,25 @@ function sidePct(tracked, fec) {
 // has no totals for the cycle. tracked is a row of
 // fec_reconciliation_tracked_totals.
 function compare(tracked, fecRow) {
-  const row = fecRow || {};
+  if (!fecRow) {
+    return {
+      inflow: null,
+      outflow: null,
+      verified: null,
+      status: "no_fec_totals",
+      basis: `The FEC reports no totals for this committee in the ${cycle} cycle, so nothing was compared`,
+      fec: {
+        has_row: false, receipts: 0, unitemized: 0, itemizable: 0, disbursements: 0,
+        contributions: null, transfers: null, giving: null, independent_expenditures: 0,
+        committee_type: null, designation: null, coverage_end_date: null,
+      },
+    };
+  }
+  const row = fecRow;
   const receipts = Number(row.receipts || 0);
-  const unitemized = Number(row.individual_unitemized_contributions || 0);
+  // A negative unitemized line (refunds outweighing gifts in the period) would
+  // otherwise raise the comparison figure above total receipts.
+  const unitemized = Math.max(0, Number(row.individual_unitemized_contributions || 0));
   const fecItemizable = Math.max(0, receipts - unitemized);
   // Form 3X totals carry the contributions line. Candidate committee totals
   // (Forms 3 and 3P) do not.
@@ -157,7 +206,11 @@ function compare(tracked, fecRow) {
   const inflow = sidePct(tracked.receipts, fecItemizable);
   const outflow = hasGivingLine ? sidePct(tracked.giving, fecGiving) : null;
   const compared = [inflow, outflow].filter((p) => p !== null);
-  const verified = compared.length === 0 ? null : compared.every((p) => p < THRESHOLD_PCT);
+  const passes = compared.length === 0 ? null : compared.every((p) => p < THRESHOLD_PCT);
+  // Conduit lump lines counted as receipts block the verified badge.
+  const conduit = Number(tracked.receipts_conduit || 0);
+  const conduitBlocks = passes === true && conduit > 0;
+  const verified = conduitBlocks ? null : passes;
 
   const inText = inflow === null
     ? "No itemized receipts on either side"
@@ -168,12 +221,16 @@ function compare(tracked, fecRow) {
       ? "no contributions or transfers on either side"
       : `tracked contributions and transfers ${money(tracked.giving)} against FEC contributions to committees plus transfers to affiliates ${money(fecGiving)}`;
 
+  const conduitText = conduitBlocks
+    ? `; ${money(conduit)} of the tracked receipts are lump lines from a conduit that carry other donors' gifts, so the committee is not marked verified until they are set aside`
+    : "";
+
   return {
     inflow,
     outflow,
     verified,
-    status: verified === null ? "nothing_to_compare" : verified ? "verified" : "divergent",
-    basis: `${inText}; ${outText}`,
+    status: conduitBlocks ? "conduit_lines_counted" : verified === null ? "nothing_to_compare" : verified ? "verified" : "divergent",
+    basis: `${inText}; ${outText}${conduitText}`,
     fec: {
       has_row: Boolean(fecRow),
       receipts,
@@ -236,11 +293,9 @@ function outflowCause(t, f, pct) {
 // ---------------------------------------------------------------------------
 // FEC API
 // ---------------------------------------------------------------------------
-async function fetchFecTotals(apiKey, committeeId) {
-  const url = new URL(`${FEC_BASE}/committee/${committeeId}/totals/`);
-  url.searchParams.set("api_key", apiKey);
-  url.searchParams.set("cycle", String(cycle));
-  url.searchParams.set("per_page", "1");
+// One GET with the rate-limit wait and retries. Returns { ok, status, payload }.
+// A 404 is returned, not retried: the caller decides what it means.
+async function fecGet(url, label) {
   let waits = 0;
   for (let attempt = 1; attempt <= 4; attempt++) {
     try {
@@ -253,22 +308,71 @@ async function fetchFecTotals(apiKey, committeeId) {
         waits += 1;
         if (waits > 70) return { ok: false, error: "rate limited for over an hour" };
         const wait = Math.min(Number(r.headers.get("retry-after")) || 60, 600);
-        console.warn(`  429 for ${committeeId}, waiting ${wait}s`);
+        console.warn(`  429 for ${label}, waiting ${wait}s`);
         await sleep(wait * 1000);
         attempt -= 1;
         continue;
       }
+      if (r.status === 404) return { ok: false, status: 404, error: "HTTP 404" };
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const payload = await r.json();
-      return { ok: true, row: (payload.results || [])[0] || null };
+      return { ok: true, status: r.status, payload: await r.json() };
     } catch (e) {
-      console.warn(`  fetch error for ${committeeId} (attempt ${attempt}): ${String(e.message).slice(0, 100)}`);
+      console.warn(`  fetch error for ${label} (attempt ${attempt}): ${String(e.message).slice(0, 100)}`);
       await sleep(5000 * attempt);
     } finally {
       await sleep(sleepMs);
     }
   }
   return { ok: false, error: "fetch failed" };
+}
+
+// One committee's totals row for the cycle. The FEC answers 404 when the
+// committee has no record in the cycle (New Republican Majority Fund,
+// C00300483, last filed in 2008); that is "no totals for the cycle", the same
+// as an empty result, and not a failed fetch.
+async function fetchFecTotals(apiKey, committeeId) {
+  const url = new URL(`${FEC_BASE}/committee/${committeeId}/totals/`);
+  url.searchParams.set("api_key", apiKey);
+  url.searchParams.set("cycle", String(cycle));
+  url.searchParams.set("per_page", "1");
+  const res = await fecGet(url, committeeId);
+  if (res.status === 404) return { ok: true, row: null };
+  if (!res.ok) return { ok: false, error: res.error };
+  return { ok: true, row: (res.payload.results || [])[0] || null };
+}
+
+// The totals rows of up to FEC_BATCH committees, keyed by committee id. A
+// committee missing from the map was returned by none of the four listings
+// and has no totals for the cycle. Null when a call failed, so the caller
+// falls back to single calls for the whole batch.
+async function fetchFecTotalsBatch(apiKey, committeeIds) {
+  const rows = new Map();
+  for (const endpoint of FEC_BATCH_ENDPOINTS) {
+    for (let page = 1; ; page++) {
+      const url = new URL(`${FEC_BASE}/totals/${endpoint}/`);
+      url.searchParams.set("api_key", apiKey);
+      url.searchParams.set("cycle", String(cycle));
+      url.searchParams.set("per_page", String(FEC_BATCH));
+      url.searchParams.set("page", String(page));
+      for (const id of committeeIds) url.searchParams.append("committee_id", id);
+      const res = await fecGet(url, `${endpoint} totals, ${committeeIds.length} committees`);
+      if (!res.ok) return null;
+      for (const row of res.payload.results || []) {
+        if (row.committee_id && Number(row.cycle) === cycle && !rows.has(row.committee_id)) rows.set(row.committee_id, row);
+      }
+      if (page >= (res.payload.pagination?.pages || 1)) break;
+    }
+  }
+  return rows;
+}
+
+// Runs fn over items, at most size at a time.
+async function inPool(items, size, fn) {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) await fn(items[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
 }
 
 // ---------------------------------------------------------------------------
@@ -285,7 +389,9 @@ async function loadCommittees() {
       .order("id")
       .range(from, from + PAGE - 1);
     if (auditedOnly) q = q.not("metadata->fec_divergence_pct", "is", null);
-    else q = q.eq("type", "pac");
+    // Committees stored as organizations (101 of them on 2026-11-23, Bob Casey
+    // for Senate among them) carry FEC ids too.
+    else q = q.in("type", ["pac", "organization"]);
     if (onlyCommittee) q = q.eq("external_ids->>fec_committee_id", onlyCommittee);
     const { data, error } = await q;
     if (error) throw new Error(`loading committees: ${error.message}`);
@@ -338,6 +444,13 @@ async function stamp(entityId, fecId, result, auditedAt) {
       basis: result.basis,
     },
   };
+  // The totals row carries the committee type (H, S and P are candidate
+  // committees; X, Y and Z are party committees). The leaderboard labels and
+  // the sector cards read it, so it is filled in where the entity has none.
+  // The designation (P principal, A authorized, D leadership, J joint
+  // fundraising) is what keeps a leadership PAC out of an industry's totals.
+  if (result.fec.committee_type && !meta.fec_committee_type) next.fec_committee_type = result.fec.committee_type;
+  if (result.fec.designation && !meta.fec_committee_designation) next.fec_committee_designation = result.fec.designation;
   if (result.fec.has_row) {
     next.fec_cycle_totals = {
       ...(meta.fec_cycle_totals && Number(meta.fec_cycle_totals.cycle) === cycle ? meta.fec_cycle_totals : {}),
@@ -395,6 +508,8 @@ function writeReport(rows) {
   const verified = done.filter((r) => r.status === "verified");
   const divergent = done.filter((r) => r.status === "divergent");
   const nothing = done.filter((r) => r.status === "nothing_to_compare");
+  const noTotals = done.filter((r) => r.status === "no_fec_totals");
+  const conduitHeld = done.filter((r) => r.status === "conduit_lines_counted");
   const failed = rows.filter((r) => r.status === "fetch_failed");
   const moved = verified.filter((r) => r.prev_verified !== true);
   const lost = done.filter((r) => r.prev_verified === true && r.status !== "verified");
@@ -445,6 +560,8 @@ function writeReport(rows) {
     `  - giving side only: ${outOnly.length}`,
     `  - both sides: ${both.length}`,
     `- Nothing to compare, no badge: ${nothing.length}`,
+    `- No FEC totals for the cycle, no badge: ${noTotals.length}`,
+    `- Within ${THRESHOLD_PCT}% but conduit lump lines counted as receipts, no badge until they are set aside: ${conduitHeld.length}`,
     `- Verified before, not verified now: ${lost.length}`,
     `- FEC fetch failed, stored reading left as it was: ${failed.length}`,
     "",
@@ -480,6 +597,8 @@ function writeReport(rows) {
   console.log(`  Verified: ${verified.length} (${moved.length} moved to verified)`);
   console.log(`  Differ: ${divergent.length} (receipts only ${inOnly.length}, giving only ${outOnly.length}, both ${both.length})`);
   console.log(`  Nothing to compare: ${nothing.length}`);
+  console.log(`  No FEC totals: ${noTotals.length}`);
+  console.log(`  Held for conduit lump lines: ${conduitHeld.length}`);
   console.log(`  Fetch failed: ${failed.length}`);
   console.log("  CSV: docs/reports/QPQ-FEC-Reconciliation.csv");
   console.log("  MD:  docs/reports/QPQ-FEC-Reconciliation.md");
@@ -508,6 +627,10 @@ async function main() {
   const tracked = await trackedTotals(queue.map((p) => p.id));
   queue.sort((a, b) => (tracked.get(b.id)?.giving || 0) - (tracked.get(a.id)?.giving || 0));
   if (top) queue = queue.slice(0, top);
+  if (shard) {
+    queue = queue.filter((_, i) => i % shard.n === shard.k);
+    console.log(`  Shard ${shard.k} of ${shard.n}: ${queue.length} committees`);
+  }
 
   const already = new Set(resume ? readLog().filter((r) => r.status !== "fetch_failed").map((r) => r.id) : []);
   if (resume) console.log(`  Resuming: ${already.size} committees already in the result log`);
@@ -516,13 +639,13 @@ async function main() {
   const out = dryRun ? null : fs.createWriteStream(logPath, { flags: "a" });
 
   const fecCache = new Map();
-  for (let i = 0; i < queue.length; i++) {
-    const pac = queue[i];
-    if (already.has(pac.id)) continue;
+  const position = new Map(queue.map((p, i) => [p.id, i + 1]));
+  const pending = queue.filter((p) => !already.has(p.id));
+
+  async function handle(pac) {
     const fecId = pac.external_ids.fec_committee_id;
     const t = tracked.get(pac.id);
-    const head = `[${i + 1}/${queue.length}] ${pac.name} (${fecId})`;
-    if (!fecCache.has(fecId)) fecCache.set(fecId, await fetchFecTotals(apiKey, fecId));
+    const head = `[${position.get(pac.id)}/${queue.length}] ${pac.name} (${fecId})`;
     const fec = fecCache.get(fecId);
     const base = {
       id: pac.id,
@@ -536,31 +659,50 @@ async function main() {
     if (!fec.ok || !t) {
       console.log(`${head} FAILED (${fec.ok ? "no tracked totals" : fec.error}), stored reading left as it was`);
       if (out) out.write(JSON.stringify({ ...base, status: "fetch_failed" }) + "\n");
-      continue;
+      return;
     }
     const result = compare(t, fec.row);
     const auditedAt = new Date().toISOString();
-    console.log(
+    const line =
       `${head} receipts ${money(t.receipts)} vs ${money(result.fec.itemizable)} (${result.inflow ?? "n/a"}%), ` +
-      `giving ${money(t.giving)} vs ${result.fec.giving === null ? "n/a" : money(result.fec.giving)} (${result.outflow ?? "n/a"}%) ${result.status}`,
-    );
-    if (!dryRun) {
-      try {
-        await stamp(pac.id, fecId, result, auditedAt);
-      } catch (e) {
-        console.log(`  WRITE FAILED: ${e.message}`);
-        out.write(JSON.stringify({ ...base, status: "fetch_failed" }) + "\n");
-        continue;
-      }
-      out.write(JSON.stringify({
-        ...base, status: result.status, verified: result.verified, inflow: result.inflow, outflow: result.outflow,
-        basis: result.basis, audited_at: auditedAt, tracked: t, fec: result.fec,
-      }) + "\n");
+      `giving ${money(t.giving)} vs ${result.fec.giving === null ? "n/a" : money(result.fec.giving)} (${result.outflow ?? "n/a"}%) ${result.status}`;
+    if (dryRun) {
+      console.log(line);
+      return;
     }
+    try {
+      await stamp(pac.id, fecId, result, auditedAt);
+    } catch (e) {
+      console.log(`${line}\n  WRITE FAILED: ${e.message}`);
+      out.write(JSON.stringify({ ...base, status: "fetch_failed" }) + "\n");
+      return;
+    }
+    console.log(line);
+    out.write(JSON.stringify({
+      ...base, status: result.status, verified: result.verified, inflow: result.inflow, outflow: result.outflow,
+      basis: result.basis, audited_at: auditedAt, tracked: t, fec: result.fec,
+    }) + "\n");
+  }
+
+  for (let b = 0; b < pending.length; b += FEC_BATCH) {
+    const chunk = pending.slice(b, b + FEC_BATCH);
+    const ids = [...new Set(chunk.map((p) => p.external_ids.fec_committee_id))].filter((id) => !fecCache.has(id));
+    // The listings cost one call each, so a few committees are cheaper asked
+    // for singly.
+    if (ids.length > FEC_BATCH_ENDPOINTS.length) {
+      const rows = await fetchFecTotalsBatch(apiKey, ids);
+      if (rows) for (const id of ids) fecCache.set(id, { ok: true, row: rows.get(id) || null });
+      else console.warn("  batch totals failed, asking for each committee singly");
+    }
+    for (const id of ids) {
+      if (!fecCache.has(id)) fecCache.set(id, await fetchFecTotals(apiKey, id));
+    }
+    await inPool(chunk, WRITE_POOL, handle);
   }
   if (out) {
     await new Promise((resolve) => out.end(resolve));
-    writeReport(readLog());
+    if (shard) console.log("  Shard done. Concatenate the shard logs and run --report-only for the report.");
+    else writeReport(readLog());
   }
 }
 

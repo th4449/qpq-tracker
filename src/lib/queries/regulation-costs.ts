@@ -27,6 +27,10 @@
 //
 // lobbied_for is direction-neutral: an LDA filing says a client lobbied on
 // an issue, not which way.
+//
+// Every read throws on an RPC error. /regulations is ISR (revalidate 3600),
+// and returning zeros or [] cached an outage as real zeros for an hour. A
+// thrown error renders uncached, and ISR keeps serving the last good page.
 
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -137,10 +141,8 @@ function toPositionType(v: unknown): PositionType {
 export async function getRegulationLobbyingStats(): Promise<RegulationLobbyingStats> {
   const supabase = createServiceClient();
   const { data, error } = await supabase.rpc("get_regulation_lobbying_stats");
-  if (error) {
-    console.error("get_regulation_lobbying_stats:", error.message);
-    return EMPTY_STATS;
-  }
+  if (error) throw new Error(`get_regulation_lobbying_stats failed: ${error.message}`);
+  if (!data) return EMPTY_STATS;
   const r = (data ?? {}) as Record<string, unknown>;
   return {
     documentCount: num(r.document_count),
@@ -169,10 +171,7 @@ export async function getMostLobbiedRegulations(
   const { data, error } = await supabase.rpc("get_most_lobbied_regulations", {
     p_limit: limit,
   });
-  if (error) {
-    console.error("get_most_lobbied_regulations:", error.message);
-    return [];
-  }
+  if (error) throw new Error(`get_most_lobbied_regulations failed: ${error.message}`);
 
   type Row = {
     family_key: string;
@@ -235,10 +234,7 @@ export async function getMostLobbiedRegulations(
 export async function getSectorLobbyingSummaries(): Promise<SectorLobbyingSummary[]> {
   const supabase = createServiceClient();
   const { data, error } = await supabase.rpc("get_regulation_sector_lobbying");
-  if (error) {
-    console.error("get_regulation_sector_lobbying:", error.message);
-    return [];
-  }
+  if (error) throw new Error(`get_regulation_sector_lobbying failed: ${error.message}`);
 
   type Row = {
     sector: string;

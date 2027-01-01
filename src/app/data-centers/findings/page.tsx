@@ -1,6 +1,6 @@
 // src/app/data-centers/findings/page.tsx
 // Section 6 of the data center study (the findings: federal, Virginia, the
-// fifteen other states, and the cross-state pattern), rendered on its own
+// sixteen other states, and the cross-state pattern), rendered on its own
 // from docs/reports/QPQ-Data-Center-Study.md so a reader can go straight to
 // what was found without the inventory and method sections around it.
 
@@ -15,7 +15,7 @@ import { DATA_CENTER_STUDY, DATA_CENTER_STUDY_ID, ORG_ID, SITE_URL, breadcrumbs,
 
 const TITLE = "Data center money: the findings, federal and state by state";
 const DESCRIPTION =
-  "What the data center study found in Washington and 16 states: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the sales-tax exemptions, gas plants, tariffs and vetoes that followed. Section 6 of the QPQ Tracker report.";
+  "What the data center study found in Washington and 17 states: the utilities and hyperscalers that paid, the governors, legislators and commissioners who took it, and the sales-tax exemptions, gas plants, tariffs and vetoes that followed. Section 6 of the QPQ Tracker report.";
 
 // The card image is defined one segment up (data-centers/opengraph-image.tsx)
 // and would be lost by this page's own openGraph, so it is read from the
@@ -92,7 +92,7 @@ export default function DataCenterFindingsPage() {
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-[12px]">
           {[
-            ["#s-6-1", "Federal"], ["#s-6-2", "Virginia"], ["#s-6-3", "Fifteen states"], ["#s-6-4", "The pattern"],
+            ["#s-6-1", "Federal"], ["#s-6-2", "Virginia"], ["#s-6-3", "Sixteen states"], ["#s-6-4", "The pattern"],
           ].map(([h, l]) => (
             <a key={h} href={h} className="px-3 py-1.5 rounded-full border border-[#D9DEE4] bg-white text-[#1A3656] hover:border-[#1A3656]">
               {l}

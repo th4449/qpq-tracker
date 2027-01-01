@@ -71,6 +71,20 @@ for any work on the site.
    resolves and contains the cited fact before saving it as a
    `description_source`.
 
+8. **One counting rule for every total.** A donation row counts in a
+   total when `qpq_donation_countable(metadata, side)` says so. `side` is
+   `'given'` for the giver's totals and `'received'` for the recipient's;
+   each unverified-match flag is applied to its own side only. The
+   TypeScript mirror is `isExcludedDonationRow` in
+   `src/lib/queries/donations.ts`. A new SQL function or query that sums
+   donations uses these and nothing else, so the same entity shows the
+   same number on its page, the leaderboards, the homepage and the
+   industry pages. Contributions, independent expenditures for,
+   independent expenditures against, spending with no for-or-against code
+   and electioneering ads are five separate figures and are never added.
+   `scripts/audit/totals-agree.js` checks the leaderboards against the
+   entity pages (migration 338, review of 2026-11-23).
+
 ## Stack
 
 - Next.js 14 (App Router), TypeScript strict mode

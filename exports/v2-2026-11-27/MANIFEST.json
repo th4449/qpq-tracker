@@ -1,0 +1,765 @@
+{
+  "name": "QPQ Tracker data export",
+  "version": "v2",
+  "snapshot_started_utc": "2026-11-27T05:13:17.125Z",
+  "snapshot_finished_utc": "2026-11-27T05:23:34.690Z",
+  "code_commit": "b2a28e867dfdf99e4db3cbb928ebb6cff829fab8",
+  "latest_migration_file": "364_contributor_id_must_agree_with_the_name.sql",
+  "live_records": 1964660,
+  "archived_records": 164791,
+  "entities": 537660,
+  "entity_merges": 58293,
+  "entity_redirects": 1558,
+  "by_status": [
+    {
+      "key": "counted",
+      "rows": 1704125,
+      "amount": 15646469751.78
+    },
+    {
+      "key": "excluded",
+      "rows": 187179,
+      "amount": 1525231039.11
+    },
+    {
+      "key": "counted_on_one_side",
+      "rows": 73356,
+      "amount": 275843889.25
+    }
+  ],
+  "by_exclusion_rule": [
+    {
+      "key": "memo_or_conduit_line",
+      "rows": 169655,
+      "amount": 1177639793.93
+    },
+    {
+      "key": "giver_matched_by_name_only",
+      "rows": 73365,
+      "amount": 264278864.47
+    },
+    {
+      "key": "quarantined",
+      "rows": 17379,
+      "amount": 295731262.64
+    },
+    {
+      "key": "self_transfer",
+      "rows": 145,
+      "amount": 51859982.54
+    },
+    {
+      "key": "recipient_matched_by_name_only",
+      "rows": 107,
+      "amount": 12415873.64
+    }
+  ],
+  "quarantined_by_reference": [
+    {
+      "key": "354",
+      "rows": 4472,
+      "amount": 44663813.6
+    },
+    {
+      "key": "356",
+      "rows": 4264,
+      "amount": 27924304.27
+    },
+    {
+      "key": "361",
+      "rows": 3857,
+      "amount": 20958906.92
+    },
+    {
+      "key": "353",
+      "rows": 1518,
+      "amount": 23241308.08
+    },
+    {
+      "key": "359",
+      "rows": 835,
+      "amount": 5892484.51
+    },
+    {
+      "key": "scripts/ingest/fec-bulk-pas2.js --set-aside-surplus",
+      "rows": 796,
+      "amount": 3743390.66
+    },
+    {
+      "key": "scripts/cleanup/quarantine-non-contribution-receipts.js",
+      "rows": 794,
+      "amount": 100745190.77
+    },
+    {
+      "key": "362",
+      "rows": 556,
+      "amount": 6170205.53
+    },
+    {
+      "key": "350",
+      "rows": 96,
+      "amount": 271000
+    },
+    {
+      "key": "351",
+      "rows": 32,
+      "amount": 87000
+    },
+    {
+      "key": "327_reattach_same_named_committee_rows",
+      "rows": 31,
+      "amount": 3886357.77
+    },
+    {
+      "key": "352",
+      "rows": 27,
+      "amount": 8420000
+    },
+    {
+      "key": "358",
+      "rows": 26,
+      "amount": 92500
+    },
+    {
+      "key": "357",
+      "rows": 20,
+      "amount": 517300
+    },
+    {
+      "key": "345",
+      "rows": 15,
+      "amount": 943100
+    },
+    {
+      "key": "fec-bulk-pas2 review fix 2026-11-20",
+      "rows": 11,
+      "amount": 17500
+    },
+    {
+      "key": "scripts/cleanup/quarantine-pas2-memo-copies.js",
+      "rows": 9,
+      "amount": 14000
+    },
+    {
+      "key": "2026-11-21 accuracy audit",
+      "rows": 6,
+      "amount": 21418316.31
+    },
+    {
+      "key": "336",
+      "rows": 5,
+      "amount": 18500
+    },
+    {
+      "key": "360",
+      "rows": 2,
+      "amount": 600000
+    },
+    {
+      "key": "300_entity_merges_and_candidate_links",
+      "rows": 2,
+      "amount": 8000000
+    },
+    {
+      "key": "328_trump_bilirakis_entity_and_memo_lines",
+      "rows": 2,
+      "amount": 7000000
+    },
+    {
+      "key": "340",
+      "rows": 1,
+      "amount": 10102784.22
+    },
+    {
+      "key": "331_inaugural_rows_from_form_13",
+      "rows": 1,
+      "amount": 1000000
+    },
+    {
+      "key": "339",
+      "rows": 1,
+      "amount": 3300
+    }
+  ],
+  "archived_by_reference": [
+    {
+      "key": "migration 256",
+      "rows": 141086,
+      "amount": 735948387.56,
+      "example": "migration 256: FEC JFC memo receipt (type 15J) repeating the donor's stored gift to joint fundraising committee C00873893"
+    },
+    {
+      "key": "reconcile-schedule-e 2024",
+      "rows": 7231,
+      "amount": 916596389.47,
+      "example": "reconcile-schedule-e 2024: stored line is not a kept periodic-report line (24/48-hour notice, memo line, or a line the FEC no longer carries)"
+    },
+    {
+      "key": "migration 250",
+      "rows": 4335,
+      "amount": 36332823.98,
+      "example": "migration 250: recipient-side or legacy copy of a PAC's own filed Schedule B line (kept row <id>, same PAC, recipient family and amount, 15 days apart; source fec_individual_donors)"
+    },
+    {
+      "key": "migration 255",
+      "rows": 3578,
+      "amount": 293858144.31,
+      "example": "migration 255: FEC Schedule A F3X line 17 is not a contribution (looked up at the FEC by sub_id)"
+    },
+    {
+      "key": "migration 349",
+      "rows": 2820,
+      "amount": 54705172.78,
+      "example": "migration 349: legacy fec_pac_disbursements row (one page of the payer's schedule, recipient matched by name) on a payer whose own schedule for the cycle is stored with FEC line ids"
+    },
+    {
+      "key": "cross-filer rule",
+      "rows": 1655,
+      "amount": 9290688.02,
+      "example": "cross-filer rule: recipient-side copy replaced by the payer's own Schedule B line (fec_sub_id 4072720231758134716)"
+    },
+    {
+      "key": "migration 203",
+      "rows": 1240,
+      "amount": 4412300,
+      "example": "migration 203: 2024 giving by a study payer PAC duplicated by its complete payer-side Schedule B (source fec_pac_inflows)"
+    },
+    {
+      "key": "migration 254",
+      "rows": 1080,
+      "amount": 10451880,
+      "example": "migration 254: legacy fec_pac_disbursements row (one page of Schedule B, recipient matched by name) on a PAC whose own complete Schedule B for the cycle is stored"
+    },
+    {
+      "key": "migration 253",
+      "rows": 1018,
+      "amount": 12465805.85,
+      "example": "migration 253: recipient-side or legacy copy of a PAC's own filed Schedule B line, found after the 251/252 merges (kept row <id>, same PAC, recipient family and amount, 19 days apart; source fec_pac_inflows)"
+    },
+    {
+      "key": "migration 282",
+      "rows": 321,
+      "amount": 35876922.76,
+      "example": "migration 282: DCCC account row (duplicate load: the same FEC transaction is already under the surviving row)"
+    },
+    {
+      "key": "migration 251",
+      "rows": 164,
+      "amount": 18103948.16,
+      "example": "migration 251: same FEC transaction already stored on the canonical committee row (C00075820); twin copy archived before the merge"
+    },
+    {
+      "key": "migration 279",
+      "rows": 140,
+      "amount": 279673041.62,
+      "example": "migration 279: refund, chargeback or zero-amount placeholder filed as a contribution"
+    },
+    {
+      "key": "migration 236",
+      "rows": 79,
+      "amount": 173858.48,
+      "example": "migration 236: Louisiana Ethics OTHER line is not a contribution (Interest Income)"
+    },
+    {
+      "key": "migration 300",
+      "rows": 21,
+      "amount": 36977120.39,
+      "example": "migration 300: Fairshake (C00835959) loaded as an FEC contributor organization; its 6 rows are the same FEC transactions already under the committee (duplicate load: the same FEC transaction is already under the survivin"
+    },
+    {
+      "key": "migration 252",
+      "rows": 17,
+      "amount": 537510.36,
+      "example": "migration 252: same FEC transaction already stored on the canonical committee row (C00815621); twin copy archived before the merge"
+    },
+    {
+      "key": "migration 267",
+      "rows": 6,
+      "amount": 2823300,
+      "example": "migration 267: the same Cal-Access transaction (filer, transaction id, date, amount) reported in two filings; the later filing's row is kept"
+    }
+  ],
+  "merges_by_reference": [
+    {
+      "key": "149",
+      "rows": 56641,
+      "amount": 0
+    },
+    {
+      "key": "160",
+      "rows": 406,
+      "amount": 0
+    },
+    {
+      "key": "279",
+      "rows": 286,
+      "amount": 0
+    },
+    {
+      "key": "202",
+      "rows": 156,
+      "amount": 0
+    },
+    {
+      "key": "252",
+      "rows": 131,
+      "amount": 0
+    },
+    {
+      "key": "350",
+      "rows": 120,
+      "amount": 0
+    },
+    {
+      "key": "(no reference)",
+      "rows": 117,
+      "amount": 0
+    },
+    {
+      "key": "251",
+      "rows": 109,
+      "amount": 0
+    },
+    {
+      "key": "300",
+      "rows": 75,
+      "amount": 0
+    },
+    {
+      "key": "214",
+      "rows": 72,
+      "amount": 0
+    },
+    {
+      "key": "282",
+      "rows": 60,
+      "amount": 0
+    },
+    {
+      "key": "281",
+      "rows": 56,
+      "amount": 0
+    },
+    {
+      "key": "351",
+      "rows": 45,
+      "amount": 0
+    },
+    {
+      "key": "172",
+      "rows": 6,
+      "amount": 0
+    },
+    {
+      "key": "358",
+      "rows": 4,
+      "amount": 0
+    },
+    {
+      "key": "162",
+      "rows": 2,
+      "amount": 0
+    },
+    {
+      "key": "267",
+      "rows": 2,
+      "amount": 0
+    },
+    {
+      "key": "248",
+      "rows": 2,
+      "amount": 0
+    },
+    {
+      "key": "347",
+      "rows": 1,
+      "amount": 0
+    },
+    {
+      "key": "221",
+      "rows": 1,
+      "amount": 0
+    },
+    {
+      "key": "235",
+      "rows": 1,
+      "amount": 0
+    }
+  ],
+  "by_source": [
+    {
+      "key": "fec_pac_inflows",
+      "rows": 1155569,
+      "amount": 12348419375,
+      "with_fec_line_id": 1155569,
+      "with_any_filing_id": 1155569
+    },
+    {
+      "key": "fec_pac_outflows",
+      "rows": 340647,
+      "amount": 2815383428.92,
+      "with_fec_line_id": 340646,
+      "with_any_filing_id": 340647
+    },
+    {
+      "key": "fec_individual_donors",
+      "rows": 211705,
+      "amount": 802690589.92,
+      "with_fec_line_id": 211705,
+      "with_any_filing_id": 211705
+    },
+    {
+      "key": "conduit_reingest",
+      "rows": 183097,
+      "amount": 9372853.47,
+      "with_fec_line_id": 183097,
+      "with_any_filing_id": 183097
+    },
+    {
+      "key": "la_ethics",
+      "rows": 13060,
+      "amount": 33592645.22,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 13060
+    },
+    {
+      "key": "fec_legacy_docquery",
+      "rows": 11501,
+      "amount": 111634248.39,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 11501
+    },
+    {
+      "key": "tx_tec",
+      "rows": 8548,
+      "amount": 314556355.56,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 8548
+    },
+    {
+      "key": "ca_calaccess",
+      "rows": 5882,
+      "amount": 190524972.98,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 5882
+    },
+    {
+      "key": "(none)",
+      "rows": 5860,
+      "amount": 82312930.17,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 5798
+    },
+    {
+      "key": "ga_gtcfc",
+      "rows": 4879,
+      "amount": 6729585.91,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 4879
+    },
+    {
+      "key": "il_isbe",
+      "rows": 3615,
+      "amount": 196985284.78,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 3615
+    },
+    {
+      "key": "az_sos",
+      "rows": 3152,
+      "amount": 9809322.14,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 3152
+    },
+    {
+      "key": "pa_dos",
+      "rows": 3145,
+      "amount": 72170736.6,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 3145
+    },
+    {
+      "key": "vpap",
+      "rows": 2523,
+      "amount": 90853502,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 2523
+    },
+    {
+      "key": "mi_mitn",
+      "rows": 1992,
+      "amount": 9461676.95,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 1992
+    },
+    {
+      "key": "wi_cfis",
+      "rows": 1909,
+      "amount": 798279,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 1909
+    },
+    {
+      "key": "in_ied",
+      "rows": 1894,
+      "amount": 18319593.73,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 1894
+    },
+    {
+      "key": "tn_tref",
+      "rows": 1669,
+      "amount": 2614687.21,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 1669
+    },
+    {
+      "key": "or_orestar",
+      "rows": 1399,
+      "amount": 33984643.07,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 1399
+    },
+    {
+      "key": "fec_dark_money_f5",
+      "rows": 993,
+      "amount": 70686163.08,
+      "with_fec_line_id": 993,
+      "with_any_filing_id": 993
+    },
+    {
+      "key": "nc_sbe",
+      "rows": 668,
+      "amount": 571006.85,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 668
+    },
+    {
+      "key": "mn_cfb",
+      "rows": 325,
+      "amount": 318005,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 325
+    },
+    {
+      "key": "oh_sos",
+      "rows": 265,
+      "amount": 423164.97,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 265
+    },
+    {
+      "key": "fec_employer_giving",
+      "rows": 240,
+      "amount": 308844.51,
+      "with_fec_line_id": 240,
+      "with_any_filing_id": 240
+    },
+    {
+      "key": "cal_access",
+      "rows": 40,
+      "amount": 22621655.34,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 40
+    },
+    {
+      "key": "fec_seed",
+      "rows": 22,
+      "amount": 112408743.06,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 22
+    },
+    {
+      "key": "fec_dark_money_f9",
+      "rows": 20,
+      "amount": 6398067.76,
+      "with_fec_line_id": 20,
+      "with_any_filing_id": 20
+    },
+    {
+      "key": "fec_form_13",
+      "rows": 12,
+      "amount": 11449000.01,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 12
+    },
+    {
+      "key": "irs_8872",
+      "rows": 11,
+      "amount": 51742000,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 11
+    },
+    {
+      "key": "fec_schedule_e_api",
+      "rows": 8,
+      "amount": 10041118.54,
+      "with_fec_line_id": 8,
+      "with_any_filing_id": 8
+    },
+    {
+      "key": "seed_agriculture",
+      "rows": 6,
+      "amount": 3100000,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 0
+    },
+    {
+      "key": "seed_insider_trading",
+      "rows": 2,
+      "amount": 70000,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 0
+    },
+    {
+      "key": "irs_form_990",
+      "rows": 1,
+      "amount": 5192200,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 1
+    },
+    {
+      "key": "seed_thin_sectors",
+      "rows": 1,
+      "amount": 2000000,
+      "with_fec_line_id": 0,
+      "with_any_filing_id": 0
+    }
+  ],
+  "records_with_fec_line_id": 1892278,
+  "records_with_no_filing_id": 71,
+  "files": [
+    {
+      "file": "archived-records.csv.gz",
+      "rows": 164791,
+      "bytes": 21513479,
+      "sha256": "04c6e7754e90b38a9fd9acf27cb26a46220d74adb279d6ac92eca7c441103025"
+    },
+    {
+      "file": "donations-0.csv.gz",
+      "rows": 126841,
+      "bytes": 15889282,
+      "sha256": "36d6b325e43e3f663e3b0b66e28a948a2887b498597b9c26a8c49a6813675f6e"
+    },
+    {
+      "file": "donations-1.csv.gz",
+      "rows": 125109,
+      "bytes": 15677624,
+      "sha256": "c5487a823f1011ae125d152208f5b3994913720fcd44f7ad1806f2aae5fd0336"
+    },
+    {
+      "file": "donations-2.csv.gz",
+      "rows": 125101,
+      "bytes": 15701293,
+      "sha256": "a80c38989836819c3b9d95f3effe76b7bf25893799e5e2e075ea5901d8ecd7f8"
+    },
+    {
+      "file": "donations-3.csv.gz",
+      "rows": 123556,
+      "bytes": 15510501,
+      "sha256": "09e719b5c0b502b2303a6d41ac697f77b8df98416719b9b15651372467151486"
+    },
+    {
+      "file": "donations-4.csv.gz",
+      "rows": 123787,
+      "bytes": 15568178,
+      "sha256": "7c8a811fc186e9985c8cec777bf8547958be9c953d770baf1b55f101f1f78493"
+    },
+    {
+      "file": "donations-5.csv.gz",
+      "rows": 122908,
+      "bytes": 15448721,
+      "sha256": "f9ffe053ca80bf5b7d8465ee640ec716bdf9f1e5f97cc6e2385beabc7bf4567d"
+    },
+    {
+      "file": "donations-6.csv.gz",
+      "rows": 122625,
+      "bytes": 15412885,
+      "sha256": "862bcf27e16ba3336281c995abf8b3438f0bd3296e1eae3e41917c152878d486"
+    },
+    {
+      "file": "donations-7.csv.gz",
+      "rows": 122763,
+      "bytes": 15435402,
+      "sha256": "cbf2c3d593cd414ae443fecbaed41784d69dc4cdb5272cbe29921a7961ed6c90"
+    },
+    {
+      "file": "donations-8.csv.gz",
+      "rows": 122000,
+      "bytes": 15334796,
+      "sha256": "7e56d9276e058f9a93d2e68eec68321c0068766d424cc8be18165ea881a9355f"
+    },
+    {
+      "file": "donations-9.csv.gz",
+      "rows": 122096,
+      "bytes": 15352146,
+      "sha256": "643dd4f91d2314517f9b21bfcc174ffbb98597932c37710825e76f5f20d0877f"
+    },
+    {
+      "file": "donations-a.csv.gz",
+      "rows": 121707,
+      "bytes": 15302642,
+      "sha256": "5b4aaa303b871f7c8d27bd4b0584359cd36cf0357adbbd3724a74e126b6cdc93"
+    },
+    {
+      "file": "donations-b.csv.gz",
+      "rows": 122081,
+      "bytes": 15356892,
+      "sha256": "ff0b29d102cea06123dde02f923f7313dac4e155fe7ac6d71b2129447d44bc2b"
+    },
+    {
+      "file": "donations-c.csv.gz",
+      "rows": 121198,
+      "bytes": 15249870,
+      "sha256": "86d60a1895f1e2e5055efcbe1c04a0ef86869e732fe2f3984436c2e70842cda3"
+    },
+    {
+      "file": "donations-d.csv.gz",
+      "rows": 121154,
+      "bytes": 15233745,
+      "sha256": "ac8ea36400ef877c6049231da9bc02e43c22d0c4b00cafe110892e0269f34b42"
+    },
+    {
+      "file": "donations-e.csv.gz",
+      "rows": 120761,
+      "bytes": 15184362,
+      "sha256": "abdf32e6d120423bdaee462ae85c1c11ef78ec830fdfccee792ea94d5f0d519b"
+    },
+    {
+      "file": "donations-f.csv.gz",
+      "rows": 120973,
+      "bytes": 15223906,
+      "sha256": "23ef1a403b49aa9c521d72a3721d9f5ccd6ddba3692f04f1b24c9d337d20335a"
+    },
+    {
+      "file": "entities.csv.gz",
+      "rows": 537660,
+      "bytes": 17519329,
+      "sha256": "454b7edca59746b05b970a4a83a5b29abbe01d25b78615c2b89ccf5aeef07e55"
+    },
+    {
+      "file": "entity_merges.csv",
+      "rows": 58293,
+      "bytes": 7566848,
+      "sha256": "a1de91309756711186c64f29f1244d0ec7f6881f054c4e023136d5e0a572130c"
+    },
+    {
+      "file": "fec_id_corrections.csv",
+      "rows": 210,
+      "bytes": 69039,
+      "sha256": "e16300a94e619c622b68147268e8610c2f3d828432c647dfb5dcca62bbae4c4c"
+    },
+    {
+      "file": "repeated_rows_log.csv",
+      "rows": 39999,
+      "bytes": 7583037,
+      "sha256": "d42101e6664b30dad719c2ce994d2eb50fe3523d57d7dd9e5e63e5e7eb7fbd2e"
+    },
+    {
+      "file": "RULES.md",
+      "rows": null,
+      "bytes": 19894,
+      "sha256": "1e71a9dc50e749c0d07fc51b3dbeb9b0b8df7bf62483bd1b96261c5b1a261400"
+    }
+  ]
+}

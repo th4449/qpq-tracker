@@ -133,56 +133,22 @@ async function fecFetchAll(endpoint, params = {}) {
 // Resolve a candidate to an existing entity
 // ---------------------------------------------------------------------------
 
-async function resolveCandidateEntity(name, state, party, fecCandidateId) {
-  // Try by FEC candidate ID first
+async function resolveCandidateEntity(name, state, fecCandidateId) {
+  let query = supabase.from("entities").select("id").eq("type", "person");
   if (fecCandidateId) {
-    const { data: fecRows } = await supabase
-      .from("entities")
-      .select("id, name, metadata")
-      .eq("type", "person")
-      .filter("metadata->>fec_candidate_id", "eq", fecCandidateId)
-      .limit(1);
-    if (fecRows && fecRows.length === 1) return fecRows[0];
+    if (!/^[HSP]\d[A-Z0-9]{7}$/.test(fecCandidateId)) return null;
+    query = query.or([
+      `external_ids.cs.{"fec_candidate_id":"${fecCandidateId}"}`,
+      `external_ids.cs.{"fec_candidate_ids":["${fecCandidateId}"]}`,
+      `metadata->>fec_candidate_id.eq.${fecCandidateId}`,
+    ].join(","));
+  } else {
+    if (!name || !state) return null;
+    query = query.eq("name", name).eq("metadata->>state", state);
   }
-
-  // Try exact name match
-  if (!name) return null;
-  const { data: nameRows } = await supabase
-    .from("entities")
-    .select("id, name, metadata")
-    .eq("type", "person")
-    .ilike("name", `%${name}%`)
-    .limit(10);
-
-  if (nameRows && nameRows.length === 1) return nameRows[0];
-
-  // Filter by state if multiple matches
-  if (nameRows && nameRows.length > 1 && state) {
-    const stateMatch = nameRows.find(
-      (e) => e.metadata?.state === state
-    );
-    if (stateMatch) return stateMatch;
-  }
-
-  // Try last name only
-  const parts = name.split(/[\s,]+/);
-  const lastName = parts[parts.length - 1] || parts[0];
-  if (!lastName || lastName.length < 3) return null;
-
-  const { data: lastRows } = await supabase
-    .from("entities")
-    .select("id, name, metadata")
-    .eq("type", "person")
-    .ilike("name", `%${lastName}%`)
-    .limit(10);
-
-  if (lastRows && lastRows.length === 1) return lastRows[0];
-  if (lastRows && lastRows.length > 1 && state) {
-    const match = lastRows.find((e) => e.metadata?.state === state);
-    if (match) return match;
-  }
-
-  return null;
+  const { data, error } = await query.limit(2);
+  if (error) throw error;
+  return data?.length === 1 ? data[0] : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -537,7 +503,7 @@ async function main() {
       let candidateId = result.candidate_entity_id;
       if (!candidateId) {
         const entity = await resolveCandidateEntity(
-          result.name, result.state, result.party, result.fec_candidate_id
+          result.name, result.state, result.fec_candidate_id
         );
         if (!entity) {
           skipped++;

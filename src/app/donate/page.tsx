@@ -68,6 +68,19 @@ export default function DonatePage() {
           type="donation_form"
           enable-auto-scroll="true"
         />
+        {/* Always visible, so a blocked or failed widget still leaves a way to give. */}
+        <p className="text-sm text-[hsl(var(--aca-muted))] mt-4">
+          Form not loading?{" "}
+          <a
+            href="https://donorbox.org/help-purchasingpolicy-org-expand"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[hsl(var(--aca-blue))] hover:underline"
+          >
+            Donate on Donorbox
+          </a>
+          .
+        </p>
       </div>
 
       {/* Footer note */}
