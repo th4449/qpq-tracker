@@ -34,11 +34,13 @@ const ENDPOINTS: Endpoint[] = [
   },
   {
     path: "/api/v1/graph",
-    summary: "The aggregated donor, PAC, and recipient flow graph used by the money-flow diagram.",
+    summary: "The money graph in two shapes. By default, the largest donor-recipient pairs, with entity UUIDs as node ids. With view=stages, one sector's tracked money by stage, as used by the money-flow diagram: donors, sector PACs, recipients and votes. In that shape the smaller names in each column are folded into counted remainder nodes, so the amounts sum to the totals object, and node ids carry a role prefix. That shape also carries an employees object: gifts from people who report a listed sector company as their employer, by company and kind of recipient. It is their own money and is not part of the nodes, edges or totals.",
     params: [
-      { name: "sector", note: "sector tag, for example crypto" },
-      { name: "party", note: "D or R, filters person entities" },
-      { name: "limit", note: "max donation flows, default 200" },
+      { name: "sector", note: "sector tag, for example crypto. Required with view=stages" },
+      { name: "view", note: "stages for the by-stage shape. Default is pairs" },
+      { name: "cycle", note: "with view=stages: election cycle, for example 2024. Default is every cycle" },
+      { name: "party", note: "D or R. With view=stages, recipients of one party where party is known" },
+      { name: "limit", note: "pairs only: max pairs, default 200, max 500" },
     ],
   },
   {
