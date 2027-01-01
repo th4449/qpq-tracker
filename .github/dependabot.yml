@@ -24,6 +24,18 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # typescript-eslint, which eslint-config-next loads, does not run on
+      # TypeScript 7: lint stops with "typescript-eslint does not support
+      # TS 7.0". Its peer range ends below 6.1 (checked 2026-11-21 at
+      # typescript-eslint 8.73.0). Remove this entry once a release
+      # supports TypeScript 7.
+      - dependency-name: "typescript"
+        versions: [">=7"]
+      # The types describe the Node.js version the site runs on, which is
+      # 24 on Vercel. Raise this with the runtime.
+      - dependency-name: "@types/node"
+        versions: [">=25"]
     # Room for the weekly group and the major updates still waiting.
     open-pull-requests-limit: 10
   - package-ecosystem: github-actions
