@@ -100,7 +100,7 @@ delete from entities e using _ptm s where e.id = s.person_id;
 
 commit;
 `;
-  const migPath = path.join(__dirname, "../../supabase/migrations/143_person_committee_twin_merges.sql");
+  const migPath = path.join(__dirname, "../../supabase/migrations-archive/143_person_committee_twin_merges.sql");
   fs.writeFileSync(migPath, migration);
   console.log(`wrote ${migPath}`);
 

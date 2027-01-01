@@ -27,7 +27,8 @@ suites.
 - `src/lib/queries` database queries
 - `scripts/ingest` bulk ingestion pipelines for FEC, LDA, FARA, Congress,
   regulations.gov, USASpending, ProPublica 990s, and others
-- `supabase/migrations` schema and data migrations, applied in order
+- `supabase/migrations` the current schema baseline and forward migrations
+- `supabase/migrations-archive` historical SQL preserved for audit
 - `docs/ENGINEERING.md` conventions and the credibility invariants every
   change must respect
 - `docs/reports` reconciliation audits and working reports

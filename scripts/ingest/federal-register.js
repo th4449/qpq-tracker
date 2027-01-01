@@ -585,7 +585,7 @@ async function upsertAgencyEdge(agencyId, outcomeId, ruleAction, doc, dryRun) {
 //       Earthjustice's H.R. 4072, which was linked to the Greenhouse Gas
 //       Reporting Rule.
 //
-// Mirrors supabase/migrations/041_lobbying_to_fr_rule_topical_links.sql
+// Mirrors supabase/migrations-archive/041_lobbying_to_fr_rule_topical_links.sql
 // which backfilled the existing 18,000+ FR outcomes. New ingest runs
 // just need to apply the same matching to whatever FR documents they
 // touch.
