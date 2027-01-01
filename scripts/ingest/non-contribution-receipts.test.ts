@@ -217,6 +217,25 @@ describe("non-contribution lines (migration 255)", () => {
       .toBeNull();
   });
 
+  // Migration 362: texts found counted as gifts on other-receipt lines.
+  it("reads list sales and rentals, investment gains and insurance claims as not gifts", () => {
+    for (const memo_text of ["LIST SALE INCOME", "LIST SALE", "LIST RENTAL", "GAIN ON INVESTMENT", "INVESTMENT ACCOUNT GAIN",
+      "UNREALIZED INVESTMENT GAIN", "INSURANCE CLAIM"]) {
+      expect(nonContributionReason({ filing_form: "F3", line_number: "15", memo_text })).toBe("other_receipt_not_gift");
+    }
+    expect(nonContributionReason({ filing_form: "F3", line_number: "15", receipt_type_full: "CHANGE IN MARKET VALUE" }))
+      .toBe("other_receipt_not_gift");
+    expect(nonContributionReason({ filing_form: "F3X", line_number: "17", receipt_type_full: "LIST RENTAL" }))
+      .toBe("other_receipt_not_gift");
+    // The text does not settle these, so they stay.
+    for (const memo_text of ["", "PAYROLL TRANSFER", "VOTER FILE AT FAIR MARKET VALUE", "CONTRIBUTION NON-CONTRIBUTION ACCOUNT"]) {
+      expect(nonContributionReason({ filing_form: "F3X", line_number: "17", memo_text })).toBeNull();
+    }
+    expect(nonContributionReason({ filing_form: "F3X", line_number: "17", receipt_type_full: "GRANT" })).toBeNull();
+    // The same words on a contribution line change nothing.
+    expect(nonContributionReason({ filing_form: "F3", line_number: "11AI", memo_text: "LIST RENTAL" })).toBeNull();
+  });
+
   it("leaves contribution lines alone, including presidential 17A", () => {
     expect(nonContributionReason({ filing_form: "F3X", line_number: "11AI" })).toBeNull();
     expect(nonContributionReason({ filing_form: "F3P", line_number: "17A" })).toBeNull();

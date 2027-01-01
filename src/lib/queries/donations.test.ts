@@ -11,8 +11,11 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 import {
   classifyDonation,
+  combineReceivedRows,
   isExcludedDonationRow,
   isSupersededFiling,
+  isUnverifiedDonorName,
+  parseMemberCommitteeMoney,
   splitFromRows,
   splitFromStats,
 } from "./donations";
@@ -93,5 +96,63 @@ describe("splitFromStats", () => {
     expect(s?.given_ie_oppose).toBe(14679781.51);
     expect(s?.inflows_ingested).toBe(true);
     expect(s?.source).toBe("cache");
+  });
+});
+
+// A member's page adds the campaign committee's money to the member's own
+// (migration 359). The combined figure is the member's record plus each
+// committee's own page figure; a gift appears once in the combined list.
+describe("member campaign committee money", () => {
+  const payload = {
+    committees: [
+      { id: "c1", name: "SMITH FOR CONGRESS", fec_committee_id: "C00000001", received_direct: "1250000.50", received_direct_count: 410 },
+      { id: "c2", name: "SMITH FOR SENATE", fec_committee_id: null, received_direct: 300000, received_direct_count: 12 },
+    ],
+    // Deliberately wrong: the parts are what the page adds up.
+    received_direct: 1,
+    received_direct_count: 1,
+    rows: [
+      { id: "r1", amount: "5000.00", date: "2024-03-01", cycle: 2024, type: null, donor_id: "d1", recipient_id: "c1" },
+      { id: "r2", amount: 3300, date: null, cycle: null, type: "direct_contribution", donor_id: "d2", recipient_id: "c2", name_unverified: true },
+      { id: "bad", amount: 10 },
+    ],
+  };
+
+  it("reads the committees and sums the total from its parts", () => {
+    const m = parseMemberCommitteeMoney(payload);
+    expect(m).not.toBeNull();
+    expect(m!.committees.map((c) => c.name)).toEqual(["SMITH FOR CONGRESS", "SMITH FOR SENATE"]);
+    expect(m!.received_direct).toBeCloseTo(1550000.5, 2);
+    expect(m!.received_direct_count).toBe(422);
+    expect(m!.committees[1].fec_committee_id).toBeNull();
+  });
+
+  it("keeps only well-formed gift rows", () => {
+    const m = parseMemberCommitteeMoney(payload)!;
+    expect(m.rows.map((r) => r.id)).toEqual(["r1", "r2"]);
+    expect(m.rows[0].amount).toBe(5000);
+    expect(m.rows[1].cycle).toBeNull();
+  });
+
+  it("carries the unverified name match flag to the list", () => {
+    const m = parseMemberCommitteeMoney(payload)!;
+    expect(isUnverifiedDonorName(m.rows[0].metadata)).toBe(false);
+    expect(isUnverifiedDonorName(m.rows[1].metadata)).toBe(true);
+    expect(isUnverifiedDonorName({ unverified_name_match: true })).toBe(true);
+    expect(isUnverifiedDonorName(null)).toBe(false);
+  });
+
+  it("returns null when there is no campaign committee on record", () => {
+    expect(parseMemberCommitteeMoney(null)).toBeNull();
+    expect(parseMemberCommitteeMoney({ committees: [], received_direct: 0, rows: [] })).toBeNull();
+    expect(parseMemberCommitteeMoney("nope")).toBeNull();
+  });
+
+  it("combines the two lists largest first with no row twice", () => {
+    const own = [{ id: "a", amount: 900 }, { id: "b", amount: "2500" }];
+    const cmte = [{ id: "c", amount: 5000 }, { id: "b", amount: 2500 }, { id: "d", amount: 100 }];
+    expect(combineReceivedRows(own, cmte).map((r) => r.id)).toEqual(["c", "b", "a", "d"]);
+    expect(combineReceivedRows(own, cmte, 2).map((r) => r.id)).toEqual(["c", "b"]);
+    expect(combineReceivedRows(own, [])).toHaveLength(2);
   });
 });

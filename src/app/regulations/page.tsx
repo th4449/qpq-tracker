@@ -384,7 +384,8 @@ export default async function RegulationLobbyingPage() {
           title and counted once. A position is a relationship of type
           lobbied_for, advocated_for, opposed, advocated_against or
           commented_on pointing at the rule. Positions inferred from PAC
-          donations (tagged editorial_inference) are excluded. Relationships
+          donations (tagged editorial_inference) or from an entity&apos;s
+          sector are excluded. Relationships
           that record the issuing agency (issued_rule, proposed_rule,
           shaped_policy) are not positions.
         </p>

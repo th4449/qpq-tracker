@@ -90,11 +90,12 @@ type Props = {
   transfers: LobbyTransfer[];
   outcomes: LobbyOutcome[];
   orgs: LobbyOrg[];
+  ieCycleLabel: string | null;
 };
 
 type SortKey = "direct" | "ie_support" | "opposed";
 
-export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs }: Props) {
+export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs, ieCycleLabel }: Props) {
   const [activeTab, setActiveTab] = useState<"spending" | "transfers" | "bills" | "orgs">("spending");
   const [partyFilter, setPartyFilter] = useState<"all" | "D" | "R">("all");
   const [search, setSearch] = useState("");
@@ -145,10 +146,12 @@ export function IsraelLobbyClient({ pacs, recipients, transfers, outcomes, orgs 
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">IE supporting candidates</div>
           <div className="text-xl font-semibold text-orange-700">{formatCurrency(totalIeSupport)}</div>
+          {ieCycleLabel && <div className="text-[10px] text-[#94A3B8] mt-0.5">{ieCycleLabel}</div>}
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">IE opposing candidates</div>
           <div className="text-xl font-semibold text-red-700">{formatCurrency(totalOppose)}</div>
+          {ieCycleLabel && <div className="text-[10px] text-[#94A3B8] mt-0.5">{ieCycleLabel}</div>}
         </div>
         <div className="bg-white border border-[#D9DEE4] rounded-lg p-4">
           <div className="text-[11px] uppercase tracking-wide text-[#64748B] mb-1">Transfers to other committees</div>

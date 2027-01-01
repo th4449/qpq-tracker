@@ -26,11 +26,25 @@ export type PacAttributionEntity = {
   type: string;
 };
 
-// One row from the summary view (aggregated per origin-terminal-cycle).
+// What the paths in a summary row end in (migration 337). "direct" and
+// "support" are money that reached or backed the terminal; "oppose" is money
+// spent AGAINST the terminal and must never be summed as funding;
+// "electioneering" is an ad that named the terminal.
+export type PacAttributionKind = "direct" | "support" | "oppose" | "electioneering";
+
+export function pathKind(p: { supportOppose: "S" | "O" | null; terminalTransactionType: string | null }): PacAttributionKind {
+  if (p.supportOppose === "O") return "oppose";
+  if (p.supportOppose === "S") return "support";
+  if (p.terminalTransactionType === "electioneering_communication") return "electioneering";
+  return "direct";
+}
+
+// One row from the summary view (aggregated per origin-terminal-cycle-kind).
 export type PacAttributionSummaryRow = {
   origin: PacAttributionEntity;
   terminal: PacAttributionEntity;
   cycle: number;
+  kind: PacAttributionKind;
   totalAttributed: number;
   pathCount: number;
   minHops: number;
@@ -148,7 +162,7 @@ export async function getPacAttributionSummary(
   let query = supabase
     .from("pac_attribution_summary")
     .select(
-      "origin_entity_id, terminal_entity_id, cycle, total_attributed, path_count, min_hops, max_hops, any_cross_cycle, best_confidence",
+      "origin_entity_id, terminal_entity_id, cycle, kind, total_attributed, path_count, min_hops, max_hops, any_cross_cycle, best_confidence",
     )
     .or(
       `origin_entity_id.eq.${entityId},terminal_entity_id.eq.${entityId}`,
@@ -183,6 +197,9 @@ export async function getPacAttributionSummary(
     origin: entityMap.get(r.origin_entity_id) ?? fallback(r.origin_entity_id),
     terminal: entityMap.get(r.terminal_entity_id) ?? fallback(r.terminal_entity_id),
     cycle: r.cycle,
+    // A row written before migration 337 carries no kind; it is read as
+    // direct, the view's own default.
+    kind: (["direct", "support", "oppose", "electioneering"].includes(r.kind) ? r.kind : "direct") as PacAttributionKind,
     totalAttributed: Number(r.total_attributed),
     pathCount: r.path_count,
     minHops: r.min_hops,

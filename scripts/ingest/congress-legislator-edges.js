@@ -156,21 +156,58 @@ async function upsertRelationship(sourceId, targetEntityId, type, opts = {}) {
 // ---------------------------------------------------------------------------
 // Committee body upsert
 // ---------------------------------------------------------------------------
+// congress.gov names committees without chamber or parent ("Judiciary
+// Committee", "Health Subcommittee"). Entities are unique on (lower(name),
+// type), so a bare name made the second committee of that name collide with
+// the first, and upsertEntity's duplicate-name fallback handed back the first
+// committee's id. House Judiciary members landed on the Senate committee and
+// Energy and Commerce's Health members on Ways and Means' (migration 389).
+// Qualify every name with chamber and parent.
+function committeeDisplayName(committee, chamber) {
+  const label = chamber === "house" ? "House" : chamber === "senate" ? "Senate" : "Joint";
+  const base = committee.name || `Committee ${committee.systemCode}`;
+  const parent = committee.parent && committee.parent.name
+    ? committee.parent.name.replace(/\s+Committee$/i, "")
+    : null;
+  if (!parent) return `${label} ${base}`;
+  const sub = base.replace(/\s+Subcommittee$/i, "");
+  return `${label} ${parent} Subcommittee on ${sub}`;
+}
+
 async function upsertCommitteeBody(committee, chamber) {
   const systemCode = committee.systemCode;
   if (!systemCode) return null;
-  return upsertEntity({
-    name: committee.name || chamber + " Committee " + systemCode,
+  const internalKey = `congress_committee:${systemCode}`;
+  const id = await upsertEntity({
+    name: committeeDisplayName(committee, chamber),
     type: "legislative_body",
     description: `${chamber === "house" ? "House" : "Senate"} committee. System code ${systemCode}.`,
-    internal_key: `congress_committee:${systemCode}`,
+    internal_key: internalKey,
     external_ids: { congress_committee_system_code: systemCode },
     metadata: {
       source: "congress_gov",
       committee_url: committee.url || null,
       chamber: chamber,
     },
+    // Names fixed by hand (migration 389) stay fixed.
+    preserveName: true,
   });
+  if (!id) return null;
+  // The duplicate-name fallback can still return some other committee. Never
+  // stamp members on a committee whose key is not this one.
+  const { data: row } = await supabase
+    .from("entities")
+    .select("external_ids")
+    .eq("id", id)
+    .maybeSingle();
+  const ext = (row && row.external_ids) || {};
+  const key = ext.internal_key;
+  const aliases = Array.isArray(ext.internal_key_aliases) ? ext.internal_key_aliases : [];
+  if (key !== internalKey && !aliases.includes(internalKey)) {
+    console.warn(`  committee ${systemCode}: name match returned ${key || "an unkeyed row"}; skipping its members`);
+    return null;
+  }
+  return id;
 }
 
 

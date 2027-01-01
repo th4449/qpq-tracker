@@ -29,7 +29,9 @@
 const { supabase, sleep, requireEnv, classifyEntityByName, insertDonationDeduped, refreshHomepageStatsCache,
         nonContributionReason, receiptAuditMetadata, isConduitAggregateLine } = require("./_lib");
 
-const FEC_API_KEY = requireEnv("FEC_API_KEY");
+// Read on first use, so the tests can require the pure matchers below.
+let fecApiKey = null;
+const getFecApiKey = () => fecApiKey || (fecApiKey = requireEnv("FEC_API_KEY"));
 const FEC_BASE = "https://api.open.fec.gov/v1";
 const PER_PAGE = 100;
 const SLEEP_MS = 650; // stay under 1000 req/hr
@@ -69,7 +71,7 @@ function parseArgs() {
 // ---------------------------------------------------------------------------
 async function fetchContributions(contributorName, cycle, lastIndex, lastAmount, minAmount) {
   const url = new URL(`${FEC_BASE}/schedules/schedule_a/`);
-  url.searchParams.set("api_key", FEC_API_KEY);
+  url.searchParams.set("api_key", getFecApiKey());
   url.searchParams.set("contributor_name", contributorName);
   url.searchParams.set("two_year_transaction_period", String(cycle));
   url.searchParams.set("per_page", String(PER_PAGE));
@@ -335,6 +337,8 @@ async function insertContribution(receipt, donorEntityId, recipientEntityId, dry
       fec_employer: receipt.contributor_employer || null,
       fec_occupation: receipt.contributor_occupation || null,
       fec_contributor_state: receipt.contributor_state || null,
+      fec_contributor_city: receipt.contributor_city || null,
+      fec_contributor_zip: receipt.contributor_zip || null,
       fec_transaction_type: receipt.receipt_type || null,
       fec_memo_code: receipt.memo_code || null,
       fec_back_reference_transaction_id: receipt.back_reference_transaction_id || null,
@@ -399,8 +403,16 @@ async function ensureRelationship(donorId, recipientId, recipientName, totalAmou
 //   2. A person with fewer than two usable name tokens cannot be safely
 //      matched by name at all — skipped.
 //   3. A receipt binds only if every token of the entity's name appears in
-//      the receipt's contributor_name, AND the states agree when both are
-//      known.
+//      the receipt's contributor_name, AND (migration 395, 2026-12-08) the
+//      receipt's state is the person's state AND its employer or its ZIP is
+//      the person's. A person with no state on record is skipped.
+//
+// Rule 3 used to need only the name and no state conflict, and a receipt with
+// a state bound to a person without one. Same-named people were stored on one
+// record: "Michael Smith" (Cornerstone Government Affairs, MD) held 1,766
+// lines from 42 states and 181 employers. Migration 395 flagged 39,083 such
+// lines, $40.1M. Committee contributors (entity_type not IND) keep the old
+// test: their money goes on the committee's row, never on the person.
 // ---------------------------------------------------------------------------
 const NAME_NOISE = new Set(["MR", "MRS", "MS", "DR", "JR", "SR", "II", "III", "IV"]);
 
@@ -416,14 +428,78 @@ function isBioguideEntity(person) {
   return String(person.external_ids?.internal_key || "").startsWith("bioguide:");
 }
 
-function receiptMatchesPerson(receipt, personTokens, personState) {
+// Employer names compared after dropping punctuation and company suffixes, as
+// migration 395 did: equal, equal without spaces, one a word prefix of the
+// other, or the same first word when that word is not a common one.
+const EMPLOYER_NOISE = /\b(INC|INCORPORATED|LLC|LLP|LP|PLLC|PC|PA|CORP|CORPORATION|CO|COMPANY|LTD|THE|GROUP|HOLDINGS|AND|OF)\b/g;
+const GENERIC_EMPLOYERS = new Set([
+  "", "RETIRED", "NONE", "NOT EMPLOYED", "UNEMPLOYED", "SELF", "SELF EMPLOYED", "SELFEMPLOYED", "N A", "NA",
+  "NOT APPLICABLE", "REQUESTED", "HOMEMAKER", "STUDENT", "DISABLED", "REFUSED", "UNKNOWN", "OWNER", "CEO",
+  "PRESIDENT", "CONSULTANT", "ATTORNEY", "PHYSICIAN", "INVESTOR", "EMPLOYED", "BEST EFFORTS", "NO", "NOT",
+]);
+const COMMON_FIRST_WORDS = new Set([
+  "UNITED", "AMERICAN", "AMERICA", "NATIONAL", "FIRST", "GLOBAL", "INTERNATIONAL", "GENERAL", "STATE", "CITY",
+  "COUNTY", "UNIVERSITY", "DEPARTMENT", "DEPT", "BANK", "OFFICE", "OFFICES", "LAW", "CENTER", "HEALTH",
+  "MEDICAL", "SCHOOL", "COLLEGE", "NORTH", "SOUTH", "EAST", "WEST", "CAPITAL", "PACIFIC", "ATLANTIC",
+  "FEDERAL", "PUBLIC", "PRIVATE", "SAINT", "MOUNT", "GREAT", "ROYAL", "STANDARD", "ADVANCED", "APPLIED",
+  "INTEGRATED", "INDEPENDENT", "PREMIER", "PROFESSIONAL", "COMMUNITY", "CHILDRENS", "ASSOCIATED",
+  "CONSOLIDATED", "SOUTHERN", "NORTHERN", "EASTERN", "WESTERN", "CENTRAL", "MIDWEST", "FAMILY", "GOLDEN",
+  "EAGLE", "LIBERTY", "SUMMIT", "PIONEER", "ALLIANCE", "USA", "NEW", "DR", "DRS", "ALL", "ONE", "BLUE",
+  "GREEN", "RED", "WHITE", "BLACK", "SILVER", "STAR", "SUN", "TRI", "PRO", "BEST", "ACE", "ARMY", "NAVY",
+  "AIR", "CONGRESS", "HOUSE", "SENATE", "STATES", "COMMONWEALTH", "JOHNS", "LOS", "SAN", "SANTA",
+]);
+
+function normalizeEmployer(s) {
+  return String(s || "").toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, " ")
+    .replace(EMPLOYER_NOISE, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isGenericEmployer(e) {
+  return GENERIC_EMPLOYERS.has(e) || e.startsWith("INFORMATION REQUESTED") || e.startsWith("SELF ")
+    || e.startsWith("RETIRED") || e.startsWith("NOT EMPLOYED");
+}
+
+function employersMatch(a, b) {
+  if (!a || !b || isGenericEmployer(a) || isGenericEmployer(b)) return false;
+  if (a === b || a.replace(/ /g, "") === b.replace(/ /g, "")) return true;
+  if (a.startsWith(`${b} `) || b.startsWith(`${a} `)) return true;
+  const fa = a.split(" ")[0];
+  return fa === b.split(" ")[0] && fa.length >= 3 && !COMMON_FIRST_WORDS.has(fa);
+}
+
+const zip5 = (z) => { const m = String(z || "").match(/^\s*(\d{5})/); return m ? m[1] : null; };
+
+// What the record says about the person: state, employers, ZIPs. Read from the
+// entity's metadata and from an fec_contributor:NAME|EMPLOYER|ZIP key.
+function personAnchor(person) {
+  const md = person.metadata || {};
+  const key = String(person.external_ids?.internal_key || "");
+  const keyParts = key.startsWith("fec_contributor:") ? key.slice("fec_contributor:".length).split("|") : [];
+  const state = String(md.state || md.fec_state || "").trim().toUpperCase() || null;
+  const employers = [md.employer, md.fec_employer, keyParts[1] ? keyParts[1].replace(/_/g, " ") : null]
+    .map(normalizeEmployer).filter((e) => e && !isGenericEmployer(e));
+  const zips = [md.zip, md.fec_zip, md.zip_code, keyParts[2]].map(zip5).filter(Boolean);
+  return { state, employers: [...new Set(employers)], zips: [...new Set(zips)] };
+}
+
+function receiptMatchesPerson(receipt, personTokens, anchor) {
   const rt = new Set(nameTokens(receipt.contributor_name));
   for (const t of personTokens) {
     if (!rt.has(t)) return false;
   }
-  const rState = String(receipt.contributor_state || "").toUpperCase();
-  if (personState && rState && personState !== rState) return false;
-  return true;
+  const a = anchor || { state: null, employers: [], zips: [] };
+  const rState = String(receipt.contributor_state || "").trim().toUpperCase();
+  // A committee's line goes on the committee's row (isCommitteeContributor),
+  // so only a state conflict stops it here.
+  if (isCommitteeContributor(receipt)) return !(a.state && rState && a.state !== rState);
+  if (!a.state || rState !== a.state) return false;
+  const rEmployer = normalizeEmployer(receipt.contributor_employer);
+  if (a.employers.some((e) => employersMatch(rEmployer, e))) return true;
+  const rZip = zip5(receipt.contributor_zip);
+  return Boolean(rZip && a.zips.includes(rZip));
 }
 
 // ---------------------------------------------------------------------------
@@ -442,7 +518,14 @@ async function processPerson(person, opts) {
     console.log(`    SKIPPED: "${person.name}" has fewer than two usable name tokens — cannot match safely`);
     return { inserted: 0, totalAmount: 0, recipientCount: 0 };
   }
-  const personState = String(person.metadata?.state || "").toUpperCase();
+  const anchor = personAnchor(person);
+  if (!anchor.state) {
+    console.log(`    SKIPPED: "${person.name}" has no state on record — receipts cannot be bound safely`);
+    return { inserted: 0, totalAmount: 0, recipientCount: 0 };
+  }
+  if (!anchor.employers.length && !anchor.zips.length) {
+    console.log(`    note: no employer or ZIP on record, so only committee lines can bind`);
+  }
 
   let lastIndex = null;
   let lastAmount = null;
@@ -471,7 +554,7 @@ async function processPerson(person, opts) {
       if (nonContributionReason(c)) { skipped++; continue; }
 
       // The search is fuzzy; the binding must not be.
-      if (!receiptMatchesPerson(c, personTokens, personState)) { skipped++; continue; }
+      if (!receiptMatchesPerson(c, personTokens, anchor)) { skipped++; continue; }
 
       const committeeId = c.committee_id;
       const committeeName = c.committee?.name || c.committee_name || committeeId;
@@ -647,4 +730,5 @@ if (require.main === module) {
   });
 }
 
-module.exports = { donationType, isCommitteeContributor, receiptMatchesPerson, nameTokens, findOrCreateContributorCommittee };
+module.exports = { donationType, isCommitteeContributor, receiptMatchesPerson, personAnchor, employersMatch,
+  normalizeEmployer, nameTokens, findOrCreateContributorCommittee };

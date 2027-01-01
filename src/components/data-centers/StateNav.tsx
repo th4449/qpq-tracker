@@ -2,7 +2,7 @@
 // The row of state buttons that takes a reader from any page of the data
 // center study to a state's own page (/data-centers/texas). The national
 // page, the findings, the report and each state page show it, so the
-// sixteen pages are one click from each other.
+// seventeen pages are one click from each other.
 
 import Link from "next/link";
 import { STATE_NAMES, STATE_SLUGS } from "@/lib/data-centers";

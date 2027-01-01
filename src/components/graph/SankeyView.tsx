@@ -16,6 +16,7 @@ import { sankey, sankeyLinkHorizontal } from "d3-sankey";
 import Link from "next/link";
 import { NetworkGraphModal } from "./NetworkGraphModal";
 import { SankeyFilterPanel, type FilterPreset } from "./SankeyFilterPanel";
+import { flowKind, type FlowKind } from "@/lib/graph-flows";
 
 export type GraphEdge = {
   source: string;
@@ -25,6 +26,8 @@ export type GraphEdge = {
   count?: number;
   description?: string | null;
   support_oppose?: string | null;
+  // A money edge is a gift or an independent expenditure (migration 378).
+  kind?: string | null;
 };
 
 export type GraphNode = {
@@ -42,8 +45,19 @@ export type GraphPayload = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SNode = { id: string; label: string; kind: string; column: number; x0?: number; y0?: number; x1?: number; y1?: number; index?: number; [k: string]: any };
+// Money totals for one node. Gifts are what a record gave or received.
+// Independent expenditures are paid to vendors and are held apart, by side.
+type NodeMoney = {
+  totalIn: number;
+  totalOut: number;
+  linkCount: number;
+  spentFor: number;
+  spentAgainst: number;
+  spendingForThis: number;
+  spendingAgainstThis: number;
+};
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SLink = { source: number | SNode; target: number | SNode; value: number; edgeType: string; supportOppose?: string | null; width?: number; [k: string]: any };
+type SLink = { source: number | SNode; target: number | SNode; value: number; edgeType: string; supportOppose?: string | null; flowKind?: FlowKind | null; width?: number; [k: string]: any };
 
 type TooltipData = {
   x: number;
@@ -257,20 +271,30 @@ export function SankeyView({
 
   // Build a lookup for aggregated donation info per node
   const nodeStats = useMemo(() => {
-    if (!data) return new Map<string, { totalIn: number; totalOut: number; linkCount: number }>();
-    const stats = new Map<string, { totalIn: number; totalOut: number; linkCount: number }>();
+    if (!data) return new Map<string, NodeMoney>();
+    const stats = new Map<string, NodeMoney>();
+    const blank = (): NodeMoney => ({ totalIn: 0, totalOut: 0, linkCount: 0, spentFor: 0, spentAgainst: 0, spendingForThis: 0, spendingAgainstThis: 0 });
     for (const e of data.edges) {
-      if (e.type === "donation" && e.amount) {
-        const src = stats.get(e.source) || { totalIn: 0, totalOut: 0, linkCount: 0 };
+      const kind = flowKind(e);
+      if (!kind || !e.amount) continue;
+      const src = stats.get(e.source) || blank();
+      const tgt = stats.get(e.target) || blank();
+      src.linkCount++;
+      tgt.linkCount++;
+      // Only a gift is money the target received. Independent expenditures
+      // are paid to vendors and are kept apart, by side.
+      if (kind === "gift") {
         src.totalOut += e.amount;
-        src.linkCount++;
-        stats.set(e.source, src);
-
-        const tgt = stats.get(e.target) || { totalIn: 0, totalOut: 0, linkCount: 0 };
         tgt.totalIn += e.amount;
-        tgt.linkCount++;
-        stats.set(e.target, tgt);
+      } else if (kind === "spending_against") {
+        src.spentAgainst += e.amount;
+        tgt.spendingAgainstThis += e.amount;
+      } else {
+        src.spentFor += e.amount;
+        tgt.spendingForThis += e.amount;
       }
+      stats.set(e.source, src);
+      stats.set(e.target, tgt);
     }
     return stats;
   }, [data]);
@@ -309,6 +333,10 @@ export function SankeyView({
     } else {
       if (stats?.totalIn) details.push({ label: "Received", value: formatCurrency(stats.totalIn) });
       if (stats?.totalOut) details.push({ label: "Donated", value: formatCurrency(stats.totalOut) });
+      if (stats?.spentFor) details.push({ label: "Spent in support of candidates", value: formatCurrency(stats.spentFor) });
+      if (stats?.spentAgainst) details.push({ label: "Spent against candidates", value: formatCurrency(stats.spentAgainst) });
+      if (stats?.spendingForThis) details.push({ label: "Spent by others in support (not received)", value: formatCurrency(stats.spendingForThis) });
+      if (stats?.spendingAgainstThis) details.push({ label: "Spent by others against (not received)", value: formatCurrency(stats.spendingAgainstThis) });
       if (stats?.linkCount) details.push({ label: "Connections", value: stats.linkCount.toLocaleString() });
     }
 
@@ -341,6 +369,10 @@ export function SankeyView({
     if (link.edgeType === "donation" && isOppose) {
       details.push({ label: "Direction", value: "Spent to OPPOSE" });
       details.push({ label: "Type", value: "Independent Expenditure" });
+    } else if (link.edgeType === "donation" && (link.flowKind === "spending_for" || link.flowKind === "spending_side_unknown")) {
+      details.push({ label: "Direction", value: link.flowKind === "spending_for" ? "Spent in SUPPORT" : "Side not stated in the filing" });
+      details.push({ label: "Type", value: "Independent Expenditure" });
+      details.push({ label: "Note", value: "Paid to vendors. Not received by the candidate." });
     } else {
       details.push({ label: "Type", value: link.edgeType === "donation" ? "Donation" : link.edgeType.replace(/_/g, " ") });
     }
@@ -467,6 +499,7 @@ export function SankeyView({
         value: e.amount || 1,
         edgeType: "donation",
         supportOppose: e.support_oppose ?? "S",
+        flowKind: flowKind(e),
       } as unknown as SLink);
     }
 
@@ -607,8 +640,8 @@ export function SankeyView({
   if (!layout) {
     return (
       <div className="rounded-lg border border-dashed border-[#D9DEE4] bg-white p-10 text-center">
-        <p className="text-[#64748B] text-sm mb-1">No money flow data available for this sector yet.</p>
-        <p className="text-[#94A3B8] text-xs">Run the FEC donation ingestion pipeline to populate donation edges.</p>
+        <p className="text-[#64748B] text-sm mb-1">No money flow data for this sector yet.</p>
+        <p className="text-[#94A3B8] text-xs">No tracked donations link these entities.</p>
       </div>
     );
   }
@@ -622,14 +655,19 @@ export function SankeyView({
   // each dollar. Non-donation edges (votes, relationships) are excluded.
   // Oppose spending is tracked separately — it's money spent AGAINST
   // the candidate, not money flowing TO them.
+  // Spending in support is tracked apart as well (2026-12-05): it is paid to
+  // vendors, and used to be added to the money flowing to candidates.
   let totalFlow = 0;
   let totalOppose = 0;
+  let totalSupportSpend = 0;
   for (const link of layout.links as SLink[]) {
     if (link.edgeType !== "donation") continue;
     const tgt = link.target as SNode;
     if (tgt.kind === "person") {
       if (link.supportOppose === "O") {
         totalOppose += link.value;
+      } else if (link.flowKind === "spending_for" || link.flowKind === "spending_side_unknown") {
+        totalSupportSpend += link.value;
       } else {
         totalFlow += link.value;
       }
@@ -669,12 +707,23 @@ export function SankeyView({
       {/* Stat cards removed — counts were inaccurate for many sectors */}
 
       {/* Total flow banner */}
-      {(totalFlow > 0 || totalOppose > 0) && (
-        <div className="flex items-center gap-3 mb-5 px-5 py-3 rounded-lg bg-[#0F1923]">
+      {(totalFlow > 0 || totalOppose > 0 || totalSupportSpend > 0) && (
+        <div className="flex flex-wrap items-center gap-3 mb-5 px-5 py-3 rounded-lg bg-[#0F1923]">
           {totalFlow > 0 && (
             <>
-              <div className="text-[10px] text-white/50 uppercase tracking-wider font-medium">Total support flow</div>
+              <div className="text-[10px] text-white/50 uppercase tracking-wider font-medium">Gifts to candidates</div>
               <div className="text-[18px] font-bold text-white tracking-tight">{formatCurrency(totalFlow)}</div>
+            </>
+          )}
+          {totalSupportSpend > 0 && (
+            <>
+              <div
+                className="text-[10px] text-amber-300/80 uppercase tracking-wider font-medium ml-4"
+                title="Independent expenditures in support of a candidate. Paid to vendors, not received by the candidate, and not part of the gifts figure."
+              >
+                Support spending
+              </div>
+              <div className="text-[18px] font-bold text-amber-300 tracking-tight">{formatCurrency(totalSupportSpend)}</div>
             </>
           )}
           {totalOppose > 0 && (
@@ -767,6 +816,7 @@ export function SankeyView({
                                  (hoveredLink !== null && hoveredLink !== i);
                 const srcCol = src.column ?? 0;
                 const isOppose = link.supportOppose === "O";
+                const isSupportSpend = link.flowKind === "spending_for" || link.flowKind === "spending_side_unknown";
 
                 return (
                   <path
@@ -777,7 +827,7 @@ export function SankeyView({
                       : `url(#flow-grad-${i})`}
                     strokeWidth={Math.max(2, (link as unknown as { width: number }).width ?? 1)}
                     strokeOpacity={isDimmed ? 0.06 : isHighlighted ? 0.85 : (isOppose ? 0.5 : 0.35)}
-                    strokeDasharray={isOppose ? "8 4" : undefined}
+                    strokeDasharray={isOppose ? "8 4" : isSupportSpend ? "2 4" : undefined}
                     onMouseEnter={(e) => handleLinkHover(link, i, e)}
                     onMouseMove={(e) => {
                       if (tooltip) setTooltip({ ...tooltip, x: e.clientX, y: e.clientY });
@@ -902,6 +952,11 @@ export function SankeyView({
           <span className="flex items-center gap-1.5">
             <svg width="24" height="8"><line x1="0" y1="4" x2="24" y2="4" stroke="#DC2626" strokeWidth="2" strokeDasharray="4 2" /></svg>
             <span className="text-red-500">Spent to oppose</span>
+          </span>
+          <span className="text-[#D9DEE4]">·</span>
+          <span className="flex items-center gap-1.5" title="Independent expenditures in support of a candidate. Paid to vendors, not received by the candidate.">
+            <svg width="24" height="8"><line x1="0" y1="4" x2="24" y2="4" stroke="#64748B" strokeWidth="2" strokeDasharray="2 4" /></svg>
+            <span>Spent in support, not a gift</span>
           </span>
         </div>
         <div className="flex items-center gap-3">

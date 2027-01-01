@@ -92,7 +92,16 @@ export type RelationshipType =
   | "subsidiary_of"
   | "supported_candidate_due_to_position_on"
   | "opposed_candidate_due_to_position_on"
-  | "affiliated_with";
+  | "affiliated_with"
+  // Migration 369
+  | "provided_secured_financing_to"
+  | "lent_to"
+  | "repaid_debt_through"
+  | "took_regulatory_action"
+  | "subject_of_regulatory_action"
+  | "awarded_grant_to"
+  | "met_with"
+  | "partnered_with";
 
 export type SourceType =
   | "article"
@@ -492,4 +501,5 @@ export interface EntityPolicyPosition {
   stance: PolicyPosition;
   relationship_type: string;
   source_url: string | null;
+  evidence_metadata?: Record<string, unknown>;
 }

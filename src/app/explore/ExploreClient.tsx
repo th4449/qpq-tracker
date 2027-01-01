@@ -7,6 +7,13 @@
 
 "use client";
 
+import { ExplorePathAlertsLink } from "@/components/graph/PathAlerts";
+import { PathBuilder, type Draft } from "@/components/graph/PathBuilder";
+import { defaultFilters, extendPath, walk, type PathFilters, type PathSpec } from "@/lib/graph-path";
+import { GraphEvidenceDialog } from "@/components/graph/GraphEvidenceDialog";
+import { edgesAtPoint, withRelatedSpending, type EvidenceEdge, type SourceRecord } from "@/lib/graph-evidence";
+import { EDGE_LABELS } from "@/lib/graph-edge-labels";
+
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -30,6 +37,7 @@ type EgoEdge = {
   target: string;
   type: string;
   amount?: number;
+  record?: SourceRecord;
   description?: string | null;
 };
 
@@ -70,40 +78,14 @@ const TYPE_LABELS: Record<string, string> = {
   outcome: "Policy Outcome",
 };
 
-const EDGE_LABELS: Record<string, string> = {
-  donation: "Donated to",
-  donated_to: "Donated to",
-  gave_money_to: "Gave money to",
-  voted_on: "Voted on",
-  benefited: "Benefited from",
-  enabled: "Enabled",
-  opposed: "Opposed",
-  lobbied_for: "Lobbied for",
-  employed_by: "Employed by",
-  worked_for: "Worked for",
-  member_of: "Member of",
-  appointed: "Appointed",
-  oversees: "Oversees",
-  funded_by: "Funded by",
-  advocated_for: "Advocated for",
-  advocated_against: "Advocated against",
-  instrument_of: "Instrument of",
-  part_of_coalition_with: "Coalition with",
-  invested_in: "Invested in",
-  owns_stock_in: "Owns stock in",
-  contracted_with: "Contracted with",
-  is_target_of: "Targeted by",
-  issued_rule: "Issued rule",
-  proposed_rule: "Proposed rule",
-  commented_on: "Commented on",
-  shaped_policy: "Shaped policy",
-};
+
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
   }).format(value);
 }
 
@@ -170,6 +152,19 @@ const TUTORIAL_STEPS = [
 ];
 
 export function ExploreClient() {
+  const [draft,setDraft] = useState<Draft | null>(null);
+  const [filters,setFilters] = useState<PathFilters>(defaultFilters);
+  const [feedback,setFeedback] = useState("");
+  const graphRequest = useRef(0);
+  function addToPath(edge: EvidenceEdge, cycle?: string) {
+    try {
+      const next = extendPath(draft, { source:edge.source, target:edge.target, type:edge.type, record:edge.record?.id ?? null });
+      setDraft({...next,names:{...draft?.names,[edge.source]:edge.sourceName,[edge.target]:edge.targetName}});
+      if (cycle !== undefined) setFilters(f=>({...f,cycle}));
+      setFeedback("");
+    } catch (e) { setFeedback(e instanceof Error ? e.message : "Could not add this connection."); }
+  }
+  const [evidence, setEvidence] = useState<EvidenceEdge[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -210,29 +205,62 @@ export function ExploreClient() {
 
   // Load ego-graph for selected entity
   const loadEgoGraph = useCallback(async (entityId: string) => {
+    const request = ++graphRequest.current;
     setLoadingEgo(true);
     try {
       const res = await fetch(`/api/v1/ego?id=${entityId}`);
       if (res.ok) {
         const data: EgoData = await res.json();
+        if (request !== graphRequest.current) return;
         setEgoData(data);
         setSelectedEntity(data.center);
+        setLoadingEgo(false);
+        return data.center;
       }
     } catch {
       // Silent
     }
-    setLoadingEgo(false);
+    if (request === graphRequest.current) setLoadingEgo(false);
+    return null;
   }, []);
 
   // Auto-search on load if ?start= is present (from homepage curated links)
   useEffect(() => {
     if (startHandled.current) return;
+    const savedId = searchParams.get("path");
+    if (savedId) {
+      startHandled.current = true;
+      setShowTutorial(false);
+      (async () => {
+        try {
+          if (!/^[0-9a-f]{64}$/.test(savedId)) throw Error();
+          const response = await fetch("/api/v1/graph-paths/"+savedId);
+          if (!response.ok) throw Error();
+          const data = await response.json() as { spec:PathSpec;names:Record<string,string> };
+          setDraft({ start:data.spec.start,edges:data.spec.edges,names:data.names });
+          setFilters(data.spec.filters);
+          const ids = walk(data.spec.start,data.spec.edges)!;
+          const end = ids[ids.length-1];
+          setSearchQuery(data.names[end]);loadEgoGraph(end);
+        } catch { setFeedback("The saved path could not be opened for editing. Reload to retry."); }
+      })();
+      return;
+    }
     const startName = searchParams.get("start");
     if (!startName) return;
     startHandled.current = true;
     setShowTutorial(false); // Hide tutorial when arriving from a curated path
+    // A curated link names its entity by id. A name search took the first
+    // hit, and for "AIPAC" that was an empty record typed as a person
+    // (audit 2026-12-08), not the committee the link describes.
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(startName)) {
+      void loadEgoGraph(startName).then((center) => { if (center) setSearchQuery(center.label); });
+      return;
+    }
     setSearchQuery(startName);
-    // Search then auto-select the first result
+    // A link that still names its entity (/explore?start=AIPAC) opens the
+    // first search result. The search puts connected records first and
+    // matches aliases, so that is the committee, not an empty record.
     (async () => {
       try {
         const res = await fetch(`/api/v1/search?q=${encodeURIComponent(startName)}&limit=5`);
@@ -310,7 +338,7 @@ export function ExploreClient() {
         const distance = Math.hypot(dx, dy) || 1;
         const isActive =
           hoveredNode !== null && (edge.source === hoveredNode || edge.target === hoveredNode);
-        const isDonation = edge.type === "donation";
+        const isDonation = edge.amount != null;
 
         ctx.beginPath();
         ctx.moveTo(src.x + (dx / distance) * src.r, src.y + (dy / distance) * src.r);
@@ -385,6 +413,12 @@ export function ExploreClient() {
     return () => resizeObserver.disconnect();
   }, [egoData, hoveredNode]);
 
+  const describeEdge = useCallback((edge: EgoEdge): EvidenceEdge => ({
+    ...edge, sourceName: egoData?.nodes.find(n => n.id === edge.source)?.label ?? edge.source,
+    targetName: egoData?.nodes.find(n => n.id === edge.target)?.label ?? edge.target,
+    verb: EDGE_LABELS[edge.type] ?? edge.type.replace(/_/g, " "),
+  }), [egoData]);
+
   // Handle canvas click — find which node was clicked
   const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!canvasRef.current || !egoData) return;
@@ -401,7 +435,9 @@ export function ExploreClient() {
         return;
       }
     }
-  }, [egoData, selectedEntity, traverseTo]);
+    const hits = edgesAtPoint({ x, y }, egoData.edges, nodePositionsRef.current, 5);
+    if (hits.length) setEvidence(hits.map(describeEdge));
+  }, [egoData, selectedEntity, traverseTo, describeEdge]);
 
   // Handle canvas mouse move for hover
   const handleCanvasMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -420,9 +456,9 @@ export function ExploreClient() {
     }
     setHoveredNode(found);
     if (canvasRef.current) {
-      canvasRef.current.style.cursor = found ? "pointer" : "default";
+      canvasRef.current.style.cursor = found || (egoData && edgesAtPoint({ x, y }, egoData.edges, nodePositionsRef.current, 5).length) ? "pointer" : "default";
     }
-  }, []);
+  }, [egoData]);
 
   const graphCanvasHeight = egoData ? getEgoCanvasHeight(egoData.nodes.length) : 440;
   const hoveredEntity = hoveredNode
@@ -465,6 +501,8 @@ export function ExploreClient() {
           and follow the money trail.
         </p>
       </div>
+
+      <ExplorePathAlertsLink />
 
       {/* Tutorial panel — collapsible guide for first-time users */}
       {showTutorial && !egoData && (
@@ -550,6 +588,8 @@ export function ExploreClient() {
         )}
       </div>
 
+      <PathBuilder draft={draft} filters={filters} setFilters={setFilters} setDraft={d => {setDraft(d);setFeedback("");}} feedback={feedback}
+        onExplore={id=>{setSearchQuery(draft?.names[id] ?? "");loadEgoGraph(id);}} />
       {/* Loading state */}
       {loadingEgo && (
         <div className="flex items-center justify-center py-20">
@@ -581,7 +621,7 @@ export function ExploreClient() {
                     {hoveredConnectionDetail ? ` · ${hoveredConnectionDetail}` : ""}
                   </>
                 ) : (
-                  "Hover for details · Click a node to explore"
+                  "Click a line for evidence · Click a node to explore"
                 )}
               </span>
             </div>
@@ -617,6 +657,9 @@ export function ExploreClient() {
                 const connected = egoData.nodes.find((n) => n.id === connectedId);
                 if (!connected) return null;
 
+                const evidenceEdge = describeEdge(edge);
+                const onPath = draft?.edges.some(e=>e.source===edge.source && e.target===edge.target && e.type===edge.type && e.record===(edge.record?.id ?? null));
+                const evidenceAction = edge.amount != null ? "View records" : "View source";
                 return (
                   <div key={i} className="px-4 py-3 hover:bg-[#F8F9FA] transition-colors">
                     <div className="flex items-center gap-2 mb-0.5">
@@ -635,11 +678,15 @@ export function ExploreClient() {
                       </span>
                     </div>
                     <div className="text-[11px] text-[#64748B] ml-4">
-                      {isOutgoing ? "" : `${connected.label} `}
+                      {isOutgoing ? selectedEntity?.label : connected.label}{" "}
                       {EDGE_LABELS[edge.type] || edge.type.replace(/_/g, " ")}
-                      {isOutgoing ? ` ${connected.label}` : ""}
-                      {edge.amount ? ` — ${formatCurrency(edge.amount)}` : ""}
+                      {" "}{isOutgoing ? connected.label : selectedEntity?.label}
+                      {edge.amount != null ? ` — ${formatCurrency(edge.amount)}` : ""}
                     </div>
+                    <button className="ml-4 text-xs text-blue-800 underline" onClick={() => setEvidence(withRelatedSpending(evidenceEdge, egoData.edges.map(describeEdge)))}
+                      aria-label={evidenceAction + " for " + evidenceEdge.sourceName + " " + evidenceEdge.verb + " " + evidenceEdge.targetName}>{evidenceAction}</button>
+                    <button disabled={onPath} className="ml-3 text-xs text-blue-800 underline disabled:text-slate-500" onClick={() => addToPath(evidenceEdge)}
+                      aria-label={"Add to path: " + evidenceEdge.sourceName + " " + evidenceEdge.verb + " " + evidenceEdge.targetName + (edge.record ? " (relationship record)" : " (money records)")}>{onPath ? "On path" : "Add to path"}</button>
                   </div>
                 );
               })}
@@ -703,6 +750,7 @@ export function ExploreClient() {
           </div>
         </div>
       )}
+      {evidence.length > 0 && <GraphEvidenceDialog edges={evidence} onAdd={(edge,cycle)=>{addToPath(edge,cycle);setEvidence([]);}} onClose={() => setEvidence([])} />}
     </div>
   );
 }

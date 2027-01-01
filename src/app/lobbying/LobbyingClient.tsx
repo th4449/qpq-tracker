@@ -140,7 +140,7 @@ function SpendersTab({ data }: { data: LobbyingSpender[] }) {
                 {formatDollars(spender.total_spent)}
               </p>
               <p className="text-[10px] text-[#94A3B8]">
-                {spender.filing_count} filings
+                {spender.filing_count} filings counted
               </p>
               {spender.recent_spent > 0 && (
                 <p className="text-[10px] text-[#22C55E]">
@@ -242,9 +242,10 @@ function IssuesTab({ data }: { data: LobbyingIssueBreakdown[] }) {
   return (
     <div className="space-y-2">
       <p className="text-[12px] text-[#64748B] leading-relaxed">
-        Each figure is the lobbying client spend (LDA, whole filing) on filings that list this issue code. A filing
-        lists about three issue codes on average. Its full amount is counted under every one of them, so the
-        totals overlap and do not sum to the headline total.
+        Each figure is the lobbying client spend (LDA, whole filing) on filings that list this issue code. It
+        counts the same filings as client totals: a client&rsquo;s own report, or the outside firms&rsquo; reports
+        for a quarter when the client filed none. A filing lists about three issue codes on average. Its full
+        amount is counted under every one of them, so the totals overlap and do not sum to the headline total.
       </p>
       {data.map((issue) => (
         <div
@@ -273,7 +274,7 @@ function IssuesTab({ data }: { data: LobbyingIssueBreakdown[] }) {
                 {formatDollars(issue.total_spent)}
               </p>
               <p className="text-[10px] text-[#94A3B8]">
-                spend on {issue.filing_count.toLocaleString()} filings listing this issue
+                spend on {issue.filing_count.toLocaleString()} counted filings listing this issue
               </p>
             </div>
           </div>
@@ -380,7 +381,7 @@ function TrendsTab({
                   {formatDollars(d.total)}
                 </p>
                 <p className="text-[9px] text-[#94A3B8]">
-                  {d.filings} filings
+                  {d.filings} filings counted
                 </p>
               </div>
 

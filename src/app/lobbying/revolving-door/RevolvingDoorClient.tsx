@@ -9,8 +9,12 @@ import type { RevolvingDoorPerson } from "@/lib/queries/lobbying";
 
 export function RevolvingDoorClient({
   data,
+  total,
 }: {
   data: RevolvingDoorPerson[];
+  // Former officials on record. The page loads only the top `data.length`
+  // by filing count, and search runs over those alone.
+  total: number;
 }) {
   const [search, setSearch] = useState("");
   const [filterGovt, setFilterGovt] = useState<string>("all");
@@ -71,9 +75,16 @@ export function RevolvingDoorClient({
         </select>
       </div>
 
+      {data.length > 0 && (
       <p className="text-[11px] text-[#94A3B8] mb-3">
-        Showing {filtered.length} of {data.length} former officials
+        {filtered.length === data.length
+          ? `Showing the ${data.length.toLocaleString()} former officials named on the most filings`
+          : `${filtered.length.toLocaleString()} of the ${data.length.toLocaleString()} shown match`}
+        {total > data.length
+          ? `, out of ${total.toLocaleString()} on record. Search covers only these ${data.length.toLocaleString()}.`
+          : "."}
       </p>
+      )}
 
       {/* Results */}
       {filtered.length === 0 ? (

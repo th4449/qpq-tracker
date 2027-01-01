@@ -9,9 +9,20 @@
 //   node scripts/ingest/fec-all-candidates.js --state TX       # only Texas members
 //   node scripts/ingest/fec-all-candidates.js --resume 50      # resume from offset 50
 //   node scripts/ingest/fec-all-candidates.js --limit 50       # process only 50 members per run
+//   node scripts/ingest/fec-all-candidates.js --max-pages 30   # pages of 100 receipts per committee
 //
 // FEC rate limit: 1,000 requests per hour. This script processes ~50 members
 // per run by default and saves progress to a cursor file.
+//
+// Page cap. Until 2026-11-23 topContributions() read at most 3 pages, so a
+// committee got its 300 largest receipts above the floor and no more. For a
+// Senate campaign that is a sliver: Friends of Sherrod Brown has 27,150
+// receipts of $1,000 or more in the 2024 cycle. That cap, with the 50-page
+// cap in fec-pac-inflows.js, is why tracked receipts sit at 44% of the FEC
+// figure for the 54 largest candidate committees (review of 2026-11-23).
+// The default is now 30 pages (3,000 receipts) and --max-pages raises it.
+// scripts/ingest/fec-pac-inflows.js --committee <id> is the loader to use
+// for one committee's full Schedule A.
 
 const fs = require("fs");
 const path = require("path");
@@ -37,6 +48,7 @@ const STATE_FILTER = argVal("--state", null);
 const RESUME_OFFSET = Number(argVal("--resume", "0"));
 const MEMBER_LIMIT = Number(argVal("--limit", "50"));
 const CYCLE = Number(argVal("--cycle", "2024"));
+const MAX_PAGES = Number(argVal("--max-pages", "30"));
 const CURSOR_FILE = path.join(__dirname, ".fec-all-progress.json");
 
 async function fec(apiPath, params = {}) {
@@ -126,7 +138,7 @@ function saveCursor(cursor) {
 
 (async () => {
   console.log(`FEC all-candidates ingest starting ...`);
-  console.log(`  cycle=${CYCLE}, min_amount=${MIN_AMOUNT}, limit=${MEMBER_LIMIT}`);
+  console.log(`  cycle=${CYCLE}, min_amount=${MIN_AMOUNT}, limit=${MEMBER_LIMIT}, max_pages=${MAX_PAGES}`);
 
   // Fetch all member entities with bioguide IDs
   let q = supabase.from("entities").select("id, name, external_ids, metadata")
@@ -181,7 +193,7 @@ function saveCursor(cursor) {
       }
 
       // Pull top contributions
-      const contribs = await topContributions(committeeId, MIN_AMOUNT);
+      const contribs = await topContributions(committeeId, MIN_AMOUNT, MAX_PAGES);
       console.log(`    ${contribs.length} contributions over $${MIN_AMOUNT.toLocaleString()}`);
 
       for (const c of contribs) {
