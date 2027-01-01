@@ -275,14 +275,14 @@ export default async function DataCentersPage() {
               </div>
               <div className="mt-auto text-[12px]">
                 {f.entities.length === 1 ? (
-                  <Link href={`/entity/${lead.id}`} className="text-[#2563EB] hover:underline">Filings and recipients &rarr;</Link>
+                  <Link href={`/entity/${lead.id}`} prefetch={false} className="text-[#2563EB] hover:underline">Filings and recipients &rarr;</Link>
                 ) : (
                   <details>
                     <summary className="cursor-pointer text-[#2563EB] hover:underline">{f.entities.length} filer rows &rarr;</summary>
                     <ul className="mt-2 space-y-1 text-[12px]">
                       {f.entities.map((e) => (
                         <li key={e.id}>
-                          <Link href={`/entity/${e.id}`} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{e.name}</Link>
+                          <Link href={`/entity/${e.id}`} prefetch={false} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{e.name}</Link>
                         </li>
                       ))}
                     </ul>
@@ -313,7 +313,7 @@ export default async function DataCentersPage() {
                 {families.map((f) => (
                   <tr key={f.family} className="border-t border-[#F1F5F9]">
                     <td className="px-4 py-2 text-[#10132A]">
-                      <Link href={`/entity/${f.entities[0].id}`} className="hover:text-[#2563EB] hover:underline">{f.family}</Link>
+                      <Link href={`/entity/${f.entities[0].id}`} prefetch={false} className="hover:text-[#2563EB] hover:underline">{f.family}</Link>
                     </td>
                     <td className="px-4 py-2 text-[#64748B]">{payerClass(f.family)}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{fmtMoney(f.amt)}</td>
@@ -357,7 +357,7 @@ export default async function DataCentersPage() {
                   <tr key={p.id} className="border-t border-[#F1F5F9]">
                     <td className="px-4 py-2 text-[#94A3B8] tabular-nums">{leadPoliticians.length + i + 1}</td>
                     <td className="px-4 py-2 text-[#10132A]">
-                      <Link href={`/entity/${p.id}`} className="hover:text-[#2563EB] hover:underline">{p.name}</Link>
+                      <Link href={`/entity/${p.id}`} prefetch={false} className="hover:text-[#2563EB] hover:underline">{p.name}</Link>
                     </td>
                     <td className="px-4 py-2 text-[#64748B]">{p.st}</td>
                     <td className="px-4 py-2 text-[#64748B]">{shortOffice(p.office)}</td>
@@ -425,7 +425,7 @@ export default async function DataCentersPage() {
             <ul className="text-[12px] text-[#1F2937] space-y-0.5 mb-3">
               {s.top_recipients.slice(0, 3).map((r) => (
                 <li key={r.id} className="flex justify-between gap-2">
-                  <Link href={`/entity/${r.id}`} className="hover:text-[#2563EB] hover:underline truncate">{r.name}</Link>
+                  <Link href={`/entity/${r.id}`} prefetch={false} className="hover:text-[#2563EB] hover:underline truncate">{r.name}</Link>
                   <span className="tabular-nums text-[#64748B] shrink-0">{fmtMoneyShort(r.amount)}</span>
                 </li>
               ))}

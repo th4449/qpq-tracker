@@ -1019,6 +1019,7 @@ export function EntityGraph({
                   />
                   <Link
                     href={selectedNode.kind === "outcome" ? `/bill/${selectedNode.id}` : `/entity/${selectedNode.id}`}
+                    prefetch={false}
                     className="text-[13px] text-[#2563EB] hover:underline font-medium truncate"
                   >
                     {selectedNode.label}

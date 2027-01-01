@@ -171,6 +171,7 @@ export function FaraClient({ countries, summary }: { countries: CountryCounts[];
             <Link
               key={c.country}
               href={faraCountryHref(c.country)}
+              prefetch={false}
               className="text-left border rounded-lg p-3 transition-colors border-[#D9DEE4] bg-white hover:border-[#2563EB]/40"
             >
               <div className="text-[13px] font-medium text-[#10132A]">

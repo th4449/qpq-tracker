@@ -5,9 +5,11 @@
 
 import { TYPE_LABELS as OUTCOME_TYPE_LABELS, statusLabel } from "@/lib/outcome-labels";
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { SearchInput } from "@/components/search/SearchInput";
 import { TYPE_COLORS, TYPE_LABELS } from "@/lib/entity-display";
+import { faraCountryHref, getFaraCountry } from "@/lib/queries/fara";
 
 // Human-readable sector names (matches slugs used in entities.sectors)
 const SECTOR_LABELS: Record<string, string> = {
@@ -39,12 +41,22 @@ const EXAMPLE_SEARCHES = ["Pfizer", "Lockheed Martin", "Fairshake"];
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; sector?: string }>;
+  searchParams: Promise<{ q?: string; sector?: string; type?: string }>;
 }) {
-  const { q, sector } = await searchParams;
+  const { q, sector, type } = await searchParams;
   const query = (q ?? "").trim();
   const sectorFilter = sector && SECTOR_LABELS[sector] ? sector : null;
   const supabase = createServiceClient();
+
+  // The leaderboard once linked each FARA country here as
+  // /search?q=GERMANY, FEDERAL REPUBLIC OF&type=fara. That searched entity
+  // names for a country label and found nothing. Those addresses are still
+  // in search engines and crawlers, so send them to the country's page,
+  // which also resolves a variant label to its country (Germany).
+  if (type === "fara" && query.length >= 2) {
+    const country = await getFaraCountry(supabase, query.toUpperCase()).catch(() => null);
+    if (country) permanentRedirect(faraCountryHref(country.country));
+  }
 
   // PostgREST .or() uses commas and parens as syntax, so strip them from
   // user input before embedding it in the filter expression.
@@ -176,6 +188,7 @@ export default async function SearchPage({
                   <Link
                     key={e.id}
                     href={`/entity/${e.id}`}
+                    prefetch={false}
                     className="block bg-white border border-[#D9DEE4] rounded px-4 py-3 hover:border-[#1A3656]/40 transition-colors shadow-sm"
                   >
                     <div className="flex items-center gap-2 mb-1">
@@ -208,6 +221,7 @@ export default async function SearchPage({
                   <Link
                     key={o.id}
                     href={`/bill/${o.id}`}
+                    prefetch={false}
                     className="block bg-white border border-[#D9DEE4] rounded px-4 py-3 shadow-sm hover:border-[#1A3656]/40 transition-colors"
                   >
                     <div className="flex items-center gap-2 mb-1">

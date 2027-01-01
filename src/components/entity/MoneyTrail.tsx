@@ -312,6 +312,7 @@ function NarrativeParagraph({
         {group.bestOutcome && (
           <Link
             href={`/bill/${group.bestOutcome.id}`}
+            prefetch={false}
             className="px-2 py-0.5 rounded bg-[#1F1410]/85 text-[#F5EFE6] hover:bg-[#1F1410] transition-colors"
           >
             &rarr;{" "}
@@ -336,6 +337,7 @@ function NarrativeSentence({
   const donorLink = (
     <Link
       href={`/entity/${group.donor.id}`}
+      prefetch={false}
       className="underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
     >
       {group.donor.name}
@@ -344,6 +346,7 @@ function NarrativeSentence({
   const recipientLink = (
     <Link
       href={`/entity/${group.recipient.id}`}
+      prefetch={false}
       className="underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
     >
       {group.recipient.name}
@@ -412,6 +415,7 @@ function NarrativeSentence({
           <span className="font-medium">{group.bestRecipientVote}</span> on{" "}
           <Link
             href={`/bill/${group.bestOutcome.id}`}
+            prefetch={false}
             className="italic underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
           >
             {group.bestOutcome.title}
@@ -428,6 +432,7 @@ function NarrativeSentence({
           {group.donor.name} {positionVerb}{" "}
           <Link
             href={`/bill/${group.bestOutcome.id}`}
+            prefetch={false}
             className="italic underline decoration-[#8B2D1B]/30 underline-offset-2 hover:decoration-[#8B2D1B] hover:text-[#6B1A1A] transition-colors"
           >
             {group.bestOutcome.title}

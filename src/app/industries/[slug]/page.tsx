@@ -400,6 +400,7 @@ function CohortTable({
                   <td className="px-3 py-2">
                     <Link
                       href={`/entity/${r.id}`}
+                      prefetch={false}
                       className="text-[#2563EB] hover:text-[#1A3656] hover:underline"
                     >
                       {r.name}
@@ -459,6 +460,7 @@ function OutcomeTable({
                   <td className="px-3 py-2">
                     <Link
                       href={`/bill/${o.id}`}
+                      prefetch={false}
                       className="text-purple-700 hover:underline"
                     >
                       {o.title.slice(0, 80)}

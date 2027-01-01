@@ -642,7 +642,7 @@ export function ExploreClient() {
             <div className="px-4 py-2.5 border-b border-[#D9DEE4] bg-[#F8F9FA]">
               <span className="text-[12px] font-medium text-[#10132A]">
                 Connections for{" "}
-                <Link href={`/entity/${selectedEntity?.id}`} className="text-blue-700 hover:underline">
+                <Link href={`/entity/${selectedEntity?.id}`} prefetch={false} className="text-blue-700 hover:underline">
                   {selectedEntity?.label}
                 </Link>
               </span>

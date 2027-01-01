@@ -10,6 +10,7 @@
 import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase/server";
 import { TYPE_COLORS } from "@/lib/entity-display";
+import { faraCountryHref, getFaraIndex } from "@/lib/queries/fara";
 
 import type { Metadata } from "next";
 
@@ -58,7 +59,12 @@ export default async function LeaderboardPage() {
   // Trump JFCs) are not donors — their outflows are transfers to the
   // participant committees — so refresh_leaderboard_cache() files them under
   // category 'donors_jfc' and this page lists them separately.
-  const [donorsRes, recipientsRes, jfcRes, panelsRes] = await Promise.all([
+  //
+  // The FARA table reads get_fara_index(), the function behind /fara, so a
+  // country the Justice Department filed under two labels (GERMANY and
+  // GERMANY, FEDERAL REPUBLIC OF) is one row here and on its own page. The
+  // cached fara_by_country panel ranked each label separately.
+  const [donorsRes, recipientsRes, jfcRes, panelsRes, faraIndex] = await Promise.all([
     supabase.rpc("get_top_donors", { n: 15 }),
     supabase.rpc("get_top_recipients", { n: 15 }),
     supabase
@@ -68,6 +74,7 @@ export default async function LeaderboardPage() {
       .order("rank", { ascending: true })
       .limit(8),
     supabase.from("leaderboard_panel_cache").select("panel, payload"),
+    getFaraIndex(supabase),
   ]);
 
   // Throw on a failed read: ISR then keeps serving the last good page
@@ -126,7 +133,9 @@ export default async function LeaderboardPage() {
   const topConnected = panel("connected", 15);
   const topVotedBills = panel("voted_bills", 10);
   const topConnectedBills = panel("connected_bills", 10);
-  const faraByCountry = panel("fara_by_country", 20);
+  const faraByCountry = [...faraIndex.countries]
+    .sort((a, b) => b.principals - a.principals || a.country.localeCompare(b.country))
+    .slice(0, 20);
 
   // Helper to render a status badge
   function StatusBadge({ status }: { status: string | null }) {
@@ -190,7 +199,7 @@ export default async function LeaderboardPage() {
                     <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                       <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
+                        <Link href={`/entity/${row.entity_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
@@ -241,7 +250,7 @@ export default async function LeaderboardPage() {
                       <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                         <td className="px-4 py-2 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                         <td className="px-4 py-2">
-                          <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
+                          <Link href={`/entity/${row.entity_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                             {row.entity_name}
                           </Link>
                           <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#FBF6EC] text-[#5C4A2C]">JFC</span>
@@ -276,7 +285,7 @@ export default async function LeaderboardPage() {
                     <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                       <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
+                        <Link href={`/entity/${row.entity_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
@@ -318,7 +327,7 @@ export default async function LeaderboardPage() {
                     <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                       <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
+                        <Link href={`/entity/${row.entity_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                           {row.entity_name}
                         </Link>
                         {Number(row.ie_unspecified ?? 0) > 0 && (
@@ -378,7 +387,7 @@ export default async function LeaderboardPage() {
                     <tr key={row.entity_id} className="hover:bg-[#F5F7FA] transition-colors">
                       <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${row.entity_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
+                        <Link href={`/entity/${row.entity_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors">
                           {row.entity_name}
                         </Link>
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${TYPE_COLORS[row.entity_type] || ""}`}>
@@ -426,7 +435,7 @@ export default async function LeaderboardPage() {
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2">
                           <StatusBadge status={row.outcome_status} />
-                          <Link href={`/bill/${row.outcome_id}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors truncate">
+                          <Link href={`/bill/${row.outcome_id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors truncate">
                             {row.outcome_title}
                           </Link>
                         </div>
@@ -489,37 +498,38 @@ export default async function LeaderboardPage() {
           <h2 className="text-[11px] font-semibold text-[#1A3656] uppercase tracking-[0.08em] mb-3">
             FARA Registrants by Country
           </h2>
-          {(faraByCountry ?? []).length > 0 ? (
+          {faraByCountry.length > 0 ? (
             <div className="border border-[#D9DEE4] rounded overflow-hidden shadow-sm">
               <table className="w-full text-[13px]">
                 <thead className="bg-[#1A3656] text-left text-white/80">
                   <tr>
                     <th className="px-4 py-2.5 font-medium w-8">#</th>
-                    <th className="px-4 py-2.5 font-medium">Country, as filed</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Registrations</th>
+                    <th className="px-4 py-2.5 font-medium">Country</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Foreign principals</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9DEE4]/50">
-                  {(faraByCountry ?? []).map((row: { country: string; registration_count: number }, i: number) => (
+                  {faraByCountry.map((row, i) => (
                     <tr key={row.country} className="hover:bg-[#F5F7FA] transition-colors">
                       <td className="px-4 py-2.5 text-[#D9DEE4] font-mono text-[12px]">{i + 1}</td>
                       <td className="px-4 py-2.5">
                         <Link
-                          href={`/search?q=${encodeURIComponent(row.country)}&type=fara`}
+                          href={faraCountryHref(row.country)}
+                          prefetch={false}
                           className="text-[#10132A] hover:text-[#2563EB] transition-colors"
                         >
                           {row.country}
                         </Link>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{row.registration_count}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-[#10132A]">{row.principals.toLocaleString()}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
               <p className="px-4 py-2.5 text-[12px] text-[#64748B] border-t border-[#D9DEE4]/50">
-                Countries are ranked under the names the Justice Department filed them under. Some appear under more
-                than one name: Germany is split between GERMANY and GERMANY, FEDERAL REPUBLIC OF, and Soviet-era
-                registrations stay under USSR.
+                Ranked by the number of foreign principals on file with the Justice Department. Names the department
+                used for the same country are counted together: Germany includes GERMANY, FEDERAL REPUBLIC OF.
+                Soviet-era registrations stay under USSR.
               </p>
             </div>
           ) : (
