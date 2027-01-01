@@ -160,7 +160,15 @@ supabase/
 
 - Public pages use ISR with `export const revalidate = 3600`: the HTML is
   served from Vercel's cache and regenerated at most hourly, so new
-  ingests and migrations show up within an hour. Entity profiles use 300.
+  ingests and migrations show up within an hour.
+- Links to record pages (`/entity/`, `/bill/`, `/fara/[country]`,
+  `/industries/[slug]`, `/sector/`, `/policy/[slug]`,
+  `/investigations/[slug]`, `/explore/path/`) carry `prefetch={false}`.
+  Next.js otherwise prefetches every link that scrolls into view, and each
+  prefetch of a stale record page starts a rebuild of about 30 Supabase
+  calls. One reader opening a list page set off dozens at once and tipped
+  the database into timeouts (5xx alert, 2026-12-31).
+  `src/lib/record-link-prefetch.test.ts` fails when such a link lacks it.
 - Pages with dynamic segments (`[id]`, `[slug]`) export an empty
   `generateStaticParams()` so they render on first request rather than at
   build, then cache.

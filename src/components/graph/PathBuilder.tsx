@@ -161,7 +161,7 @@ export function PathBuilder({
             <ul className="my-2">
               {library.map((b) => (
                 <li key={b.id}>
-                  <Link className={link} href={"/explore/path/" + b.id}>
+                  <Link className={link} href={"/explore/path/" + b.id} prefetch={false}>
                     {b.title}
                   </Link>
                 </li>
@@ -291,7 +291,7 @@ export function PathBuilder({
             </button>
             {result?.id && (
               <>
-                <Link className={link} href={"/explore/path/" + result.id}>
+                <Link className={link} href={"/explore/path/" + result.id} prefetch={false}>
                   Open saved path
                 </Link>
                 <SharePathLink href={"/explore/path/" + result.id} />

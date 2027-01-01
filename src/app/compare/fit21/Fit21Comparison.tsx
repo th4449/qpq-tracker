@@ -295,7 +295,7 @@ export function Fit21Comparison({ matched, unavailable }: { matched: string[]; u
             .filter((m) => m.roles.length)
             .map((m) => (
               <li key={m.id} className="rounded border border-slate-200 p-3 text-sm">
-                <Link href={"/entity/" + m.entity} className={link}>
+                <Link href={"/entity/" + m.entity} prefetch={false} className={link}>
                   {m.name}
                 </Link>{" "}
                 · <strong>{m.vote}</strong>
@@ -424,7 +424,7 @@ export function Fit21Comparison({ matched, unavailable }: { matched: string[]; u
                 return (
                   <tr key={m.id} className="border-b border-slate-200">
                     <th className={cell + " text-left font-normal"} scope="row">
-                      <Link href={"/entity/" + m.entity} className={link}>
+                      <Link href={"/entity/" + m.entity} prefetch={false} className={link}>
                         {m.name}
                       </Link>
                       <span className="block text-xs">

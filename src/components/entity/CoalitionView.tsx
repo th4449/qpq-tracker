@@ -24,6 +24,7 @@ export function CoalitionView({
     <Link
       key={m.id}
       href={`/entity/${m.id}`}
+      prefetch={false}
       className="text-[#2563EB] hover:text-[#1A3656] hover:underline"
     >
       {m.name}

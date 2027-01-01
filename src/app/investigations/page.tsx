@@ -85,6 +85,7 @@ export default async function InvestigationsPage() {
               <Link
                 key={inv.slug}
                 href={`/investigations/${inv.slug}`}
+                prefetch={false}
                 className="group block bg-white border border-[#D9DEE4] rounded-lg overflow-hidden hover:shadow-md transition-shadow"
               >
                 <div
@@ -133,6 +134,7 @@ export default async function InvestigationsPage() {
               <Link
                 key={draft.slug}
                 href={`/investigations/${draft.slug}`}
+                prefetch={false}
                 className="group block bg-white border border-[#D9DEE4] rounded-lg overflow-hidden hover:shadow-md transition-shadow"
               >
                 <div

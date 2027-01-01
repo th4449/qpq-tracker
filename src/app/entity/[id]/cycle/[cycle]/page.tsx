@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EntityProfile, entityProfileMetadata } from "../../entity-profile";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 export const maxDuration = 60;
 
 // Empty list + dynamicParams (default true) = on-demand ISR, same as the

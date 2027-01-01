@@ -129,6 +129,7 @@ export default async function ComparePage({
           >
             <Link
               href={`/entity/${cd.entity.id}`}
+              prefetch={false}
               className="text-[13px] text-[#2563EB] hover:underline"
             >
               {cd.entity.name}
@@ -253,6 +254,7 @@ export default async function ComparePage({
                     <li key={r.id || i} className="flex justify-between items-start">
                       <Link
                         href={`/entity/${r.id}`}
+                        prefetch={false}
                         className="text-[11px] text-[#2563EB] hover:underline flex-1 mr-2"
                       >
                         {r.name}
@@ -293,6 +295,7 @@ export default async function ComparePage({
                     <li key={d.id || i} className="flex justify-between items-start">
                       <Link
                         href={`/entity/${d.id}`}
+                        prefetch={false}
                         className="text-[11px] text-[#2563EB] hover:underline flex-1 mr-2"
                       >
                         {d.name}
@@ -357,6 +360,7 @@ export default async function ComparePage({
                 <Link
                   key={sc.id}
                   href={`/entity/${sc.id}`}
+                  prefetch={false}
                   className="flex items-center gap-2 rounded-md border border-[#F1F5F9] p-2 hover:border-[#2563EB] hover:bg-[#F8FAFC] transition-all"
                 >
                   <span

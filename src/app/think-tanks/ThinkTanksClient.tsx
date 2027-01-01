@@ -415,6 +415,7 @@ function PipelineTab({
             <div className="col-span-3">
               <Link
                 href={`/entity/${chain.funderId}`}
+                prefetch={false}
                 className="text-[13px] font-medium text-[#1E3A5F] hover:underline"
               >
                 {chain.funderName}
@@ -434,6 +435,7 @@ function PipelineTab({
             <div className="col-span-3">
               <Link
                 href={`/entity/${chain.thinkTankId}`}
+                prefetch={false}
                 className="text-[13px] font-medium text-[#1E3A5F] hover:underline"
               >
                 {chain.thinkTankName}
@@ -464,6 +466,7 @@ function PipelineTab({
                       </span>
                       <Link
                         href={`/bill/${link.outcomeId}`}
+                        prefetch={false}
                         className="text-[12px] text-[#1E3A5F] hover:underline"
                       >
                         {link.outcomeTitle}
@@ -545,6 +548,7 @@ function ThinkTanksTab({
                 <div className="flex items-center gap-3">
                   <Link
                     href={`/entity/${tt.id}`}
+                    prefetch={false}
                     onClick={(e) => e.stopPropagation()}
                     className="text-[15px] font-medium text-[#1E3A5F] hover:underline"
                   >
@@ -625,6 +629,7 @@ function ThinkTanksTab({
                           >
                             <Link
                               href={`/entity/${f.id}`}
+                              prefetch={false}
                               className="text-[13px] text-[#1E3A5F] hover:underline"
                             >
                               {f.name}
@@ -706,6 +711,7 @@ function ThinkTanksTab({
                             <div className="flex items-center gap-2 flex-wrap">
                               <Link
                                 href={`/bill/${link.outcomeId}`}
+                                prefetch={false}
                                 className="text-[13px] text-[#1E3A5F] hover:underline"
                               >
                                 {link.outcomeTitle}
@@ -780,6 +786,7 @@ function FundersTab({
               <div className="flex items-center gap-4 flex-1">
                 <Link
                   href={`/entity/${funder.id}`}
+                  prefetch={false}
                   onClick={(e) => e.stopPropagation()}
                   className="text-[14px] font-medium text-[#1E3A5F] hover:underline"
                 >
@@ -816,6 +823,7 @@ function FundersTab({
                     >
                       <Link
                         href={`/entity/${tt.id}`}
+                        prefetch={false}
                         className="text-[13px] text-[#10132A] hover:underline"
                       >
                         {tt.name}
@@ -924,6 +932,7 @@ function PolicyTab({
             <div className="flex-1">
               <Link
                 href={`/bill/${outcome.outcomeId}`}
+                prefetch={false}
                 className="text-[14px] font-medium text-[#1E3A5F] hover:underline"
               >
                 {outcome.outcomeTitle}
@@ -937,6 +946,7 @@ function PolicyTab({
                     <span key={`${tt.id}-${tt.relationshipType ?? ""}`} className="inline-flex items-center gap-1.5">
                       <Link
                         href={`/entity/${tt.id}`}
+                        prefetch={false}
                         className="text-[12px] px-2 py-1 rounded bg-[#1E3A5F]/5 text-[#1E3A5F] hover:bg-[#1E3A5F]/10 transition-colors"
                       >
                         {tt.name}

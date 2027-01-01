@@ -453,6 +453,7 @@ export default async function SectorsPage() {
                         </span>
                         <Link
                           href={`/entity/${entity.entity_id}`}
+                          prefetch={false}
                           className="text-[13px] text-[#2563EB] hover:text-[#1A3656] transition-colors truncate"
                         >
                           {entity.entity_name}
@@ -485,6 +486,7 @@ export default async function SectorsPage() {
                         <div key={outcome.id}>
                           <Link
                             href={`/bill/${outcome.id}`}
+                            prefetch={false}
                             className="text-[13px] text-[#2563EB] hover:text-[#1A3656] transition-colors"
                           >
                             {outcome.title}
@@ -539,6 +541,7 @@ export default async function SectorsPage() {
                     {sectorHref(sector.slug) && (
                       <Link
                         href={sectorHref(sector.slug)!}
+                        prefetch={false}
                         className="text-[12px] font-medium text-[#7A1D1D] hover:text-[#9C2424] transition-colors"
                       >
                         Open {sector.name} →

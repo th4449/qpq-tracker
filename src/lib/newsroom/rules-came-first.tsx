@@ -86,6 +86,7 @@ function T({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
+      prefetch={false}
       className="text-[#2563EB] underline decoration-[#BFDBFE] underline-offset-2 hover:decoration-[#2563EB]"
     >
       {children}
