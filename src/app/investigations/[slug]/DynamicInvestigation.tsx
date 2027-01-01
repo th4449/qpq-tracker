@@ -189,11 +189,11 @@ export function DynamicInvestigation({
                     key={entity.id}
                     href={`/entity/${entity.id}`}
                     prefetch={false}
-                    className="block p-3 rounded-lg border border-[#E2E8F0] hover:shadow-sm transition-shadow bg-white"
+                    className="block p-3 rounded-lg border border-[#E2E8F0] hover:shadow-xs transition-shadow bg-white"
                   >
                     <div className="flex items-center gap-2 mb-1.5">
                       <div
-                        className="w-2 h-2 rounded-full flex-shrink-0"
+                        className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: color }}
                       />
                       <span className="text-[13px] text-[#10132A] truncate">
@@ -273,7 +273,7 @@ export function DynamicInvestigation({
                       )}
                     </div>
                     {rel.date && (
-                      <span className="text-[10px] text-[#CBD5E1] flex-shrink-0">
+                      <span className="text-[10px] text-[#CBD5E1] shrink-0">
                         {new Date(rel.date).toLocaleDateString("en-US", {
                           month: "short",
                           year: "numeric",
@@ -286,7 +286,7 @@ export function DynamicInvestigation({
                         href={rel.source_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[9px] text-[#94A3B8] hover:text-[#2563EB] flex-shrink-0"
+                        className="text-[9px] text-[#94A3B8] hover:text-[#2563EB] shrink-0"
                         title="View source"
                       >
                         [source]
@@ -315,7 +315,7 @@ export function DynamicInvestigation({
                     key={o.id}
                     href={`/bill/${o.id}`}
                     prefetch={false}
-                    className="block p-3 rounded border border-[#F1F5F9] bg-white hover:shadow-sm transition-shadow"
+                    className="block p-3 rounded border border-[#F1F5F9] bg-white hover:shadow-xs transition-shadow"
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-[12px] text-[#10132A]">
@@ -356,7 +356,7 @@ export function DynamicInvestigation({
                     href={article.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block p-3 rounded border border-[#F1F5F9] bg-white hover:shadow-sm transition-shadow"
+                    className="block p-3 rounded border border-[#F1F5F9] bg-white hover:shadow-xs transition-shadow"
                   >
                     <p className="text-[12px] text-[#10132A] line-clamp-1">
                       {article.title}
@@ -422,7 +422,7 @@ export function DynamicInvestigation({
                       >
                         {recip?.name || "Unknown"}
                       </Link>
-                      <span className="text-[12px] font-mono text-[#10132A] ml-auto flex-shrink-0">
+                      <span className="text-[12px] font-mono text-[#10132A] ml-auto shrink-0">
                         {formatCurrency(flow.total)}
                       </span>
                     </div>
@@ -433,7 +433,7 @@ export function DynamicInvestigation({
                           style={{ width: `${barWidth}%` }}
                         />
                       </div>
-                      <span className="text-[9px] text-[#CBD5E1] flex-shrink-0">
+                      <span className="text-[9px] text-[#CBD5E1] shrink-0">
                         {flow.count} donation{flow.count !== 1 ? "s" : ""}
                       </span>
                     </div>
@@ -478,7 +478,7 @@ export function DynamicInvestigation({
                     <div key={i} className="relative pl-4">
                       {/* Dot on the timeline */}
                       <div
-                        className="absolute -left-[17px] top-1.5 w-3 h-3 rounded-full border-2 border-white"
+                        className="absolute left-[-17px] top-1.5 w-3 h-3 rounded-full border-2 border-white"
                         style={{ backgroundColor: dotColor }}
                       />
 

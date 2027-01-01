@@ -113,7 +113,7 @@ export default async function ElectionsPage() {
                 <div className="text-[20px] font-bold tracking-tight text-white leading-none">
                   {s.n}
                 </div>
-                <div className="text-[9px] text-white/40 mt-1.5 uppercase tracking-[0.1em] font-medium">
+                <div className="text-[9px] text-white/40 mt-1.5 uppercase tracking-widest font-medium">
                   {s.label}
                 </div>
                 {s.sub && (

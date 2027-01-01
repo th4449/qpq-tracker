@@ -104,7 +104,7 @@ export function InvestigationSteps({
                 width="12"
                 height="8"
                 viewBox="0 0 12 8"
-                className="flex-shrink-0"
+                className="shrink-0"
               >
                 <path d="M6 8L0 0h12L6 8z" fill={accentColor} />
               </svg>
@@ -133,7 +133,7 @@ export function InvestigationSteps({
             {/* Step number and headline */}
             <div className="flex items-start gap-3 mb-3">
               <span
-                className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] text-white font-medium"
+                className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] text-white font-medium"
                 style={{ backgroundColor: accentColor }}
               >
                 {index + 1}

@@ -69,7 +69,7 @@ function Table({ head, rows, caption }: { head: string[]; rows: React.ReactNode[
     <figure className="my-6">
       {caption && <figcaption className="text-[12px] font-semibold text-[#10132A] mb-2">{caption}</figcaption>}
       <div className="overflow-x-auto border border-[#D9DEE4] rounded-md bg-white">
-        <table className="w-full text-[12.5px] leading-[1.5]">
+        <table className="w-full text-[12.5px] leading-normal">
           <thead className="bg-[#1A3656] text-white/85 text-left">
             <tr>
               {head.map((h) => (

@@ -183,7 +183,7 @@ export function HomeSearch() {
             }
           }}
           placeholder="Search politicians, donors, PACs, bills..."
-          className="w-full h-14 pl-12 pr-4 text-[16px] text-white placeholder:text-white/50 bg-white/10 border border-white/20 rounded-lg outline-none focus:ring-2 focus:ring-[#D93025]/50 transition-shadow"
+          className="w-full h-14 pl-12 pr-4 text-[16px] text-white placeholder:text-white/50 bg-white/10 border border-white/20 rounded-lg outline-hidden focus:ring-2 focus:ring-[#D93025]/50 transition-shadow"
           aria-label="Search entities"
           aria-expanded={showDropdown}
           aria-haspopup="listbox"
@@ -210,7 +210,7 @@ export function HomeSearch() {
           {Object.entries(groupedResults).map(([type, items]) => (
             <div key={type}>
               {/* Group header for each entity type */}
-              <div className="text-[10px] uppercase tracking-[0.1em] text-white/40 px-4 py-2">
+              <div className="text-[10px] uppercase tracking-widest text-white/40 px-4 py-2">
                 {TYPE_LABELS[type as SearchResult["type"]] ?? type}
               </div>
 

@@ -31,7 +31,7 @@ function SourceCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border border-[#D9DEE4] rounded bg-white p-5 mb-4 shadow-sm">
+    <div className="border border-[#D9DEE4] rounded bg-white p-5 mb-4 shadow-xs">
       <a
         href={url}
         target="_blank"

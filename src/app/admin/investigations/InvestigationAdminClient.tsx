@@ -118,7 +118,7 @@ export function InvestigationAdminClient({
                         {draft.title}
                       </h3>
                     </div>
-                    <div className="text-right flex-shrink-0">
+                    <div className="text-right shrink-0">
                       <p className="text-[10px] text-[#CBD5E1]">
                         Updated{" "}
                         {new Date(draft.updated_at).toLocaleDateString(

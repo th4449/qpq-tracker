@@ -177,7 +177,7 @@ export function StudyStateMap({ states }: { states: StudyMapState[] }) {
                     fill={shade(s.amount).fill}
                     stroke={active ? "#10132A" : "#FFFFFF"}
                     strokeWidth={active ? 2.5 : 0.8}
-                    className="cursor-pointer outline-none transition-[stroke] hover:stroke-[#10132A] hover:[stroke-width:2] focus-visible:stroke-[#F59E0B] focus-visible:[stroke-width:3]"
+                    className="cursor-pointer outline-hidden transition-[stroke] hover:stroke-[#10132A] hover:[stroke-width:2] focus-visible:stroke-[#F59E0B] focus-visible:[stroke-width:3]"
                     role="button"
                     tabIndex={0}
                     aria-pressed={active}

@@ -15,6 +15,10 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, graph, organizationNode, website
 
 // Inter for body text, JetBrains Mono for tabular data, Instrument Serif
 // for editorial headings and large figures.
+//
+// The variables are not named --font-mono or --font-serif: Tailwind 4 reads
+// those two names for its own font-mono and font-serif classes, which would
+// then switch from the system fonts to these.
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
@@ -23,14 +27,14 @@ const inter = Inter({
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-mono",
+  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
 const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
-  variable: "--font-serif",
+  variable: "--font-instrument-serif",
   display: "swap",
 });
 
@@ -112,8 +116,12 @@ export default function RootLayout({
           }}
         />
       </head>
+      {/* The two colors are marked important. Tailwind 4 puts its classes in
+          a cascade layer, and the page Next.js serves for a 404 carries its
+          own body { color; background } outside any layer, which would
+          otherwise win. */}
       <body
-        className={`${inter.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable} antialiased bg-[#F7F8FA] text-[#1a1a2e]`}
+        className={`${inter.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable} antialiased bg-[#F7F8FA]! text-[#1a1a2e]!`}
       >
         {/* Sidebar — fixed on desktop, hidden on mobile */}
         <Sidebar />

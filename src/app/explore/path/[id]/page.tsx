@@ -39,7 +39,7 @@ function Rows({ rows }: { rows: PathRow[] }) {
               {r.cycle && " · " + r.cycle + " cycle"}
             </p>
             {(r.vendor || r.detail) && <p>{[r.vendor, r.detail].filter(Boolean).join(" · ")}</p>}
-            <p className="break-words text-xs text-slate-600">
+            <p className="wrap-break-word text-xs text-slate-600">
               {[
                 r.schedule && "Schedule " + r.schedule,
                 r.file && "Filing " + r.file,

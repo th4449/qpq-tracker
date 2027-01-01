@@ -248,7 +248,7 @@ export function ContractActionsBrowser({
       </p>
 
       {/* By fiscal year */}
-      <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm mb-5">
+      <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs mb-5">
         <table className="w-full text-sm">
           <thead className="bg-[#1A3656] text-left text-white/80">
             <tr>
@@ -302,7 +302,7 @@ export function ContractActionsBrowser({
           </div>
 
           {actions.length > 0 && (
-            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-sm">
+            <div className="overflow-x-auto border border-[#D9DEE4] rounded shadow-xs">
               <table className="w-full text-sm">
                 <thead className="bg-[#F5F7FA] text-left text-[#64748B] text-[11px]">
                   <tr>

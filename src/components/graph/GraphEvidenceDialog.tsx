@@ -66,7 +66,7 @@ function MoneyRecords({ edge, onAdd }: { edge: EvidenceEdge; onAdd?: AddConnecti
         {data.rows.map(r => <li key={r.id} className="space-y-1 py-3 text-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-2"><strong>{r.amount == null ? "Amount unavailable" : money.format(r.amount)}</strong><span>{r.date ?? "Date unavailable"} · {r.cycle ? r.cycle + " cycle" : "Cycle unavailable"}</span></div>
           {(r.vendor || r.purpose) && <p>{[r.vendor, r.purpose].filter(Boolean).join(" · ")}</p>}
-          <p className="break-words text-xs text-slate-600">{[r.schedule && "Schedule " + r.schedule, r.file && "Filing " + r.file, r.transaction && "Transaction " + r.transaction, r.line && "FEC line " + r.line].filter(Boolean).join(" · ") || "Tracker record " + r.id}</p>
+          <p className="wrap-break-word text-xs text-slate-600">{[r.schedule && "Schedule " + r.schedule, r.file && "Filing " + r.file, r.transaction && "Transaction " + r.transaction, r.line && "FEC line " + r.line].filter(Boolean).join(" · ") || "Tracker record " + r.id}</p>
           <p className="text-xs text-slate-600">{r.amendmentCode ? "FEC transaction amendment code " + r.amendmentCode + (r.amendmentDescription ? " · " + r.amendmentDescription : "") : "Amendment status unavailable"}</p>
           <FilingLink row={r} />
         </li>)}

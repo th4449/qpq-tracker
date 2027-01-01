@@ -630,10 +630,10 @@ function fecReport(committee: string, file: number) {
   return `https://docquery.fec.gov/cgi-bin/forms/${committee}/${file}/`;
 }
 
-// tailwind.config.ts does not scan src/lib. A class used only here never loads,
+// Tailwind does not scan src/lib (see the @source lines in globals.css). A class used only here never loads,
 // so use classes that a file under src/app or src/components already uses.
 const TABLE =
-  "w-full border-y border-[#94A3B8] text-[13px] leading-[1.5] text-[#334155]";
+  "w-full border-y border-[#94A3B8] text-[13px] leading-normal text-[#334155]";
 const ROW = "border-t border-[#E2E8F0] align-top";
 const TH_END = "py-2 font-medium text-[#475569] align-bottom";
 const TH = `${TH_END} pr-3`;

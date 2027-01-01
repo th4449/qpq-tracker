@@ -133,7 +133,7 @@ export function CompareSearch({ currentIds }: { currentIds: string[] }) {
                     ? "Search for an entity to compare..."
                     : "Add another entity..."
                 }
-                className="w-full pl-8 pr-3 py-2 text-[11px] text-[#1A3656] bg-white border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-1 focus:ring-[#2563EB] focus:border-[#2563EB] placeholder:text-[#94A3B8]"
+                className="w-full pl-8 pr-3 py-2 text-[11px] text-[#1A3656] bg-white border border-[#E2E8F0] rounded-md focus:outline-hidden focus:ring-1 focus:ring-[#2563EB] focus:border-[#2563EB] placeholder:text-[#94A3B8]"
               />
               {loading && (
                 <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
@@ -152,7 +152,7 @@ export function CompareSearch({ currentIds }: { currentIds: string[] }) {
                   onClick={() => addEntity(r.id)}
                   className="w-full flex items-start gap-2 px-3 py-2 text-left hover:bg-[#F8FAFC] transition-colors border-b border-[#F1F5F9] last:border-b-0"
                 >
-                  <Plus size={12} className="text-[#94A3B8] mt-0.5 flex-shrink-0" />
+                  <Plus size={12} className="text-[#94A3B8] mt-0.5 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-[11px] text-[#1A3656] truncate">{r.name}</p>
                     <p className="text-[10px] text-[#94A3B8] capitalize">{r.type.replace("_", " ")}</p>
