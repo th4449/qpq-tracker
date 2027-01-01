@@ -185,14 +185,14 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
                       <td className="px-4 py-2 text-right tabular-nums text-[#10132A]">{fmtMoney(p.amount)}</td>
                       <td className="px-4 py-2">
                         {p.entities.length === 1 ? (
-                          <Link href={`/entity/${p.entities[0].id}`} className="text-[#2563EB] hover:underline">Filings and recipients &rarr;</Link>
+                          <Link href={`/entity/${p.entities[0].id}`} prefetch={false} className="text-[#2563EB] hover:underline">Filings and recipients &rarr;</Link>
                         ) : (
                           <details>
                             <summary className="cursor-pointer text-[#2563EB] hover:underline">{p.entities.length} filer rows &rarr;</summary>
                             <ul className="mt-1.5 space-y-0.5">
                               {p.entities.map((e) => (
                                 <li key={e.id}>
-                                  <Link href={`/entity/${e.id}`} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{e.name}</Link>
+                                  <Link href={`/entity/${e.id}`} prefetch={false} className="text-[#1A3656] hover:text-[#2563EB] hover:underline">{e.name}</Link>
                                 </li>
                               ))}
                             </ul>
@@ -250,7 +250,7 @@ export default async function DataCenterStatePage({ params }: { params: Promise<
                       <tr key={r.id} className="border-t border-[#F1F5F9]">
                         <td className="px-4 py-2 text-[#94A3B8] tabular-nums">{i + 1}</td>
                         <td className="px-4 py-2 text-[#10132A]">
-                          <Link href={`/entity/${r.id}`} className="hover:text-[#2563EB] hover:underline">{r.name}</Link>
+                          <Link href={`/entity/${r.id}`} prefetch={false} className="hover:text-[#2563EB] hover:underline">{r.name}</Link>
                         </td>
                         <td className="px-4 py-2 text-[#64748B]">{KIND_LABELS[r.type] ?? r.type}</td>
                         <td className="px-4 py-2 text-right tabular-nums">{fmtMoney(r.amount)}</td>

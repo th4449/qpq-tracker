@@ -1179,7 +1179,7 @@ export async function EntityProfile({
               {committeeMoney.committees.map((c) => (
                 <span key={c.id}>
                   {" "}and {formatCurrency(c.received_direct)} on{" "}
-                  <Link href={`/entity/${c.id}`} className="text-[#2563EB] hover:underline">{c.name}</Link>
+                  <Link href={`/entity/${c.id}`} prefetch={false} className="text-[#2563EB] hover:underline">{c.name}</Link>
                 </span>
               ))}
               , the principal campaign committee. A gift stored on both records is counted once.
@@ -1311,7 +1311,7 @@ export async function EntityProfile({
                         <tr key={d.id} className="hover:bg-[#F5F7FA]">
                           <td className="px-4 py-2">
                             {d.recipient_id ? (
-                              <Link href={`/entity/${d.recipient_id}`} className="text-[#2563EB] hover:underline">
+                              <Link href={`/entity/${d.recipient_id}`} prefetch={false} className="text-[#2563EB] hover:underline">
                                 {entityNameMap.get(d.recipient_id) || d.recipient_id}
                               </Link>
                             ) : "Unknown"}
@@ -1360,7 +1360,7 @@ export async function EntityProfile({
                       <tr key={d.id} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2">
                           {d.recipient_id ? (
-                            <Link href={`/entity/${d.recipient_id}`} className="text-[#2563EB] hover:underline">
+                            <Link href={`/entity/${d.recipient_id}`} prefetch={false} className="text-[#2563EB] hover:underline">
                               {entityNameMap.get(d.recipient_id) || d.recipient_id}
                             </Link>
                           ) : "Unknown"}
@@ -1413,7 +1413,7 @@ export async function EntityProfile({
                           <tr key={d.id} className="hover:bg-[#F5F7FA]">
                             <td className="px-4 py-2">
                               {d.donor_id ? (
-                                <Link href={`/entity/${d.donor_id}`} className="text-[#2563EB] hover:underline">
+                                <Link href={`/entity/${d.donor_id}`} prefetch={false} className="text-[#2563EB] hover:underline">
                                   {entityNameMap.get(d.donor_id) || d.donor_id}
                                 </Link>
                               ) : "Unknown"}
@@ -1499,7 +1499,7 @@ export async function EntityProfile({
                           return (
                             <tr key={r.id} className="hover:bg-[#F5F7FA]">
                               <td className="px-4 py-2">
-                                <Link href={`/entity/${r.target_entity_id}`} className="text-[#2563EB] hover:underline">
+                                <Link href={`/entity/${r.target_entity_id}`} prefetch={false} className="text-[#2563EB] hover:underline">
                                   {entityNameMap.get(r.target_entity_id) || r.target_entity_id}
                                 </Link>
                               </td>
@@ -1555,7 +1555,7 @@ export async function EntityProfile({
                           return (
                             <tr key={r.id} className="hover:bg-[#F5F7FA]">
                               <td className="px-4 py-2">
-                                <Link href={`/entity/${r.source_entity_id}`} className="text-[#2563EB] hover:underline">
+                                <Link href={`/entity/${r.source_entity_id}`} prefetch={false} className="text-[#2563EB] hover:underline">
                                   {entityNameMap.get(r.source_entity_id) || r.source_entity_id}
                                 </Link>
                               </td>
@@ -1922,6 +1922,7 @@ export async function EntityProfile({
                       <td className="px-4 py-2.5">
                         <Link
                           href={`/bill/${d.outcomeId}`}
+                          prefetch={false}
                           className="text-[#2563EB] hover:underline"
                         >
                           {d.outcomeTitle.length > 60
@@ -2147,7 +2148,7 @@ export async function EntityProfile({
                     return (
                     <tr key={d.id} className={`hover:bg-[#F5F7FA] ${isOppose ? "bg-red-50/40" : ""}`}>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${d.recipient_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                        <Link href={`/entity/${d.recipient_id}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                           {entityNameMap.get(d.recipient_id) || d.recipient_id}
                         </Link>
                         {isOppose && (
@@ -2216,7 +2217,7 @@ export async function EntityProfile({
                     return (
                     <tr key={d.id} className={`hover:bg-[#F5F7FA] ${isOppose ? "bg-red-50/40" : ""}`}>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${d.donor_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                        <Link href={`/entity/${d.donor_id}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                           {entityNameMap.get(d.donor_id) || d.donor_id}
                         </Link>
                         {isUnverifiedDonorName(d.metadata as Record<string, unknown> | null) && (
@@ -2251,7 +2252,7 @@ export async function EntityProfile({
                       {showCommitteeMoney && (
                         <td className="px-4 py-2.5 text-[#64748B]">
                           {onCommittee ? (
-                            <Link href={`/entity/${onCommittee}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                            <Link href={`/entity/${onCommittee}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                               {committeeNameById.get(onCommittee) || "Campaign committee"}
                             </Link>
                           ) : (
@@ -2291,7 +2292,7 @@ export async function EntityProfile({
                     return (
                       <tr key={v.id} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2.5">
-                          <Link href={`/bill/${v.outcome_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                          <Link href={`/bill/${v.outcome_id}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                             {voteOutcomeMap.get(v.outcome_id) || v.outcome_id}
                           </Link>
                         </td>
@@ -2333,11 +2334,11 @@ export async function EntityProfile({
                       </td>
                       <td className="px-4 py-2.5">
                         {r.target_entity_id ? (
-                          <Link href={`/entity/${r.target_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                          <Link href={`/entity/${r.target_entity_id}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                             {entityNameMap.get(r.target_entity_id) || r.target_entity_id}
                           </Link>
                         ) : r.target_outcome_id ? (
-                          <Link href={`/bill/${r.target_outcome_id}`} className="text-purple-700 hover:underline">
+                          <Link href={`/bill/${r.target_outcome_id}`} prefetch={false} className="text-purple-700 hover:underline">
                             {outcomeMap.get(r.target_outcome_id) || r.target_outcome_id}
                           </Link>
                         ) : null}
@@ -2367,7 +2368,7 @@ export async function EntityProfile({
                         {relLabelForTarget(r.relationship_type, r.description)}
                       </td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/entity/${r.source_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                        <Link href={`/entity/${r.source_entity_id}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                           {entityNameMap.get(r.source_entity_id) || r.source_entity_id}
                         </Link>
                       </td>

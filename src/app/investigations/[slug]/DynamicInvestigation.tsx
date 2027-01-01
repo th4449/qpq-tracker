@@ -188,6 +188,7 @@ export function DynamicInvestigation({
                   <Link
                     key={entity.id}
                     href={`/entity/${entity.id}`}
+                    prefetch={false}
                     className="block p-3 rounded-lg border border-[#E2E8F0] hover:shadow-xs transition-shadow bg-white"
                   >
                     <div className="flex items-center gap-2 mb-1.5">
@@ -238,6 +239,7 @@ export function DynamicInvestigation({
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <Link
                           href={`/entity/${rel.source_entity_id}`}
+                          prefetch={false}
                           className="text-[12px] text-[#2563EB] hover:underline font-medium"
                         >
                           {source?.name || "Unknown"}
@@ -248,6 +250,7 @@ export function DynamicInvestigation({
                         {target && (
                           <Link
                             href={`/entity/${target.id}`}
+                            prefetch={false}
                             className="text-[12px] text-[#2563EB] hover:underline font-medium"
                           >
                             {target.name}
@@ -256,6 +259,7 @@ export function DynamicInvestigation({
                         {outcome && (
                           <Link
                             href={`/bill/${outcome.id}`}
+                            prefetch={false}
                             className="text-[12px] text-[#2563EB] hover:underline font-medium"
                           >
                             {outcome.title}
@@ -310,6 +314,7 @@ export function DynamicInvestigation({
                   <Link
                     key={o.id}
                     href={`/bill/${o.id}`}
+                    prefetch={false}
                     className="block p-3 rounded border border-[#F1F5F9] bg-white hover:shadow-xs transition-shadow"
                   >
                     <div className="flex items-center gap-2 mb-1">
@@ -404,6 +409,7 @@ export function DynamicInvestigation({
                     <div className="flex items-center gap-2 mb-2">
                       <Link
                         href={`/entity/${flow.donor}`}
+                        prefetch={false}
                         className="text-[12px] text-[#2563EB] hover:underline font-medium truncate"
                       >
                         {donor?.name || "Unknown"}
@@ -411,6 +417,7 @@ export function DynamicInvestigation({
                       <span className="text-[10px] text-[#94A3B8]">→</span>
                       <Link
                         href={`/entity/${flow.recipient}`}
+                        prefetch={false}
                         className="text-[12px] text-[#2563EB] hover:underline font-medium truncate"
                       >
                         {recip?.name || "Unknown"}

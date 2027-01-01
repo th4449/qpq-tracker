@@ -324,7 +324,7 @@ export function ContractActionsBrowser({
                           <td className="px-3 py-2 text-right font-mono text-amber-700 whitespace-nowrap">{formatCurrency(a.amount)}</td>
                           <td className="px-3 py-2 text-[#10132A] max-w-[220px]">
                             {a.agency_id ? (
-                              <Link href={`/entity/${a.agency_id}`} className="text-[#2563EB] hover:text-[#1A3656]">{shortAgency(a.awarding_agency)}</Link>
+                              <Link href={`/entity/${a.agency_id}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">{shortAgency(a.awarding_agency)}</Link>
                             ) : shortAgency(a.awarding_agency)}
                             {a.awarding_sub_agency && a.awarding_sub_agency !== a.awarding_agency && (
                               <span className="block text-[10px] text-[#94A3B8]">{shortAgency(a.awarding_sub_agency)}</span>

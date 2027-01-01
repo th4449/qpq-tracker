@@ -35,7 +35,7 @@ export function VerifiedPolicyPositions({ rows }: { rows: PolicyPositionWithEnti
                   const signer = publicSource(p.signerUrl);
                   return (
                     <li key={entry.id} className="space-y-1.5 p-3 text-sm">
-                      <Link href={"/entity/" + entry.entity_id} className={link + " font-semibold"}>
+                      <Link href={"/entity/" + entry.entity_id} prefetch={false} className={link + " font-semibold"}>
                         {entry.name}
                       </Link>
                       <p className="text-xs text-slate-600">

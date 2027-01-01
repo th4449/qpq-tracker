@@ -148,6 +148,7 @@ export function InvestigationAdminClient({
                       draft.status === "legal_review") && (
                       <Link
                         href={`/investigations/${draft.slug}`}
+                        prefetch={false}
                         className="text-[11px] px-3 py-1.5 rounded border border-[#D9DEE4] text-[#64748B] hover:bg-[#F5F7FA] transition-colors"
                       >
                         View

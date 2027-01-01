@@ -288,7 +288,7 @@ function TradeTable({ trades, tradesWithDisclosure }: { trades: Trade[]; tradesW
               return (
                 <tr key={t.id} className="border-b border-[#F0F2F5] hover:bg-[#F8FAFC] transition-colors">
                   <td className="px-4 py-3">
-                    <Link href={`/entity/${t.memberId}`} className="hover:text-[#2563EB] transition-colors">
+                    <Link href={`/entity/${t.memberId}`} prefetch={false} className="hover:text-[#2563EB] transition-colors">
                       <span className="flex items-center gap-2">
                         <span
                           className="w-2 h-2 rounded-full shrink-0"
@@ -367,7 +367,7 @@ function TradeTimeline({ trades }: { trades: Trade[] }) {
                   className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: PARTY_COLOR[t.party || ""] || "#94A3B8" }}
                 />
-                <Link href={`/entity/${t.memberId}`} className="font-medium text-[#10132A] hover:text-[#2563EB] w-32 truncate shrink-0">
+                <Link href={`/entity/${t.memberId}`} prefetch={false} className="font-medium text-[#10132A] hover:text-[#2563EB] w-32 truncate shrink-0">
                   {t.memberName}
                 </Link>
                 <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${typeClass(t.transactionType)}`}>

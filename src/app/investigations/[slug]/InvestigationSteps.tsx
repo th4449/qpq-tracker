@@ -149,6 +149,7 @@ export function InvestigationSteps({
             <div className="flex items-center gap-2 mb-3 ml-9">
               <Link
                 href={info.href}
+                prefetch={false}
                 className="text-[13px] text-[#2563EB] hover:underline font-medium truncate"
               >
                 {info.name}

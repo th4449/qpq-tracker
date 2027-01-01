@@ -149,6 +149,7 @@ export function ElectionsClient({
       />
       <Link
         href={`/entity/${d.entityId}`}
+        prefetch={false}
         className="text-[#10132A] hover:text-[#2563EB] transition-colors truncate"
       >
         {d.name}
@@ -252,6 +253,7 @@ export function ElectionsClient({
                       />
                       <Link
                         href={`/entity/${race.candidateId}`}
+                        prefetch={false}
                         className="text-[16px] font-semibold text-[#10132A] hover:text-[#2563EB] transition-colors truncate"
                       >
                         {race.candidateName}
@@ -393,7 +395,7 @@ export function ElectionsClient({
                             >
                               {v.votePosition}
                             </span>
-                            <Link href={`/bill/${v.outcomeId}`} className="text-[#10132A] hover:text-[#2563EB] transition-colors leading-snug">
+                            <Link href={`/bill/${v.outcomeId}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB] transition-colors leading-snug">
                               {v.title.length > 80 ? v.title.slice(0, 78) + "..." : v.title}
                             </Link>
                             {v.voteDate && (

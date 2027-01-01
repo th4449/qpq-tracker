@@ -199,6 +199,7 @@ export function TrumpIncClient({
             <Link
               key={pac.id}
               href={`/entity/${pac.id}`}
+              prefetch={false}
               className="bg-white border border-[#D9DEE4] rounded-lg p-4 hover:border-red-400 hover:shadow-xs transition-all"
             >
               <div className="font-medium text-[14px] text-[#10132A] mb-1">
@@ -312,6 +313,7 @@ export function TrumpIncClient({
                     <td className="px-4 py-2.5">
                       <Link
                         href={`/entity/${d.id}`}
+                        prefetch={false}
                         className="text-blue-700 hover:underline"
                       >
                         {d.name}
@@ -378,10 +380,10 @@ export function TrumpIncClient({
                 {committeeTransfers.slice(0, 60).map((t) => (
                   <tr key={`${t.fromId}-${t.toId}`} className="border-b border-[#F0F2F4] hover:bg-[#F8F9FA]">
                     <td className="px-4 py-2.5">
-                      <Link href={`/entity/${t.fromId}`} className="text-blue-700 hover:underline">{t.fromName}</Link>
+                      <Link href={`/entity/${t.fromId}`} prefetch={false} className="text-blue-700 hover:underline">{t.fromName}</Link>
                     </td>
                     <td className="px-4 py-2.5 text-[#10132A]">
-                      {t.toId ? <Link href={`/entity/${t.toId}`} className="text-blue-700 hover:underline">{t.toName}</Link> : t.toName}
+                      {t.toId ? <Link href={`/entity/${t.toId}`} prefetch={false} className="text-blue-700 hover:underline">{t.toName}</Link> : t.toName}
                     </td>
                     <td className="px-4 py-2.5 text-right font-medium text-[#10132A]">{formatCurrency(t.amount)}</td>
                     <td className="px-4 py-2.5 text-right text-[#64748B]">{t.count}</td>
@@ -478,13 +480,14 @@ export function TrumpIncClient({
                 <div className="flex items-center gap-2 mb-2 flex-wrap">
                   <Link
                     href={`/entity/${b.sourceId}`}
+                    prefetch={false}
                     className="font-medium text-[14px] text-blue-700 hover:underline"
                   >
                     {b.sourceName}
                   </Link>
                   <span className="text-[12px] text-[#64748B]">recorded as benefiting from</span>
                   {b.outcomeId ? (
-                    <Link href={`/entity/${b.outcomeId}`} className="font-medium text-[14px] text-[#10132A] hover:underline">
+                    <Link href={`/entity/${b.outcomeId}`} prefetch={false} className="font-medium text-[14px] text-[#10132A] hover:underline">
                       {b.outcomeTitle ?? "an outcome"}
                     </Link>
                   ) : (
@@ -526,6 +529,7 @@ export function TrumpIncClient({
             <Link
               key={p.id}
               href={`/entity/${p.id}`}
+              prefetch={false}
               className="bg-white border border-[#D9DEE4] rounded-lg p-4 hover:border-red-300 transition-colors"
             >
               <div className="font-medium text-[14px] text-[#10132A] mb-1">

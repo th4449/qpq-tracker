@@ -63,6 +63,7 @@ export function FeaturedStory({ story }: Props) {
         <div className="mt-12 pt-8 border-t border-[#8B2D1B]/20">
           <Link
             href={`/entity/${story.subjectId}`}
+            prefetch={false}
             className="group inline-flex items-baseline gap-3"
           >
             <span

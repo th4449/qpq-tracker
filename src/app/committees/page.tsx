@@ -174,6 +174,7 @@ export default async function CommitteesPage() {
                   <div className="col-span-3">
                     <Link
                       href={`/entity/${c.id}`}
+                      prefetch={false}
                       className="text-[12px] text-[#2563EB] hover:underline"
                     >
                       {c.name}
@@ -188,6 +189,7 @@ export default async function CommitteesPage() {
                           <Link
                             key={m.id}
                             href={`/entity/${m.id}`}
+                            prefetch={false}
                             className="text-[9px] text-[#64748B] hover:text-[#2563EB] bg-[#F1F5F9] rounded px-1.5 py-0.5"
                             title={`${m.name}: ${fmtCurrency(m.total)} tracked direct receipts, all cycles`}
                           >
@@ -250,6 +252,7 @@ export default async function CommitteesPage() {
                         <Link
                           key={s}
                           href={`/sector/${s}`}
+                          prefetch={false}
                           className="text-[9px] bg-[#EFF6FF] text-[#2563EB] rounded px-1.5 py-0.5 hover:bg-[#DBEAFE]"
                         >
                           {sectorLabel(s)}

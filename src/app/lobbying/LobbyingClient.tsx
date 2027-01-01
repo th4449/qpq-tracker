@@ -111,6 +111,7 @@ function SpendersTab({ data }: { data: LobbyingSpender[] }) {
                 />
                 <Link
                   href={`/entity/${spender.entity_id}`}
+                  prefetch={false}
                   className="text-[14px] text-[#10132A] hover:text-[#3B82F6] transition-colors truncate"
                 >
                   {spender.entity_name}
@@ -190,6 +191,7 @@ function FirmsTab({ data }: { data: LobbyingFirm[] }) {
                 {firm.entity_id ? (
                   <Link
                     href={`/entity/${firm.entity_id}`}
+                    prefetch={false}
                     className="text-[14px] text-[#10132A] hover:text-[#3B82F6] transition-colors"
                   >
                     {firm.registrant_name}

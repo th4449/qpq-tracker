@@ -467,7 +467,7 @@ export default async function TimelinePage({
                     </div>
                     <p className="text-sm font-medium text-[#10132A]">
                       {href ? (
-                        <Link href={href} className="hover:text-[#2563EB]">
+                        <Link href={href} prefetch={false} className="hover:text-[#2563EB]">
                           {evt.title}
                         </Link>
                       ) : (

@@ -94,6 +94,7 @@ export function ContractHoverCard({ bundle }: { bundle: ContractBundle }) {
       {/* Trigger element — the company name */}
       <Link
         href={`/entity/${bundle.company_id}`}
+        prefetch={false}
         className={`text-[#2563EB] hover:text-[#1A3656] transition-colors ${
           hasContracts ? "border-b border-dashed border-[#2563EB]/40" : ""
         }`}
@@ -234,6 +235,7 @@ export function ContractHoverCard({ bundle }: { bundle: ContractBundle }) {
                 <div className="mt-3 pt-2 border-t border-[#F0F2F4]">
                   <Link
                     href={`/entity/${bundle.company_id}`}
+                    prefetch={false}
                     className="text-[11px] text-[#2563EB] hover:text-[#1A3656]"
                   >
                     View full profile &rarr;
@@ -247,6 +249,7 @@ export function ContractHoverCard({ bundle }: { bundle: ContractBundle }) {
                 </p>
                 <Link
                   href={`/entity/${bundle.company_id}`}
+                  prefetch={false}
                   className="text-[11px] text-[#2563EB] hover:text-[#1A3656] mt-2 inline-block"
                 >
                   View company profile &rarr;
@@ -352,7 +355,7 @@ export function GovernmentContractsSection({
                   <tr key={c.id} className="hover:bg-[#F5F7FA]">
                     <td className="px-4 py-2.5 text-[#10132A] max-w-[200px] truncate">
                       {c.agency_id ? (
-                        <Link href={`/entity/${c.agency_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                        <Link href={`/entity/${c.agency_id}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                           {c.agency_name || "Unknown"}
                         </Link>
                       ) : (

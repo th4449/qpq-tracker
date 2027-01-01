@@ -538,7 +538,7 @@ function Stat({ n, label }: { n: string; label: string }) {
 // the external cross-reference where available.
 function DonorCard({ donor }: { donor: DonorCardData }) {
   return (
-    <Link href={`/entity/${donor.id}`} className="group block h-full">
+    <Link href={`/entity/${donor.id}`} prefetch={false} className="group block h-full">
       <div className="h-full bg-white rounded-md border px-5 py-4 transition-colors hover:border-[#8B2D1B]/30">
         <div
           className="text-[19px] leading-[1.15] text-[#1F1A17] group-hover:text-[#6B1A1A] transition-colors font-display"
@@ -632,6 +632,7 @@ function CaseLink({ href, children }: { href: string; children: React.ReactNode 
   return (
     <Link
       href={href}
+      prefetch={false}
       className="text-[#E0A458] underline decoration-[#E0A458]/40 underline-offset-2 hover:decoration-[#E0A458] transition-colors"
     >
       {children}
@@ -1404,7 +1405,7 @@ export default async function HomePage() {
                 office: "U.S. House, NY-16",
                 body: (
                   <>
-                    <Link href={`/entity/${IDS.udp}`} className="underline underline-offset-2 hover:text-[#6B1A1A]">United Democracy Project</Link>{" "}
+                    <Link href={`/entity/${IDS.udp}`} prefetch={false} className="underline underline-offset-2 hover:text-[#6B1A1A]">United Democracy Project</Link>{" "}
                     (AIPAC&apos;s super PAC) spent $9.9M in tracked independent
                     expenditures opposing him. Politico called it the{" "}
                     <a
@@ -1446,7 +1447,7 @@ export default async function HomePage() {
                 office: "U.S. Senate primary, CA",
                 body: (
                   <>
-                    <Link href={`/entity/${IDS.fairshake}`} className="underline underline-offset-2 hover:text-[#6B1A1A]">Fairshake</Link>{" "}
+                    <Link href={`/entity/${IDS.fairshake}`} prefetch={false} className="underline underline-offset-2 hover:text-[#6B1A1A]">Fairshake</Link>{" "}
                     spent $10.0M in tracked independent expenditures opposing
                     her. She finished third in California&apos;s open primary.{" "}
                     <a
@@ -1467,7 +1468,7 @@ export default async function HomePage() {
                 office: "A split result",
                 body: (
                   <>
-                    In 2022, <Link href={`/entity/${IDS.thiel}`} className="underline underline-offset-2 hover:text-[#6B1A1A]">Peter Thiel</Link>{" "}
+                    In 2022, <Link href={`/entity/${IDS.thiel}`} prefetch={false} className="underline underline-offset-2 hover:text-[#6B1A1A]">Peter Thiel</Link>{" "}
                     put $20M (tracked) into Saving Arizona PAC, which backed
                     Blake Masters. He put $15M into Protect Ohio Values, which
                     backed J.D. Vance. Vance won his Senate race. Masters lost
@@ -1490,6 +1491,7 @@ export default async function HomePage() {
                 >
                   <Link
                     href={card.href}
+                    prefetch={false}
                     className="text-[#1F1A17] hover:text-[#6B1A1A] transition-colors"
                   >
                     {card.name}

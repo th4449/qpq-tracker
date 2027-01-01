@@ -251,6 +251,7 @@ export default async function SectorDashboardPage({
                   </span>
                   <Link
                     href={`/entity/${d.id}`}
+                    prefetch={false}
                     className="text-[11px] text-[#2563EB] hover:underline flex-1"
                   >
                     {d.name}
@@ -297,6 +298,7 @@ export default async function SectorDashboardPage({
                   </span>
                   <Link
                     href={`/entity/${r.id}`}
+                    prefetch={false}
                     className="text-[11px] text-[#2563EB] hover:underline flex-1"
                   >
                     {r.name}
@@ -394,6 +396,7 @@ export default async function SectorDashboardPage({
             <Link
               key={e.id}
               href={`/entity/${e.id}`}
+              prefetch={false}
               className="flex items-center gap-2 rounded-md border border-[#E2E8F0] bg-white p-3 hover:border-[#2563EB] hover:shadow-xs transition-all"
             >
               <span

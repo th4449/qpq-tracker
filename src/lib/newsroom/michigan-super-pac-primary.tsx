@@ -66,6 +66,7 @@ function E({ id, children }: { id: string; children: React.ReactNode }) {
   return (
     <Link
       href={`/entity/${id}`}
+      prefetch={false}
       className="text-[#2563EB] font-medium underline decoration-[#BFDBFE] underline-offset-2 hover:decoration-[#2563EB]"
     >
       {children}

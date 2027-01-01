@@ -517,6 +517,7 @@ export default async function BillProfilePage({
                       <li key={i}>
                         <Link
                           href={`/entity/${p.entityId}`}
+                          prefetch={false}
                           className="text-[13px] text-[#1F1A17] hover:text-[#6B1A1A] hover:underline decoration-[#8B2D1B]/30 underline-offset-2"
                           title={p.description ?? undefined}
                         >
@@ -547,6 +548,7 @@ export default async function BillProfilePage({
                       <li key={i}>
                         <Link
                           href={`/entity/${p.entityId}`}
+                          prefetch={false}
                           className="text-[13px] text-[#1F1A17] hover:text-[#6B1A1A] hover:underline decoration-[#8B2D1B]/30 underline-offset-2"
                           title={p.description ?? undefined}
                         >
@@ -575,6 +577,7 @@ export default async function BillProfilePage({
                       <li key={i}>
                         <Link
                           href={`/entity/${p.entityId}`}
+                          prefetch={false}
                           className="text-[13px] text-[#1F1A17] hover:text-[#6B1A1A] hover:underline decoration-[#8B2D1B]/30 underline-offset-2"
                           title={p.description ?? undefined}
                         >
@@ -613,6 +616,7 @@ export default async function BillProfilePage({
                       <li key={i}>
                         <Link
                           href={`/entity/${p.entityId}`}
+                          prefetch={false}
                           className="text-[12px] text-[#3A3530] hover:text-[#6B1A1A] hover:underline decoration-[#8B2D1B]/30 underline-offset-2"
                         >
                           {e.name}
@@ -736,7 +740,7 @@ export default async function BillProfilePage({
                     return (
                       <tr key={d.donorId} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${d.donorId}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                          <Link href={`/entity/${d.donorId}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                             {d.name}
                           </Link>
                         </td>
@@ -779,7 +783,7 @@ export default async function BillProfilePage({
                     return (
                       <tr key={v.id} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${v.member_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                          <Link href={`/entity/${v.member_entity_id}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                             {voter?.name ?? v.member_entity_id}
                           </Link>
                         </td>
@@ -819,7 +823,7 @@ export default async function BillProfilePage({
                     return (
                       <tr key={v.id} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${v.member_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                          <Link href={`/entity/${v.member_entity_id}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                             {voter?.name ?? v.member_entity_id}
                           </Link>
                         </td>
@@ -858,7 +862,7 @@ export default async function BillProfilePage({
                     return (
                       <tr key={v.id} className="hover:bg-[#F5F7FA]">
                         <td className="px-4 py-2.5">
-                          <Link href={`/entity/${v.member_entity_id}`} className="text-[#2563EB] hover:text-[#1A3656]">
+                          <Link href={`/entity/${v.member_entity_id}`} prefetch={false} className="text-[#2563EB] hover:text-[#1A3656]">
                             {voter?.name ?? v.member_entity_id}
                           </Link>
                         </td>

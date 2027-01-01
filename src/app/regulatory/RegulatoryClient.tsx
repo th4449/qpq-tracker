@@ -476,6 +476,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
           <div>
             <Link
               href={`/entity/${agency.id}`}
+              prefetch={false}
               className="text-[18px] font-semibold text-[#10132A] hover:text-[#2563EB] transition-colors"
             >
               {agency.name}
@@ -525,6 +526,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
                     <div>
                       <Link
                         href={`/entity/${leader.id}`}
+                        prefetch={false}
                         className="text-[15px] font-medium text-[#10132A] hover:text-[#2563EB] transition-colors"
                       >
                         {leader.name}
@@ -556,7 +558,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
                           </span>
                           <div className="text-[13px] min-w-0">
                             {tie.target_id ? (
-                              <Link href={`/entity/${tie.target_id}`} className="text-[#2563EB] hover:underline">
+                              <Link href={`/entity/${tie.target_id}`} prefetch={false} className="text-[#2563EB] hover:underline">
                                 {tie.target_name}
                               </Link>
                             ) : (
@@ -599,7 +601,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
                 <div key={action.id} className="flex items-start gap-2 text-[13px]">
                   <span className="text-amber-600 mt-0.5 shrink-0">&#x2715;</span>
                   <div>
-                    <Link href={`/bill/${action.id}`} className="text-[#10132A] hover:text-[#2563EB]">
+                    <Link href={`/bill/${action.id}`} prefetch={false} className="text-[#10132A] hover:text-[#2563EB]">
                       {action.name}
                     </Link>
                     {action.description && action.name !== action.description && (
@@ -630,7 +632,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
                   <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border text-[#64748B] bg-[#F5F7FA] border-[#D9DEE4] shrink-0">
                     {relLabel(l.rel_type)}
                   </span>
-                  <Link href={`/entity/${l.id}`} className="text-[#2563EB] hover:underline">
+                  <Link href={`/entity/${l.id}`} prefetch={false} className="text-[#2563EB] hover:underline">
                     {l.name}
                   </Link>
                 </div>
@@ -661,7 +663,7 @@ function AgencyDetail({ agency }: { agency: AgencyData }) {
                     commented
                   </span>
                   <div className="min-w-0">
-                    <Link href={`/entity/${c.id}`} className="text-[#2563EB] hover:underline">
+                    <Link href={`/entity/${c.id}`} prefetch={false} className="text-[#2563EB] hover:underline">
                       {c.name}
                     </Link>
                     {c.description && (

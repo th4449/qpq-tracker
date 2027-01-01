@@ -107,6 +107,7 @@ function RegItem({ reg, variant }: { reg: RegulationCard; variant: "proposed" | 
     <li>
       <Link
         href={`/bill/${reg.id}`}
+        prefetch={false}
         className="block group rounded-lg border bg-white px-4 py-3 hover:border-[#8B2D1B]/35 hover:shadow-xs transition-all"
       >
         <div className="flex items-baseline justify-between gap-3 mb-1.5">

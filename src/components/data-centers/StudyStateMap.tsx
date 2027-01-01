@@ -315,7 +315,7 @@ function StatePanel({ s, onBack }: { s: StudyMapState; onBack: () => void }) {
           <ul className="text-[12px] text-[#1F2937] space-y-0.5">
             {s.recipients.map((r) => (
               <li key={r.id} className="flex justify-between gap-2">
-                <Link href={`/entity/${r.id}`} className="hover:text-[#2563EB] hover:underline truncate">{r.name}</Link>
+                <Link href={`/entity/${r.id}`} prefetch={false} className="hover:text-[#2563EB] hover:underline truncate">{r.name}</Link>
                 <span className="tabular-nums text-[#64748B] shrink-0">{r.amount}</span>
               </li>
             ))}

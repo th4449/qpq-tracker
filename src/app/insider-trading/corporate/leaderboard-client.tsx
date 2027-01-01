@@ -221,12 +221,14 @@ export default function LeaderboardClient({
                   <div className="mt-4 flex flex-wrap gap-4 text-xs">
                     <Link
                       href={"/entity/" + r.insider_entity_id}
+                      prefetch={false}
                       className="text-emerald-400 hover:underline"
                     >
                       View insider
                     </Link>
                     <Link
                       href={"/entity/" + r.company_entity_id}
+                      prefetch={false}
                       className="text-emerald-400 hover:underline"
                     >
                       View company

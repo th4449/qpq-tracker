@@ -158,6 +158,7 @@ export default async function PolicyEventsPage({
             <li key={e.id} className="p-4">
               <Link
                 href={`/policy/${e.slug}`}
+                prefetch={false}
                 className="text-[15px] text-[#2563EB] hover:text-[#1A3656]"
               >
                 {e.title}

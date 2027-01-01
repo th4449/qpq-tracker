@@ -93,6 +93,7 @@ export default async function FaraCountryPage({
               <div key={p.id} className="border border-[#E8ECF0] rounded-lg p-4 bg-[#FAFBFC]">
                 <Link
                   href={`/entity/${p.id}`}
+                  prefetch={false}
                   className="text-[15px] font-medium text-[#10132A] hover:text-[#2563EB] transition-colors"
                 >
                   {p.name}
@@ -119,6 +120,7 @@ export default async function FaraCountryPage({
                 <div className="flex items-start justify-between gap-3 mb-1">
                   <Link
                     href={`/entity/${agent.id}`}
+                    prefetch={false}
                     className="text-[15px] font-medium text-[#10132A] hover:text-[#2563EB] transition-colors"
                   >
                     {agent.name}
@@ -136,6 +138,7 @@ export default async function FaraCountryPage({
                       <Link
                         key={pid}
                         href={`/entity/${pid}`}
+                        prefetch={false}
                         className="text-[10px] text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-200 hover:bg-blue-100 transition-colors"
                       >
                         {principalName.get(pid) ?? "Unknown principal"}

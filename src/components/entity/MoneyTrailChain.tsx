@@ -382,7 +382,7 @@ function ChainCard({
   const direction =
     row.origin.id === entityId ? "outgoing" : "incoming";
   const counterpartyLink = (
-    <Link href={`/entity/${counterparty.id}`} className={ENTITY_LINK_CLASS}>
+    <Link href={`/entity/${counterparty.id}`} prefetch={false} className={ENTITY_LINK_CLASS}>
       {counterparty.name}
     </Link>
   );
@@ -547,6 +547,7 @@ function HopLink({ hop, isLast }: { hop: PathHop; isLast: boolean }) {
     <>
       <Link
         href={`/entity/${hop.entityId}`}
+        prefetch={false}
         className={ENTITY_LINK_CLASS + " text-[13px]"}
         title={hop.entityType}
       >
