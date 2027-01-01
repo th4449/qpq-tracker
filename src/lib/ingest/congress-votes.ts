@@ -222,6 +222,7 @@ async function ingestVotesForBill(
             description: `Vote ${position} on roll call ${rollNumber}`,
             date: rv.date?.slice(0, 10) || null,
             source_url: voteUrl,
+            evidence_type: "vote_record",
           });
 
           totalVotes++;
