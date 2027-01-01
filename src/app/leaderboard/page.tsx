@@ -515,6 +515,7 @@ export default async function LeaderboardPage() {
                       <td className="px-4 py-2.5">
                         <Link
                           href={faraCountryHref(row.country)}
+                          prefetch={false}
                           className="text-[#10132A] hover:text-[#2563EB] transition-colors"
                         >
                           {row.country}
