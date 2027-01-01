@@ -2,11 +2,11 @@
 // Handles the admin login form POST. Checks the submitted password
 // against process.env.ADMIN_PASSWORD (server-side only) and, on success,
 // sets an httpOnly session cookie containing the SHA-256 hash of the
-// password. The middleware (src/middleware.ts) validates that cookie on
+// password. The proxy (src/proxy.ts) validates that cookie on
 // every /admin request.
 //
 // FAIL CLOSED: if ADMIN_PASSWORD is not configured this endpoint
-// returns 404, same as the middleware.
+// returns 404, same as the proxy.
 
 import { createHash, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";

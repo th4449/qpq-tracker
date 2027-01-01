@@ -143,7 +143,7 @@ supabase/
 - No secrets in source. Local secrets live in `.env.local`; production
   secrets live in Vercel environment variables.
 - `SUPABASE_SERVICE_ROLE_KEY` is never sent to the browser.
-- Admin pages and mutation endpoints are guarded by `src/middleware.ts`.
+- Admin pages and mutation endpoints are guarded by `src/proxy.ts`.
 - Cron endpoints require `Authorization: Bearer CRON_SECRET`.
 - Row Level Security is enabled on every table.
 - NLP output goes to a review queue, never directly to production tables.

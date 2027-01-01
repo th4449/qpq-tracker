@@ -1,7 +1,7 @@
 // src/app/admin/login/page.tsx
 // Minimal admin login page. Posts the password to /api/admin/login,
 // which validates it against ADMIN_PASSWORD and sets an httpOnly
-// session cookie. The middleware redirects unauthenticated /admin
+// session cookie. The proxy redirects unauthenticated /admin
 // requests here (and returns 404 if ADMIN_PASSWORD is not configured).
 
 import type { Metadata } from "next";

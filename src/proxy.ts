@@ -1,4 +1,4 @@
-// src/middleware.ts
+// src/proxy.ts
 // Auth guard for all /admin pages and admin mutation API endpoints.
 //
 // How it works:
@@ -16,7 +16,8 @@ import type { NextRequest } from "next/server";
 
 const SESSION_COOKIE = "qpq_admin_session";
 
-// SHA-256 hex digest using the Web Crypto API (available in the Edge runtime)
+// SHA-256 hex digest using the Web Crypto API (a global in Node.js, where
+// the proxy runs)
 async function sha256Hex(input: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
@@ -27,7 +28,7 @@ async function sha256Hex(input: string): Promise<string> {
     .join("");
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const adminPassword = process.env.ADMIN_PASSWORD;
 
