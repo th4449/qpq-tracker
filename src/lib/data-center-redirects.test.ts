@@ -29,3 +29,10 @@ describe("data center state code redirects", () => {
     for (const code of Object.keys(DATA_CENTER_STATE_CODES)) expect(pages).not.toContain(code);
   });
 });
+
+describe("homepage address", () => {
+  it("sends /index to /", async () => {
+    const redirects = await nextConfig.redirects();
+    expect(redirects).toContainEqual({ source: "/index", destination: "/", permanent: true });
+  });
+});
