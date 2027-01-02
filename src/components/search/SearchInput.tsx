@@ -8,6 +8,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useCallback } from "react";
 import { Search } from "lucide-react";
+import { trackEventOnce } from "@/lib/analytics";
 
 export function SearchInput({
   initialQuery = "",
@@ -36,6 +37,10 @@ export function SearchInput({
         const params = new URLSearchParams(searchParams.toString());
         if (newValue.trim()) {
           params.set("q", newValue.trim());
+          // Count a search once the visitor has typed a real query.
+          if (newValue.trim().length >= 3) {
+            trackEventOnce("pp_search", { search_source: "search_page" });
+          }
         } else {
           params.delete("q");
         }
@@ -54,6 +59,7 @@ export function SearchInput({
       setValue(term);
       const params = new URLSearchParams(searchParams.toString());
       params.set("q", term);
+      trackEventOnce("pp_search", { search_source: "search_example" });
       router.push(`/search?${params.toString()}`);
     },
     [router, searchParams, timer],

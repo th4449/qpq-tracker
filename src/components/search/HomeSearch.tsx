@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { trackEventOnce } from "@/lib/analytics";
 
 /** Shape of a single search result from the API */
 interface SearchResult {
@@ -92,6 +93,7 @@ export function HomeSearch() {
   const handleResultClick = (id: string) => {
     setShowDropdown(false);
     setQuery("");
+    trackEventOnce("pp_search", { search_source: "home_result" });
     router.push(`/entity/${id}`);
   };
 
@@ -104,6 +106,7 @@ export function HomeSearch() {
     if (event.key === "Enter" && query.trim().length >= 1) {
       event.preventDefault();
       setShowDropdown(false);
+      trackEventOnce("pp_search", { search_source: "home_enter" });
       router.push(`/search?q=${encodeURIComponent(query.trim())}`);
     }
   };

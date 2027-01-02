@@ -13,6 +13,7 @@ import { defaultFilters, extendPath, walk, type PathFilters, type PathSpec } fro
 import { GraphEvidenceDialog } from "@/components/graph/GraphEvidenceDialog";
 import { edgesAtPoint, withRelatedSpending, type EvidenceEdge, type SourceRecord } from "@/lib/graph-evidence";
 import { EDGE_LABELS } from "@/lib/graph-edge-labels";
+import { trackEventOnce } from "@/lib/analytics";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
@@ -290,6 +291,7 @@ export function ExploreClient() {
     if (egoData) {
       const node = egoData.nodes.find((n) => n.id === nodeId);
       if (node) {
+        trackEventOnce("pp_graph_interact", { graph: "explore" });
         setSearchQuery(node.label);
         loadEgoGraph(node.id);
       }

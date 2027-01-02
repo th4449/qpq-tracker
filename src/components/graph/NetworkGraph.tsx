@@ -21,6 +21,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
 import { flowKind, flowPhrase, summarizeMoney } from "@/lib/graph-flows";
+import { trackEventOnce } from "@/lib/analytics";
 
 /* ───────── Types ───────── */
 
@@ -913,6 +914,7 @@ export function NetworkGraph({
 
     function onClick(event: MouseEvent) {
       const node = nodeAtClient(event);
+      if (node) trackEventOnce("pp_graph_interact", { graph: "network" });
       setSelectedId(node ? node.id : null);
     }
 

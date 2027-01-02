@@ -12,6 +12,7 @@ import { GraphEvidenceDialog } from "@/components/graph/GraphEvidenceDialog";
 import { edgesAtPoint, withRelatedSpending, type EvidenceEdge, type SourceRecord } from "@/lib/graph-evidence";
 import { egoMoneyLabels } from "@/lib/ego-money-labels";
 import { isLobbyingRetainer } from "@/lib/graph-edge-labels";
+import { trackEventOnce } from "@/lib/analytics";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
@@ -821,6 +822,7 @@ export function EntityGraph({
       }
 
       if (!drag.dragging && drag.node) {
+        trackEventOnce("pp_graph_interact", { graph: "entity" });
         setSelectedNode(drag.node);
       } else if (!drag.dragging && !drag.node) {
         const rect = e.currentTarget.getBoundingClientRect();
@@ -845,6 +847,7 @@ export function EntityGraph({
       const { x: wx, y: wy } = screenToWorld(sx, sy);
       const node = findNodeAt(wx, wy);
       if (node && !expandedIdsRef.current.has(node.id) && node.kind !== "outcome") {
+        trackEventOnce("pp_graph_interact", { graph: "entity" });
         fetchAndExpand(node.id);
       }
     },
